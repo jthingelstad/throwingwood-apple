@@ -17,6 +17,18 @@
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 3.0.0 build 758 (2026-12-12)**: iPhone and iPad, Apple TV and Vision Pro,
+  from `29f8225` (engine 3.0.4, PR 275), each uploaded with `scripts/testflight.sh
+  --external` (`--tvos`, `--visionos`) at the owner's word ("tag and bring all that work
+  into the current build and do a new deployment for test flight ... The test flight build
+  should go to beta"); the full suite passed for each. Every fix since 751: sign-in and
+  guest transfers, the Backyard's unfinished matches, inkast rulings shown and spoken, the
+  guide on a landscape phone, and engine 3.0.4. What to Test set, added to the Beta group
+  and submitted to Beta App Review with `scripts/asc.swift` at 12:46 PM (iPhone and iPad),
+  12:57 PM (Apple TV) and 1:08 PM (Vision Pro) Central. The first try stopped on 10 home
+  screen UI tests that opened into a solo match an earlier session had left on the shared
+  simulator; the second on `SideViewTests`' Reduce Motion camera count under load (it
+  passes alone). Neither uploaded anything.
 - **TestFlight 3.0.0 build 751 (2026-12-12)**: iPhone and iPad, Apple TV and Vision Pro,
   from `71048ab`, each uploaded with `scripts/testflight.sh --external` (`--tvos`,
   `--visionos`) at the owner's word ("Approved: when the 3.0 polish is merged, upload the
