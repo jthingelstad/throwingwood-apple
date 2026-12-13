@@ -90,6 +90,8 @@ struct PickAPitch: View {
     _field = State(initialValue: model.pickList.q)
   }
 
+  private var listOn: Bool { model.isOn(.openGames) }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
@@ -98,11 +100,15 @@ struct PickAPitch: View {
         // under the head, never in the way of play (UpdateCards.swift)
         if model.update == .available { HomeUpdateLine(model: model).padding(.bottom, 10) }
         if let text = model.announcement { HomeAnnouncementLine(model: model, text: text).padding(.bottom, 6) }
-        searchRow.padding(.bottom, 12)
-        filters.padding(.bottom, 4)
-        if list.filter == .scene { sceneTiles.padding(.vertical, 8) }
+        if listOn {
+          searchRow.padding(.bottom, 12)
+          filters.padding(.bottom, 4)
+          if list.filter == .scene { sceneTiles.padding(.vertical, 8) }
+        } else {
+          HStack { newPitch; Spacer(); gear }.padding(.bottom, 12)
+        }
         Rectangle().fill(Color.woodInk).frame(height: TW.line)
-        rowsAndStates
+        if listOn { rowsAndStates } else { BackyardPickRow(model: model); PickRule() }
         foot.padding(.top, 20)
       }
       .padding(.horizontal, PickLayout.side)
@@ -116,7 +122,7 @@ struct PickAPitch: View {
     .onAppear {
       list.level = model.selections["computer"]
       list.setSignedIn(model.account.isOn && model.account.signedIn)
-      list.start()
+      if listOn { list.start() }
       #if targetEnvironment(simulator)
         // the review pictures: the card (PITCH_CARD_REVIEW) or a player's page
         // (PLAYER_PAGE_REVIEW) pushed once over the list, as a tap would
@@ -131,11 +137,12 @@ struct PickAPitch: View {
       #endif
     }
     .onDisappear { list.stop() }
+    .onChange(of: listOn) { _, on in if on { list.start() } else { list.stop() } }
     .onChange(of: model.account.signedIn) { _, on in list.setSignedIn(model.account.isOn && on) }
     .onChange(of: model.account.isOn) { _, on in list.setSignedIn(on && model.account.signedIn) }
     .onChange(of: phase) { _, p in if p == .active { list.resumed() } }
     .onReceive(NotificationCenter.default.publisher(for: NetworkPath.online).receive(on: RunLoop.main)) { _ in
-      if list.state == .offline { list.retry() }
+      if listOn && list.state == .offline { list.retry() }
     }
   }
 

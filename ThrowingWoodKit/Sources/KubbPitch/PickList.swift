@@ -22,6 +22,7 @@ import Observation
   @ObservationIgnored private var point: PitchPoint?
   @ObservationIgnored private var asking = 0
   @ObservationIgnored private var paged = false
+  @ObservationIgnored var refreshInterval = PickTiming.every
   @ObservationIgnored private var timer: Task<Void, Never>?
   @ObservationIgnored private var searching: Task<Void, Never>?
   @ObservationIgnored private var stopped = true
@@ -55,6 +56,7 @@ import Observation
   }
   public func stop() {
     stopped = true
+    asking += 1
     timer?.cancel()
     searching?.cancel()
   }
@@ -153,9 +155,12 @@ import Observation
   private func schedule() {
     timer?.cancel()
     guard !stopped else { return }
+    let interval = refreshInterval
     timer = Task { [weak self] in
-      try? await Task.sleep(for: PickTiming.every)
+      try? await Task.sleep(for: interval)
       guard let self, !Task.isCancelled, !self.stopped else { return }
+      // ask cancels a pending timer. This task has already fired and now owns the request.
+      self.timer = nil
       if self.paged { return self.schedule() }
       await self.ask(quiet: true)
     }
@@ -168,6 +173,7 @@ import Observation
   }
 
   public func ask(quiet: Bool = false, cursor: String? = nil) async {
+    guard !stopped else { return }
     asking += 1
     let n = asking
     timer?.cancel()
@@ -205,7 +211,7 @@ import Observation
     do {
       let page = try await api.pitchList(query)
       guard n == asking else { return }
-      rows = cursor == nil ? page.pitches : rows + page.pitches
+      rows = page.appending(to: cursor == nil ? [] : rows)
       next = page.next
       total = page.total
       fallback = page.fallback
