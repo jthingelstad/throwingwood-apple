@@ -542,3 +542,14 @@ and the browser's full menu are outside this screen. The phone does
 not resume a room after process termination. A player can rejoin by link or
 code with the same member ID. An incoming pitch link uses the same join flow
 as a pasted link. See [Universal Links](UNIVERSAL-LINKS.md) for activation.
+
+### Pitch discovery contract
+
+The phone, tablet and TV stop asking for discovery when openGames is off.
+A scheduled refresh clears its timer before fetching. Incoming pages keep the
+first occurrence of a code. Only the viewer's playedAt dates "you played here".
+Older servers omit that date and the row still works.
+
+The web owns tests/fixtures/social-contract.json. Run scripts/social-contract.sh
+sync from this checkout when that contract changes and check with the same
+script without arguments. SocialContractTests exercises the local copy offline.

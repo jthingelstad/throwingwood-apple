@@ -69,7 +69,7 @@ import Testing
     #expect(try line(#""scene":"beach","pin":true,"why":"friends","players":2,"friends":[{"name":"Sam"}]"#) == "Beach · PIN · Sam playing")
     #expect(try line(#""scene":"day","house":"club","why":"house","players":1"#) == "Park · House · Club · 1 playing")
     #expect(try line(#""scene":"mars","why":"need","free":1,"mode":"open","players":1"#) == "Mars · needs 1 more · Open")
-    #expect(try line(#""scene":"day","why":"played","last":\#(day(2))"#) == "Park · you played here · 2 days ago")
+    #expect(try line(#""scene":"day","why":"played","playedAt":\#(day(2))"#) == "Park · you played here · 2 days ago")
     #expect(try line(#""scene":"tournament","why":"busy","watchers":40,"players":4"#) == "Tournament · 40 watching")
     let fades = Int((now.timeIntervalSince1970 + 8.5 * 86_400) * 1000)
     #expect(try line(#""scene":"mars","why":"yours","mine":true,"fadesAt":\#(fades)"#) == "Mars · fades in 9 days")
@@ -244,4 +244,28 @@ import Testing
     #expect(page.players.map(\.name) == ["Marta", "Kai"] && page.total == 28 && page.next == "c2")
     #expect(page.players[0].maker && page.players[1].you && page.players[1].games == 7)
   }
+}
+
+private actor PageCounter {
+  var count = 0
+  func next() -> Int { count += 1; return count }
+}
+
+@MainActor @Test func scheduledPitchRefreshSurvivesItsOwnTimer() async throws {
+  let counter = PageCounter()
+  let api = AccountAPI(base: URL(string: "http://127.0.0.1/api")!, appVersion: "test", session: MemoryAccountSession()) { req in
+    let n = await counter.next()
+    return (Data("{\"pitches\":[],\"total\":\(n)}".utf8), HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+  }
+  let list = PickList(api: { api }, online: { true }, locate: { throw CancellationError() })
+  list.refreshInterval = .milliseconds(10)
+  list.start()
+  defer { list.stop() }
+  for _ in 0..<200 where (list.total ?? 0) < 2 { try await Task.sleep(for: .milliseconds(10)) }
+  #expect((list.total ?? 0) >= 2)
+  list.stop()
+  let n = await counter.count
+  list.resumed()
+  try await Task.sleep(for: .milliseconds(30))
+  #expect(await counter.count == n)
 }

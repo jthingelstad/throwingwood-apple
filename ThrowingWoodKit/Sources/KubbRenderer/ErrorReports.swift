@@ -87,6 +87,8 @@ public enum ErrorScrub {
       guard let cut = url.firstIndex(where: { $0 == "?" || $0 == "#" }) else { return url }
       return String(url[..<cut])
     }
+    s = s.replacing(/(?i)\/(t|api\/tag)\/[a-z0-9]{8}\b/) { "/\($0.output.1)/-" }
+    s = s.replacing(/(?i)#[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\b/, with: "#-")
     s = s.replacing(/\/(p|e)\/[A-Za-z0-9]{4,40}/) { "/\($0.output.1)/-" }
     s = s.replacing(/(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/, with: "-")
     s = s.replacing(/\/(Users|home)\/[^\/\s'"()<>:]+/) { "/\($0.output.1)/-" }

@@ -98,6 +98,7 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
   public var friends: [Friend] = []
   public var games = 0
   /// Epoch ms of the last game, when it was made, when it fades.
+  public var playedAt: Int?
   public var last: Int?
   public var made: Int?
   public var fadesAt: Int?
@@ -152,6 +153,7 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
     }.prefix(3).map { $0 }
     row.games = int("games") ?? 0
     row.last = ms("last")
+    row.playedAt = ms("playedAt")
     row.made = ms("made")
     row.fadesAt = ms("fadesAt")
     row.km = num("km")
@@ -205,7 +207,7 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
     case .busy:
       why = watchers > 0 ? [W.watching(watchers)] : playing ? [W.playingCount(players)] : []
     case .played:
-      why = [W.playedHere] + (last.map { [PickDates.ago(ms: $0, now: now, calendar: calendar)] } ?? [])
+      why = [W.playedHere] + (playedAt.map { [PickDates.ago(ms: $0, now: now, calendar: calendar)] } ?? [])
     case .yours, .following:
       why = fadeDays(now: now).map { [W.fadesIn($0)] } ?? lived()
     case .house:
@@ -457,6 +459,14 @@ public enum PickDates {
     if d == 1 { return "yesterday" }
     if d < 7 { return "\(d) days ago" }
     return when(ms: ms, now: now, calendar: calendar)
+  }
+}
+
+extension PitchListPage {
+  /// Keep the first rank when pages overlap during a server rollout.
+  public func appending(to previous: [PitchRow]) -> [PitchRow] {
+    var seen = Set(previous.map(\.code))
+    return previous + pitches.filter { seen.insert($0.code).inserted }
   }
 }
 
