@@ -44,6 +44,7 @@ import Testing
     let store = EmoteStore(
       url: EmoteFixture.url, folder: dir.appending(path: "art"), kept: dir.appending(path: "kept.json"), fetch: site.fetch)
     let cat = try #require(await store.load())
+    await store.soundsAsked()
     for id in ids {
       let s = try #require(store.sounds?.sound(for: cat.emote(id)!, in: cat))
       site.set(s.url, wav)

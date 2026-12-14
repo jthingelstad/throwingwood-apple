@@ -100,8 +100,8 @@ defines them: dry, 2.5 s, mono 48 kHz 16-bit PCM WAV, played once from 0 ms. Lik
 they are the site's and never bundled. `sound-index.json` sits beside the catalog
 (`EmoteSoundIndex`): schema 1, its `catalogRevision`, and for each id the WAV's `asset`
 (relative to the index), `sha256`, `byteLength`, `durationMs` and `animationRevision`.
-`EmoteStore` asks for it with the catalog every five minutes and keeps the last good one on
-the device. It fetches a WAV by its address alongside the animation the first time the
+`EmoteStore` asks for it with the catalog every five minutes, as an ask of its own that
+never holds up the catalog, and keeps the last good one on the device. It fetches a WAV by its address alongside the animation the first time the
 emote plays. It also fetches the quick eight's sounds ahead with their animations, but
 only while SOUND is on. It keeps a WAV only when the SHA-256 matches.
 
@@ -127,7 +127,7 @@ only while SOUND is on. It keeps a WAV only when the SHA-256 matches.
   share the pitch's audio session: the ambient category, which mixes with the player's
   music or podcast and is muted by the silent switch (Ring/Silent), as the knocks are.
   SKIP does not cut an emote; SOUND off, the background or leaving the pitch does
-  (`PitchAudio.suspend`).
+  (`PitchAudio.suspend`; on a display, the pitch it shows changing fades them).
 - **Apple TV and the iPad's pitch display** play them by the same rules, at the display's
   mix level (`DisplayModel`): a pitch's match at full, the start screen's kiosk pitch at
   the screensaver's level, or none when Screensaver sound is Off. The iPad's display also

@@ -45,6 +45,7 @@ import Observation
   @ObservationIgnored private let now: () -> Date
   @ObservationIgnored private var askedAt: Date?
   @ObservationIgnored private var asking: Task<EmoteCatalog?, Never>?
+  @ObservationIgnored private var soundsAsking: Task<Void, Never>?
   @ObservationIgnored private var gaveKept = false
   @ObservationIgnored private var inFlight: [String: Task<Data?, Never>] = [:]
   @ObservationIgnored private let memory = NSCache<NSString, NSData>()
@@ -86,14 +87,13 @@ import Observation
     if !again, let at = askedAt, catalog != nil, now().timeIntervalSince(at) < Self.fresh, now() >= at {
       return catalog
     }
-    let task = Task<EmoteCatalog?, Never> { [weak self, fetch, url, soundsURL] in
-      let catalogData = try? await fetch(url, EmoteCatalog.maxBytes)
-      // the sound index with it, before the cache is pruned to what both name (its failure
-      // keeps the last good one, and never costs the catalog)
-      if let data = try? await fetch(soundsURL, EmoteSoundIndex.maxBytes), let index = EmoteSoundIndex.read(data, url: soundsURL) {
-        self?.keepSounds(data, index)
+    // the sound index beside it, asked on its own: it never holds up the catalog, and its
+    // failure keeps the last good one (Codex on #285)
+    askSounds()
+    let task = Task<EmoteCatalog?, Never> { [weak self, fetch, url] in
+      guard let data = try? await fetch(url, EmoteCatalog.maxBytes), let got = EmoteCatalog.read(data, url: url) else {
+        return nil
       }
-      guard let data = catalogData, let got = EmoteCatalog.read(data, url: url) else { return nil }
       // kept on the device for the next launch, the cache pruned to what it names; taken
       // here, so every caller waiting on this ask finds it in `catalog` when it resumes
       self?.keep(data, got)
@@ -110,10 +110,25 @@ import Observation
   /// The sound index's address, beside the catalog.
   public var soundsURL: URL { EmoteSoundIndex.beside(url) }
 
+  private func askSounds() {
+    guard soundsAsking == nil else { return }
+    soundsAsking = Task { [weak self, fetch, soundsURL] in
+      if let data = try? await fetch(soundsURL, EmoteSoundIndex.maxBytes), let index = EmoteSoundIndex.read(data, url: soundsURL) {
+        self?.keepSounds(data, index)
+      }
+      self?.soundsAsking = nil
+    }
+  }
+
+  /// The sound index's ask now out, if any, done (the tests).
+  func soundsAsked() async { await soundsAsking?.value }
+
   private func keepSounds(_ data: Data, _ index: EmoteSoundIndex) {
     try? FileManager.default.createDirectory(at: keptSounds.deletingLastPathComponent(), withIntermediateDirectories: true)
     try? data.write(to: keptSounds, options: .atomic)
     if index != sounds { sounds = index }
+    // the cache pruned to what the catalog and this index name
+    if let catalog { prune(catalog) }
   }
 
   private func keep(_ data: Data, _ cat: EmoteCatalog) {
