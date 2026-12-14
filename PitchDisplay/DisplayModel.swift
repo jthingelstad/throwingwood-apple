@@ -121,8 +121,21 @@ import SwiftUI
     let on = emotesShown
     for game in [online, kioskPitch].compactMap({ $0 }) {
       game.hollersOn = !on
+      // their sounds, as on the phone, on this display's audio: the mix's level applies
+      // (the start screen's kiosk pitch at the screensaver's level, or none)
+      game.emotes.soundOn = { [weak self] in self?.emoteSound == true }
+      game.emotes.soundOut = { [weak self] cue in self?.emote(cue) }
       game.emotes.turn(on)
     }
+  }
+  /// Emotes sound while the display is active with its audio up (docs/FEEL.md "Emotes"),
+  /// and on an iPad while the app's SOUND is on (the TV has no such setting: unset is on).
+  private var emoteSound: Bool {
+    active && audio != nil && (UserDefaults.standard.object(forKey: "pitch.sound") as? Bool ?? true)
+  }
+  private func emote(_ cue: EmoteSoundCue) {
+    if case .start = cue, !emoteSound { return }
+    audio?.emote(cue)
   }
   /// The file's announcement on the TV's start screen, unless this TV closed that exact
   /// line (an iPad shows it on its own Home, the game's first screen).

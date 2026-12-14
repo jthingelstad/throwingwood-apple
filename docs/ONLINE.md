@@ -486,10 +486,19 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   "<name> is yours! Find it in Collection." Favorite saves go one at a time, each with the
   newest list, and reach the open pitch's picker (`PitchEmotes.favSaved`); a purchase
   renews the card and joins again.
+- **Sound** (Jamie, 2026-12-14; docs/FEEL.md "Emotes"). An emote's sound plays with its
+  animation on the pitch, once, from frame zero, while SOUND is on; there is no new
+  setting. The sound index (`/art/emotes/sound-index.json`, beside the catalog) and the
+  WAVs (`sounds/<id>.<hash>.wav`) are the site's. A WAV is fetched and cached by its
+  address with the animation, and plays only when the catalog revision, the animation
+  revision and the SHA-256 all check out and it is in when the animation starts; else
+  silent. The players' play at full volume and the crowd's at half, one crowd sound at a
+  time (another is skipped while one plays). A newer emote at a player's place fades the
+  older sound over 12 ms. The lists never sound.
 - **Most used**: the top three, 3 across on their bubbles, with "N times", on your profile, a player's tag page and a
   pitch's card ("Most used here"), hidden when there are none (`MostUsedSection`).
-- The Vision Pro has no online play and shows none. There are no replays on the phone, so
-  nothing for them. No count is added (docs/ANALYTICS.md).
+- The Vision Pro has no online play and shows none, and so plays no sound. There are no
+  replays on the phone, so nothing for them (sounds included). No count is added (docs/ANALYTICS.md).
 - Differences from the web: the name tag and Most used's "N times" are 14 pt (the
   design's least; the web's count is 13 px), the button 48 pt tall; the meter's insets do
   not move the places. The emotes page is a pushed page with the app's back button and

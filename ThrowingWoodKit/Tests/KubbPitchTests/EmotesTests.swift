@@ -357,7 +357,9 @@ import Testing
     let gate = AsyncStream<Void>.makeStream()
     let store = EmoteStore(
       url: Self.site, folder: dir.appending(path: "art"), kept: dir.appending(path: "kept.json"),
-      fetch: { _, _ in
+      fetch: { url, _ in
+        // the catalog waits on the gate; the sound index beside it is not there
+        guard url == Self.site else { throw PitchError("network") }
         for await _ in gate.stream { break }
         return json
       })

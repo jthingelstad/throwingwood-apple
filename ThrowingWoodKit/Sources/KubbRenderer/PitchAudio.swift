@@ -35,6 +35,11 @@
     private var synth: [Voice] = []
     private var lastSynth: Int?
     static let synthVoices = 4
+    /// The emotes' sounds (docs/FEEL.md "Emotes"): the three places mixed sample by sample
+    /// on one source node of their own, into the same mixer, so they keep the session's
+    /// category (ambient: they mix with the player's music and obey the silent switch) and
+    /// the TV's level.
+    let emotes = EmoteMixer()
 
     public init() throws {
       // Render the small rate variations before the pitch opens. Every voice can
@@ -74,7 +79,31 @@
         far.append(voice([landTakes[0]]))
         farGain.append(0)
       }
+      let emoteNode = Self.emoteNode(emotes, format: format)
+      engine.attach(emoteNode)
+      engine.connect(emoteNode, to: engine.mainMixerNode, format: format)
       engine.prepare()
+    }
+
+    /// The emotes' node: its render block runs on the audio thread, so it is made outside
+    /// the main actor and touches only the mixer.
+    nonisolated private static func emoteNode(_ mixer: EmoteMixer, format: AVAudioFormat) -> AVAudioSourceNode {
+      AVAudioSourceNode(format: format) { _, _, frames, list -> OSStatus in
+        let buffers = UnsafeMutableAudioBufferListPointer(list)
+        for b in buffers {
+          guard let data = b.mData?.assumingMemoryBound(to: Float.self) else { continue }
+          mixer.render(UnsafeMutableBufferPointer(start: data, count: Int(frames)))
+          break
+        }
+        return noErr
+      }
+    }
+
+    /// An emote's sound (`PitchEmotes.soundOut`): started only while the engine runs, so a
+    /// paused engine never plays one late.
+    public func emote(_ cue: EmoteSoundCue) {
+      if case .start = cue, !engine.isRunning { return }
+      emotes.play(cue)
     }
 
     private static func resample(_ source: AVAudioPCMBuffer, rate: Double, format: AVAudioFormat)
@@ -225,6 +254,8 @@
       if !v.node.isPlaying { v.node.play() }
     }
 
+    /// The throw's sounds stop (a SKIP, a new match); an emote's plays on, as its
+    /// animation does.
     public func silence() {
       for i in knocks.indices {
         knocks[i].node.stop()
@@ -249,6 +280,7 @@
     public func suspend() {
       engine.pause()
       silence()
+      emotes.clear()
     }
   }
 #endif

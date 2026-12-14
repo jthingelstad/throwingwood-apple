@@ -56,6 +56,9 @@ public struct Emote: Equatable, Sendable, Identifiable {
   public let bytes: Int?
   /// How long it plays.
   public let ms: Int
+  /// The animation's revision (the catalog's `revision`): a sound plays only when the
+  /// sound index says it was made for this one (`EmoteSoundIndex.sound(for:in:)`).
+  public var revision: String? = nil
 }
 
 /// The served catalog (`/art/emotes/catalog.json`, the web's `readCatalog`), read as
@@ -150,7 +153,8 @@ public struct EmoteCatalog: Equatable, Sendable {
         id: id, n: n, name: e["name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? id, tier: tier,
         flag: e["collection"]?.string == "country-flags", free: e["defaultAvailable"]?.bool == true,
         still: still, anim: anim, sha256: sha, bytes: e["byteLength"]?.int.flatMap { $0 > 0 ? $0 : nil },
-        ms: ms ?? EmoteTune.playMs)
+        ms: ms ?? EmoteTune.playMs,
+        revision: e["revision"]?.string.flatMap { $0.isEmpty || $0.count > 64 ? nil : $0 })
       list.append(emote)
       byId[id] = emote
     }

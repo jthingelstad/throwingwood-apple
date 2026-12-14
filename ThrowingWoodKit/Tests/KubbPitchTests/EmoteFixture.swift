@@ -1,4 +1,5 @@
 import CoreGraphics
+import CryptoKit
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -47,11 +48,44 @@ enum EmoteFixture {
     return """
       {"id":"\(id)","n":\(n),"name":"\(id.capitalized)","collection":"\(flag ? "country-flags" : "reactions")",\
       "tier":\(tier.map { "\"\($0)\"" } ?? "null"),"defaultAvailable":\(free),\
-      "asset":"animations/\(id).\(hash).png","still":"stills/\(id).\(hash).png","durationMs":\(ms)}
+      "asset":"animations/\(id).\(hash).png","still":"stills/\(id).\(hash).png","revision":"\(hash)","durationMs":\(ms)}
       """
   }
 
   static func catalog(tiered: Bool = false) -> EmoteCatalog { EmoteCatalog.read(json(tiered: tiered), url: url)! }
+
+  /// The sound index's address beside the fixture catalog.
+  static let soundsURL = URL(string: "http://127.0.0.1:4322/art/emotes/sound-index.json")!
+
+  /// A sound index in the served shape for `ids` (each sound's SHA-256 and size from
+  /// `wav`), for the catalog `revision`, each timed to its animation's revision (the
+  /// fixture's `hash`) unless `animation` says otherwise.
+  static func soundIndex(
+    _ ids: [String], wav: Data, revision: String = "aaaaaaaaaaaa", animation: [String: String] = [:],
+    head: String = #""format":"wav","encoding":"pcm_s16le","sampleRate":48000,"channels":1,"plays":1,"offsetMs":0"#
+  ) -> String {
+    let sha = SHA256.hash(data: wav).map { String(format: "%02x", $0) }.joined()
+    let ns = Dictionary(uniqueKeysWithValues: (free + paid).enumerated().map { ($1, [1, 3, 4, 5, 6, 7, 8, 14, 2, 10, 67][$0]) })
+    let rows = ids.map { id -> String in
+      let anim = animation[id] ?? String(repeating: String((ns[id] ?? 0) % 10), count: 12)
+      return #""\#(id)":{"asset":"sounds/\#(id).\#(sha.prefix(12)).wav","sha256":"\#(sha)","byteLength":\#(wav.count),"durationMs":2500,"animationRevision":"\#(anim)"}"#
+    }
+    return #"{"schemaVersion":1,"catalogRevision":"\#(revision)",\#(head),"emotes":{\#(rows.joined(separator: ","))}}"#
+  }
+
+  /// A mono 48 kHz 16-bit PCM WAV of `samples` (an emote's sound, small).
+  static func wav(_ samples: [Int16], rate: Int = 48_000, channels: Int = 1, bits: Int = 16) -> Data {
+    var d = Data()
+    func u32(_ v: Int) { withUnsafeBytes(of: UInt32(v).littleEndian) { d.append(contentsOf: $0) } }
+    func u16(_ v: Int) { withUnsafeBytes(of: UInt16(v).littleEndian) { d.append(contentsOf: $0) } }
+    let body = samples.count * 2
+    d.append(contentsOf: Array("RIFF".utf8)); u32(36 + body); d.append(contentsOf: Array("WAVE".utf8))
+    d.append(contentsOf: Array("fmt ".utf8)); u32(16); u16(1); u16(channels); u32(rate)
+    u32(rate * channels * bits / 8); u16(channels * bits / 8); u16(bits)
+    d.append(contentsOf: Array("data".utf8)); u32(body)
+    for s in samples { withUnsafeBytes(of: s.littleEndian) { d.append(contentsOf: $0) } }
+    return d
+  }
 
   /// An APNG of `frames` solid frames, 1/24 s each (an emote's animation, small).
   static func apng(frames: Int = 3, size: Int = 8) -> Data {

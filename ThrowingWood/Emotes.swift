@@ -65,6 +65,9 @@ extension GameModel {
       guard let self, account.isOn, account.signedIn else { return nil }
       return try await EmotesCalls(send: account.api.sendCall).mine()
     }
+    // their sounds go with SOUND, on the pitch's audio (docs/FEEL.md "Emotes")
+    pitch.emotes.soundOn = { [weak self] in self?.feedback.emoteSound == true }
+    pitch.emotes.soundOut = { [weak self] cue in self?.feedback.emote(cue) }
     pitch.emotes.turn(emotesShown)
     learnEmotesPreview()
   }

@@ -117,6 +117,12 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   (`EmotePlacesView`, `EmoteSpots.tv`): far under the score bug where the hollers stood,
   near above the lower third, the crowd at the right, never over the winner card, each
   bubble in its emote's tier outline. The catalog and art are the site's, as on the phone. The TV sends none and has no shop.
+  Each plays its sound by the phone's rules (docs/FEEL.md "Emotes"): from its animation's
+  first frame, once, the players' at full and the crowd's at half and one at a time, a
+  newer one at a player's place fading the older over 12 ms, silent when the sound is not
+  in yet or fails a check. It goes through the display's mix, so the start screen's kiosk
+  pitch is at the screensaver's level, or silent with Screensaver sound Off. The TV has no
+  SOUND setting; an iPad's display follows the app's.
 - **The winner card.** "<Team> wins" with the engine's line, LEAVE PITCH, and, when this
   TV is the pitch's host, NEXT GAME, which starts the next match with the same
   people on the same teams at once (`backToLobby` with `again`, which the TV, the host,

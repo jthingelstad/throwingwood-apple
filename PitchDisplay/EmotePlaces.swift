@@ -11,6 +11,8 @@ import UIKit
 // left; crowd, a watcher's, at the right. Each shows one emote at a time (a newer one
 // replaces it). The still shows at once and the animation (APNG, ImageIO's player,
 // `EmoteAnimation`) once it is in; under Reduce Motion the still stays for the same time.
+// Its sound starts with the animation's first frame (or the still, under Reduce Motion)
+// when SOUND is on and the sound is in already (`PitchEmotes.animated`); lists never sound.
 // The art is the site's, fetched by the catalog's addresses and kept on the device
 // (`EmoteStore`); nothing of it is bundled.
 
@@ -161,11 +163,16 @@ struct EmotePlaying: View {
     .accessibilityLabel([showing.tag, emote?.name].compactMap { $0 }.joined(separator: ", "))
     .accessibilityIdentifier("emote-\(place.rawValue)")
     .task {
-      // the animation once it is in, never under Reduce Motion
-      guard !reduced, let emote, let data = await emotes.store.animation(emote), !Task.isCancelled else { return }
       let serial = showing.serial
+      // under Reduce Motion the still is all there is: its sound (when in) starts now
+      if reduced {
+        emotes.stillShown(place, serial: serial)
+        return
+      }
+      // the animation once it is in
+      guard let emote, let data = await emotes.store.animation(emote), !Task.isCancelled else { return }
       if player.play(data, frame: { frame = $0 }) {
-        // it plays its whole time from here
+        // it plays its whole time from here, and its sound from frame zero (if in)
         emotes.animated(place, serial: serial)
         began += 1
       }
