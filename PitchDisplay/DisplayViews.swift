@@ -930,12 +930,14 @@ struct DisplayBroadcast: View {
         }
         .frame(maxWidth: .infinity)
       }
+      if let w = s.winner { winnerCard(s, w) }
       // emotes (3.0) at twice the phone's size: far under the score where the hollers
-      // stood, near above the lower third, the crowd at the right; never over the winner card
-      if s.winner == nil, game.emotes.on {
+      // stood, near above the lower third, the crowd at the right; over the winner card
+      // too, as the players send them between games (Jamie, 2026-12-14: "pretty much
+      // anytime")
+      if game.emotes.on {
         EmotePlacesView(emotes: game.emotes, spots: .tv)
       }
-      if let w = s.winner { winnerCard(s, w) }
     }
   }
 

@@ -277,6 +277,124 @@ private func quick() -> PitchClient.Timing {
     #expect(emotes.places.isEmpty)
   }
 
+  /// Nearly anytime (Jamie, 2026-12-14): the button stays while this device aims, and an
+  /// emote sent mid-aim touches nothing of the throw. The pull already started keeps its
+  /// contact, the need and the match's actions are as they were, and the throw then goes
+  /// as if no emote had been sent.
+  @Test func theButtonStaysThroughTheAimAndNeverTouchesTheThrow() async throws {
+    let m = try await Match()
+    defer { m.close() }
+    let (host, player) = (m.host, m.player)
+    for _ in 0..<6 where !player.controller.mayAct {
+      if host.mayAct, let a = try honestThrow(host) {
+        #expect(try await host.take(a))
+        try await soon { host.outstanding.isEmpty && player.controller.sequence == host.sequence }
+      }
+      for _ in 0..<600 where player.board.playing || player.board.raiseShowing { try player.tick(1.0 / 20) }
+      try player.tick(1.0 / 60)
+    }
+    for _ in 0..<600 where !player.board.canAim {
+      player.board.dismissHandoff()
+      try player.tick(1.0 / 60)
+      await Task.yield()
+    }
+    try #require(player.board.canAim && player.controller.mayAct, "the player's turn")
+    try player.tick(1.0 / 60)
+    #expect(player.aiming)
+    #expect(player.emotes.may && player.emotes.buttonShown, "the button stays while this device aims")
+
+    // a pull under way, then an emote from the picker
+    let need = player.board.need?.kind
+    let sequence = player.controller.sequence
+    let contact = try #require(player.board.beginMeterInput())
+    #expect(player.emotes.send("ready"))
+    #expect(player.emotes.places[.near]?.id == "ready")
+    try player.tick(1.0 / 60)
+    #expect(player.board.isMeterContact(contact), "the pull is still the player's")
+    #expect(player.board.need?.kind == need && player.board.canAim && player.controller.sequence == sequence && player.aiming)
+    #expect(host.sequence == sequence, "nothing of the match went to the pitch")
+    try await soon { m.watcher.emotes.places.values.contains { $0.id == "ready" } }
+
+    // the throw goes as it would have
+    let dial = player.board.dial
+    let back = (try #require(dial.powerLo) + #require(dial.powerHi)) / 2
+    let stop = (try #require(dial.releaseLo) + #require(dial.releaseHi)) / 2
+    try #require(try player.applyTimedThrow(back: back, stop: stop, contact: contact))
+    try player.tick(1.0 / 60)
+    #expect(!player.aiming)
+  }
+
+  /// A pitch shows and takes emotes through its match, the end card with it, and none in
+  /// the lobby (the web's: the lobby's card covers the pitch).
+  @Test func aPitchTakesThemThroughTheMatchAndItsEndNotTheLobby() async throws {
+    #expect(PitchEmotes.sends(.match))
+    for stage: OnlinePitch.Stage in [.lobby, .connecting, .reconnecting, .unreachable, .kicked] {
+      #expect(!PitchEmotes.sends(stage))
+    }
+    let m = try await Match()
+    defer { m.close() }
+    let player = m.player
+    player.emotes.heard(from: "Host_Member", id: "ready")
+    #expect(player.emotes.places[.far]?.id == "ready")
+    // back to the lobby: what plays goes, nothing heard plays, nothing may be sent
+    player.stage = .lobby
+    player.emotes.frame(now: OnlinePitch.now())
+    #expect(player.emotes.places.isEmpty)
+    player.emotes.heard(from: "Host_Member", id: "my-bad")
+    #expect(player.emotes.places.isEmpty && !player.emotes.may)
+  }
+
+  /// A match on this device alone (solo against bots, a Backyard game, practice): a
+  /// signed-in player has the button, an emote plays here at once (at their place, or
+  /// the crowd's while they only watch) with no name, rests 2 s, is never sent, and goes
+  /// when its time is up; away from the match, what plays goes.
+  @Test func aMatchOnThisDeviceAloneShowsThemHereOnly() async throws {
+    let emotes = PitchEmotes()
+    emotes.store = fixtureStore()
+    _ = await emotes.store.load()
+    var signedIn = true
+    emotes.signedIn = { signedIn }
+    var asked = 0
+    emotes.loadMine = {
+      asked += 1
+      return MyEmotes(owned: [], fav: ["ready", "my-bad"])
+    }
+    emotes.turn(true)
+    try await soon { emotes.mine != nil }
+    #expect(asked == 1 && emotes.picker == ["ready", "my-bad"])
+    #expect(!emotes.may, "no match on the screen")
+    emotes.local = .near
+    #expect(emotes.may && emotes.buttonShown)
+    signedIn = false
+    #expect(!emotes.may, "a guest has no button")
+    #expect(!emotes.send("ready"))
+    signedIn = true
+
+    let now = OnlinePitch.now()
+    #expect(emotes.send("ready", now: now))
+    #expect(emotes.places[.near]?.id == "ready" && emotes.places[.near]?.tag == nil)
+    #expect(emotes.resting(now + 1999) && !emotes.resting(now + 2000))
+    #expect(!emotes.send("my-bad", now: now + 500), "the 2 s rest")
+    #expect(!emotes.send("not-in-it", now: now + 3000), "one the catalog does not know")
+    // nobody else is here: a bot never answers, nothing is heard
+    emotes.heard(from: "Bot", id: "my-bad")
+    #expect(emotes.places.count == 1)
+    // it goes when its time is up, with no pitch's frames to end it
+    try await soon { emotes.places.isEmpty }
+
+    // watching only: the crowd's place
+    emotes.local = .crowd
+    #expect(emotes.send("my-bad", now: OnlinePitch.now() + 5000))
+    #expect(emotes.places[.crowd]?.id == "my-bad" && emotes.places[.near] == nil)
+    // the match left: what plays goes, and nothing may be sent
+    emotes.local = nil
+    #expect(emotes.places.isEmpty && !emotes.may)
+    // emotes off: none
+    emotes.local = .near
+    emotes.turn(false)
+    #expect(!emotes.may && !emotes.send("ready", now: OnlinePitch.now() + 10_000))
+  }
+
   @Test func anAnimationPlaysOnceAndStops() async throws {
     let data = EmoteFixture.apng(frames: 4)
     #expect(EmoteAnimation.frameCount(data) == 4)

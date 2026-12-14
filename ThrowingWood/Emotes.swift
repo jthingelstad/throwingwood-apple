@@ -3,9 +3,12 @@ import KubbRenderer
 import SwiftUI
 
 // Emotes (3.0; Jamie, 2026-12-14: they replace HOLLER): the web's src/ui/emotes.js and
-// src/net/pitch.js "emotes", docs/EMOTES.md. On a pitch a signed-in member in a match has
-// the Emotes button where HOLLER stood; it opens the picker (the eight favorites, 4 by 2,
-// in a small panel by the button), and a tap sends one. Every emote plays at its place
+// src/net/pitch.js "emotes", docs/EMOTES.md. A signed-in player has the Emotes button
+// where HOLLER stood, nearly anytime (Jamie, 2026-12-14: "I should be able to send emotes
+// pretty much anytime in the game"): through their own aim and throw, on a pitch through
+// the match and its end card, and in a match on this device alone (solo against bots, a
+// Backyard game, practice), where an emote plays here only. It opens the picker (the eight
+// favorites, 4 by 2, in a small panel by the button), and a tap sends one. Every emote plays at its place
 // over the pitch (EmotePlaces.swift, shared with the Apple TV). Your profile has the
 // Emotes page (the Collection, where the favorites are chosen, and the Shop, bought with
 // chips; eight free) and every profile and pitch card the three most used. Every emote in
@@ -22,29 +25,59 @@ extension GameModel {
     socialOn(.pitches) && socialOn(.accounts) && (socialOn(.emotes) || emotesPreview)
   }
 
-  /// The pitch's emotes (or the review pictures').
+  /// The pitch's emotes, this device's own match's with no pitch, or the review
+  /// pictures'. A shared match opened by its code (watched from its kept replay) has none.
   var emotes: PitchEmotes? {
     #if targetEnvironment(simulator)
       if let reviewEmotes { return reviewEmotes }
     #endif
-    return online?.emotes
+    if let online { return online.emotes }
+    return sealed == nil ? localEmotes : nil
   }
 
   /// The Emotes button may show (the web's `mayEmote`; the review pictures' always).
+  /// Never hidden for this device's own aim: a tap on it or in the picker is not a touch
+  /// on the pitch, so it never starts, moves or lets go a throw.
   var emoteMay: Bool {
     #if targetEnvironment(simulator)
       if reviewEmotes != nil { return true }
     #endif
-    return online?.emotes.may == true
+    return emotes?.may == true
   }
-  /// This device aims: no button and no picker.
-  var emoteAiming: Bool { online?.aiming == true }
+
+  /// Where this device's own emotes play with no pitch: the near place while a solo
+  /// match, a Backyard game or a practice is open (its menu and cards over it included);
+  /// none on a pitch, a shared match or away from a match, so what plays goes.
+  func syncLocalEmotes() {
+    let mine = online == nil && sealed == nil && inMatch
+    let place: EmotePlace? = mine ? .near : nil
+    if localEmotes.local != place { localEmotes.local = place }
+    if !mine, localEmotes.on, online == nil { emoteOpen = false }
+  }
+
+  /// The local emotes read the account's emotes, play their sounds with SOUND and send
+  /// nothing (made once, with the model).
+  func wireLocalEmotes() {
+    let emotes = localEmotes
+    emotes.loadMine = { [weak self] in
+      guard let self, account.isOn, account.signedIn else { return nil }
+      #if targetEnvironment(simulator)
+        if let review = EmoteReview.mine() { return review }
+      #endif
+      return try await EmotesCalls(send: account.api.sendCall).mine()
+    }
+    emotes.signedIn = { [weak self] in self.map { $0.account.isOn && $0.account.signedIn } ?? false }
+    emotes.soundOn = { [weak self] in self?.feedback.emoteSound == true }
+    emotes.soundOut = { [weak self] cue in self?.feedback.emote(cue) }
+    emotes.turn(emotesShown)
+  }
 
   /// The switch, the preview or the pitch changed: the pitch's emotes on or off, HOLLER
   /// the other way round.
   func syncEmotes() {
     let on = emotesShown
     online?.emotes.turn(on)
+    localEmotes.turn(on)
     online?.hollersOn = hollerOn && hollers && !on
     if on { hollerOpen = false }
     if emotes?.on != true { emoteOpen = false }
@@ -88,11 +121,33 @@ extension GameModel {
   /// signing out forgets the preview.
   func emotesAccountChanged(signedIn: Bool) {
     online?.emotes.accountChanged()
+    localEmotes.accountChanged()
     if !signedIn { noteEmotesPreview(nil) } else { learnEmotesPreview() }
   }
 
   /// The account's emotes for the shop.
   var emotesCalls: EmotesCalls { EmotesCalls(send: account.api.sendCall) }
+}
+
+// MARK: - Over a match
+
+/// The emotes over a match, a practice or an end card: each at its place, and the picker
+/// while it is open and this device may send (`open`: nothing stands in its way).
+struct EmoteLayer: View {
+  let model: GameModel
+  let emotes: PitchEmotes
+  var open = true
+  @Environment(\.screenGeometry) private var screen
+  var body: some View {
+    EmotePlacesView(
+      emotes: emotes,
+      spots: .phone(size: screen.size, safe: screen.safe, upright: !screen.wide, headerBottom: model.headerBottom)
+    )
+    .accessibilitySortPriority(4)
+    if open, model.emoteOpen, model.emoteMay {
+      EmotePicker(model: model, emotes: emotes).accessibilitySortPriority(30)
+    }
+  }
 }
 
 // MARK: - The button

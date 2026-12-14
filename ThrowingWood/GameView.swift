@@ -321,9 +321,22 @@ struct GameView: View {
       }.modifier(Plate(inset: 8))
       // on its side the linear meter has its edge's whole height: the header stops short of it
       .padding(room.edge, wide ? room.width : 0)
-      if let result = model.result { Verdict(result: result) }
+      // the Emotes button under the header at its left, as in a match, through the aim
+      // and the throw; the verdict keeps the middle
+      let emotes = model.emoteMay ? model.emotes : nil
+      ZStack(alignment: .topLeading) {
+        if let result = model.result {
+          Verdict(result: result).padding(.horizontal, emotes == nil ? 0 : 60).frame(maxWidth: .infinity)
+        }
+        if let emotes { EmoteButton(model: model, emotes: emotes) }
+      }
+      .frame(maxWidth: .infinity, alignment: .topLeading)
+      .padding(room.edge, wide ? room.width : 0)
       Spacer()
     }.padding(.horizontal, 14).padding(.top, wide ? WideLayout.edge : 0)
+    .overlay {
+      if let emotes = model.emotes, emotes.on { EmoteLayer(model: model, emotes: emotes) }
+    }
   }
 }
 

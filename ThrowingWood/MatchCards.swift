@@ -472,18 +472,6 @@ struct MatchScreen: View {
         if let holler = model.holler, holler.popsShown, pitch.handoff == nil, n.winner == nil {
           hollerPops(holler)
         }
-        // emotes (3.0, they replace HOLLER): each at its place over the pitch, and the
-        // picker for a signed-in member in a match; none while this device aims
-        if let emotes = model.emotes, emotes.on {
-          EmotePlacesView(
-            emotes: emotes,
-            spots: .phone(size: screen.size, safe: screen.safe, upright: !screen.wide, headerBottom: model.headerBottom)
-          )
-          .accessibilitySortPriority(4)
-          if model.emoteOpen, model.emoteMay, !model.emoteAiming, pitch.handoff == nil, n.winner == nil {
-            EmotePicker(model: model, emotes: emotes).accessibilitySortPriority(30)
-          }
-        }
         if let holler = model.holler, holler.hollerShown, pitch.handoff == nil, n.winner == nil {
           if let offer = holler.moment, !holler.aiming, !model.hollerOpen {
             MomentRowView(model: model, source: holler, offer: offer)
@@ -505,6 +493,12 @@ struct MatchScreen: View {
           watchBanner(banner.handoff)
         } else if let c = pitch.cue {
           handoffCue(c).accessibilitySortPriority(20)
+        }
+        // emotes (3.0, they replace HOLLER): each at its place over the pitch, and the
+        // picker for a signed-in player, through their own aim and on the end card (over
+        // it, so drawn after it)
+        if let emotes = model.emotes, emotes.on {
+          EmoteLayer(model: model, emotes: emotes, open: pitch.handoff == nil)
         }
       }
       .accessibilityElement(children: .contain)
@@ -819,10 +813,11 @@ struct MatchScreen: View {
     }
   }
 
-  /// Emotes where HOLLER stood (the web's `.emote-bar` in `.shout-bar`'s place): only to
-  /// a signed-in member in a match, and none while this device aims.
+  /// Emotes where HOLLER stood (the web's `.emote-bar` in `.shout-bar`'s place): to a
+  /// signed-in player whenever they may send one, their own aim and throw included (a
+  /// tap on it is the button's, never the pitch's).
   @ViewBuilder private func emoteButton() -> some View {
-    if let emotes = model.emotes, model.emoteMay, !model.emoteAiming {
+    if let emotes = model.emotes, model.emoteMay {
       EmoteButton(model: model, emotes: emotes)
         .simultaneousGesture(TapGesture().onEnded {
           // an open plate closes first, so the picker is the one thing open

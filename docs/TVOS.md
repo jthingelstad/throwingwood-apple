@@ -118,7 +118,8 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   screensaver's, joins with `emotes: 1` and has no hollers (`DisplayModel.syncEmotes`).
   What players and watchers send plays over the broadcast at twice the phone's size
   (`EmotePlacesView`, `EmoteSpots.tv`): far under the score bug where the hollers stood,
-  near above the lower third, the crowd at the right, never over the winner card, each
+  near above the lower third, the crowd at the right, over the winner card too (a
+  member may send between games), each
   bubble in its emote's tier outline. The catalog and art are the site's, as on the phone. The TV sends none and has no shop.
   Each plays its sound by the phone's rules (docs/FEEL.md "Emotes"): from its animation's
   first frame, once, the players' at full and the crowd's at half and one at a time, a
