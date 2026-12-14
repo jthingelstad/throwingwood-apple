@@ -5,7 +5,8 @@ import UIKit
 
 // Emotes over a pitch (3.0; the web's src/ui/emotes.js `EmotePlaces` and game.css
 // ".emote-place"), shared by the iPhone and iPad app and the Apple TV: three places, each
-// the catalog's 164 by 124 artboard with the bubble's shell under the emote. Far, the
+// the catalog's 164 by 124 artboard with the bubble's shell under the emote, in the
+// emote's tier's outline (Club marigold, Pro violet; Beginner and the flags plain). Far, the
 // other side, centred at the top past the header; near, this view's side, low at the
 // left; crowd, a watcher's, at the right. Each shows one emote at a time (a newer one
 // replaces it). The still shows at once and the animation (APNG, ImageIO's player,
@@ -134,7 +135,8 @@ struct EmotePlaying: View {
     let cat = emotes.store.catalog
     let emote = cat?.emote(showing.id)
     ZStack(alignment: .topLeading) {
-      EmoteArt(url: cat?.shells[place], store: emotes.store).opacity(shell)
+      // the place's tail, in the emote's tier's outline (docs/EMOTES.md)
+      EmoteArt(url: cat?.shell(place, for: emote), store: emotes.store).opacity(shell)
       if let frame {
         Image(decorative: frame, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
       } else {

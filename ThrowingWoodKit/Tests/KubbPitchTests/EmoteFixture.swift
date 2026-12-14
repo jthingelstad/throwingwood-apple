@@ -13,7 +13,9 @@ enum EmoteFixture {
   static let paid = ["side-eye-king", "on-fire", "flag-se"]
   static let url = URL(string: "http://127.0.0.1:4322/art/emotes/catalog.json")!
 
-  static func json(revision: String = "aaaaaaaaaaaa", extra: [String] = []) -> String {
+  /// `tiered`: the catalog as the site serves it since the bubbles' outlines: the
+  /// tail-free `collection` bubble and `bubbleShellsByTier` (Club and Pro outlined).
+  static func json(revision: String = "aaaaaaaaaaaa", extra: [String] = [], tiered: Bool = false) -> String {
     var rows: [String] = []
     for (i, id) in free.enumerated() {
       rows.append(row(id, n: [1, 3, 4, 5, 6, 7, 8, 14][i], tier: "beginner", free: true))
@@ -25,11 +27,20 @@ enum EmoteFixture {
     return """
       {"schemaVersion":1,"catalogRevision":"\(revision)","artboard":{"width":164,"height":124},
       "playback":{"durationMs":2500},"bubbleRect":{"x":16,"y":28,"width":80,"height":68},
-      "bubbleShells":{"opponent":"bubbles/bubble-opponent.png","you":"bubbles/bubble-you.png","spectator":"bubbles/bubble-spectator.png"},
+      "bubbleShells":{"opponent":"bubbles/bubble-opponent.png","you":"bubbles/bubble-you.png","spectator":"bubbles/bubble-spectator.png"\(tiered ? Self.tiers : "")},
       "button":{"asset":"button.png","accessibleName":"Emotes","width":120,"height":108,"scale":3},
       "emotes":[\(rows.joined(separator: ","))]}
       """
   }
+
+  /// The plain collection bubble, then the tier map (Beginner's the plain ones, Club's
+  /// and Pro's their own; Club's without a collection bubble of its own).
+  static let tiers = """
+    ,"collection":"bubbles/bubble-collection.png"},"bubbleShellsByTier":{\
+    "beginner":{"opponent":"bubbles/bubble-opponent.png","you":"bubbles/bubble-you.png","spectator":"bubbles/bubble-spectator.png","collection":"bubbles/bubble-collection.png"},\
+    "club":{"opponent":"bubbles/bubble-opponent-club.png","you":"bubbles/bubble-you-club.png","spectator":"bubbles/bubble-spectator-club.png"},\
+    "pro":{"opponent":"bubbles/bubble-opponent-pro.png","spectator":"bubbles/bubble-spectator-pro.png","collection":"bubbles/bubble-collection-pro.png"}
+    """
 
   static func row(_ id: String, n: Int, tier: String?, free: Bool = false, flag: Bool = false, ms: Int = 2500) -> String {
     let hash = String(repeating: String(n % 10), count: 12)
@@ -40,7 +51,7 @@ enum EmoteFixture {
       """
   }
 
-  static func catalog() -> EmoteCatalog { EmoteCatalog.read(json(), url: url)! }
+  static func catalog(tiered: Bool = false) -> EmoteCatalog { EmoteCatalog.read(json(tiered: tiered), url: url)! }
 
   /// An APNG of `frames` solid frames, 1/24 s each (an emote's animation, small).
   static func apng(frames: Int = 3, size: Int = 8) -> Data {

@@ -453,33 +453,55 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   `PitchEndpoints.site` at most once in five minutes, keeps the last good one on disk, and
   fetches each still, animation, bubble and the button by the catalog's URLs into a disk
   cache. An id the catalog does not hold is ignored.
+- **Every emote sits on its bubble** (Jamie, 2026-12-14: "Emotes should always be shown
+  with their visual background"; the web's PR #461): a list (the picker, Collection, Shop,
+  Most used) draws each on the catalog's tail-free `collection` bubble in its tier's
+  outline (`bubbleShellsByTier`: Club marigold, Pro violet; Beginner and flags plain), the
+  spectator one where a catalog has no collection bubble; a pitch bubble takes its tier's
+  outline too (`EmoteCatalog.shell(_:for:)`, `listShell(for:)`). The tile is the web's: the
+  164:124 artboard 1.15 times its cell, the bubble's middle at the cell's, on a grass band
+  that clips the art (`EmoteTileArt`, `EmoteLook`).
 - **On a pitch** (`PitchEmotes`, the web's pitch.js): the Emotes button stands where HOLLER
   stood, only in a match, to a signed-in member holding a card, at revision 3
   (`emoteMay`); it hides while the player aims and rests 2 s after a send (a dimmed ring
-  runs down). The picker (`EmoteSheet`) holds the eight favorites, then ALL YOURS by the
-  player's own most used. Your own plays at once (the pitch sends no echo); another
+  runs down). The picker (`EmotePicker`) is a small grass panel by the button
+  (`min(352, width - 24)` wide, under it at its left, above it when there is no room):
+  the favorites, 4 by 2, no words; one tap sends and closes, a tap anywhere else closes
+  it. Your own plays at once (the pitch sends no echo); another
   member's plays far (the other team), near (yours) or crowd (watchers) with the sender's
   name (`EmotePlacesView`, `EmoteSpots.phone`). The animation (APNG, ImageIO's
   `CGAnimateImageDataWithBlock`) replaces the still once it is ready; under Reduce Motion
   the still alone. A `not-owned` or `no-card` refusal renews the card (once in 10 s) and
   joins again, as the web does; an account change drops the player's emotes and asks again,
   the newest answer alone counting.
-- **The shop** (`EmoteShopPage`, from Emotes on your profile; iPhone and iPad): the
-  balance, All / Yours / Beginner / Club / Pro / Flags (a scrolling `Segmented`, six
-  choices), yours first, "Buy <name> for <N> chips?" with "It's yours for good.", and up to
-  eight stars. Star saves go one at a time, each with the newest list, and reach the open
-  pitch's picker (`PitchEmotes.favSaved`); a purchase renews the card and joins again.
-- **Most used**: the top three with "N times", on your profile, a player's tag page and a
+- **The emotes page** (`EmoteShopPage`, from Emotes on your profile; iPhone and iPad): the
+  balance, then two tabs, Collection and Shop. Collection is Favorites ("N of 8", eight
+  places 4 across, the empty ones faded), a line, then More of yours, 4 across; a tap puts
+  a favorite on or takes it off (`EmoteRules.tapFav`), from the free eight until the player
+  chooses. At eight it says "You have eight favorites. Take one off first."; the last one
+  stays ("Keep at least one favorite.", as an empty list means "not chosen" to the api and
+  the picker). Shop is what the player does not own, Beginner / Club / Pro / Flags
+  (`EmoteRules.marketOrder`), cards 3 across with the name and a price bar, dimmed when the
+  balance is short; "Buy <name> for <N> chips?" with "It's yours for good.", then
+  "<name> is yours! Find it in Collection." Favorite saves go one at a time, each with the
+  newest list, and reach the open pitch's picker (`PitchEmotes.favSaved`); a purchase
+  renews the card and joins again.
+- **Most used**: the top three, 3 across on their bubbles, with "N times", on your profile, a player's tag page and a
   pitch's card ("Most used here"), hidden when there are none (`MostUsedSection`).
 - The Vision Pro has no online play and shows none. There are no replays on the phone, so
   nothing for them. No count is added (docs/ANALYTICS.md).
-- Differences from the web: the name tag is 14 pt (the design's least), the button 48 pt
-  tall; the meter's insets do not move the places.
+- Differences from the web: the name tag and Most used's "N times" are 14 pt (the
+  design's least; the web's count is 13 px), the button 48 pt tall; the meter's insets do
+  not move the places. The emotes page is a pushed page with the app's back button and
+  "Emotes" title, not the web's EMOTES kicker and DONE; the buy question is the app's
+  confirm card over the page, as every purchase here is.
 - `EmotesTests` and `PitchEmotesTests` hold the catalog, the calls and the wire. On the
   simulator, with the web's `public/` served on 127.0.0.1:4322 as the site,
-  `EMOTES_REVIEW=1` and `MATCH_REVIEW=emotes` (the picker) or `emoted` (one at each place),
-  or `emoteshop` / `emoteprofile` with `SOCIAL=accounts,pitches,emotes`, `REVIEW_ACCOUNT`
-  and `CHIPS_REVIEW=1`, are the review pictures.
+  `EMOTES_REVIEW=1` (three favorites) or `full` (eight) and `MATCH_REVIEW=emotes` (the
+  picker) or `emoted` (one at each place), or `emoteshop` / `emoteprofile` with
+  `SOCIAL=accounts,pitches,badges,chips,emotes`, `REVIEW_ACCOUNT` and `CHIPS_REVIEW=1`,
+  are the review pictures; `EMOTE_PAGE=market`, `buy` or `fullsaid` opens the Shop, a buy
+  question or the eight-favorites line.
 
 ## An iPad as the pitch display
 

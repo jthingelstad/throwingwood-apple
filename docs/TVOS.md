@@ -115,8 +115,8 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   screensaver's, joins with `emotes: 1` and has no hollers (`DisplayModel.syncEmotes`).
   What players and watchers send plays over the broadcast at twice the phone's size
   (`EmotePlacesView`, `EmoteSpots.tv`): far under the score bug where the hollers stood,
-  near above the lower third, the crowd at the right, never over the winner card. The
-  catalog and art are the site's, as on the phone. The TV sends none and has no shop.
+  near above the lower third, the crowd at the right, never over the winner card, each
+  bubble in its emote's tier outline. The catalog and art are the site's, as on the phone. The TV sends none and has no shop.
 - **The winner card.** "<Team> wins" with the engine's line, LEAVE PITCH, and, when this
   TV is the pitch's host, NEXT GAME, which starts the next match with the same
   people on the same teams at once (`backToLobby` with `again`, which the TV, the host,

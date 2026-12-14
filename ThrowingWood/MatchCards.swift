@@ -481,7 +481,7 @@ struct MatchScreen: View {
           )
           .accessibilitySortPriority(4)
           if model.emoteOpen, model.emoteMay, !model.emoteAiming, pitch.handoff == nil, n.winner == nil {
-            EmoteSheet(model: model, emotes: emotes).accessibilitySortPriority(30)
+            EmotePicker(model: model, emotes: emotes).accessibilitySortPriority(30)
           }
         }
         if let holler = model.holler, holler.hollerShown, pitch.handoff == nil, n.winner == nil {

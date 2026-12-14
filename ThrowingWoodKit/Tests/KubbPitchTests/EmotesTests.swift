@@ -29,12 +29,47 @@ import Testing
     #expect(cat.shells[.far]?.lastPathComponent == "bubble-opponent.png")
     #expect(cat.shells[.near]?.lastPathComponent == "bubble-you.png")
     #expect(cat.shells[.crowd]?.lastPathComponent == "bubble-spectator.png")
+    // this catalog is older than the tail-free bubble: a list draws on the crowd's
+    #expect(cat.listShell(for: crying)?.lastPathComponent == "bubble-spectator.png")
+    #expect(cat.tierShells.isEmpty && cat.shell(.far, for: crying) == cat.shells[.far])
     #expect(cat.button.name == "Emotes" && cat.button.width == 40 && cat.button.height == 36)
     #expect(cat.button.url?.absoluteString == "http://127.0.0.1:4322/art/emotes/button.png")
     #expect(cat.chipIcon?.absoluteString == "http://127.0.0.1:4322/art/emotes/chips/inline.png")
     #expect(cat.board.width == 164 && cat.board.height == 124 && cat.playMs == 2500)
     // every tier the shop filters on is there
     for t in ["beginner", "club", "pro"] { #expect(cat.list.contains { $0.tier == t }) }
+  }
+
+  @Test func everyListDrawsTheTailFreeBubbleInItsTiersOutline() throws {
+    let club = EmoteFixture.row("still-standing", n: 20, tier: "club")
+    let cat = try #require(EmoteCatalog.read(EmoteFixture.json(extra: [club], tiered: true), url: Self.site))
+    let base = "http://127.0.0.1:4322/art/emotes/bubbles/"
+    let ready = try #require(cat.emote("ready")), pro = try #require(cat.emote("on-fire"))
+    let flag = try #require(cat.emote("flag-se")), standing = try #require(cat.emote("still-standing"))
+    // a list: Beginner and the flags the plain tail-free bubble, Pro its own
+    #expect(cat.listShell(for: ready)?.absoluteString == base + "bubble-collection.png")
+    #expect(cat.listShell(for: flag)?.absoluteString == base + "bubble-collection.png")
+    #expect(cat.listShell(for: nil)?.absoluteString == base + "bubble-collection.png", "an empty favorite's place")
+    #expect(cat.listShell(for: pro)?.absoluteString == base + "bubble-collection-pro.png")
+    // a tier the map gives no collection bubble takes the plain one
+    #expect(cat.listShell(for: standing)?.absoluteString == base + "bubble-collection.png")
+    // the places: the tier's outline, each missing one from the plain set
+    #expect(cat.shell(.far, for: standing)?.lastPathComponent == "bubble-opponent-club.png")
+    #expect(cat.shell(.crowd, for: pro)?.lastPathComponent == "bubble-spectator-pro.png")
+    #expect(cat.shell(.near, for: pro)?.lastPathComponent == "bubble-you.png", "Pro names no near bubble")
+    #expect(cat.shell(.near, for: flag)?.lastPathComponent == "bubble-you.png")
+    #expect(cat.shell(.far, for: ready)?.lastPathComponent == "bubble-opponent.png")
+    // the device's cache keeps every bubble named
+    let kept = Set(cat.allShells.map(\.lastPathComponent))
+    for name in ["bubble-collection.png", "bubble-collection-pro.png", "bubble-you-club.png", "bubble-spectator-pro.png"] {
+      #expect(kept.contains(name), "\(name)")
+    }
+    // a catalog with no bubble at all: the one served beside it, never none
+    let bare = EmoteFixture.json().replacingOccurrences(
+      of: #""bubbleShells":{"opponent":"bubbles/bubble-opponent.png","you":"bubbles/bubble-you.png","spectator":"bubbles/bubble-spectator.png"}"#,
+      with: #""bubbleShells":{}"#)
+    let none = try #require(EmoteCatalog.read(bare, url: Self.site))
+    #expect(none.shells.isEmpty && none.listShell(for: none.emote("ready"))?.absoluteString == base + "bubble-collection.png")
   }
 
   @Test func aCatalogThisBuildCannotReadIsNone() throws {
@@ -85,27 +120,44 @@ import Testing
     #expect(EmoteRules.mine(cat, many).fav.count == 8)
   }
 
-  @Test func thePickerIsTheQuickEightThenTheRestByUse() {
+  @Test func theCollectionIsTheFavoritesThenTheRestInCatalogOrder() {
     let cat = EmoteFixture.catalog()
-    // no favorites: the free eight
+    // no favorites: the free eight, the picker's and the Collection's top
     #expect(EmoteRules.quickEight(cat, nil) == EmoteFixture.free)
-    #expect(EmoteRules.pickerOrder(cat, nil).rest.isEmpty)
+    #expect(EmoteRules.collectionOrder(cat, nil) == (EmoteFixture.free, []))
     let answer = MyEmotes(
       owned: ["side-eye-king", "on-fire", "flag-se"], fav: ["on-fire", "ready"],
       used: ["flag-se": 3, "my-bad": 3, "crying-baton": 7])
-    let p = EmoteRules.pickerOrder(cat, answer)
-    #expect(p.quick == ["on-fire", "ready"])
-    // most used first, ties in catalog order (my-bad n4 before flag-se n67), then the
-    // unused by number
+    let c = EmoteRules.collectionOrder(cat, answer)
+    #expect(c.fav == ["on-fire", "ready"])
+    // everything else owned in the catalog's order, whatever was used most
     #expect(
-      p.rest == [
-        "crying-baton", "my-bad", "flag-se", "side-eye-king", "laughing-kubb", "crown-tip", "pitch-wave", "close-one",
-        "heartwood",
+      c.rest == [
+        "crying-baton", "laughing-kubb", "my-bad", "crown-tip", "pitch-wave", "close-one", "heartwood", "side-eye-king",
+        "flag-se",
       ])
-    #expect(EmoteRules.pickerOrder(nil, answer).quick.isEmpty)
+    #expect(EmoteRules.collectionOrder(nil, answer) == ([], []))
   }
 
-  @Test func aStarIsAddedAtTheEndUpToEight() {
+  @Test func theShopIsWhatIsNotOwnedByTierThenFlags() throws {
+    let extra = [
+      EmoteFixture.row("still-standing", n: 20, tier: "club"), EmoteFixture.row("flag-no", n: 66, tier: nil, flag: true),
+      EmoteFixture.row("big-stretch", n: 9, tier: "beginner"),
+    ]
+    let cat = try #require(EmoteCatalog.read(EmoteFixture.json(extra: extra), url: Self.site))
+    let groups = EmoteRules.marketOrder(cat, MyEmotes(owned: ["flag-se"]))
+    #expect(groups.map(\.tier) == ["beginner", "club", "pro", "flags"])
+    #expect(groups.map(\.ids) == [["side-eye-king", "big-stretch"], ["still-standing"], ["on-fire"], ["flag-no"]])
+    // a group with nothing left goes; all owned, none
+    let most = EmoteRules.marketOrder(cat, MyEmotes(owned: ["side-eye-king", "big-stretch", "still-standing"]))
+    #expect(most.map(\.tier) == ["pro", "flags"] && most.last?.ids == ["flag-se", "flag-no"])
+    let all = MyEmotes(owned: cat.list.map(\.id))
+    #expect(EmoteRules.marketOrder(cat, all).isEmpty && EmoteRules.marketOrder(nil, nil).isEmpty)
+    let prices = EmotePrices(beginner: 250, club: 1000, pro: 2500, flags: 250)
+    #expect(prices.of(cat.emote("flag-se")!) == 250 && prices.of(cat.emote("on-fire")!) == 2500)
+  }
+
+  @Test func aTapInTheCollectionTogglesAFavorite() {
     let owned = Set(EmoteFixture.free + ["on-fire"])
     #expect(EmoteRules.toggleFav([], "ready", owned: owned) == (["ready"], false))
     #expect(EmoteRules.toggleFav(["ready", "my-bad"], "ready", owned: owned) == (["my-bad"], false))
@@ -113,6 +165,19 @@ import Testing
     let eight = EmoteFixture.free
     #expect(EmoteRules.toggleFav(eight, "on-fire", owned: owned) == (eight, true))
     #expect(EmoteRules.toggleFav(eight, "ready", owned: owned).fav.count == 7)
+
+    let cat = EmoteFixture.catalog()
+    // none chosen yet: the first tap starts from the free eight the picker shows
+    let fresh = MyEmotes(owned: ["on-fire"])
+    #expect(EmoteRules.tapFav(cat, fresh, "ready") == .save(EmoteFixture.free.filter { $0 != "ready" }))
+    #expect(EmoteRules.tapFav(cat, fresh, "on-fire") == .full, "eight already")
+    // one more goes at the end
+    let three = MyEmotes(owned: ["on-fire"], fav: ["ready", "my-bad"])
+    #expect(EmoteRules.tapFav(cat, three, "on-fire") == .save(["ready", "my-bad", "on-fire"]))
+    // the last one stays: none would mean the free eight again
+    let one = MyEmotes(owned: ["on-fire"], fav: ["on-fire"])
+    #expect(EmoteRules.tapFav(cat, one, "on-fire") == .last)
+    #expect(EmoteRules.tapFav(cat, one, "ready") == .save(["on-fire", "ready"]))
   }
 
   @Test func mostUsedIsTheTopThreeKnown() {
@@ -126,22 +191,6 @@ import Testing
     #expect(EmoteRules.topUsed([], cat).isEmpty)
   }
 
-  @Test func theShopPutsYoursFirstThenByPrice() {
-    let cat = EmoteFixture.catalog()
-    let mine = MyEmotes(
-      owned: ["flag-se"], fav: ["heartwood", "flag-se"], prices: EmotePrices(beginner: 250, club: 1000, pro: 2500, flags: 250))
-    let all = EmoteRules.shopOrder(cat, mine, filter: .all).map(\.id)
-    #expect(Array(all.prefix(2)) == ["heartwood", "flag-se"], "the favorites in their order")
-    #expect(Array(all.suffix(2)) == ["side-eye-king", "on-fire"], "then what is not owned, cheapest first")
-    #expect(all.count == 11)
-    #expect(EmoteRules.shopOrder(cat, mine, filter: .yours).count == 9)
-    #expect(EmoteRules.shopOrder(cat, mine, filter: .flags).map(\.id) == ["flag-se"])
-    #expect(EmoteRules.shopOrder(cat, mine, filter: .pro).map(\.id) == ["on-fire"])
-    #expect(EmoteRules.shopOrder(cat, mine, filter: .club).isEmpty)
-    #expect(EmoteShopFilter.allCases.map(\.word) == ["All", "Yours", "Beginner", "Club", "Pro", "Flags"])
-    #expect(mine.prices.of(cat.emote("flag-se")!) == 250 && mine.prices.of(cat.emote("on-fire")!) == 2500)
-  }
-
   @Test func aPlaceIsNearFarOrTheCrowd() {
     #expect(EmotePlace.of("A", near: "A") == .near)
     #expect(EmotePlace.of("B", near: "A") == .far)
@@ -150,17 +199,25 @@ import Testing
   }
 
   @Test func theWordsAreTheWebs() throws {
-    let cat = EmoteFixture.catalog()
     #expect(EmoteWords.buyAsk("Popcorn Kubb", 1000) == "Buy Popcorn Kubb for 1,000 chips?")
     #expect(EmoteWords.buyLine == "It's yours for good.")
-    #expect(EmoteWords.favHelp == "Star up to eight. They come first when you tap Emotes.")
+    #expect(EmoteWords.collection == "Collection" && EmoteWords.market == "Shop")
+    #expect(EmoteWords.favorites == "Favorites" && EmoteWords.favCount(5) == "5 of 8")
+    #expect(EmoteWords.favHelp == "You send these in a match. Tap one to take it off.")
+    #expect(EmoteWords.more == "More of yours" && EmoteWords.moreHelp == "Tap one to make it a favorite.")
+    #expect(EmoteWords.noMore == "Get more in the Shop.")
+    #expect(EmoteWords.favFull == "You have eight favorites. Take one off first.")
+    #expect(EmoteWords.favLast == "Keep at least one favorite.")
+    #expect(EmoteWords.bought("Timber") == "Timber is yours! Find it in Collection.")
+    #expect(EmoteWords.card("Timber", 1000) == "Timber, 1,000 chips")
+    #expect(EmoteWords.allBought == "You have every emote. Nice!")
+    #expect(EmoteWords.price(2500) == "2,500" && EmoteWords.buy == "BUY")
+    #expect(EmoteRules.marketTiers.map { EmoteWords.tiers[$0] } == ["Beginner", "Club", "Pro", "Flags"])
     #expect(EmoteWords.buyRefused("chips") == "Not enough chips yet. Play a match to earn more.")
     #expect(EmoteWords.buyRefused("chips-off") == "The shop is not open yet.")
     #expect(EmoteWords.buyRefused("bad-emote") == "That did not work. Try again.")
     #expect(EmoteWords.balance(1) == "1 chip" && EmoteWords.balance(2500) == "2,500 chips")
     #expect(EmoteWords.times(1) == "1 time" && EmoteWords.times(1200) == "1,200 times")
-    #expect(EmoteWords.tier(try #require(cat.emote("flag-se"))) == "Flag")
-    #expect(EmoteWords.tier(try #require(cat.emote("on-fire"))) == "Pro")
     #expect(EmoteWords.tag("Happy Hazel", place: .far) == "HAPPY HAZEL")
     #expect(EmoteWords.tag("Lively Linden", place: .crowd) == "CROWD · LIVELY LINDEN")
     #expect(EmoteWords.tag(nil, place: .near) == nil)

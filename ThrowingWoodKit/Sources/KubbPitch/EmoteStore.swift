@@ -109,13 +109,18 @@ import Observation
   /// Kept in memory already: drawn at once with no wait.
   public func held(_ url: URL) -> Data? { memory.object(forKey: key(url) as NSString) as Data? }
 
-  /// The quick eight's animations, fetched ahead.
+  /// The quick eight's animations, stills and list bubbles, fetched ahead.
   public func prefetch(_ ids: [String]) {
     guard let catalog else { return }
+    var art: Set<URL> = []
     for id in ids {
       guard let e = catalog.emote(id) else { continue }
       Task { _ = await animation(e) }
+      art.insert(e.still)
+      if let shell = catalog.listShell(for: e) { art.insert(shell) }
     }
+    // their stills and bubbles too, so the picker opens drawn
+    for u in art { Task { _ = await self.art(u) } }
   }
 
   private func art(_ address: URL, sha: String?, bytes: Int?) async -> Data? {
@@ -151,7 +156,7 @@ import Observation
   /// Every file the catalog names; the cache's others go.
   private func prune(_ cat: EmoteCatalog) {
     var named = Set(cat.list.flatMap { [key($0.still), key($0.anim)] })
-    for u in Array(cat.shells.values) + [cat.button.url, cat.chipIcon, cat.chipCounter].compactMap({ $0 }) {
+    for u in cat.allShells + [cat.listShell(for: nil), cat.button.url, cat.chipIcon, cat.chipCounter].compactMap({ $0 }) {
       named.insert(key(u, revision: cat.revision))
     }
     let fm = FileManager.default

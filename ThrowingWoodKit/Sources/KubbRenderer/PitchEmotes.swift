@@ -74,8 +74,9 @@ public struct EmoteShowing: Equatable, Sendable {
   public var buttonShown: Bool { may && owner?.aiming != true }
   public func resting(_ now: Int = OnlinePitch.now()) -> Bool { now < restUntil }
 
-  /// The picker: the quick eight, then every other emote owned.
-  public var picker: (quick: [String], rest: [String]) { EmoteRules.pickerOrder(store.catalog, mine) }
+  /// The picker: the favorites (the free eight until any are chosen or the account
+  /// answers), 4 by 2, and nothing else.
+  public var picker: [String] { EmoteRules.quickEight(store.catalog, mine) }
 
   /// One emote out, at most one each 2 s; this device's own plays here at once (the pitch
   /// sends it no echo). False when nothing went.
@@ -196,7 +197,7 @@ public struct EmoteShowing: Equatable, Sendable {
     }
   }
 
-  /// The account's emotes; the quick eight's animations fetched ahead.
+  /// The account's emotes; the quick eight's animations, stills and bubbles fetched ahead.
   private func loadMineNow() {
     asked += 1
     let n = asked
