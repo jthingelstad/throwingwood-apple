@@ -67,6 +67,9 @@ app before export.
   `OLDER` (`OLDER=(v1.13.13)`), set `TAG=v2.1.0`, add `.copy("Engines")` to the
   `KubbEngine` target in Package.swift, run `sync`, then the tests. The release before's
   engine goes from `OLDER` at the same time: the app never carries more than two.
+  When the engine minor changes, wait for the web's matching art on main, pin its commit
+  in `scripts/vendor-art.sh`, run `scripts/vendor-art.sh sync` and include `ArtTests` in
+  the adoption tests. The manifest records the engine even when every image is unchanged.
 - **Stop carrying the older engine**: empty `OLDER`, take the copy out of Package.swift,
   run `sync`.
 
