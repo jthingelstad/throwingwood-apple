@@ -10,7 +10,10 @@
 		<string>Inter.ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchSky</string>
+	</dict>
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
 </dict>

@@ -234,6 +234,16 @@ without; `NeighbourTests.theCourtsNeighboursPlayLive` opens the Court's row.
 
 ## Home: Pick a pitch
 
+On a cold start at Home, `Opening.swift` draws Park behind the animated Throwing Wood
+logo while the real list loads. The two kubbs trade a look and the king gives them the
+side-eye. At 2.65 seconds the entire cover fades in place over 300 ms. Tap anywhere
+to skip. A restored game, a link into play, Reduce Motion and VoiceOver bypass it.
+Returning to Home or resuming the app never plays it again.
+
+The web and Apple apps share the same one-play 1200 × 600 PNG (87 frames). The kit
+plays it through `EmoteAnimation`. Only the camera moves over the separate display
+scene. The game and the pitch thumbnails are independent of the animation.
+
 From 3.0 the first screen is Pick a pitch (`PickAPitch.swift`; the web's
 src/ui/pick-pitch.js and docs/MULTIPLAYER.md "Pick a pitch and the Backyard", the 3.0
 polish's Pitches and Filters boards). It is the list on the paper, with no match behind it.

@@ -16,6 +16,7 @@ import SwiftUI
 struct DisplayStart: View {
   @Bindable var model: DisplayModel
   @FocusState private var focus: Spot?
+  @Environment(\.isEnabled) private var enabled
   @State private var settingsOpen = false
   @State private var signingIn = false
   @State private var codeOpen = false
@@ -134,6 +135,10 @@ struct DisplayStart: View {
     .remoteFocusScope(namespace)
     // Menu closes Enter a code; on the list it is the system's
     .onRemoteExitIf(codeOpen ? { closeCode() } : nil)
+    // The opening owns remote focus until it fades or the viewer skips it.
+    .onChange(of: enabled) { _, active in
+      if active, model.menuShown, !covered { focus = .host }
+    }
     // back from the screensaver the focus is on NEW PITCH, once the menu takes it again
     // (it is off for the remote until then, and the cover goes in the same change)
     .onChange(of: model.menuShown, initial: true) { _, shown in

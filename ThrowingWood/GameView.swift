@@ -161,6 +161,9 @@ struct GameView: View {
     .overlay {
       if let display = model.display { DisplayHost(model: display) }
     }
+    .throwingWoodOpening(
+      onHome: model.screen == .home && model.homePath.isEmpty && model.error == nil
+        && model.notice == nil && model.update != .updateToKeepPlaying && model.webReplay == nil)
     // clear of an iPad window's controls (WindowControls.swift)
     .background(WindowControlsRoom().ignoresSafeArea())
     #if targetEnvironment(simulator)

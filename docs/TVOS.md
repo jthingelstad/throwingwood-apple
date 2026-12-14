@@ -11,6 +11,9 @@ controller (the owner, 2026-12-03: "I still want to multiplayer pitch mode (kios
 can also play on Apple TV"; "Playing on the TV", below). No phone-motion controller. It
 changes nothing about how the iPhone app throws.
 
+The start menu gets the same one-time opening as the phone (docs/RENDER.md).
+Select, Back or Play/Pause skips it. Focus returns to NEW PITCH.
+
 It is the `ThrowingWoodTV` target and scheme in the iPhone project, tvOS 26 and later,
 bundle id `com.throwingwood.app` like the iPhone and visionOS apps (one App Store record).
 Everything about the pitch is the kit's: `OnlinePitch` (KubbRenderer) with its controller,
