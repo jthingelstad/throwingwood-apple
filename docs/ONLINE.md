@@ -490,8 +490,9 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   animation on the pitch, once, from frame zero, while SOUND is on; there is no new
   setting. The sound index (`/art/emotes/sound-index.json`, beside the catalog) and the
   WAVs (`sounds/<id>.<hash>.wav`) are the site's. A WAV is fetched and cached by its
-  address with the animation, and plays only when the catalog revision, the animation
-  revision and the SHA-256 all check out and it is in when the animation starts; else
+  address with the animation (never while SOUND is off), and plays only when the index's
+  format is "wav" and the catalog revision, the animation revision, the size and the
+  SHA-256 all check out and it is in when the animation starts; else
   silent. The players' play at full volume and the crowd's at half, one crowd sound at a
   time (another is skipped while one plays). A newer emote at a player's place fades the
   older sound over 12 ms. The lists never sound.
