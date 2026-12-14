@@ -389,6 +389,14 @@ private func quick() -> PitchClient.Timing {
     // the match left: what plays goes, and nothing may be sent
     emotes.local = nil
     #expect(emotes.places.isEmpty && !emotes.may)
+    // favorites saved in the shop (while on a pitch or not) reach this picker too, and a
+    // purchase with no pitch's card to renew asks for the account's emotes again (Codex
+    // on #287)
+    emotes.favSaved(MyEmotes(owned: [], fav: ["my-bad"]))
+    #expect(emotes.picker == ["my-bad"])
+    emotes.bought()
+    try await soon { asked == 2 }
+    try await soon { emotes.picker == ["ready", "my-bad"] }
     // emotes off: none
     emotes.local = .near
     emotes.turn(false)

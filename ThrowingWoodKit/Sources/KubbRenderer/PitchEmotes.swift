@@ -158,7 +158,10 @@ public struct EmoteShowing: Equatable, Sendable {
   }
 
   /// Bought in the shop: a new card (it carries what is owned), joined again.
-  public func bought() { cardAgain(bought: true) }
+  /// With no pitch (`local`) there is no card: the account's emotes are asked again.
+  public func bought() {
+    if cards == nil { loadMineNow() } else { cardAgain(bought: true) }
+  }
   /// Favorites saved in the shop: the picker takes them (no new card: they are not on it).
   /// A read still out began before this save, so its answer would undo it: it no longer
   /// counts (Codex on #281).
