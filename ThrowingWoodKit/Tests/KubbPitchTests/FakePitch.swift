@@ -19,6 +19,10 @@ import Foundation
     var rev = 2
     /// When this observer's last crowd shout went (ms), for `crowdShoutMs`.
     var lastCrowdShout: Int?
+    /// (server 36) Its join said `emotes: 1`: it is sent `emote` frames. When its last
+    /// emote went (ms), for `emoteMs`.
+    var emotes = false
+    var lastEmote: Int?
     /// What the client sent on this socket (parsed; the literal keep-alive as `{t:"ping"}`).
     var sent: [JSONNode] = []
     /// What the pitch sent to it.
@@ -98,6 +102,8 @@ import Foundation
     /// Revision 3 (PROTOCOL.md section 3b): the card its last join showed and the pitch
     /// took, as others see it; nil for a guest.
     var card: JS? = nil
+    /// The card token it was taken from (for the emotes it owns).
+    var cardToken: String? = nil
   }
   struct Act {
     let id: String
@@ -179,6 +185,12 @@ import Foundation
   /// cast is refused `observer`.
   var crowdShout = false
   static let crowdShoutMs = 2000
+  /// (server 36, section 5 "emote") The pitch's copy of the catalog's ids, the free eight,
+  /// and what a card token owns besides them (a real pitch reads the card's `e`).
+  var emoteIds: Set<String> = Set(EmoteFixture.free + EmoteFixture.paid)
+  static let freeEight = EmoteFixture.free
+  var emoteOwns: (String, String) -> Bool = { _, _ in false }
+  static let emoteMs = 2000
 
   init(code: String = "abcdefghjk") { self.code = code }
 
@@ -308,6 +320,7 @@ import Foundation
       return error(link, "not-joined", re: t, id: msg["id"])
     }
     let role = members[id]!.role
+    if t == "emote" { return emote(link, id, msg) }
     if role == "observer", t == "cast", crowdShout, link.rev == 3, msg["d"]?["t"]?.string == "shout" {
       let at = Int(Date().timeIntervalSince1970 * 1000)
       if let last = link.lastCrowdShout, at - last < Self.crowdShoutMs {
@@ -510,6 +523,7 @@ import Foundation
     // every join sets the card again; a revision 2 join's `card` is never read
     var cardAnswer: JS?
     members[id]!.card = nil
+    members[id]!.cardToken = nil
     if rev == 3, let token = msg["card"]?.string {
       if let why = cardRefusal(token) {
         cardAnswer = .object([("taken", .bool(false)), ("why", .string(why)), ("message", .string(why))])
@@ -519,10 +533,12 @@ import Foundation
           ("name", .string(parts.count > 1 ? parts[1] : "")), ("king", .string(parts.count > 2 ? parts[2] : "day")),
           ("country", .string(parts.count > 3 ? parts[3] : "")), ("signedIn", .bool(true)),
         ])
+        members[id]!.cardToken = token
         cardAnswer = .object([("taken", .bool(true))])
       }
     }
     link.rev = rev
+    link.emotes = rev == 3 && msg["emotes"]?.int == 1
     let old = members[id]!.link
     members[id]!.link = link
     members[id]!.since = now
@@ -548,6 +564,24 @@ import Foundation
     if rev >= 3, pin != nil { f.append(("pin", .bool(true))) }
     if let cardAnswer { f.append(("card", cardAnswer)) }
     pushWhole(link, .object(f))
+  }
+
+  /// An emote (section 5): refused in the protocol's order, else relayed, unstamped, to
+  /// every other connection that asked for them; the sender gets no echo.
+  private func emote(_ link: Link, _ who: String, _ msg: JSONNode) {
+    guard link.rev == 3, let id = msg["id"]?.string, EmoteCatalog.isId(id) else {
+      return error(link, "bad-message", re: "emote", id: nil)
+    }
+    guard emoteIds.contains(id) else { return error(link, "unknown-emote", re: "emote", id: nil) }
+    guard let token = members[who]?.cardToken else { return error(link, "no-card", re: "emote", id: nil) }
+    guard Self.freeEight.contains(id) || emoteOwns(token, id) else {
+      return error(link, "not-owned", re: "emote", id: nil)
+    }
+    let at = Int(Date().timeIntervalSince1970 * 1000)
+    if let last = link.lastEmote, at - last < Self.emoteMs { return error(link, "rate", re: "emote", id: nil) }
+    link.lastEmote = at
+    let frame = JS.object([("t", .string("emote")), ("m", .string(who)), ("id", .string(id))])
+    for l in joinedLinks(except: link) where l.emotes { l.push(frame) }
   }
 
   private func act(_ link: Link, _ who: String, _ msg: JSONNode) {

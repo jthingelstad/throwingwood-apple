@@ -1,0 +1,292 @@
+import CoreGraphics
+import Foundation
+import KubbEngine
+import Testing
+
+@testable import KubbPitch
+@testable import KubbRenderer
+
+// Emotes on a pitch (3.0; the web's src/net/pitch.js "emotes" and its emotes tests) on the
+// in-process pitch server (Pitch/FakePitch.swift, PROTOCOL.md section 5 "emote"): a
+// signed-in player and watcher send them, each plays at its place with the sender's name,
+// this device's own at once with no echo; a refusal for one the card does not own renews
+// the card and joins again; emotes off asks for none.
+
+@MainActor private final class EmoteID: MemberIDStore {
+  var id: String?
+  init(_ id: String) { self.id = id }
+  func load() -> String? { id }
+  func save(_ id: String) { self.id = id }
+}
+
+@MainActor private func soon(_ test: () -> Bool) async throws {
+  for _ in 0..<5000 {
+    if test() { return }
+    try await Task.sleep(for: .milliseconds(2))
+  }
+  throw PitchError("test-timeout")
+}
+
+private func quick() -> PitchClient.Timing {
+  var t = PitchClient.Timing()
+  t.firstRetry = .milliseconds(2)
+  t.retry = .milliseconds(2)
+  t.retryMax = .milliseconds(5)
+  t.answer = .seconds(600)
+  t.ping = .seconds(600)
+  return t
+}
+
+/// A store on the fixture's catalog, never the site's.
+@MainActor private func fixtureStore() -> EmoteStore {
+  let dir = FileManager.default.temporaryDirectory.appending(path: "pitch-emotes-\(UUID().uuidString)")
+  let json = Data(EmoteFixture.json().utf8)
+  let url = EmoteFixture.url
+  return EmoteStore(
+    url: url, folder: dir.appending(path: "art"), kept: dir.appending(path: "kept.json"),
+    fetch: { asked, _ in
+      guard asked == url else { throw PitchError("network") }
+      return json
+    })
+}
+
+@Suite @MainActor struct PitchEmotesTests {
+  /// A match under way: the host (Team A, a bare client with a card), a signed-in player
+  /// on Team B and a signed-in watcher, both screens with emotes shown.
+  @MainActor private final class Match {
+    let fake = FakePitch()
+    let host: PitchController
+    let player: OnlinePitch
+    let watcher: OnlinePitch
+    let store = fixtureStore()
+    /// Cards renewed, and the account's emotes read.
+    @MainActor final class Counts {
+      var renewed = 0
+      var asked = 0
+    }
+    let counts = Counts()
+    var renewed: Int { counts.renewed }
+    var asked: Int { counts.asked }
+
+    init() async throws {
+      let client = try PitchClient(
+        url: URL(string: "ws://127.0.0.1:1")!, pitch: fake.code, appVersion: "0.0-test",
+        store: EmoteID("Host_Member"), timing: quick(), factory: fake.factory)
+      client.speaksCards = true
+      client.card = { "tw1.Mighty Maple.day.SE" }
+      client.emotes = { true }
+      host = try PitchController(pitch: client, engines: EngineShelf(appVersion: "0.0-test"))
+      host.connect()
+      try await host.pitch.ready()
+      #expect(try await host.prepareLobby(options: [:]))
+      try await host.joinTeam("A")
+      _ = try await host.reduce(
+        "setOptions", fields: [("options", .object([("raising", .string("auto")), ("togo", .string("off"))]))])
+      _ = await store.load()
+      let counts = counts
+      player = try OnlinePitch(
+        url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: false,
+        name: "Happy Hazel", appVersion: "0.0-test", store: EmoteID("Player_Member"), timing: quick(),
+        defaults: UserDefaults(suiteName: "emotes-p-\(UUID().uuidString)")!, factory: fake.factory,
+        cards: PitchCards(
+          current: { "tw1.Happy Hazel.night.US" },
+          renew: {
+            counts.renewed += 1
+            return "tw1.Happy Hazel.night.US"
+          }))
+      watcher = try OnlinePitch(
+        url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)).observing(true),
+        create: false, name: "Lively Linden", appVersion: "0.0-test", store: EmoteID("Phone_Member"),
+        observerStore: EmoteID("Watch_Member"), timing: quick(),
+        defaults: UserDefaults(suiteName: "emotes-w-\(UUID().uuidString)")!, factory: fake.factory,
+        cards: PitchCards(current: { "tw1.Lively Linden.day.NO" }, renew: { nil }))
+      for p in [player, watcher] {
+        p.emotes.store = store
+        p.emotes.loadMine = {
+          counts.asked += 1
+          return MyEmotes(owned: [], fav: ["ready", "my-bad"])
+        }
+        p.emotes.turn(true)
+      }
+      player.connect()
+      try await soon { [player] in player.stage == .lobby }
+      try await player.team("B")
+      try await soon { [host] in host.pitch.members.count == 2 }
+      let start = JSONText(#"{"year":2026,"month":12,"day":14,"hour":12,"min":0,"utcOffset":-360}"#)
+      #expect(try await host.start(seed: 1414, at: start))
+      try await soon { [host, player] in host.state == .match && player.stage == .match }
+      watcher.connect()
+      for _ in 0..<20_000 where watcher.stage != .match || watcher.controller.state != .match {
+        _ = try watcher.tick(1.0 / 60)
+        await Task.yield()
+      }
+      try #require(watcher.stage == .match)
+      try await soon { [player, watcher] in
+        player.pitch.members.count == 3 && player.pitch.cardStatus?.taken == true
+          && watcher.pitch.cardStatus?.taken == true
+      }
+    }
+
+    func close() {
+      watcher.close()
+      player.close()
+      host.close()
+    }
+
+    func joins(_ member: String) -> [JSONNode] { fake.links(of: member).flatMap { $0.sent("join") } }
+  }
+
+  @Test func anEmotePlaysAtItsPlaceWithTheSendersName() async throws {
+    let m = try await Match()
+    defer { m.close() }
+    let (player, watcher) = (m.player, m.watcher)
+    #expect(m.joins("Player_Member").last?["emotes"]?.int == 1)
+    #expect(m.joins("Watch_Member").last?["emotes"]?.int == 1)
+    #expect(player.emotes.may && watcher.emotes.may, "a signed-in player and watcher, in a match")
+    try await soon { player.emotes.mine != nil }
+    #expect(player.emotes.picker.quick == ["ready", "my-bad"])
+
+    // this device's own plays at once, near, with no name; the next waits 2 s
+    let now = OnlinePitch.now()
+    #expect(player.emotes.send("ready", now: now))
+    #expect(player.emotes.places[.near]?.id == "ready" && player.emotes.places[.near]?.tag == nil)
+    #expect(player.emotes.resting(now + 1999) && !player.emotes.resting(now + 2000))
+    #expect(!player.emotes.send("my-bad", now: now + 500))
+    // the watcher sees it on Team B's place, by name
+    try await soon { watcher.emotes.places.values.contains { $0.id == "ready" } }
+    let place = EmotePlace.of("B", near: watcher.emotes.nearSide)
+    #expect(watcher.emotes.places[place]?.id == "ready")
+    let name = watcher.controller.nameOf("Player_Member")
+    #expect(watcher.emotes.places[place]?.tag == name.uppercased() && !name.isEmpty)
+
+    // the host's (Team A) plays far on the player's screen
+    #expect(m.host.pitch.sendEmote("heartwood"))
+    try await soon { player.emotes.places[.far]?.id == "heartwood" }
+    #expect(player.emotes.places[.far]?.tag == m.host.nameOf("Host_Member").uppercased())
+    // the watcher's in the crowd
+    #expect(watcher.emotes.send("my-bad"))
+    try await soon { player.emotes.places[.crowd]?.id == "my-bad" }
+    #expect(player.emotes.places[.crowd]?.tag?.hasPrefix("CROWD · ") == true)
+    #expect(watcher.emotes.places[.crowd]?.tag == nil, "its own, with no name")
+
+    // one the catalog does not know is dropped
+    let before = player.emotes.places
+    player.emotes.heard(from: "Host_Member", id: "not-in-it")
+    #expect(player.emotes.places == before)
+    // a newer one at a place replaces the one before
+    let old = try #require(player.emotes.places[.far]?.serial)
+    player.emotes.heard(from: "Host_Member", id: "crown-tip")
+    #expect(player.emotes.places[.far]?.id == "crown-tip" && player.emotes.places[.far]!.serial > old)
+    // each goes when its time is up, from when its animation started
+    let shown = try #require(player.emotes.places[.far])
+    player.emotes.animated(.far, serial: shown.serial, now: OnlinePitch.now() + 1000)
+    player.emotes.frame(now: shown.until + 1)
+    #expect(player.emotes.places[.far] != nil, "it began late, so it plays its whole time")
+    player.emotes.frame(now: OnlinePitch.now() + 60_000)
+    #expect(player.emotes.places.isEmpty)
+  }
+
+  @Test func turnedOffItAsksForNoneAndShowsNone() async throws {
+    let m = try await Match()
+    defer { m.close() }
+    let player = m.player
+    let joins = m.joins("Player_Member").count
+    player.emotes.send("ready")
+    #expect(!player.emotes.places.isEmpty)
+    player.emotes.turn(false)
+    #expect(player.emotes.places.isEmpty && !player.emotes.may && !player.emotes.buttonShown)
+    try await soon { m.joins("Player_Member").count > joins && player.pitch.isJoined }
+    #expect(m.joins("Player_Member").last?["emotes"] == nil)
+    #expect(!player.emotes.send("ready", now: OnlinePitch.now() + 10_000))
+    // the pitch sends it none
+    #expect(m.host.pitch.sendEmote("heartwood"))
+    #expect(m.watcher.emotes.send("my-bad"))
+    try await soon { m.watcher.emotes.places[.crowd] != nil }
+    try await Task.sleep(for: .milliseconds(60))
+    #expect(player.emotes.places.isEmpty)
+  }
+
+  @Test func oneTheCardDoesNotOwnRenewsTheCardAndJoinsAgain() async throws {
+    let m = try await Match()
+    defer { m.close() }
+    let player = m.player
+    let joins = m.joins("Player_Member").count
+    try await soon { m.asked >= 2 }
+    let asked = m.asked
+    // the pitch refuses it: a new card, joined again, the account's emotes read again
+    #expect(player.emotes.send("on-fire"))
+    try await soon { m.renewed == 1 && m.joins("Player_Member").count > joins && player.pitch.isJoined }
+    try await soon { m.asked > asked }
+    #expect(m.joins("Player_Member").last?["emotes"]?.int == 1)
+    // bought since: the new card owns it, and it goes
+    m.fake.emoteOwns = { _, id in id == "on-fire" }
+    #expect(player.emotes.send("on-fire", now: OnlinePitch.now() + 3000))
+    try await soon { m.watcher.emotes.places.values.contains { $0.id == "on-fire" } }
+    // a second refusal within 10 s asks for no card
+    m.fake.emoteOwns = { _, _ in false }
+    #expect(player.emotes.send("on-fire", now: OnlinePitch.now() + 6000))
+    try await Task.sleep(for: .milliseconds(80))
+    #expect(m.renewed == 1)
+    // a purchase always does
+    player.emotes.bought()
+    try await soon { m.renewed == 2 }
+  }
+
+  @Test func onlyTheNewestAnswerCountsAndSavedFavoritesReachThePicker() async throws {
+    let emotes = PitchEmotes()
+    emotes.store = fixtureStore()
+    var calls = 0
+    emotes.loadMine = {
+      calls += 1
+      if calls == 2 {
+        try await Task.sleep(for: .milliseconds(120))
+        return MyEmotes(fav: ["heartwood"])
+      }
+      return MyEmotes(fav: calls == 1 ? ["ready"] : ["my-bad"])
+    }
+    emotes.turn(true)
+    try await soon { emotes.mine?.fav == ["ready"] }
+    // signed in as another: dropped at once, and the slower answer to the older ask loses
+    emotes.accountChanged()
+    #expect(emotes.mine == nil)
+    emotes.accountChanged()
+    try await soon { emotes.mine?.fav == ["my-bad"] }
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(emotes.mine?.fav == ["my-bad"])
+    // favorites saved in the shop: the picker takes them
+    emotes.favSaved(MyEmotes(fav: ["crown-tip", "ready"]))
+    _ = await emotes.store.load()
+    #expect(emotes.picker.quick == ["crown-tip", "ready"])
+    // a failed read keeps the free eight
+    emotes.loadMine = { throw PitchError("network") }
+    emotes.accountChanged()
+    try await Task.sleep(for: .milliseconds(40))
+    #expect(emotes.mine == nil && emotes.picker.quick == EmoteFixture.free)
+    // no pitch: nothing may be sent, nothing heard plays
+    #expect(!emotes.may && !emotes.send("ready"))
+    emotes.heard(from: "Someone", id: "ready")
+    #expect(emotes.places.isEmpty)
+  }
+
+  @Test func anAnimationPlaysOnceAndStops() async throws {
+    let data = EmoteFixture.apng(frames: 4)
+    #expect(EmoteAnimation.frameCount(data) == 4)
+    #expect(EmoteAnimation.frameCount(Data("no".utf8)) == 0)
+    let a = EmoteAnimation()
+    var got: [CGImage] = []
+    #expect(a.play(data) { got.append($0) })
+    try await soon { got.count == 4 }
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(got.count == 4, "once")
+    // a newer one stops the one before at its next frame
+    var first = 0
+    var second = 0
+    #expect(a.play(EmoteFixture.apng(frames: 24)) { _ in first += 1 })
+    try await soon { first >= 1 }
+    #expect(a.play(data) { _ in second += 1 })
+    try await soon { second == 4 }
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(first < 24)
+    #expect(!EmoteAnimation().play(Data("no".utf8)) { _ in })
+  }
+}

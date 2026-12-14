@@ -1,0 +1,200 @@
+import Foundation
+import KubbPitch
+import Observation
+
+// Emotes on a pitch (3.0; the web's src/net/pitch.js "emotes", docs/EMOTES.md,
+// docs/CLIENT.md "Emotes", PROTOCOL.md section 5 "emote"): the account's emotes for the
+// picker, whether this device may send one now, what plays at the three places, and the
+// card asked for again when the pitch says it does not own one. The screens draw it; the
+// rules are the web's.
+
+/// One emote playing at a place.
+public struct EmoteShowing: Equatable, Sendable {
+  /// The emote.
+  public let id: String
+  /// The name over it ("CROWD · NAME" for a watcher's), none for this device's own.
+  public let tag: String?
+  /// A newer emote at the place replaces this one: its number tells them apart.
+  public let serial: Int
+  /// When it goes (ms): the emote's time from when it showed, again from when its
+  /// animation started (`animated`).
+  public internal(set) var until: Int
+  /// How long it plays.
+  public let ms: Int
+}
+
+@MainActor @Observable public final class PitchEmotes {
+  /// Emotes are shown on this device (the switch, or the account's preview), on a pitch
+  /// that speaks revision 3 (`turn`).
+  public private(set) var on = false
+  /// The account's emotes (`GET account/emotes`): what it owns, its favorites and counts;
+  /// nil until it answers (the picker then offers the free eight).
+  public private(set) var mine: MyEmotes?
+  /// What plays at each place now.
+  public private(set) var places: [EmotePlace: EmoteShowing] = [:]
+  /// The button rests until then (ms) after a send.
+  public private(set) var restUntil = 0
+
+  /// Reads the account's emotes (the app gives `EmotesCalls.mine`); nil reads nothing.
+  @ObservationIgnored public var loadMine: (@MainActor () async throws -> MyEmotes?)?
+  /// The catalog and its art.
+  @ObservationIgnored public var store: EmoteStore = .shared
+  @ObservationIgnored weak var owner: OnlinePitch?
+  @ObservationIgnored var cards: PitchCards?
+  @ObservationIgnored private var asked = 0
+  @ObservationIgnored private var cardAt: Int?
+  @ObservationIgnored private var serial = 0
+
+  init() {}
+
+  /// Emotes shown or not (the switch or the preview changed): the pitch joined again, so
+  /// it sends this connection emotes or stops; off, nothing plays; on, the catalog and the
+  /// account's are read.
+  public func turn(_ now: Bool) {
+    guard now != on else { return }
+    on = now
+    if now {
+      Task { [store] in await store.load() }
+      loadMineNow()
+    } else {
+      places = [:]
+    }
+    if let pitch = owner?.pitch, pitch.status == .open { pitch.rejoin() }
+  }
+
+  /// This device may send one now: emotes shown, a match, a signed-in card held, joined at
+  /// revision 3 (the web's `mayEmote`). A card the pitch did not take is refused `no-card`,
+  /// which asks for a new one (`refused`).
+  public var may: Bool {
+    guard on, let owner, owner.stage == .match, cards?.current() != nil else { return false }
+    let pitch = owner.pitch
+    return pitch.speaksCards && pitch.isJoined && pitch.joinedRevision >= PitchClient.revisionCards
+  }
+  /// The Emotes button: while it may send, but never while this device aims.
+  public var buttonShown: Bool { may && owner?.aiming != true }
+  public func resting(_ now: Int = OnlinePitch.now()) -> Bool { now < restUntil }
+
+  /// The picker: the quick eight, then every other emote owned.
+  public var picker: (quick: [String], rest: [String]) { EmoteRules.pickerOrder(store.catalog, mine) }
+
+  /// One emote out, at most one each 2 s; this device's own plays here at once (the pitch
+  /// sends it no echo). False when nothing went.
+  @discardableResult public func send(_ id: String, now: Int = OnlinePitch.now()) -> Bool {
+    guard may, !resting(now), let owner, owner.pitch.sendEmote(id) else { return false }
+    restUntil = now + EmoteTune.cooldownMs
+    play(from: owner.pitch.you, id, now: now)
+    return true
+  }
+
+  /// Someone else's (`{ t: "emote", m, id }`): in a match, at their place. An id the
+  /// catalog does not know is dropped; with no catalog yet it plays once one comes.
+  func heard(from: String, id: String, now: Int = OnlinePitch.now()) {
+    guard on, owner?.stage == .match else { return }
+    if let cat = store.catalog {
+      guard cat.knows(id) else { return }
+      play(from: from, id, now: now)
+    } else {
+      Task { [weak self] in
+        guard let self, let cat = await store.load(), cat.knows(id), on, owner?.stage == .match else { return }
+        play(from: from, id, now: OnlinePitch.now())
+      }
+    }
+  }
+
+  /// The pitch refused an emote (`error`, `re: "emote"`): nothing is said; one the card
+  /// does not own (bought since it was made) or no card asks for a new card.
+  func refused(_ code: String?) {
+    if code == "not-owned" || code == "no-card" { cardAgain(bought: false) }
+  }
+
+  /// Bought in the shop: a new card (it carries what is owned), joined again.
+  public func bought() { cardAgain(bought: true) }
+  /// Favorites saved in the shop: the picker takes them (no new card: they are not on it).
+  public func favSaved(_ mine: MyEmotes) {
+    if on { self.mine = mine }
+  }
+  /// Signed in, out or as another: the account's emotes dropped and asked again (only
+  /// the newest answer counts).
+  public func accountChanged() {
+    mine = nil
+    loadMineNow()
+  }
+
+  /// Each frame: an emote whose time is up goes; nothing plays outside a match.
+  func frame(now: Int) {
+    guard !places.isEmpty else { return }
+    if owner?.stage != .match {
+      places = [:]
+    } else if places.values.contains(where: { $0.until <= now }) {
+      places = places.filter { $0.value.until > now }
+    }
+  }
+
+  /// The emote at a place began to animate: it plays its whole time from now.
+  public func animated(_ place: EmotePlace, serial: Int, now: Int = OnlinePitch.now()) {
+    guard var p = places[place], p.serial == serial else { return }
+    p.until = now + p.ms
+    places[place] = p
+  }
+
+  // MARK: -
+
+  func play(from: String, _ id: String, now: Int) {
+    guard let owner else { return }
+    let place = place(of: from)
+    let ms = store.catalog?.emote(id)?.ms ?? store.catalog?.playMs ?? EmoteTune.playMs
+    serial += 1
+    let tag = from == owner.pitch.you ? nil : EmoteWords.tag(owner.controller.nameOf(from), place: place)
+    places[place] = EmoteShowing(id: id, tag: tag, serial: serial, until: now + ms, ms: ms)
+  }
+
+  /// A watcher's in the crowd's bubble; a player's on the near side when theirs is at the
+  /// bottom of this view, else the far (the web's `emotePlace`).
+  func place(of member: String) -> EmotePlace {
+    guard let owner else { return .crowd }
+    if owner.isWatcher(member) { return .crowd }
+    let side = member == owner.pitch.you ? owner.controller.playingSide : owner.controller.playingSide(of: member)
+    return EmotePlace.of(side, near: nearSide)
+  }
+
+  /// The side at the bottom of this view: this device's, or for a watcher the wide view's
+  /// Team A, or the thrower's side in the thrower's view (the web's `nearSide`).
+  var nearSide: String {
+    guard let owner else { return "A" }
+    if !owner.observing, let mine = owner.controller.playingSide { return mine }
+    if owner.board.wideOn { return "A" }
+    let s = owner.board.need?.side
+    return s == "A" || s == "B" ? s! : "A"
+  }
+
+  /// A card that knows what this player owns: after a purchase, or when the pitch said it
+  /// does not own one or there is no card; for a refusal at most once in 10 s.
+  private func cardAgain(bought: Bool, now: Int = OnlinePitch.now()) {
+    guard let cards else { return }
+    if !bought, let at = cardAt, now - at < EmoteTune.cardGapMs, now >= at { return }
+    cardAt = now
+    Task { [weak self] in
+      let token = await cards.renew()
+      guard let self else { return }
+      if let token, token.hasPrefix("tw1.") { owner?.pitch.rejoin() }
+      loadMineNow()
+    }
+  }
+
+  /// The account's emotes; the quick eight's animations fetched ahead.
+  private func loadMineNow() {
+    asked += 1
+    let n = asked
+    guard on, let loadMine else { return }
+    Task { [weak self] in
+      let mine: MyEmotes?
+      do { mine = try await loadMine() } catch { return }  // the free eight until it answers
+      guard let self, n == asked else { return }
+      self.mine = mine
+      if let mine {
+        await store.load()
+        store.prefetch(EmoteRules.quickEight(store.catalog, mine))
+      }
+    }
+  }
+}

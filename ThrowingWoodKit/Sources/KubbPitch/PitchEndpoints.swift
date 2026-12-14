@@ -64,6 +64,9 @@ public enum PitchEndpoints {
   public static var hollers: URL { site.appending(path: "hollers.json") }
   /// Every badge, served (3.0; the web's docs/VERSIONS.md "/badges.json").
   public static var badges: URL { site.appending(path: "badges.json") }
+  /// The emotes' catalog (3.0, the web's docs/EMOTES.md "The catalog"): every emote's
+  /// name, tier and the addresses of its still and its animation, beside it.
+  public static var emotes: URL { site.appending(path: "art/emotes/catalog.json") }
 
   public static var server: URL { server(from: nil) }
 

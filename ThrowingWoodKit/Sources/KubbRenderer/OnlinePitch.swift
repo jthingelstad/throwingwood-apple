@@ -504,6 +504,9 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
 
   private var renewal: CardRenewal?
+  /// (3.0) Emotes on this pitch: the picker's, the button's and the three places'
+  /// (`PitchEmotes`).
+  public let emotes: PitchEmotes
   /// (3.0) The signed card's name, when it is a typed one, goes on the pitch in place of
   /// the device's (`PitchController.cardName`); a generated card name is the device's.
   func followCardName(_ token: String?) {
@@ -530,6 +533,9 @@ public enum LobbyEntry: Identifiable, Equatable {
     self.defaults = defaults
     self.create = create
     self.appVersion = appVersion
+    let emotes = PitchEmotes()
+    emotes.cards = cards
+    self.emotes = emotes
     board = try PitchSession(appVersion: appVersion, catalog: catalog)
     let engines = try EngineShelf(appVersion: appVersion, catalog: catalog)
     let engine = engines.newest
@@ -572,6 +578,8 @@ public enum LobbyEntry: Identifiable, Equatable {
         }
       }
     }
+    // (3.0) a join says `emotes: 1` while emotes are shown here
+    client.emotes = { [weak emotes] in emotes?.on == true }
     // the maker's PIN, carried from the first join (PROTOCOL.md 4d)
     client.carryPin(carried)
     controller = try PitchController(pitch: client, engines: engines)
@@ -582,6 +590,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     // (3.0) a typed card name is this member's name on the pitch (PROTOCOL.md 6b)
     if let cards, !link.observe { followCardName(cards.current()) }
     renewal?.pitch = self
+    emotes.owner = self
     board.playerSide = { [weak controller] in controller?.playingSide }
     board.acceptsInput = false
     board.runsComputer = false
@@ -818,6 +827,15 @@ public enum LobbyEntry: Identifiable, Equatable {
             crowdRefused = true
             moment = nil
           }
+        case "error" where m["re"]?.string == "emote":
+          // an emote refused (PROTOCOL.md section 5 "emote"): nothing said
+          emotes.refused(m["code"]?.string)
+          return
+        case "emote":
+          // someone else's (unstamped, only to a join that said `emotes: 1`)
+          guard let from = m["m"]?.string, let id = m["id"]?.string else { return }
+          emotes.heard(from: from, id: id)
+          return
         case "cast":
           guard let d = m["d"] else { return }
           if d["t"]?.string == "shout" {
@@ -1319,7 +1337,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// engine's names, never the "Club Bot" shown on screen, which history's name check
   /// would refuse.
   public func sideName(_ side: String) -> String { matchSideName(side, shown: false) }
-  static func now() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
+  public static func now() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
   private func clock(_ now: Int) {
     do {
       if pitch.isHost, !observing, isOpen || openKey != nil {
@@ -1347,6 +1365,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       }
       if let banner = watchHandoff, now >= banner.until { watchHandoff = nil }
       hollerFrame(now: now)
+      emotes.frame(now: now)
     } catch { fail(error) }
   }
 
@@ -1814,6 +1833,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     let now = Self.now()
     // a throw that came to rest offers its moment row; a release lets held hollers through
     hollerFrame(now: now)
+    emotes.frame(now: now)
     if let aim {
       if released {
         // the release's aim goes at once and unthinned (`all`), before the act (the web's

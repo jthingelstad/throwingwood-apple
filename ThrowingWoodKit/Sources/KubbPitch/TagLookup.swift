@@ -27,6 +27,7 @@ public enum TagAnswer: Equatable, Sendable {
       card.pitchList = Array((p["pitchList"]?.items ?? []).compactMap(PlayerPitch.read).prefix(3))
       card.pitchesTotal = max(card.pitchList.count, p["pitchesTotal"]?.int ?? 0)
       card.withYou = max(0, p["withYou"]?.int ?? 0)
+      card.emotes = EmoteCount.list(p["emotes"])
       return .player(card)
     case "pitch":
       guard var card = PitchRecord.read(a["pitch"], needsCode: false) else { return nil }
