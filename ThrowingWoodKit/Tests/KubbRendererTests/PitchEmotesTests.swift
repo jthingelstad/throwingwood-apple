@@ -257,6 +257,15 @@ private func quick() -> PitchClient.Timing {
     emotes.favSaved(MyEmotes(fav: ["crown-tip", "ready"]))
     _ = await emotes.store.load()
     #expect(emotes.picker.quick == ["crown-tip", "ready"])
+    // a read still out when the shop's save lands never undoes it
+    emotes.loadMine = {
+      try await Task.sleep(for: .milliseconds(80))
+      return MyEmotes(fav: ["heartwood"])
+    }
+    emotes.accountChanged()
+    emotes.favSaved(MyEmotes(fav: ["pitch-wave"]))
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(emotes.mine?.fav == ["pitch-wave"])
     // a failed read keeps the free eight
     emotes.loadMine = { throw PitchError("network") }
     emotes.accountChanged()
