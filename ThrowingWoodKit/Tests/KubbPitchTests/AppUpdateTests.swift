@@ -261,10 +261,12 @@ import Testing
   @Test func aFeatureIsOffOnlyWhenExactlyFalse() throws {
     let s = try #require(
       Self.read(
-        #"{"schema":1,"features":{"reels":false,"share":0,"openGames":"false","bestOf":null,"holler":true,"later":false}}"#))
-    #expect(s.off == [.reels])
-    #expect(!s.isOn(.reels))
-    for f in [RemoteFeature.share, .openGames, .bestOf, .holler, .errorReports] { #expect(s.isOn(f), "\(f)") }
+        #"{"schema":1,"features":{"share":false,"openGames":"false","bestOf":null,"holler":0,"later":false}}"#))
+    #expect(s.off == [.share])
+    #expect(!s.isOn(.share))
+    for f in [RemoteFeature.openGames, .bestOf, .holler, .errorReports] { #expect(s.isOn(f), "\(f)") }
+    // `reels` is a name this build does not know (the reels went in web 3.0.24): ignored
+    #expect(try #require(Self.read(#"{"schema":1,"features":{"reels":false}}"#)).off.isEmpty)
     #expect(try #require(Self.read(#"{"schema":1,"features":{"errorReports":false}}"#)).off == [.errorReports])
     #expect(try #require(Self.read(#"{"schema":1,"features":[false]}"#)).off.isEmpty)
     // no file at all: everything on

@@ -488,10 +488,12 @@ other name it is sent and refuses a document or a start that names one.
   with the exception type, the signal and an Objective-C exception's class, never the
   stack, its addresses or any text. All three apps send these; the Apple Vision Pro app
   sends nothing else.
-- A match against the computer leaves the phone only when the player presses SHARE AND
-  MAKE THE REEL on its share card. That sends the finished match (its options, actions
-  and result) under the generated name picked on the card to the API, which checks the
-  names, keeps it as a replay with a link of its own for a year and makes its reel. The
+- A match against a bot leaves the phone only when the player presses GET THE LINK on
+  its share card. That sends the finished match (its options, actions and result) under
+  the generated name picked on the card to the API, which checks the names and keeps it
+  as a replay with a link of its own (the replay for 28 days, the result for a year).
+  Builds before 3.0 called it SHARE AND MAKE THE REEL and were sent a video; 3.0 makes
+  none. The
   card says so before anything is sent. Nothing else about the player or the device is
   in it.
 
@@ -510,7 +512,7 @@ Product Interaction**, which the anonymous counts (docs/ANALYTICS.md) add: the l
 Store Connect is the owner's to change, before the first build with the counts goes to the
 App Store. Its answers: collected **Yes**; used for **Analytics** only; **not linked** to
 the user; **not** used for tracking.
-Answer **Yes** to data collection and **No** to tracking. There are no ad or analytics SDKs: the counts are the app's own few lines, sent to Tinylytics. Practice and solo stay on the phone unless the player sends feedback or shares a finished solo match for its highlight reel. Sound and haptic preferences stay on the phone. Multiplayer retains identifiable gameplay on the first-party service. The developer also uses the private game records to study throws and improve play. Apple's Analytics purpose covers that use of gameplay data.
+Answer **Yes** to data collection and **No** to tracking. There are no ad or analytics SDKs: the counts are the app's own few lines, sent to Tinylytics. Practice and solo stay on the phone unless the player sends feedback or shares a finished solo match for its link. Sound and haptic preferences stay on the phone. Multiplayer retains identifiable gameplay on the first-party service. The developer also uses the private game records to study throws and improve play. Apple's Analytics purpose covers that use of gameplay data.
 
 | App Store Connect type | Purpose | What travels or is kept |
 | --- | --- | --- |
@@ -530,7 +532,7 @@ generated names. Mark **Product Interaction not linked**: its requests carry no 
 device or player id, no name and no code, only fixed names and how many, and the daily key
 is random, made fresh each UTC day and on each launch, and kept nowhere (Apple's own
 example of protection is stripping identifiers before collection; nothing ties the counts
-back to anyone). Even a report with substituted member IDs can be joined back to the game by pitch and document version. Mark tracking **No** for each type. Ordinary aim and HOLLER's preset phrases and emoji are transient. The app requests no contacts, location, photos, microphone, advertising identifier or payments. Its add-only `NSPhotoLibraryAddUsageDescription` is there for the share sheet's Save Video on a highlight reel; iOS asks then, and the app never reads the library. A reel request sends only the pitch code and the version number of its kept match, and the video is downloaded from the site. Review the public privacy-policy URL and these answers against the submitted build. [Apple's privacy definitions](https://developer.apple.com/app-store/app-privacy-details/)
+back to anyone). Even a report with substituted member IDs can be joined back to the game by pitch and document version. Mark tracking **No** for each type. Ordinary aim and HOLLER's preset phrases and emoji are transient. The app requests no contacts, location, photos, microphone, advertising identifier or payments. From 3.0 it has no `NSPhotoLibraryAddUsageDescription`: that was for the share sheet's Save Video on a highlight reel, and reels are gone. Review the public privacy-policy URL and these answers against the submitted build. [Apple's privacy definitions](https://developer.apple.com/app-store/app-privacy-details/)
 
 ### From 2.1: accounts (the owner's App Store Connect change)
 
@@ -605,8 +607,7 @@ already says what the counts send (its pull request 225).
   own on a pitch of a 12 character code, which every pitch it makes has; an observer id of
   its own when it watches), the key the pitch gave it (Keychain), presence, the engine it
   carries, and the match's actions for the computer players it runs. It reads
-  `/versions.json`, and from 2.1 sends its error reports. It has no Send feedback, no share
-  and no highlight reel.
+  `/versions.json`, and from 2.1 sends its error reports. It has no Send feedback, no share.
 - **Apple Vision Pro** sends only the counts and, from 2.1, its error reports: it has no
   online play. It also reads `/versions.json` (from 2.1), a plain GET in an ephemeral
   session that carries nothing of the player's. Hand tracking and world tracking stay on the device and are never

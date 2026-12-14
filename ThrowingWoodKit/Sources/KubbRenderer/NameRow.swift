@@ -12,7 +12,7 @@ import Observation
 /// here, so they are tested.
 @MainActor @Observable public final class NameRowModel {
   public let kind: NameKind
-  /// The row's name for VoiceOver: "Your name", "Name on the reel", "Team A's name".
+  /// The row's name for VoiceOver: "Your name", "Name on the replay", "Team A's name".
   public let label: String
   public private(set) var text: String
   /// What VoiceOver announces after a change: "Your name: Mighty Maple".

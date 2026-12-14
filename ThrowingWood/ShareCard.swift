@@ -2,11 +2,11 @@ import KubbRenderer
 import KubbPitch
 import SwiftUI
 
-// MAKE A HIGHLIGHT REEL on the winner card of a match against the computer (the web's
-// docs/REEL.md "Sharing a match against the computer" and "The share card", src/ui/
-// share.js): the share card it opens before anything is sent, then the reel card for
-// the code that comes back, with its link. And a shared match opened by its code (a
-// sealed pitch): its winner card, from the room's kept replay.
+// SHARE on the end card of a match against the bot (the web's docs/CHECKS.md "Sharing a
+// match against the computer" and "The share card", src/ui/share.js): the share card it
+// opens before anything is sent, then the link card for the code that comes back
+// (LinkCard.swift). And a shared match opened by its code (a sealed pitch): its winner
+// card, from the room's kept replay.
 
 /// A shared match opened by its code: the join was refused `sealed`, so it is shown
 /// from the room's kept replay on a session of its own (never the solo match's).
@@ -19,8 +19,8 @@ import SwiftUI
   let code: String
   var phase = Phase.loading
   var board: PitchSession?
-  /// The kept match, which its reel must be of.
-  var match: ReelMatch?
+  /// The kept match, which its link card is for.
+  var match: FinishedMatch?
   init(code: String) { self.code = code }
 }
 
@@ -40,7 +40,7 @@ extension GameModel {
       share = nil
       return
     }
-    // the reel's name by the match's own engine: a kept 1.13 match takes the made
+    // the shared name by the match's own engine: a kept 1.13 match takes the made
     // stand-in for a typed profile name (Codex on #250)
     let profile = ShareName.profile(profileName, names: pitch.matchNames)
     // the same match keeps its share, and so its code; an unsent one takes a new identity
@@ -59,7 +59,7 @@ extension GameModel {
       hooks: SoloShare.Hooks(
         send: { message in
           // signed in, the share carries the session: the api vouches for the sharer's own
-          // name on the reel (#402); a guest's carries none
+          // name (#402); a guest's carries none
           // (only a share made for a profile: a guest's never vouches for anything)
           try await PitchConfiguration.client.share(
             message, cookie: profile != nil && store.signedIn ? store.api.sessionCookie : nil)
@@ -74,11 +74,11 @@ extension GameModel {
     self.share = share
   }
 
-  /// MAKE A HIGHLIGHT REEL: the share card, or once shared the reel card itself.
+  /// SHARE: the share card, or once shared the link card itself.
   func openShare() {
     guard let share else { return }
     if let code = share.state.code {
-      openReel(code: code, linked: true, tag: share.state.tag)
+      openLink(code: code, tag: share.state.tag)
       return
     }
     share.open()
@@ -91,20 +91,14 @@ extension GameModel {
     if screen == .share { screen = shareReturn }
   }
 
-  /// A code came back: the reel card for it takes over when the share card is still
-  /// shown, and asks for the reel at once (the press was SHARE AND MAKE THE REEL). Closed
-  /// meanwhile, the share keeps the code and the reel is made when its card is opened
-  /// (nothing is sent off screen, and another pitch's reel card is never replaced).
+  /// A code came back: the link card for it takes over when the share card is still
+  /// shown (the web's). Closed meanwhile, the share keeps the code and SHARE opens the
+  /// link card next time.
   func shared(_ code: String) {
     guard screen == .share else { return }
-    makeReel(code: code, linked: true, tag: share?.state.tag)
-    reelReturn = shareReturn
-    screen = .reel
-  }
-
-
-  func reelHooksFor(_ code: String) -> HighlightReel.Hooks {
-    reelHooksOverride?(code) ?? Self.reelHooks(code)
+    linkCard = MatchLink(code: code, tag: share?.state.tag)
+    linkReturn = shareReturn
+    screen = .link
   }
 
   /// A sealed pitch (the API's replay says so): leave it and show its kept match.
@@ -139,7 +133,7 @@ extension GameModel {
       board.dismissHandoff()
       guard board.need?.kind == "over" else { throw PitchError("not-over") }
       pitch.board = board
-      pitch.match = kept.n.map { ReelMatch(n: $0, hash: kept.hash) }
+      pitch.match = kept.n.map { FinishedMatch(n: $0, hash: kept.hash) }
       pitch.phase = .shown
       screen = .match
       refresh()
@@ -159,10 +153,10 @@ extension GameModel {
   }
 }
 
-/// The share card (the web's docs/REEL.md "The share card"): what sharing does, the name
-/// on the reel, what the other side is called, when it was played, then SHARE AND MAKE
-/// THE REEL and NOT NOW. Nothing is sent before SHARE. Once sent: CHECKING THE MATCH with
-/// the slow bar, or the line of a refusal, with TRY AGAIN where asking again can mend it.
+/// The share card (the web's docs/CHECKS.md "The share card"): what sharing does, the name
+/// on the replay, what the other side is called, when it was played, then GET THE LINK and
+/// NOT NOW. Nothing is sent before GET THE LINK. Once sent: CHECKING THE MATCH with the
+/// slow bar, or the line of a refusal, with TRY AGAIN where asking again can mend it.
 struct ShareCard: View {
   let model: GameModel
   let share: SoloShare
@@ -174,7 +168,7 @@ struct ShareCard: View {
   var body: some View {
     let v = share.view
     // the buttons are the card's pinned row, so on a phone on its side (about 390 pt
-    // tall) SHARE stays in view while the words above it scroll
+    // tall) GET THE LINK stays in view while the words above it scroll
     CardScreen(width: ipad ? 520 : 400) {
       VStack(alignment: .leading, spacing: 12) {
         Text(ShareWords.title).cardTitle()
@@ -206,7 +200,7 @@ struct ShareCard: View {
     }
   }
 
-  /// NOT NOW quiet at the left (leaving), SHARE AND MAKE THE REEL go, last.
+  /// NOT NOW quiet at the left (leaving), GET THE LINK go, last.
   @ViewBuilder private var formButtons: some View {
     QuietButton(ShareWords.notNow) {
       model.closeShare()
@@ -226,7 +220,7 @@ struct ShareCard: View {
       VStack(alignment: .leading, spacing: 4) {
         // a row's label in the 1.0 system's face: Inter bold 14 capitals
         Text(ShareWords.label).labelStyle()
-        // signed in, the profile's name as it goes on the reel; a guest's name plain, changed
+        // signed in, the profile's name as it goes on the replay; a guest's name plain, changed
         // only in Settings (the web's #402 and #407)
         if let p = share.profile {
           YouName(text: p.name, note: p.typed ? ShareWords.madeForProfile : ShareWords.fromProfile, size: 24)
@@ -303,11 +297,6 @@ struct SealedCard: View {
         }
         return
       }
-      reelHooksOverride = { _ in
-        HighlightReel.Hooks(
-          ask: { _ in .rendering(v: 1, tag: "r1-0.7") }, kept: { KeptReplay(v: 1, n: 1, hash: nil) },
-          fetch: { _, _ in }, reachable: { true })
-      }
       let answers: [String: ShareReply] = [
         "engine": ShareReply(code: nil, v: 0, why: "engine"),
         "doesnotreplay": ShareReply(code: nil, v: 0, why: "does-not-replay"),
@@ -345,7 +334,7 @@ struct SealedCard: View {
           share.send()  // answered at once; then back to the winner card
           Task { @MainActor in
             while share.state.phase != .shared { try? await Task.sleep(for: .milliseconds(20)) }
-            self.closeReel()
+            self.closeLink()
           }
         }
         return
@@ -376,7 +365,7 @@ struct SealedCard: View {
       case "sharedwinner": return model.screen == .match && phase == .shared
       case "card", "cardlong": return model.screen == .share
       case "checking": return phase == .sending
-      case "shared": return model.screen == .reel && model.reel?.phase == .making
+      case "shared": return model.screen == .link
       case "failed", "offline": return phase == .error
       case "notthistime": return phase == .failed
       case "sealed": return model.sealed?.phase == .shown && model.screen == .match

@@ -80,7 +80,7 @@ import Testing
     #expect(now["players"]?["A"]?.items.first?["name"]?.string == Self.typed)
   }
 
-  /// The share card (#402): a signed-in player's typed name may go on the reel as their
+  /// The share card (#402): a signed-in player's typed name may go on a shared match as their
   /// own; anyone else's typed name may not.
   @Test func theShareTakesOnlyTheSharersOwnTypedName() throws {
     let fake = FakePitch()

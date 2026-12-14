@@ -203,9 +203,10 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
 - HOLLER phrases are one list, `Holler`, the web's, bundled and replaced only by the
   site's `/hollers.json` (`HollerCheck`, read as `/look.json` is); a receiver shows only
   exact members, and nothing sends a retired word (docs/ONLINE.md "HOLLER").
-- The highlight reel and the share card keep the web's docs/REEL.md words; the share `g`
-  matches the web byte for byte but for `client: "ios"`. Nothing is sent before SHARE AND
-  MAKE THE REEL.
+- The share card and the link card keep the web's docs/CHECKS.md words; the share `g`
+  matches the web byte for byte but for `client: "ios"`. Nothing is sent before GET THE
+  LINK. There are no highlight reels (Jamie, 2026-12-14: "remove reels entirely and just
+  focus on replay on the web"): a shared match gets a link to its replay on the web.
 - The app reads the site's `/versions.json` to tell a player to update (`UpdateCheck`);
   every version must keep it, and tests stub every fetch. From 2.1 it reads the whole file
   (`RemoteSettings`, the web's docs/VERSIONS.md "What the Apple apps mirror"): each
@@ -273,7 +274,7 @@ decides its surface, kubb set and sounds, and no screen offers those separately.
 | --- | --- |
 | docs/RENDER.md | renderer, layout, input, the meter, scenes, review pictures |
 | docs/MATCH.md | solo flow, raising, persistence, feedback, Kid matches |
-| docs/ONLINE.md | the online screen, recording, lifecycle, names, reels, update checks |
+| docs/ONLINE.md | the online screen, recording, lifecycle, names, shared links, update checks |
 | docs/ROOMS-CLIENT.md | the pitch client's contract |
 | docs/ENGINES.md | the carried engine and the per-engine machinery |
 | docs/FEEL.md | sound and haptics |

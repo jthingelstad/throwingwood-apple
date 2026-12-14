@@ -160,7 +160,7 @@ none on a Quick Pitch), each `games` line's and `share`'s.
   document's `pitchTag`, `OnlinePitch.pitchTag`), a pitch's card and each line of THIS
   PITCH'S GAMES. Nothing for a guest, a bot or a Quick Pitch.
 - **Sharing a game** shares its page, `/t/<TAG>`, when it has a tag: SHARE on THIS PITCH'S
-  GAMES, and the reel card of a shared match (its link and COPY); else `/p/<code>#<n>` and
+  GAMES, and the link card of a shared match (its link and COPY LINK); else `/p/<code>#<n>` and
   the pitch's link as before. A `/t/` link opens the web's page (the site's
   apple-app-site-association lists `/p/*` only).
 - **Find by tag** (`FindTagForm`, the web's `src/ui/find-tag.js`): a field and FIND on Play

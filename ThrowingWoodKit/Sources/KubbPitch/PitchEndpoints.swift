@@ -8,8 +8,8 @@ import Foundation
 ///   backend/pitch-server/README.md "Two addresses"). Builds up to 1.11 carry the older
 ///   `throwingwood-pitches.throwingwood.workers.dev`, which reaches the same pitches and
 ///   stays up while they are in use. If it moves, change it here.
-/// - `api`: the HTTPS calls that are not live play (report, replay, reel, share).
-/// - `site`: where reels are served.
+/// - `api`: the HTTPS calls that are not live play (report, replay, share, accounts).
+/// - `site`: the website, which serves /versions.json and the other files the app reads.
 /// - `game`: the game's own host, where the app opens a game's replay (WATCH in Your
 ///   online games). A game's shared link is always production's (`PitchLink`).
 ///
@@ -17,13 +17,14 @@ import Foundation
 /// environment (a scheme's arguments), so it can play against a local pitch server
 /// (`wrangler dev` on 127.0.0.1). A simulator build with none set uses 127.0.0.1:
 /// `PITCH_DEV_PORT` (8797) for the pitch server, `API_DEV_PORT` (8798) for the API and
-/// `REELS_DEV_PORT` (4322, the web's `npm run preview`) for reels and the game's pages
-/// (`GAME_URL` overrides the last). Never production
+/// `REELS_DEV_PORT` (4322, the web's `npm run preview`) for the site and the game's pages
+/// (`GAME_URL` overrides the last; `REELS_URL` and `REELS_DEV_PORT` keep the names they
+/// had when the site served highlight reels, which went in web 3.0.24). Never production
 /// while testing.
 public enum PitchEndpoints {
   static let productionServer = URL(string: "wss://pitch.throwingwood.workers.dev")!
   static let productionAPI = URL(string: "https://throwingwood.com/api/")!
-  /// The website, production's, whatever the build (a review picture's reel site).
+  /// The website, production's, whatever the build.
   public static let productionSite = URL(string: "https://throwingwood.com")!
   static let productionGame = URL(string: "https://play.throwingwood.com")!
 
@@ -53,7 +54,7 @@ public enum PitchEndpoints {
   /// The app's App Store page (app id 6836326990, public): where UPDATE goes.
   public static let appStore = URL(string: "https://apps.apple.com/app/id6836326990")!
   /// What is current (the web's docs/VERSIONS.md): the site's /versions.json, on this
-  /// machine's preview on the simulator, as reels are.
+  /// machine's preview on the simulator.
   public static var versions: URL { site.appending(path: "versions.json") }
   /// The newest engine's name words (the web's docs/VERSIONS.md "/names-words.json").
   public static var namesWords: URL { site.appending(path: "names-words.json") }

@@ -82,8 +82,8 @@ menu, a sheet or a card over a match and back is the same screen.
 | action | `pitch_created` | START A PITCH. |
 | action | `pitch_joined` | Joining a pitch to play. |
 | action | `pitch_watched` | Joining a pitch to watch. |
-| action | `share_card_made` | SHARE AND MAKE THE REEL is answered with a link. |
-| action | `reel_shared` | SHARE on a ready reel. |
+| action | `share_card_made` | GET THE LINK is answered with a link. |
+| action | `reel_shared` | Retired: SHARE on a ready reel, sent until 3.0 removed reels. |
 | action | `replay_opened` | A shared match's link is opened. |
 | action | `old_data_refused` | A kept match or a shared one from an engine this build does not carry is refused. |
 | action | `update_required_shown` | A card that says to update: in place of online play, on launch, or from a pitch. |

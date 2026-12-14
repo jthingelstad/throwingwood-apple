@@ -55,8 +55,8 @@ import Testing
   @Test func theRowSpeaksItsWords() throws {
     let row = NameRowModel(names: try names(), kind: .player, text: "Mighty Maple", label: "Your name")
     #expect(row.text == "Mighty Maple" && row.changeLabel == "Change your name")
-    let reel = NameRowModel(names: try names(), kind: .player, text: "Mighty Maple", label: "Name on the reel")
-    #expect(reel.changeLabel == "Change name on the reel")
+    let shared = NameRowModel(names: try names(), kind: .player, text: "Mighty Maple", label: "Name on the replay")
+    #expect(shared.changeLabel == "Change name on the replay")
     let team = NameRowModel(names: try names(), kind: .team, text: "The Lumberjacks", label: "Team A's name")
     #expect(team.changeLabel == "Change Team A's name")
     #expect(team.picker().prefix == "The" && team.picker().parts.words == ["Lumberjacks"])

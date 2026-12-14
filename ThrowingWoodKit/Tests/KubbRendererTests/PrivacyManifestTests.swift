@@ -98,7 +98,7 @@ import Testing
         ])
   }
 
-  /// The Apple TV joins pitches as the iPhone does, but has no feedback, share or reel, and
+  /// The Apple TV joins pitches as the iPhone does, but has no feedback or share, and
   /// no device-wide id: User ID and Gameplay Content, and the counts; from 2.1 its error
   /// reports, Other Diagnostic Data not linked.
   @Test func theTVCollectsWhatItsPitchesSend() throws {
@@ -118,7 +118,7 @@ import Testing
       try collected(manifest("ThrowingWoodVision"), unlinked: ["OtherDiagnosticData"])
         == ["ProductInteraction", "OtherDiagnosticData"])
     let own = try source(["ThrowingWoodVision"])
-    for net in ["URLSession", "PitchAPI", "OnlinePitch", "PitchClient", "SoloShare", "HighlightReel"] {
+    for net in ["URLSession", "PitchAPI", "OnlinePitch", "PitchClient", "SoloShare"] {
       #expect(!own.contains(net), "Vision Pro uses \(net): its manifest must declare what it collects")
     }
   }
