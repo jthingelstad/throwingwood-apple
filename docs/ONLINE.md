@@ -424,6 +424,24 @@ complete, non-Kid match on 2.1 or later, `POST game { g: { mode: "solo", client:
 engine, start, actions, hashes } }` with the session. A guest's solo matches stay on the
 device as before; practice is never sent.
 
+**Chips** (3.0; the web's docs/CLIENT.md "Chips", backend/api/API.md "Chips"; Jamie,
+2026-12-13): what a signed-in player earns by playing. The api pays them, whatever the
+switch says; the app only shows them, on your profile under the badges' shelf
+(`ChipsPart`, the web's src/ui/chips.js): the balance, today's five baseline kubbs (each
+match that earns knocks one down; all five down, nothing more is paid until midnight in
+the player's zone), the run of wins from two, and the five newest payments with what each
+was for (a spend is not listed yet). `GET account/chips` is asked while badges are on
+(`ChipsCalls`), and the part is shown while `/versions.json`'s `social.chips` is on, or to
+an account the api's answer marks `preview` (the api's list, `src/chips/chips.json`, not
+the app's). Every signed-in api call, `POST game` and a signed-in share included, carries
+the device's IANA time zone as `x-throwing-wood-tz` (`ChipsZone`), which the day of chips
+runs in. The Apple TV signs in with the same door, so its calls carry it too; it and the
+Vision Pro have no profile and show no chips. Nothing is said at a match's end (the web
+has no "+N" line either). `ChipsTests` holds the words and the answer;
+`CHIPS_REVIEW=1`, `down`, `empty` or `preview` with `REVIEW_ACCOUNT` and
+`SOCIAL=accounts,badges,chips` is the review picture on the simulator, and
+`ProfileRowsTests.testChipsShowWithTheSwitchOrAPreview` the UI test.
+
 ## An iPad as the pitch display
 
 The owner, 2026-12-04: "I do also want to bring the kiosk option to iPad so friends could

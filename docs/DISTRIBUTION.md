@@ -524,6 +524,13 @@ Answer **Yes** to data collection and **No** to tracking. There are no ad or ana
 | Diagnostics — Crash Data | App Functionality | From 2.1: a crash's exception type and signal, told on the next launch (iPhone and iPad). Not linked to the user. |
 | Usage Data — Product Interaction | Analytics | Counts of screens shown and actions taken, from a fixed list, with the platform, the marketing version and a random key for the UTC day. Not linked to the user. |
 
+**The time zone** (3.0, chips): a signed-in player's calls to the api carry the device's
+time zone name (`America/Chicago`), which the api keeps on the account's chips row so the
+day of chips ends at the player's midnight (docs/ONLINE.md "Chips"). It is not a location
+the app asks for and it is coarser than the optional city; whether the label should say
+anything more for it is the owner's call before the first build with chips goes to the App
+Store.
+
 **Contact Info — Name** stays off: a generated name is made from the game's words, and a
 typed name (3.0) is a name in the game, not a contact name; it is Other User Content
 (below). Mark the five

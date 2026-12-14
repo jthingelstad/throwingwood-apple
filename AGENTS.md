@@ -218,6 +218,10 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   (`LookCheck`): a look the wood engine would take is kept and given to it as it is made
   next launch (`ServedLook`, `look.apply`), so every colour read from `wood.*` follows the
   site (docs/ONLINE.md "How the game looks").
+- Chips (3.0) are the api's to pay: the app shows them on your profile while
+  `social.chips` is on or the api's answer says `preview`, and every signed-in api call
+  carries the device's time zone as `x-throwing-wood-tz` (`ChipsZone`, docs/ONLINE.md
+  "Chips").
 
 ## Computer players
 
