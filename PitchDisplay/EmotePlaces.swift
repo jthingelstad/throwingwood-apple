@@ -61,6 +61,11 @@ struct EmoteSpots: Equatable {
   /// A phone's or an iPad's: far under the header (`headerBottom` upright, the web's
   /// below-rail + 96; on its side the safe top + 84), near at 18% from the foot, the crowd
   /// at 41% down.
+  /// The TV's (and an iPad's pitch display): every place twice the phone's, far under the
+  /// score bug (where the hollers stood), near above the thrower's lower third, the crowd at
+  /// the right inside the broadcast's 80 pt margin.
+  static let tv = EmoteSpots(farTop: 150, nearLeft: 80, nearBottom: 200, crowdRight: 80, crowdTop: 400, scale: 2)
+
   static func phone(size: CGSize, safe: ScreenInsets, upright: Bool, headerBottom: CGFloat?) -> EmoteSpots {
     EmoteSpots(
       farTop: upright ? (headerBottom ?? (safe.top + 66)) + 96 : safe.top + 84,

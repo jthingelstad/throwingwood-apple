@@ -28,6 +28,13 @@ import UIKit
 /// The start screen: the attract match full screen, the menu over it until it fades, then
 /// the screensaver's few words and its cover, which takes the remote's first press.
 struct DisplayAttract: View {
+  #if targetEnvironment(simulator)
+    @MainActor static let reviewEmotes: PitchEmotes = {
+      let e = PitchEmotes()
+      e.review(mine: nil, playing: [(.far, "on-fire", "SALTY MOSS"), (.near, "ready", "BRAVE BIRCH"), (.crowd, "crown-tip", "CROWD · JOLLY PINE")])
+      return e
+    }()
+  #endif
   @Bindable var model: DisplayModel
   @Environment(\.accessibilityReduceMotion) private var reduced
   var body: some View {
@@ -42,7 +49,7 @@ struct DisplayAttract: View {
         .accessibilityHidden(model.menuShown)
       DisplayStart(model: model)
         .displayScaled()
-        .opacity(model.menuShown && DisplayModel.review != "hollers" ? 1 : 0)
+        .opacity(model.menuShown && DisplayModel.review != "hollers" && DisplayModel.review != "emotes" ? 1 : 0)
         .disabled(!model.menuShown)
         .accessibilityHidden(!model.menuShown)
       if !model.menuShown { DisplayWakeCover(model: model) }
@@ -57,6 +64,11 @@ struct DisplayAttract: View {
             }
           }
           .displayScaled()
+        }
+        if DisplayModel.review == "emotes" {
+          // one emote at each place at TV size over a pitch (TV_REVIEW=emotes; invented
+          // names, the art from the site's stand-in on 127.0.0.1), the menu put away
+          EmotePlacesView(emotes: Self.reviewEmotes, spots: .tv).displayScaled()
         }
       #endif
       if DisplayModel.probing {

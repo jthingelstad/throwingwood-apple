@@ -109,6 +109,14 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   player's pop, their name and the phrase in the title face or the emoji big, on paper
   plates (`DisplayHollers`, fed by `OnlinePitch`'s `pops` and `crowd`). The TV sends no
   hollers.
+- **Emotes** (3.0; docs/ONLINE.md "Emotes"). While emotes are shown (`social.pitches`,
+  `social.accounts` and `social.emotes` on; the TV never signs in, so it has no preview)
+  they replace the hollers: each pitch the display holds, the live one and the
+  screensaver's, joins with `emotes: 1` and has no hollers (`DisplayModel.syncEmotes`).
+  What players and watchers send plays over the broadcast at twice the phone's size
+  (`EmotePlacesView`, `EmoteSpots.tv`): far under the score bug where the hollers stood,
+  near above the lower third, the crowd at the right, never over the winner card. The
+  catalog and art are the site's, as on the phone. The TV sends none and has no shop.
 - **The winner card.** "<Team> wins" with the engine's line, LEAVE PITCH, and, when this
   TV is the pitch's host, NEXT GAME, which starts the next match with the same
   people on the same teams at once (`backToLobby` with `again`, which the TV, the host,
@@ -510,7 +518,8 @@ nothing it would not send anyway: `home` (Pick a pitch with five invented
 pitches, the first row focused), `code` (Enter a code with "K7M" typed), `picker` (PLAY's
 scene picker), `lobby` (NEW PITCH on Snow with two people on Team A, a pitch name
 and PIN 4827; needs a local pitch server through `PITCH_DEV_PORT` and `SOCIAL=pitches`) and
-`hollers` (two pops and the Crowd line over the attract match). For example:
+`hollers` (two pops and the Crowd line over the attract match) and `emotes` (one at each
+place over the attract match, the art from the web's `public/` served on 127.0.0.1:4322). For example:
 
 ```sh
 SIMCTL_CHILD_TV_REVIEW=lobby SIMCTL_CHILD_SOCIAL=pitches SIMCTL_CHILD_PITCH_DEV_PORT=8897 \

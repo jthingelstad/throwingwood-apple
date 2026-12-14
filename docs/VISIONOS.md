@@ -190,7 +190,8 @@ wood knocks, and every sound is spatial, from where the throw is. Reduce Motion 
 falling snow, keeps the rings from growing and stands the Tournament's neighbours still.
 
 Online play is not in this build. The prototype's path could not be carried into this app with little effort, so it
-was left out; the iPhone and the web keep online play.
+was left out; the iPhone and the web keep online play. So there are no emotes (3.0) on the headset either: they
+are sent and seen only on a pitch (docs/ONLINE.md "Emotes").
 
 ## Five-minute headset playtest
 
