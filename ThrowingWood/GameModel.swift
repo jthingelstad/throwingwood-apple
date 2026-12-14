@@ -22,7 +22,7 @@ import UIKit
   let meter = MeterPlace()
   let offline: PitchSession?
   var pitch: PitchSession? { online?.board ?? sealed?.board ?? offline }
-  var online: OnlinePitch?
+  var online: OnlinePitch? { didSet { syncLocalEmotes() } }
   var onlineRevision = 0
   /// HOLLER on a shared pitch (Holler.swift: the sheet, the moment row, the pops), and
   /// whether its sheet is open. Nil with Settings' Hollers off or the pitch's switch off.
@@ -44,6 +44,9 @@ import UIKit
   var hollerOpen = false
   /// The Emotes picker open over a match (Emotes.swift; 3.0, they replace HOLLER).
   var emoteOpen = false
+  /// The emotes of a match on this device alone, with no pitch (solo against bots, a
+  /// Backyard game, practice): played here only (`PitchEmotes.local`, Emotes.swift).
+  let localEmotes = PitchEmotes()
   /// This account sees emotes before the switch is on (the chips answer's `preview`,
   /// remembered on the device until signing out; the web's notePreview).
   var emotesPreview = EmotePreview.on()
@@ -75,7 +78,7 @@ import UIKit
   var shareReturn = Screen.match
   /// A shared match opened by its code (a sealed pitch, ShareCard.swift): shown from its
   /// kept replay on a session of its own, never joined.
-  var sealed: SealedPitch?
+  var sealed: SealedPitch? { didSet { syncLocalEmotes() } }
   /// The header's foot on an upright screen (window points; MatchScreen measures it, a
   /// larger text size grows it): the minimap hangs under its right end.
   var headerBottom: CGFloat?
@@ -143,8 +146,10 @@ import UIKit
     didSet {
       if screen != .match {
         hollerOpen = false
-        emoteOpen = false
+        // practice has the Emotes button too
+        if screen != .practice { emoteOpen = false }
       }
+      syncLocalEmotes()
       // the end card's badge row stays through a visit to MENU, the score sheet, Settings
       // or a share (Codex on #261); a new match drops it (`dropMoment`), and so does
       // leaving the game
@@ -171,7 +176,7 @@ import UIKit
   @ObservationIgnored let neighbours = TournamentNeighbours()
   /// The screens a match, practice or watched match stays open under (its menu, its sheet,
   /// how to throw, settings from inside it, a throw report).
-  private var inMatch: Bool {
+  var inMatch: Bool {
     switch screen {
     case .practice, .match, .menu, .practiceMenu, .howTo, .sheet, .report: true
     case .settings: settingsReturn != .home && settingsReturn != .settings
@@ -409,6 +414,7 @@ import UIKit
       countScreen()
     }
     _ = NetworkPath.shared  // a share asked for offline knows at once
+    wireLocalEmotes()
     Self.dropOldReels()
     guard let pitch = offline else { return }
     // a turn's hand-off is a status cue, never a card to tap through (the web's, 1.33.0)
@@ -545,6 +551,10 @@ import UIKit
             reviewEmotes = emotes
             emoteOpen = mode == "emotes"
           }
+          // the real picker over this device's own match (EMOTE_OPEN=1, with
+          // SOCIAL=accounts,pitches,emotes, REVIEW_ACCOUNT and EMOTES_REVIEW): through the
+          // player's aim (aim), or on the end card (winner)
+          if ProcessInfo.processInfo.environment["EMOTE_OPEN"] != nil { emoteOpen = true }
           if ["holler", "hollered", "hollermoment", "hollerquiet", "crowdaim", "crowdwatch"].contains(mode) {
             reviewHoller = ReviewHoller(mode: mode)
             hollerOpen = mode == "holler"

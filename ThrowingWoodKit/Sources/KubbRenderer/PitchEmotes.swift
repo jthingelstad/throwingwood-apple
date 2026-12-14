@@ -7,6 +7,11 @@ import Observation
 // picker, whether this device may send one now, what plays at the three places, and the
 // card asked for again when the pitch says it does not own one. The screens draw it; the
 // rules are the web's.
+//
+// Nearly anytime (Jamie, 2026-12-14: "I should be able to send emotes pretty much anytime
+// in the game"): the button stays while this device aims; on a pitch a member sends them
+// through the whole match and its end card; and a match on this device alone (solo against
+// bots, a Backyard game, practice) has them too, played here only (`local`).
 
 /// One emote playing at a place.
 public struct EmoteShowing: Equatable, Sendable {
@@ -57,6 +62,20 @@ public struct EmoteShowing: Equatable, Sendable {
   /// The review pictures make no sound.
   @ObservationIgnored private var quiet = false
 
+  /// A match on this device alone, with no pitch server (solo against bots, a Backyard
+  /// game, practice): where this device's own emotes play, the near place while it plays
+  /// and the crowd's while it only watches. Nil on a pitch and away from a match (what
+  /// plays then goes). They play here with their sound, are never sent or counted in Most
+  /// used, and no bot answers.
+  public var local: EmotePlace? {
+    didSet { if local == nil, oldValue != nil { clear() } }
+  }
+  /// A signed-in account (the app's): a guest has no button. Asked only with no pitch;
+  /// on a pitch the card says it.
+  @ObservationIgnored public var signedIn: @MainActor () -> Bool = { false }
+  /// Expires what plays where no pitch's frames do (`local`).
+  @ObservationIgnored private var sweep: Task<Void, Never>?
+
   public init() {}
 
   /// Emotes shown or not (the switch or the preview changed): the pitch joined again, so
@@ -75,16 +94,24 @@ public struct EmoteShowing: Equatable, Sendable {
     if let pitch = owner?.pitch, pitch.status == .open { pitch.rejoin() }
   }
 
-  /// This device may send one now: emotes shown, a match, a signed-in card held, joined at
-  /// revision 3 (the web's `mayEmote`). A card the pitch did not take is refused `no-card`,
-  /// which asks for a new one (`refused`).
+  /// This device may send one now (the web's `mayEmote`): emotes shown, and on a pitch
+  /// one of its stages that takes them (`sends`), a signed-in card held, joined at revision
+  /// 3; with no pitch, a match on this device (`local`) and a signed-in account. Whether
+  /// this device aims does not matter: the button stays through the throw. A card the
+  /// pitch did not take is refused `no-card`, which asks for a new one (`refused`).
   public var may: Bool {
-    guard on, let owner, owner.stage == .match, cards?.current() != nil else { return false }
+    guard on else { return false }
+    guard let owner else { return local != nil && signedIn() }
+    guard Self.sends(owner.stage), cards?.current() != nil else { return false }
     let pitch = owner.pitch
     return pitch.speaksCards && pitch.isJoined && pitch.joinedRevision >= PitchClient.revisionCards
   }
-  /// The Emotes button: while it may send, but never while this device aims.
-  public var buttonShown: Bool { may && owner?.aiming != true }
+  /// The Emotes button: whenever it may send, the player's own aim and throw included.
+  public var buttonShown: Bool { may }
+
+  /// A pitch's stages where emotes are sent and shown: the match, its end card with it
+  /// (the match stays until the next starts or the host goes back to the lobby).
+  public static func sends(_ stage: OnlinePitch.Stage) -> Bool { stage == .match }
   public func resting(_ now: Int = OnlinePitch.now()) -> Bool { now < restUntil }
 
   /// The picker: the favorites (the free eight until any are chosen or the account
@@ -94,6 +121,14 @@ public struct EmoteShowing: Equatable, Sendable {
   /// One emote out, at most one each 2 s; this device's own plays here at once (the pitch
   /// sends it no echo). False when nothing went.
   @discardableResult public func send(_ id: String, now: Int = OnlinePitch.now()) -> Bool {
+    if owner == nil {
+      // this device's match alone: shown here, never sent
+      guard may, !resting(now), let place = local, store.catalog?.knows(id) != false else { return false }
+      restUntil = now + EmoteTune.cooldownMs
+      show(place, id, tag: nil, now: now)
+      sweepLater()
+      return true
+    }
     guard may, !resting(now), let owner, owner.pitch.sendEmote(id) else { return false }
     restUntil = now + EmoteTune.cooldownMs
     play(from: owner.pitch.you, id, now: now)
@@ -103,13 +138,14 @@ public struct EmoteShowing: Equatable, Sendable {
   /// Someone else's (`{ t: "emote", m, id }`): in a match, at their place. An id the
   /// catalog does not know is dropped; with no catalog yet it plays once one comes.
   func heard(from: String, id: String, now: Int = OnlinePitch.now()) {
-    guard on, owner?.stage == .match else { return }
+    guard on, let stage = owner?.stage, Self.sends(stage) else { return }
     if let cat = store.catalog {
       guard cat.knows(id) else { return }
       play(from: from, id, now: now)
     } else {
       Task { [weak self] in
-        guard let self, let cat = await store.load(), cat.knows(id), on, owner?.stage == .match else { return }
+        guard let self, let cat = await store.load(), cat.knows(id), on, let stage = owner?.stage, Self.sends(stage)
+        else { return }
         play(from: from, id, now: OnlinePitch.now())
       }
     }
@@ -150,14 +186,42 @@ public struct EmoteShowing: Equatable, Sendable {
     }
   }
 
-  /// Each frame: an emote whose time is up goes; nothing plays outside a match.
-  func frame(now: Int) {
+  /// Each frame: an emote whose time is up goes; on a pitch nothing plays outside the
+  /// stages that show them.
+  public func frame(now: Int) {
     guard !places.isEmpty else { return }
-    if owner?.stage != .match {
-      places = [:]
-      stopSounds()
+    if let owner, !Self.sends(owner.stage) {
+      clear()
     } else if places.values.contains(where: { $0.until <= now }) {
       places = places.filter { $0.value.until > now }
+    }
+  }
+
+  /// Nothing plays: every place empty, every emote sound faded.
+  public func clear() {
+    sweep?.cancel()
+    sweep = nil
+    guard !places.isEmpty else { return }
+    places = [:]
+    stopSounds()
+  }
+
+  /// With no pitch to give frames, what plays goes when its time is up (again from when
+  /// its animation starts): woken at the soonest end until nothing plays.
+  private func sweepLater() {
+    guard owner == nil, !quiet, sweep == nil else { return }
+    sweep = Task { [weak self] in
+      while true {
+        guard let self, !Task.isCancelled else { return }
+        guard let next = places.values.map(\.until).min() else {
+          sweep = nil
+          return
+        }
+        let wait = max(16, min(next - OnlinePitch.now(), 60_000))
+        try? await Task.sleep(for: .milliseconds(wait))
+        guard !Task.isCancelled else { return }
+        frame(now: OnlinePitch.now())
+      }
     }
   }
 

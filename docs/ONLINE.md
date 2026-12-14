@@ -444,7 +444,7 @@ has no "+N" line either). `ChipsTests` holds the words and the answer;
 
 **Emotes** (3.0; the web's docs/EMOTES.md, docs/CLIENT.md "Emotes", PROTOCOL.md section 5
 "emote", backend/api/API.md "Emotes"; Jamie, 2026-12-14): little wooden faces a signed-in
-player or watcher sends during a match. They replace HOLLER: while they are shown
+player or watcher sends during a match, and after it on the end card. They replace HOLLER: while they are shown
 (`emotesShown`: pitches and accounts on, and `social.emotes` or the chips answer's
 `preview`, `EmotePreview`) there is no HOLLER anywhere, Settings has no Hollers row and
 the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
@@ -462,18 +462,36 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   164:124 artboard 1.15 times its cell, the bubble's middle at the cell's, on a grass band
   that clips the art (`EmoteTileArt`, `EmoteLook`).
 - **On a pitch** (`PitchEmotes`, the web's pitch.js): the Emotes button stands where HOLLER
-  stood, only in a match, to a signed-in member holding a card, at revision 3
-  (`emoteMay`); it hides while the player aims and rests 2 s after a send (a dimmed ring
-  runs down). The picker (`EmotePicker`) is a small grass panel by the button
-  (`min(352, width - 24)` wide, under it at its left, above it when there is no room):
+  stood, to a signed-in member holding a card, at revision 3 (`emoteMay`), nearly anytime
+  (Jamie, 2026-12-14: "I should be able to send emotes pretty much anytime in the game";
+  the web's 3.0.27): through the whole match, the player's own aim and throw included, and
+  on the end card after it. It rests 2 s after a send (a dimmed ring runs down). The
+  button and the picker are SwiftUI over the board, so a tap on either never reaches the
+  board's touches: it never starts, moves or releases a throw, and opening the picker does
+  not cancel the aim. The picker (`EmotePicker`) is a small grass panel by the button
+  (`min(352, width - 24)` wide, under it at its left, above it when there is no room),
+  which sits under the header, clear of the throw's tray and the minimap:
   the favorites, 4 by 2, no words; one tap sends and closes, a tap anywhere else closes
   it. Your own plays at once (the pitch sends no echo); another
-  member's plays far (the other team), near (yours) or crowd (watchers) with the sender's
-  name (`EmotePlacesView`, `EmoteSpots.phone`). The animation (APNG, ImageIO's
-  `CGAnimateImageDataWithBlock`) replaces the still once it is ready; under Reduce Motion
-  the still alone. A `not-owned` or `no-card` refusal renews the card (once in 10 s) and
-  joins again, as the web does; an account change drops the player's emotes and asks again,
-  the newest answer alone counting.
+  member's plays far (the other team), near (yours) or crowd (watchers, or a member with
+  no seat) with the sender's name (`EmotePlacesView`, `EmoteSpots.phone`). The animation
+  (APNG, ImageIO's `CGAnimateImageDataWithBlock`) replaces the still once it is ready;
+  under Reduce Motion the still alone. A `not-owned` or `no-card` refusal renews the card
+  (once in 10 s) and joins again, as the web does; an account change drops the player's
+  emotes and asks again, the newest answer alone counting.
+- **Between games**: the end card keeps the button in its head row (beside FOLLOW), and
+  emotes, sent and heard, play over the card at the same places; the pitch tallies them
+  (PROTOCOL.md). The lobby has none, as on the web: it is a card over the whole screen
+  with no place on the pitch to play one, so the button goes, the places clear and an
+  emote heard there is not shown (`PitchEmotes.sends`: the match stage alone).
+- **Off a pitch** (the web's docs/EMOTES.md "Off a pitch"): a match against bots and
+  practice have the same button, picker and favorites for a signed-in player while emotes
+  are shown (`GameModel.localEmotes`, a `PitchEmotes` with no pitch and a `local` place).
+  A send plays here only, at your place (near), with its sound by the same rules; it is
+  sent nowhere, not counted in Most used, and the bots do not answer. The phone has no
+  match replays, so none is kept. A shared match opened by its code (`sealed`) has no
+  emotes. The phone has no watch-the-computer mode; the crowd place a watcher would use is
+  in `PitchEmotes.local` for when it does. A guest still has no button.
 - **The emotes page** (`EmoteShopPage`, from Emotes on your profile; iPhone and iPad): the
   balance, then two tabs, Collection and Shop. Collection is Favorites ("N of 8", eight
   places 4 across, the empty ones faded), a line, then More of yours, 4 across; a tap puts
@@ -505,10 +523,13 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   not move the places. The emotes page is a pushed page with the app's back button and
   "Emotes" title, not the web's EMOTES kicker and DONE; the buy question is the app's
   confirm card over the page, as every purchase here is.
-- `EmotesTests` and `PitchEmotesTests` hold the catalog, the calls and the wire. On the
+- `EmotesTests` and `PitchEmotesTests` hold the catalog, the calls and the wire, and that
+  the button stays through the aim without touching the throw, which stages send, and the
+  local emotes. On the
   simulator, with the web's `public/` served on 127.0.0.1:4322 as the site,
   `EMOTES_REVIEW=1` (three favorites) or `full` (eight) and `MATCH_REVIEW=emotes` (the
-  picker) or `emoted` (one at each place), or `emoteshop` / `emoteprofile` with
+  picker) or `emoted` (one at each place), any other `MATCH_REVIEW` with `EMOTE_OPEN=1`
+  (the real picker open on that screen, the aim or the end card included), or `emoteshop` / `emoteprofile` with
   `SOCIAL=accounts,pitches,badges,chips,emotes`, `REVIEW_ACCOUNT` and `CHIPS_REVIEW=1`,
   are the review pictures; `EMOTE_PAGE=market`, `buy` or `fullsaid` opens the Shop, a buy
   question or the eight-favorites line.

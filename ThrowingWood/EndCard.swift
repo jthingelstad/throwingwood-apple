@@ -110,19 +110,25 @@ struct EndCard<Foot: View>: View {
     // a phone on its side has some 390 points: the card tightens to show the badge row
     let tight = EndPlace.beside(screen)
     return VStack(alignment: .leading, spacing: tight ? 6 : 10) {
-      if let head {
+      // the Emotes button at the head's end (Jamie, 2026-12-14: emotes "pretty much
+      // anytime"): the match's own, between games too
+      let emotes = model.emoteMay ? model.emotes : nil
+      if head != nil || emotes != nil {
         HStack(alignment: .center, spacing: 8) {
-          Text(head).font(bodyFont(16, .bold)).foregroundStyle(Color.woodMuted).lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .accessibilityIdentifier("end-head")
+          if let head {
+            Text(head).font(bodyFont(16, .bold)).foregroundStyle(Color.woodMuted).lineLimit(1)
+              .minimumScaleFactor(0.8)
+              .accessibilityIdentifier("end-head")
+          }
           Spacer(minLength: 8)
           if let follow {
             QuietButton(follow == .done ? EndWords.following : EndWords.follow, action: onFollow)
               .disabled(follow != .offered)
               .accessibilityIdentifier("end-follow")
           }
+          if let emotes { EmoteButton(model: model, emotes: emotes) }
         }
-        .frame(minHeight: follow == nil ? nil : TW.touch)
+        .frame(minHeight: follow == nil && emotes == nil ? nil : TW.touch)
       }
       Text(title).cardTitle(tight ? 34 : 44).lineLimit(1).minimumScaleFactor(0.6)
         .accessibilityAddTraits(.isHeader)

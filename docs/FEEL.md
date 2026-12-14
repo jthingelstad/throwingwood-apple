@@ -110,7 +110,8 @@ out.
 
 - **When.** A sound plays with its emote on the pitch, from the animation's first frame
   (`PitchEmotes.animated`), once, while SOUND is on, the app is active and the pitch is on
-  screen. There is no new setting. Under Reduce Motion the still is the whole picture, so
+  screen: a pitch's match and its end card, and a match against bots or practice, where
+  your own emote plays here alone (docs/ONLINE.md "Emotes", "Off a pitch"). There is no new setting. Under Reduce Motion the still is the whole picture, so
   the sound starts when the still shows (`stillShown`). The lists never sound: the picker,
   Collection, Shop and Most used, and the review pictures.
 - **Checks.** A sound plays only when the index's `catalogRevision` is the catalog's, its
@@ -124,7 +125,8 @@ out.
   opponents', near and far) play at full volume, and the crowd's (watchers') at half. Only
   one crowd sound plays at a time: one that arrives while another plays is skipped, and
   its animation still shows. A newer emote at a player's place fades that place's sound
-  over 12 ms as it arrives. Turning emotes off or ending the match fades every emote sound.
+  over 12 ms as it arrives. Turning emotes off, going to the lobby or leaving the match fades
+  every emote sound.
 - **The mix** (`EmoteVoices`, `EmoteMixer`). The three places are mixed sample by sample on
   one `AVAudioSourceNode` of `PitchAudio`'s, into the same main mixer as the knocks. They
   share the pitch's audio session: the ambient category, which mixes with the player's
