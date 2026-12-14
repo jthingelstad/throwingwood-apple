@@ -6,7 +6,7 @@ import SwiftUI
 // 2026-12-11; the web's src/ui/profile-page.js over you.js `profileTop`, `badgeShelf` and
 // `playedMost`): "What players see" with EDIT on the wood band, your face, name, "Camping
 // king · Duluth, MN", the tag with COPY and SHARE; your badges newest first with ALL; the
-// pitches you play on most (3, SEE ALL n pushes Your pitches); then Account: who is signed
+// Chips while they are shown (ChipsPart); the pitches you play on most (3, SEE ALL n pushes Your pitches); then Account: who is signed
 // in, the newsletter, SIGN OUT, SIGN OUT EVERYWHERE, DOWNLOAD MY DATA and DELETE ACCOUNT
 // (`AccountRows`). A page pushed from your face on Pick a pitch's head; signing out or
 // deleting the account pops it.
@@ -20,6 +20,9 @@ struct ProfilePage: View {
   @State private var badgesFor: String?
   @State private var pitches: [PitchRecord] = []
   @State private var open: BadgeOpen?
+  /// The api's chips (3.0), loaded the same way.
+  @State private var chips: MyChips?
+  @State private var chipsFor: String?
 
   var body: some View {
     ScrollView {
@@ -29,6 +32,7 @@ struct ProfilePage: View {
           VStack(alignment: .leading, spacing: 22) {
             if account.card != nil {
               badgeShelf
+              chipsPart
               pitchesPart
             }
             VStack(alignment: .leading, spacing: 12) {
@@ -64,6 +68,12 @@ struct ProfilePage: View {
       if badgesFor != account { badges = nil }
       badgesFor = account
       do { badges = try await BadgesRow.load(model) } catch {}
+    }
+    .task(id: ChipsLoad(model)) {
+      let account = model.account.account?.id
+      if chipsFor != account { chips = nil }
+      chipsFor = account
+      do { chips = try await Self.loadChips(model) } catch {}
     }
     .task(id: AccountPitches.Load(model)) { pitches = await AccountPitches.load(model) }
     .fullScreenCover(item: $open) { o in
@@ -140,6 +150,33 @@ struct ProfilePage: View {
     if let board {
       BadgeShelf(board: board, own: true) { open = BadgeOpen(start: $0) }
     }
+  }
+
+  /// Chips under the shelf, while `social.chips` is on or the api's answer says `preview`.
+  @ViewBuilder private var chipsPart: some View {
+    if model.chipsAsked, let chips, chips.shown(switchOn: model.socialOn(.chips)) {
+      ChipsPart(chips: chips)
+    }
+  }
+
+  /// What the chips' load depends on: the account, and whether badges are on.
+  private struct ChipsLoad: Equatable {
+    let account: String?
+    let on: Bool
+    @MainActor init(_ model: GameModel) {
+      account = model.account.account?.id
+      on = model.chipsAsked
+    }
+  }
+
+  /// The api's chips: nil signed out or while badges are off; a failure throws and the
+  /// page keeps what it showed.
+  @MainActor private static func loadChips(_ model: GameModel) async throws -> MyChips? {
+    guard model.chipsAsked, model.account.account != nil else { return nil }
+    #if targetEnvironment(simulator)
+      if let review = ChipsReview.mine() { return review }
+    #endif
+    return try await ChipsCalls(send: model.account.api.sendCall).mine()
   }
 
   @ViewBuilder private var pitchesPart: some View {

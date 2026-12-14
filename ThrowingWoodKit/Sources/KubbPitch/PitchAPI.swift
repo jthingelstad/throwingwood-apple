@@ -130,6 +130,7 @@ public struct PitchAPI: Sendable {
     if let cookie {
       made.httpShouldHandleCookies = false
       made.setValue(cookie, forHTTPHeaderField: "Cookie")
+      if let zone = ChipsZone.name() { made.setValue(zone, forHTTPHeaderField: ChipsZone.header) }
     }
     let reply = try await call(made)
     return ShareReply.read(reply)

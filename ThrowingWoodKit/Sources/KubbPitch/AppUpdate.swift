@@ -121,6 +121,11 @@ public enum SocialPart: String, Sendable, CaseIterable {
   /// (3.0) A signed-in player types their own name and a lasting pitch's name; the api
   /// judges each (backend/api/API.md "Typed names"). Ships off.
   case typedNames
+  /// (3.0) Chips on your profile: the balance, today's five baseline kubbs and the newest
+  /// payments (backend/api/API.md "Chips"). The api pays them whatever this says; this
+  /// only shows them, and the api's `preview` shows them first to the accounts it names.
+  /// Ships off.
+  case chips
 }
 
 /// The whole of /versions.json as this build reads it (the web's docs/VERSIONS.md "What

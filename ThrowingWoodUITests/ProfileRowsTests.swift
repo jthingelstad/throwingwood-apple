@@ -53,4 +53,41 @@ import XCTest
     app.buttons["signout-all-no"].tap()
     XCTAssertTrue(any("profile-page").waitForExistence(timeout: 5), "STAY SIGNED IN keeps the profile")
   }
+
+  /// Chips (3.0) under the badge shelf: hidden while social.chips is off, shown when it is
+  /// on, or with it off for an account the api marks `preview`.
+  func testChipsShowWithTheSwitchOrAPreview() {
+    for (social, review, shown) in [
+      ("accounts,badges", "1", false), ("accounts,badges,chips", "1", true), ("accounts,badges", "preview", true),
+    ] {
+      let app = XCUIApplication()
+      app.launchEnvironment["SOCIAL"] = social
+      app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
+      app.launchEnvironment["BADGES_REVIEW"] = "1"
+      app.launchEnvironment["CHIPS_REVIEW"] = review
+      for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
+        app.launchEnvironment[service] = "1"
+      }
+      app.launch()
+      let chip = app.buttons["home-account"]
+      XCTAssertTrue(chip.waitForExistence(timeout: 15), "the signed-in chip shows on home")
+      chip.tap()
+      let any = { (id: String) in app.descendants(matching: .any)[id] }
+      XCTAssertTrue(any("you-badges-all").waitForExistence(timeout: 5), "the badge shelf shows")
+      if shown {
+        XCTAssertTrue(any("account-chips").waitForExistence(timeout: 5), "chips show (\(social), \(review))")
+        XCTAssertTrue(app.staticTexts["96 chips"].exists, "the balance")
+        XCTAssertTrue(app.staticTexts["3 more matches earn chips today."].exists, "today's kubbs")
+        XCTAssertTrue(app.staticTexts["3 wins in a row"].exists, "the run of wins")
+        XCTAssertEqual(any("chips-kubbs").label, "3 of 5 kubbs standing")
+        if review == "1", let dir = ProcessInfo.processInfo.environment["TW_SHOTS_DIR"] {
+          for _ in 0..<3 where !any("chips-payment").isHittable { app.swipeUp() }
+          try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/profile-chips.png"))
+        }
+      } else {
+        XCTAssertFalse(any("account-chips").waitForExistence(timeout: 2), "no chips while the switch is off")
+      }
+      app.terminate()
+    }
+  }
 }

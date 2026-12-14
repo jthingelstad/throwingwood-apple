@@ -288,6 +288,11 @@ public enum AccountCookie {
     if let channel = BuildChannel.current, session.load() != nil {
       request.setValue(channel, forHTTPHeaderField: "x-throwing-wood-channel")
     }
+    // the player's time zone on every signed-in call, for the day chips run in (3.0, API.md
+    // "Chips")
+    if session.load() != nil, let zone = ChipsZone.name() {
+      request.setValue(zone, forHTTPHeaderField: ChipsZone.header)
+    }
     if let body {
       if method == "GET" { request.httpMethod = "POST" }
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
