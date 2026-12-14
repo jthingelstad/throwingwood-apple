@@ -4,7 +4,7 @@ import Foundation
 // docs/EMOTES.md: short animated reactions a signed-in player or watcher sends from the
 // pitch, bought with chips in the shop on the profile. They replace the Holler. This file
 // is the part with no drawing: the catalog as the app reads it, the account's calls, the
-// rules the picker, the shop and the pitch share, and the words. The catalog and its art
+// rules the picker, the Collection, the Shop and the pitch share, and the words. The catalog and its art
 // are the site's (`EmoteStore`), never bundled, so a new emote needs no App Store build.
 
 /// The web's `emoteTune`.
@@ -13,7 +13,7 @@ public enum EmoteTune {
   public static let playMs = 2500
   /// The button rests after a send: the pitch takes one every 2 s a connection.
   public static let cooldownMs = 2000
-  /// The picker's first row, and the favorites at most.
+  /// The picker: the favorites, 4 by 2.
   public static let quick = 8
   public static let favMax = 8
   /// Most used.
@@ -76,6 +76,15 @@ public struct EmoteCatalog: Equatable, Sendable {
   /// The bubble's shell under the emote at each place (the catalog's `bubbleShells`:
   /// `you` near, `opponent` far, `spectator` the crowd).
   public let shells: [EmotePlace: URL]
+  /// The tail-free bubble every list of emotes draws under each still (`bubbleShells`'
+  /// `collection`); a catalog without it gives the crowd's, so a still is never shown on
+  /// nothing (the web's `shells.list`).
+  public let plainListShell: URL?
+  /// The same for each tier the catalog's `bubbleShellsByTier` names (Club and Pro have
+  /// their own outline), each missing one taken from the plain set (the web's
+  /// `tierShells`).
+  public let tierShells: [String: [EmotePlace: URL]]
+  public let tierListShells: [String: URL]
   /// The artboard every emote and shell is drawn on (164 by 124).
   public let board: (width: Double, height: Double)
   /// The button's art and accessible name, and its size in points.
@@ -84,6 +93,7 @@ public struct EmoteCatalog: Equatable, Sendable {
 
   public static func == (a: EmoteCatalog, b: EmoteCatalog) -> Bool {
     a.url == b.url && a.revision == b.revision && a.list == b.list && a.shells == b.shells
+      && a.plainListShell == b.plainListShell && a.tierShells == b.tierShells && a.tierListShells == b.tierListShells
       && a.board == b.board && a.button.url == b.button.url && a.button.name == b.button.name
       && a.playMs == b.playMs
   }
@@ -94,6 +104,27 @@ public struct EmoteCatalog: Equatable, Sendable {
   public var chipCounter: URL? { Self.at("chips/counter.png", url) }
 
   public func emote(_ id: String) -> Emote? { byId[id] }
+
+  /// The bubble at a place, in the emote's tier's outline (docs/EMOTES.md; the plain one
+  /// for Beginner, a flag, or a catalog with no tier map).
+  public func shell(_ place: EmotePlace, for e: Emote?) -> URL? {
+    e?.tier.flatMap { tierShells[$0]?[place] } ?? shells[place]
+  }
+
+  /// The tail-free bubble a list draws under a still (the web's `listShell`): the tier's,
+  /// else the plain one, else the crowd's, else the one served beside the catalog; never
+  /// none. With no emote (an empty favorite's place) the plain one.
+  public func listShell(for e: Emote?) -> URL? {
+    e?.tier.flatMap { tierListShells[$0] } ?? plainListShell ?? Self.at(Self.listShellPath, url)
+  }
+  /// The tail-free bubble's own address beside the catalog (the web's `LIST_SHELL`).
+  static let listShellPath = "bubbles/bubble-collection.png"
+
+  /// Every bubble the catalog names (kept in the device's cache).
+  public var allShells: [URL] {
+    Array(shells.values) + [plainListShell].compactMap { $0 } + tierShells.values.flatMap(\.values)
+      + Array(tierListShells.values)
+  }
   public func knows(_ id: String) -> Bool { byId[id] != nil }
 
   public static func read(_ data: Data, url: URL) -> EmoteCatalog? {
@@ -124,10 +155,23 @@ public struct EmoteCatalog: Equatable, Sendable {
       byId[id] = emote
     }
     guard !list.isEmpty else { return nil }
+    let roles = [(EmotePlace.far, "opponent"), (.near, "you"), (.crowd, "spectator")]
     let shells = json["bubbleShells"]
     var shellAt: [EmotePlace: URL] = [:]
-    for (place, key) in [(EmotePlace.far, "opponent"), (.near, "you"), (.crowd, "spectator")] {
+    for (place, key) in roles {
       if let u = at(shells?[key]?.string, url) { shellAt[place] = u }
+    }
+    let plainList = at(shells?["collection"]?.string, url) ?? shellAt[.crowd]
+    var tierShells: [String: [EmotePlace: URL]] = [:]
+    var tierList: [String: URL] = [:]
+    if let byTier = json["bubbleShellsByTier"], byTier.kind == .object {
+      for tier in ["beginner", "club", "pro"] {
+        guard let set = byTier[tier], set.kind == .object else { continue }
+        var own: [EmotePlace: URL] = [:]
+        for (place, key) in roles { own[place] = at(set[key]?.string, url) ?? shellAt[place] }
+        tierShells[tier] = own
+        if let list = at(set["collection"]?.string, url) ?? plainList ?? own[.crowd] { tierList[tier] = list }
+      }
     }
     let board = json["artboard"]
     let b = json["button"]
@@ -135,7 +179,8 @@ public struct EmoteCatalog: Equatable, Sendable {
     let playMs = json["playback"]?["durationMs"]?.double.flatMap { $0.isFinite && $0 > 0 ? Int($0) : nil }
     return EmoteCatalog(
       url: url, revision: json["catalogRevision"]?.string ?? "", list: list, byId: byId,
-      free: list.filter(\.free).map(\.id), shells: shellAt,
+      free: list.filter(\.free).map(\.id), shells: shellAt, plainListShell: plainList,
+      tierShells: tierShells, tierListShells: tierList,
       board: (positive(board?["width"]) ?? 164, positive(board?["height"]) ?? 124),
       button: (
         at(b?["asset"]?.string, url),
@@ -246,7 +291,7 @@ public struct EmoteCount: Equatable, Sendable {
   }
 }
 
-/// The rules (the web's mineOf, quickEight, pickerOrder, toggleFav, topUsed).
+/// The rules (the web's mineOf, quickEight, collectionOrder, marketOrder, toggleFav, topUsed).
 public enum EmoteRules {
   /// What the account answer says, read against this catalog: only ids it knows, the
   /// free eight always owned, at most eight favorites that are owned, counts above 0.
@@ -262,36 +307,62 @@ public enum EmoteRules {
     return (owned, fav, used)
   }
 
-  /// The picker's first eight: the favorites in their order, or the free eight until any
-  /// are chosen.
+  /// The favorites: what the picker shows in a match and the Collection's top grid, in
+  /// their order. Until the player chooses any they are the free eight, so the picker is
+  /// never empty and the Collection starts from what the picker shows.
   public static func quickEight(_ cat: EmoteCatalog?, _ mine: MyEmotes?) -> [String] {
     let m = Self.mine(cat, mine)
     return Array((m.fav.isEmpty ? (cat?.free ?? []) : m.fav).prefix(EmoteTune.quick))
   }
 
-  /// The picker: the quick eight, then every other emote owned, the player's own most
-  /// used first (ties in catalog order).
-  public static func pickerOrder(_ cat: EmoteCatalog?, _ mine: MyEmotes?) -> (quick: [String], rest: [String]) {
+  /// The Collection: the favorites, then every other emote owned in the catalog's order
+  /// (the favorites are not repeated).
+  public static func collectionOrder(_ cat: EmoteCatalog?, _ mine: MyEmotes?) -> (fav: [String], rest: [String]) {
     guard let cat else { return ([], []) }
     let m = Self.mine(cat, mine)
-    let quick = quickEight(cat, mine)
-    let rest = cat.list.filter { m.owned.contains($0.id) && !quick.contains($0.id) }
-      .sorted { a, b in
-        let ua = m.used[a.id] ?? 0, ub = m.used[b.id] ?? 0
-        return ua != ub ? ua > ub : a.n < b.n
-      }
-      .map(\.id)
-    return (quick, rest)
+    let fav = quickEight(cat, mine)
+    return (fav, cat.list.filter { m.owned.contains($0.id) && !fav.contains($0.id) }.map(\.id))
   }
 
-  /// The shop's star: on adds it at the end (at most eight), off takes it out. `full`: not
-  /// added, eight are starred already.
+  /// The Shop's groups, in the web's order.
+  public static let marketTiers = ["beginner", "club", "pro", "flags"]
+
+  /// The Shop: every emote not owned, in groups by price (Beginner, Club, Pro, then Flags),
+  /// each in the catalog's order; a group with none is left out.
+  public static func marketOrder(_ cat: EmoteCatalog?, _ mine: MyEmotes?) -> [(tier: String, ids: [String])] {
+    guard let cat else { return [] }
+    let m = Self.mine(cat, mine)
+    let tierOf = { (e: Emote) in e.flag ? "flags" : e.tier }
+    return marketTiers.map { tier in
+      (tier, cat.list.filter { !m.owned.contains($0.id) && tierOf($0) == tier }.map(\.id))
+    }.filter { !$0.ids.isEmpty }
+  }
+
+  /// A tap in the Collection: on adds the emote at the end (at most eight), off takes it
+  /// out. `full`: not added, eight are chosen already. The Collection passes the quick
+  /// eight, so the first tap starts from the free eight the picker showed.
   public static func toggleFav(_ fav: [String], _ id: String, owned: Set<String>) -> (fav: [String], full: Bool) {
     let list = Array(fav.prefix(EmoteTune.favMax))
     if list.contains(id) { return (list.filter { $0 != id }, false) }
     guard owned.contains(id) else { return (list, false) }
     guard list.count < EmoteTune.favMax else { return (list, true) }
     return (list + [id], false)
+  }
+
+  /// What a tap in the Collection does (the web's `star`): the new favorites to save, or
+  /// a line instead. At eight nothing is added; the last one stays, since an empty list is
+  /// "not chosen" to the api and the picker, which would quietly bring back the free eight.
+  public enum FavTap: Equatable, Sendable {
+    case save([String])
+    case full
+    case last
+  }
+
+  public static func tapFav(_ cat: EmoteCatalog?, _ mine: MyEmotes?, _ id: String) -> FavTap {
+    let next = toggleFav(quickEight(cat, mine), id, owned: Self.mine(cat, mine).owned)
+    if next.full { return .full }
+    if next.fav.isEmpty { return .last }
+    return .save(next.fav)
   }
 
   /// Most used: known ids (any well-made id with no catalog), a count above 0, most first,
@@ -302,44 +373,6 @@ public enum EmoteRules {
     return Array(
       kept.enumerated().sorted { $0.element.count != $1.element.count ? $0.element.count > $1.element.count : $0.offset < $1.offset }
         .map(\.element).prefix(EmoteTune.top))
-  }
-
-  /// The shop's order: yours first (the favorites in their order), then by price, then by
-  /// the catalog's number.
-  public static func shopOrder(_ cat: EmoteCatalog, _ mine: MyEmotes, filter: EmoteShopFilter) -> [Emote] {
-    let m = Self.mine(cat, mine)
-    let favAt = { (id: String) in m.fav.firstIndex(of: id) ?? 99 }
-    return cat.list.filter { e in
-      switch filter {
-      case .all: return true
-      case .yours: return m.owned.contains(e.id)
-      case .flags: return e.flag
-      case .beginner, .club, .pro: return e.tier == filter.rawValue
-      }
-    }
-    .sorted { a, b in
-      let oa = m.owned.contains(a.id), ob = m.owned.contains(b.id)
-      if oa != ob { return oa }
-      if favAt(a.id) != favAt(b.id) { return favAt(a.id) < favAt(b.id) }
-      let pa = mine.prices.of(a) ?? 0, pb = mine.prices.of(b) ?? 0
-      if pa != pb { return pa < pb }
-      return a.n < b.n
-    }
-  }
-}
-
-/// The shop's filters, in the web's order.
-public enum EmoteShopFilter: String, Sendable, CaseIterable {
-  case all, yours, beginner, club, pro, flags
-  public var word: String {
-    switch self {
-    case .all: return "All"
-    case .yours: return "Yours"
-    case .beginner: return "Beginner"
-    case .club: return "Club"
-    case .pro: return "Pro"
-    case .flags: return "Flags"
-    }
   }
 }
 
@@ -393,36 +426,40 @@ public enum EmotePreview {
 public enum EmoteWords {
   public static let button = "Emotes"
   public static let title = "Emotes"
-  public static let close = "CLOSE"
-  public static let allYours = "ALL YOURS"
-  public static let more = "Get more in the shop. It's on your profile."
-  public static let shop = "Emotes"
   public static let shopKicker = "EMOTES"
   public static let shopRow = "Emotes"
   public static func balance(_ n: Int) -> String { "\(ChipsWords.count(n)) \(n == 1 ? "chip" : "chips")" }
   public static func price(_ n: Int) -> String { ChipsWords.count(n) }
-  public static let yours = "YOURS"
-  public static let buy = "BUY"
+  /// The sheet's two tabs.
+  public static let collection = "Collection"
+  public static let market = "Shop"
+  public static let favorites = "Favorites"
+  public static func favCount(_ n: Int) -> String { "\(n) of 8" }
+  public static let favHelp = "You send these in a match. Tap one to take it off."
+  public static let more = "More of yours"
+  public static let moreHelp = "Tap one to make it a favorite."
+  public static let noMore = "Get more in the Shop."
+  public static let favFull = "You have eight favorites. Take one off first."
+  public static let favLast = "Keep at least one favorite."
   public static func buyAsk(_ name: String, _ n: Int) -> String { "Buy \(name) for \(ChipsWords.count(n)) chips?" }
   public static let buyLine = "It's yours for good."
+  public static let buy = "BUY"
+  public static func bought(_ name: String) -> String { "\(name) is yours! Find it in Collection." }
+  /// A Shop card's spoken name.
+  public static func card(_ name: String, _ n: Int) -> String { "\(name), \(ChipsWords.count(n)) chips" }
+  public static let allBought = "You have every emote. Nice!"
   public static let noChips = "Not enough chips yet. Play a match to earn more."
   public static let shopShut = "The shop is not open yet."
   public static let failed = "That did not work. Try again."
-  public static let favHelp = "Star up to eight. They come first when you tap Emotes."
-  public static let favFull = "You have eight stars. Take one off first."
-  public static func star(_ name: String) -> String { "Star \(name)" }
   public static let loading = "Loading..."
-  public static let tiers = ["beginner": "Beginner", "club": "Club", "pro": "Pro"]
-  public static let flag = "Flag"
+  /// The Shop's group heads.
+  public static let tiers = ["beginner": "Beginner", "club": "Club", "pro": "Pro", "flags": "Flags"]
   public static let mostUsed = "Most used"
   public static let mostUsedHere = "Most used here"
   public static func times(_ n: Int) -> String { n == 1 ? "1 time" : "\(ChipsWords.count(n)) times" }
   public static let crowd = "CROWD"
   /// Cancel on the purchase's question (the web's confirm sheet).
   public static let cancel = "CANCEL"
-
-  /// An emote's tier word: "Flag" for a flag.
-  public static func tier(_ e: Emote) -> String { e.flag ? flag : tiers[e.tier ?? ""] ?? "" }
 
   /// A purchase refused (the web's sayFail).
   public static func buyRefused(_ code: String?) -> String {

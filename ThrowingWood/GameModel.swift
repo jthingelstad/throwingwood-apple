@@ -79,6 +79,8 @@ import UIKit
   /// The header's foot on an upright screen (window points; MatchScreen measures it, a
   /// larger text size grows it): the minimap hangs under its right end.
   var headerBottom: CGFloat?
+  /// The Emotes button's frame (window points): the picker opens under it.
+  var emoteButtonFrame: CGRect?
   var joinInput = ""
   static let version =
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"

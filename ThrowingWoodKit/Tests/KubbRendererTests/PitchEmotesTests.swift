@@ -144,7 +144,7 @@ private func quick() -> PitchClient.Timing {
     #expect(m.joins("Watch_Member").last?["emotes"]?.int == 1)
     #expect(player.emotes.may && watcher.emotes.may, "a signed-in player and watcher, in a match")
     try await soon { player.emotes.mine != nil }
-    #expect(player.emotes.picker.quick == ["ready", "my-bad"])
+    #expect(player.emotes.picker == ["ready", "my-bad"])
 
     // this device's own plays at once, near, with no name; the next waits 2 s
     let now = OnlinePitch.now()
@@ -256,7 +256,7 @@ private func quick() -> PitchClient.Timing {
     // favorites saved in the shop: the picker takes them
     emotes.favSaved(MyEmotes(fav: ["crown-tip", "ready"]))
     _ = await emotes.store.load()
-    #expect(emotes.picker.quick == ["crown-tip", "ready"])
+    #expect(emotes.picker == ["crown-tip", "ready"])
     // a read still out when the shop's save lands never undoes it
     emotes.loadMine = {
       try await Task.sleep(for: .milliseconds(80))
@@ -270,7 +270,7 @@ private func quick() -> PitchClient.Timing {
     emotes.loadMine = { throw PitchError("network") }
     emotes.accountChanged()
     try await Task.sleep(for: .milliseconds(40))
-    #expect(emotes.mine == nil && emotes.picker.quick == EmoteFixture.free)
+    #expect(emotes.mine == nil && emotes.picker == EmoteFixture.free)
     // no pitch: nothing may be sent, nothing heard plays
     #expect(!emotes.may && !emotes.send("ready"))
     emotes.heard(from: "Someone", id: "ready")
