@@ -78,6 +78,7 @@ struct HomePageView: View {
 
 struct PickAPitch: View {
   @Bindable var model: GameModel
+  @Environment(\.showingOpening) private var showingOpening
   @State private var list: PickList
   @State private var field = ""
   @FocusState private var fieldFocused: Bool
@@ -114,6 +115,7 @@ struct PickAPitch: View {
         if listOn { rowsAndStates } else { BackyardPickRow(model: model); PickRule() }
         foot.padding(.top, 20)
       }
+      .accessibilityHidden(showingOpening)
       .padding(.horizontal, PickLayout.side)
       .padding(.top, 8).padding(.bottom, 16)
       .frame(maxWidth: PickLayout.width)
