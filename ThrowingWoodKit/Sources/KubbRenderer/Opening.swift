@@ -9,6 +9,12 @@ extension View {
   }
 }
 
+// A NavigationStack hosts its pages separately. Let the root page also
+// hide its own controls from accessibility until they can take input.
+extension EnvironmentValues {
+  @Entry public var showingOpening = false
+}
+
 private struct OpeningCover: ViewModifier {
   let onHome: Bool
   @Environment(\.accessibilityReduceMotion) private var reduced
@@ -28,6 +34,7 @@ private struct OpeningCover: ViewModifier {
       #else
         .allowsHitTesting(!showing)
       #endif
+      .environment(\.showingOpening, showing)
       .accessibilityHidden(showing)
       .overlay {
         if showing {
@@ -88,6 +95,7 @@ private struct OpeningScreen: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Skip intro")
+    .accessibilityAddTraits(.isModal)
     .accessibilityIdentifier("opening-skip")
     #if os(tvOS)
       .focusEffectDisabled()
