@@ -17,7 +17,12 @@ Store's 2.0.0 (engine 1.13) and 2.1 share a pitch while people update.
   shared replay or a watched pitch on it opens on it too, since it is carried.
 - **Anything older** than the two is an old match, as below.
 
-App 3.0 carries 3.0.4 and 1.13.13 (`TAG=v3.0.4`, `OLDER=(v1.13.13)`): 2.1.2 went only to
+App 3.1 uses engine 3.1.0 for new matches. The normal throw from a short
+advantage line now drives low. The previous App Store release is still 2.0,
+so 1.13.13 stays bundled. A 3.0 TestFlight save needs its original engine.
+A shared pitch with a 3.0 tester can agree on 1.13.
+
+TestFlight 3.0 carried 3.0.4 and 1.13.13 (`TAG=v3.0.4`, `OLDER=(v1.13.13)`): 2.1.2 went only to
 testers and became 3.0 (2026-12-10), so the previous App Store release is still 2.0 and
 its engine, 1.13, is the older one. Before it app 2.1 carried 2.1.x and 1.13.13, and
 before that 1.13 alone. The plumbing is still also tested with a second engine made at
@@ -34,7 +39,8 @@ holds), which adds best of N on a pitch (1.13.1, not yet offered by the app), th
 
 | Engine | Reference corpus | Why the app carries it |
 | --- | --- | --- |
-| 2.1.1 | 2.1.0's, less its two Kid matches (retired: 2.1.1 shares every match with 2.1.0; every hash moved at 2.1.0's start only because a match carries its engine's major.minor; the play is 1.13.13's) | Every new match. 2.1.1: Kid mode is gone (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely"): `new { mode = "kid" }` and a kept `opts.rules: "kid"` are refused (the app never sends either: docs/MATCH.md), `need.kid` and the Kid line are never sent; a 2.0 host's Kid pitch still plays on 1.13. 2.1.0: the Computer row is Beginner, Club, Pro; badge facts, the name builder's reels and scene pitch names (not yet used by the app). kubb-engine CHANGELOG 2.1.1 and 2.1.0. |
+| 3.1.0 | 32 matches / 1,159 actions | Every new match, including practice and solo. The close drive uses the existing timed swing. |
+| 2.1.1 | 2.1.0's, less its two Kid matches (retired: 2.1.1 shares every match with 2.1.0; every hash moved at 2.1.0's start only because a match carries its engine's major.minor; the play is 1.13.13's) | Earlier TestFlight builds. 2.1.1: Kid mode is gone (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely"): `new { mode = "kid" }` and a kept `opts.rules: "kid"` are refused (the app never sends either: docs/MATCH.md), `need.kid` and the Kid line are never sent; a 2.0 host's Kid pitch still plays on 1.13. 2.1.0: the Computer row is Beginner, Club, Pro; badge facts, the name builder's reels and scene pitch names (not yet used by the app). kubb-engine CHANGELOG 2.1.1 and 2.1.0. |
 | 1.13.13 | 1.13.0, 34 matches / 1,289 actions (a hash-neutral patch keeps 1.13.0's corpus) | The App Store's 2.0 (engine 1.13.10, every hash the same): a pitch with a 2.0 player, and a kept solo match made on 1.13. 1.13.13: every scene colour the web draws is in the look, and `look.check` refuses a look whose field lines read under 3:1 on their pitch; paint only. 1.13.12: `look.doc`, `look.make`, `look.check`, `look.apply` (feature `servedLook`), the scenes' and sets' colours as a document the site serves; paint only. 1.13.11: `names.extend { words }` (feature `servedNames`), a newer release's names.words for the checks, never for generation. 1.13.10: shared match setup for replay and rebuild, and each golden match's winner and turn count checked. 1.13.9: shared namespace routing and byte-string hashing. 1.13.8: the stake's model (`wood.piece` kind stake), the pitch's lines (`wood.field`), the sets' order and names, Beach's lines rope brown and the Tournament's grass deeper, the king's crown a third shallower. 1.13.7: the scenes' colours (`wood.palette`). 1.13.6: the king's crown carved in its model. 1.13.5: the pieces as 3D models (`wood.piece`). 1.13.4: the Court's neighbours (`neighbours.open` with scene "court", layout "row", count 2) play inside their boards. 1.13.3: the watch cameras moved into the core (`core/watch.lua`) and HOW TO THROW walks the timed throw. 1.13.2: watch cameras for the other side's throws (`setView`'s `watch`). 1.13.1: best of N on a pitch. 1.13.0: Default aims that keep the king out of the line (a person's kubbs thrown in start to one side; a baton's circle and an unset stance avoid a line through the king) and `aim.kingInLine` for the warning, the inkast aimed by the re-measured tables, the computer's baton to go thrown with its current hand, every pitch flat, the pitch does not change during a match, the Court is a foam mat, Black & White is grass alone. |
 
 The decision lives in `TAG` and `OLDER` in `scripts/vendor-engine.sh`. `TAG` is

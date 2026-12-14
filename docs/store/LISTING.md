@@ -1,6 +1,6 @@
-# The App Store listing for 3.0.0
+# The App Store listing for 3.1.0
 
-The words for App Store Connect for version 3.0.0, one section a platform. The App Store
+The words for App Store Connect for version 3.1.0, one section a platform. The App Store
 record (app id 6836326990, bundle `com.throwingwood.app`) carries three platforms since
 2026-12-01: iOS (iPhone and iPad), tvOS and visionOS. Description, keywords, promotional
 text, What's New and screenshots are set for each platform's version; name, subtitle,
@@ -8,14 +8,13 @@ category, age rating and App Privacy are the app's, shared by all three
 ([Apple: platform version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/),
 [adding platforms](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-platforms/)).
 
-3.0.0 is the next App Store version on all three platforms, after 2.0.0 (Jamie,
-2026-12-10: "3.0, the social release"). 2.1 never went to the App Store, so What's New
-covers 2.1's accounts and redesign as well as 3.0's pitches. Engine 3.0.2. Every sentence
-here was checked against `main` at 3.0.0 build 696 (`9dbaf1f`); check it again against the
-build submitted.
+3.1.0 follows 2.0.0 on all three platforms. Both 2.1 and 3.0 went to TestFlight
+only. The draft covers accounts, pitches and engine 3.1.0's short throw.
+The earlier draft was checked against 3.0.0 build 696 (`9dbaf1f`). Check this
+draft against the build submitted.
 
 These are drafts for Jamie: nothing is in App Store Connect until he approves them and
-submits 3.0.0 for App Review.
+submits 3.1.0 for App Review.
 
 Apple's limits: description and What's New 4,000 characters, promotional text 170,
 keywords 100, words separated by commas.
@@ -27,7 +26,7 @@ support URL `https://throwingwood.com/support/` and marketing URL
 accounts and typed names: REVIEW-NOTES.md "The age rating and App Privacy" says what
 changes.
 
-## iPhone and iPad (iOS 3.0.0)
+## iPhone and iPad (iOS 3.1.0)
 
 ### Description
 
@@ -60,16 +59,16 @@ changes.
 
 ### Promotional text
 
-> Throwing Wood 3.0: make a pitch of your own, name it, and play on it with friends. Or
+> Throwing Wood 3.1: make a pitch of your own, name it, and play on it with friends. Or
 > start a Quick Pitch and send the link.
 
 ### Keywords
 
 `kubb,lawn game,baton,king,viking chess,backyard,throw,timing,scenes,multiplayer,badges,pitch`
 
-### What's New in 3.0.0
+### What's New in 3.1.0
 
-> Throwing Wood 3.0 is about pitches and the people who play on them.
+> Take advantage of a short line. Aim at the group and hit the marks for a low, hard throw.
 >
 > Sign in with your email, if you like, for a profile with your city, your king and your
 > badges. Make a pitch that lasts: choose its scene, who can join and an optional PIN when
@@ -86,9 +85,9 @@ changes.
 > A new home, Play a bot with its scene first, and two columns on iPad. Kid mode and best
 > of are gone; Win streak counts matches won in a row.
 >
-> To play together online, everyone needs 3.0 or the web game at play.throwingwood.com.
+> For the new throw online, everyone can use 3.1 or play.throwingwood.com.
 
-## Apple TV (tvOS 3.0.0)
+## Apple TV (tvOS 3.1.0)
 
 ### Description
 
@@ -122,14 +121,14 @@ changes.
 
 `kubb,lawn game,party game,living room,viking chess,backyard,multiplayer,family,remote,scoreboard`
 
-### What's New in 3.0.0
+### What's New in 3.1.0
 
 > Start a Quick Pitch from the TV with no sign-in: scan the code and throw from your phone.
 > Or sign the TV in with a code you confirm on your phone, and host your own pitches on
 > the big screen. A new home, the scene first, kings in the lobby and HOLLER from every
-> phone.
+> phone. Short throws now drive low into the group.
 
-## Apple Vision Pro (visionOS 3.0.0)
+## Apple Vision Pro (visionOS 3.1.0)
 
 Apple's visionOS rules for the listing: no "Apple Vision Pro" in the app's name, and the
 app and the device are not called AR, VR, XR, MR or a headset
@@ -142,10 +141,10 @@ The 2.0.0 description, with one change: "Play the computer, from a gentle Kid ma
 Pro, or practise." becomes "Play a bot at Beginner, Club or Pro, or practise." (Kid mode is
 gone). Promotional text and keywords stay.
 
-### What's New in 3.0.0
+### What's New in 3.1.0
 
-> Play a bot at Beginner, Club or Pro on the new Kubb Engine 3.0, with this release's
-> fixes. Kid mode is gone.
+> Play a bot at Beginner, Club or Pro. Aim at a nearby group and hit the marks
+> for a low, hard throw. Kid mode is gone.
 
 ## Checked against the code
 
@@ -168,5 +167,5 @@ gone). Promotional text and keywords stay.
 | TV: replay of a throw that fells two kubbs or the king | `ShotReplay.notable`, docs/TVOS.md |
 | Vision: pinch and pull, open, pinch on the mark; THROW on three presses | docs/VISIONOS.md "Throwing" (`SpatialPull`, `TimedHud`) |
 | Nine scenes and their names | `SceneLook.catalogue`; engine `core/scenes.lua` |
-| Online with the web | the web carries engine 3.0 (`/versions.json` `onlinePlay` names 3.0.0 the day it is released) |
+| Online with the web | the web carries engine 3.1 (`/versions.json` `onlinePlay` names 3.1.0 the day it is released) |
 | No ads, no tracking | no ad or tracking code; anonymous counts that are not tracking (docs/ANALYTICS.md) |

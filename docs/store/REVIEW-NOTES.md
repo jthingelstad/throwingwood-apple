@@ -1,11 +1,11 @@
-# Review notes for 3.0.0
+# Review notes for 3.1.0
 
 The words for App Review's notes (App Store Connect, App Review Information, at most 4,000
 characters each), one each for the iPhone and iPad, the Apple TV and the Apple Vision Pro
-apps' 3.0.0 versions. Drafts for Jamie: none is in App Store Connect yet, and submitting
-3.0.0 for App Review is his step.
+apps' 3.1.0 versions. Drafts for Jamie: none is in App Store Connect yet, and submitting
+3.1.0 for App Review is his step.
 
-3.0.0 is the first App Store version with accounts (2.1 never went to the store): an
+3.1.0 is the first App Store version with accounts (2.1 never went to the store): an
 optional account by email, a profile, badges, lasting pitches with their names typed and
 checked, Quick Pitches, tags, and on the Apple TV a sign-in by a code a phone confirms.
 LISTING.md says what it adds and where each claim is true.
@@ -23,7 +23,7 @@ and visionOS records hold the same. **Attachment**: none.
 
 - **App Privacy**: docs/DISTRIBUTION.md "From 3.0: typed names, and the TV's sign-in" lists
   what changes. 2.1's two changes (email address and coarse location; crash data) were
-  never published either, since 2.1 never went to the store: all three go in before 3.0.0
+  never published either, since 2.1 never went to the store: all three go in before 3.1.0
   is submitted.
 - **Age rating**: typed names are text one player writes that others see. Answer the age
   rating questionnaire's user-generated content question **yes** (names only: no chat, no
