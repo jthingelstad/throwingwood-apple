@@ -63,6 +63,13 @@ protocol's examples):
   (docs/ONLINE.md "Engines in one room").
 - A revision 3 join (`speaksCards`) adds `pin` last when the player has typed one at the
   PIN card (`joinWithPin`); revision 2 sends none.
+- (3.0) A revision 3 join adds `emotes: 1` after the card while emotes are shown on the
+  device (`PitchClient.emotes`, `PitchEmotes.on`); the pitch then sends this connection
+  the unstamped `emote {m, id}` frames, never its own. `emote {id}` (`sendEmote`) goes only
+  at revision 3 with emotes shown and a well-made id. A refusal comes as `error` with
+  `re: "emote"` and a `code` (`bad-message`, `unknown-emote`, `no-card`, `not-owned`,
+  `rate`); `not-owned` and `no-card` renew the card and join again, at most once in 10 s
+  (`PitchEmotes`, the web's pitch.js). Neither moves `s`.
 - `me {me}`; `set {id, base, doc}`, compare-and-set on `base`; `start {id, base, doc,
   n, h, snap, meta}`; `act {id, n, seq, a, h, snap, over?, c: "ios"}`; `cast {d, all?}`;
   `open {open}`; `pin {pin}` (revision 3, the host only: four digits or null, `setPin`);
@@ -163,6 +170,11 @@ last aim is more than 1.5 s older than the throw (`holdFor`).
 - `replay(pitch:)`: `GET replay?pitch=`, read as a `KeptReplay` (the kept version, the
   replay's `n` and hash, `sealed`) or nil when none is kept. It starts nothing.
 - `share(g)`: `POST share {g}`, read as a `ShareReply` (a code, or why not).
+- Emotes (3.0, API.md "Emotes"; `EmotesCalls`): `GET account/emotes` (nil signed out or
+  with badges off), `POST account/emotes/buy {id}` (`chips`, `chips-off`, `bad-emote`),
+  `PUT account/emotes/fav {fav}` (`bad-fav`), each answered `{owned, fav, prices, balance,
+  used}`, a purchase with `bought`. Most used is `emotes: [{id, count}]` on the account,
+  a tag's player and a pitch's card (`EmoteCount`).
 - Refusals are `{error, message}` with a status and are thrown as that `error` code; a
   call that could not be made throws `timeout` or `closed`.
 

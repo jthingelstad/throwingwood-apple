@@ -43,6 +43,8 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
   /// `account/pitches` only: when it will fade (epoch ms); nil once it has, and for a
   /// Quick Pitch.
   public var fadesAt: Int? = nil
+  /// (3.0) The pitch's most used emotes, as the api gave them (Most used here).
+  public var emotes: [EmoteCount] = []
   public var id: String { code }
 
   public struct Maker: Equatable, Sendable {
@@ -76,7 +78,7 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
       code: code, name: name, scene: scene, mode: mode, open: open, quick: quick, listed: listed, pin: pin, mine: mine,
       pinCode: pinCode, point: point, made: made, last: last, faded: faded,
       games: games, regulars: regulars, played: played, followed: followed, plays: plays, players: players,
-      tag: tag, maker: maker, yourGames: yourGames, on: on, fadesAt: fadesAt)
+      tag: tag, maker: maker, yourGames: yourGames, on: on, fadesAt: fadesAt, emotes: emotes)
   }
 
   /// `needsCode` false: a card that may carry no code (a tag's answer for an Invite only
@@ -106,7 +108,7 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
       },
       yourGames: node["you"]?["games"]?.int.map { max(0, $0) },
       on: (node["on"]?.int ?? node["on"]?["players"]?.int.map { $0 + (node["on"]?["watchers"]?.int ?? 0) }).map { max(0, $0) },
-      fadesAt: ms("fadesAt").flatMap { $0 > 0 ? $0 : nil })
+      fadesAt: ms("fadesAt").flatMap { $0 > 0 ? $0 : nil }, emotes: EmoteCount.list(node["emotes"]))
   }
 }
 

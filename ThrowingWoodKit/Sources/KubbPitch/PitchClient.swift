@@ -52,6 +52,10 @@ import Foundation
   public var onCard: (@MainActor (_ taken: Bool, _ why: String?) -> Void)?
   /// The revision the pitch answered on the last `joined` (2 or 3).
   public private(set) var joinedRevision = 2
+  /// (3.0) Emotes are shown on this device (the switch, or the account's preview): a
+  /// revision 3 join says `emotes: 1`, and only then is the connection sent `emote` frames
+  /// (PROTOCOL.md section 5 "emote"). Read on every join; nil is off.
+  public var emotes: (@MainActor () -> Bool)?
   /// The pitch has a PIN (revision 3, PROTOCOL.md 4c: `joined` / `state`'s `pin: true`
   /// and the `pin` frames). Always false on revision 2.
   public private(set) var pinOn = false
@@ -357,6 +361,7 @@ import Foundation
     if let token, token.hasPrefix("tw1."), token.count <= 1600 {
       fields.append(("card", .string(token)))
     }
+    if speaksCards, emotes?() == true { fields.append(("emotes", .int(1))) }
     if let key { fields.append(("key", .string(key))) }
     // revision 3 (PROTOCOL.md 4c): the PIN typed at the gate, on every join while held
     if speaksCards, let pin { fields.append(("pin", .string(pin))) }
@@ -896,6 +901,16 @@ import Foundation
   @discardableResult public func cast(_ value: JSONText, all: Bool = false) -> Bool {
     guard !observing || mayCrowdShout(value) else { return false }
     return send("cast", fields: [("d", .raw(value))] + (all ? [("all", .bool(true))] : []))
+  }
+  /// One emote to everyone else on the pitch (3.0, PROTOCOL.md section 5 "emote"): on a
+  /// revision 3 pitch, with emotes shown, an id of the pitch's shape. False when it was not
+  /// sent. The pitch answers nothing but a refusal (`error`, `re: "emote"`), and sends no
+  /// echo: the sender shows its own.
+  @discardableResult public func sendEmote(_ id: String) -> Bool {
+    guard speaksCards, joinedRevision >= Self.revisionCards, emotes?() == true, EmoteCatalog.isId(id) else {
+      return false
+    }
+    return send("emote", fields: [("id", .string(id))])
   }
   /// An observer's cast that may go: a shout, on a revision 3 pitch.
   private func mayCrowdShout(_ value: JSONText) -> Bool {

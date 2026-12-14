@@ -126,6 +126,11 @@ public enum SocialPart: String, Sendable, CaseIterable {
   /// only shows them, and the api's `preview` shows them first to the accounts it names.
   /// Ships off.
   case chips
+  /// (3.0) Emotes (the web's docs/EMOTES.md): the emote button in a match in place of
+  /// HOLLER, the shop and favorites from the profile, Most used on a profile and a pitch's
+  /// card. The api's `preview` (the chips answer's) shows them first to the accounts it
+  /// names. Needs `accounts`, `pitches` and `badges`. Ships off.
+  case emotes
 }
 
 /// The whole of /versions.json as this build reads it (the web's docs/VERSIONS.md "What

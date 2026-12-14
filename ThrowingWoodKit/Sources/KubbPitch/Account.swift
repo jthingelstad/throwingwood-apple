@@ -61,13 +61,18 @@ public struct Account: Equatable, Sendable {
   public let card: AccountCard?
   /// The player's tag (3.0, "#K7QM3RXT"), or nil when the answer has none.
   public let tag: String?
+  /// Their most used emotes (3.0, `emotes: [{ id, count }]`), as the api gave them.
+  public var emotes: [EmoteCount] = []
 
-  public init(id: String, email: String, newsletter: Bool, card: AccountCard?, tag: String? = nil) {
+  public init(
+    id: String, email: String, newsletter: Bool, card: AccountCard?, tag: String? = nil, emotes: [EmoteCount] = []
+  ) {
     self.id = id
     self.email = email
     self.newsletter = newsletter
     self.card = card
     self.tag = tag
+    self.emotes = emotes
   }
 
   static func read(_ node: JSONNode?) -> Account? {
@@ -75,7 +80,7 @@ public struct Account: Equatable, Sendable {
     else { return nil }
     return Account(
       id: id, email: email, newsletter: node["newsletter"]?.bool == true, card: AccountCard.read(node["card"]),
-      tag: Tags.read(node["tag"]?.string))
+      tag: Tags.read(node["tag"]?.string), emotes: EmoteCount.list(node["emotes"]))
   }
 }
 
@@ -595,6 +600,8 @@ public struct MemberCard: Equatable, Sendable {
   public var pitchList: [PlayerPitch] = []
   public var pitchesTotal: Int = 0
   public var withYou: Int = 0
+  /// From `tag/<TAG>` only (3.0): their most used emotes, as the api gave them.
+  public var emotes: [EmoteCount] = []
   /// "Bemidji, MN": the city as a profile line says it (the web's `cityWords`).
   public var cityLine: String? {
     guard let city else { return nil }

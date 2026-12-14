@@ -1292,6 +1292,11 @@ import KubbEngine
   public var playingSide: String? {
     try? pitchCall("playingSide", [("ctx", context()), ("me", .string(pitch.you))]).string
   }
+  /// Another member's side in the match, "A" or "B", or nil (sitting out, a watcher): where
+  /// their emote plays (the web's `emotePlace`).
+  public func playingSide(of member: String) -> String? {
+    try? pitchCall("playingSide", [("ctx", context()), ("me", .string(member))]).string
+  }
   /// Who the face beside the whose-turn words is (3.0, the web's `Pitch.actorFace`): a
   /// member's id (with the thrower's level for a seat), a bot by its level (`bot`, nil for
   /// the pitch's own), or nil for none (the match over, the throw to go, a side of several
