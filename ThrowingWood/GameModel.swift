@@ -30,18 +30,27 @@ import UIKit
     #if targetEnvironment(simulator)
       if let reviewHoller { return reviewHoller }
     #endif
-    return hollerOn && hollers ? online : nil
+    return hollerOn && hollers && !emotesShown ? online : nil
   }
   /// Settings' Hollers (device scope, the web's prefs "hollers"; on unless turned off):
   /// off, no HOLLER, no moment row, no lobby hollers and nothing shown on this device.
   var hollers = UserDefaults.standard.object(forKey: "pitch.hollers") as? Bool ?? true {
     didSet {
       UserDefaults.standard.set(hollers, forKey: "pitch.hollers")
-      online?.hollersOn = hollerOn && hollers
+      online?.hollersOn = hollerOn && hollers && !emotesShown
       if !hollers { hollerOpen = false }
     }
   }
   var hollerOpen = false
+  /// The Emotes picker open over a match (Emotes.swift; 3.0, they replace HOLLER).
+  var emoteOpen = false
+  /// This account sees emotes before the switch is on (the chips answer's `preview`,
+  /// remembered on the device until signing out; the web's notePreview).
+  var emotesPreview = EmotePreview.on()
+  #if targetEnvironment(simulator)
+    /// The review pictures' emotes over a solo match (MATCH_REVIEW emotes, emoted).
+    var reviewEmotes: PitchEmotes?
+  #endif
   /// The end card's badge row or guest strip (BadgeMoment.swift), and the match it was
   /// last worked out for (a pitch's `code#n`, a solo match's final hash): once a match.
   var endBadges: EndBadges?
@@ -87,6 +96,7 @@ import UIKit
         account.isOn = on
         if on { Task { await account.refresh() } }
       }
+      syncEmotes()
     }
   }
   /// The device's sign-in (Account.swift; 2.1), shown only while `social.accounts` is on.
@@ -129,7 +139,10 @@ import UIKit
 
   var screen = Screen.home {
     didSet {
-      if screen != .match { hollerOpen = false }
+      if screen != .match {
+        hollerOpen = false
+        emoteOpen = false
+      }
       // the end card's badge row stays through a visit to MENU, the score sheet, Settings
       // or a share (Codex on #261); a new match drops it (`dropMoment`), and so does
       // leaving the game
@@ -468,6 +481,12 @@ import UIKit
             openSettings()
             return
           }
+          if mode == "emoteshop" || mode == "emoteprofile" {
+            // your profile with the emotes' row and most used, or the shop (needs
+            // SOCIAL=accounts,pitches,emotes, REVIEW_ACCOUNT, CHIPS_REVIEW and EMOTES_REVIEW)
+            homePath = mode == "emoteshop" ? [.profile, .emotes] : [.profile]
+            return
+          }
           if mode == "avatars" {
             // the profile's 28 avatars (2.1.2 art; needs SOCIAL=accounts)
             accountSheet = .card(first: false)
@@ -511,6 +530,18 @@ import UIKit
               // the board's example player with this match counted
               after: ["kingsEnd": BadgeCount(3, 2), "played": BadgeCount(1, 1), "winner": BadgeCount(1, 1)],
               guest: guest)
+          }
+          if mode == "emotes" || mode == "emoted" {
+            // the picker open, or one at each place (invented names; the art from the
+            // site's stand-in on 127.0.0.1)
+            let emotes = PitchEmotes()
+            emotes.review(
+              mine: EmoteReview.mine(),
+              playing: mode == "emoted"
+                ? [(.far, "on-fire", "SALTY MOSS"), (.near, "ready", nil), (.crowd, "crown-tip", "CROWD · BRAVE BIRCH")]
+                : [])
+            reviewEmotes = emotes
+            emoteOpen = mode == "emotes"
           }
           if ["holler", "hollered", "hollermoment", "hollerquiet", "crowdaim", "crowdwatch"].contains(mode) {
             reviewHoller = ReviewHoller(mode: mode)
@@ -655,7 +686,8 @@ import UIKit
         }
       #endif
       hollerOn = isOn(.holler)
-      pitch.hollersOn = hollerOn && hollers
+      pitch.hollersOn = hollerOn && hollers && !emotesShown
+      wireEmotes(pitch)
       pitch.board.handoffCues = true
       feedback.silence()
       feedback.attach(pitch.board)

@@ -442,6 +442,45 @@ has no "+N" line either). `ChipsTests` holds the words and the answer;
 `SOCIAL=accounts,badges,chips` is the review picture on the simulator, and
 `ProfileRowsTests.testChipsShowWithTheSwitchOrAPreview` the UI test.
 
+**Emotes** (3.0; the web's docs/EMOTES.md, docs/CLIENT.md "Emotes", PROTOCOL.md section 5
+"emote", backend/api/API.md "Emotes"; Jamie, 2026-12-14): little wooden faces a signed-in
+player or watcher sends during a match. They replace HOLLER: while they are shown
+(`emotesShown`: pitches and accounts on, and `social.emotes` or the chips answer's
+`preview`, `EmotePreview`) there is no HOLLER anywhere, Settings has no Hollers row and
+the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
+- **The catalog and art are served**, never bundled (Jamie: "I do want to be able to add
+  new ones without an App Store build"): `EmoteStore` reads `/art/emotes/catalog.json` on
+  `PitchEndpoints.site` at most once in five minutes, keeps the last good one on disk, and
+  fetches each still, animation, bubble and the button by the catalog's URLs into a disk
+  cache. An id the catalog does not hold is ignored.
+- **On a pitch** (`PitchEmotes`, the web's pitch.js): the Emotes button stands where HOLLER
+  stood, only in a match, to a signed-in member holding a card, at revision 3
+  (`emoteMay`); it hides while the player aims and rests 2 s after a send (a dimmed ring
+  runs down). The picker (`EmoteSheet`) holds the eight favorites, then ALL YOURS by the
+  player's own most used. Your own plays at once (the pitch sends no echo); another
+  member's plays far (the other team), near (yours) or crowd (watchers) with the sender's
+  name (`EmotePlacesView`, `EmoteSpots.phone`). The animation (APNG, ImageIO's
+  `CGAnimateImageDataWithBlock`) replaces the still once it is ready; under Reduce Motion
+  the still alone. A `not-owned` or `no-card` refusal renews the card (once in 10 s) and
+  joins again, as the web does; an account change drops the player's emotes and asks again,
+  the newest answer alone counting.
+- **The shop** (`EmoteShopPage`, from Emotes on your profile; iPhone and iPad): the
+  balance, All / Yours / Beginner / Club / Pro / Flags (a scrolling `Segmented`, six
+  choices), yours first, "Buy <name> for <N> chips?" with "It's yours for good.", and up to
+  eight stars. Star saves go one at a time, each with the newest list, and reach the open
+  pitch's picker (`PitchEmotes.favSaved`); a purchase renews the card and joins again.
+- **Most used**: the top three with "N times", on your profile, a player's tag page and a
+  pitch's card ("Most used here"), hidden when there are none (`MostUsedSection`).
+- The Vision Pro has no online play and shows none. There are no replays on the phone, so
+  nothing for them. No count is added (docs/ANALYTICS.md).
+- Differences from the web: the name tag is 14 pt (the design's least), the button 48 pt
+  tall; the meter's insets do not move the places.
+- `EmotesTests` and `PitchEmotesTests` hold the catalog, the calls and the wire. On the
+  simulator, with the web's `public/` served on 127.0.0.1:4322 as the site,
+  `EMOTES_REVIEW=1` and `MATCH_REVIEW=emotes` (the picker) or `emoted` (one at each place),
+  or `emoteshop` / `emoteprofile` with `SOCIAL=accounts,pitches,emotes`, `REVIEW_ACCOUNT`
+  and `CHIPS_REVIEW=1`, are the review pictures.
+
 ## An iPad as the pitch display
 
 The owner, 2026-12-04: "I do also want to bring the kiosk option to iPad so friends could

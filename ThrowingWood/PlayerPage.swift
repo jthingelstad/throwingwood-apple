@@ -128,6 +128,10 @@ struct PlayerPage: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("you-badges")
       }
+      // their three most used emotes (3.0), while emotes are shown
+      if model.emotesShown {
+        MostUsedSection(list: card.emotes, id: "tag-page-emotes")
+      }
       VStack(alignment: .leading, spacing: 4) {
         SectionHead(YouWords.playsOn, right: card.pitchesTotal > 0 ? YouWords.pitchCount(card.pitchesTotal) : nil)
         if card.pitchList.isEmpty {

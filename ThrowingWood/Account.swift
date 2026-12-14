@@ -147,7 +147,9 @@ extension GameModel {
         account.review(
           Account(
             id: "review", email: "player@example.com", newsletter: false,
-            card: AccountCard(name: name, king: "snow", city: city), tag: "#K7QM3RXT"))
+            card: AccountCard(name: name, king: "snow", city: city), tag: "#K7QM3RXT",
+            emotes: EmoteReview.mine() == nil
+              ? [] : [EmoteCount(id: "on-fire", count: 12), EmoteCount(id: "ready", count: 7), EmoteCount(id: "crown-tip", count: 3)]))
         return
       }
     #endif

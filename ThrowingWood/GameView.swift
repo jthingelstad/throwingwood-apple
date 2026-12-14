@@ -190,6 +190,9 @@ struct GameView: View {
       if id != nil { Task { await PushAlerts.shared.refresh() } }
       // a guest's games of today go with them (GuestBackyardGames)
       if id != nil { Task { await model.sendGuestGames() } }
+      // the pitch's emotes are the account's: dropped and asked again (only the newest
+      // answer counts); signing out forgets the emotes' preview
+      model.emotesAccountChanged(signedIn: id != nil)
     }
     .sheet(item: $model.webReplay) { WebReplaySheet(url: $0.url).ignoresSafeArea() }
     .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in

@@ -203,6 +203,10 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
 - HOLLER phrases are one list, `Holler`, the web's, bundled and replaced only by the
   site's `/hollers.json` (`HollerCheck`, read as `/look.json` is); a receiver shows only
   exact members, and nothing sends a retired word (docs/ONLINE.md "HOLLER").
+- Emotes (3.0) replace HOLLER while `emotesShown` (`social.emotes` or the chips answer's
+  `preview`): then no HOLLER anywhere. Their catalog and art are the site's
+  (`/art/emotes/catalog.json`, `EmoteStore`), never bundled; an unknown id is ignored
+  (docs/ONLINE.md "Emotes").
 - The share card and the link card keep the web's docs/CHECKS.md words; the share `g`
   matches the web byte for byte but for `client: "ios"`. Nothing is sent before GET THE
   LINK. There are no highlight reels (Jamie, 2026-12-14: "remove reels entirely and just
@@ -260,7 +264,7 @@ names, and never show a refusal's text. Every name is measured in the app's font
 
 ## Where a setting lives
 
-Device settings (a guest's name, sound, haptics, Hollers, the throw, app icon) are
+Device settings (a guest's name, sound, haptics, Hollers while emotes are off, the throw, app icon) are
 Settings, the device's alone (web 3.0.8): a page pushed from the plain gear beside Pick a pitch's
 field and NEW PITCH, for every player, and a card from every match menu. Your profile is a page of its own,
 pushed from your face and name, alone at the top right of Pick a pitch (signed out, a plain
