@@ -54,7 +54,7 @@ Built in one place,
 at the foot of the menus and in a feedback report's `build.label`, never on the pitch wire,
 a kept match or a shared replay. All Apple apps share one version: bump `VERSION` and
 `MARKETING_VERSION` together; the build number is the TestFlight script's. The next App
-Store release is 3.0 (Jamie, 2026-12-10); docs/store/ holds its listing and review notes.
+Store release is 3.1 (2026-12-14); docs/store/ holds its listing and review notes.
 
 ## The engine must match the web's, bit for bit
 
