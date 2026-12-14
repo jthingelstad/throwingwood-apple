@@ -45,7 +45,7 @@ public struct EmoteShowing: Equatable, Sendable {
   @ObservationIgnored private var cardAt: Int?
   @ObservationIgnored private var serial = 0
 
-  init() {}
+  public init() {}
 
   /// Emotes shown or not (the switch or the preview changed): the pitch joined again, so
   /// it sends this connection emotes or stops; off, nothing plays; on, the catalog and the
@@ -122,6 +122,17 @@ public struct EmoteShowing: Equatable, Sendable {
   public func accountChanged() {
     mine = nil
     loadMineNow()
+  }
+
+  /// The review pictures only (a simulator's, over a solo match with no pitch): shown,
+  /// with this account's emotes, and these playing until they are replaced.
+  public func review(mine: MyEmotes?, playing: [(EmotePlace, String, String?)]) {
+    on = true
+    self.mine = mine
+    for (place, id, tag) in playing {
+      serial += 1
+      places[place] = EmoteShowing(id: id, tag: tag, serial: serial, until: .max, ms: 600_000)
+    }
   }
 
   /// Each frame: an emote whose time is up goes; nothing plays outside a match.

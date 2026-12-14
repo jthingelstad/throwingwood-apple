@@ -183,6 +183,12 @@ struct PitchCardSheet: View {
       .accessibilityIdentifier("pitch-card-maker")
     }
     if !p.quick { playedHere(p) }
+    // the pitch's three most used emotes (3.0), while emotes are shown
+    if !p.quick, model.emotesShown, !EmoteRules.topUsed(p.emotes, EmoteStore.shared.catalog).isEmpty {
+      section {
+        MostUsedSection(list: p.emotes, title: EmoteWords.mostUsedHere, id: "pitch-card-emotes")
+      }
+    }
     if let follows, model.account.signedIn, !p.mine, !p.quick, !isFaded { followBand(follows, p) }
     if p.mine, !isFaded { ownerBand(p) }
   }

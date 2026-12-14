@@ -438,9 +438,12 @@ struct DeviceRows: View {
       .padding(.top, 4)
     FeedbackSettings(feedback: model.feedback)
     // Hollers on a shared pitch (the Hollers board; the web's settings.js): off, none
-    // sent or shown on this device
-    FormRow(HollerWords.setting) { full in
-      Segmented(onOff: HollerWords.setting, value: $model.hollers, full: full)
+    // sent or shown on this device. Gone with emotes shown, which replace them (the
+    // web's docs/EMOTES.md "No more Holler")
+    if !model.emotesShown {
+      FormRow(HollerWords.setting) { full in
+        Segmented(onOff: HollerWords.setting, value: $model.hollers, full: full)
+      }
     }
     // the throw a person starts each game with (the web's Throw row); a lobby changes it
     // for one game

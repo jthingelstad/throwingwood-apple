@@ -472,6 +472,18 @@ struct MatchScreen: View {
         if let holler = model.holler, holler.popsShown, pitch.handoff == nil, n.winner == nil {
           hollerPops(holler)
         }
+        // emotes (3.0, they replace HOLLER): each at its place over the pitch, and the
+        // picker for a signed-in member in a match; none while this device aims
+        if let emotes = model.emotes, emotes.on {
+          EmotePlacesView(
+            emotes: emotes,
+            spots: .phone(size: screen.size, safe: screen.safe, upright: !screen.wide, headerBottom: model.headerBottom)
+          )
+          .accessibilitySortPriority(4)
+          if model.emoteOpen, model.emoteMay, !model.emoteAiming, pitch.handoff == nil, n.winner == nil {
+            EmoteSheet(model: model, emotes: emotes).accessibilitySortPriority(30)
+          }
+        }
         if let holler = model.holler, holler.hollerShown, pitch.handoff == nil, n.winner == nil {
           if let offer = holler.moment, !holler.aiming, !model.hollerOpen {
             MomentRowView(model: model, source: holler, offer: offer)
@@ -522,9 +534,9 @@ struct MatchScreen: View {
         .padding(.trailing, WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 8)
         // HOLLER stands at the left under the header (the web's place); the hollers pop
         // at the top (hollerPops)
-        .padding(.leading, model.holler.map { $0.hollerShown ? 118 : 0 } ?? 0)
+        .padding(.leading, model.holler.map { $0.hollerShown ? 118 : 0 } ?? (model.emoteMay ? 64 : 0))
         .overlay(alignment: .topLeading) {
-          if let holler = model.holler { hollerButton(holler) }
+          if let holler = model.holler { hollerButton(holler) } else { emoteButton() }
         }
       Spacer()
       bottom(n)
@@ -545,7 +557,7 @@ struct MatchScreen: View {
     // the linear meter takes its edge's whole height: the header or HOLLER moves in beside it
     let railBox = WideLayout.rail(size: size, safe: safe, meter: meter)
     let shoutBox = WideLayout.shout(size: size, safe: safe, meter: meter)
-    let tray: CGFloat = model.holler == nil ? 0 : WideLayout.trayWidth
+    let tray: CGFloat = model.holler == nil && !model.emoteMay ? 0 : WideLayout.trayWidth
     // under the floor beside HOLLER (a narrow window), a line of their own under
     // the header row; the stack may grow down to the first frame under it
     let captionBox = WideLayout.verdictClear(
@@ -568,6 +580,11 @@ struct MatchScreen: View {
       if let holler = model.holler {
         // HOLLER top right, past the minimap (which hangs under it: WideLayout.minimap)
         hollerButton(holler, wide: true)
+          .frame(width: shoutBox.width, alignment: .trailing)
+          .offset(x: shoutBox.minX, y: shoutBox.minY)
+      } else if model.emoteMay {
+        // Emotes where HOLLER stood
+        emoteButton()
           .frame(width: shoutBox.width, alignment: .trailing)
           .offset(x: shoutBox.minX, y: shoutBox.minY)
       }
@@ -797,6 +814,18 @@ struct MatchScreen: View {
       HollerButton(model: model, wide: wide)
         .simultaneousGesture(TapGesture().onEnded {
           // an open plate closes first, so the sheet is the one thing open
+          if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } }
+        })
+    }
+  }
+
+  /// Emotes where HOLLER stood (the web's `.emote-bar` in `.shout-bar`'s place): only to
+  /// a signed-in member in a match, and none while this device aims.
+  @ViewBuilder private func emoteButton() -> some View {
+    if let emotes = model.emotes, model.emoteMay, !model.emoteAiming {
+      EmoteButton(model: model, emotes: emotes)
+        .simultaneousGesture(TapGesture().onEnded {
+          // an open plate closes first, so the picker is the one thing open
           if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } }
         })
     }
@@ -1121,7 +1150,7 @@ struct MatchScreen: View {
     let meter = model.meter.layout(
       bounds: CGRect(origin: .zero, size: size),
       safe: UIEdgeInsets(top: safe.top, left: safe.left, bottom: safe.bottom, right: safe.right))
-    let tray: CGFloat = model.holler == nil ? 0 : WideLayout.trayWidth
+    let tray: CGFloat = model.holler == nil && !model.emoteMay ? 0 : WideLayout.trayWidth
     return WideLayout.captionRoom(size: size, safe: safe, trayWidth: tray, meter: meter, side: model.meter.side)
   }
 

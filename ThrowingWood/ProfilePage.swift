@@ -33,6 +33,7 @@ struct ProfilePage: View {
             if account.card != nil {
               badgeShelf
               chipsPart
+              emotesPart(account)
               pitchesPart
             }
             VStack(alignment: .leading, spacing: 12) {
@@ -73,7 +74,11 @@ struct ProfilePage: View {
       let account = model.account.account?.id
       if chipsFor != account { chips = nil }
       chipsFor = account
-      do { chips = try await Self.loadChips(model) } catch {}
+      do {
+        chips = try await Self.loadChips(model)
+        // the chips answer says whether this account sees emotes before the switch
+        if let chips { model.noteEmotesPreview(chips) }
+      } catch {}
     }
     .task(id: AccountPitches.Load(model)) { pitches = await AccountPitches.load(model) }
     .fullScreenCover(item: $open) { o in
@@ -156,6 +161,21 @@ struct ProfilePage: View {
   @ViewBuilder private var chipsPart: some View {
     if model.chipsAsked, let chips, chips.shown(switchOn: model.socialOn(.chips)) {
       ChipsPart(chips: chips)
+    }
+  }
+
+  /// The emotes' shop row and your three most used, under Chips, while emotes are shown
+  /// (the web's profile: chips in, and the switch or the account's preview).
+  @ViewBuilder private func emotesPart(_ account: Account) -> some View {
+    if model.socialOn(.pitches), model.socialOn(.accounts), let chips,
+      model.socialOn(.emotes) || chips.preview
+    {
+      VStack(alignment: .leading, spacing: 22) {
+        EmoteShopRow(model: model)
+        MostUsedSection(list: account.emotes)
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("account-emotes")
     }
   }
 
