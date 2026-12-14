@@ -206,7 +206,8 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
 - Emotes (3.0) replace HOLLER while `emotesShown` (`social.emotes` or the chips answer's
   `preview`): then no HOLLER anywhere. Their catalog and art are the site's
   (`/art/emotes/catalog.json`, `EmoteStore`), never bundled; an unknown id is ignored
-  (docs/ONLINE.md "Emotes").
+  (docs/ONLINE.md "Emotes"). So are their sounds (`sound-index.json`, checked against the
+  catalog and animation revisions and the SHA-256, else silent; docs/FEEL.md "Emotes").
 - The share card and the link card keep the web's docs/CHECKS.md words; the share `g`
   matches the web byte for byte but for `client: "ios"`. Nothing is sent before GET THE
   LINK. There are no highlight reels (Jamie, 2026-12-14: "remove reels entirely and just

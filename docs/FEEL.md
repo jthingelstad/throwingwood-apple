@@ -93,6 +93,51 @@ notes with no drop, bend or warble (`calm`). `SurfaceFeelTests` holds every surf
 engine's catalogue to a haptic, a voice and a look, and the made sounds to their lengths,
 peaks and fades.
 
+## Emotes
+
+Each emote has a sound (3.0; Jamie, 2026-12-14). The art's README, "Emote sound standard",
+defines them: dry, 2.5 s, mono 48 kHz 16-bit PCM WAV, played once from 0 ms. Like the art,
+they are the site's and never bundled. `sound-index.json` sits beside the catalog
+(`EmoteSoundIndex`): schema 1, its `catalogRevision`, and for each id the WAV's `asset`
+(relative to the index), `sha256`, `byteLength`, `durationMs` and `animationRevision`.
+`EmoteStore` asks for it with the catalog every five minutes and keeps the last good one on
+the device. It fetches a WAV by its address alongside the animation the first time the
+emote plays. It also fetches the quick eight's sounds ahead with their animations, but
+only while SOUND is on. It keeps a WAV only when the SHA-256 matches.
+
+- **When.** A sound plays with its emote on the pitch, from the animation's first frame
+  (`PitchEmotes.animated`), once, while SOUND is on, the app is active and the pitch is on
+  screen. There is no new setting. Under Reduce Motion the still is the whole picture, so
+  the sound starts when the still shows (`stillShown`). The lists never sound: the picker,
+  Collection, Shop and Most used, and the review pictures.
+- **Checks.** A sound plays only when the index's `catalogRevision` is the catalog's, its
+  `animationRevision` is the emote's `revision`, and the file's SHA-256 matches. The WAV
+  must also read as mono 48 kHz 16-bit PCM of at most 10 s (`EmoteWav`). Any mismatch or
+  failure plays silent; the emote still shows.
+- **Never late.** Only a sound already in memory when the animation starts is played
+  (`EmoteStore.heldSound`). One still on its way plays silent this time and is cached for
+  the next. The picture never waits for it.
+- **Volume and overlap** (`EmoteSoundMix`). The seated players' emotes (yours and your
+  opponents', near and far) play at full volume, and the crowd's (watchers') at half. Only
+  one crowd sound plays at a time: one that arrives while another plays is skipped, and
+  its animation still shows. A newer emote at a player's place fades that place's sound
+  over 12 ms as it arrives. Turning emotes off or ending the match fades every emote sound.
+- **The mix** (`EmoteVoices`, `EmoteMixer`). The three places are mixed sample by sample on
+  one `AVAudioSourceNode` of `PitchAudio`'s, into the same main mixer as the knocks. They
+  share the pitch's audio session: the ambient category, which mixes with the player's
+  music or podcast and is muted by the silent switch (Ring/Silent), as the knocks are.
+  SKIP does not cut an emote; SOUND off, the background or leaving the pitch does
+  (`PitchAudio.suspend`).
+- **Apple TV and the iPad's pitch display** play them by the same rules, at the display's
+  mix level (`DisplayModel`): a pitch's match at full, the start screen's kiosk pitch at
+  the screensaver's level, or none when Screensaver sound is Off. The iPad's display also
+  follows the app's SOUND. The Vision Pro has no emotes.
+- **Replays.** The apps have no match replays (a shared match opens the web's replay, which
+  plays its own sounds). The TV's instant replay of a notable throw carries no emotes.
+- `EmoteSoundsTests` (the index, the checks, the WAV, the store, the mix rules) and
+  `EmoteSoundTests` (the pitch's cues: once, full and half, the crowd one at a time, the
+  fade, silent when off or not in, lists silent; the mix sample by sample) hold this.
+
 ## Core Haptics transients
 
 Times are milliseconds after the engine event. Each tuple gives time,

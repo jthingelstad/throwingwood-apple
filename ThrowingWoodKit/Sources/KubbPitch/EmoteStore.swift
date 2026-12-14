@@ -16,6 +16,11 @@ import Observation
 ///   kept under the catalog's revision. An animation the catalog gives a SHA-256 for is
 ///   kept only when it matches. A new catalog removes the files it no longer names.
 /// - Only the quick eight's animations are fetched ahead (`prefetch`): each is about a MB.
+/// - The sound index (`sound-index.json`, beside the catalog) is asked with the catalog and
+///   kept the same way. A sound (a 240 KB WAV, content-addressed `<id>.<hash>.wav`) is
+///   fetched with its animation, the first time the emote plays (or ahead with the quick
+///   eight while SOUND is on), and kept only when its SHA-256 matches (`sound`). It is
+///   given to the pitch only from memory (`heldSound`): one not in yet plays silent.
 @MainActor @Observable public final class EmoteStore {
   public typealias Fetch = @Sendable (URL, Int) async throws -> Data
 
@@ -29,10 +34,13 @@ import Observation
 
   /// The catalog held now: the newest good one, nil until one is had.
   public private(set) var catalog: EmoteCatalog?
+  /// The sound index held now: the newest good one, nil until one is had (all silent).
+  public private(set) var sounds: EmoteSoundIndex?
 
   public let url: URL
   @ObservationIgnored private let folder: URL
   @ObservationIgnored private let keptFile: URL
+  @ObservationIgnored private let keptSounds: URL
   @ObservationIgnored private let fetch: Fetch
   @ObservationIgnored private let now: () -> Date
   @ObservationIgnored private var askedAt: Date?
@@ -50,6 +58,7 @@ import Observation
     self.url = url
     self.folder = folder
     self.keptFile = kept
+    self.keptSounds = kept.deletingLastPathComponent().appending(path: "emotes-sound-index.json")
     self.fetch = fetch
     self.now = now
     memory.totalCostLimit = 24 << 20
@@ -59,6 +68,9 @@ import Observation
   public func giveKept() {
     guard !gaveKept else { return }
     gaveKept = true
+    if sounds == nil, let data = try? Data(contentsOf: keptSounds) {
+      if let kept = EmoteSoundIndex.read(data, url: soundsURL) { sounds = kept } else { try? FileManager.default.removeItem(at: keptSounds) }
+    }
     guard catalog == nil, let data = try? Data(contentsOf: keptFile) else { return }
     if let kept = EmoteCatalog.read(data, url: url) { catalog = kept } else { try? FileManager.default.removeItem(at: keptFile) }
   }
@@ -74,10 +86,14 @@ import Observation
     if !again, let at = askedAt, catalog != nil, now().timeIntervalSince(at) < Self.fresh, now() >= at {
       return catalog
     }
-    let task = Task<EmoteCatalog?, Never> { [weak self, fetch, url] in
-      guard let data = try? await fetch(url, EmoteCatalog.maxBytes), let got = EmoteCatalog.read(data, url: url) else {
-        return nil
+    let task = Task<EmoteCatalog?, Never> { [weak self, fetch, url, soundsURL] in
+      let catalogData = try? await fetch(url, EmoteCatalog.maxBytes)
+      // the sound index with it, before the cache is pruned to what both name (its failure
+      // keeps the last good one, and never costs the catalog)
+      if let data = try? await fetch(soundsURL, EmoteSoundIndex.maxBytes), let index = EmoteSoundIndex.read(data, url: soundsURL) {
+        self?.keepSounds(data, index)
       }
+      guard let data = catalogData, let got = EmoteCatalog.read(data, url: url) else { return nil }
       // kept on the device for the next launch, the cache pruned to what it names; taken
       // here, so every caller waiting on this ask finds it in `catalog` when it resumes
       self?.keep(data, got)
@@ -89,6 +105,15 @@ import Observation
     _ = await task.value
     if asking == task { asking = nil }
     return catalog
+  }
+
+  /// The sound index's address, beside the catalog.
+  public var soundsURL: URL { EmoteSoundIndex.beside(url) }
+
+  private func keepSounds(_ data: Data, _ index: EmoteSoundIndex) {
+    try? FileManager.default.createDirectory(at: keptSounds.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try? data.write(to: keptSounds, options: .atomic)
+    if index != sounds { sounds = index }
   }
 
   private func keep(_ data: Data, _ cat: EmoteCatalog) {
@@ -106,16 +131,37 @@ import Observation
   /// Any other art the catalog names (a shell, the button, a chip icon).
   public func art(_ url: URL) async -> Data? { await art(url, sha: nil, bytes: nil) }
 
+  /// An emote's sound (a WAV), only when the index is this catalog's, was made for this
+  /// emote's animation, and the file's SHA-256 matches; else nil (it plays silent).
+  public func sound(_ e: Emote) async -> Data? {
+    guard let s = soundEntry(e) else { return nil }
+    return await art(s.url, sha: s.sha256, bytes: s.bytes)
+  }
+
+  /// The sound in memory already, checked: what the pitch plays as the animation starts.
+  /// Nil when it is not in yet, or does not check out against the catalog held now.
+  public func heldSound(_ e: Emote) -> Data? {
+    guard let s = soundEntry(e) else { return nil }
+    return held(s.url)
+  }
+
+  private func soundEntry(_ e: Emote) -> EmoteSound? {
+    guard let catalog, let sounds else { return nil }
+    return sounds.sound(for: e, in: catalog)
+  }
+
   /// Kept in memory already: drawn at once with no wait.
   public func held(_ url: URL) -> Data? { memory.object(forKey: key(url) as NSString) as Data? }
 
-  /// The quick eight's animations, stills and list bubbles, fetched ahead.
-  public func prefetch(_ ids: [String]) {
+  /// The quick eight's animations, stills and list bubbles, fetched ahead; their sounds
+  /// too when `sounds` (SOUND is on).
+  public func prefetch(_ ids: [String], sounds: Bool = false) {
     guard let catalog else { return }
     var art: Set<URL> = []
     for id in ids {
       guard let e = catalog.emote(id) else { continue }
       Task { _ = await animation(e) }
+      if sounds { Task { _ = await sound(e) } }
       art.insert(e.still)
       if let shell = catalog.listShell(for: e) { art.insert(shell) }
     }
@@ -148,7 +194,7 @@ import Observation
   func key(_ address: URL, revision: String? = nil) -> String {
     let parts = address.path.split(separator: "/").map(String.init)
     let tail = parts.suffix(2).joined(separator: "_")
-    if address.lastPathComponent.range(of: #"\.[0-9a-f]{12}\.png$"#, options: .regularExpression) != nil { return tail }
+    if address.lastPathComponent.range(of: #"\.[0-9a-f]{12}\.(png|wav)$"#, options: .regularExpression) != nil { return tail }
     let rev = (revision ?? catalog?.revision ?? "").filter { $0.isLetter || $0.isNumber }
     return "r\(rev)_\(tail)"
   }
@@ -156,6 +202,7 @@ import Observation
   /// Every file the catalog names; the cache's others go.
   private func prune(_ cat: EmoteCatalog) {
     var named = Set(cat.list.flatMap { [key($0.still), key($0.anim)] })
+    for s in (sounds?.sounds.values).map(Array.init) ?? [] { named.insert(key(s.url)) }
     for u in cat.allShells + [cat.listShell(for: nil), cat.button.url, cat.chipIcon, cat.chipCounter].compactMap({ $0 }) {
       named.insert(key(u, revision: cat.revision))
     }

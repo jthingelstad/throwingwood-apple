@@ -45,6 +45,18 @@ public struct EmoteShowing: Equatable, Sendable {
   @ObservationIgnored private var cardAt: Int?
   @ObservationIgnored private var serial = 0
 
+  /// The app's SOUND, with the app active and the pitch on the screen: off, every emote
+  /// is silent and no sound is fetched (no new setting: Jamie, 2026-12-14).
+  @ObservationIgnored public var soundOn: @MainActor () -> Bool = { false }
+  /// Where the sounds go (the app's `PitchAudio.emote`); nil, silent.
+  @ObservationIgnored public var soundOut: (@MainActor (EmoteSoundCue) -> Void)?
+  /// How loud and over what (`EmoteSoundMix`).
+  @ObservationIgnored private var mix = EmoteSoundMix()
+  /// The serial whose sound each place started: an emote sounds once.
+  @ObservationIgnored private var sounded: [EmotePlace: Int] = [:]
+  /// The review pictures make no sound.
+  @ObservationIgnored private var quiet = false
+
   public init() {}
 
   /// Emotes shown or not (the switch or the preview changed): the pitch joined again, so
@@ -58,6 +70,7 @@ public struct EmoteShowing: Equatable, Sendable {
       loadMineNow()
     } else {
       places = [:]
+      stopSounds()
     }
     if let pitch = owner?.pitch, pitch.status == .open { pitch.rejoin() }
   }
@@ -129,6 +142,7 @@ public struct EmoteShowing: Equatable, Sendable {
   /// with this account's emotes, and these playing until they are replaced.
   public func review(mine: MyEmotes?, playing: [(EmotePlace, String, String?)]) {
     on = true
+    quiet = true
     self.mine = mine
     for (place, id, tag) in playing {
       serial += 1
@@ -141,16 +155,49 @@ public struct EmoteShowing: Equatable, Sendable {
     guard !places.isEmpty else { return }
     if owner?.stage != .match {
       places = [:]
+      stopSounds()
     } else if places.values.contains(where: { $0.until <= now }) {
       places = places.filter { $0.value.until > now }
     }
   }
 
-  /// The emote at a place began to animate: it plays its whole time from now.
+  /// The emote at a place began to animate: it plays its whole time from now, and its
+  /// sound from frame zero.
   public func animated(_ place: EmotePlace, serial: Int, now: Int = OnlinePitch.now()) {
     guard var p = places[place], p.serial == serial else { return }
     p.until = now + p.ms
     places[place] = p
+    startSound(place, p, now: now)
+  }
+
+  /// Under Reduce Motion the still is the emote's whole picture: its sound starts as it
+  /// shows.
+  public func stillShown(_ place: EmotePlace, serial: Int, now: Int = OnlinePitch.now()) {
+    guard let p = places[place], p.serial == serial else { return }
+    startSound(place, p, now: now)
+  }
+
+  // MARK: Sound (Jamie, 2026-12-14; docs/FEEL.md "Emotes")
+
+  /// An emote's sound as its picture starts: once, while SOUND is on, only when it is in
+  /// memory already and checks out (`EmoteStore.heldSound`: the catalog's revision, the
+  /// animation's, the SHA-256); else silent, never waited for.
+  private func startSound(_ place: EmotePlace, _ p: EmoteShowing, now: Int) {
+    guard !quiet, sounded[place] != p.serial else { return }
+    sounded[place] = p.serial
+    guard soundOn(), let out = soundOut, let e = store.catalog?.emote(p.id), let data = store.heldSound(e),
+      let samples = EmoteWav.samples(data)
+    else { return }
+    let ms = samples.count * 1000 / EmoteSoundIndex.sampleRate
+    guard case .play(_, let gain) = mix.start(place, ms: ms, now: now) else { return }
+    out(.start(samples, place, gain: gain))
+  }
+
+  /// Every emote sound fades out (emotes off, the match over).
+  private func stopSounds() {
+    mix.stopAll()
+    sounded = [:]
+    soundOut?(.stopAll)
   }
 
   // MARK: -
@@ -158,10 +205,20 @@ public struct EmoteShowing: Equatable, Sendable {
   func play(from: String, _ id: String, now: Int) {
     guard let owner else { return }
     let place = place(of: from)
+    let tag = from == owner.pitch.you ? nil : EmoteWords.tag(owner.controller.nameOf(from), place: place)
+    show(place, id, tag: tag, now: now)
+  }
+
+  /// An emote takes a place: a player's place's sound fades (12 ms) as the newer one
+  /// replaces it; its own sound is fetched with its animation (the view's), the first time.
+  func show(_ place: EmotePlace, _ id: String, tag: String?, now: Int) {
     let ms = store.catalog?.emote(id)?.ms ?? store.catalog?.playMs ?? EmoteTune.playMs
     serial += 1
-    let tag = from == owner.pitch.you ? nil : EmoteWords.tag(owner.controller.nameOf(from), place: place)
     places[place] = EmoteShowing(id: id, tag: tag, serial: serial, until: now + ms, ms: ms)
+    if mix.replaced(place, now: now) { soundOut?(.fade(place)) }
+    if soundOn(), let e = store.catalog?.emote(id) {
+      Task { [store] in _ = await store.sound(e) }
+    }
   }
 
   /// A watcher's in the crowd's bubble; a player's on the near side when theirs is at the
@@ -209,7 +266,7 @@ public struct EmoteShowing: Equatable, Sendable {
       self.mine = mine
       if let mine {
         await store.load()
-        store.prefetch(EmoteRules.quickEight(store.catalog, mine))
+        store.prefetch(EmoteRules.quickEight(store.catalog, mine), sounds: soundOn())
       }
     }
   }

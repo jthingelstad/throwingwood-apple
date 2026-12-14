@@ -80,6 +80,16 @@ import SwiftUI
     audio?.silence()
     tactile.silence()
   }
+
+  /// Emotes sound only while SOUND is on, the app active and the pitch on the screen
+  /// (docs/FEEL.md "Emotes"); never a haptic.
+  var emoteSound: Bool { active && onPitch && sound }
+
+  /// An emote's sound (`PitchEmotes.soundOut`), on the pitch's own audio and session.
+  func emote(_ cue: EmoteSoundCue) {
+    if case .start = cue, !emoteSound { return }
+    audio?.emote(cue)
+  }
 }
 
 /// Sound and Haptics as rows that show their value, On or Off (the web's menu
