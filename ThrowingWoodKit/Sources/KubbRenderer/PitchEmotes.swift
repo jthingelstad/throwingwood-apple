@@ -110,8 +110,12 @@ public struct EmoteShowing: Equatable, Sendable {
   /// Bought in the shop: a new card (it carries what is owned), joined again.
   public func bought() { cardAgain(bought: true) }
   /// Favorites saved in the shop: the picker takes them (no new card: they are not on it).
+  /// A read still out began before this save, so its answer would undo it: it no longer
+  /// counts (Codex on #281).
   public func favSaved(_ mine: MyEmotes) {
-    if on { self.mine = mine }
+    guard on else { return }
+    asked += 1
+    self.mine = mine
   }
   /// Signed in, out or as another: the account's emotes dropped and asked again (only
   /// the newest answer counts).
