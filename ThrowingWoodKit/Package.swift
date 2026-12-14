@@ -60,7 +60,7 @@ let package = Package(
     // script names it, the previous release's in Engines/: copy Engines as a resource
     // here then (docs/ENGINES.md; the script's check holds the two together).
     .target(name: "KubbEngine", dependencies: ["CLua"], resources: [.copy("Engine"), .copy("Engines")]),
-    .target(name: "KubbRenderer", dependencies: ["KubbEngine", "KubbPitch"], resources: [.copy("Sounds"), .copy("Art")]),
+    .target(name: "KubbRenderer", dependencies: ["KubbEngine", "KubbPitch"], resources: [.copy("Sounds"), .copy("Art"), .copy("Opening.png")]),
     // The app's icons from the renderer's own king (scripts/make-app-icons.sh).
     .executableTarget(name: "MakeAppIcons", dependencies: ["KubbRenderer"]),
     .testTarget(name: "KubbRendererTests", dependencies: ["KubbRenderer"], resources: [.copy("Fixtures")]),

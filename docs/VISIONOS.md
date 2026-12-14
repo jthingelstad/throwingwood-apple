@@ -8,6 +8,9 @@ touch throw the iPhone's timed throw sends. Nothing in the app decides a rule or
 
 ## What a player sees
 
+The shared opening (docs/RENDER.md) fades into the Home window on a cold start.
+If a kept match can resume, Home appears immediately.
+
 **Home** is one window: the **Scene** choice, always in view, beside a few large choices that act on it.
 
 - **Scene**: the scenes as swatches with their names, in the web's labelled rows (Everyday, Demanding, Unreal;

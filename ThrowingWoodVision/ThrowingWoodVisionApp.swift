@@ -10,6 +10,7 @@ struct ThrowingWoodVisionApp: App {
     WindowGroup(id: "home") {
       Navigator(game: game) { nav in
         HomeView(game: game, enter: nav.enter, inspectSet: nav.inspectSet)
+          .throwingWoodOpening(onHome: game.kind == nil && !game.canResume)
           .onAppear { AppCounter.shared.count(.screen(.visionHome)) }
       }
     }
