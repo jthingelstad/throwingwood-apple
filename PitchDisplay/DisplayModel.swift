@@ -82,7 +82,10 @@ import SwiftUI
   private(set) var online: OnlinePitch? {
     // PLAY AGAIN or NEXT GAME from any player (engine 1.13.1): this TV, the host, starts
     // the next match as its START does, counted as one
-    didSet { online?.startAgain = { [weak self] in self?.startMatch() } }
+    didSet {
+      online?.startAgain = { [weak self] in self?.startMatch() }
+      syncEmotes()
+    }
   }
   /// This TV made the pitch (it is the pitch's first player, so its host while it is on).
   private(set) var made = false
@@ -103,7 +106,23 @@ import SwiftUI
   /// The rest of /versions.json (the web's docs/VERSIONS.md "What the Apple apps mirror"),
   /// as last read: the pitch server, the switches and the announcement.
   private(set) var settings: RemoteSettings? {
-    didSet { announcement = ClosedAnnouncements.shown(settings?.announcement) }
+    didSet {
+      announcement = ClosedAnnouncements.shown(settings?.announcement)
+      syncEmotes()
+    }
+  }
+  /// Emotes are shown on this display (3.0, the web's `emotesOn`): pitches, accounts and
+  /// `social.emotes` on. The display never signs in, so it has no preview of its own.
+  var emotesShown: Bool { socialOn(.pitches) && socialOn(.accounts) && socialOn(.emotes) }
+  /// Each pitch this display holds joins with `emotes: 1` while emotes are shown, and plays
+  /// what the players and watchers send; then there are no hollers (emotes replace them).
+  /// It sends none and has no shop.
+  private func syncEmotes() {
+    let on = emotesShown
+    for game in [online, kioskPitch].compactMap({ $0 }) {
+      game.hollersOn = !on
+      game.emotes.turn(on)
+    }
   }
   /// The file's announcement on the TV's start screen, unless this TV closed that exact
   /// line (an iPad shows it on its own Home, the game's first screen).
@@ -921,6 +940,7 @@ import SwiftUI
         made: made)
       game.facesOn = socialOn(.pitches)
       kioskPitch = game
+      syncEmotes()
       kioskScene = scene
       kioskSocial = made != nil
       kioskWasLive = false
