@@ -121,6 +121,7 @@ import Testing
     site.set(EmoteFixture.soundsURL, Data(EmoteFixture.soundIndex(["ready", "my-bad"], wav: wav).utf8))
     let store = EmoteStore(url: Self.site, folder: art, kept: dir.appending(path: "kept.json"), fetch: site.fetch)
     let cat = try #require(await store.load())
+    await store.soundsAsked()
     let index = try #require(store.sounds)
     let ready = try #require(cat.emote("ready"))
     let url = try #require(index.sound(for: ready, in: cat)?.url)
@@ -147,22 +148,47 @@ import Testing
     // a new catalog the index is not for: silent, though the file is in memory
     site.set(Self.site, Data(EmoteFixture.json(revision: "bbbbbbbbbbbb").utf8))
     _ = await store.load(again: true)
+    await store.soundsAsked()
     #expect(store.heldSound(store.catalog!.emote("ready")!) == nil)
     #expect(await store.sound(store.catalog!.emote("ready")!) == nil)
     // the index catches up; then one without this sound prunes its file
     site.set(EmoteFixture.soundsURL, Data(EmoteFixture.soundIndex(["ready"], wav: wav, revision: "bbbbbbbbbbbb").utf8))
     _ = await store.load(again: true)
+    await store.soundsAsked()
     #expect(store.heldSound(store.catalog!.emote("ready")!) == wav)
     #expect(try FileManager.default.contentsOfDirectory(atPath: art.path).contains(name))
     site.set(EmoteFixture.soundsURL, Data(EmoteFixture.soundIndex(["my-bad"], wav: wav, revision: "bbbbbbbbbbbb").utf8))
     _ = await store.load(again: true)
+    await store.soundsAsked()
     #expect(!(try FileManager.default.contentsOfDirectory(atPath: art.path)).contains(name))
 
     // an index the site cannot give keeps the last good one; the catalog still loads
     site.set(EmoteFixture.soundsURL, nil)
     site.set(Self.site, Data(EmoteFixture.json(revision: "cccccccccccc").utf8))
     #expect(await store.load(again: true)?.revision == "cccccccccccc")
+    await store.soundsAsked()
     #expect(store.sounds?.catalogRevision == "bbbbbbbbbbbb")
+  }
+
+  @Test func aSlowSoundIndexNeverHoldsUpTheCatalog() async throws {
+    let dir = temp()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let json = Data(EmoteFixture.json().utf8)
+    let index = Data(EmoteFixture.soundIndex(["ready"], wav: EmoteFixture.wav([1])).utf8)
+    let gate = AsyncStream<Void>.makeStream()
+    let store = EmoteStore(
+      url: Self.site, folder: dir.appending(path: "art"), kept: dir.appending(path: "kept.json"),
+      fetch: { url, _ in
+        guard url == EmoteFixture.soundsURL else { return json }
+        for await _ in gate.stream { break }
+        return index
+      })
+    // the catalog is had (and the pictures with it) while the index is still out (Codex on #285)
+    #expect(await store.load()?.revision == "aaaaaaaaaaaa")
+    #expect(store.catalog != nil && store.sounds == nil)
+    gate.continuation.yield()
+    await store.soundsAsked()
+    #expect(store.sounds?.sounds.keys.sorted() == ["ready"])
   }
 
   @Test func theQuickEightsSoundsAreFetchedAheadOnlyWithSound() async throws {
@@ -174,6 +200,7 @@ import Testing
     site.set(EmoteFixture.soundsURL, Data(EmoteFixture.soundIndex(["ready"], wav: wav).utf8))
     let store = EmoteStore(url: Self.site, folder: dir.appending(path: "art"), kept: dir.appending(path: "kept.json"), fetch: site.fetch)
     let cat = try #require(await store.load())
+    await store.soundsAsked()
     let ready = try #require(cat.emote("ready"))
     let url = try #require(store.sounds?.sound(for: ready, in: cat)?.url)
     site.set(url, wav)

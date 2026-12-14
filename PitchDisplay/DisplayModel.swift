@@ -84,6 +84,9 @@ import SwiftUI
     // the next match as its START does, counted as one
     didSet {
       online?.startAgain = { [weak self] in self?.startMatch() }
+      // a pitch left (or another taken up): its emotes' sounds go with their pictures, as
+      // `silence()` keeps them through a SKIP (Codex on #285)
+      if oldValue !== online { audio?.emote(.stopAll) }
       syncEmotes()
     }
   }
