@@ -15,16 +15,18 @@ public struct EmoteSound: Equatable, Sendable {
   public let url: URL
   /// The WAV's SHA-256 (hex): a fetched file that does not match is never kept or played.
   public let sha256: String
-  public let bytes: Int?
+  /// The WAV's size: a fetched file of another size is never kept or played.
+  public let bytes: Int
   public let ms: Int
   /// The animation this sound was timed to (the catalog emote's `revision`).
   public let animationRevision: String
 }
 
-/// The served sound index (`sound-index.json`, beside the catalog), read strictly: schema
-/// 1, a mono 48 kHz 16-bit PCM WAV played once from 0 ms, and nothing else; an entry
-/// without a whole address, SHA-256 or animation revision is left out. Nil for anything
-/// this build cannot read, so every emote is silent.
+/// The served sound index (`sound-index.json`, beside the catalog), read as the web reads
+/// it (docs/EMOTES.md "Sound"): schema 1, a catalog revision and `format` "wav", else nil
+/// (every emote silent). An entry without a whole address, SHA-256, size or animation
+/// revision is left out. The WAV itself must read as mono 48 kHz 16-bit PCM (`EmoteWav`),
+/// the one format the pitch's mix plays.
 public struct EmoteSoundIndex: Equatable, Sendable {
   public static let schema = 1
   /// The index is a few dozen KB.
@@ -51,9 +53,7 @@ public struct EmoteSoundIndex: Equatable, Sendable {
 
   public static func read(_ text: String, url: URL) -> EmoteSoundIndex? {
     guard let json = try? JSONNode.parse(text), json.kind == .object, json["schemaVersion"]?.int == schema,
-      json["format"]?.string == "wav", json["encoding"]?.string == "pcm_s16le",
-      json["sampleRate"]?.int == sampleRate, json["channels"]?.int == 1, json["plays"]?.int == 1,
-      json["offsetMs"]?.int == 0,
+      json["format"]?.string == "wav",
       let revision = json["catalogRevision"]?.string, !revision.isEmpty,
       let emotes = json["emotes"], emotes.kind == .object
     else { return nil }
@@ -61,11 +61,11 @@ public struct EmoteSoundIndex: Equatable, Sendable {
     for (id, e) in emotes.members {
       guard EmoteCatalog.isId(id), e.kind == .object, let url = EmoteCatalog.at(e["asset"]?.string, url),
         let sha = e["sha256"]?.string, sha.count == 64, sha.allSatisfy(\.isHexDigit),
-        let anim = e["animationRevision"]?.string, !anim.isEmpty
+        let anim = e["animationRevision"]?.string, !anim.isEmpty, let bytes = e["byteLength"]?.int, bytes > 0
       else { continue }
       let ms = e["durationMs"]?.double.flatMap { $0.isFinite && $0 > 0 ? Int(min($0, Double(longestMs))) : nil }
       sounds[id] = EmoteSound(
-        id: id, url: url, sha256: sha.lowercased(), bytes: e["byteLength"]?.int.flatMap { $0 > 0 ? $0 : nil },
+        id: id, url: url, sha256: sha.lowercased(), bytes: bytes,
         ms: ms ?? EmoteTune.playMs, animationRevision: anim)
     }
     return EmoteSoundIndex(url: url, catalogRevision: revision, sounds: sounds)

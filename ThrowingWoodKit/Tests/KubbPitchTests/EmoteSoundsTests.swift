@@ -44,26 +44,23 @@ import Testing
     let wav = EmoteFixture.wav([1, 2, 3])
     let good = EmoteFixture.soundIndex(["ready"], wav: wav)
     #expect(EmoteSoundIndex.read(good, url: EmoteFixture.soundsURL)?.sounds.count == 1)
-    for head in [
-      #""format":"mp3","encoding":"pcm_s16le","sampleRate":48000,"channels":1,"plays":1,"offsetMs":0"#,
-      #""format":"wav","encoding":"pcm_f32le","sampleRate":48000,"channels":1,"plays":1,"offsetMs":0"#,
-      #""format":"wav","encoding":"pcm_s16le","sampleRate":44100,"channels":1,"plays":1,"offsetMs":0"#,
-      #""format":"wav","encoding":"pcm_s16le","sampleRate":48000,"channels":2,"plays":1,"offsetMs":0"#,
-      #""format":"wav","encoding":"pcm_s16le","sampleRate":48000,"channels":1,"plays":2,"offsetMs":0"#,
-      #""format":"wav","encoding":"pcm_s16le","sampleRate":48000,"channels":1,"plays":1,"offsetMs":40"#,
-      #""format":"wav","encoding":"pcm_s16le","sampleRate":48000,"channels":1,"plays":1"#,
-    ] {
-      #expect(EmoteSoundIndex.read(EmoteFixture.soundIndex(["ready"], wav: wav, head: head), url: EmoteFixture.soundsURL) == nil)
-    }
+    // only `format` "wav" is asked of the head (the web's check); the WAV's own header
+    // decides the rest (`EmoteWav`)
+    #expect(EmoteSoundIndex.read(EmoteFixture.soundIndex(["ready"], wav: wav, head: #""format":"mp3""#), url: EmoteFixture.soundsURL) == nil)
+    #expect(EmoteSoundIndex.read(EmoteFixture.soundIndex(["ready"], wav: wav, head: #""encoding":"pcm_s16le""#), url: EmoteFixture.soundsURL) == nil)
+    #expect(EmoteSoundIndex.read(EmoteFixture.soundIndex(["ready"], wav: wav, head: #""format":"wav""#), url: EmoteFixture.soundsURL) != nil)
+    #expect(EmoteSoundIndex.read(good.replacingOccurrences(of: #""catalogRevision":"aaaaaaaaaaaa""#, with: #""catalogRevision":"""#), url: EmoteFixture.soundsURL) == nil)
     #expect(EmoteSoundIndex.read(good.replacingOccurrences(of: #""schemaVersion":1"#, with: #""schemaVersion":2"#), url: EmoteFixture.soundsURL) == nil)
     #expect(EmoteSoundIndex.read("{ broken", url: EmoteFixture.soundsURL) == nil)
-    // an entry with no SHA-256, a path out of the folder, or no animation revision is left out
+    // an entry with no SHA-256, a path out of the folder, no animation revision or no size
+    // is left out
     let bad = """
       {"schemaVersion":1,"catalogRevision":"aaaaaaaaaaaa","format":"wav","encoding":"pcm_s16le","sampleRate":48000,"channels":1,"plays":1,"offsetMs":0,
       "emotes":{"ready":{"asset":"sounds/ready.wav","animationRevision":"888888888888"},
       "my-bad":{"asset":"../x.wav","sha256":"\(String(repeating: "a", count: 64))","animationRevision":"555555555555"},
       "crown-tip":{"asset":"sounds/c.wav","sha256":"\(String(repeating: "a", count: 64))"},
-      "close-one":{"asset":"sounds/c.wav","sha256":"\(String(repeating: "A", count: 64))","animationRevision":"777777777777"}}}
+      "heartwood":{"asset":"sounds/h.wav","sha256":"\(String(repeating: "a", count: 64))","animationRevision":"888888888888"},
+      "close-one":{"asset":"sounds/c.wav","sha256":"\(String(repeating: "A", count: 64))","byteLength":10,"animationRevision":"777777777777"}}}
       """
     let index = EmoteSoundIndex.read(bad, url: EmoteFixture.soundsURL)
     #expect(index?.sounds.keys.sorted() == ["close-one"])

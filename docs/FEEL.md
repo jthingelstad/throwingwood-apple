@@ -98,12 +98,15 @@ peaks and fades.
 Each emote has a sound (3.0; Jamie, 2026-12-14). The art's README, "Emote sound standard",
 defines them: dry, 2.5 s, mono 48 kHz 16-bit PCM WAV, played once from 0 ms. Like the art,
 they are the site's and never bundled. `sound-index.json` sits beside the catalog
-(`EmoteSoundIndex`): schema 1, its `catalogRevision`, and for each id the WAV's `asset`
+(`EmoteSoundIndex`): schema 1, its `catalogRevision`, `format` "wav" (else the index is not
+used, the web's check), and for each id the WAV's `asset`
 (relative to the index), `sha256`, `byteLength`, `durationMs` and `animationRevision`.
 `EmoteStore` asks for it with the catalog every five minutes, as an ask of its own that
 never holds up the catalog, and keeps the last good one on the device. It fetches a WAV by its address alongside the animation the first time the
 emote plays. It also fetches the quick eight's sounds ahead with their animations, but
-only while SOUND is on. It keeps a WAV only when the SHA-256 matches.
+only while SOUND is on; with SOUND off no sound is fetched. It keeps a WAV only when its
+size is the index's `byteLength` and its SHA-256 matches; an entry without either is left
+out.
 
 - **When.** A sound plays with its emote on the pitch, from the animation's first frame
   (`PitchEmotes.animated`), once, while SOUND is on, the app is active and the pitch is on
@@ -111,7 +114,7 @@ only while SOUND is on. It keeps a WAV only when the SHA-256 matches.
   the sound starts when the still shows (`stillShown`). The lists never sound: the picker,
   Collection, Shop and Most used, and the review pictures.
 - **Checks.** A sound plays only when the index's `catalogRevision` is the catalog's, its
-  `animationRevision` is the emote's `revision`, and the file's SHA-256 matches. The WAV
+  `animationRevision` is the emote's `revision`, and the file's size and SHA-256 match. The WAV
   must also read as mono 48 kHz 16-bit PCM of at most 10 s (`EmoteWav`). Any mismatch or
   failure plays silent; the emote still shows.
 - **Never late.** Only a sound already in memory when the animation starts is played
