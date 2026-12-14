@@ -127,6 +127,26 @@ extension GameModel {
 
   /// The account's emotes for the shop.
   var emotesCalls: EmotesCalls { EmotesCalls(send: account.api.sendCall) }
+
+  /// Favorites saved in the shop: every picker takes them, the pitch's and this device's
+  /// own, so leaving a pitch for solo or practice never shows the old ones (Codex on #287).
+  func emotesFavSaved(_ mine: MyEmotes) {
+    online?.emotes.favSaved(mine)
+    localEmotes.favSaved(mine)
+    #if targetEnvironment(simulator)
+      reviewEmotes?.favSaved(mine)
+    #endif
+  }
+
+  /// A purchase: the pitch's card renewed with it, and this device's own picker reads the
+  /// account again.
+  func emotesBought() {
+    online?.emotes.bought()
+    localEmotes.bought()
+    #if targetEnvironment(simulator)
+      reviewEmotes?.bought()
+    #endif
+  }
 }
 
 // MARK: - Over a match
@@ -708,7 +728,7 @@ struct EmoteShopPage: View {
         if wantFav == sent { wantFav = nil }
         // only the favorites from this answer: a purchase made while it was out stays
         mine?.fav = wantFav ?? r.fav
-        if let mine { model.emotes?.favSaved(mine) }
+        if let mine { model.emotesFavSaved(mine) }
       } catch {
         wantFav = nil
         said = EmoteWords.failed
@@ -726,8 +746,9 @@ struct EmoteShopPage: View {
     mine = r
     buying = nil
     said = EmoteWords.bought(e.name)
-    // a new card that carries it, and the pitch joined again
-    model.emotes?.bought()
+    // a new card that carries it, and the pitch joined again; the local picker reads
+    // the account again
+    model.emotesBought()
   }
 }
 
