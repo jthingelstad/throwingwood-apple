@@ -3,7 +3,7 @@ import KubbEngine
 import KubbPitch
 
 // Sharing a finished match against the computer from its winner card (the web's
-// docs/REEL.md "Sharing a match against the computer", src/ui/share.js; the wire, words
+// docs/CHECKS.md "Sharing a match against the computer", src/ui/share.js; the wire, words
 // and reducer are KubbPitch' Share.swift). The match is the one kept on disk
 // (SoloTrail.swift), and only when it is the match on the screen.
 
@@ -74,22 +74,22 @@ extension PitchSession {
   /// The finished match this is for.
   public let key: String
   public private(set) var state = ShareState()
-  /// The name on the reel, as the name row has it (a generated name).
+  /// The name on the shared match, as the name row has it (a generated name).
   public private(set) var name: String
-  /// SHARE was pressed with a name the reel cannot take: say why.
+  /// GET THE LINK was pressed with a name the share cannot take: say why.
   public private(set) var tried = false
   /// Messages sent, for tests.
   public private(set) var sent = 0
-  /// A code came back: the reel card takes over (called once).
+  /// A code came back: the link card takes over (called once).
   public var onShared: (@MainActor (String) -> Void)?
 
   private let make: @MainActor (String) throws -> ShareMade
   private let hooks: Hooks
   private var message: JSONText?
-  /// The engine's names door: what the reel can take.
+  /// The engine's names door: what a share can take.
   public let names: Names
 
-  /// Signed in with a profile: the name the reel carries (`ShareName.profile`), shown
+  /// Signed in with a profile: the name the shared match carries (`ShareName.profile`), shown
   /// plain; `typed` when it is the made stand-in for a typed name. Nil for a guest.
   public let profile: (name: String, typed: Bool)?
 
@@ -106,9 +106,9 @@ extension PitchSession {
   }
 
   public var view: ShareState.View { state.view }
-  /// Why the name will not do (SHARE faded while there is one).
+  /// Why the name will not do (GET THE LINK faded while there is one).
   public var problem: ShareName.Problem? { ShareName.problem(name, names: names, profile: profile?.name) }
-  /// The line under the row: why the name will not do, once SHARE was pressed.
+  /// The line under the row: why the name will not do, once GET THE LINK was pressed.
   public var say: String? {
     guard let problem, tried else { return nil }
     return ShareWords.name(problem)
@@ -118,14 +118,14 @@ extension PitchSession {
   public func set(_ text: String) {
     name = text
   }
-  /// A guest's name changed in Settings (SETTINGS by the name): the reel's, while nothing
+  /// A guest's name changed in Settings (SETTINGS by the name): the share's, while nothing
   /// is sent yet. A profile's name stays.
   public func guestRenamed(_ text: String) {
     guard profile == nil, state.phase == .idle, names.valid(.player, text).ok else { return }
     name = text
   }
 
-  /// The card's name row ("Name on the reel"), starting from `name`.
+  /// The card's name row ("Name on the replay"), starting from `name`.
   public var row: NameRowModel {
     if let r = rowMade { return r }
     let r = NameRowModel(names: names, kind: .player, text: name, label: ShareWords.label)
@@ -142,7 +142,7 @@ extension PitchSession {
     state = state.step(.open)
   }
 
-  /// SHARE AND MAKE THE REEL, and TRY AGAIN.
+  /// GET THE LINK, and TRY AGAIN.
   public func send() {
     if state.phase == .idle {
       let name = self.name

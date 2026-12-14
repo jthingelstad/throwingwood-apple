@@ -70,7 +70,7 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
     try await eventually { p.outstanding.isEmpty }
     #expect(fake.match?.over == true && fake.match?.acts.last?.over == true)
     #expect(fake.match?.acts.last?.c == "ios")
-    #expect(p.finishedReplay == ReelMatch(n: 1, hash: fake.match!.h))
+    #expect(p.finishedReplay == FinishedMatch(n: 1, hash: fake.match!.h))
     #expect(try await p.take(resign) == false)  // over: nothing more
 
     _ = try await p.reduce("backToLobby")

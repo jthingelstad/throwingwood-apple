@@ -1,10 +1,10 @@
-"""The share card (sharing a match against the computer) in each of its states, on the
+"""The share card (sharing a match against a bot) in each of its states, on the
 review phones and iPads, for review by eye.
 
 The app shows the card over a finished match (the solo "over" fixture) with no
 network: SHARE_REVIEW names the state and every answer is a stand-in
-(ShareCard.swift). Only invented names. "shared" is the reel card for the returned
-code, making its reel; "sealed" is the winner card of a sealed pitch opened by code,
+(ShareCard.swift). Only invented names. "shared" is the link card for the returned
+code; "sealed" is the winner card of a sealed pitch opened by code,
 "sealedold" the same match kept as made on an engine this build no longer carries.
 
   python3 tools/share-snapshots.py <simulator-app> [--landscape left|right] [--ipad]

@@ -66,8 +66,7 @@ and visionOS records hold the same. **Attachment**: none.
 > goes privately to the developer.
 >
 > Location: asked only when you tap USE MY LOCATION, for pitches near you; reduced
-> accuracy, and rounded before it leaves the phone. Photos: add-only, when you choose
-> Save Video on a highlight reel.
+> accuracy, and rounded before it leaves the phone.
 >
 > This record also carries the Apple TV and Apple Vision Pro apps, each with notes of its
 > own.

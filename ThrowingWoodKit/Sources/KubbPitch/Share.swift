@@ -1,11 +1,11 @@
 import Foundation
 import KubbEngine
 
-// Sharing a match against the computer (the web's docs/REEL.md "Sharing a match against
+// Sharing a match against the computer (the web's docs/CHECKS.md "Sharing a match against
 // the computer", backend/api/API.md "share", and its src/net/share.js, which this follows
 // line for line): the name the share card allows, the `share` message made with the
 // engine's own calls, what can be known before sending, and the card's states as a pure
-// reducer. The card is the app's ShareCard.swift; once a code comes back the reel card
+// reducer. The card is the app's ShareCard.swift; once a code comes back the link card
 // takes over for it.
 //
 // What goes: the match's first snapshot and every action since, as the engine renames
@@ -25,22 +25,23 @@ public enum ShareLimits {
   public static let wait: Duration = .seconds(45)
 }
 
-/// The share card's words, the same on the web and the iPhone (the web's docs/REEL.md
-/// "The share card" is the contract; `SHARE_WORDS` in its src/net/share.js).
+/// The share card's words, the same on the web and the iPhone (the web's docs/CHECKS.md
+/// "The share card" is the contract; `SHARE_WORDS` in its src/net/share.js). Since web
+/// 3.0.24 nothing makes a reel, so the words say what a share gives: a link.
 public enum ShareWords {
   public static let title = "Share this match"
   public static let about =
-    "To make a reel, this match goes to throwingwood.com and gets its own link. Anyone with the link can watch the replay and the reel, for a year."
-  public static let label = "Name on the reel"
+    "Sharing sends this match to throwingwood.com, where it gets its own link. Anyone with the link can watch the replay for 28 days and see the result for a year."
+  public static let label = "Name on the replay"
   public static let sides =
     "Your side is shown by this name. The other side is the bot. Nothing else about you is sent."
   /// Under a signed-in player's name (the web's fromProfile, #402).
   public static let fromProfile = "From your profile."
-  /// A typed profile name on an engine before 3.0.1, which takes no typed name: the reel
-  /// carries the engine's made name for it (the web's madeForProfile).
-  public static let madeForProfile = "Reels use names the game makes, so your profile name shows as this one."
+  /// A typed profile name on an engine before 3.0.1, which takes no typed name: the shared
+  /// match carries the engine's made name for it (the web's madeForProfile).
+  public static let madeForProfile = "Shared matches use names the game makes, so your profile name shows as this one."
   public static let when = "The score sheet shows the day and time the match was played."
-  public static let share = "SHARE AND MAKE THE REEL"
+  public static let share = "GET THE LINK"
   public static let notNow = "NOT NOW"
   public static let checking = "CHECKING THE MATCH"
   public static let checkingText = "This takes a few seconds."
@@ -75,7 +76,7 @@ public enum ShareWords {
 /// A refusal: the server's `why` codes, and the error `too-many`. Anything this build
 /// does not know is `unavailable` (the web's `known`).
 public enum ShareWhy: String, Equatable, Sendable, CaseIterable {
-  /// The server's names check refused the name on the reel (a name the game did not make).
+  /// The server's names check refused the shared name (a name the game did not make).
   case name
   case engine
   case doesNotReplay = "does-not-replay"
@@ -91,16 +92,16 @@ public enum ShareWhy: String, Equatable, Sendable, CaseIterable {
   public var final: Bool { self == .engine || self == .doesNotReplay || self == .tooLong }
 }
 
-/// The name on the reel, as the server's check takes it (the web's nameProblem and
+/// The name on a shared match, as the server's check takes it (the web's nameProblem and
 /// nameFromMatch; backend/reels/check.mjs sidesOf): a generated player name, or one of
 /// the engine's defaults. The card offers only the name row, so an honest phone never
 /// sends another.
 public enum ShareName {
   public enum Problem: String, Equatable, Sendable { case pick }
 
-  /// Nil when it may go on the reel, else why not: a generated name or a default, or (engine
+  /// Nil when it may go on the shared match, else why not: a generated name or a default, or (engine
   /// 3.0.1 on) the signed-in player's own typed name, `profile`, in the engine's shape,
-  /// which the reel check takes when the api vouches it is the sharer's (the web's
+  /// which the share check takes when the api vouches it is the sharer's (the web's
   /// nameProblem, #402).
   @MainActor public static func problem(_ name: String, names: Names, profile: String? = nil) -> Problem? {
     if names.passes(.player, name) { return nil }
@@ -109,7 +110,7 @@ public enum ShareName {
     return t.ok && t.text == name ? nil : .pick
   }
 
-  /// The name a signed-in player's reel carries (the web's profileShareName): the profile's
+  /// The name a signed-in player's shared match carries (the web's profileShareName): the profile's
   /// when it is one the game makes or a typed name in the engine's shape; on an older engine
   /// the engine's made name for it (`typed`: the stand-in, not the profile's own). Nil with
   /// no profile, or when no made name can be found (the guest's row then).
@@ -279,9 +280,9 @@ public struct ShareReply: Equatable, Sendable {
 
 // ---------- the card's states ----------
 //
-// idle      the name card (SHARE AND MAKE THE REEL, NOT NOW)
+// idle      the name card (GET THE LINK, NOT NOW)
 // sending   CHECKING THE MATCH, the slow bar
-// shared    a code: the reel card takes over
+// shared    a code: the link card takes over
 // refused   a why, no TRY AGAIN; final ones stay, the others start over when opened
 // error     no connection (TRY AGAIN as often as pressed) or the server could not keep
 //           it (TRY AGAIN once)
@@ -291,7 +292,7 @@ public struct ShareState: Equatable, Sendable {
   public enum Phase: String, Equatable, Sendable { case idle, sending, shared, refused, error, failed }
   public enum ErrorKind: String, Equatable, Sendable { case offline, failed }
   public enum Event: Equatable, Sendable {
-    /// SHARE AND MAKE THE REEL, or TRY AGAIN.
+    /// GET THE LINK, or TRY AGAIN.
     case send
     /// What `shared` said.
     case answer(ShareReply)

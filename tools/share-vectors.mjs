@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Shared test vectors for sharing a match against the computer, made by the web's own
-// code (src/net/share.js and tools/reel/solo.mjs in a kubb.thingelstad.xyz checkout,
+// code (src/net/share.js and tools/solo-match.mjs in a kubb.thingelstad.xyz checkout,
 // which this only reads): a short seeded match a person played against the computer,
 // the web's `share` message for it under a few names, what the name rules say of many
 // names, the name row's first value, the card's words, and the card's
@@ -29,7 +29,7 @@ const share = await fromWeb("src/net/share.js");
 const { Engine } = await fromWeb("src/engine/index.js");
 const { useRoomEngine, LOG_BUDGET } = await fromWeb("src/net/lobby.js");
 const { bundleLua, engineVersion } = await fromWeb("tools/lua-bundle.mjs");
-const { playSolo, soloSetup } = await fromWeb("tools/reel/solo.mjs");
+const { playSolo, soloSetup } = await fromWeb("tools/solo-match.mjs");
 const { asciiJson } = await fromWeb("src/net/pitch-client.js");
 const { namesOf } = await fromWeb("src/game/names.js");
 let webCommit = "unknown";

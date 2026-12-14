@@ -232,7 +232,7 @@ import Testing
 
   /// The card's name is the name row's, a generated one; nothing goes before SHARE, and
   /// a name that does not pass (none can come from the row) is said once SHARE is pressed.
-  @Test func nothingIsSentBeforeShareAndANameTheReelCannotTakeSaysWhy() async throws {
+  @Test func nothingIsSentBeforeShareAndANameTheShareCannotTakeSaysWhy() async throws {
     let wire = Wire()
     let share = try card(wire, name: "Ada")
     #expect(share.view.form && share.say == nil && share.problem == .pick)
@@ -246,7 +246,7 @@ import Testing
     #expect(wire.sent.isEmpty)
   }
 
-  @Test func aCodeHandsOverToTheReelCard() async throws {
+  @Test func aCodeHandsOverToTheLinkCard() async throws {
     let wire = Wire()
     wire.replies = [.success(ShareReply(code: "abcdefgh23", v: 1, why: nil))]
     let share = try card(wire)

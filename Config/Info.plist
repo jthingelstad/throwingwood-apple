@@ -13,8 +13,6 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>USE MY LOCATION finds kubb pitches near you and sets where a pitch you made is, to about 1 km. It is asked only when you tap it.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Save Video in the share sheet adds your highlight reel to Photos.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>LondrinaSolid-Black.ttf</string>

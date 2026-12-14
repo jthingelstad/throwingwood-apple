@@ -96,7 +96,6 @@ public enum CountedAction: String, CaseIterable, Sendable {
   case pitchJoined = "pitch_joined"
   case pitchWatched = "pitch_watched"
   case shareCardMade = "share_card_made"
-  case reelShared = "reel_shared"
   case replayOpened = "replay_opened"
   case oldDataRefused = "old_data_refused"
   case updateRequiredShown = "update_required_shown"

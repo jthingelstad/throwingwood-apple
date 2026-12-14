@@ -1355,18 +1355,17 @@ struct MatchScreen: View {
   }
 
   /// The end card's one SHARE (the web's word, its src/ui/cards.js): a finished pitch
-  /// with its replay (the web's docs/REEL.md); a match against bots (the share card first,
-  /// ShareCard.swift); a shared match opened by its code, whose reel is of its kept match.
-  /// The card it opens says how the reel stands. versions.json's switches hide it (the
-  /// web's docs/VERSIONS.md): `reels` off, every SHARE here (each is a reel's); `share`
-  /// off, the solo match's. A Kid match (a kept one from before 2.1) has none:
+  /// with its replay, and a shared match opened by its code, open the link card
+  /// (LinkCard.swift); a match against bots opens the share card first (ShareCard.swift).
+  /// versions.json's `share` off hides the solo match's (the web's docs/VERSIONS.md); its
+  /// `reels` switch is for the App Store's older apps, whose SHARE made a reel, and this
+  /// build has no reels to switch off. A Kid match (a kept one from before 2.1) has none:
   /// `prepareShare` makes no share for it.
   private var shareAction: (() -> Void)? {
-    if !model.isOn(.reels) { return nil }
-    if let sealed = model.sealed { return { model.openReel(code: sealed.code, match: sealed.match) } }
+    if let sealed = model.sealed { return { model.openLink(code: sealed.code, match: sealed.match) } }
     if model.online == nil, model.share != nil, model.isOn(.share) { return model.openShare }
-    if let code = model.onlineReelCode {
-      return { model.openReel(code: code, match: model.online?.controller.finishedReplay) }
+    if let code = model.onlineLinkCode {
+      return { model.openLink(code: code, match: model.online?.controller.finishedReplay) }
     }
     return nil
   }

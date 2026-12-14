@@ -130,8 +130,8 @@ struct GameView: View {
               if let report = model.report {
                 ReportCard(model: model, report: report, kind: reviewReportKind)
               }
-            case .reel:
-              if let reel = model.reel { ReelCard(model: model, reel: reel) }
+            case .link:
+              if let card = model.linkCard { LinkCard(model: model, card: card) }
             case .share:
               if let share = model.share { ShareCard(model: model, share: share) }
             case .sealed:
@@ -201,14 +201,12 @@ struct GameView: View {
       if phase != .active { model.finishFlights() }
       if phase == .background {
         model.online?.background()
-        model.reel?.hide()  // no asking in the background
       }
       if phase == .active {
         model.checkForUpdate()  // at launch and on return; a few asks a day at most
         model.refreshAccount()  // who this device is signed in as (2.1, while accounts are on)
         model.online?.connect()
         model.online?.pitch.retryNow()  // the web's visibilitychange: retry or ping at once
-        if model.screen == .reel { model.reel?.show() }  // asks once and goes on
       }
     }
     .onReceive(

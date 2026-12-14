@@ -7,7 +7,7 @@ import UIKit
 @MainActor @Observable final class GameModel {
   enum Screen {
     case home, options, practice, match, menu, sheet, onlineEntry, join, pitch, report, invalidLink,
-      reel, share, sealed, settings, howTo, practiceMenu, display,
+      link, share, sealed, settings, howTo, practiceMenu, display,
       /// 3.0: the making card, before a pitch is made through the api (MakePitch.swift)
       makePitch
 
@@ -57,10 +57,9 @@ import UIKit
   var webReplay: WebReplay?
   var report: PitchReport?
   var reportReturn = Screen.match
-  /// The highlight reel of the pitch on the winner card (ReelCard.swift), kept while
-  /// the card is closed so its button shows how the reel stands.
-  var reel: HighlightReel?
-  var reelReturn = Screen.match
+  /// SHARE's link card for a finished match (LinkCard.swift), and where BACK goes.
+  var linkCard: MatchLink?
+  var linkReturn = Screen.match
   /// The finished match against the computer on the winner card, and its share card
   /// (ShareCard.swift), while it is the match on the screen.
   var share: SoloShare?
@@ -68,8 +67,6 @@ import UIKit
   /// A shared match opened by its code (a sealed pitch, ShareCard.swift): shown from its
   /// kept replay on a session of its own, never joined.
   var sealed: SealedPitch?
-  /// Review pictures stand in for the reel's server (simulator only).
-  @ObservationIgnored var reelHooksOverride: ((String) -> HighlightReel.Hooks)?
   /// The header's foot on an upright screen (window points; MatchScreen measures it, a
   /// larger text size grows it): the minimap hangs under its right end.
   var headerBottom: CGFloat?
@@ -137,7 +134,7 @@ import UIKit
       // or a share (Codex on #261); a new match drops it (`dropMoment`), and so does
       // leaving the game
       switch screen {
-      case .match, .menu, .sheet, .settings, .share, .reel, .report: break
+      case .match, .menu, .sheet, .settings, .share, .link, .report: break
       default: endBadges = nil
       }
       if screen == .home || screen == .onlineEntry, oldValue != .home && oldValue != .onlineEntry { checkForUpdate() }
@@ -396,7 +393,8 @@ import UIKit
       feedback.onPitch = screen.usesFeedback
       countScreen()
     }
-    _ = NetworkPath.shared  // a reel asked for offline knows at once
+    _ = NetworkPath.shared  // a share asked for offline knows at once
+    Self.dropOldReels()
     guard let pitch = offline else { return }
     // a turn's hand-off is a status cue, never a card to tap through (the web's, 1.33.0)
     pitch.handoffCues = true
@@ -431,15 +429,6 @@ import UIKit
         }
         if let mode = ProcessInfo.processInfo.environment["ONLINE_REVIEW"] {
           beginReview(mode)
-          return
-        }
-        if let mode = ProcessInfo.processInfo.environment["REEL_REVIEW"] {
-          // a finished match behind the card, as on the winner card
-          let snapshot = try String(
-            contentsOf: URL.temporaryDirectory.appending(path: "review-solo.json"), encoding: .utf8)
-          try pitch.restore(snapshot, save: nil)
-          pitch.dismissHandoff()
-          beginReelReview(mode)
           return
         }
         if let mode = ProcessInfo.processInfo.environment["SHARE_REVIEW"] {
@@ -609,7 +598,7 @@ import UIKit
     case .home: return .home
     case .settings: return .settings
     case .practice, .practiceMenu: return .practice
-    case .options, .match, .menu, .sheet, .share, .reel, .howTo: return .solo
+    case .options, .match, .menu, .sheet, .share, .link, .howTo: return .solo
     default: return .other
     }
   }
@@ -688,11 +677,10 @@ import UIKit
           openSealed(pitch.link)  // a shared match: watched from its replay
           return
         }
-        if screen == .reel, let reel {
+        if screen == .link, let linkCard {
           // the card stays through a reconnect (the foreground's among them) and a
           // rematch's lobby; a match starting, or the pitch gone, closes it
-          if !reel.staysOpen(on: pitch.stage, finished: pitch.controller.finishedReplay) {
-            reel.hide()
+          if !linkCard.staysOpen(on: pitch.stage, finished: pitch.controller.finishedReplay) {
             screen = pitch.stage == .match ? .match : .pitch
           }
         } else if pitch.stage == .match {
@@ -824,8 +812,7 @@ import UIKit
     online.board.cancelFeedback = nil
     self.online = nil
     report = nil
-    reel?.hide()
-    reel = nil
+    linkCard = nil
     Task { await online.leave() }
   }
   // MARK: - An iPad as the pitch display
@@ -867,7 +854,6 @@ import UIKit
     if sealed != nil {
       // the solo match behind it, if any, stays as it was
       sealed = nil
-      reel?.hide()
       screen = .home
       refresh()
       return

@@ -2152,15 +2152,15 @@ import KubbEngine
 
   /// Whether the match on the pitch is over and has start info a replay is made from:
   /// the pitch server keeps its replay (the web's winner card offers WATCH REPLAY, EMBED
-  /// and a highlight reel only then). The reel card asks the API whether it is kept.
+  /// and the match's link only then).
   public var finishedWithReplay: Bool { finishedReplay != nil }
 
-  /// The finished match's identity (`n`, and its final hash), for the reel card to
-  /// check the pitch's kept replay is of this match. Nil when there is none.
-  public var finishedReplay: ReelMatch? {
+  /// The finished match's identity (`n`, and its final hash): the link card stays open
+  /// while the pitch is still on this match. Nil when there is none.
+  public var finishedReplay: FinishedMatch? {
     guard let head, head.over, outstanding.isEmpty, meta?["setup"].map({ $0.kind == .object }) == true
     else { return nil }
-    return ReelMatch(n: head.n, hash: head.h)
+    return FinishedMatch(n: head.n, hash: head.h)
   }
 
   /// The finished match as the badge moment works it out (`Badges.moment`, Throwing Wood

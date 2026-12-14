@@ -93,9 +93,9 @@ public enum ApplePlatform: String, Sendable, CaseIterable {
 /// The apps' riskier features, each with a switch in /versions.json's `features` for a
 /// fault found in the field (the web's docs/VERSIONS.md). Off hides its way in, never
 /// stops what is under way.
+/// `reels` is not one: the highlight reels went in web 3.0.24, and this build has none, so
+/// the switch, kept on for the App Store's older apps, is a name it ignores.
 public enum RemoteFeature: String, Sendable, CaseIterable {
-  /// The highlight reel's card and its ask (the api's `reel`).
-  case reels
   /// Sharing a match against the computer (the api's `share`).
   case share
   /// The open games list (the pitch server's `GET /open`); a link or code still joins.

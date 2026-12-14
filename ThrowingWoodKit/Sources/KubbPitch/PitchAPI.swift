@@ -1,9 +1,10 @@
 import Foundation
 
 /// The plain HTTPS calls that are not live play (the web's backend/api/API.md):
-/// `report`, `game`, `replay`, `reel` and `share` at `<base><call>`, and the pitch
-/// server's open games list (`GET /open`, PROTOCOL.md section 5 "open"). No member id,
-/// no `Origin` header (the API answers a request without one as it is).
+/// `report`, `game`, `replay` and `share` at `<base><call>` (`reel` is retired and never
+/// asked), and the pitch server's open games list (`GET /open`, PROTOCOL.md section 5
+/// "open"). No member id, no `Origin` header (the API answers a request without one as
+/// it is).
 public struct PitchAPI: Sendable {
   public typealias Fetch = @Sendable (URLRequest) async throws -> (Data, URLResponse)
   /// The API's base, ending in a slash: `https://throwingwood.com/api/` in production.
@@ -115,26 +116,11 @@ public struct PitchAPI: Sendable {
     guard reply["pitch"]?.string == pitch else { throw PitchError("unexpected-reply") }
     return PitchGames.lines(reply, passes: passes)
   }
-  /// The pitch's highlight reel (`POST reel { pitch, v? }`). Asking how a reel stands
-  /// is free; the first ask of a kept replay starts it. `v`: the kept replay the asker
-  /// means; another is answered `why: "moved"`, starting nothing.
-  public func reel(pitch: String, v: Int? = nil) async throws -> ReelAnswer {
-    try Self.checkCode(pitch)
-    if let v, v < 1 { throw PitchError("bad-message") }  // the API refuses it too
-    var fields: [(String, JS)] = [("pitch", .string(pitch))]
-    if let v { fields.append(("v", .int(v))) }
-    do {
-      return try ReelAnswer.read(try await call(request("reel", body: .object(fields))), pitch: pitch)
-    } catch let error as PitchError where error.code == "failed" {
-      return .notStarted
-    }
-  }
-
   /// A finished match against the computer shared (`POST share { g }`): the `g` of the
   /// share message (`ShareMessage.make`, the web's byte for byte). Waits
   /// `ShareLimits.wait`; the same match shared again gets the same code.
   /// `cookie`: the signed-in account's session (`AccountAPI.sessionCookie`), so the api
-  /// vouches for the sharer's own typed name on the reel (API.md "share", #402); nil for
+  /// vouches for the sharer's own typed name (API.md "share", #402); nil for
   /// a guest.
   public func share(_ message: JSONText, cookie: String? = nil) async throws -> ShareReply {
     let node = try JSONNode.parse(message)

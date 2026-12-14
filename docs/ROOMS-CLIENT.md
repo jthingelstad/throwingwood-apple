@@ -28,7 +28,8 @@ which only engines before 0.13 needed).
   has made that the pitch has not stored yet (`outstanding`), cached control and seat,
   and a 200 ms clock. Its state is lobby, match, versionMismatch, failed or closed.
   Call its `close()` to cancel the clock, remove its observer and close the client.
-- `PitchAPI` is the HTTPS API (`report`, `game`, `replay`, `reel`, `share`) and the
+- `PitchAPI` is the HTTPS API (`report`, `game`, `replay`, `share`; the api's retired
+  `reel` is never asked) and the
   pitch server's `GET /open`. Every request is one call with a deadline and is never
   retried by the client.
 - All are main-actor isolated. An engine stays on that actor; it is never marked
@@ -42,7 +43,7 @@ which only engines before 0.13 needed).
 | --- | --- | --- | --- |
 | Pitch server | `wss://pitch.throwingwood.workers.dev` | `PITCH_SERVER_URL` | `ws://127.0.0.1:8797` |
 | API | `https://throwingwood.com/api/` | `PITCH_API_URL` | `http://127.0.0.1:8798/api/` |
-| Site (links, reels) | `https://throwingwood.com` | `REELS_URL` | `http://127.0.0.1:4322` |
+| Site (links, served files) | `https://throwingwood.com` | `REELS_URL` | `http://127.0.0.1:4322` |
 
 The socket is `<pitch server>/ws?pitch=<code>` with no Origin header and User-Agent
 `ThrowingWood/<app version> (ios)`; the open games list is `GET <pitch server>/open`
@@ -161,11 +162,6 @@ last aim is more than 1.5 s older than the throw (`holdFor`).
   match: the pitch server keeps those).
 - `replay(pitch:)`: `GET replay?pitch=`, read as a `KeptReplay` (the kept version, the
   replay's `n` and hash, `sealed`) or nil when none is kept. It starts nothing.
-- `reel(pitch:v:)`: `POST reel {pitch, v?}`, read as a `ReelAnswer`: `rendering`,
-  `done` (with `ReelFiles`, only paths under `/reels/<code>/` ending `.mp4`), `failed`
-  (`render`, `empty`, or `timedOut`), `none` (`unavailable`, `replay`, `engine`, `busy`,
-  `moved`) and the errors `too-many` and `failed` (nothing kept, so asking again may start
-  it). `v` is a positive integer or left out, never null.
 - `share(g)`: `POST share {g}`, read as a `ShareReply` (a code, or why not).
 - Refusals are `{error, message}` with a status and are thrown as that `error` code; a
   call that could not be made throws `timeout` or `closed`.
@@ -222,7 +218,7 @@ first one's recording; the board checks each action's hash and drains its queue 
   a peer first, refusals, hash mismatches, the host handed on, observers.
   `ProtocolTests` checks our messages and the server frames against PROTOCOL.md's
   examples (`Fixtures/protocol-examples.json`); `AimBufferTests` holds the web's aim
-  cases; `ReelTests` and `ShareTests` the API answers.
+  cases; `ReplayCallTests` and `ShareTests` the API answers.
 - `LocalPitchServerTests` runs the real `WebSocketTransport`, client and controllers
   against the pitch server's own `wrangler dev` (`npm run dev` in the web repository's
   backend/pitch-server) when `PITCH_LOCAL_URL=ws://127.0.0.1:8797` is set; it refuses

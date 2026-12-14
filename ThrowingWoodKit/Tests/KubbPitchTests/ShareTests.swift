@@ -5,7 +5,7 @@ import Testing
 @testable import KubbPitch
 
 /// Sharing a match against the computer (the web's backend/api/API.md "share" and
-/// docs/REEL.md "The share card"), against vectors the web's own code made
+/// docs/CHECKS.md "The share card"), against vectors the web's own code made
 /// (`node tools/share-vectors.mjs --web <web checkout>`).
 /// The web made the vectors on its engine; a match is renamed only on its own.
 func shareVectorMinor() -> String {
@@ -75,7 +75,7 @@ let carriesVectors = Engine.carried.contains(shareVectorMinor())
 
   // ---------- the name ----------
 
-  /// Only a generated player name or a default goes on the reel, as the web's
+  /// Only a generated player name or a default goes on a shared match, as the web's
   /// nameProblem says (and the server's check): every case the web's vectors hold.
   @Test func theNameRulesAreTheWebs() throws {
     let names = Names(engine: try Engine(appVersion: "0.0-test"))

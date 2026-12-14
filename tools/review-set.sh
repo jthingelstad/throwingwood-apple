@@ -6,13 +6,12 @@
 #   tools/review-set.sh <group> [<app>]
 #
 # Groups: phones, phones-side, ipads, ipads-side, scenes, scenes-side, scenes-ipad,
-# ax3, meters, share, reel, raises, tournament, drive, extras, all. drive and extras
+# ax3, meters, share, raises, tournament, drive, extras, all. drive and extras
 # (engine 0.16's drive and the computer's raise watched; the verdict over the next aim and
 # a watched raise part way) are kept out of the repo, in build/review-private. <app> defaults to the Release
 # build under build/dd (made with: xcodebuild -project ThrowingWood.xcodeproj -scheme
 # ThrowingWood -configuration Release -destination 'generic/platform=iOS Simulator'
-# -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build). reel needs REEL_VIDEOS, a
-# directory holding one <name>-tall.mp4 and <name>-wide.mp4 (tools/reel-snapshots.py).
+# -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build).
 set -eu
 cd "$(dirname "$0")/.."
 group=${1:?group}
@@ -57,15 +56,6 @@ case $group in
     python3 tools/share-snapshots.py "$app" --landscape left --only "$shapes" --out "$out/share"
     python3 tools/share-snapshots.py "$app" --ipad --only "$shapes" --out "$out/share"
     mkdir -p docs/review/share && cp "$out"/share/*.png docs/review/share/
-    exit 0
-    ;;
-  reel)
-    v=${REEL_VIDEOS:?REEL_VIDEOS}
-    python3 tools/reel-snapshots.py "$app" --videos "$v" --capture-only --out "$out/reel"
-    python3 tools/reel-snapshots.py "$app" --videos "$v" --landscape left --capture-only --out "$out/reel"
-    python3 tools/reel-snapshots.py "$app" --videos "$v" --ipad --capture-only --out "$out/reel"
-    python3 tools/reel-snapshots.py "$app" --videos "$v" --ipad --landscape left --capture-only --out "$out/reel"
-    cp "$out"/reel/*.png docs/review/reel/
     exit 0
     ;;
   raises)
