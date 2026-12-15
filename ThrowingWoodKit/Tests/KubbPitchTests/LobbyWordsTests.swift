@@ -59,29 +59,32 @@ struct LobbyWordsTests {
 
   @Test func seatsAsLaidOut() {
     // a side with nobody: one open seat, not counted (a bot plays it)
-    let one = LobbyPlan.seats(["A": ["h"], "B": []], unseated: false, host: false)
+    let one = LobbyPlan.seats(["A": ["h"], "B": []], unseated: false)
     #expect(one.A == ["h"] && one.B == [nil] && one.open == 0 && one.empty == ["B"])
     // someone with no seat gets a seat to tap on each side with room
-    let guest = LobbyPlan.seats(["A": ["h"], "B": ["b"]], unseated: true, host: false)
+    let guest = LobbyPlan.seats(["A": ["h"], "B": ["b"]], unseated: true)
     #expect(guest.A == ["h", nil] && guest.B == ["b", nil] && guest.open == 0)
-    // the host can always fill another seat; a full side has none
+    // the host gets no extra seat: only the mode's, as the web shows them without Sides
+    let host = LobbyPlan.seats(["A": ["h"], "B": ["b"]], unseated: false)
+    #expect(host.A == ["h"] && host.B == ["b"])
+    // a full side has no seat to tap, even for a viewer with none
     let full = ["a1", "a2", "a3", "a4", "a5", "a6"]
-    let host = LobbyPlan.seats(["A": full, "B": ["b"]], unseated: false, host: true)
-    #expect(host.A == full && host.B == ["b", nil])
-    let seated = LobbyPlan.seats(["A": ["g"], "B": ["b"]], unseated: false, host: false)
+    let viewer = LobbyPlan.seats(["A": full, "B": ["b"]], unseated: true)
+    #expect(viewer.A == full && viewer.B == ["b", nil])
+    let seated = LobbyPlan.seats(["A": ["g"], "B": ["b"]], unseated: false)
     #expect(seated.A == ["g"] && seated.B == ["b"])
   }
 
   @Test func theHintOverPlay() {
     let words = ["A": "Us", "B": "Them"]
-    let plan = LobbyPlan.seats(["A": ["h"], "B": []], unseated: false, host: true)
+    let plan = LobbyPlan.seats(["A": ["h"], "B": []], unseated: false)
     #expect(
       LobbyPlan.hint(host: true, mySide: "A", hostName: "Brave Birch", players: 1, plan: plan, words: words, emptyBot: "Club Bot")
         == "Them: Club Bot plays")
     #expect(
       LobbyPlan.hint(host: true, mySide: nil, hostName: nil, players: 0, plan: plan, words: words, emptyBot: "Club Bot")
         == "Tap a seat to play")
-    let both = LobbyPlan.seats(["A": ["h"], "B": ["b"]], unseated: false, host: true)
+    let both = LobbyPlan.seats(["A": ["h"], "B": ["b"]], unseated: false)
     #expect(LobbyPlan.hint(host: true, mySide: "A", hostName: nil, players: 2, plan: both, words: words, emptyBot: "") == nil)
     #expect(
       LobbyPlan.hint(host: false, mySide: "B", hostName: "Brave Birch", players: 2, plan: both, words: words, emptyBot: "")

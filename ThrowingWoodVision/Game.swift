@@ -500,6 +500,9 @@ import simd
       return
     }
     guard canThrow, timed == nil else { return }
+    // a let-down's half second (the web's timedRearmed)
+    let downAt = timedLast.flatMap { $0.stop == nil ? $0.at : nil }
+    guard TimedThrow.rearmed(letDownAt: downAt, now: Self.now) else { return }
     timed = TimedThrow(descentAt: time, level: ThrowChoice.load(.standard))
     strokeBy = .press
     timedLast = nil

@@ -382,24 +382,35 @@ struct ChipArt: View {
 private struct ChipsPill: View {
   let chips: Int
   let wide: Bool
-  let open: () -> Void
+  /// Opens the Locker; nil when there is none (emotes off), and the pill is the balance alone.
+  let open: (() -> Void)?
   var body: some View {
-    Button(action: open) {
-      HStack(spacing: 6) {
-        ChipArt(size: wide ? 38 : 34)
-        CountingText(chips, format: HomeTabs.chipsWords).font(displayFont(wide ? 24 : 22, relativeTo: .title3))
-          .foregroundStyle(Color.woodInk).lineLimit(1)
-      }
-      .padding(.leading, 4).padding(.trailing, 12)
-      .frame(height: wide ? 48 : 44)
-      .modifier(InkPlate(shape: Capsule(), fill: HomeLook.wood))
-      // the plate is the web's 44; the touch is the design's 48
-      .frame(minHeight: TW.touch).contentShape(Rectangle())
+    if let open {
+      Button(action: open) { plate }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel(BarWords.chips(chips))
+        .accessibilityIdentifier("look-chips")
+    } else {
+      plate
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(BarWords.chipsOnly(chips))
+        .accessibilityIdentifier("look-chips")
     }
-    .buttonStyle(.plain)
-    .fixedSize()
-    .accessibilityLabel(BarWords.chips(chips))
-    .accessibilityIdentifier("look-chips")
+  }
+
+  private var plate: some View {
+    HStack(spacing: 6) {
+      ChipArt(size: wide ? 38 : 34)
+      CountingText(chips, format: HomeTabs.chipsWords).font(displayFont(wide ? 24 : 22, relativeTo: .title3))
+        .foregroundStyle(Color.woodInk).lineLimit(1)
+    }
+    .padding(.leading, 4).padding(.trailing, 12)
+    .frame(height: wide ? 48 : 44)
+    .modifier(InkPlate(shape: Capsule(), fill: HomeLook.wood))
+    // the plate is the web's 44; the touch is the design's 48
+    .frame(minHeight: TW.touch).contentShape(Rectangle())
   }
 }
 
@@ -450,7 +461,7 @@ private struct TopBar: View {
       Logo(wide: false)
       Spacer(minLength: 0)
       if let chips = model.shownChips {
-        ChipsPill(chips: chips.balance, wide: false) { open(.locker) }
+        ChipsPill(chips: chips.balance, wide: false, open: model.homeTabs.contains(.locker) ? { open(.locker) } : nil)
       }
       if model.homeWho == .out { SignInButton(model: model) }
       GearButton(model: model, wide: false)
@@ -651,9 +662,7 @@ private struct WideBar: View {
       .accessibilityLabel(BarWords.main)
       Spacer(minLength: 0)
       if let chips = model.shownChips {
-        ChipsPill(chips: chips.balance, wide: true) {
-          if model.homeTabs.contains(.locker) { model.showTab(.locker) }
-        }
+        ChipsPill(chips: chips.balance, wide: true, open: model.homeTabs.contains(.locker) ? { model.showTab(.locker) } : nil)
       }
       if model.homeWho == .out { SignInButton(model: model) }
       GearButton(model: model, wide: true)
