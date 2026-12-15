@@ -158,7 +158,22 @@ import UIKit
     ClosedAnnouncements.close(announcement)
     self.announcement = nil
   }
-  @ObservationIgnored let updates = UpdateCheck(url: PitchConfiguration.versions, app: GameModel.version)
+  @ObservationIgnored let updates = UpdateCheck(
+    url: PitchConfiguration.versions, app: GameModel.version, store: GameModel.updateStore)
+  /// Where the read /versions.json is kept. A Debug launch that points the site at nothing
+  /// (`REELS_DEV_PORT=1`, as the UI tests do) starts from no file, so a file kept by an
+  /// earlier run (a local preview's switches) cannot turn a part on under a test.
+  static var updateStore: UserDefaults {
+    #if DEBUG
+      if ProcessInfo.processInfo.environment["REELS_DEV_PORT"] == "1",
+        let blank = UserDefaults(suiteName: "tw.no-site")
+      {
+        blank.removePersistentDomain(forName: "tw.no-site")
+        return blank
+      }
+    #endif
+    return .standard
+  }
   /// A feature's switch: on unless the file says exactly false. Off hides its way in, never
   /// what is under way.
   func isOn(_ feature: RemoteFeature) -> Bool { settings?.isOn(feature) ?? true }
