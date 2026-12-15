@@ -202,7 +202,8 @@ struct LockerTab: View {
           title: LockerWords.shopTitle, wide: wide, titleID: "locker-shop-title",
           back: TabBack(label: LockerWords.back, id: "locker-back") { locker.shop = false }
         ) {
-          if let mine = locker.mine { ShopBalance(balance: mine.balance) }
+          // no balance here: the top bar's chips are the page's one (web 3.1.26)
+          EmptyView()
         } content: {
           LockerShop(locker: locker, wide: wide)
         }
@@ -236,26 +237,6 @@ private struct ShopButton: View {
     }
     .buttonStyle(WoodButton(accent: true, side: large ? 18 : 14))
     .fixedSize(horizontal: !large, vertical: false)
-  }
-}
-
-/// The Shop's balance at the head's right: the chip and the number on a white capsule.
-private struct ShopBalance: View {
-  let balance: Int
-  var body: some View {
-    HStack(spacing: 6) {
-      LockerChip(url: EmoteStore.shared.catalog?.chipIcon, size: 20)
-      CountingText(balance, format: EmoteWords.price).font(displayFont(22, relativeTo: .title3))
-        .foregroundStyle(Color.woodInk)
-        .lineLimit(1)
-    }
-    .padding(.horizontal, 12).padding(.vertical, 4)
-    .background(Capsule().fill(Color.white))
-    .overlay(Capsule().strokeBorder(Color.woodInk, lineWidth: 2))
-    .fixedSize()
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(EmoteWords.balance(balance))
-    .accessibilityIdentifier("emote-shop-balance")
   }
 }
 
