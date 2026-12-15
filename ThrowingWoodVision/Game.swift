@@ -404,7 +404,8 @@ import simd
   /// The wood taken at `time`: the pull begins.
   @discardableResult func beginPull(_ pull: SpatialPull, at time: TimeInterval) -> Bool {
     guard canThrow, timed == nil else { return false }
-    timed = pull.stroke(at: time)
+    // the device's throw sets the swing's speed, the hand's as the board's (Easy slower)
+    timed = pull.stroke(at: time, level: ThrowChoice.load(.standard))
     strokeBy = .hand
     timedLast = nil
     hint = ""

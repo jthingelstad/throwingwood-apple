@@ -334,7 +334,11 @@ public struct SpatialPull: Equatable, Sendable {
   public func distance(forBack back: Double) -> Double { back / TimedThrow.tune.pullPerUnit * unit / 1_000 }
 
   /// A stroke taken at `time` (any clock the release uses too).
-  public func stroke(at time: TimeInterval) -> TimedThrow { TimedThrow(y: 0, time: time, unit: unit) }
+  /// The stroke the hand starts at `time`, swinging at the device's throw `level` (Easy
+  /// slower; `ThrowChoice`'s value, nil for Standard), as the board's THROW does.
+  public func stroke(at time: TimeInterval, level: String? = nil) -> TimedThrow {
+    TimedThrow(y: 0, time: time, unit: unit, level: level)
+  }
 
   /// The stroke following the hand: `offset` as `distance(_:)` counts it.
   public func track(_ stroke: inout TimedThrow, _ offset: SIMD3<Float>) {

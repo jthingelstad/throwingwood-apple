@@ -27,6 +27,14 @@ import simd
     return s
   }
 
+  /// The hand's stroke swings at the device's throw, as the board's THROW does: Easy slower.
+  @Test func theHandsStrokeSwingsAtTheDevicesThrow() {
+    #expect(SpatialPull.life.stroke(at: 0).sweep == TimedThrow.sweep(for: nil))
+    #expect(SpatialPull.life.stroke(at: 0, level: "easy").sweep == 240)
+    #expect(SpatialPull.life.stroke(at: 0, level: "easy").descent == TimedThrow.descent(for: "easy"))
+    #expect(SpatialPull.table.stroke(at: 0, level: "hard").sweep == 400)
+  }
+
   @Test func aComfortablePullWindsTheArmRightBack() {
     let t = TimedThrow.tune
     // 0.30 m back is the whole backswing, and the arm follows the hand in proportion

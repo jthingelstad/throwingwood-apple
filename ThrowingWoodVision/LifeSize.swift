@@ -495,7 +495,7 @@ struct WoodComponent: Component {}
     }
     hands.append(at([0, 0, back], gap: 0.06))
     // the pinch that releases, timed from the opening on the stroke's own sweep
-    hands.append(at([0, 0.1, -0.1], gap: 0.01, after: (planned.back + planned.stop) / TimedThrow.tune.sweep))
+    hands.append(at([0, 0.1, -0.1], gap: 0.01, after: (planned.back + planned.stop) / TimedThrow.sweep(for: ThrowChoice.load(.standard))))
     for h in hands { hand(h, game: game) }
   }
   #endif
