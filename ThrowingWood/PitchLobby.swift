@@ -343,7 +343,7 @@ struct LobbyCard: View {
         (Text("\(LobbyWords.game): ") + Text(gameLine))
           .font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
           .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading).contentShape(Rectangle())
+          .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier("lobby-game-read")
@@ -353,7 +353,7 @@ struct LobbyCard: View {
           (Text("\(LobbyWords.watching): ") + Text(watching))
             .font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
             .lineLimit(1).minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading).contentShape(Rectangle())
+            .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("watchers")

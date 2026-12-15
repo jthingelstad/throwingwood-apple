@@ -171,6 +171,11 @@ private func quick() -> PitchClient.Timing {
     let before = online.players("B").map(\.id)
     #expect(try await online.controller.shuffleTeams { _ in ["A": [you, other], "B": [bots[0], "cpu:99"]] } == false)
     #expect(online.players("B").map(\.id) == before)
+    // the same people and bots on each side, in any order: nothing is written, so no
+    // new series starts
+    let now = ["A": online.players("A").map(\.id).reversed().map { $0 }, "B": online.players("B").map(\.id)]
+    #expect(try await online.controller.shuffleTeams { _ in now } == nil)
+    #expect(online.players("B").map(\.id) == before)
     // the random deal: everyone still seated, each side its size
     try await online.shuffleTeams()
     #expect(online.players("A").count == 2 && online.players("B").count == 2)

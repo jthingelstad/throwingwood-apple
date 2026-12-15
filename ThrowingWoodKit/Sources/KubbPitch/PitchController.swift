@@ -773,7 +773,15 @@ import KubbEngine
         return true
       }
       let now = try teams(doc)
-      let to = deal(now)
+      // a deal with the same people and bots on each side changes nothing a player sees,
+      // yet rejoining the people would start a new series: deal again (one person a side
+      // draws the same half the time), and write nothing if it never differs
+      func same(_ a: [String: [String]]) -> Bool {
+        ["A", "B"].allSatisfy { Set(a[$0] ?? []) == Set(now[$0] ?? []) }
+      }
+      var to = deal(now)
+      for _ in 0..<8 where same(to) { to = deal(now) }
+      if same(to) { return nil }
       for id in (now["A"] ?? []) + (now["B"] ?? []) where !isSeat(id) {
         _ = try run("joinTeam", [("id", .string(id)), ("side", .null)])
       }
