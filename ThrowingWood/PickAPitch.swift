@@ -66,7 +66,7 @@ struct HomePageView: View {
       case .pitch(let code): PitchCardSheet(model: model, code: code, page: true) { model.popPage() }
       case .tag(let tag): TagSheet(model: model, start: tag, page: true) { model.popPage() }
       case .played(let of): PlayedHerePage(model: model, of: of)
-      case .emotes: EmoteShopPage(model: model)
+      case .emotes: LockerPushed(model: model)
       }
     }
     .background(Color.woodPaper.ignoresSafeArea())

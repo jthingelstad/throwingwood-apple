@@ -10,9 +10,9 @@ import SwiftUI
 // otherwise (HomeTabs). A window as wide as the web's WIDE_QUERY has one bar at the top
 // carrying the tabs in an ink pill. PLAY is first: the Park the opening shows, now at
 // rest, behind a hello, the Backyard card and the ways more to play. The other tabs are
-// pages on the sky with the paper under them (TabPage): Pitches is Pick a pitch; Locker,
-// Badges and You show the screens the app already has (the emotes' page, the badges
-// board, your profile) until their own pages come. Pages they open are pushed over the
+// pages on the sky with the paper under them (TabPage): Pitches is Pick a pitch; the
+// Locker your chips and emotes, with the Shop (Locker.swift); Badges and You show the
+// screens the app already has (the badges board, your profile) until their own pages come. Pages they open are pushed over the
 // whole shell, as before.
 
 /// The home's colours outside the scene's skin: the sky the pages sit on, the grass under
@@ -107,6 +107,8 @@ extension GameModel {
 struct HomeShell: View {
   @Bindable var model: GameModel
   @Environment(\.showingOpening) private var showingOpening
+  /// The Locker's state, here so its card dims the bars too.
+  @State private var locker = LockerModel()
 
   var body: some View {
     GeometryReader { g in
@@ -126,8 +128,13 @@ struct HomeShell: View {
         if !wide { GameBar(model: model, tab: tab, paperBehind: tab != .play) }
       }
       .background { backdrop(tab, wide: wide) }
-      .accessibilityHidden(showingOpening)
+      .accessibilityHidden(showingOpening || (tab == .locker && locker.open != nil))
+      .overlay {
+        if tab == .locker { LockerCardLayer(model: model, locker: locker, wide: wide) }
+      }
     }
+    // another tab: the Locker opens as the Locker next time, no card
+    .onChange(of: model.shownTab) { _, now in if now != .locker { locker.leave() } }
     .accessibilityElement(children: .contain)
     .task(id: ChipsKey(model)) { await model.loadHomeChips() }
     .onAppear {
@@ -185,7 +192,7 @@ struct HomeShell: View {
         PickAPitch(model: model)
       }
     case .locker:
-      TabPage(title: BarWords.tab(.locker), wide: wide) { EmptyView() } content: { EmoteShopPage(model: model) }
+      LockerTab(model: model, locker: locker, wide: wide)
     case .badges:
       TabPage(title: BarWords.tab(.badges), wide: wide) { EmptyView() } content: { BadgesTab(model: model) }
     case .you:
@@ -229,6 +236,8 @@ struct TabPage<Action: View, Content: View>: View {
   let title: String
   let wide: Bool
   var titleID: String? = nil
+  /// A round back button before the title (the Locker's Shop).
+  var back: TabBack? = nil
   @ViewBuilder let action: () -> Action
   @ViewBuilder let content: () -> Content
 
@@ -261,6 +270,17 @@ struct TabPage<Action: View, Content: View>: View {
 
   private var head: some View {
     HStack(alignment: .center, spacing: 12) {
+      if let back {
+        Button(action: back.action) {
+          Image(systemName: "chevron.left").font(.system(size: 20, weight: .heavy)).foregroundStyle(Color.woodInk)
+            .frame(width: 44, height: 44)
+            .modifier(InkPlate(shape: Circle()))
+            .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(back.label)
+        .accessibilityIdentifier(back.id)
+      }
       PopTitle(text: title, size: 44)
         .accessibilityIdentifier(titleID ?? "page-title")
       Spacer(minLength: 0)
@@ -269,9 +289,16 @@ struct TabPage<Action: View, Content: View>: View {
   }
 }
 
+/// A tab page's back button: what it says and does.
+struct TabBack {
+  let label: String
+  let id: String
+  let action: () -> Void
+}
+
 /// A plate's look (the web's `.lk-big`, `.lk-round`, `.lk-signin`): a 3 pt ink line and a
 /// hard ink shadow.
-private struct InkPlate<S: InsettableShape>: ViewModifier {
+struct InkPlate<S: InsettableShape>: ViewModifier {
   let shape: S
   var fill: Color = .woodPaper
   var shadow: CGFloat = 3

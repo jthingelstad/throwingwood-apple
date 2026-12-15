@@ -498,18 +498,25 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   match replays, so none is kept. A shared match opened by its code (`sealed`) has no
   emotes. The phone has no watch-the-computer mode; the crowd place a watcher would use is
   in `PitchEmotes.local` for when it does. A guest still has no button.
-- **The emotes page** (`EmoteShopPage`, from Emotes on your profile; iPhone and iPad): the
-  balance, then two tabs, Collection and Shop. Collection is Favorites ("N of 8", eight
-  places 4 across, the empty ones faded), a line, then More of yours, 4 across; a tap puts
-  a favorite on or takes it off (`EmoteRules.tapFav`), from the free eight until the player
-  chooses. At eight it says "You have eight favorites. Take one off first."; the last one
-  stays ("Keep at least one favorite.", as an empty list means "not chosen" to the api and
-  the picker). Shop is what the player does not own, Beginner / Club / Pro / Flags
-  (`EmoteRules.marketOrder`), cards 3 across with the name and a price bar, dimmed when the
-  balance is short; "Buy <name> for <N> chips?" with "It's yours for good.", then
-  "<name> is yours! Find it in Collection." Favorite saves go one at a time, each with the
-  newest list, and reach the open pitch's picker (`PitchEmotes.favSaved`); a purchase
-  renews the card and joins again.
+- **The Locker** (`LockerTab`, the Locker tab, and the page Emotes on your profile pushes;
+  iPhone and iPad; the web's 3.1 Locker): the chips card (the balance, "chips · N more chip
+  games today"), Your emotes ("14 of 72": owned of all, 4 across, 8 on a wide screen; a tap stars or
+  unstars a favorite, eight at most, `EmoteRules.tapFav`, the marigold star on the tile and
+  "N of 8 favorites" under them), New in the shop (the market's first three, 3 across),
+  Most used, and the day's chips (the Chips part without its balance). One SHOP button: in
+  the page head on a phone, at the foot of the side card on a wide screen (side card 340
+  wide beside the main column, the web's `lk-side`). At eight favorites it says "You have
+  eight favorites. Take one off first."; the last one stays ("Keep at least one
+  favorite."). Favorite saves go one at a time, each with the newest list, and reach the
+  open pitch's picker (`PitchEmotes.favSaved`).
+- **The Shop** (the Locker's SHOP; the back button says "Back to the Locker"): the balance
+  pill, then Beginner / Club / Pro / Flags (`EmoteRules.marketOrder`), tiles 3 across on a
+  phone (at least 168 wide on a wide screen) of the art alone, large, over its price, the
+  price dimmed when the balance is short; the name is the tile's VoiceOver label. A tap
+  opens a centred card over a dim (never a bottom sheet, `LockerCardLayer`): the emote
+  plays with its sound (reduced motion: the sound alone), REPLAY plays it again, the price,
+  and BUY, "Owned" or "Need N more". A buy renews the chips pill at once and joins the
+  pitch's picker again. The card closes on its X, the dim, or leaving the tab.
 - **Sound** (Jamie, 2026-12-14; docs/FEEL.md "Emotes"). An emote's sound plays with its
   animation on the pitch, once, from frame zero, while SOUND is on; there is no new
   setting. The sound index (`/art/emotes/sound-index.json`, beside the catalog) and the
@@ -526,9 +533,8 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   replays on the phone, so nothing for them (sounds included). No count is added (docs/ANALYTICS.md).
 - Differences from the web: the name tag and Most used's "N times" are 14 pt (the
   design's least; the web's count is 13 px), the button 48 pt tall; the meter's insets do
-  not move the places. The emotes page is a pushed page with the app's back button and
-  "Emotes" title, not the web's EMOTES kicker and DONE; the buy question is the app's
-  confirm card over the page, as every purchase here is.
+  not move the places. The Locker pushed from your profile keeps the tab's look over the
+  sky, its own back button standing where the web has none.
 - `EmotesTests` and `PitchEmotesTests` hold the catalog, the calls and the wire, and that
   the button stays through the aim without touching the throw, which stages send, and the
   local emotes. On the
@@ -536,9 +542,11 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   `EMOTES_REVIEW=1` (three favorites) or `full` (eight) and `MATCH_REVIEW=emotes` (the
   picker) or `emoted` (one at each place), any other `MATCH_REVIEW` with `EMOTE_OPEN=1`
   (the real picker open on that screen, the aim or the end card included), or `emoteshop` / `emoteprofile` with
-  `SOCIAL=accounts,pitches,badges,chips,emotes`, `REVIEW_ACCOUNT` and `CHIPS_REVIEW=1`,
-  are the review pictures; `EMOTE_PAGE=market`, `buy` or `fullsaid` opens the Shop, a buy
-  question or the eight-favorites line.
+  `SOCIAL=accounts,pitches,badges,chips,emotes`, `REVIEW_ACCOUNT` and `CHIPS_REVIEW=1`
+  (`locker`: a balance, two match payments and a badge),
+  are the review pictures; `HOME_TAB=locker` opens the Locker, and `EMOTE_PAGE=shop`,
+  `card` (a Club emote), `short` (a Pro one), `owned`, `fullsaid` or `bottom` opens the
+  Shop, its card in each state, the eight-favorites line or the page's foot.
 
 ## An iPad as the pitch display
 
