@@ -634,7 +634,7 @@ struct DisplayLobby: View {
   private var factsPill: some View {
     let f = LobbyWords.headFacts(
       scene: sceneName, mode: game.houseLevel != nil ? nil : (game.isOpen ? .open : .invite), pin: game.pinOn,
-      quick: false, house: game.houseLevel, tag: game.pitchName != nil ? game.pitchTag : nil)
+      quick: game.made?.quick == true, house: game.houseLevel, tag: game.pitchName != nil ? game.pitchTag : nil)
     let words = [f.words, f.pin ? "PIN" : nil, f.tag].compactMap { $0 }.joined(separator: " · ")
     return Text(words).font(bigText(28, .bold)).foregroundStyle(Color.displayPaper).lineLimit(1)
       .minimumScaleFactor(0.7)
