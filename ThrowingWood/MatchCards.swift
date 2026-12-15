@@ -676,7 +676,10 @@ struct MatchScreen: View {
         // the top left past the minimap; Codex on #295)
         EmoteButton(model: model, emotes: emotes, round: true)
           .frame(width: MatchLook.tune.emote, height: MatchLook.tune.emote)
-          .offset(x: look.minimap.minX, y: look.minimap.maxY + MatchLook.tune.mapGap)
+          // under the strip where it stacks under the minimap (a narrow window; Codex on #295)
+          .offset(
+            x: look.minimap.minX,
+            y: (look.stacked ? look.header.maxY : look.minimap.maxY) + MatchLook.tune.mapGap)
       }
       if let holler = model.holler {
         // HOLLER (emotes off) at the pitch's foot, away from the rail
