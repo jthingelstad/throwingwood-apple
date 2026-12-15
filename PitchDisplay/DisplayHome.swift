@@ -364,7 +364,7 @@ struct DisplayStart: View {
   private func host(_ row: PitchRow) async {
     var own = model.account.pitches.first { $0.code == row.code }
     if own == nil {
-      await model.account.loadPitches()
+      await model.account.loadPitches(fresh: true)
       own = model.account.pitches.first { $0.code == row.code }
     }
     if let own { model.hostOwn(own) } else { model.notice = TVHomeWords.cannotHost }
