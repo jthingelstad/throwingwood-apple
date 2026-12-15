@@ -16,7 +16,7 @@ from review_turn import is_ipad, turn as turn_device
 
 ROOT = Path(__file__).resolve().parents[1]
 MODES = {
-    "home": None, "options": None, "settings": None, "practicemenu": None,
+    "home": None, "options": None, "settings": None, "practicemenu": None, "practice": None,
     "menu": "aim", "verdict": "aim", "handoff": "aim", "aim": "aim",
     "arc": "aim", "tilt": "aim", "stand": "aim", "flight": "aim", "raise": "raise", "raisemany": "raise-many",
     "raiseauto": "raise-many", "raiserest": "raise-many", "raisedrag": "raise",
@@ -50,7 +50,7 @@ SCENE_OWN = {
 }
 ON_REQUEST = {s for shots in SCENE_OWN.values() for s in shots}
 # one moment of a watched raise, and the verdict over the next aim: asked for by name
-ON_REQUEST |= {"moment", "raisetip", "verdictaim", "report", "feedback", "painted", "holler", "hollered", "hollermoment", "hollerquiet", "crowdaim", "crowdwatch"}
+ON_REQUEST |= {"practice", "moment", "raisetip", "verdictaim", "report", "feedback", "painted", "holler", "hollered", "hollermoment", "hollerquiet", "crowdaim", "crowdwatch"}
 # A run in a scene (--scene, no --only) takes the screens a scene changes, not every
 # fixture: its tile chosen, its skin on the cards and plates, its world in play.
 SCENE_SHOTS = [

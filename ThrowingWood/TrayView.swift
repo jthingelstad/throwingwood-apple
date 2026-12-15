@@ -136,7 +136,33 @@ struct TrayView: View {
 
   // MARK: Closed
 
-  private func closed(_ p: TrayPlate, selected: Bool) -> some View {
+  @ViewBuilder private func closed(_ p: TrayPlate, selected: Bool) -> some View {
+    if tray.row {
+      dressed(p, selected: selected) { lookPlate(p) }
+    } else {
+      dressed(p, selected: selected) { woodPlate(p, selected: selected) }
+    }
+  }
+
+  /// A closed plate in the throw tray (the web's .plate, the GTray board): its word over
+  /// its value, light on the dark ground, a 2 pt paper outline, no picture.
+  private func lookPlate(_ p: TrayPlate) -> some View {
+    let parts = title(p).split(separator: " ", maxSplits: 1).map(String.init)
+    return VStack(spacing: 1) {
+      Text(parts.first ?? "").font(bodyFont(11, .bold)).tracking(0.66).lineLimit(1)
+      Text(parts.count > 1 ? parts[1] : "").font(.custom("LondrinaSolid-Black", size: 19)).monospacedDigit()
+        .lineLimit(1).minimumScaleFactor(0.6)
+    }
+    .foregroundStyle(Color.woodPaper)
+    .frame(width: tray.plate.width, height: tray.plate.height)
+    .overlay { SlideArrows(across: p != .arc, edge: 3).foregroundStyle(Color.woodPaper) }
+    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodPaper, lineWidth: 2))
+    .contentShape(Rectangle())
+    // the words are set at the web's size: Dynamic Type grows them only so far
+    .dynamicTypeSize(.xSmall ... .large)
+  }
+
+  private func woodPlate(_ p: TrayPlate, selected: Bool) -> some View {
     let size = Tray.plate(wide: wide)
     return VStack(spacing: 0) {
       Text(title(p)).font(displayFont(17, relativeTo: .headline)).lineLimit(1).minimumScaleFactor(0.4)
@@ -157,6 +183,10 @@ struct TrayView: View {
       RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodDrop)
         .offset(x: TW.controlShadow, y: TW.controlShadow))
     .contentShape(Rectangle())
+  }
+
+  private func dressed(_ p: TrayPlate, selected: Bool, @ViewBuilder _ face: () -> some View) -> some View {
+    face()
     .gesture(slideGesture(p))
     .accessibilityElement(children: .ignore)
     .accessibilityAction { tap(p) }
@@ -327,7 +357,8 @@ extension TrayView {
         meter: meter, size: size, safe: safe, side: side, trayWidth: online ? WideLayout.trayWidth : 0
       ).tray
     }
-    return Tray.uprightFrames(size: size, safe: safe, meter: meter, side: side, headerBottom: headerBottom)
+    // the throw tray at the foot (the new look, web 3.1.8): ARC and TILT side by side
+    return MatchLook.tall(size: size, safe: safe, side: side, headerBottom: headerBottom).plates
   }
 }
 
@@ -336,9 +367,11 @@ extension TrayView {
 /// for TILT and SPIN, 8 by 4, faint.
 private struct SlideArrows: View {
   let across: Bool
+  /// pt in from the plate's edge (the web's 1 inside the look's 2 pt outline).
+  var edge: CGFloat = TW.line + 2
   var body: some View {
     Canvas { ctx, size in
-      let w: CGFloat = 8, h: CGFloat = 4, edge: CGFloat = TW.line + 2
+      let w: CGFloat = 8, h: CGFloat = 4, edge = self.edge
       var a = Path(), b = Path()
       if across {
         let y = size.height / 2

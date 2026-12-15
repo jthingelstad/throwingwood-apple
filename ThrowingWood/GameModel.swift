@@ -518,6 +518,12 @@ import UIKit
             try pitch.reviewDrill()
             return
           }
+          if mode == "practice" {
+            // the practice pitch in the review's scene, aiming (the new look's strip and tray)
+            practiceScene = ProcessInfo.processInfo.environment["REVIEW_SCENE"] ?? "day"
+            openPractice()
+            return
+          }
           if mode == "practicemenu" {
             // the practice pitch's menu card (stage 3: its rows segmented bars), in the
             // review's scene

@@ -298,8 +298,17 @@ struct GameView: View {
 
   /// On a phone on its side there is no status bar: the header keeps the rail's
   /// distance from the top.
-  private func practice(wide: Bool, room: MeterRoom) -> some View {
-    VStack(spacing: 10) {
+  @ViewBuilder private func practice(wide: Bool, room: MeterRoom) -> some View {
+    if wide {
+      practiceWide(room: room)
+    } else if let pitch = model.pitch {
+      PracticeLook(model: model, pitch: pitch, revision: model.revision)
+    }
+  }
+
+  private func practiceWide(room: MeterRoom) -> some View {
+    let wide = true
+    return VStack(spacing: 10) {
       HStack {
         Button(action: model.home) { Image(systemName: "house.fill").frame(width: TW.touch, height: TW.touch) }
           .accessibilityLabel("Home")

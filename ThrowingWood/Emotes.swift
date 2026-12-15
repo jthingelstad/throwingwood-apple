@@ -177,6 +177,8 @@ struct EmoteLayer: View {
 struct EmoteButton: View {
   let model: GameModel
   let emotes: PitchEmotes
+  /// The throw tray's: 56 round on paper (the web's .look-on .emote-btn).
+  var round = false
   /// Counted when a rest ends, so the button is drawn again then.
   @State private var rested = 0
   var body: some View {
@@ -186,16 +188,25 @@ struct EmoteButton: View {
       guard !emotes.resting() else { return }
       model.emoteOpen = true
     } label: {
-      EmoteArt(url: emotes.store.catalog?.button.url ?? PitchEndpoints.site.appending(path: "art/emotes/button.png"))
-        .frame(width: 40, height: 36)
-        .frame(width: 52, height: TW.touch)
-        .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-        .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-        .background(
-          RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.black.opacity(0.25)).offset(y: 2))
-        .overlay { if resting { EmoteRestRing(until: emotes.restUntil) } }
-        .opacity(resting ? 0.45 : 1)
-        .contentShape(Rectangle())
+      let art = EmoteArt(url: emotes.store.catalog?.button.url ?? PitchEndpoints.site.appending(path: "art/emotes/button.png"))
+      if round {
+        art.frame(width: 40, height: 36)
+          .frame(width: 56, height: 56)
+          .background(Circle().fill(Color.woodPaper))
+          .overlay { if resting { EmoteRestRing(until: emotes.restUntil, round: true) } }
+          .opacity(resting ? 0.45 : 1)
+          .contentShape(Circle())
+      } else {
+        art.frame(width: 40, height: 36)
+          .frame(width: 52, height: TW.touch)
+          .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+          .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+          .background(
+            RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.black.opacity(0.25)).offset(y: 2))
+          .overlay { if resting { EmoteRestRing(until: emotes.restUntil) } }
+          .opacity(resting ? 0.45 : 1)
+          .contentShape(Rectangle())
+      }
     }
     .buttonStyle(.plain)
     // quiet while the ring runs, POWER and RELEASE (the web's .look-swing .emote-bar)
@@ -219,10 +230,11 @@ struct EmoteButton: View {
 /// The rest's ring: 28% ink sweeping out over the 2 s (the web's conic gradient).
 private struct EmoteRestRing: View {
   let until: Int
+  var round = false
   var body: some View {
     TimelineView(.animation) { _ in
       let left = Double(max(0, until - OnlinePitch.now())) / Double(EmoteTune.cooldownMs)
-      RoundedRectangle(cornerRadius: TW.controlRadius)
+      RoundedRectangle(cornerRadius: round ? 28 : TW.controlRadius)
         .fill(Color.black.opacity(0.28))
         .mask(PieMask(fraction: left))
     }

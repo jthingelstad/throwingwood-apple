@@ -610,6 +610,7 @@ import UIKit
           case "options": model.screen == .options
           case "settings", "matchsettings": model.screen == .settings
           case "practicemenu": model.screen == .practiceMenu
+          case "practice": model.screen == .practice && pitch.canAim
           case "aim", "nudge", "coach", "coachslow": model.screen == .match && pitch.canAim
           // the Hollers board's pictures over the aim (ReviewHoller)
           case "holler", "hollered", "hollermoment", "hollerquiet", "crowdaim", "crowdwatch":
@@ -654,6 +655,13 @@ import UIKit
       }
     #endif
     let hud = PracticeHUD(context: ctx, size: bounds.size)
+    if let band = lookBand { drawLookBack(ctx, band) }
+    // the practice pitch's minimap upright, as the web's (a match draws its own below)
+    if model.screen == .practice, !WideLayout.isWide(bounds.size), !pitch.raiseShowing {
+      pitch.scene.drawMap(
+        in: ctx, rect: WideLayout.uprightMinimap(size: bounds.size, safe: insets, headerBottom: model.headerBottom),
+        look: look)
+    }
     if model.screen == .match, pitch.handoff == nil {
       if pitch.need?.aims == true, !pitch.wideOn, !pitch.raiseShowing,
         let map = Self.minimapFrame(model: model, size: bounds.size, safe: insets)
@@ -733,20 +741,59 @@ import UIKit
         // web's drawSummonHint; the button says the words)
         if let distance, let b = throwButtonFrame {
           let right = model.meter.side != .left
-          hud.hudWords(
-            distance, at: CGPoint(x: right ? b.maxX : b.minX, y: b.minY - ThrowHud.tune.footLift),
-            right: right, alpha: 0.85)
+          // upright over the tray at the meter's edge (the web's drawSummonHint)
+          let x =
+            lookBand == nil
+            ? (right ? b.maxX : b.minX)
+            : (right ? bounds.width - insets.right - ThrowHud.tune.footIn : insets.left + ThrowHud.tune.footIn)
+          let y = (lookBand?.minY ?? b.minY) - ThrowHud.tune.footLift
+          hud.hudWords(distance, at: CGPoint(x: x, y: y), right: right, alpha: 0.85)
         }
       }
       if let b = throwButtonFrame, let words = buttonWords {
-        drawThrowButton(ctx, b, words: words, gold: stroke != nil, pressed: press)
+        drawThrowButton(ctx, b, words: words, gold: stroke != nil, pressed: press, look: lookBand != nil)
+      } else if watching, lookBand != nil {
+        // another's throw: the hint says WATCH, and is no button (the web's hintFor)
+        drawThrowButton(ctx, lookParts.hint, words: ThrowHud.watchWords, gold: false, pressed: false, look: true)
       }
     }
   }
 
-  /// The bar at its home over the THROW button (ThrowHud.home), at the meter's side.
+  /// The bar at its home over the THROW button, at the meter's side: upright over the
+  /// throw tray (MatchLook.dial, the web's linearBox), on its side ThrowHud.home.
   private var homeBar: LinearMeter {
-    ThrowHud.home(size: bounds.size, safe: insets, side: model.meter.side)
+    if !WideLayout.isWide(bounds.size) {
+      return LinearMeter(
+        box: MatchLook.dial(size: bounds.size, safe: insets, side: model.meter.side, headerBottom: model.headerBottom),
+        side: model.meter.side)
+    }
+    return ThrowHud.home(size: bounds.size, safe: insets, side: model.meter.side)
+  }
+
+  /// The throw tray's dark band at an upright screen's foot (the web's drawLookBack), while
+  /// a match or practice shows and no card covers the pitch; nil otherwise.
+  var lookBand: CGRect? {
+    guard model.screen == .practice || model.screen == .match, !WideLayout.isWide(bounds.size), !bounds.isEmpty,
+      pitch.handoff == nil, pitch.need?.winner == nil, !pitch.wideOn, !pitch.raiseShowing,
+      pitch.need?.kind != "raise", pitch.need?.kind != "punish"
+    else { return nil }
+    return MatchLook.bar(size: bounds.size, safe: insets)
+  }
+
+  /// The upright parts of the new look on this screen (MatchLook.tall).
+  private var lookParts: MatchLook.Tall {
+    MatchLook.tall(size: bounds.size, safe: insets, side: model.meter.side, headerBottom: model.headerBottom)
+  }
+
+  /// The band: ink, its top corners round 18.
+  private func drawLookBack(_ ctx: CGContext, _ band: CGRect) {
+    ctx.saveGState()
+    ctx.setFillColor(UIColor(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255, alpha: 1).cgColor)
+    let path = UIBezierPath(
+      roundedRect: band, byRoundingCorners: [.topLeft, .topRight], cornerRadii: CGSize(width: 18, height: 18))
+    ctx.addPath(path.cgPath)
+    ctx.fillPath()
+    ctx.restoreGState()
   }
 
   /// The THROW button's frame while the player's own throw waits or runs (the web's
@@ -756,6 +803,8 @@ import UIKit
       !pitch.raiseShowing, !pitch.wideOn, pitch.handoff == nil, pitch.need == nil || pitch.need?.aims == true,
       !bounds.isEmpty
     else { return nil }
+    // upright, the hint in the throw tray is the button (the web's look-hint act)
+    if !WideLayout.isWide(bounds.size) { return lookParts.hint }
     return ThrowHud.throwButton(size: bounds.size, safe: insets, side: model.meter.side)
   }
 
@@ -779,7 +828,10 @@ import UIKit
   /// The THROW button as the 1.0 design's plain or go button: paper (marigold while POWER
   /// and RELEASE run) with an ink outline and its hard shadow, the words in Londrina.
   /// Pressed: down a point with a light ring (the idle ghost's tap, the web's ghost-press).
-  private func drawThrowButton(_ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool) {
+  private func drawThrowButton(
+    _ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool, look: Bool = false
+  ) {
+    if look { return drawLookHint(ctx, frame, words: words, gold: gold, pressed: pressed) }
     let radius = frame.height / 2
     let ink = UIColor(skin.ink), face = UIColor(gold ? skin.accent : skin.paper)
     let text = UIColor(gold ? skin.onAccent : skin.ink)
@@ -822,6 +874,42 @@ import UIKit
     ctx.restoreGState()
   }
 
+  /// The hint in the throw tray (the web's .look-hint): paper, marigold while POWER and
+  /// RELEASE run, round 22, no outline on the dark ground, Londrina 18. Pressed: in a
+  /// little, with a light ring (the idle ghost's tap, the web's ghost-press).
+  private func drawLookHint(_ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool) {
+    guard frame.width > 0 else { return }
+    let face = UIColor(gold ? skin.accent : skin.paper)
+    let text = UIColor(gold ? skin.onAccent : skin.ink)
+    ctx.saveGState()
+    var f = frame
+    let radius: CGFloat = 22
+    if pressed {
+      f = frame.offsetBy(dx: 0, dy: 1).insetBy(dx: frame.width * 0.015, dy: frame.height * 0.015)
+      ctx.setStrokeColor(UIColor(white: 1, alpha: 0.55).cgColor)
+      ctx.setLineWidth(5)
+      ctx.addPath(UIBezierPath(roundedRect: f.insetBy(dx: -2.5, dy: -2.5), cornerRadius: radius + 2.5).cgPath)
+      ctx.strokePath()
+    }
+    ctx.setFillColor(face.cgColor)
+    ctx.addPath(UIBezierPath(roundedRect: f, cornerRadius: min(radius, f.height / 2)).cgPath)
+    ctx.fillPath()
+    var size: CGFloat = 18
+    var font = UIFont(name: "LondrinaSolid-Black", size: size) ?? .boldSystemFont(ofSize: size)
+    var attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: text, .kern: 0.36]
+    var w = (words as NSString).size(withAttributes: attrs)
+    while w.width > f.width - 20 && size > 14 {
+      size -= 1
+      font = UIFont(name: "LondrinaSolid-Black", size: size) ?? .boldSystemFont(ofSize: size)
+      attrs[.font] = font
+      w = (words as NSString).size(withAttributes: attrs)
+    }
+    UIGraphicsPushContext(ctx)
+    (words as NSString).draw(at: CGPoint(x: f.midX - w.width / 2, y: f.midY - w.height / 2), withAttributes: attrs)
+    UIGraphicsPopContext()
+    ctx.restoreGState()
+  }
+
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
     // the ring is running: a press anywhere is the POWER or RELEASE tap, before anything
     // else; with nothing running, a press on the THROW button is THROW
@@ -834,6 +922,13 @@ import UIKit
         throwPress(at: t.timestamp)
         return
       }
+    }
+    // a press on the throw tray's ground that misses its controls does nothing (web
+    // 3.1.18): the plates and the emote button are views over it and take their own
+    if let band = lookBand, pitch.need == nil || pitch.need?.aims == true, let t = touches.first, tracking == nil,
+      band.contains(t.location(in: self))
+    {
+      return
     }
     if freeWanted {
       for t in touches where freeTouches.count < 2 { freeTouches.append((t, t.location(in: self))) }
