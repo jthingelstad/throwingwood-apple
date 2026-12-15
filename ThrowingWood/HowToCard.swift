@@ -65,7 +65,8 @@ struct HowToCard: View {
     // Leave room for the heading, the pinned buttons and the card's margins.
     let available = screen.size.height - screen.safe.top - screen.safe.bottom
     let height = screen.wide ? min(260, max(140, available - 194)) : 260
-    return HowToPicture(part: current.part, opened: opened, dial: HowToThrow.dial(model.pitch?.dial))
+    return HowToPicture(
+      part: current.part, opened: opened, dial: HowToThrow.dial(model.pitch?.dial), level: model.throwLevel)
       .frame(width: 240, height: height)
       .accessibilityHidden(true)
       .accessibilityIdentifier("howto-picture")
@@ -87,6 +88,8 @@ struct HowToPicture: View {
   let part: HowToThrow.Part
   let opened: Date
   let dial: DialState
+  /// The throw level, for the sweep and the descent.
+  let level: String
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   var body: some View {
@@ -114,8 +117,12 @@ struct HowToPicture: View {
       return
     }
     let bar = HowToThrow.geometry(size, dial)
-    let time = reduced ? HowToThrow.stillTime(part, dial) : HowToThrow.time(part, t, dial)
-    let f = ThrowHud.ghostAt(time, dial)
+    let sweep = TimedThrow.sweep(for: level), descent = TimedThrow.descent(for: level)
+    let time =
+      reduced
+      ? HowToThrow.stillTime(part, dial, sweep: sweep, descent: descent)
+      : HowToThrow.time(part, t, dial, sweep: sweep, descent: descent)
+    let f = ThrowHud.ghostAt(time, dial, sweep: sweep, descent: descent)
     cg.saveGState()
     // the ghost's own fainter look is for over a match; here it is the picture
     ThrowHud.drawGhost(cg, bar, dial, f, alpha: 1 / ThrowHud.ghostTune.alpha, tune: HowToThrow.tune)

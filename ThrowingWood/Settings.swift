@@ -290,7 +290,7 @@ enum SettingsWords {
   static let shuffle = "SHUFFLE"
   static let nameNote = "A name we picked for you. Players see it on the pitch."
   /// Under the Throw row (the web's THROW_NOTE).
-  static let throwNote = "Easy has wider bars on the meter. Hard has narrow ones."
+  static let throwNote = "Easy swings slower. Hard has smaller targets."
 }
 
 /// The words of the You row (the web's SETTINGS_TEXT).

@@ -1,4 +1,5 @@
 import KubbRenderer
+import QuartzCore
 import SwiftUI
 
 /// What VoiceOver reads of the pitch's drawn controls, in the build list's order: after
@@ -35,6 +36,22 @@ struct MeterReader: View {
         element(frames.meter)
           .accessibilityLabel(MeterWords.spokenMeter(watching: watching))
           .accessibilitySortPriority(1)
+        if !watching {
+          // the THROW button BoardView draws (web 3.1.15): THROW, then POWER, then RELEASE
+          let b = ThrowHud.throwButton(
+            size: screen.size,
+            safe: ScreenInsets(
+              top: screen.safe.top, left: screen.safe.left, bottom: screen.safe.bottom, right: screen.safe.right),
+            side: model.meter.side)
+          Color.clear.frame(width: b.width, height: b.height)
+            .offset(x: b.minX, y: b.minY)
+            .accessibilityElement()
+            .accessibilityLabel(CountWords.sentence((model.throwStep ?? "throw").lowercased()))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("throw-button")
+            .accessibilityAction { model.throwPress?(CACurrentMediaTime()) }
+            .accessibilitySortPriority(3)
+        }
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -11,8 +11,14 @@ struct HowToThrowTests {
   private let box = CGSize(width: 240, height: 260)
 
   @Test func theWebsFourStepsAndButtons() {
-    #expect(HowToThrow.steps.map(\.title) == ["Pull back", "Let go", "Tap on the solid mark", "Aim if you like"])
-    #expect(HowToThrow.steps.map(\.part) == [.pull, .letGo, .tap, .all])
+    #expect(HowToThrow.steps.map(\.title) == ["Throw", "Power", "Release", "Aim if you like"])
+    #expect(HowToThrow.steps.map(\.part) == [.throw, .power, .tap, .all])
+    #expect(HowToThrow.steps[0].text == "Tap THROW. The ring drops on its own.")
+    #expect(HowToThrow.steps[1].text == "Tap again in the stripes. Lower throws farther.")
+    #expect(HowToThrow.steps[2].text == "Tap again on the solid mark.")
+    // the bar's words over each step are its title
+    #expect(HowToThrow.steps[1].title.uppercased() == ThrowHud.GhostStep.power.words)
+    #expect(HowToThrow.steps[2].title.uppercased() == ThrowHud.GhostStep.tap.words)
     #expect(HowToThrow.count(0) == "1 OF 4")
     #expect(HowToThrow.count(3) == "4 OF 4")
     #expect(HowToThrow.title == "How to throw")
@@ -28,39 +34,37 @@ struct HowToThrowTests {
     func frame(_ part: HowToThrow.Part) -> ThrowHud.GhostFrame {
       ThrowHud.ghostAt(HowToThrow.stillTime(part, dial), dial)
     }
-    #expect(frame(.pull).step == .pull)
-    #expect(frame(.letGo).step == .letGo)
+    #expect(frame(.throw).step == .throw && frame(.throw).down)
+    #expect(frame(.power).step == .power)
+    #expect(abs(frame(.power).arm + ThrowHud.ghostBack(dial)) < 2)
     #expect(frame(.tap).step == .tap)
     #expect(abs(frame(.tap).arm - ThrowHud.ghostRelease(dial)) < 5)
   }
 
   @Test func eachStepPlaysItsWindow() {
-    // the web's ghostWindow at the Standard bands and a 400 degree a second sweep:
-    // pulled = 0.45 + 1.1, swing = (108 + 59) / 400
+    // the web's ghostWindow at the Standard bands, 400 degrees a second sweep, 90 descent:
+    // thrown = 0.65, power = 0.65 + 108 / 90, release = power + (108 + 59) / 400
     let d = HowToThrow.dial()
-    let swing = 167.0 / 400
-    let pull = HowToThrow.window(.pull, d, sweep: 400)
-    #expect(abs(pull.lowerBound) < 1e-9 && abs(pull.upperBound - 1.65) < 1e-9)
-    let letGo = HowToThrow.window(.letGo, d, sweep: 400)
-    #expect(abs(letGo.lowerBound - 1.55) < 1e-9)
-    #expect(abs(letGo.upperBound - (1.55 + 0.45 + swing * 0.5)) < 1e-9)
-    let tap = HowToThrow.window(.tap, d, sweep: 400)
-    #expect(abs(tap.lowerBound - 1.8) < 1e-9)
-    #expect(abs(tap.upperBound - (2.0 + swing + 0.45)) < 1e-9)
-    let all = HowToThrow.window(.all, d, sweep: 400)
-    #expect(all.upperBound == ThrowHud.ghostLength(d, sweep: 400))
+    let power = 0.65 + 108.0 / 90
+    let release = power + 167.0 / 400
+    let w = { (p: HowToThrow.Part) in HowToThrow.window(p, d, sweep: 400, descent: 90) }
+    #expect(abs(w(.throw).lowerBound) < 1e-9 && abs(w(.throw).upperBound - 1.0) < 1e-9)
+    #expect(abs(w(.power).lowerBound - 0.35) < 1e-9 && abs(w(.power).upperBound - (power + 0.15)) < 1e-9)
+    #expect(abs(w(.tap).lowerBound - (power - 0.2)) < 1e-9 && abs(w(.tap).upperBound - (release + 0.45)) < 1e-9)
+    #expect(abs(w(.all).upperBound - (release + 1.3)) < 1e-9)
+    #expect(w(.all).upperBound < ThrowHud.ghostLength(d, sweep: 400, descent: 90))
   }
 
   @Test func aStepHoldsItsLastFrameThenStartsAgain() {
     let d = HowToThrow.dial()
-    let w = HowToThrow.window(.pull, d, sweep: 400)
+    let w = HowToThrow.window(.throw, d, sweep: 400, descent: 90)
     let span = w.upperBound - w.lowerBound
-    #expect(HowToThrow.time(.pull, 0, d, sweep: 400) == w.lowerBound)
-    #expect(HowToThrow.time(.pull, span + 0.3, d, sweep: 400) == w.upperBound)  // held
-    #expect(abs(HowToThrow.time(.pull, span + HowToThrow.hold + 0.2, d, sweep: 400) - 0.2) < 1e-9)
+    #expect(HowToThrow.time(.throw, 0, d, sweep: 400, descent: 90) == w.lowerBound)
+    #expect(HowToThrow.time(.throw, span + 0.3, d, sweep: 400, descent: 90) == w.upperBound)  // held
+    #expect(abs(HowToThrow.time(.throw, span + HowToThrow.hold + 0.2, d, sweep: 400, descent: 90) - 0.2) < 1e-9)
     // the last step loops the whole gesture without a hold
-    let all = HowToThrow.window(.all, d, sweep: 400)
-    #expect(abs(HowToThrow.time(.all, all.upperBound + 0.5, d, sweep: 400) - 0.5) < 1e-9)
+    let all = HowToThrow.window(.all, d, sweep: 400, descent: 90)
+    #expect(abs(HowToThrow.time(.all, all.upperBound + 0.5, d, sweep: 400, descent: 90) - 0.5) < 1e-9)
   }
 
   @Test func theBarFillsThePictureNearTheRightEdge() {
@@ -82,7 +86,7 @@ struct HowToThrowTests {
   @Test func theWordsGoTowardTheMiddle() {
     let d = HowToThrow.dial()
     let bar = HowToThrow.geometry(box, d)
-    for words in ["PULL DOWN ↓", "LET GO", "TAP ON THE SOLID MARK!"] {
+    for words in ["THROW", "POWER", "RELEASE"] {
       let w = ThrowHud.wordsLayout(
         bar, d, lines: [words], width: box.width, measure: { text, size in CGFloat(text.count) * size * 0.5 })
       #expect(w?.right == true, "\(words) ends left of the bar")

@@ -46,6 +46,82 @@ import Testing
     }
   }
 
+  /// The THROW tap's descent and the POWER tap, by level: vectors from the reference web
+  /// client's src/game/timed.js (beginDescent, powerTap, timedLate, timedRelease) at web
+  /// 3.1, pinned here.
+  @Test func sharedPowerTaps() throws {
+    let url = try #require(Bundle.module.url(forResource: "Fixtures/timed-power", withExtension: "csv"))
+    let rows = try String(contentsOf: url, encoding: .utf8).split(whereSeparator: \.isNewline)
+    try #require(
+      rows.first == "case,level,powerSeconds,powerOutcome,backDegrees,releaseSeconds,releaseOutcome,stopDegrees"
+        && rows.count > 1)
+    for row in rows.dropFirst() {
+      let f = row.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+      try #require(f.count == 8)
+      let name = f[0], level = f[1]
+      let p = try #require(Double(f[2])), r = try #require(Double(f[5]))
+      var s = TimedThrow(descentAt: 0, level: level)
+      #expect(s.isPower && s.phase == .descent, "case \(name)")
+      if f[3] == "late" {
+        #expect(s.late(at: p), "case \(name)")
+        continue
+      }
+      #expect(!s.late(at: p), "case \(name)")
+      let tap = s.powerTap(at: p)
+      switch f[3] {
+      case "early":
+        #expect(tap == .early && s.phase == .descent, "case \(name)")
+        continue
+      case "swing":
+        guard case .swing(let back) = tap else {
+          Issue.record("case \(name): \(tap)")
+          continue
+        }
+        #expect(abs(back - (try #require(Double(f[4])))) < 1e-9, "case \(name)")
+      default:
+        Issue.record("Unknown power outcome in \(row)")
+        continue
+      }
+      let release = s.release(at: p + r)
+      switch f[6] {
+      case "early": #expect(release == .early, "case \(name)")
+      case "late": #expect(release == .late && s.late(at: p + r), "case \(name)")
+      case "release":
+        guard case .thrown(_, let stop) = release else {
+          Issue.record("case \(name): \(release)")
+          continue
+        }
+        #expect(abs(stop - (try #require(Double(f[7])))) < 1e-9, "case \(name)")
+      default: Issue.record("Unknown release outcome in \(row)")
+      }
+    }
+  }
+
+  @Test func theDescentRunsAtTheLevelsSpeed() {
+    #expect(TimedThrow.sweep(for: "easy") == 240 && TimedThrow.descent(for: "easy") == 54)
+    #expect(TimedThrow.sweep(for: nil) == 400 && TimedThrow.descent(for: nil) == 90)
+    #expect(TimedThrow.sweep(for: "hard") == 400 && TimedThrow.descent(for: "hard") == 90)
+    #expect(TimedThrow.sweep(for: "nonsense") == 400 && TimedThrow.descent(for: "nonsense") == 90)
+    let s = TimedThrow(descentAt: 2, level: "standard")
+    #expect(s.arm(at: 2) == 0 && abs(s.arm(at: 3) + 90) < 1e-9)
+    #expect(s.arm(at: 10) == -TimedThrow.tune.maxBack)  // it stops at the bottom
+    #expect(abs(s.descentTime - 175.0 / 90) < 1e-9)
+    #expect(abs(TimedThrow.descentAt(back: 90, descent: 90) - 1) < 1e-9)
+    // a tap with no descent is not a power tap
+    var pulled = TimedThrow(y: 0, time: 0, unit: 400)
+    #expect(pulled.powerTap(at: 1) == .pull && !pulled.isPower)
+  }
+
+  @Test func thePowerPromptsAreTheWebs() throws {
+    let dial = try PracticePitch(appVersion: "test").dial
+    var s = TimedThrow(descentAt: 0)
+    #expect(s.prompt(dial: dial) == "POWER")
+    #expect(dial.timed(s, arm: s.arm(at: 1)).back == 90)
+    s.powerTap(at: 1)
+    #expect(s.prompt(dial: dial) == "RELEASE")
+    #expect(TimedThrow.idlePrompt == "THROW")
+  }
+
   @Test func thePullFollowsTheFingerAndIsCapped() {
     var s = TimedThrow(y: 500, time: 0, unit: unit)
     #expect(s.phase == .pull && s.back == 0)
@@ -207,7 +283,7 @@ import Testing
     #expect(started)
     #expect(s.prompt(dial: dial) == "TAP ON THE SOLID MARK!")
     #expect(TimedThrow.words(.pull, offMs: nil) == "PULL FURTHER, THEN LET GO")
-    #expect(TimedThrow.words(.late, offMs: nil) == "TOO LATE: TAP SOONER")
+    #expect(TimedThrow.words(.late, offMs: nil) == "TOO LATE")
     #expect(TimedThrow.words(.early, offMs: nil) == "TOO EARLY")
     #expect(TimedThrow.words(.thrown(back: 1, stop: 1), offMs: nil) == nil)
     #expect(TimedThrow.words(.thrown(back: 1, stop: 1), offMs: -4.4) == "RIGHT ON TIME")

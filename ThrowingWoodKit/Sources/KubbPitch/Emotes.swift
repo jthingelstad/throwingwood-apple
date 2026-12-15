@@ -13,6 +13,9 @@ public enum EmoteTune {
   public static let playMs = 2500
   /// The button rests after a send: the pitch takes one every 2 s a connection.
   public static let cooldownMs = 2000
+  /// The emotes' opacity while the throw's ring runs, POWER and RELEASE (the web's
+  /// `.look-swing .emote-bar`, web 3.1).
+  public static let swingDim = 0.35
   /// The picker: the favorites, 4 by 2.
   public static let quick = 8
   public static let favMax = 8

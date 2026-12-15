@@ -12,16 +12,27 @@ import Foundation
 // (kubb-engine session/touch.lua), so the release's error is the player's timing alone.
 // The tap is judged on the touch's own time (`UITouch.timestamp`), never a display frame.
 //
-// One tempo for every throw level (the owner, 2026-12-04): Easy, Standard and Hard
-// change only the engine's bars.
+// The timed backswing (Jamie, 2026-12-14; the web's beginDescent and powerTap, web 3.1):
+// THROW is a tap, the ring drops on its own at one even speed, a tap sets POWER (deeper is
+// farther, as a longer pull was) and the forward swing runs to the RELEASE tap. The power
+// tap becomes the samples a pull of that depth makes, so the engine hears nothing new. The
+// pull (`init(y:time:unit:)`, `track`, `start`) stays for the shared fixture.
+//
+// Speeds by throw level (Jamie, 2026-12-14: "easy slower... standard to hard should be the
+// targets are smaller"): Easy sweeps 240 and drops 54 degrees a second, Standard and Hard
+// 400 and 90; Hard's smaller bars are the engine's (3.1.1).
 //
 // Arm degrees as the dial draws them: 0 at six o'clock, the backswing negative, the
 // forward swing positive. Pure, with no UIKit, so the Vision Pro and Apple TV can use it.
 
 public struct TimedThrow: Equatable, Sendable {
   public struct Tune: Sendable {
-    /// The sweep through the release, degrees a second, at every throw level.
+    /// The sweep through the release, degrees a second, at Standard (and Hard).
     public var sweep = 400.0
+    /// The sweep by throw level.
+    public var sweeps: [String: Double] = ["easy": 240, "standard": 400, "hard": 400]
+    /// The timed backswing's descent from THROW, degrees a second, by throw level.
+    public var descents: [String: Double] = ["easy": 54, "standard": 90, "hard": 90]
     /// Backswing degrees per short screen edge of pull.
     public var pullPerUnit = 400.0
     public var maxBack = 175.0
@@ -38,6 +49,16 @@ public struct TimedThrow: Equatable, Sendable {
   }
   public static let tune = Tune()
 
+  /// The sweep at a throw level (`ThrowChoice`'s raw value, nil for Standard).
+  public static func sweep(for level: String?) -> Double {
+    tune.sweeps[level ?? "standard"] ?? tune.sweep
+  }
+
+  /// The descent at a throw level.
+  public static func descent(for level: String?) -> Double {
+    tune.descents[level ?? "standard"] ?? tune.descents["standard"]!
+  }
+
   /// The pull's scale for a press at `y` in a view `size` (the web's Game.pullUnit, web
   /// 1.26.0): `pullPerUnit` degrees per short screen edge, but never so slow that the
   /// whole pull (`maxBack`) needs more room than the view has under the press. Pulling
@@ -49,7 +70,7 @@ public struct TimedThrow: Equatable, Sendable {
     return min(short, room * t.pullPerUnit / t.maxBack)
   }
 
-  public enum Phase: String, Sendable { case pull, swing }
+  public enum Phase: String, Sendable { case pull, descent, swing }
 
   /// A throw to send, or why nothing is thrown.
   public enum Release: Equatable, Sendable {
@@ -74,15 +95,66 @@ public struct TimedThrow: Equatable, Sendable {
   public let unit: Double
   public let t0: TimeInterval
   public let sweep: Double
+  /// The descent's speed (the timed backswing); Standard's for a pull.
+  public let descent: Double
   public private(set) var back = 0.0
   public private(set) var phase = Phase.pull
   public private(set) var swingAt: TimeInterval?
 
-  public init(y: Double, time: TimeInterval, unit: Double) {
+  /// A pull (the stroke before the timed backswing; the shared fixture's).
+  public init(y: Double, time: TimeInterval, unit: Double, level: String? = nil) {
     y0 = y
     t0 = time
     self.unit = max(1, unit)
-    sweep = Self.tune.sweep
+    sweep = Self.sweep(for: level)
+    descent = Self.descent(for: level)
+  }
+
+  /// THROW: the ring starts down on its own from six o'clock at `time` (beginDescent).
+  public init(descentAt time: TimeInterval, level: String? = nil) {
+    y0 = 0
+    unit = 1
+    t0 = time
+    sweep = Self.sweep(for: level)
+    descent = Self.descent(for: level)
+    phase = .descent
+  }
+
+  /// A timed backswing (made by THROW), not a pull.
+  public var isPower: Bool { y0 == 0 && unit == 1 && phase != .pull }
+
+  /// How far back the descending ring is at `time`, held to `maxBack`.
+  public func descentBack(at time: TimeInterval) -> Double {
+    min(Self.tune.maxBack, descent * max(0, time - t0))
+  }
+
+  /// From THROW to the bottom of the descent, seconds.
+  public var descentTime: Double { Self.tune.maxBack / descent }
+
+  /// From THROW to `back` degrees down at `descent` degrees a second.
+  public static func descentAt(back: Double, descent: Double = descent(for: nil)) -> Double {
+    back / descent
+  }
+
+  /// What a POWER tap did.
+  public enum Power: Equatable, Sendable {
+    /// The swing started from this backswing.
+    case swing(back: Double)
+    /// Above `minBack`: the throw is let down.
+    case early
+    /// Not descending.
+    case pull
+  }
+
+  /// POWER: the tap's depth is the backswing, and the forward swing starts from it at once.
+  @discardableResult public mutating func powerTap(at time: TimeInterval) -> Power {
+    guard phase == .descent else { return .pull }
+    let b = descentBack(at: time)
+    if b < Self.tune.minBack { return .early }
+    back = b
+    phase = .swing
+    swingAt = time
+    return .swing(back: b)
   }
 
   /// The pull follows the finger, pausing and easing back allowed.
@@ -102,11 +174,16 @@ public struct TimedThrow: Equatable, Sendable {
 
   /// The arm at `time`: wound back while pulling, then sweeping forward.
   public func arm(at time: TimeInterval) -> Double {
+    if phase == .descent { return -descentBack(at: time) }
     guard phase == .swing, let swingAt else { return -back }
     return -back + sweep * max(0, time - swingAt)
   }
 
-  public func late(at time: TimeInterval) -> Bool { phase == .swing && arm(at: time) > Self.tune.cap }
+  /// Too late: the forward swing past the cap, or the descent at its bottom untapped.
+  public func late(at time: TimeInterval) -> Bool {
+    (phase == .swing && arm(at: time) > Self.tune.cap)
+      || (phase == .descent && time - t0 >= descentTime)
+  }
 
   /// The tap at `time`.
   public func release(at time: TimeInterval) -> Release {
@@ -157,6 +234,7 @@ public struct TimedThrow: Equatable, Sendable {
 extension TimedThrow {
   /// The words over the meter while the stroke is held or swinging (the web's timedPrompt).
   public func prompt(dial: DialState) -> String {
+    if isPower { return phase == .descent ? "POWER" : "RELEASE" }
     if phase == .swing { return "TAP ON THE SOLID MARK!" }
     if let lo = dial.powerLo, back >= lo {
       return back > (dial.powerHi ?? lo) + 6 ? "EASE OFF ↑" : "LET GO TO SWING!"
@@ -169,7 +247,7 @@ extension TimedThrow {
   public static func words(_ release: Release, offMs off: Double?) -> String? {
     switch release {
     case .pull: return "PULL FURTHER, THEN LET GO"
-    case .late: return "TOO LATE: TAP SOONER"
+    case .late: return "TOO LATE"
     case .early: return "TOO EARLY"
     case .thrown:
       guard let off else { return nil }
@@ -179,7 +257,7 @@ extension TimedThrow {
   }
 
   /// The idle prompt while the timed throw waits: the engine's WIND BACK is the clock's.
-  public static let idlePrompt = "PULL, LET GO, TAP"
+  public static let idlePrompt = "THROW"
 }
 
 extension DialState {
@@ -187,7 +265,8 @@ extension DialState {
   /// until the tap, so the meter is drawn from the stroke, `arm` its arm now.
   public func timed(_ stroke: TimedThrow, arm: Double) -> DialState {
     drawn(
-      phase: stroke.phase == .swing ? "swinging" : "winding", arm: arm, back: stroke.back,
+      phase: stroke.phase == .swing ? "swinging" : "winding", arm: arm,
+      back: stroke.phase == .descent ? -arm : stroke.back,
       prompt: stroke.prompt(dial: self))
   }
 

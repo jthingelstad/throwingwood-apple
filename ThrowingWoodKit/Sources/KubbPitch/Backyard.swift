@@ -164,8 +164,8 @@ public enum BackyardWords {
   public static let yourThrow = "Your throw"
   public static func raise(_ v: String) -> String { "raise \(v.lowercased())" }
   public static func wind(_ v: String) -> String { "wind \(v.lowercased())" }
-  /// "Easy has wider bars on the meter. Hard has narrow ones. This game only."
-  public static let throwNote = "Easy has wider bars on the meter. Hard has narrow ones. This game only."
+  /// "Easy swings slower. Hard has smaller targets. This game only."
+  public static let throwNote = "Easy swings slower. Hard has smaller targets. This game only."
   /// The match's rows This game shows, in order, with the Pickers board's words over the
   /// engine's labels.
   public static let optionKeys = ["opening", "raising", "wind", "togo"]

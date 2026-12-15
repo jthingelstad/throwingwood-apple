@@ -18,6 +18,20 @@ struct TrayView: View {
   /// The tray on this screen (TrayFrames), in whole-screen points.
   let tray: TrayFrames
   var wide: Bool { tray.wide }
+  /// A press on a closed ARC or TILT plate (the web's tray.js bindSlide, web 3.1): past
+  /// `slideSlop` along the control's way the plate opens and its control follows the
+  /// finger, matched to the open track's length, until the finger lifts and the plate
+  /// closes again; a tap still opens it.
+  @State private var press: SlidePress?
+  struct SlidePress: Equatable {
+    var plate: TrayPlate
+    /// Moved past the slop in any way: no longer a tap.
+    var slid = false
+    var on = false, opened = false
+    var skip: CGFloat = 0, f0 = 0.0, span: CGFloat = 1, at = 0.0
+  }
+  /// pt along the control's way before a press on a closed plate slides it (SLIDE_SLOP).
+  static let slideSlop: CGFloat = 8
 
   var body: some View {
     let frames = tray.plates(open: pitch.openPlate)
@@ -25,10 +39,16 @@ struct TrayView: View {
     ZStack(alignment: .topLeading) {
       Color.clear
       ForEach(TrayPlate.column, id: \.self) { p in
-        if p != pitch.openPlate, let f = frames[p] {
+        // the plate a slide opened keeps its closed face, unseen and in the same place,
+        // under the finger that holds the slide until it lifts (one view throughout, so
+        // the press goes on)
+        let hidden = p == pitch.openPlate
+        if let f = hidden ? (press?.plate == p && press?.on == true ? tray.stack()[p] : nil) : frames[p] {
           closed(p, selected: false)
             .frame(width: f.width, height: f.height)
             .offset(x: f.minX, y: f.minY)
+            .opacity(hidden ? 0 : 1)
+            .accessibilityHidden(hidden)
             .accessibilitySortPriority(Double(3 - (TrayPlate.column.firstIndex(of: p) ?? 0)))
         }
       }
@@ -64,33 +84,82 @@ struct TrayView: View {
 
   private func tap(_ p: TrayPlate?) { model.perform { try pitch.tapPlate(p) } }
 
+  /// The closed plate's press: a tap opens it (or closes it, open), a slide along its way
+  /// moves its control from where it is with no jump (the slop not counted) by the open
+  /// track's length, the web's bindSlide, slideAlong and slideTo.
+  private func slideGesture(_ p: TrayPlate) -> some Gesture {
+    DragGesture(minimumDistance: 0, coordinateSpace: .global)
+      .onChanged { v in
+        var s = press?.plate == p ? press! : SlidePress(plate: p)
+        let dx = v.translation.width, dy = v.translation.height
+        let along = p == .arc ? -dy : dx
+        if !s.on {
+          if hypot(dx, dy) >= Self.slideSlop { s.slid = true }
+          guard abs(along) >= Self.slideSlop, pitch.canAim else {
+            press = s
+            return
+          }
+          if pitch.openPlate != p {
+            tap(p)
+            s.opened = true
+          }
+          s.skip = along > 0 ? Self.slideSlop : -Self.slideSlop
+          s.f0 = p == .arc ? pitch.arcPlace : pitch.sidePlace
+          s.span = slideSpan(p)
+          s.on = true
+          s.at = s.f0
+          model.perform { pitch.slide(p == .arc ? .arc : .side, to: s.f0, phase: .down) }
+        }
+        s.at = min(1, max(0, s.f0 + Double((along - s.skip) / max(1, s.span))))
+        press = s
+        let at = s.at
+        model.perform { pitch.slide(p == .arc ? .arc : .side, to: at, phase: .move) }
+      }
+      .onEnded { _ in
+        let s = press
+        press = nil
+        guard let s, s.plate == p else { return tap(pitch.openPlate == p ? nil : p) }
+        if s.on {
+          model.perform { pitch.slide(p == .arc ? .arc : .side, to: s.at, phase: .up) }
+          if s.opened, pitch.openPlate == p { tap(nil) }
+        } else if !s.slid {
+          tap(pitch.openPlate == p ? nil : p)
+        }
+      }
+  }
+
+  /// The open control's track length for plate `p` (ArcSlider's and SideSlider's runs).
+  private func slideSpan(_ p: TrayPlate) -> CGFloat {
+    guard let f = tray.plates(open: p)[p] else { return 1 }
+    return p == .arc ? Tray.body(f.height) - 2 * ArcSlider.inset : f.width - 2 * SideSlider.inset
+  }
+
   // MARK: Closed
 
   private func closed(_ p: TrayPlate, selected: Bool) -> some View {
     let size = Tray.plate(wide: wide)
-    return Button {
-      tap(p)
-    } label: {
-      VStack(spacing: 0) {
-        Text(title(p)).font(displayFont(17, relativeTo: .headline)).lineLimit(1).minimumScaleFactor(0.4)
-          .foregroundStyle(selected ? Color.woodPaper : Color.woodInk)
-          .padding(.top, TW.line).padding(.horizontal, 4)
-          .frame(maxWidth: .infinity, minHeight: Tray.band + TW.line)
-          .background(selected ? Color.woodInk : Color.woodHeader)
-        Rectangle().fill(Color.woodInk).frame(height: TW.line)
-        Canvas { ctx, s in picture(p, ctx, s) }
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
-      .frame(width: size.width, height: size.height)
-      .background(Color.woodBaton)
-      .clipShape(RoundedRectangle(cornerRadius: TW.controlRadius))
-      .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-      .background(
-        RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodDrop)
-          .offset(x: TW.controlShadow, y: TW.controlShadow))
-      .contentShape(Rectangle())
+    return VStack(spacing: 0) {
+      Text(title(p)).font(displayFont(17, relativeTo: .headline)).lineLimit(1).minimumScaleFactor(0.4)
+        .foregroundStyle(selected ? Color.woodPaper : Color.woodInk)
+        .padding(.top, TW.line).padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, minHeight: Tray.band + TW.line)
+        .background(selected ? Color.woodInk : Color.woodHeader)
+      Rectangle().fill(Color.woodInk).frame(height: TW.line)
+      Canvas { ctx, s in picture(p, ctx, s) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .buttonStyle(.plain)
+    .frame(width: size.width, height: size.height)
+    .background(Color.woodBaton)
+    .overlay { SlideArrows(across: p != .arc).foregroundStyle(Color.woodInk) }
+    .clipShape(RoundedRectangle(cornerRadius: TW.controlRadius))
+    .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+    .background(
+      RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodDrop)
+        .offset(x: TW.controlShadow, y: TW.controlShadow))
+    .contentShape(Rectangle())
+    .gesture(slideGesture(p))
+    .accessibilityElement(children: .ignore)
+    .accessibilityAction { tap(p) }
     .accessibilityShowsLargeContentViewer {
       Text(title(p))
     }
@@ -259,5 +328,41 @@ extension TrayView {
       ).tray
     }
     return Tray.uprightFrames(size: size, safe: safe, meter: meter, side: side, headerBottom: headerBottom)
+  }
+}
+
+/// The two small arrows on a closed ARC or TILT plate's edges that say which way it
+/// slides (the web's .plate-toggle ::before and ::after): up and down for ARC, across
+/// for TILT and SPIN, 8 by 4, faint.
+private struct SlideArrows: View {
+  let across: Bool
+  var body: some View {
+    Canvas { ctx, size in
+      let w: CGFloat = 8, h: CGFloat = 4, edge: CGFloat = TW.line + 2
+      var a = Path(), b = Path()
+      if across {
+        let y = size.height / 2
+        a.move(to: CGPoint(x: edge, y: y))
+        a.addLine(to: CGPoint(x: edge + h, y: y - w / 2))
+        a.addLine(to: CGPoint(x: edge + h, y: y + w / 2))
+        b.move(to: CGPoint(x: size.width - edge, y: y))
+        b.addLine(to: CGPoint(x: size.width - edge - h, y: y - w / 2))
+        b.addLine(to: CGPoint(x: size.width - edge - h, y: y + w / 2))
+      } else {
+        let x = size.width / 2
+        a.move(to: CGPoint(x: x, y: edge))
+        a.addLine(to: CGPoint(x: x - w / 2, y: edge + h))
+        a.addLine(to: CGPoint(x: x + w / 2, y: edge + h))
+        b.move(to: CGPoint(x: x, y: size.height - edge))
+        b.addLine(to: CGPoint(x: x - w / 2, y: size.height - edge - h))
+        b.addLine(to: CGPoint(x: x + w / 2, y: size.height - edge - h))
+      }
+      a.closeSubpath()
+      b.closeSubpath()
+      ctx.fill(a, with: .foreground)
+      ctx.fill(b, with: .foreground)
+    }
+    .opacity(0.55)
+    .allowsHitTesting(false)
   }
 }

@@ -152,4 +152,29 @@ import Testing
       phase: phase, arm: arm, crank: arm, back: back, deadDeg: 0, overDeg: 0, powerLo: 80, powerHi: 120,
       releaseLo: 10, releaseHi: 25, lastBack: nil, lastStop: nil, crossings: nil, prompt: "PULL DOWN ↓")
   }
+
+  /// The THROW button at the meter side's bottom corner, the bar's home above it, on
+  /// screen, upright and on its side, both sides: the finger on the button never covers
+  /// the bar.
+  @Test func theBarStandsAboveTheThrowButton() {
+    let screens: [(CGSize, ScreenInsets)] = [
+      (CGSize(width: 390, height: 844), ScreenInsets(top: 47, bottom: 34)),
+      (CGSize(width: 440, height: 956), ScreenInsets(top: 62, bottom: 34)),
+      (CGSize(width: 844, height: 390), ScreenInsets(left: 47, bottom: 21, right: 47)),
+      (CGSize(width: 834, height: 1194), ScreenInsets(top: 24, bottom: 20)),
+    ]
+    for (size, safe) in screens {
+      for side in [MeterSide.left, .right] {
+        let b = ThrowHud.throwButton(size: size, safe: safe, side: side)
+        #expect(b.width == 140 && b.height == 48)
+        #expect(b.minX >= safe.left && b.maxX <= size.width - safe.right)
+        #expect(abs(b.maxY - (size.height - safe.bottom - 8)) < 0.5)
+        #expect(side == .right ? b.midX > size.width / 2 : b.midX < size.width / 2)
+        let g = ThrowHud.home(size: size, safe: safe, side: side)
+        #expect(g.box.maxY <= b.minY - ThrowHud.button.gap + 0.5, "\(size) \(side)")
+        #expect(g.box.minY >= safe.top, "\(size) \(side)")
+        #expect(g.box.height > 100, "\(size) \(side)")
+      }
+    }
+  }
 }
