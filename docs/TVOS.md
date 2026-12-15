@@ -171,7 +171,8 @@ something changes.
 numbers and words: "Apple TV throws the same way", Jamie, 2026-12-14), drawn with the
 iPhone's light bar (`ThrowHud` through `DialState.timed`) at 1.5 times its size on the
 right of the screen, its words beside it. A faint idle bar stands there on the player's
-turn, THROW under it. The TV's match takes no throw choice: it swings at Standard's speed.
+turn, THROW under it (NEXT BATON or NEXT KUBB while the last throw's flag shows between
+two throws of a turn, as on the iPhone's THROW button). The TV's match takes no throw choice: it swings at Standard's speed.
 
 - **Siri Remote.** Click to THROW: the ring drops on its own. Click in the stripes for
   POWER, and the swing starts from where the ring was. Click as the knob crosses the solid

@@ -529,7 +529,8 @@ enum TVPressSource { case controller, window, command }
   // MARK: - What the overlay shows
 
   /// The meter and its words now: while a stroke is live, the release's arm a moment after
-  /// it, and faintly on the person's turn, THROW, so the click has somewhere to go.
+  /// it, and faintly on the person's turn, THROW (NEXT BATON or NEXT KUBB between two
+  /// throws of a turn), so the click has somewhere to go.
   func hud(at now: TimeInterval) -> (dial: DialState, words: [String], alpha: Double)? {
     guard let s = session, check == nil else { return nil }
     let dial = s.dial
@@ -552,7 +553,10 @@ enum TVPressSource { case controller, window, command }
     }
     guard canThrow, !s.playing else { return nil }
     let idle = dial.drawn(phase: "winding", arm: 0, back: 0, prompt: nil)
-    return (idle, [TVPlayWords.words(ThrowHud.summonWords), distance].compactMap { $0 }, 0.6)
+    // NEXT BATON or NEXT KUBB while the last throw's flag shows between two of a turn, as
+    // the iPhone's THROW button (the web's hintFor)
+    let next = TimedThrow.nextWords(flag: s.result?.flag, railN: s.railN, projectile: s.projectile)
+    return (idle, [TVPlayWords.words(next ?? ThrowHud.summonWords), distance].compactMap { $0 }, 0.6)
   }
 
   /// The bot's level in a match against it, for its name ("Club Bot").
