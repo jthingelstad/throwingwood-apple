@@ -64,8 +64,12 @@ struct Chevron: View {
 /// below.
 struct OverCard<Content: View>: View {
   var title: String? = nil
+  /// A muted line under the title (the web's Card `sub`).
+  var sub: String? = nil
   var id: String = "over-card"
   var width: CGFloat = 420
+  /// The round × at the corner; false where what it holds has its own way out.
+  var closer = true
   let close: () -> Void
   @ViewBuilder let content: () -> Content
 
@@ -88,8 +92,18 @@ struct OverCard<Content: View>: View {
   private var card: some View {
     let shape = RoundedRectangle(cornerRadius: 14)
     return VStack(alignment: .leading, spacing: 14) {
-      if let title {
-        Text(title).cardTitle(32).padding(.trailing, 30).accessibilityAddTraits(.isHeader)
+      if title != nil || sub != nil {
+        VStack(alignment: .leading, spacing: 4) {
+          if let title {
+            Text(title).cardTitle(32).padding(.trailing, 30).accessibilityAddTraits(.isHeader)
+              .accessibilityIdentifier("\(id)-title")
+          }
+          if let sub {
+            Text(sub).font(bodyFont(16)).foregroundStyle(Color.woodMuted)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityIdentifier("\(id)-sub")
+          }
+        }
       }
       content()
     }
@@ -99,16 +113,18 @@ struct OverCard<Content: View>: View {
     .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
     .background(shape.fill(Color.woodInk).offset(x: TW.cardShadow, y: TW.cardShadow))
     .overlay(alignment: .topTrailing) {
-      Button(action: close) {
-        Image(systemName: "xmark").font(.system(size: 17, weight: .heavy)).foregroundStyle(Color.woodInk)
-          .frame(width: 40, height: 40)
-          .modifier(InkPlate(shape: Circle()))
-          .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
+      if closer {
+        Button(action: close) {
+          Image(systemName: "xmark").font(.system(size: 17, weight: .heavy)).foregroundStyle(Color.woodInk)
+            .frame(width: 40, height: 40)
+            .modifier(InkPlate(shape: Circle()))
+            .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .offset(x: 16, y: -18)
+        .accessibilityLabel("Close")
+        .accessibilityIdentifier("\(id)-close")
       }
-      .buttonStyle(.plain)
-      .offset(x: 16, y: -18)
-      .accessibilityLabel("Close")
-      .accessibilityIdentifier("\(id)-close")
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(id)

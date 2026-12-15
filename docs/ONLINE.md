@@ -61,31 +61,41 @@ docs/UNIVERSAL-LINKS.md), and the web game in a browser where it is not.
   joined again). A link that is no pitch at all keeps the not-found card and JOIN
   ANOTHER. Review: `GONE_REVIEW=closed|quick|mine`.
 
-### The lobby (3.0 polish, the Lobby and LobbySheets boards; the web's src/ui/lobby.js and lobby-sheets.js)
+### The lobby (3.1; the web's src/ui/lobby.jsx, lobby.js and lobby-words.js)
 
-`LobbyCard` (PitchLobby.swift), its words `LobbyWords`, the web's. The head is the pitch:
-its scene's picture (opening the pitch's card while it has a lasting record), its name or
-tag, "Beach · Nearby · 🔒 PIN" (a Quick Pitch: "Quick Pitch", today only), the tag as a
-chip with COPY, and SHARE. The owner's CHANGE SCENE (the 3x3 picker) keeps the scene in
-the api and asks the pitch to read its record again (`{ t: "record" }`). Then You (your
-name, "· guest" for a made name, your throw Easy / Std / Hard), the two teams (one 44 pt
-line a player: face, name, host, throw; a bot "Club Bot" with the host's LEVEL; "n of 6";
-JOIN X or TEAM X IS FULL, and the host's ADD BOT), Watching (the list opens), SIT OUT, the
-hollers, and "This game": the options in one line, the host's OPTIONS opening them (open
-beside the teams on a wide screen). BACK and PLAY at the foot; anyone else reads
-"Waiting for <host> to start." Who can join and the PIN are fixed when the pitch is made;
-they and FOLLOW are on the pitch's card, not in the lobby.
+`LobbyCard` (PitchLobby.swift), full screen over the pitch, its words `LobbyWords` and its
+seats `LobbyPlan` (KubbPitch), the web's 3.1 words and numbers. At the top a round Back and
+the round pitch menu; the pitch's name; one ink pill of facts ("Beach · Nearby · 🔒 PIN ·
+#TAG", a Quick Pitch's "Quick Pitch", a house pitch's level), "Connecting…" while it is.
+Then one paper box: the two sides under Us and Them (your side first and marigold; a
+watcher sees the team names), each seat a card (face ringed in its side's colour, name,
+"you · host", "Hard throw", "guest", "bot · Club"), an open seat dashed, "+" and "Tap to
+fill" ("Tap to sit" while you have no seat). Under the seats "This game: …" and, while
+anyone watches, "Watching: …" ("Watching: You" when only you do; hidden when nobody
+does). The lobby's hollers, the engine line, the note, then the host's PLAY across the
+foot (UPDATE when this app is the one behind) or the hint over it ("Waiting for <host>
+to start."). The web's READY and Sides are the web's alone.
 
-Every name opens a short sheet (LobbySheets.swift): a player's face, card line, tag, top
-three badges, VIEW PROFILE and MUTE HOLLERS; a guest's "No profile yet."; a bot's level and
-how it plays. The host's band adds MOVE TO TEAM X (`OnlinePitch.moveMember`, the engine's
-`joinTeam`) and REMOVE FROM PITCH after a question. Review: `LOBBY_REVIEW=1` (or
-`options`, `watchers`, `player`, `guest`, `bot`) beside `ONLINE_REVIEW=host`, against the
-web's local pitch server; `LobbyTests` takes the pictures with
-`TEST_RUNNER_PITCH_DEV_PORT=8797`. A pitch on the 1.13 engine shows the same lobby. A join refused
-`faded` (pulled up, or long unplayed) ends on the dead link's card ("Arriving"), `Stage.faded`
-with the pitch's scene where the engine takes it. The pitch
-display (`PitchDisplay`) still starts its pitch the 2.1 way; it moves with the Apple TV app.
+Every seat opens a centred card (`OverCard`, never a sheet): yours (a guest's SETTINGS,
+where the name changes; your throw; MOVE TO THEM; SIT OUT), another player's (face, card
+line, VIEW PROFILE or "No profile yet.", MUTE while hollers show; the host's MOVE TO and
+REMOVE FROM PITCH after a question), a bot's (how it plays; the host's level and REMOVE
+BOT), an open seat's (SIT HERE, invite, tell the tag, and the host's Add a bot at each
+level). The pitch menu (`LobbyMenu`) holds the rest: Share, Options (the host's bars, a
+side of several's team name; everyone else reads them), Change scene for the owner, the
+PIN, Shuffle teams for the host (`OnlinePitch.shuffleTeams`: everyone off, the bots
+dealt by `moveComputer`, the people by `joinTeam`, each side keeping its size, in one
+`pitch.update`), Last game and This pitch (the pitch's card). The host gets one more open
+seat on a side with room than the web shows, because the Apple apps have no Sides row.
+Who can join and the PIN are fixed when the pitch is made.
+
+Review: `LOBBY_REVIEW=seats` (or `menu`, `options`, `watchers`, `open`, `you`, `player`,
+`guest`, `bot`) beside `ONLINE_REVIEW=host`, against the web's local pitch server;
+`LobbyTests` takes the pictures with `TEST_RUNNER_PITCH_DEV_PORT=8797`. A pitch on the 1.13
+engine shows the same lobby. A join refused `faded` (pulled up, or long unplayed) ends on
+the dead link's card ("Arriving"), `Stage.faded` with the pitch's scene where the engine
+takes it. The pitch display (`PitchDisplay`) still starts its pitch the 2.1 way; it moves
+with the Apple TV app.
 
 ## Your pitches and a pitch's card (3.0)
 
