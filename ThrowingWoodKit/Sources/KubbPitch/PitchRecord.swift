@@ -121,8 +121,10 @@ public struct PitchMade: Equatable, Sendable {
   /// Its tag (engine 3.0.2 writes `pitchTag` once), as the record has it: the lobby shows
   /// it at once, before the pitch server's own write.
   public var tag: String? = nil
-  public init(scene: String, open: Bool, name: String?, tag: String? = nil) {
-    (self.scene, self.open, self.name, self.tag) = (scene, open, name, tag)
+  /// A Quick Pitch (today only): the Apple TV's lobby says so in its pill.
+  public var quick = false
+  public init(scene: String, open: Bool, name: String?, tag: String? = nil, quick: Bool = false) {
+    (self.scene, self.open, self.name, self.tag, self.quick) = (scene, open, name, tag, quick)
   }
   /// From the record, the maker's choices standing in for what it lacks.
   public init(record: PitchRecord, making: PitchMaking) {
@@ -130,7 +132,7 @@ public struct PitchMade: Equatable, Sendable {
       scene: record.scene ?? making.scene, open: record.open ?? (making.mode != .invite),
       // only the record's: a pitch goes by its tag or a name given to it, never a spun one
       // (Jamie, 2026-12-10: "Never the name generator")
-      name: record.name, tag: record.tag)
+      name: record.name, tag: record.tag, quick: record.quick || making.quick)
   }
 }
 

@@ -64,6 +64,14 @@ private func quick() -> PitchClient.Timing {
 
   /// (web #408) The maker writes the record's tag with its fields, so the lobby shows it at
   /// once; a pitch with no name goes by it.
+  /// A Quick Pitch stays one in what the maker keeps (the Apple TV's pill says "today only").
+  @Test func aQuickPitchIsKeptQuick() throws {
+    let record = try #require(
+      PitchRecord.read(try JSONNode.parse(##"{"code":"k7m2q4rstwx3","scene":"snow","quick":true,"tag":"#K7QM3RXT"}"##)))
+    #expect(PitchMade(record: record, making: PitchMaking(name: nil, scene: "snow", quick: true)).quick)
+    #expect(!PitchMade(scene: "beach", open: true, name: nil).quick)
+  }
+
   @Test func theMakerWritesTheRecordsTag() async throws {
     let fake = FakePitch()
     let online = try maker(fake, made: PitchMade(scene: "beach", open: false, name: nil, tag: "#K7QM3RXT"))
