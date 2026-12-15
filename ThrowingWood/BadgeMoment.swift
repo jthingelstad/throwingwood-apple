@@ -198,7 +198,10 @@ extension GameModel {
           let mine = try? await ChipsCalls(send: store.api.sendCall).mine(),
           mine.shown(switchOn: self.socialOn(.chips)),
           let paid = mine.matchPayment(since: overAt), paid.amount > 0,
-          self.momentFor == key, self.screen == .match, self.online == nil
+          self.momentFor == key, self.screen == .match, self.online == nil,
+          // still this finished match on the screen, not a rematch started meanwhile
+          // (Codex on #296): the badge result's guard below
+          self.pitch?.need?.kind == "over", self.save.finishedMatch()?.finalHash == key
         {
           self.endChips = EndChips(key: key, amount: paid.amount, balance: mine.balance)
         }
