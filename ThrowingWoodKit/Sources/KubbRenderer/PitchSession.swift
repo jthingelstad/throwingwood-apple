@@ -133,6 +133,9 @@ public final class PitchSession {
     // the match's clock is its start's (MatchClock), read again only for another match
     didSet { if trail.start != oldValue.start { clockStart = MatchClock.Start(snapshot: trail.start) } }
   }
+  /// The match's first snapshot (its `opts.teams` and `opts.cpu`: who plays on each side),
+  /// nil before a match. The strip reads its roster from it (`EndSides.solo`).
+  public var matchStart: String? { trail.start }
   /// The match's start as its clock reads it (its snapshot's `opts.start`, with the
   /// starting host's `utcOffset`), nil outside a match or for a start with no fields.
   private(set) var clockStart: MatchClock.Start?
