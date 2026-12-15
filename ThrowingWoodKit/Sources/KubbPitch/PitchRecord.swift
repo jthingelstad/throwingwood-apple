@@ -188,8 +188,8 @@ extension AccountAPI {
   /// `GET account/pitches`: the pitches the player made, plays on and follows, the most
   /// recent game first.
   /// Kept (KeptAnswers): the kept answer at once, asked again behind it when stale.
-  public func accountPitches(onFresh: (@MainActor () -> Void)? = nil) async throws -> [PitchRecord] {
-    (try await keptRead("account/pitches", onFresh: onFresh)["pitches"]?.items ?? []).compactMap {
+  public func accountPitches(wait: Bool = false, onFresh: (@MainActor () -> Void)? = nil) async throws -> [PitchRecord] {
+    (try await keptRead("account/pitches", wait: wait, onFresh: onFresh)["pitches"]?.items ?? []).compactMap {
       PitchRecord.read($0)
     }
   }

@@ -69,10 +69,19 @@ import SwiftUI
   }
 
   /// The pitches this account made and that have not faded: Pick a pitch's HOST rows.
-  func loadPitches() async {
+  /// `fresh`: the api's answer, never the kept one (HOST on a pitch the kept list lacks).
+  func loadPitches(fresh: Bool = false) async {
     pitchesState = .looking
     do {
-      pitches = try await api.accountPitches().filter { $0.mine && $0.faded == nil && !$0.quick }
+      pitches = Self.own(
+        try await api.accountPitches(wait: fresh) { [weak self] in
+          // the kept list was stale: show the api's when it comes, quietly
+          Task { @MainActor in
+            guard let self, self.account != nil, let again = try? await self.api.accountPitches(),
+              self.account != nil else { return }
+            self.pitches = Self.own(again)
+          }
+        })
       pitchesState = .shown
     } catch is CancellationError {
       return
@@ -80,6 +89,11 @@ import SwiftUI
       if !api.holdsSession { account = nil }
       pitchesState = .failed
     }
+  }
+
+  /// The pitches this TV may HOST: the owner's lasting, open ones.
+  private static func own(_ all: [PitchRecord]) -> [PitchRecord] {
+    all.filter { $0.mine && $0.faded == nil && !$0.quick }
   }
 }
 
