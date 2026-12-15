@@ -298,10 +298,14 @@ extension MatchLook.Wide {
   /// its top right corner beside the rail, or under the strip's right end where the strip
   /// reaches over that corner, or under the corner's row where they meet. The frame is
   /// `skipW` wide at the pitch's right, its top the y.
-  public func skip(safe: ScreenInsets, tune t: MatchLook.Tune = MatchLook.tune) -> (top: CGFloat, under: Bool) {
-    let x0 = pitchX1 - t.plateEdge - t.skipW
+  /// `width`: the row's own width where it is wider than SKIP (the bot's speed and skip).
+  public func skip(safe: ScreenInsets, width: CGFloat? = nil, tune t: MatchLook.Tune = MatchLook.tune)
+    -> (top: CGFloat, under: Bool)
+  {
+    let w = max(t.skipW, width ?? 0)
+    let x0 = pitchX1 - t.plateEdge - w
     var y: CGFloat? = nil
-    if header.maxX + t.headerGap + t.skipW > pitchX1 - t.plateEdge { y = header.maxY + t.mapGap }
+    if header.maxX + t.headerGap + w > pitchX1 - t.plateEdge { y = header.maxY + t.mapGap }
     if let row = corner {
       let top = y ?? safe.top + t.railTop
       if row.maxX + t.headerGap > x0 && row.minY < top + header.height && top < row.maxY { y = row.maxY + t.mapGap }
