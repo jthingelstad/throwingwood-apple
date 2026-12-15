@@ -18,13 +18,15 @@ struct DisplayStart: View {
   @FocusState private var focus: Spot?
   @Environment(\.isEnabled) private var enabled
   @State private var settingsOpen = false
+  /// The signed-in name's read-only profile card (3.1; TVProfileCard).
+  @State private var profileOpen = false
   @State private var signingIn = false
   @State private var codeOpen = false
   @State private var code = ""
   @Namespace private var namespace
   private enum Spot: Hashable { case host, enterCode, codeField, filter(PickFilter), row(String) }
   private var list: PickList { model.pickList }
-  private var covered: Bool { model.picking != nil || settingsOpen || signingIn }
+  private var covered: Bool { model.picking != nil || settingsOpen || profileOpen || signingIn }
   private var signedIn: Bool { model.accountsOn && model.account.signedIn }
   /// versions.json's openGames switch: off, the list asks nothing and shows nothing (the
   /// Backyard, NEW PITCH, Enter a code and PRACTICE stay)
@@ -48,6 +50,12 @@ struct DisplayStart: View {
           }
         ) {
           settingsOpen = false
+          focus = .host
+        }
+      }
+      if profileOpen {
+        TVProfileCard(model: model) {
+          profileOpen = false
           focus = .host
         }
       }
@@ -165,8 +173,9 @@ struct DisplayStart: View {
       Spacer(minLength: 0)
       if model.accountsOn {
         if let account = model.account.account {
-          // the profile: SELECT opens Settings, where the account is
-          Button { settingsOpen = true } label: {
+          // the profile: SELECT opens the read-only profile card (3.1); the account's
+          // sign-out stays in Settings, the gear beside it
+          Button { profileOpen = true } label: {
             HeadItem {
               HStack(spacing: 14) {
                 if let king = account.card?.king { FacePicture(face: .card(king: king), size: 56) }

@@ -328,6 +328,12 @@ session of its own, kept in the Keychain (`DisplayAccount`, `TVSignInModel`). A 
 ten minutes; SHOW A NEW CODE asks for another. SETTINGS then says whom it is signed in as,
 with SIGN OUT (this TV only).
 
+The TV has no tab bar: Pick a pitch stays its home (Jamie, 2026-12-15, the 3.1 leftovers).
+Selecting the signed-in name in the head opens a read-only profile card (`TVProfileCard`):
+the face, the name, the tag, the three numbers (games, won, pitches; `YouTabWords.numbers`)
+and the badges' strip of the newest coins, as the iPhone's You tab shows them. It has no
+Locker, Shop, EDIT or SHARE; DONE or Menu closes it, and SIGN OUT stays in SETTINGS.
+
 Signed in, Pick a pitch shows Yours, Following and Played on, and a lasting pitch the
 account made is a HOST row (a PIN does not leave it off). SELECT takes its record from the
 account's pitches, asking for them again when the pitch is newer than the TV's copy (made
