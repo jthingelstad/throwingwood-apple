@@ -124,6 +124,9 @@ import UIKit
   var homePath: [HomePage] = []
   /// The home's tab asked for (3.1, HomeShell.swift): PLAY first, as the web opens.
   var homeTab = HomeTab.play
+  /// Settings is open over the tab's page, the bars still showing (the web's shell: the
+  /// gear opens Settings over the tab, and a tab picked closes it; 3.1).
+  var settingsOver = false
   /// The api's chips for the bars and PLAY (the pill, the day's chip line), nil until
   /// asked and while signed out or badges are off.
   var homeChips: MyChips?
@@ -348,9 +351,12 @@ import UIKit
   /// Settings opened from home (the web's /settings/ page), not over a match: in a window
   /// at least 1100 by 600 it is the profile page in two columns (SettingsCard).
   func openSettings() {
-    // from Pick a pitch, a page pushed over the list (web 3.0.9); over a match, the card
+    // from the home, a page over the tab with the bars still showing (the web's shell,
+    // 3.1); over a match, the card
     if screen == .home || screen == .onlineEntry {
-      if homePath.last != .settings { push(.settings) }
+      if screen != .home { screen = .home }
+      homePath = []
+      settingsOver = true
       return
     }
     settingsReturn = screen

@@ -513,6 +513,8 @@ struct SettingsButton: View {
 /// rows and buttons, and the version at the foot.
 struct SettingsOver: View {
   @Bindable var model: GameModel
+  /// Over the tabs on a wide screen (the bar at the top): the page's head as the tabs'.
+  var wide = false
   @State private var pick: Pick?
   @State private var icons = false
   @State private var icon = AppIconChoice()
@@ -535,8 +537,8 @@ struct SettingsOver: View {
     ZStack {
       HomeLook.sky.ignoresSafeArea()
       TabPage(
-        title: SettingsTabWords.title, wide: false, titleID: "settings-title",
-        back: TabBack(label: SettingsTabWords.back, id: "settings-back") { model.popPage() }
+        title: SettingsTabWords.title, wide: wide, titleID: "settings-title",
+        back: TabBack(label: SettingsTabWords.back, id: "settings-back") { model.closeSettingsOver() }
       ) {
         EmptyView()
       } content: {

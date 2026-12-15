@@ -54,6 +54,7 @@ extension GameModel {
   func showTab(_ tab: HomeTab) {
     if screen != .home { screen = .home }
     homePath = []
+    settingsOver = false
     homeTab = tab
   }
 
@@ -141,16 +142,23 @@ struct HomeShell: View {
         } else {
           TopBar(model: model)
         }
-        page(tab, wide: wide, height: g.size.height)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+          // Settings over the tab's page, the bars still showing (the web's shell)
+          if model.settingsOver {
+            SettingsOver(model: model, wide: wide)
+          } else {
+            page(tab, wide: wide, height: g.size.height)
+          }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        if !wide { GameBar(model: model, tab: tab, paperBehind: tab != .play) }
+        if !wide { GameBar(model: model, tab: tab, paperBehind: tab != .play || model.settingsOver) }
       }
-      .background { backdrop(tab, wide: wide) }
-      .accessibilityHidden(showingOpening || (tab == .locker && locker.open != nil))
+      .background { backdrop(tab, wide: wide, sky: model.settingsOver) }
+      .accessibilityHidden(showingOpening || (tab == .locker && locker.open != nil && !model.settingsOver))
       .overlay {
-        if tab == .locker { LockerCardLayer(model: model, locker: locker, wide: wide) }
+        if tab == .locker && !model.settingsOver { LockerCardLayer(model: model, locker: locker, wide: wide) }
       }
     }
     // another tab: the Locker opens as the Locker next time, no card
@@ -180,8 +188,8 @@ struct HomeShell: View {
 
   /// PLAY stands on the Park at rest (lifted on a phone, so the King stands between the
   /// hello and the card); every other tab on the sky.
-  @ViewBuilder private func backdrop(_ tab: HomeTab, wide: Bool) -> some View {
-    if tab == .play {
+  @ViewBuilder private func backdrop(_ tab: HomeTab, wide: Bool, sky: Bool = false) -> some View {
+    if tab == .play && !sky {
       GeometryReader { g in
         ParkStill()
           .frame(width: g.size.width, height: g.size.height)

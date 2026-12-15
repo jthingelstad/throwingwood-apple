@@ -18,6 +18,12 @@ extension GameModel {
   func popPage() {
     if !homePath.isEmpty { homePath.removeLast() }
   }
+  /// Settings' back: over the tab it closes (the bars never left); pushed as a page, it
+  /// pops.
+  func closeSettingsOver() {
+    if homePath.last == .settings { return popPage() }
+    settingsOver = false
+  }
 
   /// The house pitches' names, the newest engine's (`pitch.houseNames`).
   var houseNames: [String: String] {

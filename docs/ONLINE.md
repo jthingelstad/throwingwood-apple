@@ -112,7 +112,9 @@ The web's 1.77.0 (`src/ui/playing-now.js`, `src/ui/pitch-card.js`; docs/MULTIPLA
   web's. **Badges** (`BadgesTab`, the web's `badges.jsx`): "<n> of <all>" beside the
   title, the Next card (`nextUp`), then every badge three a row (six wide) in
   `tabOrder`, each with `tileLine`; a tap opens the badge in a centred card. **Settings**
-  (`SettingsOver`, the web's `settings.jsx`), from the gear or the You row: white
+  (`SettingsOver`, the web's `settings.jsx`), from the gear or the You row, open over the
+  tab's page with the top bar and tab bar still showing (`GameModel.settingsOver`, the
+  web's shell; a tab picked closes it, its back returns to the tab): white
   sections of rows, This device (Sound, Haptics, Hollers while emotes are off, App
   icon), Your games (Throw), and signed in Account (Signed in as, Newsletter, Download my
   data), SIGN OUT and EVERYWHERE (asks first), DELETE ACCOUNT, the version. A row with

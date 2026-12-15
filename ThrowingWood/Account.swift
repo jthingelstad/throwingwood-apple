@@ -114,6 +114,7 @@ extension GameModel {
   func backToProfile() {
     closeAccountSheet()
     guard account.signedIn else { return }
+    if settingsOver && homePath.isEmpty { return }
     if homePath.last != .profile, homePath.last != .settings { push(.profile) }
   }
 
