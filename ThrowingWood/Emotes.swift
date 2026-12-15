@@ -744,6 +744,7 @@ struct EmoteShopPage: View {
     var r = try await model.emotesCalls.buy(e.id)
     r.fav = wantFav ?? mine?.fav ?? r.fav
     mine = r
+    model.noteChipsBalance(r.balance)
     buying = nil
     said = EmoteWords.bought(e.name)
     // a new card that carries it, and the pitch joined again; the local picker reads
