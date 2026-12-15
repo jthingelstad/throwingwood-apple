@@ -461,6 +461,9 @@ struct MatchScreen: View {
         if !playing && pitch.canAim && !((n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput) {
           tray.accessibilitySortPriority(8)
         }
+        if !screen.wide, n.winner == nil, pitch.handoff == nil {
+          lookParts(n).accessibilitySortPriority(8.5)
+        }
         MapReader(model: model, pitch: pitch, need: n, revision: revision).accessibilitySortPriority(7)
         if pitch.freeOn && pitch.handoff == nil && n.winner == nil {
           FreeViewControls(model: model, pitch: pitch, revision: revision)
@@ -510,13 +513,17 @@ struct MatchScreen: View {
     }
   }
 
-  /// A phone held upright: the header across the top, the plan along the bottom.
+  /// A phone held upright (the new look, web 3.1.8, the MReady board): the score strip
+  /// across the top with the status pill under it, the captions under it short of the
+  /// minimap, and the throw tray at the foot (BoardView draws its ground, the hint and the
+  /// bar; `lookParts` places the plates' neighbours: the steps and the emote button).
   private func tall(_ n: MatchNeed) -> some View {
     VStack(spacing: 8) {
-      header(n, nameSize: 24)
+      strip(n)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
           if model.headerBottom != $0 { model.headerBottom = $0 }
         }
+        .padding(.top, MatchLook.tune.railTop)
       // the minimap hangs under the header's right end: the captions keep left of it, and
       // above what the next throw is aimed at (WideLayout.verdictBand)
       let band = WideLayout.verdictBand(
@@ -527,14 +534,95 @@ struct MatchScreen: View {
         .clipShape(Rectangle().inset(by: -4))
         .padding(.trailing, WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 8)
         // HOLLER stands at the left under the header (the web's place); the hollers pop
-        // at the top (hollerPops)
-        .padding(.leading, model.holler.map { $0.hollerShown ? 118 : 0 } ?? (model.emoteMay ? 64 : 0))
+        // at the top (hollerPops). The emote button is in the throw tray (lookParts).
+        .padding(.leading, model.holler.map { $0.hollerShown ? 118 : 0 } ?? 0)
         .overlay(alignment: .topLeading) {
-          if let holler = model.holler { hollerButton(holler) } else { emoteButton() }
+          if let holler = model.holler { hollerButton(holler) }
         }
       Spacer()
-      bottom(n)
+      // SKIP and the bot's speed stand over the throw tray (the web's .look-bar .skip-btn)
+      bottom(n).padding(.bottom, trayShown(n) ? MatchLook.tune.barH + 12 : 0)
     }.padding(.horizontal, 12)
+  }
+
+  /// Whether the throw tray's ground is drawn (BoardView.lookBand): not over a raise or
+  /// a punishment kubb, by hand or watched.
+  private func trayShown(_ n: MatchNeed) -> Bool {
+    n.kind != "raise" && n.kind != "punish" && !pitch.raiseShowing && !pitch.wideOn
+  }
+
+  /// The throw tray's own parts upright (MatchLook.tall): the steps under the strip while
+  /// this player's throw is aimed and nothing is said over it, and the emote button at the
+  /// tray's end, dimmed while the throw runs (EmoteButton).
+  @ViewBuilder private func lookParts(_ n: MatchNeed) -> some View {
+    let look = MatchLook.tall(
+      size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom)
+    ZStack(alignment: .topLeading) {
+      Color.clear
+      // not under the turn's cue, which stands where they do (on the web the cue covers them)
+      if pitch.canAim, pitch.acceptsInput, !playing, model.result == nil, pitch.held == nil, !pitch.standHeld,
+        pitch.cue == nil, look.steps.width >= 100
+      {
+        ThrowSteps(now: model.throwStep ?? "throw")
+          .offset(x: look.steps.minX, y: look.steps.minY)
+      }
+      if model.holler == nil, trayShown(n), let emotes = model.emotes, model.emoteMay {
+        EmoteButton(model: model, emotes: emotes, round: true)
+          .frame(width: look.emote.width, height: look.emote.height)
+          .offset(x: look.emote.minX, y: look.emote.minY)
+          .simultaneousGesture(TapGesture().onEnded {
+            if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } }
+          })
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .ignoresSafeArea()
+  }
+
+  /// The score strip's two sides (the web's updateStrip): yours at the left (the side this
+  /// device plays, else Team A), each with its face, its name ("Us" or "Them" for a side of
+  /// several, a bot "<Level> Bot") and its kubbs standing.
+  private func stripSides(_ n: MatchNeed) -> (us: StripSide, them: StripSide) {
+    let shown = SeatWords.shownTeams(n.teams, level: model.botLevel)
+    var people: [String: [EndPerson]] = [:]
+    var me: String?
+    if let online = model.online {
+      let s = online.endSides()
+      people = s.people
+      me = s.me
+    } else {
+      for x in ["A", "B"] {
+        let raw = n.teams?[x] ?? ""
+        let level = model.botLevel ?? "club"
+        if raw == "Computer" || SeatWords.saysBot(raw) {
+          people[x] = [EndPerson(name: SeatWords.botName(level), face: .bot(level: level), kind: .bot(level: level))]
+        } else {
+          people[x] = [EndPerson(name: model.playedName, face: myFace, kind: .me)]
+          if me == nil { me = x }
+        }
+      }
+    }
+    let left = me == "B" ? "B" : "A", right = left == "A" ? "B" : "A"
+    func side(_ x: String) -> StripSide {
+      let ps = people[x] ?? []
+      let name = ps.count > 1 ? (x == left ? "Us" : "Them") : (shown?[x] ?? n.teams?[x] ?? ps.first?.name ?? "")
+      return StripSide(name: name, face: ps.first?.face ?? .guest, team: x, pips: n.standing?[x])
+    }
+    return (side(left), side(right))
+  }
+
+  /// The strip of the new look (ScoreStrip) for this need, its pill the header's words.
+  private func strip(_ n: MatchNeed) -> some View {
+    let online = model.online != nil
+    let sides = stripSides(n)
+    let counts: String? = n.standing.map { c in
+      let t = SeatWords.shownTeams(n.teams, level: model.botLevel)
+      return HeaderWords.counts(a: c["A"] ?? 0, b: c["B"] ?? 0, teamA: t?["A"], teamB: t?["B"])
+    }
+    return ScoreStrip(
+      us: sides.us, them: sides.them, pillFace: headerFace(n, online: online), pillName: headerName(n, online: online),
+      pillLine: headerLine(n).uppercased(), counts: counts
+    ) { model.screen = .menu }
   }
 
   /// A phone on its side (WideLayout, the web's wide screen): the header top
@@ -666,22 +754,25 @@ struct MatchScreen: View {
     return o.ownerFace
   }
 
-  private func header(_ n: MatchNeed, nameSize: CGFloat, fills: Bool = false) -> some View {
+  /// The header's line: "Turn 4 · baton 2 of 6", a raise's, the throw to go's.
+  private func headerLine(_ n: MatchNeed) -> String {
     let online = model.online != nil
     // where the WATCH tab says so (a throw this device watches, its meter drawn), the
     // line drops "Watch"; an observer's wide view and a raise it watches keep it
     let watching = (n.cpu == true || (online && !pitch.acceptsInput)) && (n.kind != "throw" || pitch.wideOn)
+    if n.kind == "togo" { return pitch.togoToThrow && pitch.acceptsInput ? TogoWords.yours : TogoWords.header }
+    if let r = pitch.engineRaising { return HeaderWords.engineRaise(turn: n.turn ?? 1, k: r.k, of: r.of, placed: r.placed) }
+    if let line = HeaderWords.handRaise(n)?.line { return line }
+    return HeaderWords.line(
+      turn: n.turn ?? 1, n: n.setup?.n, of: n.setup?.of, projectile: n.setup?.projectile, watching: watching,
+      at: n.kind == "throw" ? pitch.railAt : nil, thrower: n.kind == "throw" ? n.setup?.thrower : nil)
+  }
+
+  private func header(_ n: MatchNeed, nameSize: CGFloat, fills: Bool = false) -> some View {
+    let online = model.online != nil
     return HStack(spacing: 10) {
       VStack(alignment: .leading, spacing: 0) {
-        Text(HeaderWords.wrapped(
-          n.kind == "togo"
-            ? (pitch.togoToThrow && pitch.acceptsInput ? TogoWords.yours : TogoWords.header)
-            : pitch.engineRaising.map { HeaderWords.engineRaise(turn: n.turn ?? 1, k: $0.k, of: $0.of, placed: $0.placed) }
-            ?? HeaderWords.handRaise(n)?.line
-            ?? HeaderWords.line(
-              turn: n.turn ?? 1, n: n.setup?.n, of: n.setup?.of, projectile: n.setup?.projectile, watching: watching,
-              at: n.kind == "throw" ? pitch.railAt : nil, thrower: n.kind == "throw" ? n.setup?.thrower : nil)
-        ))
+        Text(HeaderWords.wrapped(headerLine(n)))
         // upright the line may take two lines, broken between its parts (wrapped); on its side
         // the header's plate has a fixed height
         .labelStyle().foregroundStyle(Color.woodMuted).lineLimit(fills ? 1 : 2).minimumScaleFactor(0.7)
