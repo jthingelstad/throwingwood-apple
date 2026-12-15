@@ -92,6 +92,34 @@ import Testing
     #expect(rest.contains { $0.url == index?.sounds["on-fire"]?.url && $0.size == wav.count })
   }
 
+  /// An emote asked while the fill is fetching it is held in memory all the same, so its
+  /// sound plays (Codex on #304).
+  @Test func aFileAskedWhileTheFillFetchesItIsHeld() async throws {
+    let dir = temp()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let json = Data(EmoteFixture.json().utf8)
+    let cat = EmoteFixture.catalog()
+    let e = try #require(cat.emote("on-fire"))
+    let gate = AsyncStream<Void>.makeStream()
+    let store = EmoteStore(
+      url: EmoteFixture.url, folder: dir.appending(path: "art"), kept: dir.appending(path: "kept.json"),
+      fetch: { url, _ in
+        if url == EmoteFixture.url { return json }
+        guard url == e.anim else { throw PitchError("network") }
+        for await _ in gate.stream { break }
+        return Data("anim".utf8)
+      })
+    await store.load()
+    let stash = Task { await store.stash(e.anim, sha: nil, bytes: nil) }
+    try await Task.sleep(for: .milliseconds(20))
+    let asked = Task { await store.animation(e) }
+    try await Task.sleep(for: .milliseconds(20))
+    gate.continuation.yield()
+    #expect(await stash.value)
+    #expect(await asked.value == Data("anim".utf8))
+    #expect(store.held(e.anim) == Data("anim".utf8))
+  }
+
   @Test func theFillRunsOnlyOnWiFiOrACable() {
     #expect(GamePreload.mayFill(satisfied: true, expensive: false, constrained: false, lowPower: false))
     #expect(!GamePreload.mayFill(satisfied: true, expensive: true, constrained: false, lowPower: false), "cellular")
