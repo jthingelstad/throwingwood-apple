@@ -1,19 +1,19 @@
 import CoreGraphics
 import Foundation
 
-// The idle hint as a ghost of the one throw (the web's ghostAt and drawThrowGhost, web PR
-// 240 at bd93041): a fingertip beside the heads-up display pulls the knob down to the
-// stripes, holds, lets go, and taps as the knob reaches the solid mark; then rests and
-// loops. It only draws: the next press takes it away. Under Reduce Motion it is one still
-// picture, pulled to the stripes.
+// The idle hint as a ghost of the one throw (the web's ghostAt and drawThrowGhost, web 3.1):
+// THROW is pressed, the ring drops on its own, the POWER tap catches it in the stripes,
+// it swings forward and the RELEASE tap lands on the solid mark; then rests and loops. It
+// only draws: the next press takes it away. Where the THROW button shows, the button is
+// pressed instead of a fingertip drawn (`drawGhost(finger: false)`). Under Reduce Motion
+// it is one still picture, the ring in the stripes.
 
 extension ThrowHud {
   /// The ghost's timeline, in seconds, and how strongly it draws.
   public struct GhostTune: Sendable {
-    public var fadeIn = 0.45  // the fingertip fades in
-    public var pull = 1.1  // the eased pull to the stripes' middle
-    public var hold = 0.45  // held there, "LET GO"
-    public var after = 1.0  // the tap ring, from the knob reaching the solid mark
+    public var fadeIn = 0.45  // the fingertip comes down
+    public var press = 0.2  // a tap's press
+    public var after = 1.0  // the tap's ring, the bar still
     public var rest = 0.9  // quiet before it loops
     public var alpha: CGFloat = 0.6  // the ghost display, of the real one
     public var ring: CGFloat = 18  // the tap ring's first radius
@@ -25,21 +25,21 @@ extension ThrowHud {
 
   public static let ghostTune = GhostTune()
 
-  /// One step of the ghost, and its words.
+  /// One step of the ghost, and its words (the game's own labels).
   public enum GhostStep: String, Sendable {
-    case pull, letGo, tap, done
+    case `throw`, power, tap, done
 
     public var words: String? {
       switch self {
-      case .pull: "PULL DOWN ↓"
-      case .letGo: "LET GO"
-      case .tap: "TAP ON THE SOLID MARK!"
+      case .throw: "THROW"
+      case .power: "POWER"
+      case .tap: "RELEASE"
       case .done: nil
       }
     }
   }
 
-  /// One frame of the ghost: the knob's arm, how far it was pulled, the step, how visible
+  /// One frame of the ghost: the knob's arm, how far back it is, the step, how visible
   /// the fingertip is (0...1), whether it is pressed, the tap ring's progress (0...1) and
   /// the whole ghost's alpha.
   public struct GhostFrame: Equatable, Sendable {
@@ -52,56 +52,64 @@ extension ThrowHud {
     public var alpha: Double
   }
 
-  /// The pull the ghost shows: the power band's middle.
+  /// The backswing the ghost shows: the power band's middle.
   public static func ghostBack(_ d: DialState) -> Double { ((d.powerLo ?? 90) + (d.powerHi ?? 110)) / 2 }
   /// Where the ghost taps: the release band's middle.
   public static func ghostRelease(_ d: DialState) -> Double { ((d.releaseLo ?? 50) + (d.releaseHi ?? 70)) / 2 }
 
-  /// The loop's length for the dial `d`'s bands at `sweep` degrees a second.
-  public static func ghostLength(_ d: DialState, sweep: Double = TimedThrow.tune.sweep, tune t: GhostTune = ghostTune)
-    -> Double
-  {
-    t.fadeIn + t.pull + t.hold + (ghostBack(d) + ghostRelease(d)) / sweep + t.after + t.rest
+  /// The ghost's moments, seconds: THROW's tap ends, POWER's tap, the RELEASE tap, the end.
+  public struct GhostTimes: Equatable, Sendable {
+    public var thrown, power, release, length: Double
+  }
+
+  public static func ghostTimes(
+    _ d: DialState, sweep: Double = TimedThrow.tune.sweep, descent: Double = TimedThrow.descent(for: nil),
+    tune t: GhostTune = ghostTune
+  ) -> GhostTimes {
+    let thrown = t.fadeIn + t.press
+    let power = thrown + TimedThrow.descentAt(back: ghostBack(d), descent: descent)
+    let release = power + (ghostBack(d) + ghostRelease(d)) / sweep
+    return GhostTimes(thrown: thrown, power: power, release: release, length: release + t.after + t.rest)
+  }
+
+  /// The loop's length for the dial `d`'s bands.
+  public static func ghostLength(
+    _ d: DialState, sweep: Double = TimedThrow.tune.sweep, descent: Double = TimedThrow.descent(for: nil),
+    tune t: GhostTune = ghostTune
+  ) -> Double {
+    ghostTimes(d, sweep: sweep, descent: descent, tune: t).length
   }
 
   /// The ghost at `time` s into its loop (it loops by itself).
   public static func ghostAt(
-    _ time: Double, _ d: DialState, sweep: Double = TimedThrow.tune.sweep, reduced: Bool = false,
-    tune t: GhostTune = ghostTune
+    _ time: Double, _ d: DialState, sweep: Double = TimedThrow.tune.sweep,
+    descent: Double = TimedThrow.descent(for: nil), reduced: Bool = false, tune t: GhostTune = ghostTune
   ) -> GhostFrame {
     let back = ghostBack(d), rel = ghostRelease(d)
-    if reduced {
-      return GhostFrame(arm: -back, back: back, step: .pull, finger: 1, down: true, tap: 0, alpha: 1)
+    func frame(
+      _ arm: Double, _ step: GhostStep, _ finger: Double, _ down: Bool, _ tap: Double = 0, _ alpha: Double = 1
+    ) -> GhostFrame {
+      GhostFrame(
+        arm: arm, back: step == .tap || step == .done ? back : max(0, -arm), step: step, finger: finger,
+        down: down, tap: tap, alpha: alpha)
     }
-    func ease(_ p: Double) -> Double { p * p * (3 - 2 * p) }
-    let len = ghostLength(d, sweep: sweep, tune: t)
-    var u = time.truncatingRemainder(dividingBy: len)
-    if u < 0 { u += len }
-    if u < t.fadeIn {
-      return GhostFrame(arm: 0, back: 0, step: .pull, finger: u / t.fadeIn, down: false, tap: 0, alpha: 1)
+    if reduced { return frame(-back, .power, 1, true) }
+    let T = ghostTimes(d, sweep: sweep, descent: descent, tune: t)
+    var u = time.truncatingRemainder(dividingBy: T.length)
+    if u < 0 { u += T.length }
+    if u < t.fadeIn { return frame(0, .throw, u / t.fadeIn, false) }
+    if u < T.thrown { return frame(0, .throw, 1, true) }
+    if u < T.power {
+      let a = min(TimedThrow.tune.maxBack, descent * max(0, u - T.thrown))
+      return frame(-a, .power, 1, u - T.thrown < 0.1)
     }
-    u -= t.fadeIn
-    if u < t.pull {
-      let a = back * ease(u / t.pull)
-      return GhostFrame(arm: -a, back: a, step: .pull, finger: 1, down: true, tap: 0, alpha: 1)
+    if u < T.release {
+      let v = u - T.power
+      return frame(-back + sweep * v, .tap, 1, v < 0.12, v < 0.4 ? v / 0.4 : 0)
     }
-    u -= t.pull
-    if u < t.hold {
-      return GhostFrame(arm: -back, back: back, step: .letGo, finger: 1, down: true, tap: 0, alpha: 1)
-    }
-    u -= t.hold
-    let swing = (back + rel) / sweep
-    if u < swing {
-      return GhostFrame(
-        arm: -back + sweep * u, back: back, step: .tap, finger: max(0, 1 - u / 0.15), down: false, tap: 0, alpha: 1)
-    }
-    u -= swing
-    if u < t.after {
-      return GhostFrame(
-        arm: rel, back: back, step: .done, finger: max(0, 1 - u / t.after), down: u < 0.15, tap: u / t.after, alpha: 1)
-    }
-    u -= t.after
-    return GhostFrame(arm: rel, back: back, step: .done, finger: 0, down: false, tap: 0, alpha: max(0, 1 - u / 0.3))
+    let v = u - T.release
+    if v < t.after { return frame(rel, .done, max(0, 1 - v / t.after), v < 0.15, v / t.after) }
+    return frame(rel, .done, 0, false, 0, max(0, 1 - (v - t.after) / 0.3))
   }
 
   /// The dial the ghost display shows for frame `f`, with the real dial's bands.
@@ -112,21 +120,23 @@ extension ThrowHud {
       releaseHi: d.releaseHi, lastBack: nil, lastStop: nil, crossings: nil, prompt: f.step.words)
   }
 
-  /// Where the fingertip is: beside the bar, `offset` away on the press's side, at the
-  /// knob while pulling and at the pull's depth after.
+  /// Where the fingertip is: beside the bar, `offset` away on the press's side, following
+  /// the ring down to the power tap and staying there (the release's tap is anywhere).
   public static func ghostFinger(_ g: LinearMeter, _ f: GhostFrame, tune t: Tune = tune) -> CGPoint {
-    CGPoint(x: g.knobX - beside(g.side, tune: t), y: g.y(arm: f.step == .pull ? f.arm : -f.back))
+    CGPoint(
+      x: g.knobX - beside(g.side, tune: t), y: g.y(arm: f.step == .throw || f.step == .power ? f.arm : -f.back))
   }
 
   /// Draws the ghost's marks (the display at `ghostTune.alpha`, the fingertip, the tap
   /// ring); the words are the app's, from `ghostDial(...).prompt`.
   public static func drawGhost(
     _ ctx: CGContext, _ g: LinearMeter, _ d: DialState, _ f: GhostFrame, alpha: CGFloat = 1, mono: Bool = false,
-    tune t: Tune = tune, ghost gt: GhostTune = ghostTune
+    finger: Bool = true, tune t: Tune = tune, ghost gt: GhostTune = ghostTune
   ) {
     let a = alpha * CGFloat(f.alpha)
     guard a > 0 else { return }
     draw(ctx, g, ghostDial(d, f), alpha: a * gt.alpha, mono: mono, tune: t)
+    guard finger else { return }
     let p = ghostFinger(g, f, tune: t)
     ctx.saveGState()
     if f.tap > 0 {

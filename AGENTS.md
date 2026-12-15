@@ -145,17 +145,18 @@ future Apple libm could round these arguments musl's way.
 
 Read the doc before changing the part it covers. Keep the web's numbers and words.
 
-- **The throw** (since app 1.10): the timed throw is the one throw. Pull down for
-  distance, let go to start the swing (400 degrees a second), tap anywhere to release
-  (`TimedThrow`, the web's `src/game/timed.js` number for number, judged on
-  `UITouch.timestamp`). It is drawn as a light heads-up bar summoned beside the finger
+- **The throw** (since app 1.10; the timed backswing since 3.1): the timed throw is the
+  one throw. Tap THROW and the ring drops on its own; tap in the stripes for POWER, and the
+  swing starts; tap on the solid mark to RELEASE (`TimedThrow`, the web's
+  `src/game/timed.js` number for number, speeds by the device's throw, judged on
+  `UITouch.timestamp`). It is drawn as a light heads-up bar above the THROW button
   (`ThrowHud`, the web's `throw-hud.js`), with an idle ghost of the gesture
-  (`ThrowGhost`). STAND has no plate: two fingers walk the stance; VoiceOver keeps an
-  adjustable Stand element. Clock, Linear and Direct are gone from the iPhone; their
-  geometry stays for layout. The Vision Pro throws it too, from a hand's pull
-  (`SpatialPull`), or without hand tracking on three presses of the board's THROW, on a
-  larger see-through plate (`TimedHud`; docs/VISIONOS.md; Throw by holding is gone), and the Apple TV from the remote or a controller
-  (`CouchThrow`, docs/TVOS.md "Playing on the TV").
+  (`ThrowGhost`). ARC and TILT slide from their closed plates. STAND has no plate: two
+  fingers walk the stance; VoiceOver keeps an adjustable Stand element. Clock, Linear and
+  Direct are gone from the iPhone; their geometry stays for layout. The Vision Pro throws
+  it too, from a hand's pull (`SpatialPull`), or without hand tracking on three presses of
+  the board's THROW, on a larger see-through plate (`TimedHud`; docs/VISIONOS.md), and the
+  Apple TV from the remote or a controller (`CouchThrow`, docs/TVOS.md "Playing on the TV").
   docs/RENDER.md "The meter".
 - **Renderer, layout and input** (`KubbRenderer`, `PitchSession`, `WideLayout`, the tray,
   the minimap, the verdict, a phone on its side, an iPad and its windows, Pick a pitch,
@@ -234,7 +235,8 @@ A pitch team may hold computer players beside its people, each at its own level.
 host's controls call the engine's `addComputer`, `setComputerLevel`, `moveComputer` and
 `removeComputer` through `PitchController`, which decide every rule; the words are the
 web's (`SeatWords`). A level (Beginner, Club, Pro; Kid only on a 2.0 host's 1.13 pitch: Kid mode is gone from the apps) is the computer's only. A person
-has a throw, Easy, Standard or Hard, which only sets the width of the meter's bars
+has a throw, Easy, Standard or Hard: Easy swings slower (since engine 3.1.1 on Standard's
+bars), Hard has smaller targets
 (`ThrowChoice`, the device's `pitch.throw`, Standard sent as nothing).
 
 ## Names are generated, or typed and judged (3.0)

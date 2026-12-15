@@ -1,7 +1,8 @@
 import Foundation
 
 /// A person's throw (engine 1.3, kubb-engine docs/notes/throw.md "The person's meter"):
-/// Easy, Standard or Hard, the width of the meter's bars, never a hidden miss (the owner,
+/// Easy, Standard or Hard (since 3.1 Easy swings slower on Standard's bars and Hard has
+/// smaller ones), never a hidden miss (the owner,
 /// 2026-11-26: what you do shows). Chosen wherever a person throws (the solo card, the
 /// practice menu, the lobby's You row) and kept on the device (`pitch.throw`). Standard is
 /// the default and goes on no player entry; online it is the member's `me.throw`.

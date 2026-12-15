@@ -58,15 +58,53 @@ public enum ThrowHud {
   }
   public static let tune = Tune()
 
-  /// The words at the foot before the first few throws.
-  public static let summonWords = "PULL DOWN TO THROW"
+  /// The THROW button's words while the throw waits (the web's hint, web 3.1.15).
+  public static let summonWords = "THROW"
   /// Beside the knob while another throws, on the thrower's team colour.
   public static let watchWords = "WATCH"
 
-  /// The bar at its home, unmoved: where another's throw is shown (the bar's own box for
-  /// this screen at `side`).
-  public static func home(size: CGSize, safe: ScreenInsets, side: MeterSide = .right) -> LinearMeter {
-    LinearMeter(box: baseBox(size: size, safe: safe, side: side), side: side)
+  /// The THROW button (the web's hint in the throw tray, web 3.1.15; Jamie, 2026-12-14:
+  /// "I think the throw button should do it"): a press is THROW, then POWER, then RELEASE.
+  /// The 1.0 design has no throw tray, so the button stands at the foot of the meter's
+  /// side, where the throwing thumb lands (the ARC and TILT column is at the other edge,
+  /// `Tray.uprightEdge`), its foot level with the column's; the bar's home is over it, so
+  /// a finger on the button never covers the bar.
+  public struct Button: Sendable {
+    public var width: CGFloat = 140
+    public var height: CGFloat = 48  // every pressable thing 48 pt on a phone
+    public var edge: CGFloat = 10  // in from the safe edge (Tray.edge)
+    public var foot: CGFloat = 8  // over the safe bottom (Tray.foot)
+    public var gap: CGFloat = 10  // from the bar's box to the button
+    public init() {}
+  }
+  public static let button = Button()
+
+  /// The THROW button's frame on this screen, at the meter's side.
+  public static func throwButton(size: CGSize, safe: ScreenInsets, side: MeterSide = .right, button b: Button = button)
+    -> CGRect
+  {
+    let x = side == .left ? safe.left + b.edge : size.width - safe.right - b.edge - b.width
+    return CGRect(x: x, y: size.height - safe.bottom - b.foot - b.height, width: b.width, height: b.height)
+  }
+
+  /// The bar at its home (the web's L.dial): the linear meter's box for this screen at
+  /// `side`, its foot over the THROW button. Where the throw is shown: the player's own
+  /// while the ring runs, another's throw faded, and the idle ghost.
+  public static func home(size: CGSize, safe: ScreenInsets, side: MeterSide = .right, button b: Button = button)
+    -> LinearMeter
+  {
+    var box = baseBox(size: size, safe: safe, side: side)
+    let floor = throwButton(size: size, safe: safe, side: side, button: b).minY - b.gap
+    if box.maxY > floor {
+      // up over the button, the top kept under what stands over the meter
+      let ceiling =
+        WideLayout.isWide(size)
+        ? safe.top + WideLayout.edge
+        : WideLayout.uprightMinimap(size: size, safe: safe).maxY + 10
+      let top = max(ceiling, floor - box.height)
+      box = CGRect(x: box.minX, y: top, width: box.width, height: max(0, floor - top))
+    }
+    return LinearMeter(box: box, side: side)
   }
 
   /// The bar summoned by a pull from `p` (the web's summonBar and barAt): the linear

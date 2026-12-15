@@ -198,6 +198,8 @@ struct EmoteButton: View {
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    // quiet while the ring runs, POWER and RELEASE (the web's .look-swing .emote-bar)
+    .opacity(model.throwStep != nil ? EmoteTune.swingDim : 1)
     .accessibilityLabel(EmoteWords.button)
     .accessibilityIdentifier("emote-button")
     // the picker opens by it
