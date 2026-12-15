@@ -57,10 +57,18 @@ import XCTest
     let gear = app.buttons["home-settings"]
     XCTAssertTrue(gear.waitForExistence(timeout: 15))
     gear.tap()
-    XCTAssertTrue(app.staticTexts["settings-title"].waitForExistence(timeout: 5), "Settings is pushed")
-    XCTAssertFalse(app.buttons["account-signin"].exists, "the account is not on Settings")
+    let any = { (id: String) in app.descendants(matching: .any)[id] }
+    XCTAssertTrue(any("settings-title").waitForExistence(timeout: 5), "Settings is pushed")
+    XCTAssertTrue(any("settings-device").exists && any("settings-games").exists, "its sections")
+    XCTAssertFalse(any("settings-account").exists, "signed out, no Account section")
+    // a row with choices opens a centred card of them
+    app.buttons["menu-throw"].tap()
+    XCTAssertTrue(any("menu-throw-pick").waitForExistence(timeout: 5), "Throw's choices in a card")
+    save("settings-throw")
+    app.buttons["menu-throw-pick-close"].tap()
+    XCTAssertFalse(any("menu-throw-pick").waitForExistence(timeout: 1), "× closes it")
     save("settings-page")
-    app.navigationBars.buttons.firstMatch.tap()
+    app.buttons["settings-back"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["look-hello"].waitForExistence(timeout: 5), "back to PLAY")
   }
 

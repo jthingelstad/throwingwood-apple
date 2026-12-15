@@ -59,11 +59,15 @@ struct BadgeCoin: View {
   let size: CGFloat
   /// Its levels (three, or `one`).
   var steps: [String] = Badges.levels
+  /// Not yet as the Badges tab draws it (the web's `.lk-badge.not`): grey and faint, no ring.
+  var faded = false
   var body: some View {
     let at = steps[max(0, min(steps.count, level) - 1)]
     ZStack {
       if level > 0 {
         BadgeIcon(badge: badge, level: at, size: size)
+      } else if faded {
+        BadgeIcon(badge: badge, level: at, size: size).grayscale(1).opacity(0.35)
       } else {
         BadgeIcon(badge: badge, level: at, size: size).grayscale(1).opacity(0.6)
         Circle().strokeBorder(Color.woodInk, style: StrokeStyle(lineWidth: 3, dash: [6, 4]))
@@ -266,7 +270,7 @@ struct BadgeDetail: View {
 
 /// The profile's BADGES row (the web's `badgesRow`): "N of 63 levels", the four newest
 /// coins (each opens its badge), then ALL BADGES. Signed in, while badges are on, once the
-/// api's answer is in (`BadgesRow.load`, run by `AccountRows`).
+/// api's answer is in (`BadgesRow.load`, which the You and Badges tabs run too).
 struct BadgesRow: View {
   let model: GameModel
   /// The api's `account/badges` answer, once in.

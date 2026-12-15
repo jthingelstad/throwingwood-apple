@@ -269,11 +269,13 @@ names, and never show a refusal's text. Every name is measured in the app's font
 ## Where a setting lives
 
 Device settings (a guest's name, sound, haptics, Hollers while emotes are off, the throw, app icon) are
-Settings, the device's alone (web 3.0.8): a page pushed from the round gear in the home's top bar
-(3.1), for every player, and a card from every match menu. Your profile is the You tab, signed in
-(signed out, SIGN IN stands in the top bar): the
-account's rows (name, king, city, tag, badges, pitches, newsletter, sign out, sign out
-everywhere after a question, download, delete), nothing from Settings (Jamie, 2026-12-11).
+Settings: a page pushed from the round gear in the home's top bar and from You's "Settings
+and account" row (3.1, the web's settings.jsx: rows that open a centred card of choices), for
+every player, and a card from every match menu. Signed in, the account's rows end that page
+(email, newsletter, download, sign out, sign out everywhere after a question, delete). Your
+profile is the You tab, signed in (signed out, SIGN IN stands in the top bar): face, name, tag,
+king and city, the numbers, the badges' strip, Games and replays, Your pitches, EDIT and SHARE,
+nothing from Settings (Jamie, 2026-12-11).
 Game settings are the match options (the solo card,
 the practice menu, the lobby), scene first from the engine's `pitch.optionRows`; a scene
 decides its surface, kubb set and sounds, and no screen offers those separately.

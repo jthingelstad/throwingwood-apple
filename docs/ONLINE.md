@@ -92,16 +92,24 @@ display (`PitchDisplay`) still starts its pitch the 2.1 way; it moves with the A
 The web's 1.77.0 (`src/ui/playing-now.js`, `src/ui/pitch-card.js`; docs/MULTIPLAYER.md
 "Your pitches"), word for word (KubbPitch `PitchCard.swift`, the app's `YourPitches.swift`):
 
-- **Your profile** (3.0 polish, the Profile board with Settings taken out; the web's
-  3.0.9 `src/ui/profile-page.js` over `you.js`): `ProfilePage`, pushed from your face on
-  Pick a pitch's head. "What players see" with EDIT (MAKE YOUR PROFILE before there is a
-  card) on the wood band: your face, name, "<Scene> king · <city>", the tag with COPY and
-  SHARE. Then your badges, newest first with ALL (`BadgeShelf`), the three pitches you
-  play on most (`YouWords.playedMost`: your games there, then the newest game) with SEE
-  ALL <n>, and Account (`AccountRows`: who is signed in, the newsletter, SIGN OUT, SIGN OUT
-  EVERYWHERE, DOWNLOAD MY DATA, DELETE ACCOUNT). Signing out pops it.
+- **You** (3.1, the web's `src/ui/look/you.jsx`; `YouTab`, the You tab, signed in): on the
+  sky your face, name, the tag with COPY and "<Scene> king · <city>"; on the paper the
+  three numbers (games and won from the Played and Winner badges' counts, pitches from
+  `GET account/pitches`; `YouTabWords.numbers`), the badges' strip (the newest coins and
+  "<n> BADGES", opening the Badges tab), the rows Games and replays, Your pitches (the
+  two played on most) and Settings and account, then EDIT and SHARE (MAKE YOUR PROFILE
+  before there is a card; then it is pushed, `YouPushed`). Wide, the two columns of the
+  web's. **Badges** (`BadgesTab`, the web's `badges.jsx`): "<n> of <all>" beside the
+  title, the Next card (`nextUp`), then every badge three a row (six wide) in
+  `tabOrder`, each with `tileLine`; a tap opens the badge in a centred card. **Settings**
+  (`SettingsOver`, the web's `settings.jsx`), from the gear or the You row: white
+  sections of rows, This device (Sound, Haptics, Hollers while emotes are off, App
+  icon), Your games (Throw), and signed in Account (Signed in as, Newsletter, Download my
+  data), SIGN OUT and EVERYWHERE (asks first), DELETE ACCOUNT, the version. A row with
+  choices opens a centred card of them, never a sheet. The web's Throw side has no
+  Apple setting yet.
 - **Your pitches** (3.0 polish, the YourPitches board; the web's `you.js` `yourPitches`):
-  `YourPitchesPage`, pushed from the profile's SEE ALL (`HomePage.yourPitches`), from `GET
+  `YourPitchesPage`, pushed from You's Your pitches row (`HomePage.yourPitches`), from `GET
   account/pitches` (`AccountPitches.load`). "<n> pitches. The ones you made come first.",
   then Made by you, Played on and Following, each label with its count and held at the top
   while its group scrolls. A pitch is in one group only (made beats played, played beats

@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -358,7 +359,7 @@ struct YouName: View {
 /// App icon follows them: the home screen's icon, a tile per scene's king (the owner's
 /// direction, 2026-11-22).
 /// Settings over a match or a menu (the card): the device's rows alone. From Pick a pitch
-/// it is a page of its own (SettingsPage). Your profile is apart from it (web 3.0.8: "your
+/// it is a page of its own (SettingsOver, YouTab.swift). Your profile is apart from it (web 3.0.8: "your
 /// profile and the game settings should be two diff things"), on its own page.
 struct SettingsCard: View {
   @Bindable var model: GameModel
@@ -384,39 +385,6 @@ struct SettingsCard: View {
         .buttonStyle(WoodButton(accent: true))
       }
     }
-  }
-}
-
-/// Settings from Pick a pitch's gear, for every player (web 3.0.8): a pushed page of the
-/// device's rows, back to the list.
-struct SettingsPage: View {
-  @Bindable var model: GameModel
-  var body: some View {
-    PageScroll(title: SettingsWords.title, id: "settings-title") {
-      DeviceRows(model: model)
-      if let label = model.pitch?.versionLabel { VersionFooter(label: label).padding(.top, 8) }
-    }
-  }
-}
-
-/// A page pushed over Pick a pitch: its title under the system's back, the rows in one
-/// scroll view on the list's paper, as wide as the list.
-struct PageScroll<Content: View>: View {
-  let title: String
-  var id: String
-  @ViewBuilder var content: Content
-  var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 10) {
-        Text(title).cardTitle().accessibilityIdentifier(id)
-        content
-      }
-      .padding(.horizontal, PickLayout.side)
-      .padding(.vertical, 12)
-      .frame(maxWidth: PickLayout.width, alignment: .leading)
-      .frame(maxWidth: .infinity)
-    }
-    .background(Color.woodPaper.ignoresSafeArea())
   }
 }
 
@@ -538,3 +506,301 @@ struct SettingsButton: View {
   }
 }
 
+// MARK: - Settings over the tabs (3.1)
+
+/// Settings over the tabs, from the gear or You's "Settings and account": on the sky with
+/// the round back, sections of rows, a centred card of choices for a row, the account's
+/// rows and buttons, and the version at the foot.
+struct SettingsOver: View {
+  @Bindable var model: GameModel
+  @State private var pick: Pick?
+  @State private var icons = false
+  @State private var icon = AppIconChoice()
+  @State private var busy = false
+  @State private var said = ""
+  @State private var exported: ExportedData?
+  @Environment(\.dynamicTypeSize) private var type
+
+  /// A row's choices, open in a card.
+  struct Pick: Identifiable {
+    let label: String
+    let id: String
+    let choices: [(value: String, word: String)]
+    let value: String
+    var note: String? = nil
+    let set: (String) -> Void
+  }
+
+  var body: some View {
+    ZStack {
+      HomeLook.sky.ignoresSafeArea()
+      TabPage(
+        title: SettingsTabWords.title, wide: false, titleID: "settings-title",
+        back: TabBack(label: SettingsTabWords.back, id: "settings-back") { model.popPage() }
+      ) {
+        EmptyView()
+      } content: {
+        ScrollView {
+          VStack(spacing: 16) { sections }
+            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 24)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+        }
+        .disabled(busy)
+      }
+      // the paper runs to the foot, as the tabs' pages do over the bar
+      .ignoresSafeArea(edges: .bottom)
+    }
+    .overlay {
+      if let pick {
+        OverCard(title: pick.label, id: "\(pick.id)-pick", close: { self.pick = nil }) { choices(pick) }
+      } else if icons {
+        OverCard(id: "settings-icon-pick", width: 440, close: { icons = false }) { AppIconSettings(choice: icon) }
+      }
+    }
+    .toolbar(.hidden, for: .navigationBar)
+    .sheet(item: $exported) { file in ShareSheet(items: [file.url]) }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("settings-over")
+  }
+
+  @ViewBuilder private var sections: some View {
+    if model.profileName == nil { guestName }
+    section(SettingsTabWords.device, id: "settings-device") {
+      row(onOff(SettingsTabWords.sound, id: "mute", model.feedback.sound) { model.feedback.sound = $0 }, first: true)
+      row(onOff(SettingsTabWords.haptics, id: "haptics", model.feedback.haptics) { model.feedback.haptics = $0 })
+      // Hollers on a shared pitch, gone with emotes shown (the web's docs/EMOTES.md)
+      if !model.emotesShown {
+        row(onOff(HollerWords.setting, id: "hollers", model.hollers) { model.hollers = $0 })
+      }
+      if icon.available {
+        SetRow(label: SettingsTabWords.appIcon, value: SceneID.entry(icon.icon.scene).name, id: "settings-icon") {
+          icons = true
+        }
+      }
+    }
+    section(SettingsTabWords.games, id: "settings-games") {
+      row(
+        Pick(
+          label: SettingsTabWords.throw, id: "menu-throw",
+          choices: ThrowChoice.choices.map { ($0.id, $0.name) }, value: model.throwLevel,
+          note: SettingsWords.throwNote, set: { model.throwLevel = $0 }), first: true)
+    }
+    if let account = model.account.account { signedIn(account) }
+    let line = said.isEmpty ? (model.signOutAllFailed ?? (model.account.endedElsewhere ? AccountWords.endedElsewhere : "")) : said
+    AccountStatus(text: line)
+    if let label = model.pitch?.versionLabel {
+      Text(label.text).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("settings-version")
+    }
+  }
+
+  @ViewBuilder private func signedIn(_ account: Account) -> some View {
+    section(SettingsTabWords.account, id: "settings-account") {
+      SetRow(
+        label: SettingsTabWords.signedInAs, value: account.email, id: "account-email", chevron: false, rule: false,
+        action: nil)
+      row(
+        onOff(SettingsTabWords.newsletter, id: "account-newsletter", account.newsletter) { on in
+          run { try await model.account.setNewsletter(on) }
+        })
+      SetRow(label: SettingsTabWords.download, value: "", id: "account-download") { download() }
+    }
+    HStack(spacing: 12) {
+      Button { signOut() } label: { Text(SettingsTabWords.signOut).frame(maxWidth: .infinity) }
+        .buttonStyle(WoodButton())
+        .accessibilityIdentifier("account-signout")
+      // asks first (the web's #409)
+      Button { model.accountSheet = .confirmSignOutAll } label: {
+        Text(SettingsTabWords.everywhere).frame(maxWidth: .infinity)
+      }
+      .buttonStyle(WoodButton())
+      .accessibilityLabel(SettingsTabWords.everywhereLabel)
+      .accessibilityIdentifier("account-signout-all")
+    }
+    Button { model.accountSheet = .confirmDelete } label: {
+      Text(SettingsTabWords.remove).font(displayFont(18, relativeTo: .headline))
+        .foregroundStyle(Self.red).underline(true, color: Self.red)
+        .padding(.horizontal, 8).frame(minHeight: TW.touch).contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("account-delete")
+  }
+
+  /// DELETE ACCOUNT's red (the web's `.lk-set-delete`).
+  static let red = Color(red: 0xA8 / 255, green: 0x32 / 255, blue: 0x1E / 255)
+
+  /// A guest's generated name, with SHUFFLE (the web's GuestName).
+  private var guestName: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      head(SettingsWords.nameForNow)
+      HStack(spacing: 10) {
+        AvatarPicture(king: nil, size: 40).accessibilityHidden(true)
+        Text(model.name).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .accessibilityIdentifier("settings-name-text")
+        Button(SettingsWords.shuffle) {
+          if let names = model.offline?.names, let next = (try? names.roll(.player))?.text, !next.isEmpty {
+            model.name = next
+          }
+        }
+        .buttonStyle(WoodButton(side: 10)).fixedSize()
+        .accessibilityLabel("Shuffle your name")
+        .accessibilityIdentifier("settings-name-shuffle")
+      }
+      .padding(.horizontal, 14).padding(.vertical, 8)
+      Text(SettingsWords.nameNote).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 14).padding(.bottom, 12)
+    }
+    .modifier(SetSection())
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("settings-name-row")
+  }
+
+  private func section<Rows: View>(_ title: String, id: String, @ViewBuilder rows: () -> Rows) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      head(title)
+      VStack(spacing: 0) { rows() }
+    }
+    .modifier(SetSection())
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(id)
+  }
+
+  private func head(_ title: String) -> some View {
+    Text(title.uppercased()).font(displayFont(19, relativeTo: .headline)).foregroundStyle(Color.woodInk)
+      .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 2)
+      .accessibilityAddTraits(.isHeader)
+  }
+
+  private func row(_ p: Pick, first: Bool = false) -> some View {
+    SetRow(label: p.label, value: p.choices.first { $0.value == p.value }?.word ?? "", id: p.id, rule: !first) {
+      pick = p
+    }
+  }
+
+  private func onOff(_ label: String, id: String, _ on: Bool, set: @escaping (Bool) -> Void) -> Pick {
+    Pick(
+      label: label, id: id, choices: [("on", SettingsTabWords.on), ("off", SettingsTabWords.off)],
+      value: on ? "on" : "off", set: { set($0 == "on") })
+  }
+
+  /// A choice's card: one big button a choice, the picked one ink; a tap picks and closes.
+  private func choices(_ p: Pick) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      ForEach(p.choices, id: \.value) { c in
+        let on = c.value == p.value
+        Button {
+          p.set(c.value)
+          pick = nil
+        } label: {
+          Text(c.word).font(displayFont(21, relativeTo: .title3))
+            .foregroundStyle(on ? Color.woodPaper : Color.woodInk)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(on ? Color.woodInk : Color.white, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(c.word)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+        .accessibilityIdentifier("\(p.id)-\(c.value)")
+      }
+      if let note = p.note {
+        Text(note).font(bodyFont(15, relativeTo: .callout)).foregroundStyle(Color.woodMuted)
+          .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(p.label)
+  }
+
+  private func run(_ fn: @escaping @MainActor () async throws -> Void) {
+    busy = true
+    Task { @MainActor in
+      defer { busy = false }
+      do {
+        try await fn()
+        said = ""
+      } catch {
+        said = AccountWords.of(error)
+      }
+    }
+  }
+
+  private func signOut() {
+    busy = true
+    Task { @MainActor in
+      defer { busy = false }
+      do {
+        try await model.account.signOut(everywhere: false)
+      } catch {}
+      // the device is signed out whatever the api said
+      said = "Signed out."
+    }
+  }
+
+  private func download() {
+    run {
+      let text = try await model.account.api.exportData()
+      let url = URL.temporaryDirectory.appending(path: "throwing-wood-account.json")
+      try Data(text.text.utf8).write(to: url, options: [.atomic, .completeFileProtection])
+      exported = ExportedData(url: url)
+    }
+  }
+}
+
+/// A white section with an ink line (the web's `.lk-set-sec`).
+private struct SetSection: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Color.white)
+      .clipShape(RoundedRectangle(cornerRadius: 10))
+      .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: 2))
+  }
+}
+
+/// One row: the label, the value, the chevron; a wood rule above every row but the first.
+private struct SetRow: View {
+  let label: String
+  let value: String
+  let id: String
+  var chevron = true
+  /// The wood rule above: every row but a section's first.
+  var rule = true
+  let action: (() -> Void)?
+  @Environment(\.dynamicTypeSize) private var type
+
+  var body: some View {
+    let face = HStack(spacing: 10) {
+      Text(label).font(bodyFont(16, .semibold, relativeTo: .body)).foregroundStyle(Color.woodInk)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      Text(value).font(bodyFont(16, .bold, relativeTo: .body)).foregroundStyle(Color.woodMuted)
+        .lineLimit(1).minimumScaleFactor(0.85).truncationMode(.middle)
+        .layoutPriority(1)
+        .accessibilityIdentifier("\(id)-value")
+      if chevron { Chevron() }
+    }
+    .padding(.leading, 14).padding(.trailing, 12)
+    .frame(maxWidth: .infinity, minHeight: 52)
+    .overlay(alignment: .top) { if rule { Rectangle().fill(HomeLook.wood).frame(height: 2) } }
+    .contentShape(Rectangle())
+    Group {
+      if let action {
+        Button(action: action) { face }.buttonStyle(.plain)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(label)
+          .accessibilityValue(value)
+          .accessibilityAddTraits(.isButton)
+      } else {
+        face.accessibilityElement(children: .combine)
+      }
+    }
+    .accessibilityIdentifier(id)
+  }
+}
