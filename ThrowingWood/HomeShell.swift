@@ -80,13 +80,33 @@ extension GameModel {
       }
     #endif
     do {
-      let got = try await ChipsCalls(send: account.api.sendCall).mine()
+      // the kept chips at once, asked again behind them (KeptAnswers)
+      let got = try await ChipsCalls(
+        send: account.api.keptSend { [weak self] in Task { await self?.loadHomeChips() } }
+      ).mine()
       guard account.account?.id == id else { return }
       homeChips = got
       if let got { noteEmotesPreview(got) }
     } catch {}
+    prefetchTabs(id)
+  }
+
+  /// The You and Badges tabs' answers, asked once the home has its chips, one after the
+  /// other, so those tabs open full (the web's prefetchTabs; a kept fresh answer is not
+  /// asked again).
+  func prefetchTabs(_ id: String) {
+    guard TabPrefetch.done != id else { return }
+    TabPrefetch.done = id
+    Task { [weak self] in
+      guard let self, account.account?.id == id else { return }
+      if badgesShown { _ = try? await BadgeCalls(send: account.api.keptSend()).mine() }
+      if socialOn(.pitches), account.account?.id == id { _ = try? await account.api.accountPitches() }
+    }
   }
 }
+
+/// Whose tabs were asked for ahead.
+@MainActor enum TabPrefetch { static var done: String? }
 
 #if targetEnvironment(simulator)
   /// The tab the simulator opens on: HOME_TAB, else Pitches for the reviews of Pick a
@@ -905,7 +925,11 @@ struct BadgesTab: View {
       let account = model.account.account?.id
       if badgesFor != account { badges = nil }
       badgesFor = account
-      do { badges = try await BadgesRow.load(model) } catch {}
+      do {
+        badges = try await BadgesRow.load(model) {
+          Task { if model.account.account?.id == account, let b = try? await BadgesRow.load(model) { badges = b } }
+        }
+      } catch {}
     }
   }
 }

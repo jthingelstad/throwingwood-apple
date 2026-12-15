@@ -68,19 +68,32 @@ struct ProfilePage: View {
       let account = model.account.account?.id
       if badgesFor != account { badges = nil }
       badgesFor = account
-      do { badges = try await BadgesRow.load(model) } catch {}
+      do {
+        badges = try await BadgesRow.load(model) {
+          Task { if model.account.account?.id == account, let b = try? await BadgesRow.load(model) { badges = b } }
+        }
+      } catch {}
     }
     .task(id: ChipsLoad(model)) {
       let account = model.account.account?.id
       if chipsFor != account { chips = nil }
       chipsFor = account
       do {
-        chips = try await Self.loadChips(model)
+        chips = try await Self.loadChips(model) {
+          Task {
+            if model.account.account?.id == account, let c = try? await Self.loadChips(model) {
+              chips = c
+              model.noteEmotesPreview(c)
+            }
+          }
+        }
         // the chips answer says whether this account sees emotes before the switch
         if let chips { model.noteEmotesPreview(chips) }
       } catch {}
     }
-    .task(id: AccountPitches.Load(model)) { pitches = await AccountPitches.load(model) }
+    .task(id: AccountPitches.Load(model)) {
+      pitches = await AccountPitches.load(model) { Task { pitches = await AccountPitches.load(model) } }
+    }
     .fullScreenCover(item: $open) { o in
       if let board { BadgesSheet(board: board, start: o.start) { open = nil } }
     }
@@ -191,12 +204,14 @@ struct ProfilePage: View {
 
   /// The api's chips: nil signed out or while badges are off; a failure throws and the
   /// page keeps what it showed.
-  @MainActor private static func loadChips(_ model: GameModel) async throws -> MyChips? {
+  @MainActor private static func loadChips(
+    _ model: GameModel, onFresh: (@MainActor () -> Void)? = nil
+  ) async throws -> MyChips? {
     guard model.chipsAsked, model.account.account != nil else { return nil }
     #if targetEnvironment(simulator)
       if let review = ChipsReview.mine() { return review }
     #endif
-    return try await ChipsCalls(send: model.account.api.sendCall).mine()
+    return try await ChipsCalls(send: model.account.api.keptSend(onFresh: onFresh)).mine()
   }
 
   @ViewBuilder private var pitchesPart: some View {

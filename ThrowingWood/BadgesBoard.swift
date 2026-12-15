@@ -300,12 +300,17 @@ struct BadgesRow: View {
   /// The api's badges for the row: nil signed out or while badges are off. A failure (the
   /// network, a bad answer) is asked again, three tries in all; one that still fails
   /// throws, and the caller keeps what it showed.
-  @MainActor static func load(_ model: GameModel) async throws -> MyBadges? {
+  /// The kept answer at once (KeptAnswers), asked again behind it when stale: `onFresh`
+  /// hears that a newer one is kept (load again to have it). `wait`: the api's answer.
+  @MainActor static func load(
+    _ model: GameModel, wait: Bool = false, onFresh: (@MainActor () -> Void)? = nil
+  ) async throws -> MyBadges? {
     guard model.badgesShown, model.account.account != nil else { return nil }
     #if targetEnvironment(simulator)
       if let review = BadgesReview.mine() { return review }
     #endif
-    return try await BadgeCalls(send: model.account.api.sendCall).mine(tries: 3)
+    let api = model.account.api
+    return try await BadgeCalls(send: wait ? api.sendCall : api.keptSend(onFresh: onFresh)).mine(tries: 3)
   }
 
   private func content(_ board: BadgeBoard) -> some View {

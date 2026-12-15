@@ -40,7 +40,7 @@ struct YourPitchesPage: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("your-pitches")
     .task(id: AccountPitches.Load(model)) {
-      pitches = await AccountPitches.load(model)
+      pitches = await AccountPitches.load(model) { Task { pitches = await AccountPitches.load(model) } }
       loaded = true
     }
   }

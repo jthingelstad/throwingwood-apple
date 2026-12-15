@@ -256,11 +256,17 @@ public enum AccountCookie {
   /// ended on the server (one sign-in at a time, API.md: signing in on another device signs
   /// this one out; or SIGN OUT EVERYWHERE elsewhere). `AccountStore` goes back to the guest.
   public var onSignedOut: (@MainActor () -> Void)?
+  /// The answers the tabs open on, kept (KeptAnswers; the web's read-cache.js): every
+  /// write through this door forgets them, a signed-out answer forgets everything.
+  public let kept: KeptAnswers
 
-  public init(base: URL, appVersion: String, session: any AccountSessionStore, fetch: Fetch? = nil) {
+  public init(
+    base: URL, appVersion: String, session: any AccountSessionStore, kept: KeptAnswers? = nil, fetch: Fetch? = nil
+  ) {
     self.base = base
     self.appVersion = appVersion
     self.session = session
+    self.kept = kept ?? KeptAnswers()
     self.fetch =
       fetch ?? { request in
         // never URLSession's own cookie jar: the session is the Keychain's alone
@@ -343,13 +349,22 @@ public enum AccountCookie {
     case .cleared?: session.clear()
     case nil: break
     }
-    if status == 404, let notFound { throw PitchError(notFound) }
     let text = String(decoding: data, as: UTF8.self)
     let node = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : try? JSONNode.parse(text)
+    // a write the api answered, even with a refusal (a purchase that ran out of chips has
+    // changed nothing, but a signed-out one has ended the session): the kept answers it
+    // may have made stale are forgotten (the web's onWrite)
+    let method = request.httpMethod ?? "GET"
+    if method != "GET" {
+      let ok = (200..<300).contains(status) && node?["error"] == nil
+      kept.afterWrite(call: callName(request), method: method, answer: ok ? node : nil)
+    }
+    if status == 404, let notFound { throw PitchError(notFound) }
     let sent = request.value(forHTTPHeaderField: "Cookie") != nil
     if let code = node?["error"]?.string {
       if code == "signed-out" {
         session.clear()
+        kept.clear()
         if sent { onSignedOut?() }
       }
       // a typed name refused (3.0): its why, suggestions and picker
@@ -359,6 +374,7 @@ public enum AccountCookie {
     guard (200..<300).contains(status) else {
       if status == 401 {
         session.clear()
+        kept.clear()
         if sent { onSignedOut?() }
       }
       throw PitchError(status == 401 ? "signed-out" : status == 503 ? "unavailable" : status >= 500 ? "failed" : "unexpected-reply")
@@ -368,6 +384,34 @@ public enum AccountCookie {
       return node
     }
     return try JSONNode.parse("{}")
+  }
+
+  /// A request's call, as the api names it ("account/chips"): its path under `base`.
+  func callName(_ request: URLRequest) -> String {
+    let path = request.url?.path ?? ""
+    let root = base.path
+    let rest = path.hasPrefix(root) ? String(path.dropFirst(root.count)) : path
+    return rest.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+  }
+
+  /// A read a tab opens on, through the kept answers (KeptAnswers): the kept answer at
+  /// once when there is one, asked again behind it when stale; `onFresh` hears that a
+  /// newer one is kept (read again to have it). `wait`: always the api's answer.
+  public func keptRead(
+    _ path: String, query: [URLQueryItem] = [], wait: Bool = false, onFresh: (@MainActor () -> Void)? = nil
+  ) async throws -> JSONNode {
+    try await kept.read(path, wait: wait, onFresh: onFresh) { [self] in try await self.send(path, query: query) }
+  }
+
+  /// The account's door as Watch, Badges, Chips and Emotes take it, with the reads a tab
+  /// opens on kept: a GET of a kept call (`KeptAnswers.keeps`) answers from what is kept.
+  public func keptSend(onFresh: (@MainActor () -> Void)? = nil) -> WatchCalls.Send {
+    { [self] path, method, body in
+      if method == "GET", body == nil, KeptAnswers.keeps(path) {
+        return try await self.keptRead(path, onFresh: onFresh)
+      }
+      return try await self.send(path, method: method, body: body)
+    }
   }
 
   private func account(_ node: JSONNode) throws -> Account {
@@ -412,10 +456,19 @@ public enum AccountCookie {
   }
 
   /// `GET account`: the account, or nil when signed out (asks nothing without a session).
-  public func me() async throws -> Account? {
-    guard holdsSession else { return nil }
+  /// `cached`: the kept account at once, asked again behind it, `onFresh` told of a
+  /// different one; else the api's answer, kept with whose the kept answers are.
+  public func me(cached: Bool = false, onFresh: (@MainActor () -> Void)? = nil) async throws -> Account? {
+    guard holdsSession else {
+      kept.setScope(nil)
+      kept.clear()
+      return nil
+    }
     do {
-      return try account(try await call(request("account")))
+      let node = try await kept.read(
+        KeptAnswers.account, wait: !cached, onFresh: onFresh, scopeOf: { $0["account"]?["id"]?.string }
+      ) { [self] in try await self.call(self.request("account")) }
+      return try account(node)
     } catch let error as PitchError where error.code == "signed-out" {
       return nil
     }

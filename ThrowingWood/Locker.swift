@@ -64,7 +64,15 @@ import SwiftUI
     failed = false
     let ask = mineFrom
     async let c = EmoteStore.shared.load()
-    async let m = try? Self.loadMine(model)
+    async let m = try? Self.loadMine(model) { [weak self] in
+      // a newer answer kept behind the one shown: taken unless a save or purchase since
+      Task { @MainActor in
+        guard let self, self.loadedFor == account, ask == self.mineFrom, self.wantFav == nil,
+          let again = try? await Self.loadMine(model)
+        else { return }
+        if ask == self.mineFrom, self.wantFav == nil, self.loadedFor == account { self.mine = again }
+      }
+    }
     let (gotCat, gotMine) = await (c, m)
     guard loadedFor == account else { return }
     if let gotCat { cat = gotCat }
@@ -90,11 +98,13 @@ import SwiftUI
     shop = false
   }
 
-  @MainActor static func loadMine(_ model: GameModel) async throws -> MyEmotes? {
+  @MainActor static func loadMine(
+    _ model: GameModel, onFresh: (@MainActor () -> Void)? = nil
+  ) async throws -> MyEmotes? {
     #if targetEnvironment(simulator)
       if let review = EmoteReview.mine() { return review }
     #endif
-    return try await model.emotesCalls.mine()
+    return try await model.emotesCalls(onFresh: onFresh).mine()
   }
 
   /// A tap in Your emotes: drawn at once, then saved, one save at a time, each sending

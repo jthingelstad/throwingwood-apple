@@ -126,7 +126,11 @@ extension GameModel {
   }
 
   /// The account's emotes for the shop.
-  var emotesCalls: EmotesCalls { EmotesCalls(send: account.api.sendCall) }
+  var emotesCalls: EmotesCalls { emotesCalls() }
+  /// The same, its read kept (KeptAnswers): `onFresh` hears a newer answer is kept.
+  func emotesCalls(onFresh: (@MainActor () -> Void)? = nil) -> EmotesCalls {
+    EmotesCalls(send: account.api.keptSend(onFresh: onFresh))
+  }
 
   /// Favorites saved in the shop: every picker takes them, the pitch's and this device's
   /// own, so leaving a pitch for solo or practice never shows the old ones (Codex on #287).

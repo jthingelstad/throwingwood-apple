@@ -178,6 +178,36 @@ last aim is more than 1.5 s older than the throw (`holdFor`).
 - Refusals are `{error, message}` with a status and are thrown as that `error` code; a
   call that could not be made throws `timeout` or `closed`.
 
+## Kept answers
+
+The web's docs/CLIENT.md "Kept answers" (web 3.1.11, #478; the owner, 2026-12-14: "there is
+noticable lag from when I open a page before the API responses fill in"), number for
+number: `KeptAnswers` (KubbPitch), one per `AccountAPI` (`api.kept`).
+
+- **Kept:** the account (`GET account`), chips, badges, the account's pitches and its
+  emotes (`KeptAnswers.keeps`), and the first page of each Pick a pitch filter, never a
+  search or Near me (`KeptAnswers.listKey`). A tab draws what it last heard at once and
+  asks again behind it (stale while revalidate). An answer is fresh for 20 seconds; one
+  kept from an earlier launch is asked again once whatever its age; one older than a day
+  is not shown. They are kept in memory and in the app's caches (`FileKeptStorage`,
+  `kept-answers.json`) under the account's id (the account's own answer sets it).
+- **Reading:** `api.keptSend(onFresh:)` is the account's door with those reads kept
+  (`ChipsCalls`, `BadgeCalls`, `EmotesCalls` take it); `api.keptRead`, `api.me(cached:)`
+  and `api.accountPitches(onFresh:)` the same for one call. `onFresh` hears that a newer
+  answer that differs from the one shown is kept; the page reads again to have it. A
+  caller that must have the api's own answer passes `wait` (the badge moment's end card,
+  `AccountStore.refresh`).
+- **Writes:** every call but GET through the account's door, answered (even refused),
+  forgets the kept answers but the account's own, which a write that answers with the
+  account (a sign-in, a saved profile) replaces. SIGN OUT and Delete account forget
+  everything, and so does any signed-out answer. An ask that a write, a sign-out or a
+  newer answer overtook is neither kept nor heard (the web's "Drop kept-answer refreshes
+  a write overtook").
+- The home asks for the You and Badges tabs' answers once it has the chips, one after
+  the other, so those tabs open full (`prefetchTabs`).
+
+`KeptAnswersTests` holds it, case for case with the web's tests/net/read-cache.test.mjs.
+
 ## JSON
 
 `JS` and `ASCIIJSON` write JSON explicitly: UTF-16 units above U+007E become lowercase
