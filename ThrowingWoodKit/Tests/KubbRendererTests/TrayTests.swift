@@ -223,7 +223,7 @@ import Testing
   /// The meter's own words, the web's stand-ins.
   @Test func theMeterIsReadByItsMarks() {
     #expect(MeterWords.spokenMeter(watching: false)
-      == "Throw meter. Pull back into the stripes, let go to swing, and tap as the knob crosses the solid mark.")
+      == "Throw meter. Press THROW and the ring drops. Press again in the stripes for power, then on the solid mark to release.")
     #expect(MeterWords.spokenMeter(watching: true) == "Throw meter, shown for watching only.")
     #expect(PlanScale.sideAmountText(7.4, kubb: false) == "7 degrees right")
     #expect(PlanScale.sideAmountText(0, kubb: false) == "none")
