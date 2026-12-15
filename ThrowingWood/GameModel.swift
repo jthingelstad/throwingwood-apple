@@ -174,11 +174,17 @@ import UIKit
         if screen != .practice { emoteOpen = false }
       }
       syncLocalEmotes()
-      // the end card's badge row stays through a visit to MENU, the score sheet, Settings
-      // or a share (Codex on #261); a new match drops it (`dropMoment`), and so does
-      // leaving the game
+      // leaving a replay any way at all (DONE, a pitch link or notification, an error,
+      // home) ends it, so the board shown is the screen's own (Codex on #309)
+      if oldValue == .replay, screen != .replay, let replay {
+        replay.close()
+        self.replay = nil
+      }
+      // the end card's badge row stays through a visit to MENU, the score sheet, Settings,
+      // a share (Codex on #261) or the match's REPLAY (Codex on #309); a new match drops it
+      // (`dropMoment`), and so does leaving the game
       switch screen {
-      case .match, .menu, .sheet, .settings, .share, .link, .report: break
+      case .match, .menu, .sheet, .settings, .share, .link, .report, .replay: break
       default:
         endBadges = nil
         endChips = nil
