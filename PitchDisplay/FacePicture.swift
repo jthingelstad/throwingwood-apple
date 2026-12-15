@@ -47,7 +47,7 @@ struct FaceFlow: Layout {
     let width = proposal.width ?? .infinity
     var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
     for s in subviews {
-      let size = s.sizeThatFits(.unspecified)
+      let size = fit(s, width)
       if x > 0, x + size.width > width {
         y += line + spacing / 2
         x = 0
@@ -62,15 +62,23 @@ struct FaceFlow: Layout {
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     var x = bounds.minX, y = bounds.minY, line: CGFloat = 0
     for s in subviews {
-      let size = s.sizeThatFits(.unspecified)
+      let size = fit(s, bounds.width)
       if x > bounds.minX, x + size.width > bounds.maxX {
         y += line + spacing / 2
         x = bounds.minX
         line = 0
       }
-      s.place(at: CGPoint(x: x, y: y), proposal: .unspecified)
+      s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
       x += size.width + spacing
       line = max(line, size.height)
     }
+  }
+  /// An item's own size, or, wider than the row, its size at the row's width so its
+  /// words wrap inside it rather than run past the pill.
+  private func fit(_ s: LayoutSubview, _ width: CGFloat) -> CGSize {
+    let ideal = s.sizeThatFits(.unspecified)
+    guard width.isFinite, ideal.width > width else { return ideal }
+    let wrapped = s.sizeThatFits(ProposedViewSize(width: width, height: nil))
+    return CGSize(width: min(wrapped.width, width), height: wrapped.height)
   }
 }
