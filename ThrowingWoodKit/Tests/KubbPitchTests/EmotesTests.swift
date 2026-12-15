@@ -365,6 +365,35 @@ import Testing
     #expect(await next.load()?.revision == "bbbbbbbbbbbb")
   }
 
+  /// A new emote needs no App Store build (Jamie, 2026-12-14 and 12-15): a build holding
+  /// last week's catalog takes the site's newer one within five minutes, and the new
+  /// emote (the next number, past the first 72) is in the shop at its tier's price, its
+  /// art at the catalog's addresses, and known to the pitch.
+  @Test func aNewEmoteReachesTheShopWithNoBuild() async throws {
+    let dir = temp()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let site = Site()
+    let clock = Clock()
+    site.set(Self.site, Data(EmoteFixture.json(revision: "aaaaaaaaaaaa").utf8))
+    let store = EmoteStore(
+      url: Self.site, folder: dir.appending(path: "art"), kept: dir.appending(path: "kept.json"), fetch: site.fetch,
+      now: { clock.now })
+    let old = try #require(await store.load())
+    #expect(!old.knows("new-wave"))
+
+    let added = EmoteFixture.row("new-wave", n: 73, tier: "club")
+    site.set(Self.site, Data(EmoteFixture.json(revision: "cccccccccccc", extra: [added], tiered: true).utf8))
+    clock.now += 301
+    let cat = try #require(await store.load())
+    let e = try #require(cat.emote("new-wave"))
+    #expect(cat.revision == "cccccccccccc" && e.n == 73 && e.tier == "club" && !e.free)
+    #expect(e.anim.absoluteString == "http://127.0.0.1:4322/art/emotes/animations/new-wave.333333333333.png")
+    #expect(cat.listShell(for: e) != nil)
+    let club = EmoteRules.marketOrder(cat, MyEmotes(owned: [])).first { $0.tier == "club" }
+    #expect(club?.ids == ["new-wave"])
+    #expect(EmotePrices(beginner: 250, club: 1000, pro: 2500, flags: 250).of(e) == 1000)
+  }
+
   @Test func everyCallerWaitingOnOneAskFindsTheCatalog() async throws {
     let dir = temp()
     defer { try? FileManager.default.removeItem(at: dir) }
