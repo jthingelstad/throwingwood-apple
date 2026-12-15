@@ -208,20 +208,21 @@ public enum PlanScale {
   /// CAPTIONS, in capitals). From engine 0.16 a baton's lower arc drives in (the owner,
   /// 2026-11-22: "A real player would throw hard at a tight group this close"): its
   /// caption says what a lower arc does now, and under the knee what a drive is. A kubb
-  /// has no drive and keeps its words.
+  /// has no drive and keeps its words. Terse since web 3.1.21 (a few words, never
+  /// instructions).
   public static func caption(_ slider: PlanSlider, kubb: Bool, drive: Bool = false) -> String {
     switch slider {
     case .arc:
       kubb
-        ? "A HIGHER ARC DROPS IN STEEPER. A LOWER ONE SKIDS IN."
-        : drive ? driveCaption : "A HIGHER ARC DROPS IN STEEPER. A LOWER ARC DRIVES IN HARDER."
+        ? "HIGHER DROPS STEEPER. LOWER SKIDS IN."
+        : drive ? driveCaption : "HIGHER DROPS STEEPER. LOWER DRIVES HARDER."
     case .side:
       kubb
         ? "SPIN KEEPS A DRILLED KUBB STEADY IN THE AIR."
         : "TILT LEANS THE BATON TO STEER IT THROUGH A GROUP."
     }
   }
-  public static let driveCaption = "A DRIVE GOES IN LOW AND HARD, WITH NO FLIP."
+  public static let driveCaption = "LOW AND HARD, NO FLIP."
   /// ARC's VoiceOver hint: the caption in a sentence.
   public static func arcHint(kubb: Bool) -> String {
     kubb

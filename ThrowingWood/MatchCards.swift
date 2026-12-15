@@ -877,7 +877,11 @@ struct MatchScreen: View {
       let room = fromLeft ? look.pitchX1 - edge : edge - look.pitchX0
       if room - 2 * gap >= 160 {
         let w = min(330, room - 2 * gap)
-        let top = max(f.ceiling, min(o.minY, size.height - 52 - gap))
+        // never over the strip and its turn pill where it reaches across the caption (on
+        // the 16e on its side the open ARC plate's top was level with the pill)
+        let x0 = fromLeft ? edge + gap : edge - gap - w
+        let under = look.header.minX < x0 + w && x0 < look.header.maxX ? look.header.maxY + gap : 0
+        let top = max(f.ceiling, under, min(o.minY, size.height - 52 - gap))
         SliderCaption(text: text, maxWidth: w)
           .frame(width: w, alignment: fromLeft ? .leading : .trailing)
           .offset(x: fromLeft ? edge + gap : edge - gap - w, y: top)
