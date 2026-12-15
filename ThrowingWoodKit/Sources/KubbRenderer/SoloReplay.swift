@@ -49,8 +49,8 @@ public final class SoloReplay {
   /// Changes whenever the controls' state does.
   public private(set) var revision = 0
 
-  @ObservationIgnored private var wait = Tune.throwAfter
-  @ObservationIgnored private var waitCpu = false
+  @ObservationIgnored private(set) var wait = Tune.throwAfter
+  @ObservationIgnored private(set) var waitCpu = false
   /// NEXT THROW pressed while paused: the throw plays, then the replay holds.
   @ObservationIgnored private var single = false
   /// A step is out: a throw being computed in slices, or a raise being watched.
@@ -70,6 +70,7 @@ public final class SoloReplay {
     try board.useEngine(minor: mm)
     board.acceptsInput = false
     board.runsComputer = false
+    board.swingsReplay = true
     board.watching = true
     try load()
   }

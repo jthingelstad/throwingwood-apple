@@ -350,6 +350,10 @@ public final class PitchSession {
     didSet { if !acceptsInput { invalidateMeterContact() } }
   }
   var runsComputer = true
+  /// A replay (SoloReplay): the computer's think and swing run in the engine's frame, which
+  /// holds it at its release (`cpuhold`) until `replayStep` throws it, as the web's replay
+  /// keeps calling `frame`.
+  var swingsReplay = false
   var playerSide: () -> String? = { "A" } // solo seat; online asks pitch.playingSide at the win
   public var onFeedback: ((PitchFeedback) -> Void)?
   /// s of display time since this board's own last knock (the neighbours keep quiet round
@@ -1250,7 +1254,7 @@ public final class PitchSession {
         changed = true
       }
     }
-    guard acceptsInput || (need?.cpu == true && runsComputer) else { return changed }
+    guard acceptsInput || (need?.cpu == true && (runsComputer || swingsReplay)) else { return changed }
     guard handoff == nil, need == nil || need?.kind == "throw" || togoToThrow else { return changed }
     // Touch callbacks own this contact. Even a camera-easing frame without an arm
     // would be interpreted as a lift while the finger is still down.

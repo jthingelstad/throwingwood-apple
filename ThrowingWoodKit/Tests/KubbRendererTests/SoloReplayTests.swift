@@ -139,6 +139,25 @@ import Testing
     #expect(Double(four) < Double(one) / 3, "1x \(one) frames, 4x \(four)")
   }
 
+  @Test func theComputersWaitEndsAtItsRelease() throws {
+    let replay = try SoloReplay(match: try finished(), appVersion: "test")
+    // to the first wait before a computer's throw
+    var n = 0
+    while !(replay.waitCpu && !replay.board.playing), !replay.ended, n < 100_000 {
+      try replay.tick(1.0 / 30)
+      n += 1
+    }
+    #expect(replay.waitCpu, "the review match reaches a computer's throw")
+    // its swing runs in the engine and holds at the release, well before the six seconds
+    let i = replay.info.i
+    var waited = 0.0
+    while replay.info.i == i, !replay.board.playing, waited < SoloReplay.Tune.cpuMost + 1 {
+      try replay.tick(1.0 / 30)
+      waited += 1.0 / 30
+    }
+    #expect(waited < SoloReplay.Tune.cpuMost - 0.5, "waited \(waited) s")
+  }
+
   @Test func aMatchOnAnEngineNotCarriedIsOld() throws {
     let match = try finished()
     let text = match.json.text.replacingOccurrences(of: "\"engine\":\"\(match.engine)\"", with: "\"engine\":\"0.1.0\"")
