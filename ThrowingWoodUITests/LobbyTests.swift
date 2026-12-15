@@ -1,8 +1,8 @@
 import XCTest
 
-/// The pitch lobby as drawn (3.0 polish, the Lobby and LobbySheets boards): six a side with
-/// invented players and bots, the head, a person's sheet, a guest's, a bot's, the
-/// watchers and the host's options. It needs a pitch server on this Mac: the web's
+/// The pitch lobby as the web's 3.1 draws it (lobby.jsx): seats as cards under Us and
+/// Them, one pill of facts, one pitch menu, a centred card for every seat, PLAY for the
+/// host. Invented players and bots (`LobbyReview`). It needs a pitch server on this Mac: the web's
 /// `npm run dev` in backend/pitch-server (127.0.0.1:8797), named on the xcodebuild line
 /// with `TEST_RUNNER_PITCH_DEV_PORT=8797`; without one it is skipped. Nothing else is
 /// asked of any service (the api points at port 1). `TEST_RUNNER_TW_SHOTS_DIR=<folder>`
@@ -18,7 +18,7 @@ import XCTest
     app.launchEnvironment["API_DEV_PORT"] = "1"
     app.launchEnvironment["REELS_DEV_PORT"] = "1"
     app.launchEnvironment["ONLINE_REVIEW"] = "host"
-    app.launchEnvironment["LOBBY_REVIEW"] = "1"
+    app.launchEnvironment["LOBBY_REVIEW"] = "seats"
     // a fresh pitch each run, so the review's bots are seated once
     let abc = Array("23456789bcdfghjkmnpqrstvwxz")
     app.launchEnvironment["PITCH_CODE"] = "k7m2q4rs" + String((0..<4).map { _ in abc.randomElement()! })
@@ -37,9 +37,9 @@ import XCTest
 
   private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
-  /// A lobby row by the name it starts with (its label adds guest, host).
-  private func named(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-    app.buttons.matching(NSPredicate(format: "identifier == 'player-name' AND label BEGINSWITH %@", name)).firstMatch
+  /// A seat card by the name it starts with (its label adds the line under it).
+  private func seat(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "identifier == 'seat-person' AND label BEGINSWITH %@", name)).firstMatch
   }
 
   /// Wait until `ok` holds, a little at a time.
@@ -52,69 +52,106 @@ import XCTest
     return ok()
   }
 
+  private func close(_ app: XCUIApplication, _ card: String) {
+    app.buttons["\(card)-close"].firstMatch.tap()
+    XCTAssertTrue(eventually(5) { !any(app, card).exists }, "\(card) closes")
+  }
+
+  /// The head, the seats under Us and Them, the foot and PLAY.
   func testTheLobbyAsDrawn() throws {
     let app = try launch()
     XCTAssertTrue(any(app, "lobby-pitch-name").waitForExistence(timeout: 20), "the lobby opens")
-    XCTAssertTrue(any(app, "lobby-pitch-tag").exists, "the tag under the name")
-    XCTAssertTrue(app.buttons["lobby-share"].exists, "SHARE in the head")
-    XCTAssertTrue(any(app, "lobby-opt-throw").exists, "the throw on the You row")
-    XCTAssertTrue(eventually { app.buttons.matching(identifier: "seat-level").count == 3 }, "three bots, each with Level")
+    XCTAssertTrue(any(app, "lobby-pitch-tag").exists, "the tag in the pill")
+    XCTAssertTrue(app.buttons["lobby-home"].exists && app.buttons["lobby-menu"].exists, "Back and the pitch menu")
+    XCTAssertTrue(any(app, "team-A-word").exists && any(app, "team-B-word").exists, "Us and Them")
+    XCTAssertTrue(eventually { app.buttons.matching(identifier: "seat-bot").count == 2 }, "two bots seated")
+    XCTAssertTrue(app.buttons["lobby-you"].exists, "your own seat")
+    XCTAssertTrue(seat(app, "Kai Halvorsen").exists, "a player's seat")
+    XCTAssertTrue(app.buttons["lobby-start"].exists, "the host's PLAY")
     save("lobby")
     app.swipeUp()
     XCTAssertTrue(any(app, "lobby-game-line").waitForExistence(timeout: 5), "This game's line")
-    XCTAssertTrue(app.buttons["lobby-options-open"].exists, "the host's OPTIONS")
-    XCTAssertTrue(app.buttons["watchers"].isEnabled, "Watching opens its list")
+    XCTAssertTrue(app.buttons["watchers"].exists, "Watching, while people watch")
+    XCTAssertFalse(app.buttons["you-settings"].exists, "no seat card open")
     save("lobby-foot")
   }
 
-  /// A guest's name changes only in Settings: SETTINGS stands beside it on the You row.
+  /// A guest's name changes only in Settings: SETTINGS on their own seat's card.
   func testAGuestReachesSettings() throws {
     let app = try launch(["REVIEW_ACCOUNT": ""])
     XCTAssertTrue(any(app, "lobby-pitch-name").waitForExistence(timeout: 20), "the lobby opens")
+    let you = app.buttons["lobby-you"]
+    XCTAssertTrue(you.waitForExistence(timeout: 10))
+    you.tap()
     let settings = app.buttons["you-settings"]
-    XCTAssertTrue(settings.exists, "a guest's SETTINGS beside their name")
-    save("lobby-guest")
+    XCTAssertTrue(settings.waitForExistence(timeout: 5), "a guest's SETTINGS on their card")
+    XCTAssertTrue(any(app, "lobby-opt-throw").exists, "the throw on your card")
+    save("card-you-guest")
     settings.tap()
     XCTAssertTrue(any(app, "settings-name-row").waitForExistence(timeout: 5), "Settings opens with the guest's name")
   }
 
-  func testEachSheetOpens() throws {
+  /// Every seat opens a centred card, and the menu holds the rest.
+  func testEachCardOpens() throws {
     let app = try launch()
     XCTAssertTrue(any(app, "lobby-pitch-name").waitForExistence(timeout: 20))
-    // a player with a card: facts, badges, VIEW PROFILE, and the host's band
-    let kai = named(app, "Kai Halvorsen")
+    // a player with a profile: VIEW PROFILE, and the host's move, mute and remove
+    let kai = seat(app, "Kai Halvorsen")
     XCTAssertTrue(kai.waitForExistence(timeout: 10))
     kai.tap()
-    XCTAssertTrue(app.buttons["player-view"].waitForExistence(timeout: 5), "VIEW PROFILE")
-    XCTAssertTrue(app.buttons["player-move"].exists && app.buttons["member-kick"].exists, "the host's band")
-    save("sheet-player")
-    app.buttons["player-sheet-close"].firstMatch.tap()
-    // a guest: no profile, MUTE HOLLERS and the band
-    let guest = named(app, "Lucky Birch")
+    XCTAssertTrue(app.buttons["lobby-view-profile"].waitForExistence(timeout: 5), "VIEW PROFILE")
+    XCTAssertTrue(app.buttons["member-move"].exists && app.buttons["member-kick"].exists, "the host's buttons")
+    save("card-player")
+    close(app, "lobby-person")
+    // a guest: no profile (MUTE only while hollers show, never with emotes on)
+    let guest = seat(app, "Lucky Birch")
     XCTAssertTrue(guest.waitForExistence(timeout: 5))
     guest.tap()
-    XCTAssertTrue(app.buttons["player-mute"].waitForExistence(timeout: 5))
-    XCTAssertFalse(app.buttons["player-view"].exists, "a guest has no profile to view")
-    save("sheet-guest")
-    app.buttons["player-sheet-close"].firstMatch.tap()
+    XCTAssertTrue(any(app, "lobby-no-profile").waitForExistence(timeout: 5), "a guest has no profile to view")
+    XCTAssertFalse(app.buttons["lobby-view-profile"].exists)
+    XCTAssertTrue(app.buttons["member-kick"].exists)
+    save("card-guest")
+    close(app, "lobby-person")
+    // your own seat: the throw, the other side, SIT OUT
+    app.buttons["lobby-you"].tap()
+    XCTAssertTrue(any(app, "lobby-opt-throw").waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["sit-out"].exists)
+    save("card-you")
+    close(app, "lobby-you-card")
     // a bot: its level and REMOVE BOT
-    XCTAssertTrue(eventually { app.buttons.matching(identifier: "seat-level").count == 3 })
-    named(app, "Club Bot").tap()
+    XCTAssertTrue(eventually { app.buttons.matching(identifier: "seat-bot").count == 2 })
+    app.buttons.matching(identifier: "seat-bot").firstMatch.tap()
     XCTAssertTrue(any(app, "bot-level").waitForExistence(timeout: 5), "the bot's level")
     XCTAssertTrue(app.buttons["seat-remove"].exists)
-    save("sheet-bot")
-    app.buttons["player-sheet-close"].firstMatch.tap()
-    // the watchers, then the host's options
+    save("card-bot")
+    close(app, "lobby-bot")
+    // an open seat: SIT HERE or a bot
+    let open = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'seat-open-'")).firstMatch
+    XCTAssertTrue(open.waitForExistence(timeout: 5), "an open seat")
+    open.tap()
+    XCTAssertTrue(any(app, "lobby-seat-open").waitForExistence(timeout: 5))
+    let bots = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'add-computer-'"))
+    XCTAssertEqual(bots.count, 3, "a bot at each level")
+    save("card-open")
+    close(app, "lobby-seat-open")
+    // the watchers
     app.swipeUp()
     app.buttons["watchers"].tap()
-    XCTAssertTrue(eventually(5) { app.buttons.matching(identifier: "watcher-row").count == 3 }, "three watchers")
-    save("sheet-watchers")
-    app.buttons["watchers-sheet-close"].firstMatch.tap()
-    let options = app.buttons["lobby-options-open"]
-    XCTAssertTrue(options.waitForExistence(timeout: 5))
-    options.tap()
+    XCTAssertTrue(eventually(5) { app.descendants(matching: .any).matching(identifier: "watcher").count == 3 }, "three watchers")
+    save("card-watchers")
+    close(app, "watchers-card")
+    app.swipeDown()
+    // the pitch menu, then the host's options from it
+    app.buttons["lobby-menu"].tap()
+    XCTAssertTrue(any(app, "lobby-menu-card").waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["share"].exists && app.buttons["lobby-shuffle"].exists, "Share and Shuffle teams")
+    save("card-menu")
+    app.buttons["lobby-options-open"].tap()
+    XCTAssertTrue(any(app, "lobby-options-sheet").waitForExistence(timeout: 5))
     let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'lobby-opt-'"))
-    XCTAssertTrue(eventually(5) { rows.count >= 3 }, "the host's options, open")
-    save("sheet-options")
+    XCTAssertTrue(eventually(5) { rows.count >= 3 }, "the host's options")
+    save("card-options")
+    app.buttons["lobby-options-done"].tap()
+    XCTAssertTrue(eventually(5) { !any(app, "lobby-options-sheet").exists })
   }
 }

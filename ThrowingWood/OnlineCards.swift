@@ -91,11 +91,10 @@ struct OnlineCards: View {
   @Bindable var model: GameModel
   @Environment(\.screenGeometry) private var screen
   var body: some View {
-    if screen.columns, model.screen == .pitch, let online = model.online, online.stage == .lobby, !online.observing,
-      !(model.welcomeCode == online.link.code && !online.isHost)
-    {
-      // the lobby in two columns (LobbyCard's ColumnsCard), in a window at least 1100 by 600
-      LobbyCard(model: model, online: online, columnsButtons: AnyView(buttons))
+    if lobbyShown, let online = model.online {
+      // the pitch lobby, full screen (the web's 3.1 lobby.jsx): seats under Us and Them,
+      // one pill, one pitch menu, PLAY for the host
+      LobbyCard(model: model, online: online)
     } else {
       card
     }
@@ -135,8 +134,6 @@ struct OnlineCards: View {
             WatchCard(model: model, online: online)
           } else if online.stage == .lobby, model.welcomeCode == online.link.code, !online.isHost {
             WelcomeCard(model: model, online: online)
-          } else if online.stage == .lobby {
-            LobbyCard(model: model, online: online)
           } else {
             connection(online.stage)
           }
@@ -148,35 +145,17 @@ struct OnlineCards: View {
     }
   }
 
-  /// HOME quiet at the left; the lobby's START, go, at the right for the host.
+  /// HOME quiet at the left; UPDATE at the right when this app is too old for online.
   private var buttons: some View {
     ButtonRow {
       // Join with a code has its own CANCEL, as the board draws it
       // a dead link has BACK at its top (GoneCard), as the board draws it
       if model.screen != .join, !goneShown {
-        // the pitch lobby's BACK (the Lobby board), else HOME
-        QuietButton(lobbyShown ? LobbyWords.back : "HOME", action: model.home)
-          .accessibilityIdentifier(lobbyShown ? "lobby-home" : "home")
+        QuietButton("HOME", action: model.home).accessibilityIdentifier("home")
       }
     } trailing: {
       if model.screen == .onlineEntry, model.update.blocksOnline {
         UpdateButton(model: model, accent: true)
-      } else if model.screen == .pitch, let online = model.online, online.stage == .lobby,
-        VersionWords.asksToUpdate(online.engineLine)
-      {
-        // this app is the one behind on the pitch, host or not: the way to the newest
-        // (START could not start the match anyway: no engine everyone shares)
-        UpdateButton(model: model, accent: true)
-      } else if model.screen == .pitch, let online = model.online, online.stage == .lobby, !online.observing,
-        online.isHost
-      {
-        LobbyStart(model: model, online: online)
-      } else if lobbyShown, let online = model.online {
-        // everyone else waits for the host (the Lobby board's foot)
-        Text(LobbyWords.waiting(online.members.first(where: \.host)?.name))
-          .font(bodyFont(15)).foregroundStyle(Color.woodInk)
-          .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
-          .accessibilityIdentifier("waiting")
       }
     }
   }
@@ -276,95 +255,6 @@ struct OnlineCards: View {
   }
 }
 
-/// A computer seat's row in the lobby (engine 0.17; the web's lobby.js seatRow and
-/// docs/SYSTEM.md "Computer seats"). The host's: under a hairline, the name and
-/// " · computer", the level as a segmented bar (Kid, as a word, on a 1.13 Kid pitch a 2.0
-/// host made), then up
-/// and down in the team's order, across to the other team, and REMOVE quiet at the right.
-/// Everyone else's: one line, "Bold Birch · computer · Pro". Either way one group to
-/// VoiceOver, "Bold Birch, computer, Pro, 2 of 3 in Team A".
-struct SeatRow: View {
-  let model: GameModel, online: OnlinePitch, seat: LobbySeat, other: String, otherFull: Bool
-  /// A hairline over it, but as its team's first row (the web's `.seat-host`).
-  var top = true
-  /// The bot's name opens its sheet (the Player board), where names do.
-  var open: (() -> Void)? = nil
-  var body: some View {
-    if online.isHost {
-      VStack(alignment: .leading, spacing: 6) {
-        if top { Rule() }
-        HStack(spacing: 0) {
-          face
-          name(Text(seat.name).font(bodyFont(16, .bold)))
-          Text(SeatWords.computerTag(seat.name)).font(bodyFont(14, .bold)).foregroundStyle(Color.woodMuted)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        if seat.shownLevel == "kid" || online.houseLevel != nil {
-          // a 1.13 Kid pitch's seat, or a house pitch's, whose bots stay at its level
-          Text(SeatWords.level(seat.shownLevel)).font(bodyFont(15, .bold)).frame(minHeight: TW.touch)
-        } else {
-          Segmented(
-            label: SeatWords.levelLabel(seat.name),
-            choices: SeatWords.seatLevels.map { ($0, SeatWords.level($0)) },
-            value: Binding(
-              get: { seat.level },
-              set: { v in model.runOnline { try await online.seatLevel(seat.id, v) } }))
-        }
-        HStack(spacing: 8) {
-          move("↑", SeatWords.upLabel(seat.name), off: seat.first, .up)
-          move("↓", SeatWords.downLabel(seat.name), off: seat.last, .down)
-          Button(SeatWords.across(other)) { run(.across(other)) }
-            .buttonStyle(WoodButton()).disabled(otherFull)
-            .accessibilityLabel(SeatWords.acrossLabel(seat.name, to: other))
-          Spacer(minLength: 4)
-          QuietButton(SeatWords.remove) { model.runOnline { try await online.removeSeat(seat) } }
-            .accessibilityLabel(SeatWords.removeLabel(seat.name))
-        }
-      }
-      .padding(.vertical, 4)
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel(seat.spoken)
-    } else if open != nil {
-      // "Bold Birch · bot · Pro" with the name a button
-      HStack(spacing: 0) {
-        face
-        name(Text(seat.name).font(bodyFont(16, .semibold)))
-        Text(SeatWords.line(seat.name, seat.shownLevel).dropFirst(seat.name.count)).font(bodyFont(16, .semibold))
-      }
-      .fixedSize(horizontal: false, vertical: true)
-      .frame(minHeight: 28, alignment: .leading)
-    } else {
-      HStack(spacing: 0) {
-        face
-        Text(SeatWords.line(seat.name, seat.shownLevel)).font(bodyFont(16, .semibold))
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      .frame(minHeight: 28, alignment: .leading)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(seat.spoken)
-    }
-  }
-  /// The bot's level avatar before its name (3.0, web #403), while faces are on.
-  @ViewBuilder private var face: some View {
-    if let f = online.faceOf(seat.id, level: seat.shownLevel) { FacePicture(face: f, size: 24).padding(.trailing, 6) }
-  }
-  @ViewBuilder private func name(_ text: Text) -> some View {
-    if let open {
-      PlayerNameButton(name: seat.name, open: open) { text }
-    } else {
-      text
-    }
-  }
-  private func move(_ title: String, _ label: String, off: Bool, _ change: SeatWords.Change) -> some View {
-    Button { run(change) } label: { Text(title).frame(minWidth: TW.touch - 28) }
-      .buttonStyle(WoodButton()).disabled(off)
-      .accessibilityLabel(label)
-  }
-  private func run(_ change: SeatWords.Change) {
-    model.runOnline { try await online.moveSeat(seat, change) }
-  }
-}
-
 /// The Computer row beside computer seats (the web's lobby.js computerRow): "An empty side
 /// plays as" with the engine's levels while a side has nobody and no seat. Since engine 2.1
 /// there is no "Kid match" switch (Jamie, 2026-12-09: Kid mode is gone from Throwing
@@ -387,24 +277,6 @@ struct ComputerRow: View {
           .font(bodyFont(15, .bold))
       }
     }
-  }
-}
-
-/// The host's PLAY, go, in the lobby card's pinned button row.
-struct LobbyStart: View {
-  let model: GameModel, online: OnlinePitch
-  var body: some View {
-    Button {
-      model.perform { try online.profile(name: model.name) }
-      model.runOnline {
-        // the start on this host's clock with its UTC offset (MatchClock): every member
-        // stamps its actions on it
-        try await online.start(seed: Int.random(in: 0..<2_147_483_648), at: MatchClock.start().json)
-      }
-    } label: {
-      Text(LobbyWords.play).frame(minWidth: 110)
-    }
-    .buttonStyle(WoodButton(accent: true)).disabled(!online.canStart)
   }
 }
 

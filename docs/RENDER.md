@@ -100,10 +100,10 @@ hairline between them, and the buttons across the foot. Its widths are the web's
 - **The Backyard** (`BackyardLobby`, 3.0 polish): the head across the top, the two teams at
   the left, SIDES and This game's rows open at the right (the web's `.by-wide`), PLAY at the
   foot. CHANGE SCENE opens the same 3 by 3 picker as on a phone.
-- **The lobby** (`LobbyCard` with `columnsButtons`, a host's or a player's lobby, never a
-  watcher's or the welcome): the link, your name, Throw and the teams at the left; the scene,
-  the match's options, who can find it, the PIN and About this pitch at the right; the engine
-  line and the waiting words under both.
+- **The lobby** (`LobbyCard`, 3.1, a host's or a player's lobby, never a watcher's or the
+  welcome): the web's tablet sizes (its `min-width: 1100px` and `min-height: 600px`): the
+  seats' box 760 pt wide with two seats to a row, the foot 420 and the centred cards 440,
+  round buttons 52. No columns: the web's 3.1 lobby has none.
 
 What the boards draw and the app does not, after the web: no third "you" column, no top-bar
 HOW TO THROW or CHANGELOG, no head-to-head line, no hover preview, no keyboard 1 2 3. The
