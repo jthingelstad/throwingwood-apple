@@ -128,7 +128,13 @@ private func quick() -> PitchClient.Timing {
     player.showShout(.phrase("NICE!"), from: watcher.pitch.you, now: now + 1)
     #expect(player.crowd.said.map(\.piece) == [.emoji("🎉"), .phrase("NICE!")])
     #expect(player.crowd.text == "Lively Linden 🎉 · Lively Linden: NICE! · 1 watching")
-    player.hollerFrame(now: now + CrowdLine.shownMs + 1)
+    #expect(player.crowdFaces.isEmpty, "no faces while faces are off")
+    // with faces on, the watcher's stands before their name (a guest's grey mark here)
+    player.facesOn = true
+    player.showShout(.phrase("NICE!"), from: watcher.pitch.you, now: now + 2)
+    #expect(player.crowdFaces[try #require(watcher.pitch.you)] == .guest)
+    player.facesOn = false
+    player.hollerFrame(now: now + CrowdLine.shownMs + 3)
     #expect(player.crowd.isEmpty)
     // MUTE HOLLERS applies as to any holler
     player.mute(try #require(watcher.pitch.you), true)

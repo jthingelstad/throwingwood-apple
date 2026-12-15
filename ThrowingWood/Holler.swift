@@ -29,6 +29,8 @@ import SwiftUI
   var pops: [ShownHoller] { get }
   /// The watchers' hollers, at the head of the pops.
   var crowd: CrowdLine { get }
+  /// Each watcher's face in the Crowd line, by member id (3.0); empty while faces are off.
+  var crowdFaces: [String: PitchFace] { get }
   /// The pops and the Crowd line are drawn (hollers on), on every screen, a watcher's too.
   var popsShown: Bool { get }
   /// The moment row's offer, or nil.
@@ -217,9 +219,14 @@ struct MomentRowView: View {
   @State private var left: CGFloat = 1
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text(offer.kicker).labelStyle().foregroundStyle(Color.woodMuted)
-        .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
-        .accessibilityIdentifier("moment-kicker")
+      HStack(spacing: 6) {
+        // the thrower's face before the kicker (3.0, the web's moment row)
+        if let face = offer.face { FacePicture(face: face, size: 18) }
+        Text(offer.kicker).labelStyle().foregroundStyle(Color.woodMuted)
+          .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+      }
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("moment-kicker")
       HStack(spacing: 8) {
         ForEach(offer.items, id: \.self) { piece in
           HollerItemButton(piece: piece, fill: true) { source.sendMoment(piece) }
@@ -282,7 +289,7 @@ struct HollerPops: View {
     let crowd = source.crowd
     VStack(spacing: 4) {
       if !crowd.isEmpty {
-        CrowdLineView(crowd: crowd)
+        CrowdLineView(crowd: crowd, faces: source.crowdFaces)
           .frame(maxWidth: .infinity, alignment: crowdLeading ? .leading : .center)
           .transition(.opacity)
       }
@@ -342,14 +349,33 @@ struct HollerPops: View {
 /// strip is narrow, beside HOLLER) rather than cut a name.
 struct CrowdLineView: View {
   let crowd: CrowdLine
+  /// The watchers' faces by member id (3.0): each stands before its name, as on the web.
+  var faces: [String: PitchFace] = [:]
   var body: some View {
-    (Text("👀 ") + Text(Holler.crowdWord.uppercased()).tracking(14 * 0.06).foregroundStyle(Color.woodMuted)
-      + Text(" " + crowd.text))
+    Group {
+      if crowd.said.contains(where: { face($0) != nil }) {
+        // a face before each name: the line's parts wrap between them
+        FaceFlow(spacing: 4) {
+          label
+          ForEach(Array(crowd.said.enumerated()), id: \.offset) { i, said in
+            HStack(spacing: 4) {
+              // the web's " · " stands before the next face, not after it
+              if i > 0 { Text("·") }
+              if let f = face(said) { FacePicture(face: f, size: 16) }
+              Text(said.text)
+            }
+          }
+          if crowd.watching > 0 { Text("· " + Holler.watching(crowd.watching)) }
+        }
+      } else {
+        (label + Text(" " + crowd.text))
+          .multilineTextAlignment(.center)
+          .lineLimit(3)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
       .font(bodyFont(14, .bold, relativeTo: .footnote))
       .foregroundStyle(Color.woodInk)
-      .multilineTextAlignment(.center)
-      .lineLimit(3)
-      .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, 10).padding(.vertical, 3)
       .background(Color.woodPaper.opacity(0.88), in: RoundedRectangle(cornerRadius: 12))
       .shadow(color: Color.woodInk.opacity(0.18), radius: 2, x: 0, y: 1)
@@ -358,6 +384,11 @@ struct CrowdLineView: View {
       .accessibilityAddTraits(.updatesFrequently)
       .accessibilityIdentifier("crowd-line")
   }
+
+  private var label: Text {
+    Text("👀 ") + Text(Holler.crowdWord.uppercased()).tracking(14 * 0.06).foregroundStyle(Color.woodMuted)
+  }
+  private func face(_ said: CrowdLine.Said) -> PitchFace? { said.from.flatMap { faces[$0] } }
 }
 
 /// An emoji floating up 120 pt and fading over a holler's 2.6 s, somewhere across the
@@ -397,6 +428,8 @@ private struct HollerFloat: View {
     private(set) var pops: [ShownHoller] = []
     private(set) var moment: MomentOffer?
     private(set) var crowd = CrowdLine()
+    /// The review's watchers with faces (3.0): a card's, then a guest's grey mark.
+    let crowdFaces: [String: PitchFace] = ["Jolly Pine": .card(king: "beach-king"), "Witty Elm": .guest]
     let observing: Bool
     let hollerShown = true
     let popsShown = true
@@ -417,7 +450,7 @@ private struct HollerFloat: View {
       if mode == "crowdwatch" {
         moment = MomentOffer(
           kind: .king, kicker: Holler.kicker(.king, thrower: "Stormy Cedar"), items: Holler.moment(.king),
-          until: Int(Date().timeIntervalSince1970 * 1000) + 3_600_000)
+          until: Int(Date().timeIntervalSince1970 * 1000) + 3_600_000, face: .bot(level: "pro"))
       }
       if mode == "hollered" {
         pop("Brave Birch", .phrase("NICE STICK!"))
@@ -428,7 +461,7 @@ private struct HollerFloat: View {
       if mode == "hollermoment" {
         moment = MomentOffer(
           kind: .kubb, kicker: Holler.kicker(.kubb, thrower: "Brave Birch"), items: Holler.moment(.kubb),
-          until: Int(Date().timeIntervalSince1970 * 1000) + 3_600_000)
+          until: Int(Date().timeIntervalSince1970 * 1000) + 3_600_000, face: .card(king: "beach-king"))
       }
     }
     private func pop(_ name: String, _ piece: Holler.Piece) {

@@ -405,11 +405,15 @@ public enum LobbyEntry: Identifiable, Equatable {
       hollerWait = []
       lobbySaid = [:]
       crowd.clear()
+      crowdFaces = [:]
     }
   }
   /// The Crowd line (2.1.2, the crowd hollers): the watchers' newest hollers and how many
   /// watch, at the head of the pops on every screen, players' and watchers'.
   public private(set) var crowd = CrowdLine()
+  /// Each watcher's face in the Crowd line, by member id, as it was when they hollered
+  /// (3.0, the web's crowd line); empty while faces are off.
+  public private(set) var crowdFaces: [String: PitchFace] = [:]
   /// This pitch refused this watcher's holler `observer` (its `CROWD_HOLLERS` is off): no
   /// HOLLER and no moment row here for the rest of the visit.
   public private(set) var crowdRefused = false
@@ -425,6 +429,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// The board's landings counted, and who aimed the throw in flight (the row's kicker).
   @ObservationIgnored private var landingsSeen = 0
   @ObservationIgnored private var aimer: String?
+  @ObservationIgnored private var aimerFace: PitchFace?
   public private(set) var name: String
   /// The person's throw, the device's (`ThrowChoice`), sent as `me.throw`.
   public private(set) var throwLevel: String
@@ -1450,6 +1455,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     if isWatcher(from) {
       crowd.add(CrowdLine.Said(name: controller.nameOf(from), piece: piece, from: from, at: now))
+      if let from { crowdFaces[from] = faceOf(from) }
       return
     }
     if from != pitch.you && aiming {
@@ -1517,7 +1523,11 @@ public enum LobbyEntry: Identifiable, Equatable {
       landed(board.result, now: now)
     }
     // who aims the throw in flight: the name the moment row says
-    if let need = board.need, need.kind == "throw", !board.playing { aimer = throwerName(need) }
+    if let need = board.need, need.kind == "throw", !board.playing {
+      aimer = throwerName(need)
+      let th = need.setup?.thrower
+      aimerFace = th == nil ? nil : throwerFace(key: th?.key, cpu: th?.cpu, level: th?.level)
+    }
   }
 
   private func throwerName(_ need: MatchNeed) -> String? {
@@ -1533,7 +1543,8 @@ public enum LobbyEntry: Identifiable, Equatable {
       let kind = Holler.momentKind(flag: r.flag, king: board.landedKing, inkast: board.landedIn)
     else { return }
     moment = MomentOffer(
-      kind: kind, kicker: Holler.kicker(kind, thrower: aimer), items: Holler.moment(kind), until: now + Self.momentMs)
+      kind: kind, kicker: Holler.kicker(kind, thrower: aimer), items: Holler.moment(kind), until: now + Self.momentMs,
+      face: aimer == nil ? nil : aimerFace)
   }
 
   /// (internal for the tests, which hand it actions as the controller would)
@@ -2073,10 +2084,14 @@ public struct MomentOffer: Equatable, Sendable {
   public let kicker: String
   public let items: [Holler.Piece]
   public let until: Int
-  public init(kind: Holler.Moment, kicker: String, items: [Holler.Piece], until: Int) {
+  /// The thrower's face before the kicker (3.0, the web's moment row), nil while faces
+  /// are off.
+  public let face: PitchFace?
+  public init(kind: Holler.Moment, kicker: String, items: [Holler.Piece], until: Int, face: PitchFace? = nil) {
     self.kind = kind
     self.kicker = kicker
     self.items = items
     self.until = until
+    self.face = face
   }
 }

@@ -165,6 +165,7 @@ private func quick() -> PitchClient.Timing {
     let start = JSONText(#"{"year":2026,"month":11,"day":22,"hour":12,"min":0,"utcOffset":-360}"#)
     #expect(try await host.start(seed: 4242, at: start))
     try await soon { online.stage == .match && online.controller.state == .match }
+    online.facesOn = true
 
     var offers: [MomentOffer] = []
     for _ in 0..<6 where !online.controller.mayAct {
@@ -194,6 +195,7 @@ private func quick() -> PitchClient.Timing {
     for m in offers {
       #expect(m.kicker.hasPrefix(hostName), "\(m.kicker) names who threw it (Codex on #230)")
       #expect(m.items == Holler.moment(m.kind))
+      #expect(m.face == .guest, "the thrower's face before the kicker (a guest's grey mark)")
       #expect(m.kicker.hasSuffix(try #require(Holler.momentWords[m.kind])))
     }
 
