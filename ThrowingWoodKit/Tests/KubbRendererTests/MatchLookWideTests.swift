@@ -56,6 +56,11 @@ struct MatchLookWideTests {
     #expect(Self.near(w.plates.plates(open: .arc)[.arc], [306, 403 - 247.72, 86, 247.72]))
     #expect(Self.near(w.plates.plates(open: .tilt)[.tilt], [306, 403 - 84, 200, 84]))
     #expect(!w.skip(safe: safe).under)
+    // the bot's speed and skip, wider than SKIP: under the strip where SKIP was not
+    // (Codex on #295: the row ran over the strip and MENU)
+    let right = MatchLook.wide(size: size, safe: safe, side: .right, stripHeight: 66)
+    #expect(!right.skip(safe: safe).under)
+    #expect(right.skip(safe: safe, width: 160).under)
     let v = w.verdict(size: size)
     #expect(v.foot)
     #expect(Self.near(v.box, [398, 333, 396, 74]))

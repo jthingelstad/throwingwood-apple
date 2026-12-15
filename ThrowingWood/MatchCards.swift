@@ -414,6 +414,8 @@ struct MatchScreen: View {
   @State private var endFollow: EndFollow?
   /// A face tapped on the end card: that player's sheet.
   @State private var endPlayer: PlayerWho?
+  /// The bot's speed and skip row's width, for its place beside the rail.
+  @State private var cpuRowWidth: CGFloat?
   @Environment(\.screenGeometry) private var screen
   var body: some View {
     if let n = pitch.need {
@@ -641,7 +643,7 @@ struct MatchScreen: View {
     let side = model.meter.side
     let look = model.wideLook(size: size, safe: safe)
     let verdict = look.verdict(size: size)
-    let skip = look.skip(safe: safe)
+    let skip = look.skip(safe: safe, width: pitch.computerTurn ? cpuRowWidth : nil)
     // the captions' room: down from the strip's row, or up from the pitch's foot (the
     // web's .center, its top or its foot placed), never past the pitch's middle
     let room: CGRect = {
@@ -668,6 +670,14 @@ struct MatchScreen: View {
         .clipShape(Rectangle().inset(by: -4))  // the plates' shadows
         .offset(x: room.minX, y: room.minY)
       heldCaption(n, look: look, size: size, safe: safe)
+      if model.holler == nil, !trayShown(n), let emotes = model.emotes, model.emoteMay {
+        // the rail's parts hidden (a watcher's wide view, a raise): the emote button under
+        // the minimap's place, clear of the raise bar at the foot (the web's emote bar at
+        // the top left past the minimap; Codex on #295)
+        EmoteButton(model: model, emotes: emotes, round: true)
+          .frame(width: MatchLook.tune.emote, height: MatchLook.tune.emote)
+          .offset(x: look.minimap.minX, y: look.minimap.maxY + MatchLook.tune.mapGap)
+      }
       if let holler = model.holler {
         // HOLLER (emotes off) at the pitch's foot, away from the rail
         hollerButton(holler, wide: true)
@@ -705,6 +715,9 @@ struct MatchScreen: View {
         if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput {
         } else if pitch.computerTurn {
           cpuControls
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+              if cpuRowWidth != $0 { cpuRowWidth = $0 }
+            }
         } else if playing {
           tool("SKIP", label: "Skip playback") {
             if let online = model.online { try online.skip() } else { try pitch.skipPlayback() }
