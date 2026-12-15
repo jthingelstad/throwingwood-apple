@@ -116,6 +116,8 @@ import Foundation
   private let freshFor: TimeInterval
   private let keepFor: TimeInterval
   private var entries: [String: Entry] = [:]
+  /// Moves on every forget: an answer asked for before it is not kept (`stamp`).
+  private var epoch = 0
   private var device: [String: Stored]
   /// The account these answers belong to; nil signed out.
   public private(set) var scope: String?
@@ -137,7 +139,17 @@ import Foundation
   private func persist() { storage.save(Snapshot(scope: scope, entries: device)) }
 
   private func entry(_ key: String) -> Entry {
-    if let e = entries[key] { return e }
+    if let e = entries[key] {
+      // kept a day at most, in this launch too (Codex on #299)
+      if e.value != nil, !(clock - e.at < keepFor) {
+        drop(e)
+        if device[key] != nil {
+          device[key] = nil
+          persist()
+        }
+      }
+      return e
+    }
     let e = Entry()
     // from the device, when it is this scope's and young enough
     if let o = device[key] {
@@ -161,6 +173,16 @@ import Foundation
   /// Keep an answer.
   public func put(_ key: String, _ answer: JSONNode) { put(key, text: answer.raw.text) }
 
+  /// Where the kept answers stand: taken before an ask, and given back to `put(_:_:since:)`.
+  public var stamp: Int { epoch }
+
+  /// Keep an answer asked for at `stamp`, unless a write, a sign out or another account
+  /// has forgotten answers since (Codex on #299).
+  public func put(_ key: String, _ answer: JSONNode, since stamp: Int) {
+    guard stamp == epoch else { return }
+    put(key, answer)
+  }
+
   private func put(_ key: String, text: String) {
     let e = entry(key)
     e.value = text
@@ -173,6 +195,7 @@ import Foundation
 
   /// Forget everything, here and on the device.
   public func clear() {
+    epoch += 1
     for e in entries.values { drop(e) }
     entries = [:]
     device = [:]
@@ -181,6 +204,7 @@ import Foundation
 
   /// Forget the kept answers but `keep`'s, here and on the device.
   public func forget(keeping keep: Set<String> = []) {
+    epoch += 1
     for (key, e) in entries where !keep.contains(key) {
       drop(e)
       entries[key] = nil

@@ -476,8 +476,10 @@ extension AccountAPI {
   /// `bad-place` for Near me with no place.
   /// A filter's first page is kept (`KeptAnswers.listKey`: no search, no place).
   public func pitchList(_ query: PitchListQuery) async throws -> PitchListPage {
+    let stamp = kept.stamp
     let node = try await send("pitches/list", query: query.items)
-    if let key = KeptAnswers.listKey(query) { kept.put(key, node) }
+    // not kept when a write forgot the answers while it was asked (Codex on #299)
+    if let key = KeptAnswers.listKey(query) { kept.put(key, node, since: stamp) }
     return PitchListPage.read(node)
   }
 

@@ -70,7 +70,11 @@ import SwiftUI
         guard let self, self.loadedFor == account, ask == self.mineFrom, self.wantFav == nil,
           let again = try? await Self.loadMine(model)
         else { return }
-        if ask == self.mineFrom, self.wantFav == nil, self.loadedFor == account { self.mine = again }
+        if ask == self.mineFrom, self.wantFav == nil, self.loadedFor == account {
+          // newer than the kept answer the first load may still be about to set
+          self.mineFrom += 1
+          self.mine = again
+        }
       }
     }
     let (gotCat, gotMine) = await (c, m)

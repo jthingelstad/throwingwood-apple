@@ -288,4 +288,39 @@ import Testing
     _ = try await api.pitchList(PitchListQuery(q: "maple"))
     #expect(api.keptPitchList(PitchListQuery(q: "maple")) == nil)
   }
+
+  @Test func anAnswerHeldLongerThanADayInOneLaunchGoesToo() throws {
+    let clock = Clock()
+    let kept = KeptAnswers(now: clock.now)
+    kept.put("account/chips", try JSONNode.parse(#"{"balance":1}"#))
+    clock.pass(KeptAnswers.keepFor - 1)
+    #expect(kept.peek("account/chips") != nil)
+    clock.pass(2)
+    #expect(kept.peek("account/chips") == nil, "a day old: not shown, in the same launch")
+  }
+
+  @Test func aListPageAWriteOvertookIsNotKept() throws {
+    let kept = KeptAnswers()
+    let page = try JSONNode.parse(#"{"pitches":[],"next":null}"#)
+    let stamp = kept.stamp
+    kept.afterWrite(call: "pitch/abcdefgh/follow", method: "PUT", answer: nil)
+    kept.put("pitches/list?", page, since: stamp)
+    #expect(kept.peek("pitches/list?") == nil, "asked before the write: not kept")
+    kept.put("pitches/list?", page, since: kept.stamp)
+    #expect(kept.peek("pitches/list?") != nil)
+  }
+
+  @Test func signingOutForgetsTheKeptAnswersEvenWhenTheApiNeverAnswers() async throws {
+    let kept = KeptAnswers()
+    kept.setScope("AAAAAAAAAAAAAAAA")
+    kept.put("account/chips", try JSONNode.parse(#"{"balance":1}"#))
+    let session = MemoryAccountSession()
+    session.save(name: "tw_session", value: "AAAAAAAAAAAAAAAA.tokentokentoken")
+    let api = AccountAPI(
+      base: base, appVersion: "3.1.0", session: session, kept: kept,
+      fetch: { _ in throw URLError(.timedOut) })
+    _ = try? await api.signOut()
+    #expect(kept.peek("account/chips") == nil)
+    #expect(kept.scope == nil)
+  }
 }
