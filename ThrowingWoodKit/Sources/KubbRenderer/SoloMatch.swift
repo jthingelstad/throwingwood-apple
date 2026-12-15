@@ -266,6 +266,9 @@ public struct MatchNeed: Decodable {
   struct Bounds: Decodable { let xMin, xMax, yMin, yMax: Double }
   struct Last: Decodable { let short: String? }
   public let resignPending: String?
+  /// The practice pitch's throw need (`practice`), and whether it throws a
+  /// kubb to drill (`drill`, the web's BATONS | KUBBS: hud.js's "Kubbs" in the pill).
+  public let practice: Bool?, drill: Bool?
   /// A Kid match (engine 0.15): the Kid rules for both sides, the Kid meter for a person.
   public let kid: Bool?
   public let kind: String, side, team: String?, cpu: Bool?, setup: Setup?
