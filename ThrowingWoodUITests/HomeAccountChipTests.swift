@@ -52,13 +52,16 @@ import XCTest
     save("signin-\(name)")
   }
 
-  func testTheGearPushesSettings() {
+  func testTheGearOpensSettingsOverTheTabs() {
     let app = home(accessibilitySize: false)
     let gear = app.buttons["home-settings"]
     XCTAssertTrue(gear.waitForExistence(timeout: 15))
     gear.tap()
     let any = { (id: String) in app.descendants(matching: .any)[id] }
-    XCTAssertTrue(any("settings-title").waitForExistence(timeout: 5), "Settings is pushed")
+    XCTAssertTrue(any("settings-title").waitForExistence(timeout: 5), "Settings opens")
+    // over the tab, as the web's: the top bar and the tab bar stay
+    XCTAssertTrue(any("look-topbar").exists, "the top bar stays over Settings")
+    XCTAssertTrue(app.buttons["tab-pitches"].exists, "and the tab bar")
     XCTAssertTrue(any("settings-device").exists && any("settings-games").exists, "its sections")
     XCTAssertFalse(any("settings-account").exists, "signed out, no Account section")
     // a row with choices opens a centred card of them
@@ -70,6 +73,12 @@ import XCTest
     save("settings-page")
     app.buttons["settings-back"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["look-hello"].waitForExistence(timeout: 5), "back to PLAY")
+    // a tab picked over Settings closes it
+    gear.tap()
+    XCTAssertTrue(any("settings-title").waitForExistence(timeout: 5))
+    app.buttons["tab-pitches"].tap()
+    XCTAssertTrue(any("pick-title").waitForExistence(timeout: 5), "the tab picked")
+    XCTAssertFalse(any("settings-title").exists, "Settings closed")
   }
 
   func testSignedOutHasPitchesAndPlay() {

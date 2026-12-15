@@ -270,7 +270,7 @@ names, and never show a refusal's text. Every name is measured in the app's font
 ## Where a setting lives
 
 Device settings (a guest's name, sound, haptics, Hollers while emotes are off, the throw, app icon) are
-Settings: a page pushed from the round gear in the home's top bar and from You's "Settings
+Settings: a page over the tabs (the bars still showing) from the round gear in the home's top bar and from You's "Settings
 and account" row (3.1, the web's settings.jsx: rows that open a centred card of choices), for
 every player, and a card from every match menu. Signed in, the account's rows end that page
 (email, newsletter, download, sign out, sign out everywhere after a question, delete). Your
