@@ -20,6 +20,8 @@ public enum EndWords {
   public static let share = "SHARE"
   public static let again = "PLAY AGAIN"
   public static let lobby = "LOBBY"
+  /// back to the main screen, last on the card (web 3.1.25)
+  public static let home = "HOME"
   public static let you = "You"
   public static func onTurn(_ t: Int) -> String { " on turn \(t)." }
   public static func left(_ who: String, _ n: Int) -> String { "\(who) had \(n) \(n == 1 ? "kubb" : "kubbs") left." }

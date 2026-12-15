@@ -451,6 +451,10 @@ public enum EmoteWords {
   public static let buy = "BUY"
   /// The Shop card's foot once it is yours, and when the balance does not cover it.
   public static let owned = "Owned"
+  /// just bought, on the card (web 3.1.25)
+  public static let got = "Yours!"
+  /// bought on this visit, on its tile in Your emotes (web 3.1.25)
+  public static let fresh = "NEW"
   public static func short(_ n: Int) -> String { "Need \(ChipsWords.count(n)) more" }
   /// The card's button that plays it again (spoken).
   public static let replay = "Replay"
@@ -509,4 +513,18 @@ public enum LockerWords {
   public static let newIn = "New in the shop"
   /// How many New in the shop shows (SHOP has the rest).
   public static let newInShop = 3
+}
+
+/// The game's small moments (web 3.1.25, src/ui/motion.js; Jamie, 2026-12-15: "We need to
+/// add some animation and impact to certain game events"): how long a number counts to
+/// its new value, the web's `countMs`, and how long a bought emote's card says Yours!
+/// before it closes (`BOUGHT_MS`).
+public enum Moments {
+  /// Seconds a count runs: none for no change, quick for a few chips, never past 1.4.
+  public static func countSeconds(from: Int, to: Int) -> Double {
+    let d = abs(Double(to) - Double(from))
+    guard d > 0 else { return 0 }
+    return (min(1400, 450 + 180 * log10(1 + d))).rounded() / 1000
+  }
+  public static let boughtSeconds = 1.1
 }
