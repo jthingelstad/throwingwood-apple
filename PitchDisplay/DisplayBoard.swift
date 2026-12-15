@@ -44,7 +44,10 @@ struct DisplayBoard: UIViewRepresentable {
 
   private func step(_ dt: CFTimeInterval) {
     let moved = model.frame(dt, size: bounds.size)
-    if moved || stepKing() { setNeedsDisplay() }
+    // the king's moment is stepped every frame, whatever moved (Codex on #313: `moved ||`
+    // skipped it through the whole playback)
+    let kingLive = stepKing()
+    if moved || kingLive { setNeedsDisplay() }
   }
 
   private func stepKing() -> Bool {
