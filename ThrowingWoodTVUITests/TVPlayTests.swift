@@ -1,9 +1,9 @@
 import XCTest
 
-/// The TV's own match against the computer (docs/TVOS.md "Playing on the TV"). The
-/// simulator's remote has no clickpad to swipe (the kit's CouchSoloFirstThrowTests throw
-/// the first baton from the pad); here the play screen takes the remote's presses and lets
-/// go of it with Menu.
+/// The TV's own match against the computer (docs/TVOS.md "Playing on the TV"): the play
+/// screen takes the remote's presses, a click starts the throw (the kit's
+/// CouchSoloFirstThrowTests throw the first baton with THROW, POWER and RELEASE), and Menu
+/// lets go of it.
 final class TVPlayTests: XCTestCase {
   @MainActor func testPlayTheComputerTakesTheRemote() {
     let app = XCUIApplication()
@@ -17,8 +17,8 @@ final class TVPlayTests: XCTestCase {
     takeTheFocusedScene(app)
 
     let meter = app.otherElements["tv-meter"].firstMatch
-    XCTAssertTrue(meter.waitForExistence(timeout: 20), "the throw's meter waits for the swipe")
-    XCTAssertTrue(meter.label.contains("SWIPE DOWN TO THROW"), meter.label)
+    XCTAssertTrue(meter.waitForExistence(timeout: 20), "the throw's meter waits for the click")
+    XCTAssertTrue(meter.label.contains("THROW"), meter.label)
     XCTAssertTrue(app.staticTexts["Turn 1 · baton 1 of 1"].exists)
     // the set-up list: AIM chosen; down chooses ARC, right raises it, Play/Pause goes on
     let aim = app.descendants(matching: .any)["tv-setup-aim"].firstMatch
@@ -43,9 +43,10 @@ final class TVPlayTests: XCTestCase {
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(waitSelected(aim), "up three times is back on AIM")
 
-    // a click where nothing is thrown says how to throw
+    // a click is THROW: the ring drops and asks for POWER; left alone it is too late
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(app.staticTexts["Swipe down on the clickpad to pull back."].waitForExistence(timeout: 5))
+    XCTAssertTrue(waitLabel(meter, containing: "POWER"), meter.label)
+    XCTAssertTrue(app.staticTexts["Too late: click sooner."].waitForExistence(timeout: 10))
 
     // Menu once asks, twice leaves for the start
     XCUIRemote.shared.press(.menu)
@@ -58,6 +59,15 @@ final class TVPlayTests: XCTestCase {
     let end = Date().addingTimeInterval(timeout)
     while Date() < end {
       if e.exists, e.isSelected { return true }
+      RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+    }
+    return false
+  }
+
+  @MainActor private func waitLabel(_ e: XCUIElement, containing words: String, timeout: TimeInterval = 5) -> Bool {
+    let end = Date().addingTimeInterval(timeout)
+    while Date() < end {
+      if e.exists, e.label.contains(words) { return true }
       RunLoop.current.run(until: Date().addingTimeInterval(0.1))
     }
     return false

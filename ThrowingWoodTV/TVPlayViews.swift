@@ -325,28 +325,17 @@ struct TVPlayInput: UIViewRepresentable {
       delaysTouchesEnded = false
       delegate = self
     }
-    private func y(_ t: UITouch) -> Double { Double(t.location(in: view).y) }
+    // the clickpad's touches throw nothing since the timed backswing (the click is the
+    // throw); they are let pass, and the recognizer fails once the last lifts
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-      for t in touches {
-        live.insert(t)
-        play?.touch(.began, y: y(t), at: t.timestamp)
-      }
-    }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-      for t in touches { play?.touch(.moved, y: y(t), at: t.timestamp) }
+      for t in touches { live.insert(t) }
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-      for t in touches {
-        live.remove(t)
-        play?.touch(.ended, y: y(t), at: t.timestamp)
-      }
+      for t in touches { live.remove(t) }
       if live.isEmpty { state = .failed }
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-      for t in touches {
-        live.remove(t)
-        play?.touch(.cancelled, y: y(t), at: t.timestamp)
-      }
+      for t in touches { live.remove(t) }
       if live.isEmpty { state = .failed }
     }
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {

@@ -164,30 +164,18 @@ Between throws the pitch is drawn on at the iPhone board's calm 30 a second, so 
 scene lives (its scenery, the stars, the fire); under Reduce Motion it is drawn only when
 something changes.
 
-**The throw is the timed throw** (`TimedThrow`, the web's numbers: 400 degrees a second,
-the same bands, the same words but for the gesture), drawn with the iPhone's light bar
-(`ThrowHud` through `DialState.timed`) at 1.5 times its size on the right of the screen,
-its words beside it. A faint idle bar stands there on the player's turn.
+**The throw is the timed throw** (`TimedThrow`, the web's timed backswing since 3.1, its
+numbers and words: "Apple TV throws the same way", Jamie, 2026-12-14), drawn with the
+iPhone's light bar (`ThrowHud` through `DialState.timed`) at 1.5 times its size on the
+right of the screen, its words beside it. A faint idle bar stands there on the player's
+turn, THROW under it. The TV's match takes no throw choice: it swings at Standard's speed.
 
-- **Siri Remote.** Swipe down on the clickpad to pull back: 500 points of the clickpad's
-  travel is a full pull (`CouchTune.remoteFull`), and a swipe starts once it has gone
-  14 points down (`remoteStart`), so a rest on the pad is not a pull. Lift the finger to
-  start the swing. Click as the knob crosses the solid mark to release. The pad is read two
-  ways: UIKit's touches on the window, and the remote itself through GameController
-  (`PadTouch`: its dpad in absolute values, two thirds of the pad a full pull). A finger is on
-  the pad while the dpad is off its rest at (0, 0), and the lift is its return there. The
-  touch surface's own report is not read: on a real Siri Remote under tvOS 27 it turns on and
-  off with the click, not the finger, so build 549 began a pull only on a click and drag
-  (2026-12-05, logged on the owner's Apple TV). That TV got none of UIKit's touches either; build
-  526 read only those, and its match sat on its first throw (2026-12-04). A pull counts from
-  the highest point the finger has been since it touched (the pad's first report has its x
-  alone). The first source to begin a pull owns it until it lifts, and a click both report
-  is taken once (0.12 s).
-- **Game controller.** The right trigger's depth is the pull (fully in is a full pull; a
-  pull begins past 0.08 and is let go under 0.04). Letting go starts the swing, at the
-  deepest the trigger was in the last 0.12 s (a trigger springs back faster than a hand
-  lets go). A releases. Its time is the controller's own event time where that is on the
-  system clock, else the time it arrived.
+- **Siri Remote.** Click to THROW: the ring drops on its own. Click in the stripes for
+  POWER, and the swing starts from where the ring was. Click as the knob crosses the solid
+  mark to RELEASE. Too soon is TOO EARLY, nothing in time is TOO LATE, as on the web. The
+  clickpad's touches are not read for the throw (the swipe-down pull of 3.0 is gone).
+- **Game controller.** A, or the right trigger, is the click. Its time is the controller's
+  own event time where that is on the system clock, else the time it arrived.
 - **The set-up list** (the owner, 2026-12-05: "You cannot change your aim ... No way to set
   spin"). On the player's turn, in the bottom corner, four rows: AIM, ARC, TILT (SPIN when the
   throw is a kubb) and STAND, each with its value, the chosen row inked. The ring's top and
@@ -204,7 +192,8 @@ its words beside it. A faint idle bar stands there on the player's turn.
   recognizer never sees them: the focus engine takes them first). One click reported both
   ways is taken once (0.12 s), unless the first read a click on the ring as the middle and
   the second names the direction.
-- **Clicks.** A click (or A) where nothing is being thrown moves on: a throw playing, the
+- **Clicks.** A click (or A) on the player's turn is THROW; while the ring runs, any press
+  is the tap (POWER, then RELEASE). Elsewhere a click moves on: a throw playing, the
   computer's turn, or PLAY AGAIN at the end of a match. The hand-off is a status line for
   2.5 s that asks for nothing (`PitchSession.handoffCues`, the web's 1.33.0).
 - **The score box** is small in the top corner (the turn, the kubbs standing, the turn's
@@ -219,15 +208,13 @@ first two are for the feel), never under 0 or over 250 ms. When the clicks' midd
 (their median distance from the median) is over 15 ms the card says they were uneven and
 suggests the TV's game mode. A click more than 0.4 s from the mark is not counted; too few
 counted clicks and the check asks again. The correction is stored on this Apple TV only
-(`tv.latency`), and every release is judged at its click's time less the correction,
-before `TimedThrow` makes the throw's samples. The let-go is not corrected: it does not
-depend on what the screen shows. Menu during the check goes back to the start (the check
+(`tv.latency`), and every POWER and RELEASE click is judged at its time less the
+correction, before `TimedThrow` makes the throw's samples, and TOO LATE is called that much
+later too. THROW is not corrected: it starts the ring, and nothing on the screen is judged. Menu during the check goes back to the start (the check
 comes again before the first throw); on its result Menu measures again and a click plays.
 
-**What only a TV can tell.** The simulator has no clickpad or trigger, and this Mac has no
-tvOS simulator runtime, so these need a real Apple TV: whether 500 points is a natural
-full swipe on the Siri Remote's clickpad; whether the trigger's let-go window catches a
-real controller's spring-back; whether a controller's event time is on the system clock
+**What only a TV can tell.** The simulator has no clickpad or trigger, so these need a real
+Apple TV: whether a controller's event time is on the system clock
 (the code falls back to the arrival time); how the check feels and what lag real TVs
 measure (with and without game mode); and that Menu reaches the play screen through its
 focus rather than leaving the app.
