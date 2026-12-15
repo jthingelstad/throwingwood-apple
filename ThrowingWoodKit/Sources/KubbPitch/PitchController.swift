@@ -743,6 +743,78 @@ import KubbEngine
     try await reduce("removeComputer", fields: [("seat", .string(id))])
   }
 
+  /// The host's Shuffle teams (3.1, the pitch menu; the web's pitch.js `shuffleTeams`):
+  /// the same people and bots dealt to the two sides at random, each side keeping its
+  /// size, through the engine's own reducers (`joinTeam`, `moveComputer`), which decide
+  /// every rule. Everyone off, the bots to their places in passes (a bot goes only to a
+  /// side with room), then the people. True when the teams were dealt again; false when
+  /// the deal could not be seated as dealt, and then nothing changes; nil when there was
+  /// nothing to write (not the host, an observer, a deal the same as before).
+  @discardableResult public func shuffleTeams(
+    deal: @escaping ([String: [String]]) -> [String: [String]] = { LobbyPlan.shuffled($0) }
+  ) async throws -> Bool? {
+    guard !observing, pitch.isHost else { return nil }
+    var stuck = false
+    let written = try await pitch.update { [self] doc in
+      stuck = false
+      guard pitch.isHost else { return nil }
+      @MainActor func teams(_ d: JSONText) throws -> [String: [String]] {
+        let l = try pitchCall("lobbyOf", [("doc", .raw(d))])
+        return [
+          "A": l["teams"]?["A"]?.items.compactMap(\.string) ?? [],
+          "B": l["teams"]?["B"]?.items.compactMap(\.string) ?? [],
+        ]
+      }
+      var d = doc
+      @MainActor func run(_ name: String, _ args: [(String, JS)]) throws -> Bool {
+        let value = try pitchCall(name, [("doc", .raw(d))] + args)
+        if value.isNull { return false }
+        d = value.raw
+        return true
+      }
+      let now = try teams(doc)
+      let to = deal(now)
+      for id in (now["A"] ?? []) + (now["B"] ?? []) where !isSeat(id) {
+        _ = try run("joinTeam", [("id", .string(id)), ("side", .null)])
+      }
+      @MainActor func sideNow(_ id: String) throws -> String? {
+        let t = try teams(d)
+        return t["A"]?.contains(id) == true ? "A" : t["B"]?.contains(id) == true ? "B" : nil
+      }
+      var moved = true
+      while moved {
+        moved = false
+        for side in ["A", "B"] {
+          for id in to[side] ?? [] where isSeat(id) {
+            if try sideNow(id) == side { continue }
+            if try run("moveComputer", [("id", .string(id)), ("side", .string(side)), ("index", .null)]) {
+              moved = true
+            }
+          }
+        }
+      }
+      for side in ["A", "B"] {
+        for (i, id) in (to[side] ?? []).enumerated() where isSeat(id) {
+          _ = try run("moveComputer", [("id", .string(id)), ("side", .string(side)), ("index", .int(i))])
+        }
+      }
+      for side in ["A", "B"] {
+        for id in to[side] ?? [] where !isSeat(id) {
+          _ = try run("joinTeam", [("id", .string(id)), ("side", .string(side))])
+        }
+      }
+      // every player and bot seated where the deal put them, or nothing changes
+      let got = try teams(d)
+      for side in ["A", "B"] where Set(got[side] ?? []) != Set(to[side] ?? []) || got[side]?.count != to[side]?.count {
+        stuck = true
+        return nil
+      }
+      return d == doc ? nil : d
+    }
+    if written != nil { return true }
+    return stuck ? false : nil
+  }
+
   /// A lobby's `computers` (`lobbyOf`'s: only seats with a good record on one team), by
   /// seat id: its level and its name as kept.
   public static func computers(of lobby: JSONNode) -> [String: (level: String, name: String?)] {
