@@ -175,6 +175,8 @@ struct LockerTab: View {
   let model: GameModel
   let locker: LockerModel
   let wide: Bool
+  /// Pushed from a profile: the Locker's own back button, back to it (the bar is hidden).
+  var leave: (() -> Void)? = nil
 
   var body: some View {
     Group {
@@ -188,7 +190,10 @@ struct LockerTab: View {
           LockerShop(locker: locker, wide: wide)
         }
       } else {
-        TabPage(title: LockerWords.title, wide: wide, titleID: "locker-title") {
+        TabPage(
+          title: LockerWords.title, wide: wide, titleID: "locker-title",
+          back: leave.map { TabBack(label: "Back", id: "locker-leave", action: $0) }
+        ) {
           if !wide { ShopButton(locker: locker, large: false).accessibilityIdentifier("locker-shop") }
         } content: {
           LockerPage(model: model, locker: locker, wide: wide)
@@ -844,7 +849,7 @@ struct LockerPushed: View {
   var body: some View {
     ZStack {
       HomeLook.sky.ignoresSafeArea()
-      LockerTab(model: model, locker: locker, wide: false)
+      LockerTab(model: model, locker: locker, wide: false) { model.popPage() }
     }
     .overlay { LockerCardLayer(model: model, locker: locker, wide: false) }
     .toolbar(.hidden, for: .navigationBar)
