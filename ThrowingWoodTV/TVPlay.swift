@@ -236,6 +236,12 @@ enum TVPressSource { case controller, window, command }
       if p == last.kind { return true }
       let direction: Set<TVPress> = [.left, .right, .up, .down]
       if direction.contains(last.kind), p == .select { return true }
+      // the first report read a click on the ring as the middle and so started THROW: the
+      // click was the direction, so that throw is taken back before the direction is used
+      // (Codex on PR #292)
+      if last.kind == .select, direction.contains(p), let s = timed, s.phase == .descent, s.t0 == last.at {
+        timed = nil
+      }
     }
     lastPress = (t, p, source)
     leaveAsked = nil

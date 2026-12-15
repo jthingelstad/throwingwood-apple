@@ -570,7 +570,7 @@ import simd
       let d = dial.timed(stroke, arm: stroke.arm(at: now))
       shown.dial = d
       shown.prompt = words(d.prompt)
-      shown.step = stroke.phase == .swing ? 3 : (dial.powerLo.map { stroke.back >= $0 } == true ? 2 : 1)
+      shown.step = ThrowDisplay.step(stroke, powerLo: dial.powerLo)
       return shown
     }
     if let last = timedLast {
@@ -839,6 +839,16 @@ struct ThrowDisplay {
   var alpha: Double
   /// Waiting for the throw to begin: drawn quietly.
   var idle: Bool
+
+  /// The step a live stroke is at: the swing RELEASE's; the board's descent POWER's (THROW
+  /// is done, Codex on PR #292); a hand's pull its second once it reaches the power band.
+  static func step(_ stroke: TimedThrow, powerLo: Double?) -> Int {
+    switch stroke.phase {
+    case .swing: 3
+    case .descent: 2
+    case .pull: powerLo.map { stroke.back >= $0 } == true ? 2 : 1
+    }
+  }
 
   /// The three steps, as the hand (life size or on the table) or the board's THROW takes them.
   static func steps(_ by: Game.StrokeBy, life: Bool) -> [String] {
