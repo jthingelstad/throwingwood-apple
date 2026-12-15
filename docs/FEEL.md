@@ -137,8 +137,8 @@ out.
   mix level (`DisplayModel`): a pitch's match at full, the start screen's kiosk pitch at
   the screensaver's level, or none when Screensaver sound is Off. The iPad's display also
   follows the app's SOUND. The Vision Pro has no emotes.
-- **Replays.** The apps have no match replays (a shared match opens the web's replay, which
-  plays its own sounds). The TV's instant replay of a notable throw carries no emotes.
+- **Replays.** REPLAY of a match against the bots (docs/MATCH.md) plays silently; a
+  pitch's game and a shared match open the web's replay, which plays its own sounds. The TV's instant replay of a notable throw carries no emotes.
 - `EmoteSoundsTests` (the index, the checks, the WAV, the store, the mix rules) and
   `EmoteSoundTests` (the pitch's cues: once, full and half, the crowd one at a time, the
   fade, silent when off or not in, lists silent; the mix sample by sample) hold this.

@@ -83,7 +83,7 @@ struct GameView: View {
     GeometryReader { geometry in
       ZStack {
         if let pitch = model.pitch {
-          let live = model.screen == .practice || model.screen == .match
+          let live = model.screen == .practice || model.screen == .match || model.screen == .replay
           PitchBoard(
             pitch: pitch, model: model, active: live && phase == .active && model.error == nil,
             revision: model.revision + model.onlineRevision, screen: model.screen,
@@ -110,6 +110,8 @@ struct GameView: View {
             case .howTo: HowToCard(model: model)
             case .practiceMenu: PracticeMenu(model: model)
             case .practice: practice(wide: WideLayout.isWide(screen(geometry).size), room: meterRoom(geometry))
+            case .replay:
+              if let replay = model.replay { SoloReplayBar(model: model, replay: replay) }
             case .match:
               MatchScreen(
                 model: model, pitch: pitch, revision: model.revision, playing: model.playing)

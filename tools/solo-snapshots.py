@@ -22,6 +22,8 @@ MODES = {
     "raiseauto": "raise-many", "raiserest": "raise-many", "raisedrag": "raise",
     "raiserefused": "raise-refused", "punish": "punish", "computer": "computer",
     "winner": "over", "sheet": "over",
+    # REPLAY of a short match against the bots, a throw part way (paused), and its end
+    "replay": None, "replayend": None,
     # the end card with its badge row (MOMENT_GUEST=1: a guest's strip; the MatchEnd board)
     "moment": "over",
     # Settings opened from a match's menu, in the match's scene (--scene)

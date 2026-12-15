@@ -9,7 +9,9 @@ import UIKit
     case home, options, practice, match, menu, sheet, onlineEntry, join, pitch, report, invalidLink,
       link, share, sealed, settings, howTo, practiceMenu, display,
       /// 3.0: the making card, before a pitch is made through the api (MakePitch.swift)
-      makePitch
+      makePitch,
+      /// 3.1: a finished match against the bots played again (SoloReplayBar.swift)
+      replay
 
     var usesFeedback: Bool {
       switch self {
@@ -21,7 +23,9 @@ import UIKit
   let feedback = GameFeedback()
   let meter = MeterPlace()
   let offline: PitchSession?
-  var pitch: PitchSession? { online?.board ?? sealed?.board ?? offline }
+  var pitch: PitchSession? { replay?.board ?? online?.board ?? sealed?.board ?? offline }
+  /// REPLAY's board while a finished match against the bots plays again (SoloReplay).
+  var replay: SoloReplay?
   var online: OnlinePitch? { didSet { syncLocalEmotes() } }
   var onlineRevision = 0
   /// HOLLER on a shared pitch (Holler.swift: the sheet, the moment row, the pops), and
@@ -514,6 +518,19 @@ import UIKit
             screen = .settings
             return
           }
+          if mode == "replay" || mode == "replayend" {
+            #if DEBUG
+              // REPLAY of a short match against the bots: a throw part way, paused, or the end
+              let replay = try SoloReplay(match: SoloReplay.reviewMatch(appVersion: Self.version), appVersion: Self.version)
+              for _ in 0..<100_000 where mode == "replayend" ? !replay.ended : (replay.board.playbackProgress ?? 0) < 0.4 {
+                try replay.tick(1.0 / 30)
+              }
+              if mode == "replay" { replay.setPlaying(false) }
+              self.replay = replay
+              screen = .replay
+            #endif
+            return
+          }
           if mode == "account" {
             // the signed-in profile, which holds Settings (needs SOCIAL=accounts and REVIEW_ACCOUNT)
             openSettings()
@@ -682,7 +699,7 @@ import UIKit
     case .home: return .home
     case .settings: return .settings
     case .practice, .practiceMenu: return .practice
-    case .options, .match, .menu, .sheet, .share, .link, .howTo: return .solo
+    case .options, .match, .menu, .sheet, .share, .link, .howTo, .replay: return .solo
     default: return .other
     }
   }
@@ -932,6 +949,7 @@ import UIKit
 
   func home() {
     feedback.silence()
+    if replay != nil { closeReplay() }
     #if targetEnvironment(simulator)
       reviewPinGate = nil
       reviewGone = nil

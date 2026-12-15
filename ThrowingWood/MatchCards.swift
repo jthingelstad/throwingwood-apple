@@ -1319,9 +1319,8 @@ struct MatchScreen: View {
   }
 
   /// The end card (the MatchEnd board, EndCard.swift): the head, the result, the sides
-  /// and the badge row, then PLAY AGAIN the go, SHARE and LOBBY under it, and HOME last
-  /// (web 3.1.25). The score sheet is on MENU. iOS has no replay player of its own, so no
-  /// REPLAY.
+  /// and the badge row, then PLAY AGAIN the go, REPLAY, SHARE and LOBBY under it, and HOME
+  /// last (web 3.1.25). The score sheet is on MENU.
   private func winner(_ n: MatchNeed, _ w: MatchNeed.Winner) -> some View {
     EndCard(
       model: model, need: n, sides: endSides(n),
@@ -1449,10 +1448,9 @@ struct MatchScreen: View {
   }
 
   /// The foot (the web's end-foot): PLAY AGAIN the go across the card, 60 tall, then
-  /// SHARE (and LOBBY on a pitch) side by side in equal columns under it; a watcher's
-  /// line; HOME across the card last (web 3.1.25; Jamie, 2026-12-15: "there isn't an
-  /// obvious way to get back to the main screen"). No REPLAY: the web's replay player is
-  /// the web's alone.
+  /// REPLAY and SHARE (and LOBBY on a pitch) side by side in equal columns under it; a
+  /// watcher's line; HOME across the card last (web 3.1.25; Jamie, 2026-12-15: "there
+  /// isn't an obvious way to get back to the main screen").
   private var endFoot: some View {
     let lobby = model.online.flatMap { $0.observing ? nil : $0 }
     return VStack(spacing: 10) {
@@ -1464,8 +1462,13 @@ struct MatchScreen: View {
         .lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityIdentifier("rematch")
       }
-      if shareAction != nil || lobby != nil {
+      if replayAction != nil || shareAction != nil || lobby != nil {
         HStack(spacing: 10) {
+          if let replay = replayAction {
+            Button(action: replay) { Text(EndWords.replay).frame(maxWidth: .infinity) }
+              .buttonStyle(WoodButton())
+              .accessibilityIdentifier("winner-replay")
+          }
           if let share = shareAction {
             Button(action: share) { Text(EndWords.share).frame(maxWidth: .infinity) }
               .buttonStyle(WoodButton())
@@ -1497,6 +1500,18 @@ struct MatchScreen: View {
       return online.observing ? nil : { leave { model.runOnline { try await online.playAgain(true) } } }
     }
     return model.sealed == nil ? { model.screen = .options } : nil
+  }
+
+  /// REPLAY: against bots the match played again on this device (SoloReplay); on a pitch
+  /// the game just played, the web's replay in a Safari sheet; none for a sealed pitch
+  /// opened by its code (its link card has the replay).
+  private var replayAction: (() -> Void)? {
+    if let online = model.online {
+      guard let n = online.controller.matchNumber else { return nil }
+      let code = online.link.code
+      return { model.openGame(code: code, n: n) }
+    }
+    return model.sealed == nil ? { model.openReplay() } : nil
   }
 
   /// Leaves the winner card, through the alerts ask the first time it is due.

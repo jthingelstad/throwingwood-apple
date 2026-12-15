@@ -18,6 +18,7 @@ public enum EndWords {
   public static let guest = "Sign in and games like this earn badges."
   public static let signIn = "SIGN IN"
   public static let share = "SHARE"
+  public static let replay = "REPLAY"
   public static let again = "PLAY AGAIN"
   public static let lobby = "LOBBY"
   /// back to the main screen, last on the card (web 3.1.25)

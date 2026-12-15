@@ -358,7 +358,8 @@ import UIKit
       if reviewMode == "timing", pitch.result != nil { timing.finish() }
     #endif
     do {
-      let ticked = try model.online?.tick(dt) ?? pitch.tick(dt)
+      let ticked =
+        try model.replay.flatMap { $0.board === pitch ? try $0.tick(dt) : nil } ?? model.online?.tick(dt) ?? pitch.tick(dt)
       // the Tournament's neighbours: the match clock moves on with this frame, and their own
       // queue is asked for the next beats (never waited on here)
       model.syncNeighbours()
@@ -537,7 +538,7 @@ import UIKit
     guard !bounds.isEmpty else { return }
     let was = pitch.wideOn
     do {
-      if pitch.watching && model.screen == .match {
+      if pitch.watching && (model.screen == .match || model.screen == .replay) {
         try pitch.watchWide(size: bounds.size, safe: insets)
       } else if pitch.wideOn {
         try pitch.endWide()
@@ -642,6 +643,7 @@ import UIKit
           case "punishwhy": pitch.need?.kind == "punish" && pitch.placement?.ok == false
           case "computer": reviewReady && pitch.need?.cpu == true
           case "winner", "moment": pitch.need?.winner != nil && model.screen == .match
+          case "replay", "replayend": model.screen == .replay && model.replay?.board === pitch
           case "neighbours", "neighbourswide", "neighboursflight": reviewReady && model.neighbours.live
           case "sheet": model.sheet?.done == true && model.screen == .sheet
           default: false
