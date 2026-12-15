@@ -133,6 +133,9 @@ enum TVPressSource { case controller, window, command }
   /// The last press used: UIKit's press and the remote's own (GameController) report the
   /// same click, so a second report this close is dropped, whatever it says it was.
   @ObservationIgnored private var lastPress: (at: TimeInterval, kind: TVPress, from: TVPressSource)?
+  /// The time of the last press taken as the stroke's tap (POWER or RELEASE): another
+  /// source's report of that click is the same click, whatever it names.
+  @ObservationIgnored private var tappedAt: TimeInterval?
   @ObservationIgnored private var size = CGSize(width: 1920, height: 1080)
   /// The header's words as last shown (`frame` bumps `revision` when they change).
   @ObservationIgnored private var overlayShown = ""
@@ -242,12 +245,15 @@ enum TVPressSource { case controller, window, command }
       if last.kind == .select, direction.contains(p), let s = timed, s.phase == .descent, s.t0 == last.at {
         timed = nil
       }
+      // a POWER or RELEASE click seen again as a direction is not a second tap
+      if tappedAt == last.at { return true }
     }
     lastPress = (t, p, source)
     leaveAsked = nil
     if let check { return checkPress(p, check, at: t) }
     // while the ring runs, any click is the tap: POWER while it drops, RELEASE as it swings
     if let stroke = timed {
+      tappedAt = t
       if stroke.phase == .descent { power(at: t) } else { release(at: t) }
       return true
     }
