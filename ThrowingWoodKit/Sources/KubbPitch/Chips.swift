@@ -21,8 +21,9 @@ public enum ChipsZone {
   }
 }
 
-/// One payment as `account/chips` lists it: a match or a badge level. A spend (an emote,
-/// later) and any kind this build does not know are left out.
+/// One payment as `account/chips` lists it: a match, a badge level or a spend (an emote
+/// bought in the Shop, its amount negative; web #482). Any kind this build does not know
+/// is left out.
 public struct ChipsPayment: Equatable, Sendable {
   public enum Kind: Equatable, Sendable {
     /// `opponent` (`beginner`, `club`, `pro`, `person`, or nil), whether it was won, and
@@ -30,19 +31,23 @@ public struct ChipsPayment: Equatable, Sendable {
     case match(opponent: String?, won: Bool, parts: Parts)
     /// The badge's id and the level (`beginner`, `club`, `pro`, `one`).
     case badge(id: String, level: String)
+    /// An emote bought, by its catalog id.
+    case emote(id: String)
   }
 
-  /// `{ played, won, standing, streak }`.
+  /// `{ played, won, standing, streak, beta }`: `beta` a TestFlight build's bonus (web #476).
   public struct Parts: Equatable, Sendable {
     public var played = 0
     public var won = 0
     public var standing = 0
     public var streak = 0
-    public init(played: Int = 0, won: Int = 0, standing: Int = 0, streak: Int = 0) {
+    public var beta = 0
+    public init(played: Int = 0, won: Int = 0, standing: Int = 0, streak: Int = 0, beta: Int = 0) {
       self.played = played
       self.won = won
       self.standing = standing
       self.streak = streak
+      self.beta = beta
     }
   }
 
@@ -64,7 +69,7 @@ public struct ChipsPayment: Equatable, Sendable {
       let p = node["parts"]
       let parts = Parts(
         played: p?["played"]?.int ?? 0, won: p?["won"]?.int ?? 0, standing: p?["standing"]?.int ?? 0,
-        streak: p?["streak"]?.int ?? 0)
+        streak: p?["streak"]?.int ?? 0, beta: p?["beta"]?.int ?? 0)
       return ChipsPayment(
         at: at, amount: amount,
         kind: .match(opponent: node["opponent"]?.string, won: node["won"]?.bool == true, parts: parts))
@@ -72,6 +77,8 @@ public struct ChipsPayment: Equatable, Sendable {
       return ChipsPayment(
         at: at, amount: amount,
         kind: .badge(id: node["badge"]?.string ?? "", level: node["level"]?.string ?? ""))
+    case "emote":
+      return ChipsPayment(at: at, amount: amount, kind: .emote(id: node["emote"]?.string ?? ""))
     default:
       return nil
     }
@@ -122,6 +129,18 @@ public struct MyChips: Equatable, Sendable {
 
   /// The payments the profile lists (the web's CHIPS_RECENT).
   public static let listed = 5
+
+  /// The payment of a match that ended at `since` (ms) among the newest payments (the
+  /// web's end-chips.jsx `matchPayment`): the newest match payment, if it was paid since
+  /// that match ended (5 s of clock between the device and the api). Badge payments
+  /// written after it are passed over; a match that paid nothing writes no row, and an
+  /// older match's payment is before the window. Nil when there is none.
+  public func matchPayment(since: Double) -> ChipsPayment? {
+    guard let row = recent.first(where: { if case .match = $0.kind { true } else { false } }),
+      row.at >= since - 5_000
+    else { return nil }
+    return row
+  }
 }
 
 /// The calls, through the account's door (`AccountAPI.send`).
@@ -148,7 +167,7 @@ public struct ChipsCalls: Sendable {
 public enum ChipsWords {
   public static let title = "Chips"
   public static func balance(_ n: Int) -> String { "\(count(n)) \(n == 1 ? "chip" : "chips")" }
-  public static func fresh(_ of: Int) -> String { "Your next \(of) matches today earn chips." }
+  public static func fresh(_ of: Int) -> String { "\(of) matches today earn chips." }
   public static func left(_ n: Int) -> String {
     n == 1 ? "1 more match earns chips today." : "\(n) more matches earn chips today."
   }
@@ -159,6 +178,7 @@ public enum ChipsWords {
   public static func won(_ who: String) -> String { "Won against \(who)" }
   public static func lost(_ who: String) -> String { "Played \(who)" }
   public static func badge(_ name: String, _ level: String) -> String { "\(name) badge, \(level)" }
+  public static func bought(_ name: String) -> String { "Bought \(name)" }
   public static let empty = "Play a match to earn your first chips."
   public static func kubbs(_ left: Int, _ of: Int) -> String { "\(left) of \(of) kubbs standing" }
 
@@ -174,6 +194,13 @@ public enum ChipsWords {
 
   /// "+36".
   public static func plus(_ amount: Int) -> String { "+\(count(amount))" }
+  /// A payment's amount: "+36", or a spend's "-250" with a minus sign (the web's earned
+  /// and spent).
+  public static func amount(_ amount: Int) -> String { amount < 0 ? "\u{2212}\(count(-amount))" : plus(amount) }
+  /// The end card's line (the web's END_TEXT.chips): "+40 chips".
+  public static func paid(_ n: Int) -> String { "+\(count(n)) chips" }
+  /// The end card's balance: "1,240".
+  public static func number(_ n: Int) -> String { count(n) }
 
   /// "10 played + 10 win + 6 standing + 5 streak" (the web's chipsPartsLine).
   public static func parts(_ p: ChipsPayment.Parts) -> String {
@@ -182,18 +209,25 @@ public enum ChipsWords {
     if p.won != 0 { bits.append("\(p.won) win") }
     if p.standing != 0 { bits.append("\(p.standing) standing") }
     if p.streak != 0 { bits.append("\(p.streak) streak") }
+    // a match played on a TestFlight build (backend/api/API.md "Chips")
+    if p.beta != 0 { bits.append("\(p.beta) beta bonus") }
     return bits.joined(separator: " + ")
   }
 
   /// A payment's name and its line: "Won against Club Bot" over "10 played + 10 win",
-  /// or "Matches badge, Club". `badgeName` gives a badge's name from the badge list.
-  public static func row(_ p: ChipsPayment, badgeName: (String) -> String?) -> (name: String, line: String) {
+  /// "Matches badge, Club" or "Bought Wave". `badgeName` gives a badge's name from the
+  /// badge list, `emoteName` an emote's from the catalog.
+  public static func row(
+    _ p: ChipsPayment, emoteName: (String) -> String? = { _ in nil }, badgeName: (String) -> String?
+  ) -> (name: String, line: String) {
     switch p.kind {
     case .match(let opponent, let won, let parts):
       let who = opponent.flatMap { opponents[$0] } ?? opponents["beginner"]!
       return (won ? self.won(who) : lost(who), self.parts(parts))
     case .badge(let id, let level):
       return (badge(badgeName(id) ?? id, Badges.levelNames[level] ?? level), "")
+    case .emote(let id):
+      return (bought(emoteName(id) ?? "an emote"), "")
     }
   }
 

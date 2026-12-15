@@ -57,6 +57,8 @@ import UIKit
   /// The end card's badge row or guest strip (BadgeMoment.swift), and the match it was
   /// last worked out for (a pitch's `code#n`, a solo match's final hash): once a match.
   var endBadges: EndBadges?
+  /// The end card's chips line (BadgeMoment.swift): what this match paid and the balance.
+  var endChips: EndChips?
   @ObservationIgnored var momentFor: String?
   /// A guest's Backyard games going to the account (BadgeMoment.swift `sendGuestGames`).
   @ObservationIgnored var guestSending: [String: Task<Int, Never>] = [:]
@@ -168,7 +170,9 @@ import UIKit
       // leaving the game
       switch screen {
       case .match, .menu, .sheet, .settings, .share, .link, .report: break
-      default: endBadges = nil
+      default:
+        endBadges = nil
+        endChips = nil
       }
       if screen == .home || screen == .onlineEntry, oldValue != .home && oldValue != .onlineEntry { checkForUpdate() }
       feedback.onPitch = screen.usesFeedback
@@ -563,6 +567,10 @@ import UIKit
               // the board's example player with this match counted
               after: ["kingsEnd": BadgeCount(3, 2), "played": BadgeCount(1, 1), "winner": BadgeCount(1, 1)],
               guest: guest)
+            // and the chips this match paid (MOMENT_CHIPS, invented numbers)
+            if !guest, ProcessInfo.processInfo.environment["MOMENT_CHIPS"] != nil {
+              endChips = EndChips(key: "review", amount: 40, balance: 1_240)
+            }
           }
           if mode == "emotes" || mode == "emoted" {
             // the picker open, or one at each place (invented names; the art from the

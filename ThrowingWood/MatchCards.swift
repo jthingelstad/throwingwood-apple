@@ -435,13 +435,13 @@ struct MatchScreen: View {
         } else {
           // MENU stays above the end card (the MatchEnd board): HOME and the score sheet
           // are in it
-          header(n, nameSize: 24)
+          strip(n)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
               if model.headerBottom != $0 { model.headerBottom = $0 }
             }
-            .frame(maxWidth: screen.wide ? (EndPlace.beside(screen) ? EndPlace.headerWidth(screen) : 420) : .infinity)
+            .frame(maxWidth: screen.wide ? (EndPlace.beside(screen) ? EndPlace.headerWidth(screen) : 372) : .infinity)
             .padding(.horizontal, 12)
-            .padding(.top, screen.wide ? WideLayout.edge : 0)
+            .padding(.top, MatchLook.tune.railTop)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .accessibilitySortPriority(10)
         }
@@ -1442,21 +1442,34 @@ struct MatchScreen: View {
     }
   }
 
-  /// The foot: SHARE (and LOBBY on a pitch) quiet, PLAY AGAIN the go; a watcher's line.
+  /// The foot (the web's end-foot): PLAY AGAIN the go across the card, 60 tall, then
+  /// SHARE (and LOBBY on a pitch) side by side in equal columns under it; a watcher's
+  /// line. No REPLAY: the web's replay player is the web's alone.
   private var endFoot: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 8) {
-        if let share = shareAction { QuietButton(EndWords.share, action: share).accessibilityIdentifier("winner-share") }
-        if let online = model.online, !online.observing {
-          QuietButton("LOBBY") { leave { model.runOnline { try await online.playAgain(false) } } }
-            .accessibilityIdentifier("winner-lobby")
+    let lobby = model.online.flatMap { $0.observing ? nil : $0 }
+    return VStack(spacing: 10) {
+      if let again = againAction {
+        Button(action: again) {
+          Text(EndWords.again).font(displayFont(24)).frame(maxWidth: .infinity, minHeight: 60 - 2 * TW.line)
         }
-        Spacer(minLength: 8)
-        if let again = againAction {
-          Button(action: again) { Text(EndWords.again).padding(.horizontal, 12) }
-            .buttonStyle(WoodButton(accent: true))
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .accessibilityIdentifier("rematch")
+        .buttonStyle(WoodButton(accent: true))
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .accessibilityIdentifier("rematch")
+      }
+      if shareAction != nil || lobby != nil {
+        HStack(spacing: 10) {
+          if let share = shareAction {
+            Button(action: share) { Text(EndWords.share).frame(maxWidth: .infinity) }
+              .buttonStyle(WoodButton())
+              .accessibilityIdentifier("winner-share")
+          }
+          if let online = lobby {
+            Button { leave { model.runOnline { try await online.playAgain(false) } } } label: {
+              Text(EndWords.lobby).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(WoodButton())
+            .accessibilityIdentifier("winner-lobby")
+          }
         }
       }
       if let online = model.online, online.observing {

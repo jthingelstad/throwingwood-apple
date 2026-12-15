@@ -2,15 +2,15 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
-// The end of a game (the 3.0 polish's MatchEnd board, Jamie, 2026-12-11: "one card in
-// place of three"), the web's src/ui/end-card.js: one card at the foot of the pitch, which
-// stays undimmed above it. The head is the pitch's name ("Quick Pitch · today only", the
-// Backyard "Backyard") with a quiet FOLLOW for a signed-in player on a pitch they do not
-// follow; then the result ("You win!", "Kai wins"), one sentence of how, the two sides'
-// faces and names with "vs" (yours first), the badge levels this game earned in one row
-// (a guest sees one wood strip that asks them to sign in instead), and the foot. Every
-// face and name opens that player's sheet; a tap on a badge opens it. HOME and the score
-// sheet are on MENU, which stays above the card.
+// The end of a game (the MEnd and WEnd boards, web 3.1.8), the web's src/ui/end-card.js:
+// one card in the middle of the pitch, no dim, the strip and its MENU live above it. The
+// head is the pitch's name ("Quick Pitch · today only", the Backyard "Backyard") with a
+// quiet FOLLOW for a signed-in player on a pitch they do not follow; then the result as a
+// pop title ("YOU WIN!", "KAI WINS"), the winners' faces (both sides' with no winner)
+// beside one sentence of how; the chips this match paid with the balance; the badge levels
+// it earned in one row (a guest sees one wood strip that asks them to sign in instead);
+// and the foot, PLAY AGAIN across with SHARE (and LOBBY) under it. Every face opens that
+// player's sheet; a tap on a badge opens it. HOME and the score sheet are on MENU.
 
 /// FOLLOW by the pitch's name: hidden, offered, being sent, or done.
 enum EndFollow: Equatable {
@@ -25,6 +25,8 @@ enum EndPlace {
     screen.wide && UIDevice.current.userInterfaceIdiom == .phone
   }
   static let besideWidth: CGFloat = 400
+  /// The chips row's and a guest strip's wood (the web's #ecd09a).
+  static let wood = Color(red: 0xEC / 255, green: 0xD0 / 255, blue: 0x9A / 255)
 
   /// The header's width beside the card on a phone on its side.
   static func headerWidth(_ screen: ScreenGeometry) -> CGFloat {
@@ -55,35 +57,36 @@ struct EndCard<Foot: View>: View {
   }
 
   var body: some View {
-    let upright = !screen.wide
-    let phone = UIDevice.current.userInterfaceIdiom == .phone
     let beside = EndPlace.beside(screen)
-    VStack(spacing: 0) {
-      // as tall as it is where it fits, scrolling in what room there is where it does not
-      // (a phone on its side)
-      FitHeight {
-        ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
-            top.padding(TW.cardPadding)
-            badges
-          }
-          .fixedSize(horizontal: false, vertical: true)
+    // as tall as it is where it fits, scrolling in what room there is where it does not
+    // (a phone on its side)
+    FitHeight {
+      ScrollView {
+        VStack(spacing: 12) {
+          top
+          chips
+          badges
+          foot()
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .modifier(MoreBelow(fades: true))
+        .padding(18)
+        .fixedSize(horizontal: false, vertical: true)
       }
-      .layoutPriority(1)
-      Rectangle().fill(Color.woodInk).frame(height: TW.line)
-      foot()
-        .padding(.horizontal, TW.cardPadding).padding(.vertical, 10)
+      .scrollBounceBehavior(.basedOnSize)
+      .modifier(MoreBelow(fades: true))
     }
-    .frame(maxWidth: upright && phone ? .infinity : beside ? EndPlace.besideWidth : 440, alignment: .leading)
-    .clipShape(RoundedRectangle(cornerRadius: TW.cardRadius))
-    .modifier(CardFace())
-    .padding(.horizontal, TW.cardSide)
+    .frame(maxWidth: beside ? EndPlace.besideWidth : 440)
+    .foregroundStyle(Color.woodInk)
+    .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 14))
+    .clipShape(RoundedRectangle(cornerRadius: 14))
+    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.woodInk, lineWidth: TW.line))
+    .background(RoundedRectangle(cornerRadius: 14).fill(Color.woodDrop).offset(x: 6, y: 6))
+    .padding(.trailing, 6).padding(.bottom, 6)  // the shadow
+    .padding(.leading, 8 + (beside ? 0 : screen.safe.left))
+    .padding(.trailing, 2 + screen.safe.right)
+    // under the strip (MENU stays live above the card), in the middle of what is left
     .padding(.top, beside ? screen.safe.top + WideLayout.edge : (model.headerBottom ?? TW.cardTop) + 8)
-    .padding(.bottom, max(TW.cardSide, screen.safe.bottom > 0 ? 4 : TW.cardSide))
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: screen.wide ? .bottomTrailing : .bottom)
+    .padding(.bottom, screen.safe.bottom + 8)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: beside ? .trailing : .center)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("winner")
     .fullScreenCover(item: $board) { o in BadgesSheet(board: o.board, start: o.start) { board = nil } }
@@ -107,16 +110,14 @@ struct EndCard<Foot: View>: View {
   }
 
   private var top: some View {
-    // a phone on its side has some 390 points: the card tightens to show the badge row
-    let tight = EndPlace.beside(screen)
-    return VStack(alignment: .leading, spacing: tight ? 6 : 10) {
+    VStack(spacing: 10) {
       // the Emotes button at the head's end (Jamie, 2026-12-14: emotes "pretty much
       // anytime"): the match's own, between games too
       let emotes = model.emoteMay ? model.emotes : nil
       if head != nil || emotes != nil {
         HStack(alignment: .center, spacing: 8) {
           if let head {
-            Text(head).font(bodyFont(16, .bold)).foregroundStyle(Color.woodMuted).lineLimit(1)
+            Text(head).font(bodyFont(15, .bold)).foregroundStyle(Color.woodMuted).lineLimit(1)
               .minimumScaleFactor(0.8)
               .accessibilityIdentifier("end-head")
           }
@@ -130,39 +131,63 @@ struct EndCard<Foot: View>: View {
         }
         .frame(minHeight: follow == nil && emotes == nil ? nil : TW.touch)
       }
-      Text(title).cardTitle(tight ? 34 : 44).lineLimit(1).minimumScaleFactor(0.6)
-        .accessibilityAddTraits(.isHeader)
+      // the result as a pop title (the web's .end-title.lk-pop, 46 px, upper case)
+      PopTitle(text: title.uppercased(), size: EndPlace.beside(screen) ? 38 : 46)
         .accessibilityIdentifier("end-title")
-      Text(sentence).font(bodyFont(17)).fixedSize(horizontal: false, vertical: true)
-        .accessibilityIdentifier("end-how")
-      HStack(alignment: .center, spacing: 8) {
-        side(sides.order[0])
-        Text(EndWords.vs).font(bodyFont(15)).foregroundStyle(Color.woodMuted)
-        side(sides.order[1])
+      // the winners' faces (both sides' with no winner) beside how it ended
+      HStack(alignment: .center, spacing: 12) {
+        faces
+        Text(sentence).font(displayFont(19)).multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier("end-how")
       }
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("end-sides")
     }
+    .frame(maxWidth: .infinity)
   }
 
-  private func side(_ s: String) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      ForEach(Array((sides.people[s] ?? []).enumerated()), id: \.offset) { i, p in
-        Button { open(p) } label: {
-          HStack(spacing: 8) {
-            FacePicture(face: p.face, size: 40)
-            Text(p.name).font(bodyFont(17, .bold)).foregroundStyle(Color.woodInk)
-              .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-          }
-          .frame(minHeight: TW.touch, alignment: .leading)
-          .contentShape(Rectangle())
+  /// The winners' faces, 48 points in a marigold ring, each overlapping the last; each
+  /// opens that player's sheet (the sentence says the name).
+  private var faces: some View {
+    let win = need.winner?.winner
+    let shown = win == "A" || win == "B" ? [win ?? "A"] : sides.order
+    let people: [(side: String, i: Int, who: EndPerson)] = shown.flatMap { s in
+      (sides.people[s] ?? []).enumerated().map { (s, $0.offset, $0.element) }
+    }
+    return HStack(spacing: -12) {
+      ForEach(Array(people.enumerated()), id: \.offset) { _, p in
+        Button { open(p.who) } label: {
+          FacePicture(face: p.who.face, size: 42)
+            .padding(3)
+            .overlay(Circle().strokeBorder(Color.woodGold, lineWidth: 3))
+            .frame(width: 48, height: 48)
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(PlayerWords.openLabel(p.name))
-        .accessibilityIdentifier("end-player-\(s)\(i + 1)")
+        .accessibilityLabel(PlayerWords.openLabel(p.who.name))
+        .accessibilityIdentifier("end-player-\(p.side)\(p.i + 1)")
       }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .fixedSize()
+  }
+
+  /// What this match paid in chips and the balance (the web's end-chips.jsx), once the
+  /// api has answered with a payment for it.
+  @ViewBuilder private var chips: some View {
+    if let c = model.endChips {
+      HStack(spacing: 10) {
+        ChipArt(size: 40)
+        Text(ChipsWords.paid(c.amount)).font(displayFont(21)).lineLimit(1).minimumScaleFactor(0.8)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Text(ChipsWords.number(c.balance)).font(bodyFont(14, .bold))
+      }
+      .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 8)
+      .background(EndPlace.wood, in: RoundedRectangle(cornerRadius: 10))
+      .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("end-chips")
+    }
   }
 
   /// The badge levels this game earned you, in one row (sideways past four), or a
@@ -180,21 +205,21 @@ struct EndCard<Foot: View>: View {
   private func badgeRow(_ b: EndBadges) -> some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text(EndWords.newLevels).font(bodyFont(16, .bold)).foregroundStyle(Color.woodMuted)
+        Text(EndWords.newLevels).font(bodyFont(15, .bold)).foregroundStyle(Color.woodMuted)
         Spacer()
-        Text("\(b.changes.count)").font(bodyFont(16)).foregroundStyle(Color.woodMuted)
+        Text("\(b.changes.count)").font(bodyFont(14)).foregroundStyle(Color.woodMuted)
       }
       ScrollView(.horizontal) {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 10) {
           ForEach(b.changes) { c in
             Button { openBadge(c.id, b) } label: {
-              VStack(spacing: 4) {
+              VStack(spacing: 3) {
                 BadgeIcon(badge: c.id, level: c.to, size: 60)
-                Text(c.name).font(bodyFont(15, .bold)).multilineTextAlignment(.center)
+                Text(c.name).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
                   .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Text(Badges.levelNames[c.to] ?? c.to).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
               }
-              .frame(width: 76)
+              .frame(width: 72)
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -209,8 +234,9 @@ struct EndCard<Foot: View>: View {
       .scrollIndicators(.hidden)
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
     }
-    .padding(TW.cardPadding)
-    .overlay(alignment: .top) { Rectangle().fill(Color.woodGold).frame(height: 1) }
+    .padding(.horizontal, 14).padding(.vertical, 10)
+    .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
+    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("end-badges")
   }
@@ -226,9 +252,9 @@ struct EndCard<Foot: View>: View {
       ? AnyLayout(HStackLayout(alignment: .center, spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
     return layout {
       if let said = b.said {
-        Text(said).font(bodyFont(16, .bold)).accessibilityAddTraits(.updatesFrequently)
+        Text(said).font(bodyFont(15, .bold)).accessibilityAddTraits(.updatesFrequently)
       } else {
-        Text(EndWords.guest).font(bodyFont(16, .bold)).fixedSize(horizontal: false, vertical: true)
+        Text(EndWords.guest).font(bodyFont(15, .bold)).fixedSize(horizontal: false, vertical: true)
         Button {
           b.keeping = true
           Task {
@@ -245,8 +271,9 @@ struct EndCard<Foot: View>: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(TW.cardPadding)
-    .background(Color.woodGold.opacity(0.3))
+    .padding(.horizontal, 14).padding(.vertical, 10)
+    .background(EndPlace.wood, in: RoundedRectangle(cornerRadius: 10))
+    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("end-badges")
   }

@@ -22,20 +22,21 @@ import Testing
     let chips = try #require(MyChips.read(try JSONNode.parse(Self.answer)))
     #expect(chips.balance == 1240 && chips.paid == 2 && chips.of == 5 && chips.left == 3 && chips.streak == 3)
     #expect(!chips.preview)
-    // a spend (an emote) is not a kind this build lists
-    #expect(chips.recent.count == 3)
+    // a spend (an emote bought) is listed too (web #482)
+    #expect(chips.recent.count == 4)
     #expect(
       chips.recent[0]
         == ChipsPayment(
           at: 3, amount: 36, kind: .match(opponent: "club", won: true, parts: .init(played: 10, won: 10, standing: 6, streak: 10))))
-    #expect(chips.recent[1].kind == .badge(id: "double", level: "club"))
+    #expect(chips.recent[1] == ChipsPayment(at: 2, amount: -250, kind: .emote(id: "wave")))
+    #expect(chips.recent[2].kind == .badge(id: "double", level: "club"))
     // paid is held within the day's matches
     #expect(MyChips(balance: 0, paid: 9).paid == 5 && MyChips(balance: 0, paid: -1).paid == 0)
   }
 
   @Test func theWordsAreTheWebs() throws {
     #expect(ChipsWords.balance(1240) == "1,240 chips" && ChipsWords.balance(1) == "1 chip")
-    #expect(ChipsWords.today(MyChips(balance: 0, paid: 0)) == "Your next 5 matches today earn chips.")
+    #expect(ChipsWords.today(MyChips(balance: 0, paid: 0)) == "5 matches today earn chips.")
     #expect(ChipsWords.today(MyChips(balance: 0, paid: 2)) == "3 more matches earn chips today.")
     #expect(ChipsWords.today(MyChips(balance: 0, paid: 4)) == "1 more match earns chips today.")
     #expect(ChipsWords.today(MyChips(balance: 0, paid: 5)) == "All five down. More at midnight.")
@@ -50,13 +51,35 @@ import Testing
     let chips = try #require(MyChips.read(try JSONNode.parse(Self.answer)))
     let names = ["double": "Double"]
     #expect(ChipsWords.row(chips.recent[0]) { names[$0] } == ("Won against Club Bot", "10 played + 10 win + 6 standing + 10 streak"))
-    #expect(ChipsWords.row(chips.recent[1]) { names[$0] } == ("Double badge, Club", ""))
+    #expect(ChipsWords.row(chips.recent[1], emoteName: { $0 == "wave" ? "Wave" : nil }) { names[$0] } == ("Bought Wave", ""))
+    #expect(ChipsWords.row(chips.recent[1]) { names[$0] }.name == "Bought an emote")
+    #expect(ChipsWords.amount(-250) == "\u{2212}250" && ChipsWords.amount(36) == "+36")
+    #expect(ChipsWords.row(chips.recent[2]) { names[$0] } == ("Double badge, Club", ""))
     // no opponent named reads as a Beginner Bot, as on the web
-    #expect(ChipsWords.row(chips.recent[2]) { names[$0] }.name == "Played Beginner Bot")
+    #expect(ChipsWords.row(chips.recent[3]) { names[$0] }.name == "Played Beginner Bot")
+    // a TestFlight build's match (web #476)
+    #expect(ChipsWords.parts(.init(played: 10, won: 10, beta: 7)) == "10 played + 10 win + 7 beta bonus")
+    let beta = try #require(
+      MyChips.read(
+        try JSONNode.parse(#"{"balance":1,"recent":[{"at":1,"kind":"match","amount":27,"parts":{"played":10,"won":10,"beta":7}}]}"#)))
+    #expect(beta.recent[0].kind == .match(opponent: nil, won: false, parts: .init(played: 10, won: 10, beta: 7)))
     let person = ChipsPayment(at: 0, amount: 10, kind: .match(opponent: "person", won: false, parts: .init(played: 10)))
     #expect(ChipsWords.row(person) { _ in nil }.name == "Played a player")
     let one = ChipsPayment(at: 0, amount: 50, kind: .badge(id: "firstHundred", level: "one"))
     #expect(ChipsWords.row(one) { _ in "First 100" }.name == "First 100 badge, Got it")
+  }
+
+  /// The end card's line (the web's end-chips.jsx): this match's payment, past newer
+  /// badge payments, only if paid since the match ended.
+  @Test func theMatchPaymentIsTheNewestMatchSinceItEnded() throws {
+    let badge = ChipsPayment(at: 20_000, amount: 50, kind: .badge(id: "double", level: "club"))
+    let match = ChipsPayment(at: 12_000, amount: 40, kind: .match(opponent: "club", won: true, parts: .init(played: 10, won: 30)))
+    let old = ChipsPayment(at: 1_000, amount: 10, kind: .match(opponent: "club", won: false, parts: .init(played: 10)))
+    let mine = MyChips(balance: 1_240, paid: 2, recent: [badge, match, old])
+    #expect(mine.matchPayment(since: 15_000) == match)  // within the 5 s of clock
+    #expect(mine.matchPayment(since: 18_000) == nil)  // an older match's payment
+    #expect(MyChips(balance: 0, paid: 0, recent: [badge]).matchPayment(since: 0) == nil)
+    #expect(ChipsWords.paid(40) == "+40 chips" && ChipsWords.number(1240) == "1,240")
   }
 
   @Test func shownWhileTheSwitchIsOnOrForAPreviewAccount() throws {
