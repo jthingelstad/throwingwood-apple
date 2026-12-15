@@ -104,12 +104,14 @@ import Testing
   /// Settings is reached from home and from inside a match: the match and pitch
   /// menus and the practice menu.
   @Test func settingsIsReachedFromHomeAndEveryMatch() throws {
-    // home: Pick a pitch's head, the gear beside NEW PITCH for every player (web 3.0.8),
+    // home: the gear in the top bar for every player (web 3.1's TopBar and WideBar),
     // pushing Settings as a page (3.0.9)
-    let head = try file("PickAPitch.swift")
-    #expect(head.contains("Button(action: model.openSettings)") && head.contains("gearshape.fill"))
-    #expect(head.contains(".accessibilityLabel(SettingsWords.title)"))
-    #expect(head.contains("case .settings: SettingsPage(model: model)"))
+    let bars = try file("HomeShell.swift")
+    #expect(try body("HomeShell.swift", "GearButton").contains("Button(action: model.openSettings)"))
+    #expect(bars.contains(".accessibilityLabel(BarWords.settings)"))
+    #expect(try body("HomeShell.swift", "TopBar").contains("GearButton(model: model"))
+    #expect(try body("HomeShell.swift", "WideBar").contains("GearButton(model: model"))
+    #expect(try file("PickAPitch.swift").contains("case .settings: SettingsPage(model: model)"))
     // the menus' two by two grid (the 1.0 design) holds SETTINGS
     #expect(try body("MatchCards.swift", "MenuGrid").contains("SettingsButton(model: model)"))
     #expect(try body("MatchCards.swift", "MatchMenu").contains("MenuGrid(model: model)"))

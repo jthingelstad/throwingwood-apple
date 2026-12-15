@@ -16,6 +16,7 @@ import XCTest
       app.launchEnvironment[service] = "1"
     }
     app.launch()
+    HomeAccountChipTests.pastTheOpening(app)
     let chip = app.buttons["home-account"]
     XCTAssertTrue(chip.waitForExistence(timeout: 15), "the signed-in chip shows on home")
     chip.tap()
@@ -69,6 +70,7 @@ import XCTest
         app.launchEnvironment[service] = "1"
       }
       app.launch()
+      HomeAccountChipTests.pastTheOpening(app)
       let chip = app.buttons["home-account"]
       XCTAssertTrue(chip.waitForExistence(timeout: 15), "the signed-in chip shows on home")
       chip.tap()

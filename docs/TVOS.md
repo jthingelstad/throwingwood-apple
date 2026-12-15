@@ -27,7 +27,7 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
 ## The screens
 
 - **Start: Pick a pitch** (3.0, the TV's Pick a pitch board). One plate over a match of
-  the computer against the computer. The head says "Pick a pitch" big; on its right, with
+  the computer against the computer. The head says "Pitches" big; on its right, with
   no box, your face and name when signed in (it opens Settings) or a plain "Sign in"
   (the code card, "Signing in" below), both only while `social.accounts` is on, then the
   gear, which opens Settings (the kiosk's two settings, "Attract mode" below, SOUND, and on

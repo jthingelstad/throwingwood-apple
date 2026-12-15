@@ -69,9 +69,11 @@ two-column card: a title across the top, two columns each scrolling on its own w
 hairline between them, and the buttons across the foot. Its widths are the web's grid tracks
 (`WideColumns.Split`): a card up to 1120 pt, home up to 1180.
 
-- **Pick a pitch** (`PickAPitch`, the home): one column, at most 640 pt wide, centred; its
-  pages (the pitch card, a tag's page, Your profile, Settings, Your games) push over it in
-  the same column, as the web's do.
+- **The home** (`HomeShell`, 3.1): a window as wide as the web's `WIDE_QUERY` (1100 by 600
+  or more: an iPad on its side) has one bar at the top with the tabs in an ink pill and no
+  game bar; a page is one paper panel under it. Pitches is one column, at most 640 pt wide,
+  centred; its pages (the pitch card, a tag's page, Settings, Your games) push over the
+  tabs in the same column, as the web's do.
 - **The Backyard** (`BackyardLobby`, 3.0 polish): the head across the top, the two teams at
   the left, SIDES and This game's rows open at the right (the web's `.by-wide`), PLAY at the
   foot. CHANGE SCENE opens the same 3 by 3 picker as on a phone.
@@ -232,7 +234,7 @@ not yet the web's positions. `MoreSceneryTests` holds the tables to the web's
 `tests/fixtures/scenery.json` (copied to the test fixtures) and draws each with and
 without; `NeighbourTests.theCourtsNeighboursPlayLive` opens the Court's row.
 
-## Home: Pick a pitch
+## Home: the tabs and Pick a pitch
 
 On a cold start at Home, `Opening.swift` draws Park behind the animated Throwing Wood
 logo while the real list loads. The two kubbs trade a look and the king gives them the
@@ -244,22 +246,40 @@ The web and Apple apps share the same one-play 1200 × 600 PNG (87 frames). The 
 plays it through `EmoteAnimation`. Only the camera moves over the separate display
 scene. The game and the pitch thumbnails are independent of the animation.
 
-From 3.0 the first screen is Pick a pitch (`PickAPitch.swift`; the web's
+From 3.1 the home is the web's tabs (`HomeShell.swift`, the words and rules in KubbPitch
+`HomeTabs.swift`; the web's src/ui/look/shell.jsx, bars.jsx and page.jsx, docs/CLIENT.md
+"The tabs"):
+
+- **The top bar** (`TopBar`): the logo (the opening's last frame, 100 by 50), your chips
+  on wood (open the Locker) or SIGN IN signed out, and a round gear (Settings, every player).
+- **The game bar** at the foot on a phone and an iPad upright (`GameBar`): ink with round
+  top corners, the tabs Pitches, Locker, PLAY, Badges and You signed in (Badges with its
+  switch, the Locker with badges, the chips shown and emotes or the preview), Pitches and
+  PLAY signed out. PLAY is the King's 76 pt medallion standing out of the bar; the chosen
+  tab is a wood plate. You carries your face and name.
+- **PLAY** (`PlayTab`), the first tab: the Park at rest (`ParkStill`, the opening's camera
+  at 2.94 s, lifted by a quarter of the height on a phone), the hello in a bubble ("Hej!
+  Want a game?", "Back for more, <name>?"), the Backyard card (the bot's face, the line,
+  CHANGE, PLAY, the day's chip line or "Sign in to earn chips and badges") and two tiles,
+  Play a friend (NEW PITCH's action) and Practice. The web's third tile, Watch bots, waits
+  for the app's watch of the bots. Wide: the hello as a pop title at the top left, the card
+  at the bottom left, the tiles with their lines at the bottom right.
+- **Pages** (`TabPage`): the title as a pop title on the sky with the paper under it and
+  only the paper scrolling; wide, one panel. Pitches is Pick a pitch below; Locker, Badges
+  and You show the emotes' page, the badges board's list and your profile until their own
+  pages come. `push(.profile)` and `push(.emotes)` choose the tab while it shows.
+
+From 3.0 to 3.1 the first screen was Pick a pitch, now the Pitches tab (`PickAPitch.swift`; the web's
 src/ui/pick-pitch.js and docs/MULTIPLAYER.md "Pick a pitch and the Backyard", the 3.0
 polish's Pitches and Filters boards). It is the list on the paper, with no match behind it.
 The background bot match of 1.x and 2.x is gone from the iPhone and iPad (`HomeMatch`
 stays in the kit for the Apple TV's attract match), and so is the old home's card of
 PLAY A BOT, PLAY ONLINE and PRACTICE (Practice moves to the foot).
 
-- **The head**, two rows (Jamie, 2026-12-11: "Only "New Pitch" would be a button… put
-  "New Pitch" as a button to the right of the search box… Settings could go there too and
-  leave the profile by itself at the top"). Row one: the title on one line (Londrina 30,
-  which shrinks before the profile does) and, alone at the right with no box, your face and
-  full name (Your profile) or a plain "Sign in". Row two: the one field ("Name, #tag or
-  code"), NEW PITCH, the head's one boxed button, and a plain gear (Settings, for every
-  player). The magnifier shows only while the field is 200 pt wide or more, so the
-  field's words fit at 390 pt. At an accessibility text size the profile goes under the
-  title and the buttons under the field.
+- **The head** (3.1): the page's title "Pitches" with NEW PITCH beside it on the sky; the
+  gear and Sign in are the top bar's and the profile is the You tab. On the paper, the
+  one field ("Name, code or #tag"); the magnifier shows only while the field is 200 pt
+  wide or more.
 - **Under it**: the App Store's newer version (`HomeUpdateLine`), then the file's
   announcement (`HomeAnnouncementLine`), as quiet lines. Then the field's row, the filter chips, the 3x3 scene tiles under By scene, and a 3 pt ink rule.
 - **The rows** (`PitchListRow`): the scene's picture (86 by 50, framed in ink), the name

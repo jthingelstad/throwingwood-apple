@@ -110,6 +110,11 @@ import UIKit
   /// The pages pushed over Pick a pitch (3.0 polish; PickAPitch.swift): the pitch card,
   /// a tag's page, the profile, Settings and Your games, NavigationStack pushes.
   var homePath: [HomePage] = []
+  /// The home's tab asked for (3.1, HomeShell.swift): PLAY first, as the web opens.
+  var homeTab = HomeTab.play
+  /// The api's chips for the bars and PLAY (the pill, the day's chip line), nil until
+  /// asked and while signed out or badges are off.
+  var homeChips: MyChips?
   /// Pick a pitch's list, kept while the app runs so going back finds it as it was.
   @ObservationIgnored lazy var pickList: PickList = {
     let list = PickList(
@@ -492,7 +497,8 @@ import UIKit
           if mode == "emoteshop" || mode == "emoteprofile" {
             // your profile with the emotes' row and most used, or the shop (needs
             // SOCIAL=accounts,pitches,emotes, REVIEW_ACCOUNT, CHIPS_REVIEW and EMOTES_REVIEW)
-            homePath = mode == "emoteshop" ? [.profile, .emotes] : [.profile]
+            // (3.1: the Locker and You tabs, shown once the account and its chips are in)
+            homeTab = mode == "emoteshop" ? .locker : .you
             return
           }
           if mode == "avatars" {

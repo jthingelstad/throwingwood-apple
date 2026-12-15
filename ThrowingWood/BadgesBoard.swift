@@ -127,26 +127,40 @@ struct BadgesSheet: View {
 
   var body: some View {
     CardScreen(width: 480) {
-      if let id = shown, let b = board.badge(id) {
-        VStack(alignment: .leading, spacing: 12) {
-          QuietButton(BadgeWords.back) { shown = nil }.accessibilityIdentifier("badges-back")
-          BadgeDetail(badge: b)
-        }
-      } else {
-        list
-      }
+      BadgesList(board: board, shown: $shown, close: close)
     } buttons: {
       EmptyView()
     }
     .presentationBackground(.clear)
   }
+}
+
+/// The board's list, or the badge shown: the sheet's, and the Badges tab's (3.1), which
+/// has its title on the page and no DONE.
+struct BadgesList: View {
+  let board: BadgeBoard
+  @Binding var shown: String?
+  var close: (() -> Void)? = nil
+
+  var body: some View {
+    if let id = shown, let b = board.badge(id) {
+      VStack(alignment: .leading, spacing: 12) {
+        QuietButton(BadgeWords.back) { shown = nil }.accessibilityIdentifier("badges-back")
+        BadgeDetail(badge: b)
+      }
+    } else {
+      list
+    }
+  }
 
   private var list: some View {
     VStack(alignment: .leading, spacing: 4) {
-      HStack(alignment: .firstTextBaseline) {
-        Text(BadgeWords.title).cardTitle()
-        Spacer(minLength: 8)
-        QuietButton(BadgeWords.done, action: close).accessibilityIdentifier("badges-done")
+      if let close {
+        HStack(alignment: .firstTextBaseline) {
+          Text(BadgeWords.title).cardTitle()
+          Spacer(minLength: 8)
+          QuietButton(BadgeWords.done, action: close).accessibilityIdentifier("badges-done")
+        }
       }
       Text(
         "\(BadgeWords.levels(board.levels, of: board.of)) · \(BadgeWords.started(board.started, of: board.badges.count))"
