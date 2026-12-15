@@ -75,7 +75,7 @@ import simd
     // the drive part of the track: 30% at a floor of 0, less as it rises
     #expect(abs(app.driveFraction - 0.3 * (15 - c.min) / 15) < 1e-12)
     // the caption while ARC is held
-    #expect(PlanScale.caption(.arc, kubb: false, drive: app.isDrive) == "A DRIVE GOES IN LOW AND HARD, WITH NO FLIP.")
+    #expect(PlanScale.caption(.arc, kubb: false, drive: app.isDrive) == "LOW AND HARD, NO FLIP.")
   }
 
   /// A quick slide from the closed ARC plate opens it, lifts and closes it before the next
@@ -132,7 +132,7 @@ import simd
     #expect(c8.min == 15 && c8.driveKnee == nil && eight.driveFraction == 0 && !eight.isDrive)
     #expect(abs(c8.fraction(90) - 0.5) < 1e-12)
     #expect(eight.arcTitle.hasPrefix("ARC "))
-    #expect(PlanScale.caption(.arc, kubb: false, drive: eight.isDrive) == "A HIGHER ARC DROPS IN STEEPER. A LOWER ARC DRIVES IN HARDER.")
+    #expect(PlanScale.caption(.arc, kubb: false, drive: eight.isDrive) == "HIGHER DROPS STEEPER. LOWER DRIVES HARDER.")
   }
 
   /// The range is the engine's whenever it is drawn: moving the circle with the plate open
@@ -244,6 +244,6 @@ import simd
     #expect(app.throwsKubb)
     #expect(try #require(app.arcControl).min >= 15)
     #expect(app.driveFraction == 0 && !app.isDrive && app.arcTitle.hasPrefix("ARC "))
-    #expect(PlanScale.caption(.arc, kubb: true) == "A HIGHER ARC DROPS IN STEEPER. A LOWER ONE SKIDS IN.")
+    #expect(PlanScale.caption(.arc, kubb: true) == "HIGHER DROPS STEEPER. LOWER SKIDS IN.")
   }
 }
