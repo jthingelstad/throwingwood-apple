@@ -147,18 +147,36 @@ public struct TrayFrames: Equatable, Sendable {
   /// A closed plate: `Tray.plate(wide:)`, shorter (never under 48) on a screen too
   /// short for the column under its ceiling.
   public var plate: CGSize
+  /// The plates side by side in a row (the throw tray upright, `MatchLook.tall`, the
+  /// web's plateRow): ARC at the row's left, TILT or SPIN beside it, each open plate
+  /// grown up from its own place to the ceiling and moved in to stay within `keep`.
+  public var row = false
+  /// The xs an open plate in a row stays within (the web's keepOn).
+  public var keep: ClosedRange<CGFloat>?
 
-  public init(column: CGRect, edge: MeterSide, ceiling: CGFloat, wide: Bool, sideWidth: CGFloat, plate: CGSize? = nil) {
+  public init(
+    column: CGRect, edge: MeterSide, ceiling: CGFloat, wide: Bool, sideWidth: CGFloat, plate: CGSize? = nil,
+    row: Bool = false, keep: ClosedRange<CGFloat>? = nil
+  ) {
     self.column = column
     self.edge = edge
     self.ceiling = ceiling
     self.wide = wide
     self.sideWidth = sideWidth
     self.plate = plate ?? Tray.plate(wide: wide)
+    self.row = row
+    self.keep = keep
   }
 
   /// An open plate's size and whether it covers the other two (no room above them).
   public func open(_ p: TrayPlate) -> (size: CGSize, cover: Bool) {
+    if row {
+      // the web's plateRow: ARC at least openArcW wide, TILT and STAND sideWidth; up to
+      // the ceiling, never under the closed plate
+      let width = p == .arc ? max(plate.width, MatchLook.tune.openArcW) : sideWidth
+      let room = max(plate.height, column.maxY - ceiling)
+      return (CGSize(width: width, height: min(Tray.openHeight(p, wide: wide), room)), false)
+    }
     let want = Tray.openHeight(p, wide: wide)
     let room = column.maxY - ceiling
     let rest = CGFloat(TrayPlate.column.count - 1) * (plate.height + Tray.gap)
@@ -174,6 +192,14 @@ public struct TrayFrames: Equatable, Sendable {
   public func plates(open p: TrayPlate?) -> [TrayPlate: CGRect] {
     guard let p else { return stack() }
     let o = self.open(p)
+    if row {
+      var frames = stack()
+      guard let at = frames[p] else { return frames }
+      var x = at.minX
+      if let keep { x += max(keep.lowerBound - x, min(0, keep.upperBound - (x + o.size.width))) }
+      frames[p] = CGRect(x: x, y: column.maxY - o.size.height, width: o.size.width, height: o.size.height)
+      return frames
+    }
     func x(_ w: CGFloat) -> CGFloat { edge == .left ? column.minX : column.maxX - w }
     if o.cover {
       return [p: CGRect(x: x(o.size.width), y: column.maxY - o.size.height, width: o.size.width, height: o.size.height)]
@@ -191,6 +217,14 @@ public struct TrayFrames: Equatable, Sendable {
 
   /// The closed column's plates.
   public func stack() -> [TrayPlate: CGRect] {
+    if row {
+      var frames: [TrayPlate: CGRect] = [:]
+      for (i, q) in TrayPlate.column.enumerated() {
+        frames[q] = CGRect(
+          x: column.minX + CGFloat(i) * (plate.width + Tray.gap), y: column.minY, width: plate.width, height: plate.height)
+      }
+      return frames
+    }
     var y = column.maxY
     var frames: [TrayPlate: CGRect] = [:]
     for q in TrayPlate.column.reversed() {
