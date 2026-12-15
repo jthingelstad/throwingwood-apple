@@ -116,6 +116,29 @@ import Testing
     #expect(replay.info.i == 0 && replay.playing && !replay.ended)
   }
 
+  @Test func aPlayingReplayAsksForFramesThroughItsWaits() throws {
+    let replay = try SoloReplay(match: try finished(), appVersion: "test")
+    // the wait before the first throw: nothing moves on the board, yet the replay needs frames
+    #expect(!replay.board.playing)
+    #expect(try replay.tick(1.0 / 60))
+    replay.setPlaying(false)
+    #expect(try replay.tick(1.0 / 60) == false)
+  }
+
+  @Test func fourTimesIsFourTimesAtThirtyHertz() throws {
+    let match = try finished()
+    func frames(_ speed: Double) throws -> Int {
+      let replay = try SoloReplay(match: match, appVersion: "test")
+      while replay.speed != speed { replay.nextSpeed() }
+      var n = 0
+      while replay.info.i < 2, n < 100_000 { try replay.tick(1.0 / 30); n += 1 }
+      return n
+    }
+    let one = try frames(1), four = try frames(4)
+    // at 30 Hz the board's 50 ms clamp once held 4x to 1.5x
+    #expect(Double(four) < Double(one) / 3, "1x \(one) frames, 4x \(four)")
+  }
+
   @Test func aMatchOnAnEngineNotCarriedIsOld() throws {
     let match = try finished()
     let text = match.json.text.replacingOccurrences(of: "\"engine\":\"\(match.engine)\"", with: "\"engine\":\"0.1.0\"")
