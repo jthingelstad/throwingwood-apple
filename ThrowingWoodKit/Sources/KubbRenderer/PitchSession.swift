@@ -781,6 +781,8 @@ public final class PitchSession {
       (v.need.kind == "throw" || v.need.kind == "togo") ? (PitchProjection.farFrame(v.camera) ?? far) : far
     scene.frameSide = viewFrame(of: v.need)
     dial = v.dial
+    practicing = v.need.practice == true
+    drilling = practicing && v.need.drill == true
     aim(v.aim, camera: v.camera)
     if need != nil {
       let previous = need
@@ -877,6 +879,36 @@ public final class PitchSession {
     cue = nil
     placement = nil
     cursor = nil
+    revision += 1
+  }
+
+  /// The practice pitch is up (its view's need says `practice`; practice keeps no
+  /// `need`), and whether it throws a kubb to drill (KUBBS pressed in the corner row)
+  /// rather than batons: both from every view adopted.
+  public private(set) var practicing = false, drilling = false
+  /// Practice's corner row (the web's startPractice tray and practiceDo): BATONS or
+  /// KUBBS (`setDrill`), and RESET (`reset`, the pitch set up again). Each is an op in the
+  /// report's trail; the verdict goes. A press while a throw plays skips the throw to its
+  /// end, then is made (the web's whilePlaying): never dropped unseen.
+  public func practiceDrill(_ on: Bool) throws {
+    guard drilling != on else { return }
+    try practiceDo("setDrill", #"{"on":\#(on)}"#, op: [("type", .string("drill")), ("on", .bool(on))])
+  }
+  public func practiceReset() throws {
+    try practiceDo("reset", op: [("type", .string("reset"))])
+  }
+  private func practiceDo(_ method: String, _ args: String = "", op: [(String, JS)]) throws {
+    guard practicing else { return }
+    if playing {
+      whenPlayedOut { [weak self] in try? self?.practiceDo(method, args, op: op) }
+      try skipPlayback()
+      return
+    }
+    guard need == nil else { return }
+    try adopt(read(method, args))
+    trail.append(JS.object(op).json)
+    result = nil
+    bursts = []
     revision += 1
   }
 

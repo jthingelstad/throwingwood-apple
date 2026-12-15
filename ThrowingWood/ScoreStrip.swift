@@ -230,10 +230,13 @@ struct WrapRow: Layout {
 }
 
 /// The practice pitch upright in the new look (the web's practice, web 3.1.8): the strip
-/// with your face and "Practice" alone, the pill ("Practice · BATONS · 5 BASE KUBBS"),
-/// the verdict under it, the minimap (BoardView), and in the throw tray (BoardView draws
-/// its ground and the hint) ARC and TILT or SPIN and the emote button; the steps under the
-/// strip while the throw is aimed.
+/// with your face and "Practice" alone, the pill ("Practice · BATONS · 5 BASE KUBBS", or
+/// KUBBS while drilling), the corner row under it at the left (BATONS | KUBBS and RESET,
+/// CornerRow), the verdict under that, the minimap (BoardView), and in the throw tray
+/// (BoardView draws its ground and the hint) ARC and TILT or SPIN and the emote button;
+/// the steps under the corner row while the throw is aimed. On its side the corner row
+/// stands at the pitch's top right, or under the strip where the rail leaves it no room
+/// (MatchLook.wide's `corner`).
 struct PracticeLook: View {
   let model: GameModel, pitch: PitchSession, revision: Int
   @Environment(\.screenGeometry) private var screen
@@ -245,13 +248,18 @@ struct PracticeLook: View {
   private var strip: some View {
     ScoreStrip(
       us: StripSide(name: "Practice", face: myFace, team: "A", pips: nil), them: nil,
-      pillName: "Practice", pillLine: Self.line(railAt: pitch.railAt)
+      pillName: "Practice", pillLine: Self.line(railAt: pitch.railAt, drill: pitch.drilling)
     ) { model.screen = .practiceMenu }
   }
 
   private var tall: some View {
+    let t = MatchLook.tune
+    // the corner row under the strip at the left (the web's cornerRow upright)
+    let head = model.headerBottom ?? MatchLook.headerFoot(safe: screen.safe)
+    let row = CGRect(x: screen.safe.left + t.plateEdge, y: head + t.mapGap, width: t.cornerW, height: t.cornerH)
     let look = MatchLook.tall(
-      size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom)
+      size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom,
+      cornerFoot: row.maxY)
     return ZStack(alignment: .topLeading) {
       VStack(spacing: 8) {
         strip
@@ -259,6 +267,8 @@ struct PracticeLook: View {
             if model.headerBottom != $0 { model.headerBottom = $0 }
           }
           .padding(.top, MatchLook.tune.railTop)
+        // the verdict goes under the corner row (the web's verdictBox)
+        Color.clear.frame(height: t.cornerH)
         if let result = model.result {
           Verdict(result: result)
             .frame(maxWidth: .infinity)
@@ -267,7 +277,9 @@ struct PracticeLook: View {
         Spacer()
       }
       .padding(.horizontal, 12)
-      parts(plates: look.plates, steps: look.steps.width >= 100 ? look.steps : nil, emote: look.emote, row: false)
+      parts(
+        plates: look.plates, steps: look.steps.width >= 100 ? look.steps : nil, emote: look.emote, row: false,
+        corner: row)
     }
     .overlay {
       if let emotes = model.emotes, emotes.on { EmoteLayer(model: model, emotes: emotes) }
@@ -278,7 +290,7 @@ struct PracticeLook: View {
   /// the pitch's top left, the verdict beside it (at the pitch's foot on a phone), and in
   /// the rail the steps, ARC and TILT and the emote button (MatchLook.wide).
   private var wide: some View {
-    let look = model.wideLook(size: screen.size, safe: screen.safe)
+    let look = model.wideLook(size: screen.size, safe: screen.safe, corner: true)
     let verdict = look.verdict(size: screen.size)
     return ZStack(alignment: .topLeading) {
       Color.clear
@@ -293,7 +305,7 @@ struct PracticeLook: View {
           .frame(width: verdict.box.width, height: verdict.box.height, alignment: verdict.foot ? .bottom : .top)
           .offset(x: verdict.box.minX, y: verdict.box.minY)
       }
-      parts(plates: look.plates, steps: look.steps, emote: look.emote, row: true)
+      parts(plates: look.plates, steps: look.steps, emote: look.emote, row: true, corner: look.corner)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .ignoresSafeArea()
@@ -304,7 +316,9 @@ struct PracticeLook: View {
 
   /// ARC and TILT (or SPIN) in the throw tray or the rail, as in a match (the web's
   /// practice), the steps and the emote button.
-  @ViewBuilder private func parts(plates: TrayFrames, steps: CGRect?, emote: CGRect, row: Bool) -> some View {
+  @ViewBuilder private func parts(
+    plates: TrayFrames, steps: CGRect?, emote: CGRect, row: Bool, corner: CGRect?
+  ) -> some View {
     if pitch.canAim, !model.playing {
       TrayView(model: model, pitch: pitch, revision: revision, tray: plates).ignoresSafeArea()
     }
@@ -320,6 +334,11 @@ struct PracticeLook: View {
           .frame(width: emote.width, height: emote.height)
           .offset(x: emote.minX, y: emote.minY)
       }
+      if let corner {
+        CornerRow(model: model, pitch: pitch)
+          .frame(width: corner.width, height: corner.height, alignment: .topLeading)
+          .offset(x: corner.minX, y: corner.minY)
+      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .ignoresSafeArea()
@@ -330,15 +349,78 @@ struct PracticeLook: View {
     model.account.account?.card.map { .card(king: $0.king) } ?? .guest
   }
 
-  /// The pill's line in practice (the web's headerLine with "Batons" and railCount):
-  /// "BATONS · 5 BASE KUBBS", "BATONS · 2 FIELD KUBBS", "BATONS · AT THE KING".
-  static func line(railAt: String?) -> String {
-    var line = "BATONS"
+  /// The pill's line in practice (the web's headerLine with "Batons", or "Kubbs" while
+  /// drilling, and railCount): "BATONS · 5 BASE KUBBS", "BATONS · 2 FIELD KUBBS",
+  /// "KUBBS · AT THE KING". It says the same word as the corner row's pressed button.
+  static func line(railAt: String?, drill: Bool = false) -> String {
+    var line = drill ? "KUBBS" : "BATONS"
     if let r = railAt, r.hasPrefix("BASE "), let n = Int(r.dropFirst(5)) {
       line += " · \(n) BASE \(n == 1 ? "KUBB" : "KUBBS")"
     } else if let at = HeaderWords.aimsAt(railAt) {
       line += " · " + at.uppercased()
     }
     return line
+  }
+}
+
+/// Practice's corner row (the web's startPractice tray, game.css .tray): what practice
+/// throws, BATONS or KUBBS, both shown and joined, the one in use pressed (ink, paper
+/// words), then RESET, which sets the pitch up again. Small buttons, the web's .btn.small:
+/// display capitals at 17, 44 pt tall, 8 apart. A press while a throw plays skips it, then
+/// is made (PitchSession.practiceDrill, practiceReset).
+struct CornerRow: View {
+  let model: GameModel, pitch: PitchSession
+
+  var body: some View {
+    let on = pitch.drilling
+    HStack(alignment: .top, spacing: 8) {
+      HStack(spacing: -TW.line) {
+        Button("BATONS") { act { try pitch.practiceDrill(false) } }
+          .buttonStyle(CornerPlate(pressedOn: !on, edge: .leading))
+          .accessibilityAddTraits(!on ? .isSelected : [])
+          .accessibilityIdentifier("batons")
+        Button("KUBBS") { act { try pitch.practiceDrill(true) } }
+          .buttonStyle(CornerPlate(pressedOn: on, edge: .trailing))
+          .accessibilityAddTraits(on ? .isSelected : [])
+          .accessibilityIdentifier("drill")
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Throw")
+      Button("RESET") { act { try pitch.practiceReset() } }
+        .buttonStyle(CornerPlate(pressedOn: false, edge: nil))
+        .accessibilityIdentifier("reset")
+    }
+  }
+
+  /// The verdict goes with the press, as a press of the pitch takes it (the web's
+  /// practiceDo clears the result).
+  private func act(_ f: () throws -> Void) {
+    try? f()
+    model.refresh()
+  }
+}
+
+/// A small corner button (the web's .btn.small): `pressedOn` ink with paper words (the
+/// web's aria-pressed), `edge` the side it is joined on to its pair (nil: whole).
+struct CornerPlate: ButtonStyle {
+  let pressedOn: Bool
+  let edge: HorizontalEdge?
+  func makeBody(configuration: Configuration) -> some View {
+    let r = TW.controlRadius
+    let shape = UnevenRoundedRectangle(
+      topLeadingRadius: edge == .trailing ? 0 : r, bottomLeadingRadius: edge == .trailing ? 0 : r,
+      bottomTrailingRadius: edge == .leading ? 0 : r, topTrailingRadius: edge == .leading ? 0 : r)
+    let down = configuration.isPressed
+    return configuration.label
+      .font(.custom("LondrinaSolid-Black", size: 17, relativeTo: .headline))
+      .lineLimit(1).minimumScaleFactor(0.6)
+      .foregroundStyle(pressedOn ? Color.woodPaper : Color.woodInk)
+      .padding(.horizontal, 12)
+      .frame(minWidth: 44, minHeight: 44)
+      .background(pressedOn ? Color.woodInk : Color.woodPaper, in: shape)
+      .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
+      .background(shape.fill(Color.woodDrop).offset(x: down ? 0 : TW.controlShadow, y: down ? 0 : TW.controlShadow))
+      .offset(x: down ? TW.controlShadow : 0, y: down ? TW.controlShadow : 0)
+      .contentShape(shape)
   }
 }
