@@ -37,7 +37,7 @@ import XCTest
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         menu.tap()
         app.buttons["HOME"].tap()
-        let backyard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Backyard,")).firstMatch
+        let backyard = app.buttons["look-backyard-change"]
         XCTAssertTrue(backyard.waitForExistence(timeout: 5))
         backyard.tap()
       }
