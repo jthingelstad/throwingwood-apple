@@ -86,7 +86,8 @@ struct GameView: View {
           let live = model.screen == .practice || model.screen == .match || model.screen == .replay
           PitchBoard(
             pitch: pitch, model: model, active: live && phase == .active && model.error == nil,
-            revision: model.revision + model.onlineRevision, screen: model.screen,
+            // a replay's controls (PLAY, BACK, NEXT THROW, speed) wake the board too
+            revision: model.revision + model.onlineRevision + (model.replay?.revision ?? 0), screen: model.screen,
             look: model.shownScene,
             headerBottom: model.headerBottom
           )
