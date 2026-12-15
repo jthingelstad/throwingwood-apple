@@ -346,9 +346,10 @@ public enum UpdateState: Equatable, Sendable {
   /// cookies, no cache, no credentials), a GET, 10 s, 200 only, 16 KB at most.
   public static let plainGet: Fetch = { url in try await get(url, maxBytes: AppVersions.maxBytes) }
 
-  /// A plain GET of one of the site's files: an ephemeral session, no cookies, no cache,
-  /// 10 s, 200 only, at most `maxBytes`.
-  public static func get(_ url: URL, maxBytes: Int) async throws -> Data {
+  /// A plain GET of one of the site's files: an ephemeral session, no cookies, no URL
+  /// cache, 10 s, 200 only, at most `maxBytes`. A file is kept with its ETag (`kept`) and
+  /// asked again with `If-None-Match`; a 304 answers from the kept copy (`KeptFetch`).
+  public static func get(_ url: URL, maxBytes: Int, kept: KeptFetch? = .shared) async throws -> Data {
     let config = URLSessionConfiguration.ephemeral
     config.requestCachePolicy = .reloadIgnoringLocalCacheData
     config.httpShouldSetCookies = false
@@ -360,10 +361,13 @@ public enum UpdateState: Equatable, Sendable {
     defer { session.finishTasksAndInvalidate() }
     var request = URLRequest(url: url)
     request.httpMethod = "GET"
+    if let kept { request = kept.request(url) }
     let (data, response) = try await session.data(for: request)
-    guard (response as? HTTPURLResponse)?.statusCode == 200, data.count <= maxBytes else {
-      throw URLError(.badServerResponse)
+    guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+    if let kept {
+      return try kept.answer(url, status: http.statusCode, tag: http.value(forHTTPHeaderField: "ETag"), data: data, maxBytes: maxBytes)
     }
+    guard http.statusCode == 200, data.count <= maxBytes else { throw URLError(.badServerResponse) }
     return data
   }
 }

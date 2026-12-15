@@ -11,11 +11,13 @@ import Observation
 ///   (Application Support) and held at once, before any ask; a failed ask, or a text this
 ///   build cannot read (`EmoteCatalog.read`), keeps it.
 /// - The art (stills, animations, the bubbles' shells, the button, the chips' icons) is
-///   fetched by the catalog's addresses and kept in Caches. Stills and animations are
+///   fetched by the catalog's addresses and kept in Application Support (`keptArt`, not
+///   backed up; Caches until 3.1, which iOS may empty, so art came again). Stills and animations are
 ///   content-addressed (`<id>.<hash>.png`), so a kept file is good for ever; the rest is
 ///   kept under the catalog's revision. An animation the catalog gives a SHA-256 for is
 ///   kept only when it matches. A new catalog removes the files it no longer names.
-/// - Only the quick eight's animations are fetched ahead (`prefetch`): each is about a MB.
+/// - The quick eight's animations are fetched ahead (`prefetch`), and the ready set behind
+///   the opening, the rest on Wi-Fi (`GamePreload`).
 /// - The sound index (`sound-index.json`, beside the catalog) is asked with the catalog and
 ///   kept the same way. A sound (a 240 KB WAV, content-addressed `<id>.<hash>.wav`) is
 ///   fetched with its animation, the first time the emote plays (or ahead with the quick
@@ -25,7 +27,7 @@ import Observation
   public typealias Fetch = @Sendable (URL, Int) async throws -> Data
 
   /// The app's, one for every screen.
-  public static let shared = EmoteStore()
+  public static let shared = EmoteStore(folder: keptArt())
 
   /// The catalog is asked again once it is this old (the site's cache).
   public static let fresh: TimeInterval = 300
@@ -52,7 +54,7 @@ import Observation
 
   public init(
     url: URL = PitchEndpoints.emotes,
-    folder: URL = URL.cachesDirectory.appending(path: "emotes", directoryHint: .isDirectory),
+    folder: URL = EmoteStore.artFolder,
     kept: URL = URL.applicationSupportDirectory.appending(path: "emotes-catalog.json"),
     fetch: @escaping Fetch = EmoteStore.plainGet, now: @escaping () -> Date = Date.init
   ) {
@@ -63,6 +65,28 @@ import Observation
     self.fetch = fetch
     self.now = now
     memory.totalCostLimit = 24 << 20
+  }
+
+  /// Where the art is kept: Application Support, out of the backup.
+  nonisolated public static let artFolder = URL.applicationSupportDirectory.appending(path: "emotes", directoryHint: .isDirectory)
+
+  /// The art folder, made ready: the art kept in Caches before 3.1 moved over once, and the
+  /// folder kept out of the backup (the site has it all).
+  nonisolated public static func keptArt(
+    _ folder: URL = artFolder, old: URL = URL.cachesDirectory.appending(path: "emotes", directoryHint: .isDirectory)
+  ) -> URL {
+    let fm = FileManager.default
+    if !fm.fileExists(atPath: folder.path), fm.fileExists(atPath: old.path) {
+      try? fm.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try? fm.moveItem(at: old, to: folder)
+    }
+    try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+    try? fm.removeItem(at: old)
+    var dir = folder
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? dir.setResourceValues(values)
+    return folder
   }
 
   /// The kept catalog, held now (before any ask).
@@ -184,7 +208,13 @@ import Observation
     for u in art { Task { _ = await self.art(u) } }
   }
 
-  private func art(_ address: URL, sha: String?, bytes: Int?) async -> Data? {
+  /// A file on the device, fetched if it is not (the background fill): never held in
+  /// memory. True when it is kept and checks out.
+  func stash(_ address: URL, sha: String?, bytes: Int?) async -> Bool {
+    await art(address, sha: sha, bytes: bytes, hold: false) != nil
+  }
+
+  private func art(_ address: URL, sha: String?, bytes: Int?, hold: Bool = true) async -> Data? {
     let name = key(address)
     if let data = memory.object(forKey: name as NSString) { return data as Data }
     if let running = inFlight[name] { return await running.value }
@@ -200,7 +230,7 @@ import Observation
     inFlight[name] = task
     let data = await task.value
     inFlight[name] = nil
-    if let data { memory.setObject(data as NSData, forKey: name as NSString, cost: data.count) }
+    if hold, let data { memory.setObject(data as NSData, forKey: name as NSString, cost: data.count) }
     return data
   }
 
@@ -248,6 +278,9 @@ import Observation
     }.value
   }
 
-  /// A plain GET (no cookies, 10 s, 200 only, at most `max` bytes).
-  public static let plainGet: Fetch = { url, max in try await UpdateCheck.get(url, maxBytes: max) }
+  /// A plain GET (no cookies, 10 s, 200 only, at most `max` bytes). The catalog and the
+  /// sound index are asked again with their ETag (`KeptFetch`); the art is kept here.
+  public static let plainGet: Fetch = { url, max in
+    try await UpdateCheck.get(url, maxBytes: max, kept: max <= KeptFetch.maxKept ? .shared : nil)
+  }
 }

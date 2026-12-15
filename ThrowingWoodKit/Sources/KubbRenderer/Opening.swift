@@ -1,4 +1,5 @@
 import ImageIO
+import KubbPitch
 import SwiftUI
 
 /// One presentation per app process. A restored game or a link uses up the
@@ -56,6 +57,11 @@ private struct OpeningCover: ViewModifier {
 
 private struct OpeningScreen: View {
   let dismiss: () -> Void
+  /// The emotes' ready set, coming in behind the opening (the iPhone and iPad's; the TV and
+  /// Vision Pro start none, so their opening is the 2.65 s as before).
+  private let preload = GamePreload.shared
+  /// The longest the last frame waits on the ready set, past the 2.65 s (the web's `HOLD_MS`).
+  static let hold: Duration = .seconds(6)
   @State private var start = Date()
   @State private var player = EmoteAnimation()
   @State private var frame: CGImage?
@@ -89,6 +95,19 @@ private struct OpeningScreen: View {
             .font(.system(size: max(14, min(24, size.height * (wide ? 0.023 : 0.02))), weight: .bold))
             .foregroundStyle(Color.black).lineLimit(1).minimumScaleFactor(0.7)
             .position(x: size.width / 2, y: size.height * 0.54)
+          // a thin line under the words: how far the game's art is in (the web's `.opening i`)
+          if preload.started {
+            let track = min(size.width * 0.44, 220)
+            ZStack(alignment: .leading) {
+              Rectangle().fill(Color(red: 33 / 255, green: 26 / 255, blue: 18 / 255).opacity(0.16))
+              Rectangle().fill(Color.black)
+                .scaleEffect(x: preload.fraction, y: 1, anchor: .leading)
+                .animation(.easeOut(duration: 0.2), value: preload.fraction)
+            }
+            .frame(width: track, height: 3)
+            .position(x: size.width / 2, y: size.height * 0.54 + max(28, min(48, size.height * 0.046)))
+            .accessibilityHidden(true)
+          }
         }
       }
       .contentShape(Rectangle())
@@ -113,6 +132,11 @@ private struct OpeningScreen: View {
       start = Date()
       do {
         try await Task.sleep(for: .milliseconds(2650))
+        // the last frame held until the ready set is in, or 6 s more
+        let until = ContinuousClock.now + Self.hold
+        while preload.started, !preload.finished, ContinuousClock.now < until {
+          try await Task.sleep(for: .milliseconds(100))
+        }
         fading = true
         try await Task.sleep(for: .milliseconds(300))
         dismiss()

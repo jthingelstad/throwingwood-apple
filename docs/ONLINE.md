@@ -476,8 +476,25 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
 - **The catalog and art are served**, never bundled (Jamie: "I do want to be able to add
   new ones without an App Store build"): `EmoteStore` reads `/art/emotes/catalog.json` on
   `PitchEndpoints.site` at most once in five minutes, keeps the last good one on disk, and
-  fetches each still, animation, bubble and the button by the catalog's URLs into a disk
-  cache. An id the catalog does not hold is ignored.
+  fetches each still, animation, bubble and the button by the catalog's URLs into
+  Application Support (`EmoteStore.keptArt`, out of the backup; Caches until 3.1, which iOS
+  may empty). An id the catalog does not hold is ignored.
+- **Kept on the device** (3.1; the web's docs/EMOTES.md "Kept on the device"; Jamie,
+  2026-12-15: "only kind of re-download when there's a change in art or a new emote
+  added"): while the opening plays, `GamePreload` brings in the ready set (every still, the
+  bubbles, the button, the chips' icons, the free eight's animations, and their sounds
+  while SOUND is on; about 15 MB the first time, a check after), shown as a thin line under
+  "Setting out the pitch...". The opening's last frame waits for it at most 6 s more; a
+  tap still skips, and a file that fails counts as done. Then every other animation and
+  sound comes one at a time, only on Wi-Fi or a cable, never in Low Data or Low Power Mode
+  (`GamePreload.mayFill`). Art is content-addressed, so a kept file is never fetched
+  again; the catalog prunes what it no longer names. Only the iPhone and iPad app
+  preloads: the TV and Vision Pro have no emotes and their opening is as before.
+- **The site's small files are asked again only for a change**: `UpdateCheck.get` keeps
+  each JSON file it reads (`/versions.json`, `/look.json`, the badges, the hollers, the
+  names' words, the emotes' catalog and sound index) with its ETag (`KeptFetch`, in
+  Application Support) and sends `If-None-Match`; a 304 answers from the kept copy, which
+  the caller reads and checks as it would a fresh one.
 - **Every emote sits on its bubble** (Jamie, 2026-12-14: "Emotes should always be shown
   with their visual background"; the web's PR #461): a list (the picker, Collection, Shop,
   Most used) draws each on the catalog's tail-free `collection` bubble in its tier's
