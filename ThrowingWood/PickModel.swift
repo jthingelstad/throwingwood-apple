@@ -4,10 +4,16 @@ import KubbRenderer
 
 /// What Pick a pitch asks of the model (3.0 polish; PickAPitch.swift).
 extension GameModel {
-  /// A page over Pick a pitch: pushed when the list is the screen, else the list first.
+  /// A page over the tabs: pushed when the home is the screen, else the home first. Your
+  /// profile and the emotes' shop are tabs while those tabs show (You, the Locker): the
+  /// tab is chosen instead, as the web's `go` does.
   func push(_ page: HomePage) {
     if screen != .home { screen = .home }
-    homePath.append(page)
+    switch page {
+    case .profile where homeTabs.contains(.you): showTab(.you)
+    case .emotes where homeTabs.contains(.locker): showTab(.locker)
+    default: homePath.append(page)
+    }
   }
   func popPage() {
     if !homePath.isEmpty { homePath.removeLast() }

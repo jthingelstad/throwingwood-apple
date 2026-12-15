@@ -266,10 +266,9 @@ names, and never show a refusal's text. Every name is measured in the app's font
 ## Where a setting lives
 
 Device settings (a guest's name, sound, haptics, Hollers while emotes are off, the throw, app icon) are
-Settings, the device's alone (web 3.0.8): a page pushed from the plain gear beside Pick a pitch's
-field and NEW PITCH, for every player, and a card from every match menu. Your profile is a page of its own,
-pushed from your face and name, alone at the top right of Pick a pitch (signed out, a plain
-"Sign in" stands there): the
+Settings, the device's alone (web 3.0.8): a page pushed from the round gear in the home's top bar
+(3.1), for every player, and a card from every match menu. Your profile is the You tab, signed in
+(signed out, SIGN IN stands in the top bar): the
 account's rows (name, king, city, tag, badges, pitches, newsletter, sign out, sign out
 everywhere after a question, download, delete), nothing from Settings (Jamie, 2026-12-11).
 Game settings are the match options (the solo card,

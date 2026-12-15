@@ -2,11 +2,10 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
-// Pick a pitch, the first screen (Throwing Wood 3.0 polish; the web's src/ui/pick-pitch.js
-// and src/site/landing.mjs homeScreen, the Pitches, Filters, Kinds and States boards;
-// Jamie, 2026-12-11). The title on one line with your face and name (the profile) or a
-// plain "Sign in"; the one field "Name, #tag or code" with NEW PITCH and the gear
-// (Settings, every player) beside it; the filters;
+// Pick a pitch, the Pitches tab (Throwing Wood 3.0 polish, a tab since 3.1; the web's
+// src/ui/pick-pitch.js, the Pitches, Filters, Kinds and States boards; Jamie, 2026-12-11).
+// The tab's page (HomeShell.swift) carries the title "Pitches" and NEW PITCH, the top bar
+// your chips, Sign in and the gear; here the one field "Name, code or #tag", the filters;
 // then the list: your Backyard first (All only, nothing typed), then the api's ranked rows
 // (`GET pitches/list`, KubbPitch PitchList.swift), never reordered, 20 a page with SHOW 20
 // MORE, asked again every 30 s while the first page shows. At the foot YOUR GAMES and the
@@ -14,7 +13,7 @@ import SwiftUI
 // games) are NavigationStack pushes, never sheets (Jamie, 2026-12-11: "you should tap a
 // pitch and it would slide left revealing the thing you tapped").
 
-/// A page pushed over Pick a pitch.
+/// A page pushed over the tabs.
 enum HomePage: Hashable {
   /// A pitch's card, by its code.
   case pitch(String)
@@ -37,12 +36,12 @@ enum HomePage: Hashable {
   @MainActor enum PickReviewOpen { static var done = false }
 #endif
 
-/// The first screen, with the pages it pushes.
+/// The home: the tabs (HomeShell), with the pages they push.
 struct PickHome: View {
   @Bindable var model: GameModel
   var body: some View {
     NavigationStack(path: $model.homePath) {
-      PickAPitch(model: model)
+      HomeShell(model: model)
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: HomePage.self) { page in
           HomePageView(model: model, page: page)
@@ -99,17 +98,14 @@ struct PickAPitch: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        head.padding(.bottom, 14)
         // a newer version in the App Store, then versions.json's announcement: quiet lines
         // under the head, never in the way of play (UpdateCards.swift)
         if model.update == .available { HomeUpdateLine(model: model).padding(.bottom, 10) }
         if let text = model.announcement { HomeAnnouncementLine(model: model, text: text).padding(.bottom, 6) }
         if listOn {
-          searchRow.padding(.bottom, 12)
+          fieldBox.padding(.bottom, 12)
           filters.padding(.bottom, 4)
           if list.filter == .scene { sceneTiles.padding(.vertical, 8) }
-        } else {
-          HStack { newPitch; Spacer(); gear }.padding(.bottom, 12)
         }
         Rectangle().fill(Color.woodInk).frame(height: TW.line)
         if listOn { rowsAndStates } else { BackyardPickRow(model: model); PickRule() }
@@ -117,13 +113,12 @@ struct PickAPitch: View {
       }
       .accessibilityHidden(showingOpening)
       .padding(.horizontal, PickLayout.side)
-      .padding(.top, 8).padding(.bottom, 16)
+      .padding(.top, 12).padding(.bottom, 16)
       .frame(maxWidth: PickLayout.width)
       .frame(maxWidth: .infinity)
     }
     .scrollDismissesKeyboard(.immediately)
-    .background(Color.woodPaper.ignoresSafeArea())
-    .accessibilityIdentifier("home")
+    .accessibilityIdentifier("pick-a-pitch")
     .onAppear {
       list.level = model.selections["computer"]
       list.setSignedIn(model.account.isOn && model.account.signedIn)
@@ -149,81 +144,6 @@ struct PickAPitch: View {
     .onReceive(NotificationCenter.default.publisher(for: NetworkPath.online).receive(on: RunLoop.main)) { _ in
       if listOn && list.state == .offline { list.retry() }
     }
-  }
-
-  // MARK: the head
-
-  /// Two rows (Jamie, 2026-12-11: "Only "New Pitch" would be a button… put "New Pitch" as
-  /// a button to the right of the search box… Settings could go there too and leave the
-  /// profile by itself at the top"): the title with your face and name, plain, or a plain
-  /// "Sign in"; then the field, NEW PITCH (the one boxed button) and a plain gear. At an
-  /// accessibility text size the profile goes under the title and the buttons under the field.
-  private var head: some View {
-    Group {
-      if type.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: 10) {
-          title
-          PickAccount(model: model)
-        }
-      } else {
-        // the title gives way (it shrinks, on one line) before the profile does
-        HStack(alignment: .center, spacing: 8) {
-          title.layoutPriority(-1)
-          Spacer(minLength: 0)
-          PickAccount(model: model)
-        }
-      }
-    }
-    .padding(.top, 6)
-  }
-
-  private var newPitch: some View {
-    Button {
-      model.startPitch()
-    } label: {
-      Text(PickWords.newPitch.uppercased()).font(displayFont(17, relativeTo: .callout))
-    }
-    .buttonStyle(WoodButton(side: 8))
-    .fixedSize()
-    .accessibilityIdentifier("pick-new")
-  }
-
-  /// The gear, plain: no box, the full touch target.
-  private var gear: some View {
-    Button(action: model.openSettings) {
-      Image(systemName: "gearshape.fill").font(.system(size: 24, weight: .semibold))
-        .foregroundStyle(Color.woodInk)
-        .frame(width: 44, height: TW.touch)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(SettingsWords.title)
-    .accessibilityIdentifier("home-settings")
-  }
-
-  /// The field, then NEW PITCH and the gear beside it (under it at an accessibility size).
-  private var searchRow: some View {
-    Group {
-      if type.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: 10) {
-          fieldBox
-          HStack(spacing: 8) { newPitch; gear }
-        }
-      } else {
-        HStack(spacing: 6) {
-          fieldBox
-          newPitch
-          gear
-        }
-      }
-    }
-  }
-
-  private var title: some View {
-    Text(PickWords.title).font(displayFont(30, relativeTo: .largeTitle)).foregroundStyle(Color.woodInk)
-      .lineLimit(1).minimumScaleFactor(0.5)
-      .accessibilityAddTraits(.isHeader)
-      .accessibilityIdentifier("pick-title")
   }
 
   // MARK: the field and the filters
@@ -643,44 +563,3 @@ struct TagChip: View {
   }
 }
 
-/// Your face and full name (signed in), opening Your profile, or a plain "Sign in" (signed
-/// out), alone at the head's right, with no box. Nothing while accounts are off.
-struct PickAccount: View {
-  let model: GameModel
-  var body: some View {
-    let store = model.account
-    if store.isOn, store.checked || store.signedIn {
-      if store.signedIn {
-        Button {
-          model.push(.profile)
-        } label: {
-          HStack(spacing: 8) {
-            AvatarPicture(king: store.account?.card?.king, size: 36)
-            if let name = store.account?.card?.name {
-              Text(name).font(bodyFont(17, .bold, relativeTo: .callout))
-                .lineLimit(1).minimumScaleFactor(0.8)
-            }
-          }
-          .foregroundStyle(Color.woodInk)
-          .frame(minHeight: TW.touch)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(store.account?.card.map { "Your profile, \($0.name)" } ?? "Your profile")
-        .accessibilityIdentifier("home-account")
-      } else {
-        Button {
-          model.accountSheet = .signIn
-        } label: {
-          Text(PickWords.signIn).font(bodyFont(17, .bold, relativeTo: .callout))
-            .foregroundStyle(Color.woodInk)
-            .frame(minHeight: TW.touch)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Optional. Keeps your profile.")
-        .accessibilityIdentifier("home-signin")
-      }
-    }
-  }
-}
