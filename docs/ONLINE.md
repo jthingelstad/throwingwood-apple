@@ -434,8 +434,9 @@ device as before; practice is never sent.
 
 **Chips** (3.0; the web's docs/CLIENT.md "Chips", backend/api/API.md "Chips"; Jamie,
 2026-12-13): what a signed-in player earns by playing. The api pays them, whatever the
-switch says; the app only shows them, on your profile under the badges' shelf
-(`ChipsPart`, the web's src/ui/chips.js): the balance, today's five baseline kubbs (each
+switch says; the app only shows them, the balance in the top bar's pill and the rest in
+the Locker (3.1; `ChipsPart`, the web's src/ui/chips.js; the Locker is a tab only with
+emotes on or the preview, the web's `tabsNow`): the balance, today's five baseline kubbs (each
 match that earns knocks one down; all five down, nothing more is paid until midnight in
 the player's zone), the run of wins from two, and the five newest payments with what each
 was for: a match, a badge level, "Bought <emote>" with "−250" for a spend (web #482), and
