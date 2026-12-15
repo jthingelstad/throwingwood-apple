@@ -498,7 +498,15 @@ public enum AccountCookie {
   /// session goes whatever the api answers.
   public func signOut(everywhere: Bool = false) async throws {
     let original = sessionCookie
-    defer { if sessionCookie == original { session.clear() } }
+    defer {
+      if sessionCookie == original {
+        session.clear()
+        // signed out here whatever the api said, and with it every kept answer (Codex
+        // on #299: a timeout never reached the write's own forgetting)
+        kept.setScope(nil)
+        kept.clear()
+      }
+    }
     try await call(
       request("account/signout", method: "POST", body: .object(everywhere ? [("everywhere", .bool(true))] : [])))
   }
