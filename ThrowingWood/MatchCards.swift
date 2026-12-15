@@ -871,11 +871,24 @@ struct MatchScreen: View {
       let fromLeft = look.side == .left
       let edge = open.map { fromLeft ? $0.maxX : $0.minX } ?? (fromLeft ? look.rail.maxX : look.rail.minX)
       let room = fromLeft ? look.pitchX1 - edge : edge - look.pitchX0
-      let w = max(160, min(330, room - 2 * gap))
-      let top = max(f.ceiling, min(o.minY, size.height - 52 - gap))
-      SliderCaption(text: text, maxWidth: w)
-        .frame(width: w, alignment: fromLeft ? .leading : .trailing)
-        .offset(x: fromLeft ? edge + gap : edge - gap - w, y: top)
+      if room - 2 * gap >= 160 {
+        let w = min(330, room - 2 * gap)
+        let top = max(f.ceiling, min(o.minY, size.height - 52 - gap))
+        SliderCaption(text: text, maxWidth: w)
+          .frame(width: w, alignment: fromLeft ? .leading : .trailing)
+          .offset(x: fromLeft ? edge + gap : edge - gap - w, y: top)
+      } else {
+        // a narrow window (an iPad's split view): no room beside the plate, so the
+        // caption stands above it, centred on it and kept inside the safe area
+        let x0 = safe.left + gap, x1 = size.width - safe.right - gap
+        let w = max(0, min(330, x1 - x0))
+        let x = min(max(o.midX - w / 2, x0), x1 - w)
+        let h = max(0, o.minY - gap - max(f.ceiling, safe.top))
+        SliderCaption(text: text, maxWidth: w)
+          .frame(width: w, height: h, alignment: .bottom)
+          .clipped()
+          .offset(x: x, y: o.minY - gap - h)
+      }
     }
   }
 
