@@ -42,8 +42,9 @@ import Testing
     #expect(ThrowChoice.load(d) == "easy")
   }
 
-  /// What you do shows: Easy's bars are wider than Standard's, Hard's narrower, on a
-  /// practice throw; the computer's levels never touch a person's meter.
+  /// What you do shows: since engine 3.1.1 Easy aims on Standard's bars (it swings slower
+  /// instead, `TimedThrow.sweep(for:)`), Hard's are narrower, on a practice throw; the
+  /// computer's levels never touch a person's meter.
   @Test func theThrowIsTheBarsWidth() throws {
     func bars(_ json: String, level: String? = nil) throws -> (Double, Double) {
       let engine = try Engine(appVersion: "test")
@@ -58,7 +59,7 @@ import Testing
     let standard = try bars(base + "}")
     let easy = try bars(base + #","throw":"easy"}"#)
     let hard = try bars(base + #","throw":"hard"}"#)
-    #expect(easy.0 > standard.0 && easy.1 > standard.1)
+    #expect(easy == standard)
     // hard keeps standard's power bar (its floor) and narrows the release
     #expect(hard.0 <= standard.0 && hard.1 < standard.1)
     for level in levels { #expect(try bars(base + "}", level: level) == standard, "\(level)") }
