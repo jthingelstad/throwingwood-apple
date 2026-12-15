@@ -73,12 +73,14 @@ struct ChipsRow: View {
 
   var body: some View {
     let names = BadgeDefs.current.map { Dictionary($0.badges.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }) }
-    let row = ChipsWords.row(payment) { names?[$0] }
+    let catalog = EmoteStore.shared.catalog
+    let row = ChipsWords.row(payment, emoteName: { catalog?.emote($0)?.name }) { names?[$0] }
     VStack(alignment: .leading, spacing: 2) {
       HStack(alignment: .firstTextBaseline) {
         Text(row.name).font(bodyFont(16, .semibold)).foregroundStyle(Color.woodInk)
         Spacer(minLength: 8)
-        Text(ChipsWords.plus(payment.amount)).font(bodyFont(16, .bold)).foregroundStyle(Color.woodInk)
+        // a spend (an emote bought) reads with a minus sign, styled as the rest (the web's chips-plus)
+        Text(ChipsWords.amount(payment.amount)).font(bodyFont(16, .bold)).foregroundStyle(Color.woodInk)
       }
       if !row.line.isEmpty { Text(row.line).helperText() }
     }

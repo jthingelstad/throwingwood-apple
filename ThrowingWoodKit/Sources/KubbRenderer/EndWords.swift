@@ -19,6 +19,7 @@ public enum EndWords {
   public static let signIn = "SIGN IN"
   public static let share = "SHARE"
   public static let again = "PLAY AGAIN"
+  public static let lobby = "LOBBY"
   public static let you = "You"
   public static func onTurn(_ t: Int) -> String { " on turn \(t)." }
   public static func left(_ who: String, _ n: Int) -> String { "\(who) had \(n) \(n == 1 ? "kubb" : "kubbs") left." }

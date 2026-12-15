@@ -35,6 +35,14 @@ import SwiftUI
   }
 }
 
+/// The chips a match on this device paid you, and your balance after (the web's
+/// end-chips.jsx, the MEnd board), for the end card of the match `key`.
+struct EndChips: Equatable {
+  let key: String
+  let amount: Int
+  let balance: Int
+}
+
 extension GameModel {
   /// Badges are shown: both switches on (the web's `socialOn("badges")` and
   /// `socialOn("accounts")`).
@@ -146,6 +154,7 @@ extension GameModel {
   /// The match moved on (a new match, the lobby): its row goes with it.
   func dropMoment() {
     endBadges = nil
+    endChips = nil
   }
 
   /// Starts working the row out.
@@ -172,6 +181,8 @@ extension GameModel {
     // the name the match was played under: the profile's for a signed-in player
     let deviceName = playedName
     let names = pitch?.names
+    // when the match ended, for its chips (the web's `overAt`)
+    let overAt = Date().timeIntervalSince1970 * 1000
     Task { @MainActor [weak self] in
       let signedIn = store.account != nil
       // guest or not from the account state, never from a badges call that failed
@@ -179,8 +190,18 @@ extension GameModel {
       // the match with the session, before the moment: the api counts it for the account,
       // even when the badges call failed and no moment shows (Codex on #250)
       if signedIn, who?.guest != true {
-        await Self.sendSoloMatch(found, through: store.api)
+        let kept = await Self.sendSoloMatch(found, through: store.api)
         await store.cards.renew()  // the next join carries the new counts
+        // the chips this match paid, once the api has kept its record (the web's
+        // chipsOnCard): nothing paid (today's five are down), no line
+        if kept, let self, self.chipsAsked,
+          let mine = try? await ChipsCalls(send: store.api.sendCall).mine(),
+          mine.shown(switchOn: self.socialOn(.chips)),
+          let paid = mine.matchPayment(since: overAt), paid.amount > 0,
+          self.momentFor == key, self.screen == .match, self.online == nil
+        {
+          self.endChips = EndChips(key: key, amount: paid.amount, balance: mine.balance)
+        }
       }
       guard let who else { return }
       let shown = names.map { $0.valid(.player, deviceName).ok } == true ? deviceName : (found.name ?? deviceName)
