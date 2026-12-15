@@ -177,3 +177,33 @@ enum OpeningPark {
       f: fit(0.301, 0.862) * h, cx: 200, cy: 120 + 0.207 * h)
   }
 }
+
+/// The Park at rest behind the PLAY tab (3.1; the web's `openingPark(canvas, { still:
+/// true })`): the opening's scene where its camera settles, drawn again only when its size
+/// changes.
+public struct ParkStill: View {
+  public init() {}
+  /// s: where the opening's camera comes to rest (the web's OPENING_SETTLED).
+  static let settled = 2.94
+
+  public var body: some View {
+    Canvas(opaque: true) { ctx, rect in
+      ctx.withCGContext { cg in
+        PitchRenderer.draw(
+          in: cg, size: rect, camera: OpeningPark.camera(rect, elapsed: Self.settled),
+          scene: OpeningPark.scene, time: 2.65 + Self.settled, scenery: true)
+      }
+    }
+    .accessibilityHidden(true)
+  }
+}
+
+/// The game's logo (the web's /art/opening.png, as an image shows it once played: its
+/// last frame).
+public enum ThrowingWoodLogo {
+  @MainActor public static let image: CGImage? = {
+    guard let data = OpeningPark.logo(), let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+    let n = CGImageSourceGetCount(source)
+    return n > 0 ? CGImageSourceCreateImageAtIndex(source, n - 1, nil) : nil
+  }()
+}
