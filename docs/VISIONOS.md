@@ -42,7 +42,8 @@ The wood (a baton, or a kubb on an inkast) waits by the throwing hand at hip hei
 1. **Pinch the wood and pull the hand back.** Hand tracking (`HandTrackingProvider`) follows the pinch point at the
    headset's rate; the hand's travel back along the throw winds the arm back. A comfortable 0.30 m pull reaches the
    full backswing (175°, `SpatialPull.life`); a pull short of 20° is let down, not swung.
-2. **Open the fingers** to start the swing. The arm sweeps forward at the phone's tempo (400° a second).
+2. **Open the fingers** to start the swing. The arm sweeps forward at the phone's tempo for the device's throw
+   (400° a second, 240 on Easy; `SpatialPull.stroke(at:level:)`, as the board's THROW).
 3. **Pinch again on the solid mark** to release. Any pinch, of either hand, or a tap, counts; it is judged on the
    event's own timestamp, never a display frame. Past twelve o'clock the throw is let down (too late).
 
