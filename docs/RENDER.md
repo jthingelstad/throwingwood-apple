@@ -404,7 +404,7 @@ The release set (app 1.0.0 on engine 1.0.0, the build submitted to the App Store
 | Flight | [16e](review/iphone-16e-flight.png) | [17 Pro Max](review/iphone-17-pro-max-flight.png) |
 | Verdict | [16e](review/iphone-16e-verdict.png) | [17 Pro Max](review/iphone-17-pro-max-verdict.png) |
 | Computer's turn (WATCH) | [16e](review/iphone-16e-computer.png) | [17 Pro Max](review/iphone-17-pro-max-computer.png) |
-| Match menu | [16e](review/iphone-16e-menu.png) | [17 Pro Max](review/iphone-17-pro-max-menu.png) |
+| Menu | [16e](review/iphone-16e-menu.png) | [17 Pro Max](review/iphone-17-pro-max-menu.png) |
 | Settings from the match menu | [16e](review/iphone-16e-matchsettings.png) | [17 Pro Max](review/iphone-17-pro-max-matchsettings.png) |
 | Winner | [16e](review/iphone-16e-winner.png) | [17 Pro Max](review/iphone-17-pro-max-winner.png) |
 | Score sheet | [16e](review/iphone-16e-sheet.png) | [17 Pro Max](review/iphone-17-pro-max-sheet.png) |
@@ -442,7 +442,7 @@ On its side the 16e is turned right and the Pro Max left, so both ways are cover
 | Flight | [16e](review/iphone-16e-landscape-flight.png) | [17 Pro Max](review/iphone-17-pro-max-landscape-flight.png) |
 | Verdict | [16e](review/iphone-16e-landscape-verdict.png) | [17 Pro Max](review/iphone-17-pro-max-landscape-verdict.png) |
 | Computer's turn | [16e](review/iphone-16e-landscape-computer.png) | [17 Pro Max](review/iphone-17-pro-max-landscape-computer.png) |
-| Match menu | [16e](review/iphone-16e-landscape-menu.png) | [17 Pro Max](review/iphone-17-pro-max-landscape-menu.png) |
+| Menu | [16e](review/iphone-16e-landscape-menu.png) | [17 Pro Max](review/iphone-17-pro-max-landscape-menu.png) |
 | Winner | [16e](review/iphone-16e-landscape-winner.png) | [17 Pro Max](review/iphone-17-pro-max-landscape-winner.png) |
 | Score sheet | [16e](review/iphone-16e-landscape-sheet.png) | [17 Pro Max](review/iphone-17-pro-max-landscape-sheet.png) |
 | Spin | [16e](review/iphone-16e-landscape-spin.png) | [17 Pro Max](review/iphone-17-pro-max-landscape-spin.png) |
@@ -481,7 +481,7 @@ Techno's ring: [16e](review/iphone-16e-neon-ring.png), [17 Pro Max](review/iphon
 | Settings | [top](review/iphone-16e-ax3-settings.png), [the App icon row](review/iphone-16e-ax3-appicon.png) |
 | Practice menu | [16e](review/iphone-16e-ax3-practicemenu.png) |
 | Hand-off | [16e](review/iphone-16e-ax3-handoff.png) |
-| Match menu | [16e](review/iphone-16e-ax3-menu.png) |
+| Menu | [16e](review/iphone-16e-ax3-menu.png) |
 | Winner | [16e](review/iphone-16e-ax3-winner.png) |
 | Score sheet | [16e](review/iphone-16e-ax3-sheet.png) |
 

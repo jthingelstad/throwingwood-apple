@@ -258,9 +258,9 @@ struct SheetCard: View {
   }
 }
 
-/// The match menu (the 1.0 design): a two by two grid of plain buttons (Settings,
-/// Score sheet, How to throw, Feedback), this match's Raising, BACK TO THE MATCH as go,
-/// RESIGN and HOME quiet, the version at the foot.
+/// The match menu (the web's 3.1 menu, its MMenu board): BACK TO THE PITCH as go under
+/// the title, then the plain rows (Settings, Score sheet, How to throw, Feedback), this
+/// match's Raising, RESIGN and HOME quiet at the foot, the version under them.
 struct MatchMenu: View {
   @Bindable var model: GameModel
   let pitch: PitchSession
@@ -270,41 +270,22 @@ struct MatchMenu: View {
     let footInRows = FootInRows.at(type, wide: screen.wide)
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
-        Text("Match menu").cardTitle()
-        MenuGrid(model: model)
+        Text("Menu").cardTitle()
+        MenuRows(model: model, feedback: !model.kidMatchShown) { model.screen = .match }
         // this match's own (the menu's Raising); the device's are in Settings
         RaisingSetting(model: model)
         if footInRows { VersionFooter(label: pitch.versionLabel) }
       }
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {
-        if screen.wide {
-          // on its side a phone is about 390 pt tall: RESIGN and HOME quiet beside the go,
-          // last in its row, so the rows above are shown whole
-          HStack(spacing: 12) {
-            resign
-            QuietButton("HOME", action: model.home)
-            back.frame(maxWidth: 220)
-          }
-        } else {
-          back
-          HStack {
-            resign
-            Spacer()
-            QuietButton("HOME", action: model.home)
-          }
+        HStack {
+          resign
+          Spacer()
+          QuietButton("HOME", action: model.home)
         }
         if !footInRows { VersionFooter(label: pitch.versionLabel) }
       }
     }
-  }
-
-  private var back: some View {
-    Button {
-      model.screen = .match
-    } label: {
-      Text("BACK TO THE MATCH").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
-    }.buttonStyle(WoodButton(accent: true))
   }
 
   private var resign: some View {
@@ -318,32 +299,62 @@ struct MatchMenu: View {
   }
 }
 
-/// The menus' two by two grid of plain buttons: SETTINGS, SCORE SHEET, HOW TO THROW and
-/// FEEDBACK (the 1.0 design). At the largest text sizes, one under another. A Kid match
-/// (since 2.1 only a 2.0 host's Kid pitch on engine 1.13) has no FEEDBACK (Jamie, 2026-12-09: "No feedback in kid mode. No counting. Kid mode is
-/// just playing."), so its grid is the other three.
-struct MenuGrid: View {
+/// The menus' top (the web's menu.js, 3.1): BACK TO THE PITCH as go across the card, then
+/// one plain row a line: Settings, Score sheet (a match's), How to throw, Feedback. A Kid
+/// match (since 2.1 only a 2.0 host's Kid pitch on engine 1.13) has no Feedback (Jamie,
+/// 2026-12-09: "No feedback in kid mode. No counting. Kid mode is just playing.").
+struct MenuRows: View {
   let model: GameModel
-  @Environment(\.dynamicTypeSize) private var type
+  var sheet = true
+  var feedback = true
+  let back: () -> Void
   var body: some View {
-    let columns = Array(
-      repeating: GridItem(.flexible(), spacing: 12), count: type >= .accessibility3 ? 1 : 2)
-    LazyVGrid(columns: columns, spacing: 12) {
-      SettingsButton(model: model)
-      Button(action: model.showSheet) { Text("SCORE SHEET").frame(maxWidth: .infinity) }
-      Button(action: model.openHowTo) { Text("HOW TO THROW").frame(maxWidth: .infinity) }
-      if !model.kidMatchShown { ReportButton(model: model, title: "FEEDBACK") }
+    VStack(alignment: .leading, spacing: TW.rowGap) {
+      Button(action: back) {
+        Text("BACK TO THE PITCH").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+      }
+      .buttonStyle(WoodButton(accent: true))
+      .accessibilityIdentifier("menu-back")
+      VStack(spacing: 10) {
+        SettingsButton(model: model)
+        if sheet { Button(action: model.showSheet) { Text("Score sheet") } }
+        Button(action: model.openHowTo) { Text("How to throw") }
+        if feedback { ReportButton(model: model, title: "Feedback") }
+      }
+      .buttonStyle(MenuRowStyle())
     }
-    .buttonStyle(WoodButton())
-    .lineLimit(1).minimumScaleFactor(0.7)
   }
 }
 
-/// The practice pitch's menu (the web's menu on the practice pitch, its words): SETTINGS,
-/// HOW TO THROW and FEEDBACK as the menus' plain buttons, then the practice's own Scene
-/// (its plate, CHANGE opening the scene picker, as the web's MENU since 2.1.2),
-/// BACK TO THE PITCH as go, HOME quiet, the version at the foot. A change of Scene starts
-/// a new practice in it, as on the web.
+/// A menu row (the web's `.card.menu .btn.menu-row`): plain words at the left in Inter
+/// bold 17, 52 pt tall, a 3 pt ink outline at radius 10 on paper, no shadow.
+struct MenuRowStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Face(configuration: configuration)
+  }
+  private struct Face: View {
+    let configuration: Configuration
+    @Environment(\.isEnabled) private var enabled
+    var body: some View {
+      configuration.label
+        .font(bodyFont(17, .bold, relativeTo: .body))
+        .foregroundStyle(Color.woodInk)
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.horizontal, 16).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
+        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.55)
+    }
+  }
+}
+
+/// The practice pitch's menu (the web's menu on the practice pitch, its words): BACK TO
+/// THE PITCH as go, the plain rows (Settings, How to throw, Feedback), the throw, then the
+/// practice's own Scene (its plate, CHANGE opening the scene picker, as the web's MENU
+/// since 2.1.2), HOME quiet, the version at the foot. A change of Scene starts a new
+/// practice in it, as on the web.
 struct PracticeMenu: View {
   @Bindable var model: GameModel
   @Environment(\.dynamicTypeSize) private var type
@@ -355,17 +366,7 @@ struct PracticeMenu: View {
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text("Menu").cardTitle()
-        // three across on a screen on its side, so the Scene tiles come into view
-        // one under another at the largest text sizes, as the match menu's grid
-        let columns = Array(
-          repeating: GridItem(.flexible(), spacing: 12), count: type >= .accessibility3 ? 1 : screen.wide ? 3 : 2)
-        LazyVGrid(columns: columns, spacing: 12) {
-          SettingsButton(model: model)
-          Button(action: model.openHowTo) { Text("HOW TO THROW").frame(maxWidth: .infinity) }
-          ReportButton(model: model, title: "FEEDBACK")
-        }
-        .buttonStyle(WoodButton())
-        .lineLimit(1).minimumScaleFactor(0.7)
+        MenuRows(model: model, sheet: false) { model.screen = .practice }
         if model.offline?.options.throwLevels.isEmpty == false {
           ThrowRow(model: model).disabled(model.playing)
         }
@@ -387,24 +388,9 @@ struct PracticeMenu: View {
       }
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {
-        let back = Button {
-          model.screen = .practice
-        } label: {
-          Text("BACK TO THE PITCH").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
-        }.buttonStyle(WoodButton(accent: true))
-        if screen.wide {
-          // on its side: HOME quiet at the left and the go at the right, in one row
-          HStack(spacing: 12) {
-            QuietButton("HOME", action: model.home)
-            Spacer(minLength: 0)
-            back.frame(maxWidth: 220)
-          }
-        } else {
-          back
-          HStack {
-            Spacer()
-            QuietButton("HOME", action: model.home)
-          }
+        HStack {
+          Spacer()
+          QuietButton("HOME", action: model.home)
         }
         if !footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label) }
       }
