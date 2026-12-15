@@ -143,6 +143,39 @@ private func quick() -> PitchClient.Timing {
     #expect(online.computerRow == .empty)
   }
 
+  /// The host's Shuffle teams (3.1, the pitch menu; the web's pitch.js `shuffleTeams`):
+  /// the people and bots dealt again through the engine's reducers, each side its size;
+  /// a deal the engine cannot seat changes nothing.
+  @Test func theHostShufflesTheTeams() async throws {
+    let fake = FakePitch()
+    let online = try phone(fake, "Host_Member", create: true)
+    defer { online.close() }
+    online.connect()
+    try await soon { online.stage == .lobby && online.isHost }
+    let guest = try await controller(fake, "Guest_Member")
+    defer { guest.close() }
+    try await guest.joinTeam("B")
+    try await online.team("A")
+    try await online.addComputer("A", level: "club")
+    try await online.addComputer("B", level: "pro")
+    try await soon { online.players("A").count == 2 && online.players("B").count == 2 }
+    let bots = online.players("A").compactMap(\.seat).map(\.id) + online.players("B").compactMap(\.seat).map(\.id)
+    let you = online.pitch.you
+    let other = try #require(online.players("B").compactMap(\.member).first?.id)
+    // a set deal: both people on A, both bots on B (the pro bot first)
+    let dealt = ["A": [other, you], "B": [bots[1], bots[0]]]
+    #expect(try await online.controller.shuffleTeams { _ in dealt } == true)
+    try await soon { Set(online.players("A").map(\.id)) == Set([you, other]) }
+    #expect(online.players("B").map(\.id) == [bots[1], bots[0]])
+    // a deal the engine cannot seat (a bot that is not on this pitch): refused whole
+    let before = online.players("B").map(\.id)
+    #expect(try await online.controller.shuffleTeams { _ in ["A": [you, other], "B": [bots[0], "cpu:99"]] } == false)
+    #expect(online.players("B").map(\.id) == before)
+    // the random deal: everyone still seated, each side its size
+    try await online.shuffleTeams()
+    #expect(online.players("A").count == 2 && online.players("B").count == 2)
+  }
+
   /// The Apple TV's lobby (docs/TVOS.md "Computer players"): a host with no side of its
   /// own adds computer players to either side, again and again, up to the engine's six a
   /// team; a seventh is refused; computers alone cannot start (the engine's sentence, shown

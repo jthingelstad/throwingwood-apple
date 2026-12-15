@@ -1232,8 +1232,29 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   /// Ask the pitch to read its record again (the owner changed its scene).
   public func askRecord() { controller.askRecord() }
-  /// Everyone on the pitch with no seat but you (the lobby's Watching line).
+  /// The host's Shuffle teams (3.1, the pitch menu; the web's pitch.js `shuffleTeams`):
+  /// said once when it took, "Could not shuffle. Try again." when the deal could not be
+  /// seated.
+  public func shuffleTeams() async throws {
+    guard isHost, !observing else { return }
+    switch try await controller.shuffleTeams() {
+    case true?:
+      try refreshPitch()
+      seatNews = ((seatNews?.count ?? 0) + 1, LobbyWords.shuffled)
+      changed?()
+    case false?:
+      note = LobbyWords.noShuffle
+      changed?()
+    case nil: break
+    }
+  }
+  /// Everyone on the pitch with no seat but you (the TV's "Also here").
   public var watchers: [PitchMember] { members.filter { $0.side == nil && !$0.you } }
+  /// Everyone on the pitch with no seat, you first when you have none (the lobby's
+  /// Watching, web 3.1.21).
+  public var lobbyWatchers: [PitchMember] {
+    members.filter { $0.side == nil && $0.you } + members.filter { $0.side == nil && !$0.you }
+  }
   private func say(_ name: String, _ change: SeatWords.Change) {
     seatNews = ((seatNews?.count ?? 0) + 1, SeatWords.says(name, change))
     changed?()
