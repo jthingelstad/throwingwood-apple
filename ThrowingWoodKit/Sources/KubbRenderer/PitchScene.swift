@@ -123,6 +123,10 @@ public struct PitchScene: Decodable, Sendable {
   /// On a phone on its side, the top of the raise and punishment bar, in pt
   /// above the screen's foot (set by the app once it has measured the bar).
   var stillFloor: Double? = nil
+  /// On a wide screen while the rail is drawn, the xs the frame is fitted in beside it
+  /// (`MatchLook.fitRoom`, the web's railFit; set by the app through
+  /// `PitchSession.railRoom`).
+  var railRoom: ClosedRange<Double>? = nil
   /// The match's scene (the engine view's `scene`, since 0.9), carried as given:
   /// nil or an id this build does not draw is the day (SceneID.shown).
   public internal(set) var look: String? = nil
@@ -175,9 +179,10 @@ public struct PitchScene: Decodable, Sendable {
     }
     // the engine's end and raise cameras are fitted to the box it was given, in the
     // letterbox frame (engine 1.4.0, `setView`)
-    if camera.fitted { return PitchProjection(size: size, camera: camera, lift: lift, letterbox: true) }
+    if camera.fitted { return PitchProjection(size: size, camera: camera, lift: lift, letterbox: true, room: railRoom) }
     return PitchProjection(
-      size: size, camera: camera, focusX: focusX ?? 200, stillZoom: stillZoom, lift: lift, anchorY: farFrameY)
+      size: size, camera: camera, focusX: focusX ?? 200, stillZoom: stillZoom, lift: lift, anchorY: farFrameY,
+      room: railRoom)
   }
   var footprints, keepOut: [GroundMark]?
   /// The pieces turning faster than the frames can show, by id (Spin.swift): set by the
@@ -223,9 +228,11 @@ public struct PitchProjection {
 
   /// `lift`: pt a wide screen's frame moves up, the same scale (WideLayout.stillLift).
   /// `anchorY`: the far baseline's frame y in the aim camera (`farFrame`).
+  /// `room`: on a wide screen, the xs the frame is fitted in beside the rail
+  /// (`MatchLook.fitRoom`, the web's railFit).
   public init(
     size: CGSize, camera: Camera, focusX: Double = 200, stillZoom: Double? = nil, lift: Double = 0,
-    letterbox: Bool = false, anchorY: Double? = nil, raiseBounds: CGRect? = nil
+    letterbox: Bool = false, anchorY: Double? = nil, raiseBounds: CGRect? = nil, room: ClosedRange<Double>? = nil
   ) {
     c = camera
     self.size = size
@@ -245,6 +252,10 @@ public struct PitchProjection {
         let center = max(half, min(400 - half, pan))
         origin = V2(size.width / 2 - center * k, size.height * Self.anchorAt - (anchorY ?? Self.anchorY) * k)
       }
+    } else if let room, room.upperBound - room.lowerBound > 0 {
+      let w = room.upperBound - room.lowerBound
+      k = min(w / 400, size.height / 240)
+      origin = V2(room.lowerBound + (w - 400 * k) / 2, (size.height - 240 * k) / 2 - lift)
     } else {
       k = min(size.width / 400, size.height / 240)
       origin = V2(size.width - 400 * k, size.height - 240 * k) * 0.5 - V2(0, lift)

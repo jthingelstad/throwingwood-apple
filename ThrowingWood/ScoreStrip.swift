@@ -130,13 +130,27 @@ struct ScoreStrip: View {
 /// ones done ticked. `now`: "throw", "power" or "release".
 struct ThrowSteps: View {
   let now: String
+  /// In the rail (a wide screen): a row that wraps, the chips outlined in paper on the
+  /// rail's dark (the web's .look-steps.row).
+  var row = false
   static let words = ["THROW", "POWER", "RELEASE"]
   private static let keys = ["throw", "power", "release"]
   var body: some View {
     let at = Self.keys.firstIndex(of: now) ?? 0
-    VStack(alignment: .leading, spacing: 6) {
-      ForEach(Array(Self.words.enumerated()), id: \.offset) { i, w in
-        chip(i, w, done: i < at, current: i == at)
+    Group {
+      if row {
+        // three chips wrap to two rows in the rail's width (the WPower board)
+        WrapRow(spacing: 6) {
+          ForEach(Array(Self.words.enumerated()), id: \.offset) { i, w in
+            chip(i, w, done: i < at, current: i == at)
+          }
+        }
+      } else {
+        VStack(alignment: .leading, spacing: 6) {
+          ForEach(Array(Self.words.enumerated()), id: \.offset) { i, w in
+            chip(i, w, done: i < at, current: i == at)
+          }
+        }
       }
     }
     .dynamicTypeSize(.xSmall ... .large)
@@ -148,25 +162,70 @@ struct ThrowSteps: View {
 
   private func chip(_ i: Int, _ word: String, done: Bool, current: Bool) -> some View {
     let ink = Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
+    // in the rail: paper outline and words on the dark, the number paper; done is paper
+    // with ink words; now is marigold with an ink outline, as in the tray
+    let light = row && !done && !current
+    let numberInk = light
+    let fill: Color =
+      current ? Color(skin.accent) : done ? Color.woodPaper : row ? .clear : Color.woodPaper.opacity(0.5)
+    let edge: Color = row && !current ? Color.woodPaper : ink
     return HStack(spacing: 6) {
       ZStack {
-        Circle().fill(ink)
+        Circle().fill(numberInk ? Color.woodPaper : ink)
         if done {
           Image(systemName: "checkmark").font(.system(size: 10, weight: .black))
         } else {
           Text("\(i + 1)").font(.custom("LondrinaSolid-Black", size: 12))
         }
       }
-      .foregroundStyle(Color.woodPaper)
+      .foregroundStyle(numberInk ? ink : Color.woodPaper)
       .frame(width: 20, height: 20)
-      Text(word).font(.custom("LondrinaSolid-Black", size: 15)).foregroundStyle(ink)
+      Text(word).font(.custom("LondrinaSolid-Black", size: 15)).foregroundStyle(light ? Color.woodPaper : ink)
     }
     .padding(.leading, 4).padding(.trailing, 10)
     .frame(height: 30)
-    .background(
-      current ? Color(skin.accent) : done ? Color.woodPaper : Color.woodPaper.opacity(0.5),
-      in: RoundedRectangle(cornerRadius: 16))
-    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(ink, lineWidth: 2))
+    .background(fill, in: RoundedRectangle(cornerRadius: 16))
+    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(edge, lineWidth: 2))
+  }
+}
+
+/// Its children left to right, wrapping to the next row where the width runs out (the
+/// web's flex-wrap: wrap).
+struct WrapRow: Layout {
+  var spacing: CGFloat = 6
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let rows = arrange(width: proposal.width ?? .infinity, subviews)
+    let w = rows.map(\.width).max() ?? 0
+    let h = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
+    return CGSize(width: proposal.width ?? w, height: h)
+  }
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    var y = bounds.minY
+    for row in arrange(width: bounds.width, subviews) {
+      var x = bounds.minX
+      for i in row.items {
+        let s = subviews[i].sizeThatFits(.unspecified)
+        subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+        x += s.width + spacing
+      }
+      y += row.height + spacing
+    }
+  }
+  private func arrange(width: CGFloat, _ subviews: Subviews) -> [(items: [Int], width: CGFloat, height: CGFloat)] {
+    var rows: [(items: [Int], width: CGFloat, height: CGFloat)] = []
+    var cur: (items: [Int], width: CGFloat, height: CGFloat) = ([], 0, 0)
+    for i in subviews.indices {
+      let s = subviews[i].sizeThatFits(.unspecified)
+      let next = cur.items.isEmpty ? s.width : cur.width + spacing + s.width
+      if !cur.items.isEmpty && next > width {
+        rows.append(cur)
+        cur = ([i], s.width, s.height)
+      } else {
+        cur = (cur.items + [i], next, max(cur.height, s.height))
+      }
+    }
+    if !cur.items.isEmpty { rows.append(cur) }
+    return rows
   }
 }
 
@@ -180,18 +239,26 @@ struct PracticeLook: View {
   @Environment(\.screenGeometry) private var screen
   var body: some View {
     let _ = revision
+    if screen.wide { wide } else { tall }
+  }
+
+  private var strip: some View {
+    ScoreStrip(
+      us: StripSide(name: "Practice", face: myFace, team: "A", pips: nil), them: nil,
+      pillName: "Practice", pillLine: Self.line(railAt: pitch.railAt)
+    ) { model.screen = .practiceMenu }
+  }
+
+  private var tall: some View {
     let look = MatchLook.tall(
       size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom)
-    ZStack(alignment: .topLeading) {
+    return ZStack(alignment: .topLeading) {
       VStack(spacing: 8) {
-        ScoreStrip(
-          us: StripSide(name: "Practice", face: myFace, team: "A", pips: nil), them: nil,
-          pillName: "Practice", pillLine: Self.line(railAt: pitch.railAt)
-        ) { model.screen = .practiceMenu }
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
-          if model.headerBottom != $0 { model.headerBottom = $0 }
-        }
-        .padding(.top, MatchLook.tune.railTop)
+        strip
+          .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
+            if model.headerBottom != $0 { model.headerBottom = $0 }
+          }
+          .padding(.top, MatchLook.tune.railTop)
         if let result = model.result {
           Verdict(result: result)
             .frame(maxWidth: .infinity)
@@ -200,27 +267,62 @@ struct PracticeLook: View {
         Spacer()
       }
       .padding(.horizontal, 12)
-      // ARC and TILT (or SPIN) in the throw tray, as in a match (the web's practice)
-      if pitch.canAim, !model.playing {
-        TrayView(model: model, pitch: pitch, revision: revision, tray: look.plates).ignoresSafeArea()
-      }
-      ZStack(alignment: .topLeading) {
-        Color.clear
-        if pitch.canAim, !model.playing, model.result == nil, look.steps.width >= 100 {
-          ThrowSteps(now: model.throwStep ?? "throw").offset(x: look.steps.minX, y: look.steps.minY)
-        }
-        if let emotes = model.emotes, model.emoteMay {
-          EmoteButton(model: model, emotes: emotes, round: true)
-            .frame(width: look.emote.width, height: look.emote.height)
-            .offset(x: look.emote.minX, y: look.emote.minY)
-        }
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .ignoresSafeArea()
+      parts(plates: look.plates, steps: look.steps.width >= 100 ? look.steps : nil, emote: look.emote, row: false)
     }
     .overlay {
       if let emotes = model.emotes, emotes.on { EmoteLayer(model: model, emotes: emotes) }
     }
+  }
+
+  /// On its side (the web's practice beside the rail): the strip beside the minimap at
+  /// the pitch's top left, the verdict beside it (at the pitch's foot on a phone), and in
+  /// the rail the steps, ARC and TILT and the emote button (MatchLook.wide).
+  private var wide: some View {
+    let look = model.wideLook(size: screen.size, safe: screen.safe)
+    let verdict = look.verdict(size: screen.size)
+    return ZStack(alignment: .topLeading) {
+      Color.clear
+      strip
+        .frame(width: look.header.width)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+          if model.stripHeight != $0 { model.stripHeight = $0 }
+        }
+        .offset(x: look.header.minX, y: look.header.minY)
+      if let result = model.result {
+        Verdict(result: result, row: verdict.box.width >= 300)
+          .frame(width: verdict.box.width, height: verdict.box.height, alignment: verdict.foot ? .bottom : .top)
+          .offset(x: verdict.box.minX, y: verdict.box.minY)
+      }
+      parts(plates: look.plates, steps: look.steps, emote: look.emote, row: true)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .ignoresSafeArea()
+    .overlay {
+      if let emotes = model.emotes, emotes.on { EmoteLayer(model: model, emotes: emotes) }
+    }
+  }
+
+  /// ARC and TILT (or SPIN) in the throw tray or the rail, as in a match (the web's
+  /// practice), the steps and the emote button.
+  @ViewBuilder private func parts(plates: TrayFrames, steps: CGRect?, emote: CGRect, row: Bool) -> some View {
+    if pitch.canAim, !model.playing {
+      TrayView(model: model, pitch: pitch, revision: revision, tray: plates).ignoresSafeArea()
+    }
+    ZStack(alignment: .topLeading) {
+      Color.clear
+      if pitch.canAim, !model.playing, model.result == nil, let steps {
+        ThrowSteps(now: model.throwStep ?? "throw", row: row)
+          .frame(width: row ? steps.width : nil, alignment: .topLeading)
+          .offset(x: steps.minX, y: steps.minY)
+      }
+      if let emotes = model.emotes, model.emoteMay {
+        EmoteButton(model: model, emotes: emotes, round: true)
+          .frame(width: emote.width, height: emote.height)
+          .offset(x: emote.minX, y: emote.minY)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .ignoresSafeArea()
   }
 
   /// Your face: your profile's king signed in, else a guest's mark.

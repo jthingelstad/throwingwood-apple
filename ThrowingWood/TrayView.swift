@@ -348,14 +348,13 @@ struct TrayView: View {
 }
 
 extension TrayView {
-  /// The tray on this screen, in whole-screen points (TrayLayout.swift, WideLayout.plan).
+  /// The tray on this screen, in whole-screen points (TrayLayout.swift, MatchLook).
   @MainActor static func frames(
-    size: CGSize, safe: ScreenInsets, meter: MeterLayout, side: MeterSide, online: Bool, headerBottom: CGFloat?
+    size: CGSize, safe: ScreenInsets, side: MeterSide, headerBottom: CGFloat?, stripHeight: CGFloat?
   ) -> TrayFrames {
     if WideLayout.isWide(size) {
-      return WideLayout.plan(
-        meter: meter, size: size, safe: safe, side: side, trayWidth: online ? WideLayout.trayWidth : 0
-      ).tray
+      // in the rail over the emote button's row (the web's railParts)
+      return MatchLook.wide(size: size, safe: safe, side: side, stripHeight: stripHeight).plates
     }
     // the throw tray at the foot (the new look, web 3.1.8): ARC and TILT side by side
     return MatchLook.tall(size: size, safe: safe, side: side, headerBottom: headerBottom).plates

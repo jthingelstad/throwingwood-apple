@@ -82,6 +82,14 @@ import UIKit
   /// The header's foot on an upright screen (window points; MatchScreen measures it, a
   /// larger text size grows it): the minimap hangs under its right end.
   var headerBottom: CGFloat?
+  /// The score strip's height on a wide screen (MatchScreen measures it): it places the
+  /// parts under it (MatchLook.wide).
+  var stripHeight: CGFloat?
+  /// The wide screen's parts (the rail, the strip, the minimap): MatchLook.wide for the
+  /// meter's side and the strip as measured.
+  func wideLook(size: CGSize, safe: ScreenInsets, corner: Bool = false) -> MatchLook.Wide {
+    MatchLook.wide(size: size, safe: safe, side: meter.side, stripHeight: stripHeight, corner: corner)
+  }
   /// The Emotes button's frame (window points): the picker opens under it.
   var emoteButtonFrame: CGRect?
   var joinInput = ""

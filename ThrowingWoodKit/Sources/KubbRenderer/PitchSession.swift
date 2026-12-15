@@ -119,8 +119,13 @@ public struct HitBurst {
   var wide = false
   /// The far baseline's frame y the pitch is fitted by (PitchScene.farFrameY).
   var anchorY: Double? = nil
+  /// The room beside the rail the frame is fitted in (PitchScene.railRoom).
+  var room: ClosedRange<Double>? = nil
   public func point(size: CGSize, camera: Camera) -> CGPoint? {
-    PitchProjection(size: size, camera: camera, focusX: focusX ?? 200, letterbox: wide || camera.fitted, anchorY: anchorY).project(anchor)
+    PitchProjection(
+      size: size, camera: camera, focusX: focusX ?? 200, letterbox: wide || camera.fitted, anchorY: anchorY,
+      room: wide ? nil : room
+    ).project(anchor)
   }
 }
 
@@ -301,6 +306,15 @@ public final class PitchSession {
   /// On a phone on its side, the raise and punishment bar's top in pt above the
   /// screen's foot, as the app measured it; nil while no bar shows. The scene
   /// moves up only if its lowest point would come within 8 pt of it.
+  /// On a wide screen while the rail is drawn (aim and flight), the xs the frame is
+  /// fitted in beside it (`MatchLook.fitRoom`, the web's railFit); nil elsewhere.
+  public var railRoom: ClosedRange<Double>? {
+    didSet {
+      guard railRoom != oldValue else { return }
+      scene.railRoom = railRoom
+      revision += 1
+    }
+  }
   public var stillFloor: Double? {
     didSet {
       guard stillFloor != oldValue else { return }
@@ -454,6 +468,7 @@ public final class PitchSession {
             #"{"mode":"practice","drill":false,"surface":"grass"}"#
         ).utf8))
     scene = PitchScene(surface: v.surface, set: v.set, items: v.items, look: v.scene)
+    scene.railRoom = railRoom
     scene.kubbChamfer = engine.kubbChamfer
     scene.terrain = try engine.pitchGround()
     scene.farFrameY = PitchProjection.farFrame(v.camera)
@@ -757,6 +772,7 @@ public final class PitchSession {
   func adopt(_ v: ViewOutput, keep: Bool = false) throws {
     let wide = scene.wide, far = scene.farFrameY
     scene = PitchScene(surface: v.surface, set: v.set, items: v.items, look: v.scene)
+    scene.railRoom = railRoom
     scene.kubbChamfer = engine.kubbChamfer
     scene.terrain = try engine.pitchGround()
     scene.wide = wide
@@ -1414,7 +1430,8 @@ public final class PitchSession {
       let age = p.realTime - start
       guard age < (b.kind == "double" ? 0.7 : 0.6) else { return nil }
       return HitBurst(
-        kind: b.kind, age: age, anchor: b.anchor.vector, focusX: scene.focusX, wide: scene.wide, anchorY: scene.farFrameY)
+        kind: b.kind, age: age, anchor: b.anchor.vector, focusX: scene.focusX, wide: scene.wide, anchorY: scene.farFrameY,
+        room: scene.railRoom)
     }
     p.realTime += dt
     if p.rest >= Pacing.restAfterThrow && bursts.isEmpty {
