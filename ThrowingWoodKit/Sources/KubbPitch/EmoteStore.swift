@@ -217,7 +217,12 @@ import Observation
   private func art(_ address: URL, sha: String?, bytes: Int?, hold: Bool = true) async -> Data? {
     let name = key(address)
     if let data = memory.object(forKey: name as NSString) { return data as Data }
-    if let running = inFlight[name] { return await running.value }
+    if let running = inFlight[name] {
+      // joining another ask (the fill's, which keeps nothing in memory): held here if asked
+      let data = await running.value
+      if hold, let data { memory.setObject(data as NSData, forKey: name as NSString, cost: data.count) }
+      return data
+    }
     let file = folder.appending(path: name)
     let task = Task<Data?, Never> { [fetch] in
       if let data = await Self.read(file), Self.good(data, sha: sha, bytes: bytes) { return data }
