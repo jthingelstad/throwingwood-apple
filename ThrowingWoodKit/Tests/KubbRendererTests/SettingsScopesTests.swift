@@ -118,7 +118,8 @@ import Testing
     #expect(try body("OnlineCards.swift", "OnlineMenu").contains("MenuRows(model: model"))
     // the practice menu is a card of its own (stage 3: its pop-ups became segmented bars)
     #expect(try body("MatchCards.swift", "PracticeMenu").contains("MenuRows(model: model"))
-    #expect(try file("GameView.swift").contains("model.screen = .practiceMenu"))
+    // practice's MENU, upright and on its side: the strip's round MENU (PracticeLook)
+    #expect(try body("ScoreStrip.swift", "PracticeLook").contains("model.screen = .practiceMenu"))
   }
 
   /// The practice menu's own option, Scene, is the game's, from the engine's card: its

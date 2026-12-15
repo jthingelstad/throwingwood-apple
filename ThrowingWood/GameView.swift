@@ -296,55 +296,10 @@ struct GameView: View {
     return MeterRoom(edge: .leading, width: max(0, m.right + m.shadow - i.leading - 12 + 8))
   }
 
-  /// On a phone on its side there is no status bar: the header keeps the rail's
-  /// distance from the top.
+  /// Practice in the new look, upright and on its side (PracticeLook).
   @ViewBuilder private func practice(wide: Bool, room: MeterRoom) -> some View {
-    if wide {
-      practiceWide(room: room)
-    } else if let pitch = model.pitch {
+    if let pitch = model.pitch {
       PracticeLook(model: model, pitch: pitch, revision: model.revision)
-    }
-  }
-
-  private func practiceWide(room: MeterRoom) -> some View {
-    let wide = true
-    return VStack(spacing: 10) {
-      HStack {
-        Button(action: model.home) { Image(systemName: "house.fill").frame(width: TW.touch, height: TW.touch) }
-          .accessibilityLabel("Home")
-        Text("Practice pitch").font(displayFont(28))
-        Spacer()
-        // the practice's own menu, a card (PracticeMenu): its rows are segmented bars
-        Button {
-          model.screen = .practiceMenu
-        } label: {
-          Text(HeaderWords.menu).font(displayFont(17, relativeTo: .headline)).foregroundStyle(Color.woodInk)
-            .lineLimit(1).fixedSize()
-            .padding(.horizontal, 12).frame(minHeight: TW.touch)
-            .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-            .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: 2))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(HeaderWords.menuLabel)
-      }.modifier(Plate(inset: 8))
-      // on its side the linear meter has its edge's whole height: the header stops short of it
-      .padding(room.edge, wide ? room.width : 0)
-      // the Emotes button under the header at its left, as in a match, through the aim
-      // and the throw; the verdict keeps the middle
-      let emotes = model.emoteMay ? model.emotes : nil
-      ZStack(alignment: .topLeading) {
-        if let result = model.result {
-          Verdict(result: result).padding(.horizontal, emotes == nil ? 0 : 60).frame(maxWidth: .infinity)
-        }
-        if let emotes { EmoteButton(model: model, emotes: emotes) }
-      }
-      .frame(maxWidth: .infinity, alignment: .topLeading)
-      .padding(room.edge, wide ? room.width : 0)
-      Spacer()
-    }.padding(.horizontal, 14).padding(.top, wide ? WideLayout.edge : 0)
-    .overlay {
-      if let emotes = model.emotes, emotes.on { EmoteLayer(model: model, emotes: emotes) }
     }
   }
 }

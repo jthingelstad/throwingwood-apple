@@ -449,7 +449,7 @@ struct MatchScreen: View {
         if !playing && pitch.canAim && !((n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput) {
           tray.accessibilitySortPriority(8)
         }
-        if !screen.wide, n.winner == nil, pitch.handoff == nil {
+        if n.winner == nil, pitch.handoff == nil {
           lookParts(n).accessibilitySortPriority(8.5)
         }
         MapReader(model: model, pitch: pitch, need: n, revision: revision).accessibilitySortPriority(7)
@@ -543,21 +543,31 @@ struct MatchScreen: View {
   /// this player's throw is aimed and nothing is said over it, and the emote button at the
   /// tray's end, dimmed while the throw runs (EmoteButton).
   @ViewBuilder private func lookParts(_ n: MatchNeed) -> some View {
-    let look = MatchLook.tall(
-      size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom)
+    // upright in the throw tray (MatchLook.tall), on its side in the rail (MatchLook.wide:
+    // the steps a row at its top, only on a screen tall enough)
+    let parts: (steps: CGRect?, emote: CGRect) = {
+      if screen.wide {
+        let w = model.wideLook(size: screen.size, safe: screen.safe)
+        return (w.steps, w.emote)
+      }
+      let t = MatchLook.tall(
+        size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom)
+      return (t.steps.width >= 100 ? t.steps : nil, t.emote)
+    }()
     ZStack(alignment: .topLeading) {
       Color.clear
       // not under the turn's cue, which stands where they do (on the web the cue covers them)
       if pitch.canAim, pitch.acceptsInput, !playing, model.result == nil, pitch.held == nil, !pitch.standHeld,
-        pitch.cue == nil, look.steps.width >= 100
+        pitch.cue == nil, trayShown(n), let steps = parts.steps
       {
-        ThrowSteps(now: model.throwStep ?? "throw")
-          .offset(x: look.steps.minX, y: look.steps.minY)
+        ThrowSteps(now: model.throwStep ?? "throw", row: screen.wide)
+          .frame(width: screen.wide ? steps.width : nil, alignment: .topLeading)
+          .offset(x: steps.minX, y: steps.minY)
       }
       if model.holler == nil, trayShown(n), let emotes = model.emotes, model.emoteMay {
         EmoteButton(model: model, emotes: emotes, round: true)
-          .frame(width: look.emote.width, height: look.emote.height)
-          .offset(x: look.emote.minX, y: look.emote.minY)
+          .frame(width: parts.emote.width, height: parts.emote.height)
+          .offset(x: parts.emote.minX, y: parts.emote.minY)
           .simultaneousGesture(TapGesture().onEnded {
             if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } }
           })
@@ -619,50 +629,52 @@ struct MatchScreen: View {
     ) { model.screen = .menu }
   }
 
-  /// A phone on its side (WideLayout, the web's wide screen): the header top
-  /// left with MENU inside it, HOLLER top right (moved in beside a linear meter at that
-  /// edge), the captions between them, the plan in one
-  /// block at the screen's edge away from the clock (WideLayout.plan), the
-  /// panels and SKIP in the clock's corner.
+  /// A screen on its side or an iPad (the new look, web 3.1.8's rail, the WPower board):
+  /// the minimap at the pitch's top left with the score strip beside it (or under it
+  /// where the pitch is narrow), the captions and the verdict beside the strip centred on
+  /// the pitch (at the pitch's foot on a phone), SKIP in the pitch's top right corner
+  /// beside the rail (under the strip where it reaches there), and the rail down the
+  /// meter's edge (BoardView draws its ground, the bar and the hint; `lookParts` places
+  /// the steps and the emote button, `tray` the plates) (MatchLook.wide).
   private func wide(_ n: MatchNeed) -> some View {
     let size = screen.size, safe = screen.safe
     let side = model.meter.side
-    let meter = model.meter.layout(
-      bounds: CGRect(origin: .zero, size: size),
-      safe: UIEdgeInsets(top: safe.top, left: safe.left, bottom: safe.bottom, right: safe.right))
-    // the linear meter takes its edge's whole height: the header or HOLLER moves in beside it
-    let railBox = WideLayout.rail(size: size, safe: safe, meter: meter)
-    let shoutBox = WideLayout.shout(size: size, safe: safe, meter: meter)
-    let tray: CGFloat = model.holler == nil && !model.emoteMay ? 0 : WideLayout.trayWidth
-    // under the floor beside HOLLER (a narrow window), a line of their own under
-    // the header row; the stack may grow down to the first frame under it
-    let captionBox = WideLayout.verdictClear(
-      WideLayout.captionRoom(size: size, safe: safe, trayWidth: tray, meter: meter, side: side),
-      aimTop: playing ? nil : pitch.aimTop(in: size))
-    let plan = WideLayout.plan(meter: meter, size: size, safe: safe, side: side, trayWidth: tray)
-    // the held slider's caption grows from the block's side toward the middle
-    let from: Alignment = plan.edge == .left ? .topLeading : .topTrailing
-    let corner: Alignment = side == .left ? .bottomLeading : .bottomTrailing
+    let look = model.wideLook(size: size, safe: safe)
+    let verdict = look.verdict(size: size)
+    let skip = look.skip(safe: safe)
+    // the captions' room: down from the strip's row, or up from the pitch's foot (the
+    // web's .center, its top or its foot placed), never past the pitch's middle
+    let room: CGRect = {
+      let v = verdict.box
+      if verdict.foot {
+        let top = max(look.header.maxY + 8, (safe.top + look.pitchY1) / 2)
+        return CGRect(x: v.minX, y: min(v.minY, top), width: v.width, height: v.maxY - min(v.minY, top))
+      }
+      return CGRect(x: v.minX, y: v.minY, width: v.width, height: max(v.height, (look.pitchY1 - v.minY) / 2))
+    }()
+    // the held slider's caption grows from the rail's side toward the middle
+    let from: Alignment = side == .left ? .topLeading : .topTrailing
     let edge: Edge.Set = side == .left ? .leading : .trailing
     return ZStack(alignment: .topLeading) {
       Color.clear
-      header(n, nameSize: 22, fills: true)
-        .frame(width: railBox.width, height: railBox.height)
-        .offset(x: railBox.minX, y: railBox.minY)
-      captions(n, held: from, room: captionBox.size)
-        .frame(width: captionBox.width, height: captionBox.height, alignment: .top)
-        .clipShape(Rectangle().inset(by: -4))  // the plates' shadows, inside captionGap
-        .offset(x: captionBox.minX, y: captionBox.minY)
+      strip(n)
+        .frame(width: look.header.width)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+          if model.stripHeight != $0 { model.stripHeight = $0 }
+        }
+        .offset(x: look.header.minX, y: look.header.minY)
+      captions(n, held: from, room: room.size, row: true, heldApart: true)
+        .frame(width: room.width, height: room.height, alignment: verdict.foot ? .bottom : .top)
+        .clipShape(Rectangle().inset(by: -4))  // the plates' shadows
+        .offset(x: room.minX, y: room.minY)
+      heldCaption(n, look: look, size: size, safe: safe)
       if let holler = model.holler {
-        // HOLLER top right, past the minimap (which hangs under it: WideLayout.minimap)
+        // HOLLER (emotes off) at the pitch's foot, away from the rail
         hollerButton(holler, wide: true)
-          .frame(width: shoutBox.width, alignment: .trailing)
-          .offset(x: shoutBox.minX, y: shoutBox.minY)
-      } else if model.emoteMay {
-        // Emotes where HOLLER stood
-        emoteButton()
-          .frame(width: shoutBox.width, alignment: .trailing)
-          .offset(x: shoutBox.minX, y: shoutBox.minY)
+          .frame(width: WideLayout.shoutSize.width, alignment: side == .left ? .trailing : .leading)
+          .offset(
+            x: side == .left ? look.pitchX1 - 12 - WideLayout.shoutSize.width : look.pitchX0 + 12,
+            y: look.pitchY1 - 12 - WideLayout.shoutSize.height)
       }
       if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput && WideLayout.isShort(size) {
         // a bar along the bottom (WideLayout.bar); its measured height keeps the
@@ -681,24 +693,27 @@ struct MatchScreen: View {
           .padding(.bottom, safe.bottom + WideLayout.barLift)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
       }
+      if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput && !WideLayout.isShort(size) {
+        placement(n).frame(maxWidth: 360)
+          .padding(edge, (side == .left ? safe.left : safe.right) + WideLayout.margin)
+          .padding(.bottom, safe.bottom + 8)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side == .left ? .bottomLeading : .bottomTrailing)
+      }
+      // SKIP, or the bot's speed and skip in its place, in the pitch's top right corner
+      // beside the rail (the web's skipPlace)
       Group {
-        if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput && !WideLayout.isShort(size) {
-          placement(n).frame(maxWidth: 360)
-            .padding(edge, (side == .left ? safe.left : safe.right) + WideLayout.margin)
-            .padding(.bottom, safe.bottom + 8)
+        if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput {
         } else if pitch.computerTurn {
           cpuControls
-            .padding(edge, (side == .left ? safe.left : safe.right) + WideLayout.margin)
-            .padding(.bottom, safe.bottom + 10)
         } else if playing {
           tool("SKIP", label: "Skip playback") {
             if let online = model.online { try online.skip() } else { try pitch.skipPlayback() }
           }
-          .padding(edge, (side == .left ? safe.left : safe.right) + WideLayout.margin)
-          .padding(.bottom, safe.bottom + 10)
         }
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner)
+      .padding(.trailing, size.width - look.pitchX1 + MatchLook.tune.plateEdge)
+      .padding(.top, skip.top)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
     }
     // flexible, so the screen it fills is the whole screen without growing the
     // safe area's container (a fixed frame did, widening the board under it)
@@ -822,6 +837,35 @@ struct MatchScreen: View {
       .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
   }
 
+  /// On its side, a held slider's or STAND's caption stands beside the open plate (itself
+  /// beside the rail), toward the pitch, its top level with the plate's; with none open,
+  /// beside the rail (the web's hud.js placeCaption with a rail): 160 to 330 wide.
+  @ViewBuilder private func heldCaption(
+    _ n: MatchNeed, look: MatchLook.Wide, size: CGSize, safe: ScreenInsets
+  ) -> some View {
+    let text: String? =
+      !n.aims || model.slow ? nil
+      : pitch.standCaption ?? pitch.held.map { PlanScale.caption($0, kubb: pitch.throwsKubb, drive: pitch.isDrive) }
+    if let text {
+      let f = TrayView.frames(
+        size: size, safe: safe, side: model.meter.side, headerBottom: model.headerBottom,
+        stripHeight: model.stripHeight)
+      let rects = f.plates(open: pitch.openPlate)
+      let open = pitch.openPlate.flatMap { rects[$0] }
+      let plans = rects.values.reduce(CGRect.null) { $0.union($1) }
+      let o = open ?? (plans.isNull ? look.rail : plans)
+      let gap = Tray.gap
+      let fromLeft = look.side == .left
+      let edge = open.map { fromLeft ? $0.maxX : $0.minX } ?? (fromLeft ? look.rail.maxX : look.rail.minX)
+      let room = fromLeft ? look.pitchX1 - edge : edge - look.pitchX0
+      let w = max(160, min(330, room - 2 * gap))
+      let top = max(f.ceiling, min(o.minY, size.height - 52 - gap))
+      SliderCaption(text: text, maxWidth: w)
+        .frame(width: w, alignment: fromLeft ? .leading : .trailing)
+        .offset(x: fromLeft ? edge + gap : edge - gap - w, y: top)
+    }
+  }
+
   /// `held`: on a phone on its side, where the held slider's or STAND's caption
   /// sits in the top strip (nil: centred, as upright). `room`: on its side, the
   /// room the stack has (WideLayout.captionRoom). Where all of it does not fit,
@@ -829,31 +873,36 @@ struct MatchScreen: View {
   /// wind does, then the verdict's rest and words (the flag beside them first in
   /// a wide room); the room is never shorter than the flag alone, and the frame
   /// clips so nothing reaches a control.
-  @ViewBuilder private func captions(_ n: MatchNeed, held from: Alignment? = nil, room: CGSize? = nil) -> some View {
+  @ViewBuilder private func captions(
+    _ n: MatchNeed, held from: Alignment? = nil, room: CGSize? = nil, row: Bool = false,
+    heldApart: Bool = false
+  ) -> some View {
     if let room {
-      let live = model.slow || (n.aims && (pitch.standCaption != nil || pitch.held != nil))
+      let live = model.slow || (!heldApart && n.aims && (pitch.standCaption != nil || pitch.held != nil))
       ViewThatFits(in: .vertical) {
-        captionStack(n, held: from, top: true, verdict: .full)
+        // on its side the verdict is a row, the flag beside its words (the web's verdict-row)
+        if row && room.width >= 300 { captionStack(n, held: from, heldApart: heldApart, top: true, verdict: .full, row: true) }
+        captionStack(n, held: from, heldApart: heldApart, top: true, verdict: .full)
         if live {
-          captionStack(n, held: from, top: true, verdict: .short)
-          captionStack(n, held: from, top: true, verdict: nil)
+          captionStack(n, held: from, heldApart: heldApart, top: true, verdict: .short)
+          captionStack(n, held: from, heldApart: heldApart, top: true, verdict: nil)
           // a held slider's words across a short, wide room take fewer lines
-          captionStack(n, held: from, top: true, verdict: nil, wide: room.width)
+          captionStack(n, held: from, heldApart: heldApart, top: true, verdict: nil, wide: room.width)
         } else {
-          captionStack(n, held: from, top: false, verdict: .full)
-          if room.width >= 300 { captionStack(n, held: from, top: false, verdict: .full, row: true) }
-          captionStack(n, held: from, top: false, verdict: .short)
-          captionStack(n, held: from, top: false, verdict: .flag)
+          captionStack(n, held: from, heldApart: heldApart, top: false, verdict: .full)
+          if room.width >= 300 { captionStack(n, held: from, heldApart: heldApart, top: false, verdict: .full, row: true) }
+          captionStack(n, held: from, heldApart: heldApart, top: false, verdict: .short)
+          captionStack(n, held: from, heldApart: heldApart, top: false, verdict: .flag)
         }
       }
     } else {
-      captionStack(n, held: from, top: true, verdict: .full)
+      captionStack(n, held: from, heldApart: heldApart, top: true, verdict: .full)
     }
   }
 
   @ViewBuilder private func captionStack(
-    _ n: MatchNeed, held from: Alignment?, top: Bool, verdict cut: Verdict.Cut?, row: Bool = false,
-    wide: CGFloat = 180
+    _ n: MatchNeed, held from: Alignment?, heldApart: Bool = false, top: Bool, verdict cut: Verdict.Cut?,
+    row: Bool = false, wide: CGFloat = 180
   ) -> some View {
     VStack(spacing: 8) {
       // the king between the stance and a field kubb (engine 1.13.0's aim.kingInLine): in
@@ -867,9 +916,9 @@ struct MatchScreen: View {
       if !top {
       } else if model.slow {
         Text("SLOW MOTION").font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5))
-      } else if let stand = pitch.standCaption, n.aims {
+      } else if !heldApart, let stand = pitch.standCaption, n.aims {
         SliderCaption(text: stand, maxWidth: wide).aligned(from)
-      } else if let held = pitch.held, n.aims {
+      } else if !heldApart, let held = pitch.held, n.aims {
         SliderCaption(text: PlanScale.caption(held, kubb: pitch.throwsKubb, drive: pitch.isDrive), maxWidth: wide).aligned(from)
       } else if n.kind == "togo", n.side != nil, model.result == nil {
         // what a baton to go is for, said on the pitch where it is thrown
@@ -898,23 +947,10 @@ struct MatchScreen: View {
     }
   }
 
-  /// Emotes where HOLLER stood (the web's `.emote-bar` in `.shout-bar`'s place): to a
-  /// signed-in player whenever they may send one, their own aim and throw included (a
-  /// tap on it is the button's, never the pitch's).
-  @ViewBuilder private func emoteButton() -> some View {
-    if let emotes = model.emotes, model.emoteMay {
-      EmoteButton(model: model, emotes: emotes)
-        .simultaneousGesture(TapGesture().onEnded {
-          // an open plate closes first, so the picker is the one thing open
-          if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } }
-        })
-    }
-  }
-
   /// The hollers popped at the top (the web's .holler-pops), the Crowd line at their head,
   /// and an emoji's float over the pitch: upright under the header, between HOLLER (at the
-  /// left) and the minimap (under the header's right end); on a wide screen in the strip
-  /// between the turn rail and HOLLER, or under the rail where that strip is narrow.
+  /// left) and the minimap (under the header's right end); on a wide screen under the
+  /// strip, beside the minimap and short of the rail.
   private func hollerPops(_ holler: any HollerSource) -> some View {
     let size = screen.size, safe = screen.safe
     #if targetEnvironment(simulator)
@@ -924,16 +960,9 @@ struct MatchScreen: View {
     #endif
     var lead: CGFloat, trail: CGFloat, top: CGFloat
     if screen.wide {
-      let meter = model.meter.layout(
-        bounds: CGRect(origin: .zero, size: size),
-        safe: UIEdgeInsets(top: safe.top, left: safe.left, bottom: safe.bottom, right: safe.right))
-      let rail = WideLayout.rail(size: size, safe: safe, meter: meter)
-      let shout = WideLayout.shout(size: size, safe: safe, meter: meter)
-      if shout.minX - rail.maxX >= 160 {
-        (lead, trail, top) = (rail.maxX + 12, size.width - shout.minX + 12, rail.minY)
-      } else {
-        (lead, trail, top) = (safe.left + 12, safe.right + 12, rail.maxY + 8)
-      }
+      // under the strip, beside the minimap, short of the rail
+      let look = model.wideLook(size: size, safe: safe)
+      (lead, trail, top) = (look.minimap.maxX + 8, size.width - look.pitchX1 + 12, look.header.maxY + 8)
     } else {
       let map = WideLayout.uprightMinimap(size: size, safe: safe, headerBottom: model.headerBottom)
       lead = safe.left + (holler.hollerShown && !holler.aiming ? 118 : 12)
@@ -977,13 +1006,9 @@ struct MatchScreen: View {
   /// The set-up tray (TrayView): upright at the edge beside the clock away from the
   /// throwing thumb, on its side at the edge away from the meter.
   private var tray: some View {
-    let size = screen.size, safe = screen.safe
-    let meter = model.meter.layout(
-      bounds: CGRect(origin: .zero, size: size),
-      safe: UIEdgeInsets(top: safe.top, left: safe.left, bottom: safe.bottom, right: safe.right))
     let f = TrayView.frames(
-      size: size, safe: safe, meter: meter, side: model.meter.side, online: model.online != nil,
-      headerBottom: model.headerBottom)
+      size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom,
+      stripHeight: model.stripHeight)
     return TrayView(model: model, pitch: pitch, revision: revision, tray: f)
       .ignoresSafeArea()
   }

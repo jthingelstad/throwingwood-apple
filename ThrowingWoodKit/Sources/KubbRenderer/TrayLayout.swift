@@ -153,10 +153,14 @@ public struct TrayFrames: Equatable, Sendable {
   public var row = false
   /// The xs an open plate in a row stays within (the web's keepOn).
   public var keep: ClosedRange<CGFloat>?
+  /// A row in the wide screen's rail (`MatchLook.wide`): an open plate stands beside
+  /// the rail over the pitch, its edge `Tray.gap` from this x (the rail's inner edge),
+  /// toward the middle from `edge`, clear of the bar (the web's plateRow `beside`).
+  public var beside: CGFloat?
 
   public init(
     column: CGRect, edge: MeterSide, ceiling: CGFloat, wide: Bool, sideWidth: CGFloat, plate: CGSize? = nil,
-    row: Bool = false, keep: ClosedRange<CGFloat>? = nil
+    row: Bool = false, keep: ClosedRange<CGFloat>? = nil, beside: CGFloat? = nil
   ) {
     self.column = column
     self.edge = edge
@@ -166,6 +170,7 @@ public struct TrayFrames: Equatable, Sendable {
     self.plate = plate ?? Tray.plate(wide: wide)
     self.row = row
     self.keep = keep
+    self.beside = beside
   }
 
   /// An open plate's size and whether it covers the other two (no room above them).
@@ -173,7 +178,8 @@ public struct TrayFrames: Equatable, Sendable {
     if row {
       // the web's plateRow: ARC at least openArcW wide, TILT and STAND sideWidth; up to
       // the ceiling, never under the closed plate
-      let width = p == .arc ? max(plate.width, MatchLook.tune.openArcW) : sideWidth
+      var width = p == .arc ? max(plate.width, MatchLook.tune.openArcW) : sideWidth
+      if let keep { width = min(width, keep.upperBound - keep.lowerBound) }
       let room = max(plate.height, column.maxY - ceiling)
       return (CGSize(width: width, height: min(Tray.openHeight(p, wide: wide), room)), false)
     }
@@ -196,6 +202,7 @@ public struct TrayFrames: Equatable, Sendable {
       var frames = stack()
       guard let at = frames[p] else { return frames }
       var x = at.minX
+      if let beside { x = edge == .right ? beside - Tray.gap - o.size.width : beside + Tray.gap }
       if let keep { x += max(keep.lowerBound - x, min(0, keep.upperBound - (x + o.size.width))) }
       frames[p] = CGRect(x: x, y: column.maxY - o.size.height, width: o.size.width, height: o.size.height)
       return frames

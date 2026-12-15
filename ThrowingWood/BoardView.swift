@@ -449,20 +449,11 @@ import UIKit
     if nudgeShow.show || was.show { setNeedsDisplay() }
   }
 
-  /// The minimap's frame (the 1.0 design, "Minimap: one home"): under the header's
-  /// right end upright, under the header as measured; on its side, WideLayout.plan's
-  /// (at the tray's edge on an iPad; nil where a narrow window has no room for it).
+  /// The minimap's frame (the 3.1 look): under the strip's right end upright, under
+  /// the strip as measured; on its side at the pitch's top left beside the rail
+  /// (MatchLook.wide).
   static func minimapFrame(model: GameModel, size: CGSize, safe: ScreenInsets) -> CGRect? {
-    if WideLayout.isWide(size) {
-      let meter = model.meter.layout(
-        bounds: CGRect(origin: .zero, size: size),
-        safe: UIEdgeInsets(top: safe.top, left: safe.left, bottom: safe.bottom, right: safe.right))
-      let map = WideLayout.plan(
-        meter: meter, size: size, safe: safe, side: model.meter.side,
-        trayWidth: model.online == nil ? 0 : WideLayout.trayWidth
-      ).minimap
-      return map.isNull ? nil : map
-    }
+    if WideLayout.isWide(size) { return model.wideLook(size: size, safe: safe).minimap }
     return WideLayout.uprightMinimap(size: size, safe: safe, headerBottom: model.headerBottom)
   }
 
@@ -470,8 +461,8 @@ import UIKit
   /// any level with it.
   private var trayFrames: [CGRect] {
     let f = TrayView.frames(
-      size: bounds.size, safe: insets, meter: meter, side: model.meter.side, online: model.online != nil,
-      headerBottom: model.headerBottom)
+      size: bounds.size, safe: insets, side: model.meter.side, headerBottom: model.headerBottom,
+      stripHeight: model.stripHeight)
     return Array(f.plates(open: pitch.openPlate).values)
   }
 
@@ -507,19 +498,17 @@ import UIKit
     private func writeReviewLayout() {
       guard WideLayout.isWide(bounds.size), model.screen == .match else { return }
       let s = insets
-      let plan = WideLayout.plan(
-        meter: meter, size: bounds.size, safe: s, side: model.meter.side,
-        trayWidth: model.online == nil ? 0 : WideLayout.trayWidth)
+      let w = wideLook
       func r(_ f: CGRect) -> [Double] {
         f.isNull ? [] : [f.minX, f.minY, f.width, f.height].map { (Double($0) * 10).rounded() / 10 }
       }
       var json: [String: Any] = [
         "size": [Double(bounds.width), Double(bounds.height)],
         "safe": ["top": Double(s.top), "left": Double(s.left), "bottom": Double(s.bottom), "right": Double(s.right)],
-        "side": model.meter.side.rawValue, "meter": r(WideLayout.meterBox(meter, size: bounds.size, safe: s, side: model.meter.side)),
-        "block": r(plan.block), "edge": plan.edge.rawValue, "reach": r(plan.reach), "minimap": r(plan.minimap),
+        "side": model.meter.side.rawValue, "rail": r(w.rail), "dial": r(w.dial), "hint": r(w.hint),
+        "emote": r(w.emote), "plates": r(w.plates.column), "header": r(w.header), "minimap": r(w.minimap),
       ]
-      if let c = meter.clock { json["clock"] = [Double(c.center.x), Double(c.center.y), Double(c.radius)] }
+      if let steps = w.steps { json["steps"] = r(steps) }
       if let floor = pitch.stillFloor {
         // the raise and punishment bar's top and the scene's lowest working point
         json["bar"] = r(WideLayout.bar(height: floor - s.bottom - WideLayout.barLift, size: bounds.size, safe: s))
@@ -535,6 +524,15 @@ import UIKit
 
   /// The watcher's wide view follows the screen: on while this board watches a match
   /// (the engine frames the whole pitch inside the safe area), off for a player.
+  /// On a wide screen while the rail is drawn, the frame is fitted in the room beside it
+  /// (the web's railFit), so nothing aimed at or picked sits under the rail.
+  private func syncRail() {
+    let room =
+      WideLayout.isWide(bounds.size) && lookBand != nil
+      ? MatchLook.fitRoom(size: bounds.size, safe: insets, side: model.meter.side) : nil
+    if pitch.railRoom != room { pitch.railRoom = room }
+  }
+
   private func syncWide() {
     guard !bounds.isEmpty else { return }
     let was = pitch.wideOn
@@ -564,6 +562,7 @@ import UIKit
   override func draw(_ rect: CGRect) {
     guard let ctx = UIGraphicsGetCurrentContext() else { return }
     syncWide()
+    syncRail()
     #if targetEnvironment(simulator)
       let start = CACurrentMediaTime()
       defer { if reviewMode == "timing" { timing.draw(start) } }
@@ -657,10 +656,10 @@ import UIKit
     let hud = PracticeHUD(context: ctx, size: bounds.size)
     if let band = lookBand { drawLookBack(ctx, band) }
     // the practice pitch's minimap upright, as the web's (a match draws its own below)
-    if model.screen == .practice, !WideLayout.isWide(bounds.size), !pitch.raiseShowing {
-      pitch.scene.drawMap(
-        in: ctx, rect: WideLayout.uprightMinimap(size: bounds.size, safe: insets, headerBottom: model.headerBottom),
-        look: look)
+    if model.screen == .practice, !pitch.raiseShowing,
+      let map = Self.minimapFrame(model: model, size: bounds.size, safe: insets)
+    {
+      pitch.scene.drawMap(in: ctx, rect: map, look: look)
     }
     if model.screen == .match, pitch.handoff == nil {
       if pitch.need?.aims == true, !pitch.wideOn, !pitch.raiseShowing,
@@ -740,43 +739,54 @@ import UIKit
         // aiming with nothing running: the distance, light, over the THROW button (the
         // web's drawSummonHint; the button says the words)
         if let distance, let b = throwButtonFrame {
-          let right = model.meter.side != .left
-          // upright over the tray at the meter's edge (the web's drawSummonHint)
-          let x =
-            lookBand == nil
-            ? (right ? b.maxX : b.minX)
-            : (right ? bounds.width - insets.right - ThrowHud.tune.footIn : insets.left + ThrowHud.tune.footIn)
-          let y = (lookBand?.minY ?? b.minY) - ThrowHud.tune.footLift
-          hud.hudWords(distance, at: CGPoint(x: x, y: y), right: right, alpha: 0.85)
+          if WideLayout.isWide(bounds.size) {
+            // at the pitch's foot, its right, beside the rail (the web's drawSummonHint)
+            let w = wideLook
+            hud.hudWords(
+              distance, at: CGPoint(x: w.pitchX1 - ThrowHud.tune.footIn, y: w.pitchY1 - ThrowHud.tune.footLift),
+              right: true, alpha: 0.85)
+          } else {
+            let right = model.meter.side != .left
+            // upright over the tray at the meter's edge (the web's drawSummonHint)
+            let x =
+              lookBand == nil
+              ? (right ? b.maxX : b.minX)
+              : (right ? bounds.width - insets.right - ThrowHud.tune.footIn : insets.left + ThrowHud.tune.footIn)
+            let y = (lookBand?.minY ?? b.minY) - ThrowHud.tune.footLift
+            hud.hudWords(distance, at: CGPoint(x: x, y: y), right: right, alpha: 0.85)
+          }
         }
       }
       if let b = throwButtonFrame, let words = buttonWords {
         drawThrowButton(ctx, b, words: words, gold: stroke != nil, pressed: press, look: lookBand != nil)
       } else if watching, lookBand != nil {
         // another's throw: the hint says WATCH, and is no button (the web's hintFor)
-        drawThrowButton(ctx, lookParts.hint, words: ThrowHud.watchWords, gold: false, pressed: false, look: true)
+        drawThrowButton(ctx, lookHint, words: ThrowHud.watchWords, gold: false, pressed: false, look: true)
       }
     }
   }
 
   /// The bar at its home over the THROW button, at the meter's side: upright over the
-  /// throw tray (MatchLook.dial, the web's linearBox), on its side ThrowHud.home.
+  /// throw tray (MatchLook.dial, the web's linearBox), on its side in the rail
+  /// (MatchLook.wide's dial).
   private var homeBar: LinearMeter {
     if !WideLayout.isWide(bounds.size) {
       return LinearMeter(
         box: MatchLook.dial(size: bounds.size, safe: insets, side: model.meter.side, headerBottom: model.headerBottom),
         side: model.meter.side)
     }
-    return ThrowHud.home(size: bounds.size, safe: insets, side: model.meter.side)
+    return LinearMeter(box: wideLook.dial, side: model.meter.side)
   }
 
-  /// The throw tray's dark band at an upright screen's foot (the web's drawLookBack), while
-  /// a match or practice shows and no card covers the pitch; nil otherwise.
+  /// The throw tray's dark band at an upright screen's foot, or the rail down a wide
+  /// screen's meter edge (the web's drawLookBack), while a match or practice shows and no
+  /// card covers the pitch; nil otherwise.
   var lookBand: CGRect? {
-    guard model.screen == .practice || model.screen == .match, !WideLayout.isWide(bounds.size), !bounds.isEmpty,
+    guard model.screen == .practice || model.screen == .match, !bounds.isEmpty,
       pitch.handoff == nil, pitch.need?.winner == nil, !pitch.wideOn, !pitch.raiseShowing,
       pitch.need?.kind != "raise", pitch.need?.kind != "punish"
     else { return nil }
+    if WideLayout.isWide(bounds.size) { return wideLook.rail }
     return MatchLook.bar(size: bounds.size, safe: insets)
   }
 
@@ -785,12 +795,19 @@ import UIKit
     MatchLook.tall(size: bounds.size, safe: insets, side: model.meter.side, headerBottom: model.headerBottom)
   }
 
-  /// The band: ink, its top corners round 18.
+  /// The wide parts of the new look on this screen (MatchLook.wide).
+  private var wideLook: MatchLook.Wide { model.wideLook(size: bounds.size, safe: insets) }
+
+  /// The hint's frame: in the throw tray upright, in the rail on its side.
+  private var lookHint: CGRect { WideLayout.isWide(bounds.size) ? wideLook.hint : lookParts.hint }
+
+  /// The band: ink, its top corners round 18 (the rail: square).
   private func drawLookBack(_ ctx: CGContext, _ band: CGRect) {
     ctx.saveGState()
     ctx.setFillColor(UIColor(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255, alpha: 1).cgColor)
+    let radius: CGFloat = WideLayout.isWide(bounds.size) ? 0 : 18
     let path = UIBezierPath(
-      roundedRect: band, byRoundingCorners: [.topLeft, .topRight], cornerRadii: CGSize(width: 18, height: 18))
+      roundedRect: band, byRoundingCorners: [.topLeft, .topRight], cornerRadii: CGSize(width: radius, height: radius))
     ctx.addPath(path.cgPath)
     ctx.fillPath()
     ctx.restoreGState()
@@ -803,9 +820,8 @@ import UIKit
       !pitch.raiseShowing, !pitch.wideOn, pitch.handoff == nil, pitch.need == nil || pitch.need?.aims == true,
       !bounds.isEmpty
     else { return nil }
-    // upright, the hint in the throw tray is the button (the web's look-hint act)
-    if !WideLayout.isWide(bounds.size) { return lookParts.hint }
-    return ThrowHud.throwButton(size: bounds.size, safe: insets, side: model.meter.side)
+    // the hint in the throw tray or the rail is the button (the web's look-hint act)
+    return lookHint
   }
 
   /// The button's words (the web's hintFor): the step now, THROW, POWER or RELEASE; the
@@ -894,7 +910,8 @@ import UIKit
     ctx.setFillColor(face.cgColor)
     ctx.addPath(UIBezierPath(roundedRect: f, cornerRadius: min(radius, f.height / 2)).cgPath)
     ctx.fillPath()
-    var size: CGFloat = 18
+    // 19 in the rail (the web's .look-rail .look-hint), 18 in the tray
+    var size: CGFloat = WideLayout.isWide(bounds.size) ? 19 : 18
     var font = UIFont(name: "LondrinaSolid-Black", size: size) ?? .boldSystemFont(ofSize: size)
     var attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: text, .kern: 0.36]
     var w = (words as NSString).size(withAttributes: attrs)
