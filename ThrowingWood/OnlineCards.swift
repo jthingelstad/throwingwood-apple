@@ -478,9 +478,8 @@ struct VersionNotice: View {
   }
 }
 
-/// The pitch menu (the 1.0 design, as the match menu): the two by two grid of plain
-/// buttons, this match's Raising, BACK TO THE MATCH as go and HOME quiet (no RESIGN
-/// online), the version at the foot.
+/// The pitch menu (the web's 3.1 menu, as the match menu): BACK TO THE PITCH as go, the
+/// plain rows, this match's Raising, HOME quiet (no RESIGN online), the version at the foot.
 struct OnlineMenu: View {
   let model: GameModel, online: OnlinePitch
   @Environment(\.dynamicTypeSize) private var type
@@ -489,27 +488,16 @@ struct OnlineMenu: View {
     let footInRows = FootInRows.at(type, wide: screen.wide)
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
-        Text("Pitch menu").cardTitle()
-        MenuGrid(model: model)
+        Text("Menu").cardTitle()
+        MenuRows(model: model, feedback: !model.kidMatchShown) { model.screen = .match }
         // this match's own (the menu's Raising); the device's are in Settings
         RaisingSetting(model: model)
         if footInRows { VersionFooter(label: online.board.versionLabel) }
       }
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {
-        let back = Button { model.screen = .match } label: {
-          Text("BACK TO THE MATCH").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
-        }.buttonStyle(WoodButton(accent: true))
-        if screen.wide {
-          // on its side a phone is about 390 pt tall: HOME quiet beside the go, last in
-          // its row, so the rows above are shown whole (as the match menu's)
-          HStack(spacing: 12) {
-            QuietButton("HOME", action: model.home)
-            Spacer(minLength: 0)
-            back.frame(maxWidth: 220)
-          }
-        } else {
-          back
+        HStack {
+          Spacer()
           QuietButton("HOME", action: model.home)
         }
         if !footInRows { VersionFooter(label: online.board.versionLabel) }

@@ -112,12 +112,12 @@ import Testing
     #expect(try body("HomeShell.swift", "TopBar").contains("GearButton(model: model"))
     #expect(try body("HomeShell.swift", "WideBar").contains("GearButton(model: model"))
     #expect(try file("PickAPitch.swift").contains("case .settings: SettingsPage(model: model)"))
-    // the menus' two by two grid (the 1.0 design) holds SETTINGS
-    #expect(try body("MatchCards.swift", "MenuGrid").contains("SettingsButton(model: model)"))
-    #expect(try body("MatchCards.swift", "MatchMenu").contains("MenuGrid(model: model)"))
-    #expect(try body("OnlineCards.swift", "OnlineMenu").contains("MenuGrid(model: model)"))
+    // the menus' plain rows (the web's 3.1 menu) hold Settings, in every menu
+    #expect(try body("MatchCards.swift", "MenuRows").contains("SettingsButton(model: model)"))
+    #expect(try body("MatchCards.swift", "MatchMenu").contains("MenuRows(model: model"))
+    #expect(try body("OnlineCards.swift", "OnlineMenu").contains("MenuRows(model: model"))
     // the practice menu is a card of its own (stage 3: its pop-ups became segmented bars)
-    #expect(try body("MatchCards.swift", "PracticeMenu").contains("SettingsButton(model: model)"))
+    #expect(try body("MatchCards.swift", "PracticeMenu").contains("MenuRows(model: model"))
     #expect(try file("GameView.swift").contains("model.screen = .practiceMenu"))
   }
 

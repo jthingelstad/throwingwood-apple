@@ -532,7 +532,7 @@ struct SettingsButton: View {
   let model: GameModel
   var body: some View {
     Button(action: model.openSettings) {
-      Text("SETTINGS").frame(maxWidth: .infinity)
+      Text("Settings")
     }
     .accessibilityHint("Your name, sound, haptics, hollers and app icon")
   }

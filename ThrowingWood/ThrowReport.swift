@@ -25,7 +25,7 @@ struct ReportButton: View {
         model.screen = .report
       }
     } label: {
-      Text(title).frame(maxWidth: title == "FEEDBACK" ? .infinity : nil)
+      Text(title)
     }
   }
 }

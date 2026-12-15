@@ -25,7 +25,7 @@ import XCTest
 
   func testTheFourStepsThenDone() {
     let app = launch()
-    let open = app.buttons["HOW TO THROW"]
+    let open = app.buttons["How to throw"]
     XCTAssertTrue(open.waitForExistence(timeout: 15))
     open.tap()
     let count = app.staticTexts["howto-count"]
