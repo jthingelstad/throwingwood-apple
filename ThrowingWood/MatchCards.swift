@@ -435,11 +435,12 @@ struct MatchScreen: View {
         } else {
           // MENU stays above the end card (the MatchEnd board): HOME and the score sheet
           // are in it
-          strip(n)
+          // the strip alone, no pill (the web's MEnd board)
+          strip(n, pill: false)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
               if model.headerBottom != $0 { model.headerBottom = $0 }
             }
-            .frame(maxWidth: screen.wide ? (EndPlace.beside(screen) ? EndPlace.headerWidth(screen) : 372) : .infinity)
+            .frame(maxWidth: screen.wide ? (EndPlace.beside(screen) ? EndPlace.headerWidth(screen) : MatchLook.tune.stripW) : .infinity)
             .padding(.horizontal, 12)
             .padding(.top, MatchLook.tune.railTop)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -618,7 +619,7 @@ struct MatchScreen: View {
   }
 
   /// The strip of the new look (ScoreStrip) for this need, its pill the header's words.
-  private func strip(_ n: MatchNeed) -> some View {
+  private func strip(_ n: MatchNeed, pill: Bool = true) -> some View {
     let online = model.online != nil
     let sides = stripSides(n)
     let counts: String? = n.standing.map { c in
@@ -626,8 +627,8 @@ struct MatchScreen: View {
       return HeaderWords.counts(a: c["A"] ?? 0, b: c["B"] ?? 0, teamA: t?["A"], teamB: t?["B"])
     }
     return ScoreStrip(
-      us: sides.us, them: sides.them, pillFace: headerFace(n, online: online), pillName: headerName(n, online: online),
-      pillLine: headerLine(n).uppercased(), counts: counts
+      us: sides.us, them: sides.them, pillFace: pill ? headerFace(n, online: online) : nil,
+      pillName: pill ? headerName(n, online: online) : "", pillLine: pill ? headerLine(n).uppercased() : "", counts: counts
     ) { model.screen = .menu }
   }
 

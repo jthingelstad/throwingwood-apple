@@ -430,14 +430,20 @@ switch says; the app only shows them, on your profile under the badges' shelf
 (`ChipsPart`, the web's src/ui/chips.js): the balance, today's five baseline kubbs (each
 match that earns knocks one down; all five down, nothing more is paid until midnight in
 the player's zone), the run of wins from two, and the five newest payments with what each
-was for (a spend is not listed yet). `GET account/chips` is asked while badges are on
+was for: a match, a badge level, "Bought <emote>" with "−250" for a spend (web #482), and
+"N beta bonus" among a match's parts (web #476). `GET account/chips` is asked while badges are on
 (`ChipsCalls`), and the part is shown while `/versions.json`'s `social.chips` is on, or to
 an account the api's answer marks `preview` (the api's list, `src/chips/chips.json`, not
 the app's). Every signed-in api call, `POST game` and a signed-in share included, carries
 the device's IANA time zone as `x-throwing-wood-tz` (`ChipsZone`), which the day of chips
 runs in. The Apple TV signs in with the same door, so its calls carry it too; it and the
-Vision Pro have no profile and show no chips. Nothing is said at a match's end (the web
-has no "+N" line either). `ChipsTests` holds the words and the answer;
+Vision Pro have no profile and show no chips. At a solo match's end the end card shows
+what it paid and the balance (the web's `chipsOnCard` and `matchPayment`): once the match is
+kept with the session (`POST game`), `account/chips` is asked again, and the newest match
+payment made since the match ended (5 s of slack) goes in a wood row, "+40 chips" and
+"1,240", if it paid anything and the part is shown (`GameModel.endChips`). `ChipsTests`
+holds the words and the answer; `MOMENT_CHIPS=1` with `MATCH_REVIEW=moment` is the end
+card's review picture;
 `CHIPS_REVIEW=1`, `down`, `empty` or `preview` with `REVIEW_ACCOUNT` and
 `SOCIAL=accounts,badges,chips` is the review picture on the simulator, and
 `ProfileRowsTests.testChipsShowWithTheSwitchOrAPreview` the UI test.

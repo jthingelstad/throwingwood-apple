@@ -28,10 +28,11 @@ enum EndPlace {
   /// The chips row's and a guest strip's wood (the web's #ecd09a).
   static let wood = Color(red: 0xEC / 255, green: 0xD0 / 255, blue: 0x9A / 255)
 
-  /// The header's width beside the card on a phone on its side.
+  /// The strip's width beside the card on a phone on its side: what the card (its
+  /// shadow and margins, 22) leaves after the strip's own margin (12) and a gap (8).
   static func headerWidth(_ screen: ScreenGeometry) -> CGFloat {
-    let room = screen.size.width - screen.safe.left - screen.safe.right - 12 - besideWidth - TW.cardSide * 2 - 8
-    return min(420, max(240, room))
+    let room = screen.size.width - screen.safe.left - screen.safe.right - 12 - 8 - besideWidth - 22
+    return min(MatchLook.tune.stripW, max(240, room))
   }
 
 }
@@ -58,21 +59,25 @@ struct EndCard<Foot: View>: View {
 
   var body: some View {
     let beside = EndPlace.beside(screen)
-    // as tall as it is where it fits, scrolling in what room there is where it does not
-    // (a phone on its side)
-    FitHeight {
-      ScrollView {
-        VStack(spacing: 12) {
-          top
-          chips
-          badges
-          foot()
+    VStack(spacing: 0) {
+      // as tall as it is where it fits, scrolling in what room there is where it does not
+      // (a phone on its side); the foot stays in sight under it
+      FitHeight {
+        ScrollView {
+          VStack(spacing: 12) {
+            top
+            chips
+            badges
+          }
+          .padding([.horizontal, .top], 18).padding(.bottom, 12)
+          .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(18)
-        .fixedSize(horizontal: false, vertical: true)
+        .scrollBounceBehavior(.basedOnSize)
+        .modifier(MoreBelow(fades: true))
       }
-      .scrollBounceBehavior(.basedOnSize)
-      .modifier(MoreBelow(fades: true))
+      .layoutPriority(1)
+      foot()
+        .padding([.horizontal, .bottom], 18)
     }
     .frame(maxWidth: beside ? EndPlace.besideWidth : 440)
     .foregroundStyle(Color.woodInk)
@@ -81,12 +86,13 @@ struct EndCard<Foot: View>: View {
     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.woodInk, lineWidth: TW.line))
     .background(RoundedRectangle(cornerRadius: 14).fill(Color.woodDrop).offset(x: 6, y: 6))
     .padding(.trailing, 6).padding(.bottom, 6)  // the shadow
-    .padding(.leading, 8 + (beside ? 0 : screen.safe.left))
-    .padding(.trailing, 2 + screen.safe.right)
+    .padding(.leading, 8 + screen.safe.left)
+    .padding(.trailing, (beside ? 8 : 2) + screen.safe.right)
     // under the strip (MENU stays live above the card), in the middle of what is left
     .padding(.top, beside ? screen.safe.top + WideLayout.edge : (model.headerBottom ?? TW.cardTop) + 8)
     .padding(.bottom, screen.safe.bottom + 8)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: beside ? .trailing : .center)
+    .ignoresSafeArea()  // the margins above count the safe area themselves
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("winner")
     .fullScreenCover(item: $board) { o in BadgesSheet(board: o.board, start: o.start) { board = nil } }
