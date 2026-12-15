@@ -359,46 +359,6 @@ extension PitchSession {
   }
 }
 
-/// The timed throw on presses alone (the web's One key, `keyPullDps`): for a person who
-/// cannot pull and pinch in space, VoiceOver (whose activate is a press) and Switch
-/// Control. The first press starts winding the arm back at a steady 120 degrees a second,
-/// the second starts the swing, the third releases it on the solid mark. Only the pull is
-/// the press's: the swing, the release and the samples are `TimedThrow`'s own, so a press
-/// throw is the same throw a hand's or a phone's is, and its error the player's timing
-/// alone. It replaced Throw by holding (the owner, 2026-12-04: one throw everywhere).
-public enum PressPull {
-  /// Degrees a second the arm winds back while pressed (the web's `tune.keyPullDps`).
-  public static let dps = 120.0
-  /// The stroke's unit: any will do, the pull is set by time held.
-  static let unit = 1_000.0
-
-  /// A stroke begun by a press at `time`.
-  public static func stroke(at time: TimeInterval) -> TimedThrow { TimedThrow(y: 0, time: time, unit: unit) }
-
-  /// The arm wound back after `seconds` of winding.
-  public static func back(after seconds: Double) -> Double {
-    min(TimedThrow.tune.maxBack, dps * max(0, seconds))
-  }
-
-  /// The stroke wound for `seconds` since its press.
-  public static func track(_ stroke: inout TimedThrow, after seconds: Double) {
-    stroke.track(y: back(after: seconds) / TimedThrow.tune.pullPerUnit * unit)
-  }
-
-  /// The words over the meter for a press throw, in place of the hand's.
-  public static func words(_ prompt: String?) -> String? {
-    switch prompt {
-    case "PULL DOWN ↓": "WINDING BACK…"
-    case "LET GO TO SWING!": "PRESS TO SWING!"
-    case "EASE OFF ↑": "PAST THE BAND: PRESS"
-    case "TAP ON THE SOLID MARK!": "PRESS ON THE SOLID MARK!"
-    case "TOO LATE: TAP SOONER": "TOO LATE: PRESS SOONER"
-    case "PULL FURTHER, THEN LET GO": "WIND FURTHER, THEN PRESS"
-    default: prompt
-    }
-  }
-}
-
 // MARK: - Placing a life-size pitch
 
 /// Where a life-size pitch goes so the thrower's spot is at a person's feet. The pitch keeps

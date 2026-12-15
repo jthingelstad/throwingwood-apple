@@ -77,31 +77,6 @@ import simd
     #expect(short.release(at: 4) == .pull)
   }
 
-  // MARK: - PressPull
-
-  /// The press throw winds the arm back steadily at the web's One key pace and stops at
-  /// the full backswing; the swing and the release are the stroke's own.
-  @Test func thePressPullWindsSteadilyAndClamps() {
-    var previous = -1.0
-    for i in 0...40 {
-      let t = Double(i) * 0.05
-      var s = PressPull.stroke(at: 0)
-      PressPull.track(&s, after: t)
-      #expect(s.back >= previous)
-      #expect(abs(s.back - min(TimedThrow.tune.maxBack, 120 * t)) < 1e-9)
-      previous = s.back
-    }
-    #expect(PressPull.back(after: -1) == 0)
-    #expect(PressPull.back(after: 60) == TimedThrow.tune.maxBack)
-    // a press too soon after the first is a short pull: let down, nothing thrown
-    var short = PressPull.stroke(at: 0)
-    PressPull.track(&short, after: 0.1)
-    let letDown = short.start(at: 0.1)
-    #expect(!letDown)
-    #expect(PressPull.words("LET GO TO SWING!") == "PRESS TO SWING!")
-    #expect(PressPull.words("TAP ON THE SOLID MARK!") == "PRESS ON THE SOLID MARK!")
-  }
-
   // MARK: - PitchAnchor
 
   /// Only the Tournament's grass is mown in stripes, three 1 m bands along the pitch as the
@@ -231,20 +206,17 @@ import simd
     #expect(gap < 0.2, "marker \(moved) for kubb \(kubb.position)")
   }
 
-  /// The press throw (the board's THROW, VoiceOver's and Switch Control's way in): wound to
-  /// the middle of the power band, pressed to swing, pressed on the middle of the solid
-  /// mark. It is the planned throw, and it lands at the target.
+  /// The press throw (the board's THROW, VoiceOver's and Switch Control's way in, the
+  /// web's timed backswing): THROW, POWER at the plan's backswing, RELEASE on the middle of
+  /// the solid mark. It is the planned throw, and it lands at the target.
   @Test func pressesOnThePlanThrowOnTarget() throws {
     let s = try PitchSession(appVersion: "test")
     try s.practice(scene: "day")
     let planned = try #require(s.dial.plannedTimed)
-    var stroke = PressPull.stroke(at: 0)
-    let wound = planned.back / PressPull.dps
-    PressPull.track(&stroke, after: wound)
-    #expect(abs(stroke.back - planned.back) < 1e-6)
-    let started = stroke.start(at: wound)
-    #expect(started)
-    let release = stroke.release(at: wound + (stroke.back + planned.stop) / TimedThrow.tune.sweep)
+    var stroke = TimedThrow(descentAt: 0)
+    let wound = TimedThrow.descentAt(back: planned.back)
+    #expect(stroke.powerTap(at: wound) == .swing(back: planned.back))
+    let release = stroke.release(at: wound + (stroke.back + planned.stop) / stroke.sweep)
     guard case .thrown(let back, let stop) = release else {
       Issue.record("no throw: \(release)")
       return

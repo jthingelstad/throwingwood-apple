@@ -294,7 +294,7 @@ struct WoodComponent: Component {}
     }
     stepFade(dt)
     // no hand seen for a long while with the swing's throw waiting: say so (`unseen`)
-    if game.canThrow, game.pressedAt == nil, grip == nil, fade == nil {
+    if game.canThrow, !game.pressing, grip == nil, fade == nil {
       unseenFor += dt
       if unseenFor > HandAccess.unseenAfter { tracker.seen(false) }
     } else {
@@ -475,7 +475,7 @@ struct WoodComponent: Component {}
   /// band, the fingers opening, and a pinch as the sweep crosses the middle of the solid
   /// mark.
   private func fakeSwing(_ game: Game) {
-    guard game.canThrow, game.pressedAt == nil, grip == nil, !game.releasing, fade == nil, opacity >= 1,
+    guard game.canThrow, !game.pressing, grip == nil, !game.releasing, fade == nil, opacity >= 1,
           let planned = game.session?.dial.plannedTimed else { faked = 0; return }
     faked += 1
     guard faked > 30 else { return }
@@ -529,7 +529,7 @@ struct WoodComponent: Component {}
       if pinched { game.tap(at: time) }
       return
     }
-    guard game.canThrow, game.pressedAt == nil else {
+    guard game.canThrow, !game.pressing else {
       if grip?.tracked == true { grip = nil; game.cancelTimed() }
       return
     }
@@ -555,7 +555,7 @@ struct WoodComponent: Component {}
   /// A pinch-and-drag on the wood, where there is no hand tracking (the tracked hand owns
   /// the wood where there is): pulled back or down is the pull. `at` is in the pitch's frame.
   func drag(to at: SIMD3<Float>, time: Double, game: Game) {
-    guard game.canThrow, game.pressedAt == nil, !tracker.available, !game.swinging else { return }
+    guard game.canThrow, !game.pressing, !tracker.available, !game.swinging else { return }
     if grip == nil {
       guard game.beginPull(.lifeDrag, at: Game.uptime(of: Date(timeIntervalSinceReferenceDate: time))) else { return }
       grip = (at, game.leftHanded, false, .lifeDrag)
