@@ -1,0 +1,125 @@
+import CoreGraphics
+import Foundation
+import KubbEngine
+import KubbPitch
+import Testing
+
+@testable import KubbRenderer
+
+/// REPLAY at the end of a match against the bots (3.1, the web's src/replay/player.js): the
+/// kept match set out again on a board of its own and played through to the same end, with
+/// NEXT THROW and BACK.
+@MainActor struct SoloReplayTests {
+  private func armPoints(_ d: DialState) throws -> [CGPoint] {
+    let dt = 1.0 / 60
+    let back = try #require(d.powerLo.flatMap { lo in d.powerHi.map { (lo + $0) / 2 } })
+    let stop = try #require(d.releaseLo.flatMap { lo in d.releaseHi.map { (lo + $0) / 2 } })
+    var a = -5.0
+    var angles = [0.0, a]
+    while a > -back {
+      a = max(-back, a - 400 * dt)
+      angles.append(a)
+    }
+    while a < stop {
+      a = min(stop, a + 2400 * dt)
+      angles.append(a)
+    }
+    return angles.map { a in CGPoint(x: sin(a * .pi / 180), y: cos(a * .pi / 180)) }
+  }
+
+  /// The person's throw on the dial, released: its recording starts playing.
+  private func personThrows(_ app: PitchSession) throws {
+    for p in try armPoints(app.dial) {
+      app.sample(p)
+      try app.tick(1.0 / 60)
+    }
+    app.sample(nil)
+    try app.tick(1.0 / 60)
+  }
+
+  /// A solo match (the throw to go off), played by the person to the computer's first throw.
+  private func atComputersTurn(_ save: MatchSave? = nil) throws -> PitchSession {
+    let app = try PitchSession(appVersion: "test")
+    try app.startSolo(name: "Mighty Maple", selections: app.options.withoutTogo, save: save)
+    for _ in 0..<20000 {
+      app.dismissHandoff()
+      if app.need?.kind == "throw", app.need?.cpu == true, !app.playing, !app.raiseShowing { break }
+      if app.playing {
+        try app.skipPlayback()
+      } else if app.canAim, app.need?.cpu != true {
+        try personThrows(app)
+      } else {
+        try app.tick(0.05)
+      }
+    }
+    try #require(app.need?.kind == "throw" && app.need?.cpu == true)
+    return app
+  }
+
+  /// A short finished match: the person's throws, then RESIGN on the computer's turn.
+  private func finished() throws -> FinishedSoloMatch {
+    let dir = URL.temporaryDirectory.appending(path: "replay-" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let save = MatchSave(file: dir.appending(path: "solo-match.json"))
+    let app = try atComputersTurn(save)
+    try app.resign()
+    for _ in 0..<100_000 where app.inFlight || app.need?.kind != "over" { try app.tick(1.0 / 60) }
+    try #require(app.need?.kind == "over")
+    return try #require(save.finishedMatch())
+  }
+
+  @Test func aKeptMatchPlaysThroughToTheSameEnd() throws {
+    let match = try finished()
+    let replay = try SoloReplay(match: match, appVersion: "test")
+    #expect(replay.playing && !replay.ended && replay.info.i == 0 && replay.info.total == match.actions.count)
+    #expect(!replay.board.acceptsInput && replay.board.watching)
+    var frames = 0, played = false
+    while !replay.ended, frames < 200_000 {
+      try replay.tick(1.0 / 30)
+      played = played || replay.board.playing
+      frames += 1
+    }
+    #expect(replay.ended && played)
+    #expect(replay.info.done && !replay.info.differs)
+    #expect(replay.board.need?.kind == "over")
+    #expect(replay.board.need?.winner?.winner == match.winner)
+    #expect(try replay.board.engine.hash() == match.hashes.last)
+  }
+
+  @Test func pauseNextThrowBackAndSpeed() throws {
+    let match = try finished()
+    let replay = try SoloReplay(match: match, appVersion: "test")
+    replay.setPlaying(false)
+    for _ in 0..<120 { try replay.tick(1.0 / 30) }
+    #expect(replay.info.i == 0, "nothing moves while paused")
+    // NEXT THROW while paused: the first throw plays, then the replay holds
+    try replay.nextThrow()
+    #expect(replay.board.playing)
+    for _ in 0..<20_000 where replay.board.playing { try replay.tick(1.0 / 30) }
+    let held = replay.info.i
+    #expect(held >= 1)
+    for _ in 0..<120 { try replay.tick(1.0 / 30) }
+    #expect(replay.info.i == held && !replay.playing)
+    // BACK: the start of the turn
+    try replay.back()
+    #expect(replay.info.i < held && !replay.board.playing)
+    replay.nextSpeed()
+    #expect(replay.speed == 2)
+    replay.nextSpeed()
+    replay.nextSpeed()
+    #expect(replay.speed == 1)
+    // from the end, REPLAY AGAIN starts over
+    replay.setPlaying(true)
+    for _ in 0..<200_000 where !replay.ended { try replay.tick(1.0 / 30) }
+    #expect(replay.ended)
+    try replay.load()
+    #expect(replay.info.i == 0 && replay.playing && !replay.ended)
+  }
+
+  @Test func aMatchOnAnEngineNotCarriedIsOld() throws {
+    let match = try finished()
+    let text = match.json.text.replacingOccurrences(of: "\"engine\":\"\(match.engine)\"", with: "\"engine\":\"0.1.0\"")
+    let old = try #require(FinishedSoloMatch(json: text))
+    #expect(throws: OldMatch.self) { try SoloReplay(match: old, appVersion: "test") }
+  }
+}
