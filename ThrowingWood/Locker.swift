@@ -361,7 +361,7 @@ struct LockerPage: View {
   /// The day's chips (the profile's Chips with its balance left to the card).
   @ViewBuilder private var day: some View {
     if let chips = model.shownChips {
-      WoodSection { ChipsPart(chips: chips, balance: false) }
+      WoodSection { ChipsPart(chips: chips, balance: false, falls: true) }
     }
   }
 }

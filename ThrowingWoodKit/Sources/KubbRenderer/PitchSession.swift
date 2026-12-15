@@ -213,6 +213,10 @@ public final class PitchSession {
   /// burst of the engine's own not taken back), a kubb thrown in (the recording's
   /// marker). Neither on a throw to go.
   public private(set) var landedKing = false, landedIn = false
+  /// Kings toppled on this board's playback, each counted as its burst is reached (a
+  /// burst of the engine's own not taken back, never on a throw to go): a board on the
+  /// screen plays KingMoment for each new one.
+  public private(set) var kingMoments = 0
   private var resultAge = 0.0
   /// The coach line's slow flick (Coach.swift): this player's own last throw was SLOW.
   public internal(set) var coachSlow = false
@@ -1458,6 +1462,8 @@ public final class PitchSession {
       for i in p.starts.indices
       where p.starts[i] == nil && t >= p.recording.timeline.bursts[i].start {
         p.starts[i] = p.realTime
+        let b = p.recording.timeline.bursts[i]
+        if b.kind == "king", b.takenBack != true, p.recording.result.togo != true { kingMoments += 1 }
       }
       if shown.done {
         p.finished = true

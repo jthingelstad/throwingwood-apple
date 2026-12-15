@@ -228,6 +228,9 @@ struct TVPlayBoard: UIViewRepresentable {
 @MainActor final class TVPlayBoardView: UIView {
   private let play: TVPlay
   private lazy var clock = DisplayClock { [weak self] now, dt in self?.step(now, dt) }
+  /// Toppling the king (KingMoment, web 3.1.29): the picture shakes, KING! over it.
+  private var king = KingMoment.Clock()
+  private let kingWord = KingWordView()
 
   init(play: TVPlay) {
     self.play = play
@@ -237,6 +240,7 @@ struct TVPlayBoard: UIViewRepresentable {
     contentMode = .redraw
     contentScaleFactor = 1
     isUserInteractionEnabled = false
+    addSubview(kingWord)
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
@@ -247,7 +251,9 @@ struct TVPlayBoard: UIViewRepresentable {
   }
 
   private func step(_ now: CFTimeInterval, _ dt: CFTimeInterval) {
-    if play.frame(dt, size: bounds.size) {
+    let moved = play.frame(dt, size: bounds.size)
+    let kingLive = stepKing()
+    if moved || kingLive {
       setNeedsDisplay()
       drawnAt = now
     } else if !UIAccessibility.isReduceMotionEnabled, now - (drawnAt ?? 0) >= Self.calm {
@@ -258,6 +264,20 @@ struct TVPlayBoard: UIViewRepresentable {
     }
   }
   private var drawnAt: CFTimeInterval?
+
+  /// A king toppled in the match's playback: its moment, while the board is in a window.
+  private func stepKing() -> Bool {
+    guard let board = play.session else {
+      kingWord.show(nil, in: bounds.size, skin: .day)
+      return false
+    }
+    let now = CACurrentMediaTime()
+    king.sync(count: board.kingMoments, now: now, visible: window != nil)
+    kingWord.show(
+      king.word(now: now, reduced: UIAccessibility.isReduceMotionEnabled), in: bounds.size,
+      skin: SceneSkin.of(board.scene.look))
+    return king.live(now: now)
+  }
   /// Between throws, a frame this often, s (the iPhone board's calm 30 a second).
   static let calm = 1.0 / 30
 
@@ -274,9 +294,11 @@ struct TVPlayBoard: UIViewRepresentable {
     let filter: CALayerContentsFilter = SceneID.shown(look) == "bw" ? .nearest : .linear
     if layer.magnificationFilter != filter { layer.magnificationFilter = filter }
     board.useLook(look, reduced: reduced)
-    PitchRenderer.draw(
-      in: ctx, size: bounds.size, camera: board.shownCamera, scene: board.scene, look: look,
-      effects: board.effects, time: board.lookTime, reduced: reduced, scenery: true)
+    king.shaken(ctx, size: bounds.size, now: CACurrentMediaTime(), reduced: reduced) {
+      PitchRenderer.draw(
+        in: ctx, size: bounds.size, camera: board.shownCamera, scene: board.scene, look: look,
+        effects: board.effects, time: board.lookTime, reduced: reduced, scenery: true)
+    }
   }
 }
 

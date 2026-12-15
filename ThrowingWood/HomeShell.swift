@@ -63,7 +63,8 @@ extension GameModel {
   func noteChipsBalance(_ balance: Int) {
     guard let c = homeChips, c.balance != balance else { return }
     homeChips = MyChips(
-      balance: balance, paid: c.paid, of: c.of, streak: c.streak, recent: c.recent, preview: c.preview)
+      balance: balance, paid: c.paid, of: c.of, streak: c.streak, recent: c.recent, preview: c.preview,
+      until: c.until)
   }
 
   /// The api's chips for the bars and PLAY: nil signed out or while badges are off; a
