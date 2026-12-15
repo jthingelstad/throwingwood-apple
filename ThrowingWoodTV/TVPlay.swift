@@ -370,6 +370,9 @@ enum TVPressSource { case controller, window, command }
   /// at Standard's speed (the TV's match takes no throw choice).
   private func throwClick(at t: TimeInterval) {
     guard canThrow, timed == nil else { return }
+    // a let-down's half second (the web's timedRearmed)
+    let downAt = timedLast.flatMap { $0.stop == nil ? $0.at : nil }
+    guard TimedThrow.rearmed(letDownAt: downAt, now: Self.now()) else { return }
     timed = TimedThrow(descentAt: t)
     timedLast = nil
     hint = ""

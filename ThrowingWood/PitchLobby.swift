@@ -116,7 +116,7 @@ struct LobbyCard: View {
   private var plan: LobbyPlan.Plan {
     LobbyPlan.seats(
       ["A": online.players("A").map(\.id), "B": online.players("B").map(\.id)],
-      unseated: mySide == nil, host: online.isHost)
+      unseated: mySide == nil)
   }
   private var people: Int {
     (online.players("A") + online.players("B")).filter { $0.member != nil }.count

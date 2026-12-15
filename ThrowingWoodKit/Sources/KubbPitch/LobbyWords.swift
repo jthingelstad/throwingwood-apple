@@ -215,16 +215,16 @@ public enum LobbyPlan {
 
   /// The web's `seatPlan` at one seat a side (the Apple apps have no Sides): a side with
   /// nobody shows one open seat; a viewer with no seat (`unseated`) gets a seat to tap on
-  /// any side with room. The host (`host`) does too, so they can add a bot or a friend
-  /// to a side someone sits on; those seats never keep PLAY off.
-  public static func seats(_ ids: [String: [String]], unseated: Bool, host: Bool) -> Plan {
+  /// any side with room, which never keeps PLAY off. The host gets no extra seat: only the
+  /// seats the mode has, as the web shows them without its Sides row (Jamie, 2026-12-15).
+  public static func seats(_ ids: [String: [String]], unseated: Bool) -> Plan {
     var plan = Plan()
     for side in ["A", "B"] {
       let list = ids[side] ?? []
       var row: [String?] = list
       var free = max(0, 1 - list.count)
       if list.isEmpty { plan.empty.append(side) }
-      if (unseated || host), free == 0, list.count < teamMax { free = 1 }
+      if unseated, free == 0, list.count < teamMax { free = 1 }
       row += Array(repeating: nil, count: free)
       if side == "A" { plan.A = row } else { plan.B = row }
     }

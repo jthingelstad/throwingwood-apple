@@ -313,4 +313,14 @@ import Testing
     #expect(TimedThrow.nextWords(flag: "", railN: 2, projectile: "baton") == nil)
     #expect(TimedThrow.nextWords(flag: "HIT!", railN: nil, projectile: "baton") == nil)
   }
+
+  /// A let-down holds THROW half a second, as the web's timedRearmed does; a thrown stroke
+  /// holds nothing.
+  @Test func aLetDownHoldsThrowHalfASecond() {
+    #expect(TimedThrow.tune.rearm == 0.5)
+    #expect(TimedThrow.rearmed(letDownAt: nil, now: 0))
+    #expect(!TimedThrow.rearmed(letDownAt: 1, now: 1))
+    #expect(!TimedThrow.rearmed(letDownAt: 1, now: 1.499))
+    #expect(TimedThrow.rearmed(letDownAt: 1, now: 1.5))
+  }
 }

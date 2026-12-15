@@ -46,8 +46,19 @@ public struct TimedThrow: Equatable, Sendable {
     public var hz = 120.0
     /// session/touch.lua: one short edge is 600 arm degrees (kubb-engine tune/touch.lua).
     public var touchDegrees = 600.0
+    /// After a let-down (TOO LATE, TOO EARLY) THROW waits this long, seconds, before a new
+    /// swing, so a fumbled swing's next tap is not at once a second one (the web's
+    /// timedTune.rearm; Jamie, 2026-12-15). Nothing is lost: the throw is still to come.
+    public var rearm = 0.5
   }
   public static let tune = Tune()
+
+  /// May THROW start a new swing at `now`? Not within `tune.rearm` of a let-down
+  /// (`letDownAt`, nil when the last stroke threw or there was none; the web's timedRearmed).
+  public static func rearmed(letDownAt: TimeInterval?, now: TimeInterval) -> Bool {
+    guard let at = letDownAt else { return true }
+    return now - at >= tune.rearm
+  }
 
   /// The sweep at a throw level (`ThrowChoice`'s raw value, nil for Standard).
   public static func sweep(for level: String?) -> Double {

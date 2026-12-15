@@ -79,6 +79,9 @@ public enum BarWords {
   public static let logo = "Throwing Wood"
   public static let main = "Main"
   public static func chips(_ n: Int) -> String { "\(HomeTabs.chipsWords(n)) chips. Open the Locker" }
+  /// Emotes off: the balance alone, with no Locker to open (the web's chipsOnly; Jamie,
+  /// 2026-12-15).
+  public static func chipsOnly(_ n: Int) -> String { "\(HomeTabs.chipsWords(n)) chips" }
   public static func youLabel(_ name: String) -> String { "\(name). Your profile" }
   public static let makeProfile = "Make your profile"
 }
