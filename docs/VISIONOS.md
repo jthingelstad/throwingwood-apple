@@ -92,16 +92,15 @@ On the **table**, pinch the wood at the near edge, pull it toward you (or down),
 volume on the solid mark: the same throw at table scale (`SpatialPull.table`, 0.15 m for the full pull, a forearm's
 easy draw toward the chest while seated; the life-size 0.30 m would take the hand out of the volume).
 
-**THROW on the board** is the same timed throw on presses alone (`PressPull`, the web's One key): the first press
-winds the arm back at a steady 120° a second (the web's `keyPullDps`; the display shows the knob reach the power
-band), the second starts the swing, the third releases on the solid mark, judged on the press's time; a pinch
-anywhere releases the swing too. It is there whenever the player may throw, for anyone who cannot pull and pinch in
-space, without hand tracking, and for VoiceOver and Switch Control, whose activate is a press (read "Throw", its
-value the next step: "Wind back", "Swing", "Release"). It replaced **Throw by holding** (the owner, 2026-12-04: "drop
-the 'throw by holding' and use the same mechanism to throw as all the other versions"): the hold's charge, its
-ring at the target, its switch on Home and in More, and VoiceOver's throw at the planned strength are gone, and the
-kept switch (`vision.holdToThrow`) is removed at launch. Nothing a press throw does is perfect for free: its release
-is the player's timing, as every client's is.
+**THROW on the board** is the web's timed backswing on three presses (Jamie, 2026-12-14; the press throw that
+wound back by time, the web's One key, is gone with it): THROW drops the ring on its own (the display shows the knob
+reach the stripes), POWER in the stripes starts the swing from there, RELEASE on the solid mark throws, each judged
+on the press's time, at the device's throw's speeds (`TimedThrow`, as on the iPhone); a pinch anywhere releases the
+swing too. The button carries the word for the next press. It is there whenever the player may throw, for anyone who
+cannot pull and pinch in space, without hand tracking, and for VoiceOver and Switch Control, whose activate is a
+press (read "Throw", its value the next step: THROW, POWER, RELEASE). The hand's pull and pinch stay as they are. It
+replaced **Throw by holding** (the owner, 2026-12-04), whose kept switch (`vision.holdToThrow`) is removed at launch.
+Nothing a press throw does is perfect for free: its release is the player's timing, as every client's is.
 
 ### A match
 
@@ -265,8 +264,8 @@ xcrun simctl shutdown "Apple Vision Pro"
 
 The UI tests (`ThrowingWoodVisionUITests/VisionTests.swift`) play a whole solo turn at life size through the board's
 THROW (`VISION_PRESS_ON_PLAN`, Debug only: XCUITest's taps cannot time a swing, so each press is taken as made on the
-plan, the wind back to the power band's middle and the release on the solid mark's; the kit's `SpatialPlayTests`
-time the real presses); press a throw without hand tracking and step the display through waiting, winding and the
+plan, POWER at the plan's backswing and RELEASE on the solid mark's middle; the kit's `SpatialPlayTests`
+time the real presses); press a throw without hand tracking and step the display through waiting, the descent and the
 timing strip; feed the tracked-hand path one synthetic timed throw (`VISION_FAKE_SWING`, Debug only: a pinch at the wood, a pull
 to the middle of the power band, the fingers opened, and a pinch timed on the middle of the release band); switch to the table
 and back; open the last throw's replay and inspect it with contacts and the surface readout; relaunch and resume;

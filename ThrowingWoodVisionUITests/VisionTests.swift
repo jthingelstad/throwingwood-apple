@@ -60,7 +60,7 @@ final class VisionTests: XCTestCase {
     return "wait"
   }
 
-  /// THROW three times: wind back, swing, release.
+  /// THROW three times: THROW, POWER, RELEASE.
   @MainActor private func pressThrow(_ press: XCUIElement) {
     press.tap()
     Thread.sleep(forTimeInterval: 0.4)
@@ -203,15 +203,15 @@ final class VisionTests: XCTestCase {
     let press = element(app, "press-throw")
     XCTAssertTrue(press.waitForExistence(timeout: 10))
     XCTAssertEqual(press.label, "Throw")
-    XCTAssertEqual(press.value as? String, "Wind back")
+    XCTAssertEqual(press.value as? String, "THROW")
     let hud = element(app, "timed-hud")
     XCTAssertTrue(hud.waitForExistence(timeout: 10), "the quiet display waits by the wood")
     Thread.sleep(forTimeInterval: 1.5)
     shot("hud-01-waiting")
     press.tap()
-    XCTAssertEqual(press.value as? String, "Swing")
+    XCTAssertEqual(press.value as? String, "POWER")
     Thread.sleep(forTimeInterval: 0.6)
-    shot("hud-02-winding")
+    shot("hud-02-descending")
     let line = element(app, "board-line")
     press.tap()
     press.tap()

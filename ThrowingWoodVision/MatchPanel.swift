@@ -168,27 +168,22 @@ struct MatchPanel: View {
   }
 }
 
-/// THROW: the timed throw on three presses (`PressPull`, the web's One key), for anyone who
+/// THROW: the web's timed backswing on three presses (Jamie, 2026-12-14), for anyone who
 /// cannot pull and pinch in space, without hand tracking, and for VoiceOver and Switch
-/// Control, whose activate is a press. The first press winds the arm back (the display by
-/// the wood shows it reach the power band), the second starts the swing, the third
-/// releases on the solid mark. It replaced Throw by holding (the owner, 2026-12-04).
+/// Control, whose activate is a press. THROW drops the ring on its own (the display by the
+/// wood shows it reach the stripes), POWER in the stripes starts the swing, RELEASE on the
+/// solid mark throws. The button carries the word for the next press, as the iPhone's does.
 struct PressThrow: View {
   let game: Game
 
   var body: some View {
     let next = game.pressNext
-    let lit = next != "Wind back"
+    let lit = next != "THROW"
     Button {
       game.press(at: Game.now)
     } label: {
-      VStack(spacing: 2) {
-        Text(lit ? next.uppercased() : "THROW").font(.title2.bold())
-        if !lit {
-          Text("Press to wind back, again to swing, again on the mark").font(.caption).foregroundStyle(.secondary)
-        }
-      }
-      .frame(maxWidth: .infinity, minHeight: 64)
+      Text(next).font(.title2.bold())
+        .frame(maxWidth: .infinity, minHeight: 64)
     }
     .buttonStyle(.bordered)
     .tint(lit ? .accentColor : nil)

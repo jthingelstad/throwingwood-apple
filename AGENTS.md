@@ -154,9 +154,10 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   (`ThrowGhost`). ARC and TILT slide from their closed plates. STAND has no plate: two
   fingers walk the stance; VoiceOver keeps an adjustable Stand element. Clock, Linear and
   Direct are gone from the iPhone; their geometry stays for layout. The Vision Pro throws
-  it too, from a hand's pull (`SpatialPull`), or without hand tracking on three presses of
-  the board's THROW, on a larger see-through plate (`TimedHud`; docs/VISIONOS.md), and the
-  Apple TV from the remote or a controller (`CouchThrow`, docs/TVOS.md "Playing on the TV").
+  it too, from a hand's pull (`SpatialPull`), or on the board's THROW, THROW, POWER and
+  RELEASE as on the web, on a larger see-through plate (`TimedHud`; docs/VISIONOS.md), and
+  the Apple TV the same three from a remote click or a controller's A (`CouchThrow`,
+  docs/TVOS.md "Playing on the TV").
   docs/RENDER.md "The meter".
 - **Renderer, layout and input** (`KubbRenderer`, `PitchSession`, `WideLayout`, the tray,
   the minimap, the verdict, a phone on its side, an iPad and its windows, Pick a pitch,

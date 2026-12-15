@@ -10,7 +10,7 @@ struct MeterPlace {
 
   /// How to throw, on the How to throw card and for VoiceOver.
   static let howTo =
-    "Tap the pitch to aim, or drag anywhere to move the circle. Pull down on the meter or low on the screen to wind back, let go to start the swing, and tap anywhere as the knob crosses the solid mark."
+    "Tap the pitch to aim, or drag anywhere to move the circle. Tap THROW and the ring drops on its own; tap in the stripes for POWER, then tap as the knob crosses the solid mark to RELEASE."
 
   /// The meter a screen of `bounds` with `safe` insets shows.
   func layout(bounds: CGRect, safe: UIEdgeInsets) -> MeterLayout {
