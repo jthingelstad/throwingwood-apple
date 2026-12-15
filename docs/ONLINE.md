@@ -545,8 +545,8 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   eight favorites. Take one off first."; the last one stays ("Keep at least one
   favorite."). Favorite saves go one at a time, each with the newest list, and reach the
   open pitch's picker (`PitchEmotes.favSaved`).
-- **The Shop** (the Locker's SHOP; the back button says "Back to the Locker"): the balance
-  pill, then Beginner / Club / Pro / Flags (`EmoteRules.marketOrder`), tiles 3 across on a
+- **The Shop** (the Locker's SHOP; the back button says "Back to the Locker"): no balance
+  of its own (the top bar's chips are the page's one, web 3.1.26), then Beginner / Club / Pro / Flags (`EmoteRules.marketOrder`), tiles 3 across on a
   phone (at least 168 wide on a wide screen) of the art alone, large, over its price, the
   price dimmed when the balance is short; the name is the tile's VoiceOver label. A tap
   opens a centred card over a dim (never a bottom sheet, `LockerCardLayer`): the emote
