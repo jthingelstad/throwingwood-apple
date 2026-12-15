@@ -57,6 +57,14 @@ extension GameModel {
     homeTab = tab
   }
 
+  /// A balance the api gave elsewhere (a buy in the Locker): the top bar's pill follows it
+  /// at once (Codex on #290).
+  func noteChipsBalance(_ balance: Int) {
+    guard let c = homeChips, c.balance != balance else { return }
+    homeChips = MyChips(
+      balance: balance, paid: c.paid, of: c.of, streak: c.streak, recent: c.recent, preview: c.preview)
+  }
+
   /// The api's chips for the bars and PLAY: nil signed out or while badges are off; a
   /// failure keeps what was shown.
   func loadHomeChips() async {
@@ -324,6 +332,8 @@ private struct ChipsPill: View {
       .padding(.leading, 4).padding(.trailing, 12)
       .frame(height: wide ? 48 : 44)
       .modifier(InkPlate(shape: Capsule(), fill: HomeLook.wood))
+      // the plate is the web's 44; the touch is the design's 48
+      .frame(minHeight: TW.touch).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .fixedSize()
@@ -343,6 +353,7 @@ private struct SignInButton: View {
         .lineLimit(1).minimumScaleFactor(0.7)
         .padding(.horizontal, 14).frame(minHeight: 44)
         .modifier(InkPlate(shape: RoundedRectangle(cornerRadius: TW.controlRadius)))
+        .frame(minHeight: TW.touch).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .fixedSize(horizontal: true, vertical: false)
@@ -362,6 +373,7 @@ private struct GearButton: View {
       Image(systemName: "gearshape").font(.system(size: 20, weight: .bold)).foregroundStyle(Color.woodInk)
         .frame(width: side, height: side)
         .modifier(InkPlate(shape: Circle()))
+        .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(BarWords.settings)
@@ -745,7 +757,7 @@ private struct BackyardCard: View {
           } label: {
             Text(line).font(bodyFont(14, .bold, relativeTo: .footnote)).underline().foregroundStyle(Color.woodInk)
               .multilineTextAlignment(.center)
-              .frame(minHeight: 32).contentShape(Rectangle())
+              .frame(minHeight: TW.touch).contentShape(Rectangle())
           }
           .buttonStyle(.plain)
           .accessibilityIdentifier("look-chipline")
