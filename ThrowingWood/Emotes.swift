@@ -9,9 +9,9 @@ import SwiftUI
 // the match and its end card, and in a match on this device alone (solo against bots, a
 // Backyard game, practice), where an emote plays here only. It opens the picker (the eight
 // favorites, 4 by 2, in a small panel by the button), and a tap sends one. Every emote plays at its place
-// over the pitch (EmotePlaces.swift, shared with the Apple TV). Your profile has the
-// Emotes page (the Collection, where the favorites are chosen, and the Shop, bought with
-// chips; eight free) and every profile and pitch card the three most used. Every emote in
+// over the pitch (EmotePlaces.swift, shared with the Apple TV). The Locker tab
+// (Locker.swift) has your emotes, where the favorites are starred, and the Shop, bought
+// with chips (eight free) and every profile and pitch card the three most used. Every emote in
 // a list sits on the catalog's tail-free bubble in its tier's outline (`EmoteTileArt`),
 // never bare. The catalog and its art are the site's, read at run time (`EmoteStore`):
 // nothing is bundled, so a new emote needs no App Store build. Shown while
@@ -281,12 +281,14 @@ struct EmoteTileArt: View {
   let emote: Emote?
   let cat: EmoteCatalog?
   var store: EmoteStore = .shared
+  /// How much larger than its cell the artboard is drawn (the Shop's tiles: 1.6).
+  var scale: CGFloat = EmoteLook.scale
   var body: some View {
     Color.clear
       .aspectRatio(EmoteLook.ratio, contentMode: .fit)
       .overlay {
         GeometryReader { g in
-          let w = g.size.width, h = g.size.height, k = EmoteLook.scale
+          let w = g.size.width, h = g.size.height, k = scale
           ZStack {
             EmoteArt(url: cat?.listShell(for: emote), store: store)
             if let emote { EmoteArt(url: emote.still, store: store) }
@@ -301,7 +303,7 @@ struct EmoteTileArt: View {
 }
 
 /// A tile pressed: pushed in a little (the web's `.emote-tile:active`).
-private struct EmotePress: ButtonStyle {
+struct EmotePress: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .scaleEffect(configuration.isPressed ? 0.96 : 1)
@@ -310,7 +312,7 @@ private struct EmotePress: ButtonStyle {
 }
 
 /// Rows of `across`, each cell the same width; a short last row keeps its cells' width.
-private struct EmoteRows<Cell: View>: View {
+struct EmoteRows<Cell: View>: View {
   let ids: [String]
   let across: Int
   var hGap: CGFloat = 4
@@ -446,364 +448,6 @@ struct EmoteShopRow: View {
   }
 }
 
-/// The Emotes page (the web's `openEmoteShop`), pushed from your profile: the balance and
-/// two tabs at the top, Collection and Shop, and one line for what was said.
-/// Collection: the favorites (eight places, 4 across, the empty ones faded), then every
-/// other emote owned; a tap puts one in or takes it out (at most eight, the newest last,
-/// never none), saved at once. Shop: every emote not owned, by tier then flags, cards 3
-/// across with their price; a tap asks once to buy it.
-struct EmoteShopPage: View {
-  let model: GameModel
-  private let store = EmoteStore.shared
-  @State private var cat: EmoteCatalog?
-  /// The api's answer, with this page's favorites.
-  @State private var mine: MyEmotes?
-  @State private var tab = EmoteTab.collection
-  @State private var said = ""
-  /// The newest favorites not yet saved; saves go one at a time, each sending the newest.
-  @State private var wantFav: [String]?
-  @State private var saving = false
-  @State private var buying: Emote?
-
-  enum EmoteTab: Hashable { case collection, market }
-
-  var body: some View {
-    VStack(spacing: 0) {
-      head
-      ScrollViewReader { reader in
-        ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(height: 0).id("top")
-            if let cat, let mine {
-              switch tab {
-              case .collection: collection(cat, mine)
-              case .market: market(cat, mine)
-              }
-            } else {
-              Text(EmoteWords.loading).helperText().padding(.top, 12)
-            }
-          }
-          .padding(.horizontal, 18)
-          .padding(.top, 8)
-          .padding(.bottom, 24)
-          .frame(maxWidth: PickLayout.width, alignment: .leading)
-          .frame(maxWidth: .infinity)
-        }
-        // another tab starts at its top
-        .onChange(of: tab) { _, _ in reader.scrollTo("top", anchor: .top) }
-      }
-    }
-    .background(Color.woodPaper.ignoresSafeArea())
-    .navigationTitle(EmoteWords.title)
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbarBackground(Color.woodHeader, for: .navigationBar)
-    .accessibilityIdentifier("emote-shop")
-    .overlay {
-      if let e = buying {
-        EmoteBuyCard(
-          emote: e, price: mine?.prices.of(e) ?? 0,
-          buy: { try await buy(e) }, cancel: { buying = nil })
-      }
-    }
-    .onChange(of: model.account.signedIn) { _, now in
-      if !now, model.homePath.last == .emotes { model.popPage() }
-    }
-    .task {
-      async let c = store.load()
-      async let m = Self.loadMine(model)
-      do {
-        let (gotCat, gotMine) = try await (c, m)
-        cat = gotCat
-        mine = gotMine
-        if gotCat == nil || gotMine == nil { said = EmoteWords.failed }
-      } catch {
-        cat = await c
-        said = EmoteWords.failed
-      }
-      #if targetEnvironment(simulator)
-        EmoteReview.page(tab: &tab, buying: &buying, said: &said, cat: cat, mine: mine)
-      #endif
-    }
-  }
-
-  /// The head (the web's `.emote-shop-top`): the balance with the chip, the tabs, and the
-  /// line for what was said, on the band.
-  private var head: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .center, spacing: 12) {
-          balance
-          Spacer(minLength: 8)
-          tabs
-        }
-        VStack(alignment: .leading, spacing: 8) {
-          balance
-          tabs
-        }
-      }
-      AccountStatus(text: said).font(bodyFont(15, .bold, relativeTo: .callout))
-        .accessibilityIdentifier("emote-shop-said")
-    }
-    .padding(.horizontal, 18)
-    .padding(.top, 6)
-    .padding(.bottom, 12)
-    .frame(maxWidth: PickLayout.width, alignment: .leading)
-    .frame(maxWidth: .infinity)
-    .background(Color.woodHeader)
-  }
-
-  @ViewBuilder private var balance: some View {
-    if let mine {
-      HStack(spacing: 8) {
-        EmoteArt(url: cat?.chipCounter, store: store).frame(width: 30, height: 30)
-        Text(EmoteWords.balance(mine.balance)).font(displayFont(30, relativeTo: .title))
-          .foregroundStyle(Color.woodInk).lineLimit(1).minimumScaleFactor(0.7)
-      }
-      .accessibilityElement(children: .combine)
-      .accessibilityIdentifier("emote-shop-balance")
-    } else {
-      Color.clear.frame(width: 1, height: TW.touch)
-    }
-  }
-
-  private var tabs: some View {
-    Segmented(
-      label: EmoteWords.title,
-      choices: [(EmoteTab.collection, EmoteWords.collection), (.market, EmoteWords.market)],
-      value: Binding(
-        get: { tab },
-        set: {
-          guard $0 != tab else { return }
-          said = ""
-          tab = $0
-        }))
-  }
-
-  /// A grid on its grass band; the band clips what reaches its edge.
-  private func well(_ grid: some View) -> some View {
-    grid
-      .padding(8)
-      .frame(maxWidth: .infinity)
-      .background(EmoteLook.grass)
-      .clipShape(RoundedRectangle(cornerRadius: 12))
-  }
-
-  private func collection(_ cat: EmoteCatalog, _ mine: MyEmotes) -> some View {
-    let order = EmoteRules.collectionOrder(cat, mine)
-    let places = order.fav + Array(repeating: "", count: max(0, EmoteTune.favMax - order.fav.count))
-    return VStack(alignment: .leading, spacing: 4) {
-      SectionHead(EmoteWords.favorites, right: EmoteWords.favCount(order.fav.count))
-      Text(EmoteWords.favHelp).helperText().padding(.bottom, 4)
-      well(
-        EmoteRows(ids: places, across: 4) { id in
-          if id.isEmpty {
-            EmoteTileArt(emote: nil, cat: cat, store: store).opacity(EmoteLook.emptyPlace)
-              .accessibilityIdentifier("emote-slot")
-          } else {
-            tile(id, cat, on: true)
-          }
-        }
-      )
-      .accessibilityElement(children: .contain)
-      .accessibilityIdentifier("emote-favs")
-      Rectangle().fill(Color.woodInk).frame(height: TW.line).padding(.top, 16).padding(.bottom, 10)
-        .accessibilityHidden(true)
-      SectionHead(EmoteWords.more)
-      if order.rest.isEmpty {
-        Text(EmoteWords.noMore).helperText()
-      } else {
-        Text(EmoteWords.moreHelp).helperText().padding(.bottom, 4)
-        well(EmoteRows(ids: order.rest, across: 4) { id in tile(id, cat, on: false) })
-          .accessibilityElement(children: .contain)
-          .accessibilityIdentifier("emote-owned")
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("emote-collection")
-  }
-
-  private func tile(_ id: String, _ cat: EmoteCatalog, on: Bool) -> some View {
-    let e = cat.emote(id)
-    return Button {
-      star(id)
-    } label: {
-      EmoteTileArt(emote: e, cat: cat, store: store).contentShape(Rectangle())
-    }
-    .buttonStyle(EmotePress())
-    .accessibilityLabel(e?.name ?? id)
-    .accessibilityAddTraits(on ? .isSelected : [])
-    .accessibilityIdentifier("emote-tile-\(id)")
-  }
-
-  private func market(_ cat: EmoteCatalog, _ mine: MyEmotes) -> some View {
-    let groups = EmoteRules.marketOrder(cat, mine)
-    return VStack(alignment: .leading, spacing: 12) {
-      if groups.isEmpty {
-        Text(EmoteWords.allBought).helperText().padding(.top, 8)
-      }
-      ForEach(groups, id: \.tier) { g in
-        VStack(alignment: .leading, spacing: 4) {
-          SectionHead(EmoteWords.tiers[g.tier] ?? g.tier)
-          EmoteRows(ids: g.ids, across: 3, hGap: 8, vGap: 8) { id in
-            if let e = cat.emote(id) { card(e, cat, mine) }
-          }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("emote-tier-\(g.tier)")
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("emote-market")
-  }
-
-  /// A Shop card (the web's `.emote-card`): the emote on a grass band, its name, and the
-  /// price on ink with the chip; a price the balance cannot pay is dimmed, and still opens.
-  private func card(_ e: Emote, _ cat: EmoteCatalog, _ mine: MyEmotes) -> some View {
-    let price = mine.prices.of(e) ?? 0
-    let short = price > mine.balance
-    return Button {
-      said = ""
-      buying = e
-    } label: {
-      VStack(spacing: 0) {
-        EmoteTileArt(emote: e, cat: cat, store: store)
-          .padding(.vertical, 6).padding(.horizontal, 8)
-          .frame(maxWidth: .infinity)
-          .background(EmoteLook.grass)
-          .clipped()
-        Text(e.name).font(bodyFont(14, .heavy, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
-          .lineLimit(1).truncationMode(.tail)
-          .padding(.horizontal, 6).padding(.top, 4).padding(.bottom, 2)
-          .frame(maxWidth: .infinity)
-          .background(Color.woodPaper)
-        HStack(spacing: 4) {
-          EmoteArt(url: cat.chipIcon, store: store).frame(width: 16, height: 16)
-            .opacity(short ? EmoteLook.short : 1)
-          Text(EmoteWords.price(price)).font(displayFont(17, relativeTo: .headline))
-            .foregroundStyle(Color.woodPaper.opacity(short ? EmoteLook.short : 1))
-            .lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .padding(.vertical, 5).padding(.horizontal, 6)
-        .frame(maxWidth: .infinity)
-        .background(Color.woodInk)
-      }
-      .clipShape(RoundedRectangle(cornerRadius: TW.cardRadius))
-      .overlay(RoundedRectangle(cornerRadius: TW.cardRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(EmotePress())
-    .accessibilityLabel(EmoteWords.card(e.name, price))
-    .accessibilityIdentifier("emote-card-\(e.id)")
-  }
-
-  @MainActor static func loadMine(_ model: GameModel) async throws -> MyEmotes? {
-    #if targetEnvironment(simulator)
-      if let review = EmoteReview.mine() { return review }
-    #endif
-    return try await model.emotesCalls.mine()
-  }
-
-  /// A tap in the Collection: drawn at once, then saved, one save at a time, each sending
-  /// the newest list (an answer to an older list never replaces a newer one; nothing new,
-  /// nothing sent). At eight, or on the last one, a line instead.
-  private func star(_ id: String) {
-    guard let cat, let mine else { return }
-    switch EmoteRules.tapFav(cat, mine, id) {
-    case .full: said = EmoteWords.favFull
-    case .last: said = EmoteWords.favLast
-    case .save(let fav):
-      said = ""
-      wantFav = fav
-      self.mine?.fav = fav
-      saveFavs()
-    }
-  }
-
-  private func saveFavs() {
-    guard !saving, let sent = wantFav else { return }
-    saving = true
-    Task { @MainActor in
-      defer {
-        saving = false
-        saveFavs()
-      }
-      do {
-        let r: MyEmotes
-        #if targetEnvironment(simulator)
-          if var review = EmoteReview.mine() {
-            review.fav = sent
-            r = review
-          } else {
-            r = try await model.emotesCalls.setFav(sent)
-          }
-        #else
-          r = try await model.emotesCalls.setFav(sent)
-        #endif
-        if wantFav == sent { wantFav = nil }
-        // only the favorites from this answer: a purchase made while it was out stays
-        mine?.fav = wantFav ?? r.fav
-        if let mine { model.emotesFavSaved(mine) }
-      } catch {
-        wantFav = nil
-        said = EmoteWords.failed
-        if let again = try? await Self.loadMine(model) { mine = again }
-      }
-    }
-  }
-
-  /// BUY's question answered: the api's answer, with this page's favorites (only a
-  /// favorites save changes them), and the emote is in the Collection. A refusal is said
-  /// on the question.
-  private func buy(_ e: Emote) async throws {
-    var r = try await model.emotesCalls.buy(e.id)
-    r.fav = wantFav ?? mine?.fav ?? r.fav
-    mine = r
-    model.noteChipsBalance(r.balance)
-    buying = nil
-    said = EmoteWords.bought(e.name)
-    // a new card that carries it, and the pitch joined again; the local picker reads
-    // the account again
-    model.emotesBought()
-  }
-}
-
-/// BUY's question (the web's confirmSheet): "Buy <name> for <N> chips?", "It's yours for
-/// good.", CANCEL and BUY; a refusal is said under it in the web's words.
-private struct EmoteBuyCard: View {
-  let emote: Emote
-  let price: Int
-  let buy: () async throws -> Void
-  let cancel: () -> Void
-  @State private var said = ""
-  @State private var busy = false
-  var body: some View {
-    CardScreen(width: 420) {
-      VStack(alignment: .leading, spacing: 12) {
-        Text(EmoteWords.buyAsk(emote.name, price)).cardTitle(30)
-        Text(EmoteWords.buyLine).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
-        AccountStatus(text: said)
-      }
-    } buttons: {
-      ButtonRow {
-        Button(EmoteWords.cancel, action: cancel).buttonStyle(WoodButton())
-          .accessibilityIdentifier("emote-buy-no")
-      } trailing: {
-        Button(EmoteWords.buy) {
-          busy = true
-          said = ""
-          Task { @MainActor in
-            defer { busy = false }
-            do { try await buy() } catch { said = EmoteWords.buyRefused((error as? PitchError)?.code) }
-          }
-        }
-        .buttonStyle(WoodButton(accent: true))
-        .accessibilityIdentifier("emote-buy-yes")
-      }
-    }
-    .disabled(busy)
-  }
-}
-
 // MARK: - Most used
 
 /// A profile's or a pitch's three most used emotes (the web's `mostUsedSection`): each on
@@ -864,8 +508,7 @@ struct MostUsedSection: View {
 #if targetEnvironment(simulator)
   /// The review pictures' emotes (simulator only, EMOTES_REVIEW with REVIEW_ACCOUNT): an
   /// invented account's, never a real one's. `EMOTES_REVIEW=full` has eight favorites;
-  /// `EMOTE_PAGE` opens the page as `market`, `buy` (the question over the Shop) or
-  /// `fullsaid` (the line at eight).
+  /// `EMOTE_PAGE` opens the Locker as a review asks (`LockerReview`).
   enum EmoteReview {
     static var mode: String? { ProcessInfo.processInfo.environment["EMOTES_REVIEW"] }
 
@@ -881,19 +524,6 @@ struct MostUsedSection: View {
         owned: free + bought, fav: fav,
         prices: EmotePrices(beginner: 250, club: 1000, pro: 2500, flags: 250), balance: 1340,
         used: ["on-fire": 12, "ready": 7, "crown-tip": 3])
-    }
-
-    /// The page as the review asks for it, once its answers are in.
-    static func page(
-      tab: inout EmoteShopPage.EmoteTab, buying: inout Emote?, said: inout String, cat: EmoteCatalog?, mine: MyEmotes?
-    ) {
-      guard self.mode != nil, let page = ProcessInfo.processInfo.environment["EMOTE_PAGE"] else { return }
-      if page == "market" || page == "buy" { tab = .market }
-      if page == "buy", let cat, let mine {
-        // a Club emote not yet owned
-        buying = EmoteRules.marketOrder(cat, mine).first { $0.tier == "club" }?.ids.first.flatMap(cat.emote)
-      }
-      if page == "fullsaid" { said = EmoteWords.favFull }
     }
   }
 #endif

@@ -16,13 +16,17 @@ extension GameModel {
 
 struct ChipsPart: View {
   let chips: MyChips
+  /// The balance under the head (the Locker's chips card has it instead).
+  var balance = true
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       SectionHead(ChipsWords.title, right: ChipsWords.streakLine(chips))
-      Text(ChipsWords.balance(chips.balance))
-        .font(displayFont(28, relativeTo: .title2)).foregroundStyle(Color.woodInk)
-        .accessibilityIdentifier("chips-balance")
+      if balance {
+        Text(ChipsWords.balance(chips.balance))
+          .font(displayFont(28, relativeTo: .title2)).foregroundStyle(Color.woodInk)
+          .accessibilityIdentifier("chips-balance")
+      }
       HStack(alignment: .bottom, spacing: 12) {
         ChipsKubbs(left: chips.left, of: chips.of)
         Text(ChipsWords.today(chips)).helperText()
@@ -93,7 +97,8 @@ struct ChipsRow: View {
 #if targetEnvironment(simulator)
   /// The review pictures' chips (simulator only, CHIPS_REVIEW, with REVIEW_ACCOUNT and
   /// SOCIAL=accounts,badges,chips to show them): `1` a day part way (two of five paid, a
-  /// run of 3), `down` all five paid, `empty` none yet, `preview` the first with the api's
+  /// run of 3), `locker` the same with the Locker review's 1,340, `down` all five paid,
+  /// `empty` none yet, `preview` the first with the api's
   /// `preview` (shown with the switch off). Invented payments only.
   @MainActor enum ChipsReview {
     static func mine() -> MyChips? {
@@ -106,6 +111,7 @@ struct ChipsRow: View {
       switch state {
       case "empty": return MyChips(balance: 0, paid: 0)
       case "preview": return MyChips(balance: 96, paid: 2, streak: 3, recent: [match, lost, badge], preview: true)
+      case "locker": return MyChips(balance: 1_340, paid: 2, streak: 3, recent: [match, lost, badge])
       case "down": return MyChips(balance: 1_240, paid: 5, streak: 0, recent: [lost, match, badge, match, lost, match])
       default: return MyChips(balance: 96, paid: 2, streak: 3, recent: [match, lost, badge])
       }

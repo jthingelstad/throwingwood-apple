@@ -199,8 +199,6 @@ import Testing
   }
 
   @Test func theWordsAreTheWebs() throws {
-    #expect(EmoteWords.buyAsk("Popcorn Kubb", 1000) == "Buy Popcorn Kubb for 1,000 chips?")
-    #expect(EmoteWords.buyLine == "It's yours for good.")
     #expect(EmoteWords.collection == "Collection" && EmoteWords.market == "Shop")
     #expect(EmoteWords.favorites == "Favorites" && EmoteWords.favCount(5) == "5 of 8")
     #expect(EmoteWords.favHelp == "You send these in a match. Tap one to take it off.")
@@ -208,19 +206,36 @@ import Testing
     #expect(EmoteWords.noMore == "Get more in the Shop.")
     #expect(EmoteWords.favFull == "You have eight favorites. Take one off first.")
     #expect(EmoteWords.favLast == "Keep at least one favorite.")
-    #expect(EmoteWords.bought("Timber") == "Timber is yours! Find it in Collection.")
+    #expect(EmoteWords.owned == "Owned" && EmoteWords.short(1660) == "Need 1,660 more")
+    #expect(EmoteWords.replay == "Replay")
     #expect(EmoteWords.card("Timber", 1000) == "Timber, 1,000 chips")
     #expect(EmoteWords.allBought == "You have every emote. Nice!")
     #expect(EmoteWords.price(2500) == "2,500" && EmoteWords.buy == "BUY")
     #expect(EmoteRules.marketTiers.map { EmoteWords.tiers[$0] } == ["Beginner", "Club", "Pro", "Flags"])
-    #expect(EmoteWords.buyRefused("chips") == "Not enough chips yet. Play a match to earn more.")
-    #expect(EmoteWords.buyRefused("chips-off") == "The shop is not open yet.")
+    #expect(EmoteWords.buyRefused("chips") == "Need more chips")
+    #expect(EmoteWords.buyRefused("chips-off") == "Shop closed")
     #expect(EmoteWords.buyRefused("bad-emote") == "That did not work. Try again.")
     #expect(EmoteWords.balance(1) == "1 chip" && EmoteWords.balance(2500) == "2,500 chips")
     #expect(EmoteWords.times(1) == "1 time" && EmoteWords.times(1200) == "1,200 times")
     #expect(EmoteWords.tag("Happy Hazel", place: .far) == "HAPPY HAZEL")
     #expect(EmoteWords.tag("Lively Linden", place: .crowd) == "CROWD · LIVELY LINDEN")
     #expect(EmoteWords.tag(nil, place: .near) == nil)
+  }
+
+  /// The Locker's words, the web's locker.jsx LOCKER_TEXT.
+  @Test func theLockersWordsAreTheWebs() {
+    #expect(LockerWords.title == "Locker" && LockerWords.shop == "SHOP" && LockerWords.shopTitle == "Shop")
+    #expect(LockerWords.back == "Back to the Locker")
+    #expect(LockerWords.chips(1) == "chip" && LockerWords.chips(0) == "chips")
+    #expect(LockerWords.today(left: 5, of: 5, paid: 0) == "5 chip games today")
+    #expect(LockerWords.today(left: 3, of: 5, paid: 2) == "3 more chip games today")
+    #expect(LockerWords.today(left: 1, of: 5, paid: 4) == "1 more chip game today")
+    #expect(LockerWords.today(left: 0, of: 5, paid: 5) == "More at midnight")
+    #expect(LockerWords.cardLine(1340, MyChips(balance: 1340, paid: 2)) == "chips · 3 more chip games today")
+    #expect(LockerWords.cardLine(1, nil) == "chip")
+    #expect(LockerWords.yours == "Your emotes" && LockerWords.yoursNote(14, of: 72) == "14 of 72")
+    #expect(LockerWords.favCount(3) == "3 of 8 favorites")
+    #expect(LockerWords.newIn == "New in the shop" && LockerWords.newInShop == 3)
   }
 
   // MARK: The account
