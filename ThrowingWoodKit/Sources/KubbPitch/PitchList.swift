@@ -31,10 +31,10 @@ public enum PickFilter: String, CaseIterable, Sendable, Identifiable {
 
 /// The words of Pick a pitch (the web's `PICK_WORDS`).
 public enum PickWords {
-  public static let title = "Pick a pitch"
+  public static let title = "Pitches"
   public static let newPitch = "New pitch"
   public static let signIn = "Sign in"
-  public static let field = "Name, #tag or code"
+  public static let field = "Name, code or #tag"
   public static let backyard = "Backyard"
   public static let play = "Play"
   public static let join = "Join"
