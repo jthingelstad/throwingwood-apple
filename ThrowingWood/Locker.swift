@@ -31,6 +31,8 @@ import SwiftUI
   var shop = false
   /// The emote whose card is open.
   var open: String?
+  /// Bought on this visit: Your emotes marks them NEW (web 3.1.25).
+  var fresh: Set<String> = []
   /// The newest favorites not yet saved; saves go one at a time, each sending the newest.
   private var wantFav: [String]?
   private var saving = false
@@ -170,6 +172,7 @@ import SwiftUI
       var r = try await model.emotesCalls.buy(e.id)
       r.fav = wantFav ?? mine?.fav ?? r.fav
       mine = r
+      fresh.insert(e.id)
       model.noteChipsBalance(r.balance)
       // the day's chips list the purchase; the pitch's card is renewed with it and the
       // local picker reads the account again
@@ -242,7 +245,8 @@ private struct ShopBalance: View {
   var body: some View {
     HStack(spacing: 6) {
       LockerChip(url: EmoteStore.shared.catalog?.chipIcon, size: 20)
-      Text(EmoteWords.price(balance)).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
+      CountingText(balance, format: EmoteWords.price).font(displayFont(22, relativeTo: .title3))
+        .foregroundStyle(Color.woodInk)
         .lineLimit(1)
     }
     .padding(.horizontal, 12).padding(.vertical, 4)
@@ -392,7 +396,8 @@ private struct ChipsCard: View {
     HStack(spacing: 12) {
       LockerChip(url: EmoteStore.shared.catalog?.chipCounter, size: wide ? 72 : 64)
       VStack(alignment: .leading, spacing: 0) {
-        Text(EmoteWords.price(n)).font(displayFont(wide ? 48 : 40, relativeTo: .largeTitle)).foregroundStyle(Color.woodInk)
+        CountingText(n, format: EmoteWords.price).font(displayFont(wide ? 48 : 40, relativeTo: .largeTitle))
+          .foregroundStyle(Color.woodInk)
           .lineLimit(1).minimumScaleFactor(0.6)
           .accessibilityIdentifier("emote-shop-balance")
         Text(LockerWords.cardLine(n, chips)).font(bodyFont(15, .bold, relativeTo: .subheadline))
@@ -452,6 +457,16 @@ private struct YourEmotes: View {
         .background(shape.fill(Color.white))
         .overlay(shape.strokeBorder(Color.woodInk, lineWidth: on ? TW.line : 2))
         .background { if on { shape.fill(Color.woodInk).offset(x: 3, y: 3) } }
+        .overlay(alignment: .topLeading) {
+          if locker.fresh.contains(id) {
+            Text(EmoteWords.fresh).font(displayFont(14)).foregroundStyle(Color.woodInk)
+              .padding(.horizontal, 6).padding(.vertical, 1)
+              .background(RoundedRectangle(cornerRadius: 8).fill(Color.woodGold))
+              .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodInk, lineWidth: 2))
+              .offset(x: -6, y: -9)
+              .accessibilityIdentifier("emote-new")
+          }
+        }
         .overlay(alignment: .topTrailing) {
           if on {
             Image(systemName: "star.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.woodInk)
@@ -465,7 +480,8 @@ private struct YourEmotes: View {
         .contentShape(Rectangle())
     }
     .buttonStyle(EmotePress())
-    .accessibilityLabel(e?.name ?? id)
+    .modifier(PopIn(delay: 0, once: locker.fresh.contains(id)))
+    .accessibilityLabel(locker.fresh.contains(id) ? "\(e?.name ?? id), \(EmoteWords.fresh)" : e?.name ?? id)
     .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityIdentifier("emote-tile-\(id)")
   }
@@ -651,6 +667,8 @@ private struct LockerCard: View {
   @State private var again = 0
   @State private var busy = false
   @State private var said = ""
+  /// just bought: the chips fly, the emote pops, Yours!, then the card closes
+  @State private var got = false
 
   var body: some View {
     let price = locker.mine.flatMap { $0.prices.of(e) } ?? 0
@@ -666,6 +684,7 @@ private struct LockerCard: View {
         .background(EmoteLook.grass)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.woodInk, lineWidth: 2))
+        .modifier(GotPop(got: got))
       HStack(spacing: 12) {
         Text(e.name).font(displayFont(28, relativeTo: .title)).foregroundStyle(Color.woodInk)
           .fixedSize(horizontal: false, vertical: true)
@@ -692,12 +711,14 @@ private struct LockerCard: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EmoteWords.balance(price))
+        .overlay(alignment: .leading) { if got { ChipBurst(icon: cat.chipIcon) } }
         Spacer(minLength: 0)
         if owned {
-          Text(EmoteWords.owned).font(bodyFont(17, .heavy, relativeTo: .headline)).foregroundStyle(Color.woodInk)
+          Text(got ? EmoteWords.got : EmoteWords.owned).font(bodyFont(17, .heavy, relativeTo: .headline)).foregroundStyle(Color.woodInk)
             .padding(.horizontal, 16).padding(.vertical, 6)
             .background(Capsule().fill(Color.woodGold))
             .overlay(Capsule().strokeBorder(Color.woodInk, lineWidth: 2))
+            .modifier(GotPop(got: got))
             .accessibilityIdentifier("emote-buy-owned")
         } else if short {
           Text(EmoteWords.short(price - balance)).font(bodyFont(17, .heavy, relativeTo: .headline))
@@ -753,8 +774,27 @@ private struct LockerCard: View {
     Task { @MainActor in
       let r = await locker.buy(e)
       busy = false
-      if let r { said = r }
+      if let r { return said = r }
+      got = true
+      // a beat to see it, then it joins Your emotes
+      try? await Task.sleep(for: .seconds(Moments.boughtSeconds))
+      if locker.open == e.id { withAnimation(.easeOut(duration: 0.25)) { locker.open = nil } }
     }
+  }
+}
+
+/// A pop when `got` turns on (the bought emote, Yours!); none under Reduce Motion.
+private struct GotPop: ViewModifier {
+  let got: Bool
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var k: CGFloat = 1
+  func body(content: Content) -> some View {
+    content.scaleEffect(k)
+      .onChange(of: got) { _, on in
+        guard on, !still else { return }
+        k = 0.7
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.5)) { k = 1 }
+      }
   }
 }
 

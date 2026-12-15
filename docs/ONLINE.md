@@ -553,6 +553,14 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   plays with its sound (reduced motion: the sound alone), REPLAY plays it again, the price,
   and BUY, "Owned" or "Need N more". A buy renews the chips pill at once and joins the
   pitch's picker again. The card closes on its X, the dim, or leaving the tab.
+- **Moments** (web 3.1.25; `Moments.swift`, `Moments` in KubbPitch). A chips balance
+  counts to its new value (`CountingText`: the pill, the Locker's card, the Shop's
+  balance, and the end card from before the match to after). A buy flies chips off the
+  price while the balance counts down, pops the emote and says "Yours!", then closes the
+  card after `Moments.boughtSeconds`; Your emotes marks what was bought this visit NEW
+  (`LockerModel.fresh`). The end card's chips row and badge levels pop in, and HOME is
+  last in its foot. Under Reduce Motion the numbers are the new ones and nothing moves.
+  The web also flies the emote to the way back to the Locker; the app closes the card.
 - **Sound** (Jamie, 2026-12-14; docs/FEEL.md "Emotes"). An emote's sound plays with its
   animation on the pitch, once, from frame zero, while SOUND is on; there is no new
   setting. The sound index (`/art/emotes/sound-index.json`, beside the catalog) and the

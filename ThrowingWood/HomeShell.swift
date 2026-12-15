@@ -379,7 +379,7 @@ private struct ChipsPill: View {
     Button(action: open) {
       HStack(spacing: 6) {
         ChipArt(size: wide ? 38 : 34)
-        Text(HomeTabs.chipsWords(chips)).font(displayFont(wide ? 24 : 22, relativeTo: .title3))
+        CountingText(chips, format: HomeTabs.chipsWords).font(displayFont(wide ? 24 : 22, relativeTo: .title3))
           .foregroundStyle(Color.woodInk).lineLimit(1)
       }
       .padding(.leading, 4).padding(.trailing, 12)

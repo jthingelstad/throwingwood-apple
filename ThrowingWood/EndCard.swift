@@ -10,7 +10,9 @@ import SwiftUI
 // beside one sentence of how; the chips this match paid with the balance; the badge levels
 // it earned in one row (a guest sees one wood strip that asks them to sign in instead);
 // and the foot, PLAY AGAIN across with SHARE (and LOBBY) under it. Every face opens that
-// player's sheet; a tap on a badge opens it. HOME and the score sheet are on MENU.
+// player's sheet; a tap on a badge opens it. HOME is last in the foot (web 3.1.25); the
+// score sheet is on MENU. The moments (Moments.swift): the chips row pops in and its
+// balance counts from before the match to after; the badge levels pop in one by one.
 
 /// FOLLOW by the pitch's name: hidden, offered, being sent, or done.
 enum EndFollow: Equatable {
@@ -185,12 +187,14 @@ struct EndCard<Foot: View>: View {
       HStack(spacing: 10) {
         ChipArt(size: 40)
         Text(ChipsWords.paid(c.amount)).font(displayFont(21)).lineLimit(1).minimumScaleFactor(0.8)
+          .modifier(PopIn(delay: 0.12))
           .frame(maxWidth: .infinity, alignment: .leading)
-        Text(ChipsWords.number(c.balance)).font(bodyFont(14, .bold))
+        CountingText(c.balance, from: c.balance - c.amount, format: ChipsWords.number).font(bodyFont(14, .bold))
       }
       .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 8)
       .background(EndPlace.wood, in: RoundedRectangle(cornerRadius: 10))
       .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
+      .modifier(PopIn())
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier("end-chips")
     }
@@ -217,7 +221,7 @@ struct EndCard<Foot: View>: View {
       }
       ScrollView(.horizontal) {
         HStack(alignment: .top, spacing: 10) {
-          ForEach(b.changes) { c in
+          ForEach(Array(b.changes.enumerated()), id: \.element.id) { i, c in
             Button { openBadge(c.id, b) } label: {
               VStack(spacing: 3) {
                 BadgeIcon(badge: c.id, level: c.to, size: 60)
@@ -227,6 +231,7 @@ struct EndCard<Foot: View>: View {
               }
               .frame(width: 72)
               .contentShape(Rectangle())
+              .modifier(PopIn(delay: 0.5 + 0.16 * Double(min(i, 5))))
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.woodInk)

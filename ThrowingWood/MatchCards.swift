@@ -1319,8 +1319,9 @@ struct MatchScreen: View {
   }
 
   /// The end card (the MatchEnd board, EndCard.swift): the head, the result, the sides
-  /// and the badge row, then SHARE and LOBBY quiet and PLAY AGAIN the go. HOME and the
-  /// score sheet are on MENU. iOS has no replay player of its own, so no REPLAY.
+  /// and the badge row, then PLAY AGAIN the go, SHARE and LOBBY under it, and HOME last
+  /// (web 3.1.25). The score sheet is on MENU. iOS has no replay player of its own, so no
+  /// REPLAY.
   private func winner(_ n: MatchNeed, _ w: MatchNeed.Winner) -> some View {
     EndCard(
       model: model, need: n, sides: endSides(n),
@@ -1449,7 +1450,9 @@ struct MatchScreen: View {
 
   /// The foot (the web's end-foot): PLAY AGAIN the go across the card, 60 tall, then
   /// SHARE (and LOBBY on a pitch) side by side in equal columns under it; a watcher's
-  /// line. No REPLAY: the web's replay player is the web's alone.
+  /// line; HOME across the card last (web 3.1.25; Jamie, 2026-12-15: "there isn't an
+  /// obvious way to get back to the main screen"). No REPLAY: the web's replay player is
+  /// the web's alone.
   private var endFoot: some View {
     let lobby = model.online.flatMap { $0.observing ? nil : $0 }
     return VStack(spacing: 10) {
@@ -1481,6 +1484,9 @@ struct MatchScreen: View {
         Text("The players start the next game.")
           .font(bodyFont(15)).foregroundStyle(Color.woodMuted)
       }
+      Button { leave { model.home() } } label: { Text(EndWords.home).frame(maxWidth: .infinity) }
+        .buttonStyle(WoodButton())
+        .accessibilityIdentifier("end-home")
     }
   }
 
