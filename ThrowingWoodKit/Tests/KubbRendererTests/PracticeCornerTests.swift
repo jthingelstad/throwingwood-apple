@@ -36,6 +36,21 @@ import Testing
     #expect(app.trail.actions.map(\.description) == [#"{"type":"reset"}"#])
   }
 
+  /// RESET or KUBBS pressed after THROW, while the ring drops: the throw under way is let
+  /// down, so no later tap throws on the changed pitch.
+  @Test func aPressLetsDownTheThrowUnderWay() throws {
+    let app = try PitchSession(appVersion: "test")
+    try app.practice()
+    let contact = try #require(app.beginMeterInput())
+    #expect(app.isMeterContact(contact))
+    try app.practiceDrill(true)
+    #expect(!app.isMeterContact(contact))
+    #expect(try !app.applyTimedThrow(back: 60, stop: 20, contact: contact))
+    let again = try #require(app.beginMeterInput())
+    try app.practiceReset()
+    #expect(!app.isMeterContact(again))
+  }
+
   /// RESET pressed while a throw plays: the throw is skipped to its end, then the pitch
   /// is set up again (the web's whilePlaying), never dropped.
   @Test func aPressWhileAThrowPlaysSkipsIt() async throws {

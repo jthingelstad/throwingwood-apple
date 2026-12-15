@@ -905,6 +905,10 @@ public final class PitchSession {
       return
     }
     guard need == nil else { return }
+    // a timed throw under way (THROW pressed, the ring dropping) is let down first: its
+    // contact goes, so the board drops it and no POWER or RELEASE lands on the changed
+    // pitch (Codex on #297)
+    try cancelInput()
     try adopt(read(method, args))
     trail.append(JS.object(op).json)
     result = nil

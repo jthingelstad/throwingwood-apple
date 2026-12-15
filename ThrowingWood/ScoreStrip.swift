@@ -335,9 +335,11 @@ struct PracticeLook: View {
           .offset(x: emote.minX, y: emote.minY)
       }
       if let corner {
+        // the drawn row at `corner`, its 48 pt targets reaching 2 past it
+        let r = corner.insetBy(dx: -CornerPlate.reach, dy: -CornerPlate.reach)
         CornerRow(model: model, pitch: pitch)
-          .frame(width: corner.width, height: corner.height, alignment: .topLeading)
-          .offset(x: corner.minX, y: corner.minY)
+          .frame(width: r.width, height: r.height, alignment: .topLeading)
+          .offset(x: r.minX, y: r.minY)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -366,15 +368,16 @@ struct PracticeLook: View {
 /// Practice's corner row (the web's startPractice tray, game.css .tray): what practice
 /// throws, BATONS or KUBBS, both shown and joined, the one in use pressed (ink, paper
 /// words), then RESET, which sets the pitch up again. Small buttons, the web's .btn.small:
-/// display capitals at 17, 44 pt tall, 8 apart. A press while a throw plays skips it, then
+/// display capitals at 17, drawn 44 pt tall and 8 apart, each pressed over 48 pt (2 round
+/// it: CornerPlate), so the row's frame is the drawn row's with 2 more each way. A press while a throw plays skips it, then
 /// is made (PitchSession.practiceDrill, practiceReset).
 struct CornerRow: View {
   let model: GameModel, pitch: PitchSession
 
   var body: some View {
     let on = pitch.drilling
-    HStack(alignment: .top, spacing: 8) {
-      HStack(spacing: -TW.line) {
+    HStack(alignment: .top, spacing: 8 - 2 * CornerPlate.reach) {
+      HStack(spacing: -TW.line - 2 * CornerPlate.reach) {
         Button("BATONS") { act { try pitch.practiceDrill(false) } }
           .buttonStyle(CornerPlate(pressedOn: !on, edge: .leading))
           .accessibilityAddTraits(!on ? .isSelected : [])
@@ -401,8 +404,10 @@ struct CornerRow: View {
 }
 
 /// A small corner button (the web's .btn.small): `pressedOn` ink with paper words (the
-/// web's aria-pressed), `edge` the side it is joined on to its pair (nil: whole).
+/// web's aria-pressed), `edge` the side it is joined on to its pair (nil: whole). Drawn
+/// 44 tall as the web's, pressed over `reach` more each way: 48 pt, a phone's least.
 struct CornerPlate: ButtonStyle {
+  static let reach: CGFloat = 2
   let pressedOn: Bool
   let edge: HorizontalEdge?
   func makeBody(configuration: Configuration) -> some View {
@@ -421,6 +426,7 @@ struct CornerPlate: ButtonStyle {
       .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
       .background(shape.fill(Color.woodDrop).offset(x: down ? 0 : TW.controlShadow, y: down ? 0 : TW.controlShadow))
       .offset(x: down ? TW.controlShadow : 0, y: down ? TW.controlShadow : 0)
-      .contentShape(shape)
+      .padding(Self.reach)
+      .contentShape(Rectangle())
   }
 }
