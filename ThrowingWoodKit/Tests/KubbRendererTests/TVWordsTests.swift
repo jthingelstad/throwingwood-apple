@@ -17,8 +17,7 @@ import Testing
   }
 
   @Test func theLobbySaysTheBoardsWords() {
-    #expect(TVLobbyBoardWords.kicker(scene: "Snow", screen: "TV", watching: false) == "PITCH ON THIS TV · SNOW")
-    #expect(TVLobbyBoardWords.kicker(scene: "Park", screen: "TV", watching: true) == "WATCHING ON THIS TV · PARK")
+    #expect(TVLobbyBoardWords.addBot == "Add a bot")
     #expect(TVLobbyBoardWords.emptySideBot("club") == "Club Bot")
     #expect(TVLobbyBoardWords.emptySideBot(nil) == "Bot")
     #expect(TVLobbyBoardWords.openSeat == "Open seat")

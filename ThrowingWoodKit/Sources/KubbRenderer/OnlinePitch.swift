@@ -1248,7 +1248,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     case nil: break
     }
   }
-  /// Everyone on the pitch with no seat but you (the TV's "Also here").
+  /// Everyone on the pitch with no seat but you (the TV lobby's Watching).
   public var watchers: [PitchMember] { members.filter { $0.side == nil && !$0.you } }
   /// Everyone on the pitch with no seat, you first when you have none (the lobby's
   /// Watching, web 3.1.21).

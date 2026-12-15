@@ -36,19 +36,16 @@ public enum TVHomeWords {
 
 }
 
-/// The TV lobby's words (the Devices board's "Apple TV · the lobby").
+/// The TV lobby's words (the Devices board's "Apple TV · the lobby"; its seats and pill
+/// are the web's 3.1 lobby, `LobbyWords`).
 public enum TVLobbyBoardWords {
-  /// "PITCH ON THIS TV · SNOW"; a watched pitch: "WATCHING ON THIS TV · SNOW".
-  public static func kicker(scene: String, screen: String, watching: Bool) -> String {
-    (watching ? "WATCHING ON THIS \(screen.uppercased())" : "PITCH ON THIS \(screen.uppercased())") + " · "
-      + scene.uppercased()
-  }
   public static let start = "START"
   public static let openSeat = "Open seat"
+  /// The host's open seat: SELECT adds a Club bot there.
+  public static let addBot = "Add a bot"
+  /// Under the bot that plays a side nobody has taken.
+  public static let playsUnlessJoined = "plays if nobody joins"
   public static let scan = "Scan to join with your phone"
-  public static let guest = "guest"
-  public static let host = "host"
-  public static let away = "away"
   public static let scene = "SCENE"
   public static let change = "CHANGE"
   public static let leave = "LEAVE PITCH"
