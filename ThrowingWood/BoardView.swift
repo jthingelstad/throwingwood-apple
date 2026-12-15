@@ -825,11 +825,15 @@ import UIKit
   }
 
   /// The button's words (the web's hintFor): the step now, THROW, POWER or RELEASE; the
-  /// last stroke's own words (TOO LATE, TOO EARLY, the timing) while they show.
+  /// last stroke's own words (TOO LATE, TOO EARLY, the timing) while they show; NEXT
+  /// BATON or NEXT KUBB while the last throw's flag shows between two of a turn.
   var buttonWords: String? {
     if let s = stroke?.stroke { return s.phase == .descent ? "POWER" : "RELEASE" }
     if let last = timedLast, let words = last.words, CACurrentMediaTime() - last.at < ThrowHud.tune.words {
       return words
+    }
+    if let next = TimedThrow.nextWords(flag: pitch.result?.flag, railN: pitch.railN, projectile: pitch.projectile) {
+      return next
     }
     return ThrowHud.summonWords
   }

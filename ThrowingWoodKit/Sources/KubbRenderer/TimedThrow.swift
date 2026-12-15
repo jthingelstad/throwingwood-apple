@@ -258,6 +258,14 @@ extension TimedThrow {
 
   /// The idle prompt while the timed throw waits: the engine's WIND BACK is the clock's.
   public static let idlePrompt = "THROW"
+
+  /// The THROW button between two throws of one turn (the web's hintFor): while the last
+  /// throw's flag still shows and the next in hand is not the turn's first, NEXT KUBB in
+  /// the inkast, NEXT BATON otherwise; nil when the button says its step.
+  public static func nextWords(flag: String?, railN: Int?, projectile: String?) -> String? {
+    guard let flag, !flag.isEmpty, let n = railN, n > 1 else { return nil }
+    return projectile == "kubb" ? "NEXT KUBB" : "NEXT BATON"
+  }
 }
 
 extension DialState {

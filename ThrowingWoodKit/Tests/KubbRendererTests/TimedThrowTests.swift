@@ -302,4 +302,15 @@ import Testing
     let pulling = dial.timed(TimedThrow(y: 0, time: 0, unit: unit), arm: 0)
     #expect(pulling.phase == "winding" && pulling.prompt == "PULL DOWN ↓")
   }
+
+  /// Between two throws of a turn the button says what comes next (the web's hintFor).
+  @Test func theButtonSaysNextBetweenThrowsOfATurn() {
+    #expect(TimedThrow.nextWords(flag: "HIT!", railN: 2, projectile: "baton") == "NEXT BATON")
+    #expect(TimedThrow.nextWords(flag: "IN", railN: 3, projectile: "kubb") == "NEXT KUBB")
+    // the turn's first, no flag showing, or practice (no rail count): the step's own word
+    #expect(TimedThrow.nextWords(flag: "MISS", railN: 1, projectile: "baton") == nil)
+    #expect(TimedThrow.nextWords(flag: nil, railN: 2, projectile: "baton") == nil)
+    #expect(TimedThrow.nextWords(flag: "", railN: 2, projectile: "baton") == nil)
+    #expect(TimedThrow.nextWords(flag: "HIT!", railN: nil, projectile: "baton") == nil)
+  }
 }

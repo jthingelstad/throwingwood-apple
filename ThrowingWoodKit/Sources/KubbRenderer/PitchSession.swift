@@ -72,8 +72,12 @@ struct Aim: Decodable {
   // tilt and spin are any value on 0.9 (whole steps before it)
   struct Plan: Decodable { let loft, release, tilt, spin, dist, back: Double? }
   /// The engine's rail (session.lua aimView): r1 "FIELD 2", "BASE 5", "KING" or a
-  /// drilled kubb's "2.3 M".
-  struct Rail: Decodable { let r1, r2: String? }
+  /// drilled kubb's "2.3 M"; in a match, which of the turn's projectiles is in hand
+  /// (`n`, 1 the first).
+  struct Rail: Decodable {
+    let r1, r2: String?
+    let n: Int?
+  }
   /// The sliders' numbers (since 0.9; absent on an older engine).
   struct Controls: Decodable { let arc, tilt, spin: PlanControl? }
   struct Wind: Decodable { let text: String; let x, y: Double? }
@@ -380,6 +384,9 @@ public final class PitchSession {
   public var kingWarning: Bool { kingInLine && canAim && need?.kind == "throw" }
   /// What the thrower aims at, the engine's rail (`rail.r1`: "FIELD 2", "BASE 5", "KING").
   public private(set) var railAt: String?
+  /// Which of the turn's batons (or kubbs) is in hand, 1 the first (the engine's `rail.n`,
+  /// a match only; nil in practice).
+  public private(set) var railN: Int?
   /// The throw's distance in m, stance to target (the engine's plan `dist`), for the
   /// meter's distance tab.
   public private(set) var distance: Double?
@@ -706,6 +713,7 @@ public final class PitchSession {
     advantageText = a.advText
     kingInLine = a.kingInLine == true
     railAt = a.rail?.r1
+    railN = a.rail?.n
     distance = a.plan?.dist
     camera = c
     mix = a.mix ?? 0
