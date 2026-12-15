@@ -158,6 +158,36 @@ import Testing
     #expect(waited < SoloReplay.Tune.cpuMost - 0.5, "waited \(waited) s")
   }
 
+  @Test func pausedMidThrowTheBoardStandsStill() throws {
+    let replay = try SoloReplay(match: try finished(), appVersion: "test")
+    var n = 0
+    while (replay.board.playbackProgress ?? 0) < 0.3, n < 100_000 {
+      try replay.tick(1.0 / 30)
+      n += 1
+    }
+    replay.setPlaying(false)
+    let at = replay.board.playbackProgress
+    #expect(at != nil)
+    for _ in 0..<60 { #expect(try replay.tick(1.0 / 30) == false) }
+    #expect(replay.board.playbackProgress == at, "a paused throw does not move")
+  }
+
+  @Test func nextThrowDuringARaiseEndsItAndKeepsTheMatch() throws {
+    let match = try finished()
+    let replay = try SoloReplay(match: match, appVersion: "test")
+    var n = 0
+    while !replay.board.raiseShowing, !replay.ended, n < 200_000 {
+      try replay.tick(1.0 / 30)
+      n += 1
+    }
+    #expect(replay.board.raiseShowing, "the review match has a raise to watch")
+    try replay.nextThrow()
+    #expect(!replay.board.raiseShowing)
+    for _ in 0..<200_000 where !replay.ended { try replay.tick(1.0 / 30) }
+    #expect(replay.ended)
+    #expect(try replay.board.engine.hash() == match.hashes.last)
+  }
+
   @Test func aMatchOnAnEngineNotCarriedIsOld() throws {
     let match = try finished()
     let text = match.json.text.replacingOccurrences(of: "\"engine\":\"\(match.engine)\"", with: "\"engine\":\"0.1.0\"")

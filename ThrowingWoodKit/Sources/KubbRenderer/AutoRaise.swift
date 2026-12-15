@@ -409,6 +409,22 @@ extension PitchSession {
     }
   }
 
+  /// A replay's NEXT THROW: a raise being watched (made, or the engine's stood after a
+  /// throw) ends now, its board the engine's, without a tap's hurry, which would rush the
+  /// turn's later raises too.
+  func finishRaiseShows() throws {
+    if var s = raiseShow, s.pending == nil {
+      s.age = s.total
+      raiseShow = s
+      _ = try raiseShowTick(0)
+    }
+    if var s = stoodShow {
+      s.k = s.kubbs.count
+      stoodShow = s
+      _ = try stoodShowTick(0)
+    }
+  }
+
   /// The end the engine stands this need's kubb on when no end is named: its `default`
   /// choice's end, an index into `ends`.
   func defaultEnd(_ n: MatchNeed) -> Int? {

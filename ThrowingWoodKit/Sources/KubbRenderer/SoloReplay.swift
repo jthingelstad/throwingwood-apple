@@ -107,7 +107,8 @@ public final class SoloReplay {
   /// with nothing else (Reduce Motion's still scenery) keeping frames coming.
   @discardableResult public func tick(_ dt: Double) throws -> Bool {
     let moving = playing || single
-    let drew = try boardTick(moving ? dt * speed : 0) || (moving && !ended)
+    // paused, the board is not ticked at all: its clock and any playback stand still
+    let drew = moving ? (try boardTick(dt * speed) || !ended) : false
     guard !ended, !stepping, !board.playing, !board.raiseShowing else { return drew }
     if settle {
       // the board has taken the step's need: the wait before the next action from it
@@ -153,10 +154,13 @@ public final class SoloReplay {
     guard !ended, !stepping else { return }
     // the throw playing now to its end
     if board.playing { try board.skipPlayback() }
+    // a raise being watched, or one the skipped throw started, ends before the next step
+    try board.finishRaiseShows()
     while !info.done {
       let isThrow = kind(at: info.i).map { $0 == "throw" || $0 == "togo" } ?? false
       try step(rushing: !isThrow)
       if isThrow || board.playing || stepping { break }
+      try board.finishRaiseShows()
     }
     if !playing { single = board.playing || stepping }
     // the log ran out on something that does not play back (a resignation): the end
