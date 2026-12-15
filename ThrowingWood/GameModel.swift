@@ -116,7 +116,9 @@ import UIKit
   }
   /// The device's sign-in (Account.swift; 2.1), shown only while `social.accounts` is on.
   let account = AccountStore(
-    api: AccountAPI(base: PitchConfiguration.api, appVersion: GameModel.version, session: KeychainAccountSession.shared))
+    api: AccountAPI(
+      base: PitchConfiguration.api, appVersion: GameModel.version, session: KeychainAccountSession.shared,
+      kept: KeptAnswers(storage: FileKeptStorage.app())))
   /// The pages pushed over Pick a pitch (3.0 polish; PickAPitch.swift): the pitch card,
   /// a tag's page, the profile, Settings and Your games, NavigationStack pushes.
   var homePath: [HomePage] = []

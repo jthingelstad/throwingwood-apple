@@ -206,8 +206,15 @@ import Observation
       state = .failed
       return
     }
-    if !quiet && cursor == nil { state = .loading }
     let query = PitchListQuery(filter: filter, q: q, scene: scene, level: level, point: point, cursor: cursor)
+    // a filter's first page as it was last heard, shown at once and asked for again
+    // behind it (KeptAnswers.listKey: no search and no place, those are asked each time)
+    var quiet = quiet
+    if !quiet, cursor == nil, let had = api.keptPitchList(query) {
+      (rows, next, total, fallback, state) = (had.pitches, had.next, had.total, had.fallback, .ready)
+      quiet = true
+    }
+    if !quiet && cursor == nil { state = .loading }
     do {
       let page = try await api.pitchList(query)
       guard n == asking else { return }

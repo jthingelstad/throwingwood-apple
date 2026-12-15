@@ -474,7 +474,15 @@ extension AccountAPI {
   /// `GET pitches/list`: one page of the ranked list (a session makes it personal; a guest
   /// is ranked as one). Throws `signed-out` for Yours, Following and Played on signed out,
   /// `bad-place` for Near me with no place.
+  /// A filter's first page is kept (`KeptAnswers.listKey`: no search, no place).
   public func pitchList(_ query: PitchListQuery) async throws -> PitchListPage {
-    PitchListPage.read(try await send("pitches/list", query: query.items))
+    let node = try await send("pitches/list", query: query.items)
+    if let key = KeptAnswers.listKey(query) { kept.put(key, node) }
+    return PitchListPage.read(node)
+  }
+
+  /// A filter's first page as it was last heard, nil when none is kept.
+  public func keptPitchList(_ query: PitchListQuery) -> PitchListPage? {
+    KeptAnswers.listKey(query).flatMap { kept.peek($0) }.map(PitchListPage.read)
   }
 }

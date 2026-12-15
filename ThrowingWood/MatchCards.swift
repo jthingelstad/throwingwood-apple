@@ -1402,7 +1402,7 @@ struct MatchScreen: View {
         } else {
           endPlayer = mine(nil)
           Task {
-            guard let known = (try? await BadgesRow.load(model))??.known, endPlayer?.id == "end-me",
+            guard let known = (try? await BadgesRow.load(model, wait: true))??.known, endPlayer?.id == "end-me",
               model.account.account?.id == a.id
             else { return }
             endPlayer = mine(known)

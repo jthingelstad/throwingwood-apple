@@ -688,11 +688,13 @@ enum AccountPitches {
     }
   }
 
-  @MainActor static func load(_ model: GameModel) async -> [PitchRecord] {
+  /// The kept answer at once (KeptAnswers), asked again behind it when stale: `onFresh`
+  /// hears that a newer one is kept (load again to have it).
+  @MainActor static func load(_ model: GameModel, onFresh: (@MainActor () -> Void)? = nil) async -> [PitchRecord] {
     guard model.socialOn(.pitches), model.account.account != nil else { return [] }
     #if targetEnvironment(simulator)
       if let review = PitchCardReview.list() { return review }
     #endif
-    return (try? await model.account.api.accountPitches()) ?? []
+    return (try? await model.account.api.accountPitches(onFresh: onFresh)) ?? []
   }
 }
