@@ -52,12 +52,19 @@ import Testing
     for c in controls + ["GuestNameRow(model: model)", "model.profileName == nil", "ThrowRow(model: model)"] {
       #expect(settings.contains(c), "Settings has \(c)")
     }
-    // the card over a match and the page from Pick a pitch draw the same rows
+    // the card over a match draws the rows; the page over the tabs (3.1, the web's
+    // settings.jsx) the same settings as rows that open a card of choices, then the account
     #expect(try body("Settings.swift", "SettingsCard").contains("DeviceRows(model: model)"))
-    #expect(try body("Settings.swift", "SettingsPage").contains("DeviceRows(model: model)"))
-    // Your profile is a page of its own, with nothing from Settings on it (web 3.0.8)
-    let profile = try body("ProfilePage.swift", "ProfilePage")
-    #expect(profile.contains("AccountRows(") && !profile.contains("DeviceRows("))
+    let over = try body("Settings.swift", "SettingsOver")
+    for c in [
+      "model.profileName == nil", "model.feedback.sound", "model.feedback.haptics", "model.hollers",
+      "AppIconSettings(", "model.throwLevel", "model.account.setNewsletter", "confirmSignOutAll", "confirmDelete",
+    ] {
+      #expect(over.contains(c), "Settings over the tabs has \(c)")
+    }
+    // You is a tab of its own, with nothing from Settings on it but the row that opens it
+    let you = try body("YouTab.swift", "YouTab")
+    #expect(you.contains("model.openSettings()") && !you.contains("DeviceRows(") && !you.contains("feedback."))
     for name in files where name != "Settings.swift" {
       // the player card's name is picked the same way (Account.swift: the web's card)
       // (read first: #expect's || takes its right side as a closure that cannot throw)
@@ -111,7 +118,7 @@ import Testing
     #expect(bars.contains(".accessibilityLabel(BarWords.settings)"))
     #expect(try body("HomeShell.swift", "TopBar").contains("GearButton(model: model"))
     #expect(try body("HomeShell.swift", "WideBar").contains("GearButton(model: model"))
-    #expect(try file("PickAPitch.swift").contains("case .settings: SettingsPage(model: model)"))
+    #expect(try file("PickAPitch.swift").contains("case .settings: SettingsOver(model: model)"))
     // the menus' plain rows (the web's 3.1 menu) hold Settings, in every menu
     #expect(try body("MatchCards.swift", "MenuRows").contains("SettingsButton(model: model)"))
     #expect(try body("MatchCards.swift", "MatchMenu").contains("MenuRows(model: model"))

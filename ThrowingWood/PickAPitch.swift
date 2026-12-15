@@ -58,8 +58,8 @@ struct HomePageView: View {
   var body: some View {
     Group {
       switch page {
-      case .settings: SettingsPage(model: model)
-      case .profile: ProfilePage(model: model)
+      case .settings: SettingsOver(model: model)
+      case .profile: YouPushed(model: model)
       case .games: YourGamesPage(model: model)
       case .game(let g): OneGamePage(model: model, game: g)
       case .yourPitches: YourPitchesPage(model: model)

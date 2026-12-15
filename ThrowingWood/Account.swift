@@ -108,12 +108,13 @@ extension GameModel {
     }
   }
 
-  /// Back from an account card (the editor, a question) to the profile: the card closes
-  /// over Settings, which is opened when it is not already the screen.
+  /// Back from an account card (the editor, a question) to where it was asked: the card
+  /// closes over Settings (its account rows, 3.1) or your profile, which is opened when
+  /// neither is the screen.
   func backToProfile() {
     closeAccountSheet()
     guard account.signedIn else { return }
-    if homePath.last != .profile { push(.profile) }
+    if homePath.last != .profile, homePath.last != .settings { push(.profile) }
   }
 
   /// Sign-in from anywhere (the badge moment's "Sign in to keep these"): shows the sign-in
@@ -278,106 +279,6 @@ struct CheckRow: View {
 
 // MARK: - The account card
 
-
-/// The account's rows: the account card's, and Settings' right column in a window at
-/// least 1100 by 600 (2.1.2, the Desktop board's profile page): the profile's king, name,
-/// king and city line, its badges, your email line, EDIT PROFILE, the newsletter, sign
-/// out, download and delete; signed out, SIGN IN.
-struct AccountRows: View {
-  let model: GameModel
-  @Binding var busy: Bool
-  @State private var said = ""
-  @State private var exported: ExportedData?
-  var body: some View {
-    let store = model.account
-    VStack(alignment: .leading, spacing: 12) {
-      if !store.checked && !store.signedIn {
-        Text(AccountText.checking).helperText()
-      } else if let account = store.account {
-        signedIn(account)
-      } else {
-        if store.endedElsewhere { Text(AccountWords.endedElsewhere).fixedSize(horizontal: false, vertical: true) }
-        if let failed = model.signOutAllFailed { Text(failed).fixedSize(horizontal: false, vertical: true) }
-        Text(AccountText.signedOut).helperText()
-        Button(AccountText.signIn) { model.accountSheet = .signIn }
-          .buttonStyle(WoodButton(accent: true))
-          .accessibilityIdentifier("account-signin")
-      }
-      AccountStatus(text: said)
-    }
-    .sheet(item: $exported) { file in ShareSheet(items: [file.url]) }
-  }
-
-  /// The Account section of your profile (the Profile board): who is signed in, the
-  /// newsletter, SIGN OUT, SIGN OUT EVERYWHERE, DOWNLOAD MY DATA, DELETE ACCOUNT. The face,
-  /// tag, badges and pitches above it are `ProfilePage`'s.
-  @ViewBuilder private func signedIn(_ account: Account) -> some View {
-    Text(AccountText.signedInAs(account.email)).helperText().accessibilityIdentifier("account-email")
-    Rule().padding(.vertical, 2)
-    FormRow(AccountText.newsletterRow) { stacked in
-      Segmented(
-        onOff: AccountText.newsletterRow,
-        value: Binding(
-          get: { model.account.account?.newsletter == true },
-          set: { on in run { try await model.account.setNewsletter(on) } }),
-        full: stacked)
-    }
-    Rule().padding(.vertical, 2)
-    VStack(spacing: 10) {
-      Button(AccountText.signOut) { signOut(false) }.buttonStyle(WoodButton()).frame(maxWidth: .infinity)
-        .accessibilityIdentifier("account-signout")
-      // asks first (the web's #409), as DELETE ACCOUNT does
-      Button(AccountText.signOutEverywhere) { model.accountSheet = .confirmSignOutAll }
-        .buttonStyle(WoodButton()).frame(maxWidth: .infinity)
-        .accessibilityIdentifier("account-signout-all")
-      Button(AccountText.download) { download() }.buttonStyle(WoodButton()).frame(maxWidth: .infinity)
-    }
-    QuietButton(AccountText.remove) { model.accountSheet = .confirmDelete }
-  }
-
-  private func run(_ fn: @escaping @MainActor () async throws -> Void) {
-    busy = true
-    Task { @MainActor in
-      defer { busy = false }
-      do {
-        try await fn()
-        said = ""
-      } catch {
-        said = AccountWords.of(error)
-      }
-    }
-  }
-
-  private func signOut(_ everywhere: Bool) {
-    busy = true
-    Task { @MainActor in
-      defer { busy = false }
-      do {
-        try await model.account.signOut(everywhere: everywhere)
-        said = everywhere ? "Signed out on every device." : "Signed out."
-      } catch {
-        // the device is signed out whatever the api said
-        said = everywhere ? AccountWords.of(error) : "Signed out."
-      }
-    }
-  }
-
-  private func download() {
-    busy = true
-    Task { @MainActor in
-      defer { busy = false }
-      do {
-        let text = try await model.account.api.exportData()
-        let url = URL.temporaryDirectory.appending(path: "throwing-wood-account.json")
-        try Data(text.text.utf8).write(to: url, options: [.atomic, .completeFileProtection])
-        exported = ExportedData(url: url)
-        said = ""
-      } catch {
-        said = AccountWords.of(error)
-      }
-    }
-  }
-}
 
 struct ExportedData: Identifiable {
   let url: URL

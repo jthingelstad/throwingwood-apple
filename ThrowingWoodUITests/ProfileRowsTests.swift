@@ -1,93 +1,119 @@
 import XCTest
 
-/// The profile's BADGES row and PITCHES YOU PLAY ON MOST (3.0): signed in, with badges and
-/// pitches on, both show under the card. 3.0.0 build 696 showed only EDIT PROFILE: each
-/// row's load hung on a Group that drew nothing until the load was in, so it never ran.
-/// The review stand-ins answer the loads (REVIEW_ACCOUNT, BADGES_REVIEW,
-/// PITCH_CARD_REVIEW) and every service points at port 1, so nothing leaves the simulator.
+/// The You and Badges tabs and Settings' account rows (3.1, the web's you.jsx, badges.jsx
+/// and settings.jsx). The review stand-ins answer the loads (REVIEW_ACCOUNT, BADGES_REVIEW,
+/// PITCH_CARD_REVIEW, CHIPS_REVIEW) and every service points at port 1, so nothing leaves
+/// the simulator. TW_SHOTS_DIR keeps a picture of each screen.
 @MainActor final class ProfileRowsTests: XCTestCase {
-  func testTheProfileShowsItsBadgesAndPitches() {
+  private func launch(_ social: String, chips: String? = nil) -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchEnvironment["SOCIAL"] = "accounts,badges,pitches"
+    app.launchEnvironment["SOCIAL"] = social
     app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
     app.launchEnvironment["BADGES_REVIEW"] = "1"
     app.launchEnvironment["PITCH_CARD_REVIEW"] = "many"
+    if let chips { app.launchEnvironment["CHIPS_REVIEW"] = chips }
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
     }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    let chip = app.buttons["home-account"]
-    XCTAssertTrue(chip.waitForExistence(timeout: 15), "the signed-in chip shows on home")
-    chip.tap()
+    return app
+  }
+
+  private func save(_ name: String) {
+    guard let dir = ProcessInfo.processInfo.environment["TW_SHOTS_DIR"], !dir.isEmpty else { return }
+    let device = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "device"
+    let file = "\(dir)/\(device.replacingOccurrences(of: " ", with: "-"))-\(name).png"
+    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file))
+  }
+
+  func testYouShowsItsNumbersBadgesAndRows() {
+    let app = launch("accounts,badges,pitches")
     let any = { (id: String) in app.descendants(matching: .any)[id] }
-    XCTAssertTrue(any("account-card").waitForExistence(timeout: 5), "the profile opens")
-    XCTAssertTrue(any("you-badges-all").waitForExistence(timeout: 5), "the badge shelf ends in ALL")
-    XCTAssertTrue(any("account-pitches").exists, "the pitches played on most show")
-    XCTAssertEqual(app.buttons.matching(identifier: "profile-pitch").count, 3, "three pitches, played on most")
-    // the profile and Settings are two pages (web 3.0.8): nothing from Settings is here
-    XCTAssertTrue(any("profile-page").exists, "the face pushes the profile page")
-    XCTAssertFalse(any("settings-heading").exists, "Settings is not on the profile")
-    // SEE ALL pushes Your pitches: three groups, ten made then SHOW 3 MORE
-    let all = app.buttons["profile-see-all"]
-    for _ in 0..<4 where !all.isHittable { app.swipeUp() }
-    all.tap()
-    XCTAssertTrue(any("your-pitches").waitForExistence(timeout: 5), "SEE ALL opens Your pitches")
+    let you = app.buttons["home-account"]
+    XCTAssertTrue(you.waitForExistence(timeout: 15), "signed in, the You tab")
+    you.tap()
+    XCTAssertTrue(any("profile-page").waitForExistence(timeout: 5), "the You tab opens")
+    XCTAssertTrue(any("account-card").exists, "the face, the name and the tag")
+    XCTAssertTrue(any("you-stats").waitForExistence(timeout: 5), "the three numbers")
+    // the review badges: 9 played, 4 won
+    XCTAssertEqual(any("you-games").label, "9 games")
+    XCTAssertEqual(any("you-won").label, "44% won")
+    XCTAssertTrue(any("you-badges").exists, "the badges' strip")
+    XCTAssertTrue(any("account-pitches").waitForExistence(timeout: 5), "Your pitches")
+    XCTAssertTrue(any("you-games-row").exists && any("you-settings-row").exists, "the other rows")
+    XCTAssertFalse(any("settings-device").exists, "Settings is not on You")
+    save("you")
+
+    // Your pitches: three groups, ten made then SHOW 3 MORE
+    any("account-pitches").tap()
+    XCTAssertTrue(any("your-pitches").waitForExistence(timeout: 5), "the row opens Your pitches")
     XCTAssertTrue(any("your-pitches-group-made").exists, "Made by you")
-    XCTAssertTrue(app.staticTexts["Fades in 9 days without a game"].exists || app.descendants(matching: .any)
+    XCTAssertTrue(app.descendants(matching: .any)
       .matching(NSPredicate(format: "label CONTAINS 'Fades in 9 days'")).count > 0, "a made pitch near fading says so")
     XCTAssertTrue(any("your-pitches-more-made").exists, "ten made, then SHOW n MORE")
     any("your-pitches-more-made").tap()
     XCTAssertFalse(any("your-pitches-more-made").exists, "SHOW MORE shows the rest")
-    for _ in 0..<6 where !any("your-pitches-group-following").exists { app.swipeUp() }
-    XCTAssertTrue(any("your-pitches-group-following").exists, "Following")
-    if let dir = ProcessInfo.processInfo.environment["TW_SHOTS_DIR"] {
-      try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/your-pitches.png"))
-    }
     app.navigationBars.buttons.element(boundBy: 0).tap()
-    // SIGN OUT EVERYWHERE asks first; STAY SIGNED IN goes back to the profile
+
+    // Settings and account: the account's rows and buttons
+    XCTAssertTrue(any("you-settings-row").waitForExistence(timeout: 5))
+    any("you-settings-row").tap()
+    XCTAssertTrue(any("settings-account").waitForExistence(timeout: 5), "the Account section")
+    XCTAssertTrue(any("account-email").exists && any("account-newsletter").exists && any("account-download").exists)
+    save("settings")
+    app.buttons["account-newsletter"].tap()
+    XCTAssertTrue(any("account-newsletter-pick").waitForExistence(timeout: 5), "the newsletter's choices in a card")
+    save("settings-newsletter")
+    app.buttons["account-newsletter-pick-close"].tap()
+    // SIGN OUT EVERYWHERE asks first; STAY SIGNED IN goes back to Settings
     let everywhere = app.buttons["account-signout-all"]
-    for _ in 0..<8 where !everywhere.isHittable { app.swipeUp() }
-    XCTAssertTrue(everywhere.isHittable, "SIGN OUT EVERYWHERE is on the profile")
+    for _ in 0..<6 where !everywhere.isHittable { app.swipeUp() }
+    XCTAssertTrue(everywhere.isHittable, "SIGN OUT EVERYWHERE is in Settings")
+    XCTAssertTrue(app.buttons["account-delete"].exists, "DELETE ACCOUNT is too")
+    save("settings-foot")
     everywhere.tap()
     XCTAssertTrue(app.buttons["signout-all-no"].waitForExistence(timeout: 5), "it asks first")
     app.buttons["signout-all-no"].tap()
-    XCTAssertTrue(any("profile-page").waitForExistence(timeout: 5), "STAY SIGNED IN keeps the profile")
+    XCTAssertTrue(any("settings-account").waitForExistence(timeout: 5), "STAY SIGNED IN keeps Settings")
+    XCTAssertFalse(any("profile-page").exists, "and opens nothing over it")
+    app.buttons["settings-back"].tap()
+
+    // the strip opens the Badges tab
+    XCTAssertTrue(any("you-badges").waitForExistence(timeout: 5))
+    any("you-badges").tap()
+    XCTAssertTrue(any("badges-tab").waitForExistence(timeout: 5), "the strip opens Badges")
+    XCTAssertTrue(any("badges-summary").exists, "n of all beside the title")
+    XCTAssertTrue(any("badges-next").exists, "the Next card")
+    save("badges")
+    app.buttons["badges-item-double"].tap()
+    XCTAssertTrue(any("badge-card").waitForExistence(timeout: 5), "a badge opens in a card")
+    save("badge-card")
+    app.buttons["badge-card-close"].tap()
+    XCTAssertFalse(any("badge-card").waitForExistence(timeout: 1), "× closes it")
   }
 
-  /// Chips (3.0) under the badge shelf: hidden while social.chips is off, shown when it is
-  /// on, or with it off for an account the api marks `preview`.
+  /// Chips (3.0) in the Locker: hidden while social.chips is off, shown when it is on, or
+  /// with it off for an account the api marks `preview`.
   func testChipsShowWithTheSwitchOrAPreview() {
     for (social, review, shown) in [
-      ("accounts,badges", "1", false), ("accounts,badges,chips", "1", true), ("accounts,badges", "preview", true),
+      ("accounts,badges,emotes", "1", false), ("accounts,badges,chips,emotes", "1", true),
+      ("accounts,badges", "preview", true),
     ] {
-      let app = XCUIApplication()
-      app.launchEnvironment["SOCIAL"] = social
-      app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
-      app.launchEnvironment["BADGES_REVIEW"] = "1"
-      app.launchEnvironment["CHIPS_REVIEW"] = review
-      for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
-        app.launchEnvironment[service] = "1"
-      }
-      app.launch()
-      HomeAccountChipTests.pastTheOpening(app)
-      let chip = app.buttons["home-account"]
-      XCTAssertTrue(chip.waitForExistence(timeout: 15), "the signed-in chip shows on home")
-      chip.tap()
+      let app = launch(social, chips: review)
       let any = { (id: String) in app.descendants(matching: .any)[id] }
-      XCTAssertTrue(any("you-badges-all").waitForExistence(timeout: 5), "the badge shelf shows")
+      XCTAssertTrue(app.buttons["home-account"].waitForExistence(timeout: 15), "signed in")
+      let locker = app.buttons["tab-locker"]
       if shown {
+        XCTAssertTrue(locker.waitForExistence(timeout: 5), "the Locker (\(social), \(review))")
+        locker.tap()
         XCTAssertTrue(any("account-chips").waitForExistence(timeout: 5), "chips show (\(social), \(review))")
-        XCTAssertTrue(app.staticTexts["96 chips"].exists, "the balance")
         XCTAssertTrue(app.staticTexts["3 more matches earn chips today."].exists, "today's kubbs")
-        XCTAssertTrue(app.staticTexts["3 wins in a row"].exists, "the run of wins")
         XCTAssertEqual(any("chips-kubbs").label, "3 of 5 kubbs standing")
-        if review == "1", let dir = ProcessInfo.processInfo.environment["TW_SHOTS_DIR"] {
-          for _ in 0..<3 where !any("chips-payment").isHittable { app.swipeUp() }
-          try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/profile-chips.png"))
-        }
       } else {
-        XCTAssertFalse(any("account-chips").waitForExistence(timeout: 2), "no chips while the switch is off")
+        XCTAssertFalse(locker.waitForExistence(timeout: 2), "no Locker while chips are off")
+        XCTAssertFalse(any("account-chips").exists, "no chips while the switch is off")
       }
       app.terminate()
     }

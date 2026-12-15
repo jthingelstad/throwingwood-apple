@@ -214,9 +214,9 @@ struct HomeShell: View {
     case .locker:
       LockerTab(model: model, locker: locker, wide: wide)
     case .badges:
-      TabPage(title: BarWords.tab(.badges), wide: wide) { EmptyView() } content: { BadgesTab(model: model) }
+      BadgesTab(model: model, wide: wide)
     case .you:
-      TabPage(title: BarWords.tab(.you), wide: wide) { EmptyView() } content: { ProfilePage(model: model) }
+      YouTab(model: model, wide: wide)
     }
   }
 }
@@ -258,6 +258,8 @@ struct TabPage<Action: View, Content: View>: View {
   var titleID: String? = nil
   /// A round back button before the title (the Locker's Shop).
   var back: TabBack? = nil
+  /// A head of its own in place of the title (You's face, name and tag).
+  var head: AnyView? = nil
   @ViewBuilder let action: () -> Action
   @ViewBuilder let content: () -> Content
 
@@ -265,7 +267,7 @@ struct TabPage<Action: View, Content: View>: View {
     let shape = UnevenRoundedRectangle(topLeadingRadius: HomeLook.paperRadius, topTrailingRadius: HomeLook.paperRadius)
     if wide {
       VStack(alignment: .leading, spacing: 0) {
-        head.padding(.horizontal, 26).padding(.top, 22).padding(.bottom, 12)
+        top.padding(.horizontal, 26).padding(.top, 22).padding(.bottom, 12)
         content().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .background(Color.woodPaper)
@@ -275,7 +277,7 @@ struct TabPage<Action: View, Content: View>: View {
       .ignoresSafeArea(edges: .bottom)
     } else {
       VStack(spacing: 0) {
-        head.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 14)
+        top.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 14)
         content()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .padding(.top, 4)
@@ -288,8 +290,8 @@ struct TabPage<Action: View, Content: View>: View {
     }
   }
 
-  private var head: some View {
-    HStack(alignment: .center, spacing: 12) {
+  private var top: some View {
+    HStack(alignment: head == nil ? .center : .top, spacing: 12) {
       if let back {
         Button(action: back.action) {
           Image(systemName: "chevron.left").font(.system(size: 20, weight: .heavy)).foregroundStyle(Color.woodInk)
@@ -301,8 +303,12 @@ struct TabPage<Action: View, Content: View>: View {
         .accessibilityLabel(back.label)
         .accessibilityIdentifier(back.id)
       }
-      PopTitle(text: title, size: 44)
-        .accessibilityIdentifier(titleID ?? "page-title")
+      if let head {
+        head.frame(maxWidth: .infinity, alignment: .leading)
+      } else {
+        PopTitle(text: title, size: 44)
+          .accessibilityIdentifier(titleID ?? "page-title")
+      }
       Spacer(minLength: 0)
       action()
     }
@@ -896,40 +902,3 @@ private struct PlayTile: View {
   }
 }
 
-// MARK: - Badges (for now)
-
-/// The Badges tab until its own page comes: every badge as the board lists it, a tap
-/// opening the badge.
-struct BadgesTab: View {
-  let model: GameModel
-  @State private var badges: MyBadges?
-  @State private var badgesFor: String?
-  @State private var shown: String?
-
-  var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 0) {
-        if model.badgesShown, let badges, let list = BadgeDefs.current {
-          let board = BadgeBoard(list: list, known: badges.known, earned: badges.earned)
-          BadgesList(board: board, shown: $shown)
-        } else {
-          Text(EmoteWords.loading).helperText().padding(.top, 12)
-        }
-      }
-      .padding(.horizontal, 18).padding(.vertical, 16)
-      .frame(maxWidth: PickLayout.width, alignment: .leading)
-      .frame(maxWidth: .infinity)
-    }
-    .accessibilityIdentifier("badges-tab")
-    .task(id: BadgesRow.Load(model)) {
-      let account = model.account.account?.id
-      if badgesFor != account { badges = nil }
-      badgesFor = account
-      do {
-        badges = try await BadgesRow.load(model) {
-          Task { if model.account.account?.id == account, let b = try? await BadgesRow.load(model) { badges = b } }
-        }
-      } catch {}
-    }
-  }
-}
