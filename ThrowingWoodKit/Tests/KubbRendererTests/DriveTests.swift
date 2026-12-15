@@ -78,6 +78,19 @@ import simd
     #expect(PlanScale.caption(.arc, kubb: false, drive: app.isDrive) == "A DRIVE GOES IN LOW AND HARD, WITH NO FLIP.")
   }
 
+  /// A quick slide from the closed ARC plate opens it, lifts and closes it before the next
+  /// frame: where the finger let go is still planned (Codex on PR #291).
+  @Test func aSlideClosedBeforeTheNextFrameStillPlans() throws {
+    let app = try at(1.5)
+    let c = try #require(app.arcControl)
+    try app.tapPlate(.arc)
+    app.slide(.arc, to: 0.9, phase: .down)
+    app.slide(.arc, to: 0.2, phase: .up)
+    try app.tapPlate(nil)
+    try app.tick(1.0 / 60)
+    #expect(abs(try #require(app.release) - c.value(at: 0.2)) < 1e-9)
+  }
+
   @Test func theTrackIsTwoScalesJoinedAtTheKnee() throws {
     let app = try at(1.5)
     let c = try #require(app.arcControl)

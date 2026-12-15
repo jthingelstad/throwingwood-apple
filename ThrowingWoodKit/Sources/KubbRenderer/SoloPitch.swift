@@ -269,6 +269,11 @@ extension PitchSession {
     if next != nil && !canAim { return }
     if next != nil { verdictAway() }
     if next == openPlate { return }
+    // a slide that ended (a quick swipe on a closed plate lifts and closes it before the
+    // next frame) still sends where the finger let go
+    if openPlate == .tilt || openPlate == .arc, held == nil, pendingSlide != nil {
+      _ = try applySlide()
+    }
     if plan != (next == .arc) {
       try cancelInput()
       plan = next == .arc
