@@ -21,6 +21,8 @@ public final class SoloReplay {
     public static let otherAfter = 0.8
     /// After the last action, before the end.
     public static let overAfter = 0.6
+    /// The longest frame the board takes in one tick (`PitchSession.tick` clamps to it).
+    public static let boardStep = 0.05
     public static let speeds: [Double] = [1, 2, 4]
   }
 
@@ -100,9 +102,11 @@ public final class SoloReplay {
 
   /// One frame (`dt` real seconds): the board at the replay's speed, nothing while paused
   /// and nothing moving; the next action once the board is free and the wait is over.
+  /// While it plays it always asks for the next frame, so a wait between actions runs out
+  /// with nothing else (Reduce Motion's still scenery) keeping frames coming.
   @discardableResult public func tick(_ dt: Double) throws -> Bool {
     let moving = playing || single
-    let drew = try board.tick(moving ? dt * speed : 0)
+    let drew = try boardTick(moving ? dt * speed : 0) || (moving && !ended)
     guard !ended, !stepping, !board.playing, !board.raiseShowing else { return drew }
     if settle {
       // the board has taken the step's need: the wait before the next action from it
@@ -126,6 +130,19 @@ public final class SoloReplay {
       wait = 0
     }
     if wait <= 0 { try step(rushing: false) }
+    return drew
+  }
+
+  /// The board's frame, scaled: the board takes at most 50 ms a tick, so a longer scaled
+  /// frame (4x at 60 Hz, 2x at 30 Hz) goes in pieces and the speed is what it says.
+  private func boardTick(_ scaled: Double) throws -> Bool {
+    var left = scaled
+    var drew = try board.tick(min(left, Tune.boardStep))
+    left -= Tune.boardStep
+    while left > 0.0001 {
+      if try board.tick(min(left, Tune.boardStep)) { drew = true }
+      left -= Tune.boardStep
+    }
     return drew
   }
 
