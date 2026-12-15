@@ -65,12 +65,15 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   in the picked scene with no name (it goes by its tag; web #408), as the web's guest START
   A PITCH; a code the TV made itself would be a 2.0 pitch. Its scene is fixed when it is
   made, so the screensaver's pitch is taken only when it is in the scene picked. An api
-  that will not make one says why on the start screen (`MakeWords.said`). Over the scene's own picture, the left plate says PITCH ON THIS
-  TV · SNOW, the pitch's name big (a revision 3 pitch's generated name), and TEAM A and
-  TEAM B: each person with their king (a signed-in player's avatar from their card, a
-  guest an outline), each bot as "Club Bot" with the Park king, an empty side's "<Level>
-  Bot" (the bot that will play it; SELECT picks its level) and "Open seat" where a side has
-  no people. The host's links: ADD BOT on each team ("Computer players", below), SCENE:
+  that will not make one says why on the start screen (`MakeWords.said`). Over the scene's own picture, the left plate is the web's 3.1 lobby (`LobbyWords`): the
+pitch's name big (a revision 3 pitch's generated name), one ink pill of facts ("Snow ·
+Invite only · PIN · #TAG"), and Team A on marigold and Team B on violet (the TV is nobody's
+Us). Each seat is a card, two a row: a person's king ringed in its side's colour (a
+signed-in player's avatar from their card, a guest an outline), name, "host", "away" or
+their throw; a bot as "Club Bot" with its level's king and "bot"; an empty side's "<Level>
+Bot" with "plays if nobody joins" (the bot that will play it; SELECT picks its level). An
+open seat is dashed: the host's "Add a bot", else "Open seat" where a side has no people.
+"Watching: …" names who watches, and is not there when nobody does. The host's open seat on each team adds a bot ("Computer players", below); the links, SCENE:
   SNOW · CHANGE (the picker again, go DONE) and LEAVE PITCH, with START (the go button)
   bottom right, which takes the focus as soon as a match can start; the line above it says
   what START will do. The right plate is the join card: the QR code, the code in fours and
@@ -366,10 +369,10 @@ players", docs/ONLINE.md), through the same kit calls (`OnlinePitch.addComputer`
 `seatLevel`, `moveSeat`, `removeSeat`) and so the same lobby writes and engine reducers.
 Nothing in the protocol or the server changes, and the TV decides no rule of its own.
 
-- **ADD BOT** beside each team's name: a computer player last in that team's order, at
-  Club, shown on the team as "Club Bot" with the Park king (the Words board's "<Level> Bot"). Press it again for another. A team holds six, people and computers
-  together (the engine's `TEAM_MAX`); a full team has no ADD BOT, and its count reads
-  "6 of 6".
+- **Add a bot**, the dashed open seat last on each team: a computer player last in that
+  team's order, at Club, shown as "Club Bot" with its level's king (the Words board's
+  "<Level> Bot"). Press it again for another. A team holds six, people and computers
+  together (the engine's `TEAM_MAX`); a full team has no open seat.
 - **A seat's card.** Move the focus onto a computer player and press SELECT: Play at
   Beginner, Club or Pro (the engine's seat levels; the one it plays at says "(now)"), Move to
   Team A or B while that team has room, Remove, Cancel. On a Kid pitch (an engine 1.13
@@ -389,9 +392,9 @@ Nothing in the protocol or the server changes, and the TV decides no rule of its
   room.
 
 The remote: the teams are focus sections, so the focus moves within a team before it leaves
-it, and DOWN from either team's ADD BOT lands on START (its row is a focus
-section the screen's width). A computer player's row draws its own focus (paper and an ink
-line) instead of the system's halo, which covered the rows round it. So does every other
+it, and DOWN from either team's last seat lands on START (its row is a focus
+section the screen's width). A computer player's card draws its own focus (a thicker ink
+line and a lift) instead of the system's halo, which covered the rows round it. So does every other
 button on the TV: none uses `.buttonStyle(.plain)`, whose focus is the system's glass lift,
 which looked foreign over the game's own drawing (the owner, 2026-12-04). They take
 `BareButton`, and each draws its focus in the game's style (a thicker ink line, the hard
@@ -473,7 +476,7 @@ TEST_RUNNER_TV_BROWSER_PEER=18553 TEST_RUNNER_TV_SITE_PORT=4422 TEST_RUNNER_TV_A
 remote once the browser is on Team A, so the browser plays against (or beside) computers the
 TV runs, every action still at the browser's hash. `LobbyComputersTests` needs only the
 helper's pitch server: it adds a computer to Team A and six to Team B with the remote,
-checks that the sixth takes ADD BOT away and that START stays off with computers alone,
+checks that the sixth takes the Add a bot seat away and that START stays off with computers alone,
 opens a seat's card, sets Pro and removes it. The kit's `ComputerSeatLobbyTests` hold the
 same rules without a simulator (a sideless host to six a team, the seventh refused, a
 sideless host running computers on both sides beside one phone, hash for hash, and the

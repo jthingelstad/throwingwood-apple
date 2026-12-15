@@ -43,9 +43,8 @@ final class LobbyComputersTests: XCTestCase {
     // Team B to its limit: six presses, and ADD COMPUTER goes with the sixth
     addComputers(app, Array(repeating: "B", count: 6))
     XCTAssertEqual(seats(app).count, 7)
-    XCTAssertTrue(eventually { !app.buttons["add-computer-B"].firstMatch.exists }, "a full side has no ADD COMPUTER")
+    XCTAssertTrue(eventually { !app.buttons["add-computer-B"].firstMatch.exists }, "a full side has no Add a bot seat")
     XCTAssertTrue(app.buttons["add-computer-A"].firstMatch.exists)
-    XCTAssertTrue(app.staticTexts["6 of 6"].exists)
     shot("lobby-computers-only-b-full")
 
     // a seat's card: focus it, SELECT, Play at Pro
@@ -71,7 +70,6 @@ final class LobbyComputersTests: XCTestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(eventually { seats(app).count == 6 && !app.buttons["seat-cpu:2"].firstMatch.exists })
     XCTAssertTrue(eventually { app.buttons["add-computer-B"].firstMatch.exists })
-    XCTAssertTrue(app.staticTexts["5 of 6"].exists)
     XCTAssertFalse(start.isEnabled)
     shot("lobby-computers-only")
   }
