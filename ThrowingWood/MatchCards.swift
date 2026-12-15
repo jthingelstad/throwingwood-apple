@@ -421,6 +421,8 @@ struct MatchScreen: View {
   @State private var followSaid: String?
   /// The end card's sides of a solo match, read once from the finished match.
   @State private var soloSides: EndSides?
+  /// The strip's sides read once per match start, name and face, not on every frame.
+  @State private var rosterCache = RosterCache()
   /// The end card's head on a pitch, once its record says whether it is a Quick Pitch.
   @State private var endHead: String?
   @State private var endFollow: EndFollow?
@@ -588,6 +590,12 @@ struct MatchScreen: View {
     var me: String?
     if let online = model.online {
       let s = online.endSides()
+      people = s.people
+      me = s.me
+    } else if let start = pitch.matchStart {
+      // the match's own roster (every player on a side, each bot at its level), as the end
+      // card reads it, not one person guessed from a team's name (Codex on #293)
+      let s = rosterCache.sides(start: start, name: model.playedName, face: myFace)
       people = s.people
       me = s.me
     } else {
@@ -1558,5 +1566,20 @@ private struct FreeViewControls: View {
       do { try await Task.sleep(for: .seconds(FreeCam.hintTime)) } catch { return }
       withAnimation { hintOver = true }
     }
+  }
+}
+
+/// The solo strip's sides (`EndSides.solo`), parsed again only when the match, the name or
+/// the face changes. A class so the body may fill it while it draws.
+@MainActor
+final class RosterCache {
+  private var key: (start: String, name: String, face: PitchFace)?
+  private var value = EndSides()
+
+  func sides(start: String, name: String, face: PitchFace) -> EndSides {
+    if let k = key, k.start == start, k.name == name, k.face == face { return value }
+    value = EndSides.solo(start: start, name: name, face: face)
+    key = (start, name, face)
+    return value
   }
 }
