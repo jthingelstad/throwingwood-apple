@@ -14,6 +14,10 @@ struct DisplayBoard: UIViewRepresentable {
 @MainActor final class DisplayBoardView: UIView {
   private let model: DisplayModel
   private lazy var clock = DisplayClock { [weak self] _, dt in self?.step(dt) }
+  /// Toppling the king (KingMoment, web 3.1.29): the picture shakes, KING! over it (the
+  /// pitch's live throws, not the instant replay).
+  private var king = KingMoment.Clock()
+  private let kingWord = KingWordView()
   /// The ink-and-paper scenes draw sharp at 1x on a TV, which scales the 1080p picture up;
   /// an iPad draws at its screen's scale, at most 2, as the iPhone app's board does.
   static func scale(_ window: UIWindow?) -> CGFloat {
@@ -28,6 +32,7 @@ struct DisplayBoard: UIViewRepresentable {
     contentMode = .redraw
     contentScaleFactor = Self.scale(nil)
     isUserInteractionEnabled = false
+    addSubview(kingWord)
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
@@ -38,7 +43,23 @@ struct DisplayBoard: UIViewRepresentable {
   }
 
   private func step(_ dt: CFTimeInterval) {
-    if model.frame(dt, size: bounds.size) { setNeedsDisplay() }
+    let moved = model.frame(dt, size: bounds.size)
+    if moved || stepKing() { setNeedsDisplay() }
+  }
+
+  private func stepKing() -> Bool {
+    let now = CACurrentMediaTime()
+    guard let board = model.online?.board else {
+      kingWord.show(nil, in: bounds.size, skin: .day)
+      return false
+    }
+    // the count moves on under the instant replay too, but nothing plays there
+    king.sync(count: board.kingMoments, now: now, visible: window != nil && model.replay == nil)
+    let shown = model.replay == nil
+    kingWord.show(
+      shown ? king.word(now: now, reduced: UIAccessibility.isReduceMotionEnabled) : nil, in: bounds.size,
+      skin: SceneSkin.of(board.scene.look))
+    return shown && king.live(now: now)
   }
 
   override func layoutSubviews() {
@@ -59,9 +80,11 @@ struct DisplayBoard: UIViewRepresentable {
         in: ctx, size: bounds.size, camera: replay.camera, scene: replay.scene, look: look, reduced: reduced,
         scenery: true)
     } else {
-      PitchRenderer.draw(
-        in: ctx, size: bounds.size, camera: board.shownCamera, scene: board.scene, look: look,
-        effects: board.effects, time: board.lookTime, reduced: reduced, scenery: true)
+      king.shaken(ctx, size: bounds.size, now: CACurrentMediaTime(), reduced: reduced) {
+        PitchRenderer.draw(
+          in: ctx, size: bounds.size, camera: board.shownCamera, scene: board.scene, look: look,
+          effects: board.effects, time: board.lookTime, reduced: reduced, scenery: true)
+      }
     }
   }
 }

@@ -18,6 +18,9 @@ struct ChipsPart: View {
   let chips: MyChips
   /// The balance under the head (the Locker's chips card has it instead).
   var balance = true
+  /// The kubbs paid down since this device last showed them fall (the Locker only, the
+  /// web's locker.jsx; KubbsFall).
+  var falls = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
@@ -28,7 +31,11 @@ struct ChipsPart: View {
           .accessibilityIdentifier("chips-balance")
       }
       HStack(alignment: .bottom, spacing: 12) {
-        ChipsKubbs(left: chips.left, of: chips.of)
+        if falls {
+          FallingChipsKubbs(chips: chips)
+        } else {
+          ChipsKubbs(left: chips.left, of: chips.of)
+        }
         Text(ChipsWords.today(chips)).helperText()
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -68,6 +75,95 @@ struct ChipsKubbs: View {
     .accessibilityElement()
     .accessibilityLabel(ChipsWords.kubbs(left, of))
     .accessibilityIdentifier("chips-kubbs")
+  }
+}
+
+/// Today's five kubbs in the Locker (web 3.1.29, chips.js `chipsSection` with `fall`): each
+/// match paid since this device last showed them knocks its kubb down, once, as the row
+/// comes onto the screen (a row never scrolled to falls next time). Worked out once for the
+/// day's count; a newer answer with the same count changes nothing, and once down they
+/// stay down. Under Reduce Motion they are simply down.
+struct FallingChipsKubbs: View {
+  let chips: MyChips
+  /// The kubbs to knock down, for the day's count `key` (the web's `until:paid`).
+  @State private var falls: (key: String, fall: [Int])
+  /// When the falls started: the row came onto the screen.
+  @State private var started: Date?
+  @State private var visible = false
+  @Environment(\.accessibilityReduceMotion) private var still
+
+  init(chips: MyChips) {
+    self.chips = chips
+    _falls = State(initialValue: (Self.key(chips), KubbsFall.toFall(chips, seen: KubbsFall.seen())))
+  }
+
+  private static func key(_ c: MyChips) -> String { "\(c.until.map { String($0) } ?? "-"):\(c.paid)" }
+
+  var body: some View {
+    let moving = still ? [] : falls.fall
+    let left = chips.left
+    TimelineView(.animation(paused: started == nil || moving.isEmpty)) { context in
+      let ms = started.map { context.date.timeIntervalSince($0) * 1000 }
+      HStack(alignment: .bottom, spacing: 5) {
+        ForEach(0..<max(0, chips.of), id: \.self) { i in
+          if i < left {
+            kubb(up: true)
+          } else if let k = moving.firstIndex(of: i) {
+            falling(KubbsFall.pose(atMs: ms.map { $0 - KubbsFall.delayMs(k) } ?? -1))
+          } else {
+            kubb(up: false)
+          }
+        }
+      }
+    }
+    .frame(height: 24, alignment: .bottom)
+    .fixedSize()
+    .accessibilityElement()
+    .accessibilityLabel(ChipsWords.kubbs(left, chips.of))
+    .accessibilityIdentifier("chips-kubbs")
+    .onScrollVisibilityChange(threshold: 0.01) { on in
+      visible = on
+      if on { seen() }
+    }
+    .onChange(of: Self.key(chips)) { _, key in
+      falls = (key, KubbsFall.toFall(chips, seen: KubbsFall.seen()))
+      started = nil
+      if visible { seen() }
+    }
+  }
+
+  /// The five are on the screen: the count is kept, and the falls start (over once they
+  /// have played: drawn again, they are simply down).
+  private func seen() {
+    KubbsFall.see(chips)
+    guard started == nil, !falls.fall.isEmpty else { return }
+    let now = Date()
+    started = now
+    let shown = falls
+    Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(Int(KubbsFall.totalMs(shown.fall.count))))
+      if falls.key == shown.key, started == now { falls.fall = [] }
+    }
+  }
+
+  private func kubb(up: Bool) -> some View {
+    RoundedRectangle(cornerRadius: 2)
+      .fill(up ? Color(skin.knob) : Color.clear)
+      .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(up ? Color.woodInk : Color.woodMuted, lineWidth: 2))
+      .frame(width: up ? 10 : 22, height: up ? 22 : 10)
+  }
+
+  /// A falling kubb: the down kubb's box turned on its bottom left corner (the web's
+  /// `.chips-kubb.falling`), its colours the standing kubb's until it lies.
+  private func falling(_ pose: KubbsFall.Pose) -> some View {
+    let d = pose.down
+    return RoundedRectangle(cornerRadius: 2)
+      .fill(Color(skin.knob).opacity(1 - d))
+      .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.woodInk.opacity(1 - d), lineWidth: 2))
+      .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.woodMuted.opacity(d), lineWidth: 2))
+      .frame(width: 22, height: 10)
+      .rotationEffect(.degrees(pose.degrees), anchor: .bottomLeading)
+      .offset(x: pose.x)
   }
 }
 

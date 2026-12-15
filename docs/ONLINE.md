@@ -452,7 +452,14 @@ emotes on or the preview, the web's `tabsNow`): the balance, today's five baseli
 match that earns knocks one down; all five down, nothing more is paid until midnight in
 the player's zone), the run of wins from two, and the five newest payments with what each
 was for: a match, a badge level, "Bought <emote>" with "−250" for a spend (web #482), and
-"N beta bonus" among a match's parts (web #476). `GET account/chips` is asked while badges are on
+"N beta bonus" among a match's parts (web #476). In the Locker, today's kubbs fall (web
+3.1.29, `KubbsFall`, `FallingChipsKubbs`): the device keeps the day's count it last showed,
+`{ until, paid }` (`chipsKubbsSeen`, `today.until` the day's end), and each match paid
+since then knocks its kubb down, right to left in the order paid, once the row is on the
+screen (a row never scrolled to falls next time): 400 ms, then one every 250 ms, each
+650 ms, rocking back 7°, tipping over on its bottom corner, bouncing 9° and lying down in
+the down colours. Worked out once per `until:paid`; under Reduce Motion they are simply
+down. The profile's chips do not fall. `GET account/chips` is asked while badges are on
 (`ChipsCalls`), and the part is shown while `/versions.json`'s `social.chips` is on, or to
 an account the api's answer marks `preview` (the api's list, `src/chips/chips.json`, not
 the app's). Every signed-in api call, `POST game` and a signed-in share included, carries

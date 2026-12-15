@@ -131,4 +131,76 @@ import Testing
     #expect(fake.requests[0].value(forHTTPHeaderField: ChipsZone.header) == ChipsZone.name())
     #expect(fake.requests[1].value(forHTTPHeaderField: ChipsZone.header) == nil)
   }
+
+  // Today's kubbs fall as they are shown (web 3.1.29, src/ui/chips.js and
+  // tests/ui/chips.test.mjs): each match paid since the device last showed the five, once,
+  // in the order they were paid
+  @Test func theDaysEndIsRead() throws {
+    let chips = try #require(MyChips.read(try JSONNode.parse(Self.answer)))
+    #expect(chips.until == 1_765_778_400_000)
+    #expect(MyChips(balance: 0, paid: 0).until == nil)
+  }
+
+  @Test func theKubbsAMatchPaidFallOnceAsTheFiveAreNextShown() {
+    let day = 1_765_900_000_000.0
+    func today(_ paid: Int) -> MyChips { MyChips(balance: 0, paid: paid, until: day) }
+    typealias Seen = KubbsFall.Seen
+    // nothing kept: every match paid today falls, the first paid first
+    #expect(KubbsFall.toFall(today(2), seen: nil) == [4, 3])
+    #expect(KubbsFall.toFall(today(0), seen: nil) == [])
+    // one more paid since the device showed 2
+    #expect(KubbsFall.toFall(today(3), seen: Seen(until: day, paid: 2)) == [2])
+    // already shown: nothing falls again
+    #expect(KubbsFall.toFall(today(3), seen: Seen(until: day, paid: 3)) == [])
+    // a new day counts from none
+    #expect(KubbsFall.toFall(today(1), seen: Seen(until: day - 86_400_000, paid: 5)) == [4])
+    // all five down
+    #expect(KubbsFall.toFall(today(5), seen: Seen(until: day, paid: 4)) == [0])
+    // an answer without the day's end: nothing falls
+    #expect(KubbsFall.toFall(MyChips(balance: 0, paid: 2), seen: nil) == [])
+    #expect(KubbsFall.toFall(nil, seen: nil) == [])
+  }
+
+  @Test func theCountShownIsKeptOnTheDevice() throws {
+    let store = try #require(UserDefaults(suiteName: "kubbs-fall-\(UUID().uuidString)"))
+    #expect(KubbsFall.seen(store) == nil)
+    let shown = MyChips(balance: 0, paid: 2, until: 77)
+    KubbsFall.see(shown, store)
+    #expect(KubbsFall.seen(store) == KubbsFall.Seen(until: 77, paid: 2))
+    #expect(KubbsFall.toFall(shown, seen: KubbsFall.seen(store)) == [])
+    // nothing kept from an answer without the day's end
+    KubbsFall.see(MyChips(balance: 0, paid: 4), store)
+    #expect(KubbsFall.seen(store) == KubbsFall.Seen(until: 77, paid: 2))
+  }
+
+  @Test func theFallsTimingsAreTheWebs() {
+    #expect(KubbsFall.key == "chipsKubbsSeen")
+    #expect(KubbsFall.waitMs == 400 && KubbsFall.eachMs == 250 && KubbsFall.fallMs == 650)
+    #expect(KubbsFall.delayMs(0) == 400 && KubbsFall.delayMs(1) == 650)
+    #expect(KubbsFall.totalMs(2) == 400 + 250 + 650 && KubbsFall.totalMs(0) == 0)
+  }
+
+  @Test func aKubbStandsRocksBackTipsRightBouncesAndLiesDown() {
+    // the web's @keyframes kubb-fall, pivoting on the down kubb's bottom left corner
+    func pose(_ p: Double) -> KubbsFall.Pose { KubbsFall.pose(atMs: p * KubbsFall.fallMs) }
+    #expect(pose(0) == .init(degrees: -90, x: 10, down: 0))
+    #expect(KubbsFall.pose(atMs: -100) == pose(0), "before its turn it stands")
+    #expect(pose(0.12) == .init(degrees: -97, x: 10, down: 0))
+    #expect(pose(0.70) == .init(degrees: 0, x: 2, down: 0))
+    #expect(abs(pose(0.82).degrees + 9) < 1e-9 && abs(pose(0.82).x) < 1e-9)
+    #expect(pose(1) == .init(degrees: 0, x: 0, down: 1))
+    #expect(KubbsFall.pose(atMs: 5_000) == pose(1), "after it, it lies down")
+    // tipping over speeds up (ease-in): less than half way at half the time
+    #expect(pose(0.41).degrees < -97 + 97 / 2)
+    // the colours go to the down kubb's only from 70%
+    #expect(pose(0.6).down == 0 && pose(0.85).down > 0 && pose(0.85).down < 1)
+  }
+
+  @Test func theCssTimingFunctionsAreSolved() {
+    #expect(CubicBezier.linear(0.3) == 0.3)
+    #expect(abs(CubicBezier.easeIn(0.5) - 0.3153) < 0.001)
+    #expect(abs(CubicBezier.easeOut(0.5) - 0.6847) < 0.001)
+    #expect(CubicBezier(0.3, 1.6, 0.5, 1)(0.6) > 1, "an overshoot runs past the end")
+    #expect(CubicBezier.easeIn(0) == 0 && CubicBezier.easeIn(1) == 1)
+  }
 }

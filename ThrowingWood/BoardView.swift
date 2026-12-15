@@ -37,6 +37,10 @@ import UIKit
   private var nudgeShow = (show: false, t: 0.0, alpha: 0.0)
   private var nudgeAim = false, nudgeWasEligible = false
   private var nudgeWake: Timer?
+  /// Toppling the king (KingMoment, web 3.1.29): the picture shakes and KING! stands over
+  /// it for a second; the controls drawn over the pitch stay still.
+  private var king = KingMoment.Clock()
+  private let kingWord = KingWordView()
   #if targetEnvironment(simulator)
     private var reviewNudge: Double?
     /// The ring frozen at this time for the POWER and RELEASE stills.
@@ -90,6 +94,7 @@ import UIKit
     isOpaque = true
     backgroundColor = .systemBackground
     contentMode = .redraw
+    addSubview(kingWord)
   }
   required init?(coder: NSCoder) { nil }
 
@@ -383,7 +388,8 @@ import UIKit
       }
       publishStep()
       stepNudge()
-      let busy = ticked || nudgeShow.show || meterChanged || timedLive
+      let kingLive = stepKing()
+      let busy = ticked || nudgeShow.show || meterChanged || timedLive || kingLive
       meterChanged = false
       // only the neighbours moving: a calmer frame rate (Neighbours.swift)
       calm(!busy && gesture == nil && !pitch.playing && pitch.result == nil && !pitch.wantsFrames && neighboursLive)
@@ -411,6 +417,18 @@ import UIKit
       model.error = error.localizedDescription
       stop()
     }
+  }
+
+  /// A king toppled in this frame's playback starts its moment where the pitch is the
+  /// screen (a match, practice or a replay); KING! follows its pose. True while it runs.
+  private func stepKing() -> Bool {
+    let now = CACurrentMediaTime()
+    let shown = model.screen == .match || model.screen == .practice || model.screen == .replay
+    king.sync(count: pitch.kingMoments, now: now, visible: shown && active)
+    let reduced = UIAccessibility.isReduceMotionEnabled
+    kingWord.show(
+      shown ? king.word(now: now, reduced: reduced) : nil, in: bounds.size, skin: SceneSkin.of(model.shownScene))
+    return shown && king.live(now: now)
   }
 
   /// The timed throw is drawn moving: the ring running, or the last words still up.
@@ -580,18 +598,21 @@ import UIKit
     pitch.useLook(look, reduced: reduced)
     let shownCamera = pitch.shownCamera
     let shownScene = pitch.scene
-    PitchRenderer.draw(
-      in: ctx, size: bounds.size, camera: backdrop ? pitch.camera : shownCamera,
-      // behind the options card the pitch is dressed as a match in the chosen scene
-      // would be (its ground and set)
-      scene: backdrop
-        ? (model.screen == .options
-          ? pitch.scene.scenery.dressed(look)
-          : pitch.scene.scenery)
-        : shownScene, look: look,
-      effects: backdrop ? nil : pitch.effects, time: pitch.lookTime, reduced: reduced,
-      neighbours: backdrop ? nil : model.neighbours.drawn(turned: pitch.scene.neighboursTurned),
-      scenery: true)
+    let now = CACurrentMediaTime()
+    king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
+      PitchRenderer.draw(
+        in: ctx, size: bounds.size, camera: backdrop ? pitch.camera : shownCamera,
+        // behind the options card the pitch is dressed as a match in the chosen scene
+        // would be (its ground and set)
+        scene: backdrop
+          ? (model.screen == .options
+            ? pitch.scene.scenery.dressed(look)
+            : pitch.scene.scenery)
+          : shownScene, look: look,
+        effects: backdrop ? nil : pitch.effects, time: pitch.lookTime, reduced: reduced,
+        neighbours: backdrop ? nil : model.neighbours.drawn(turned: pitch.scene.neighboursTurned),
+        scenery: true)
+    }
     #if targetEnvironment(simulator)
       if matchReview == "neighbourstiming" { neighbourTiming.frame(board: self, look: look, reduced: reduced) }
       if reviewMode != nil || matchReview != nil { writeReviewLayout() }
@@ -677,9 +698,12 @@ import UIKit
         hud.leaningBaton(at: circle, tiltDegrees: Double(pitch.sideStep ?? 0))
       }
     }
-    for burst in pitch.bursts {
-      if let point = burst.point(size: bounds.size, camera: pitch.shownCamera) {
-        hud.burst(burst, at: point)
+    // the bursts are on the pitch: they shake with it
+    king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
+      for burst in pitch.bursts {
+        if let point = burst.point(size: bounds.size, camera: pitch.shownCamera) {
+          hud.burst(burst, at: point)
+        }
       }
     }
     // The tap's held display (its arm 1.2 s, gone at 1.6 s) stays up while the throw

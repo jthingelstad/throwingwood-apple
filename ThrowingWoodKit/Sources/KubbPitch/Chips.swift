@@ -99,9 +99,15 @@ public struct MyChips: Equatable, Sendable {
   public let recent: [ChipsPayment]
   /// This account sees chips before the switch is on.
   public let preview: Bool
+  /// When the player's day ends (ms; `today.until`), nil where the answer has none.
+  public let until: Double?
 
-  public init(balance: Int, paid: Int, of: Int = 5, streak: Int = 0, recent: [ChipsPayment] = [], preview: Bool = false) {
+  public init(
+    balance: Int, paid: Int, of: Int = 5, streak: Int = 0, recent: [ChipsPayment] = [], preview: Bool = false,
+    until: Double? = nil
+  ) {
     self.balance = balance
+    self.until = until
     self.of = of
     self.paid = min(of, max(0, paid))
     self.streak = streak
@@ -117,7 +123,7 @@ public struct MyChips: Equatable, Sendable {
       balance: node["balance"]?.int ?? 0, paid: today?["paid"]?.int ?? 0, of: max(0, of),
       streak: node["streak"]?.int ?? 0,
       recent: (node["recent"]?.items ?? []).compactMap(ChipsPayment.read),
-      preview: node["preview"]?.bool == true)
+      preview: node["preview"]?.bool == true, until: today?["until"]?.double)
   }
 
   /// Today's matches that still earn: the baseline kubbs still standing.
