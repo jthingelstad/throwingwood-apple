@@ -273,6 +273,15 @@ import Testing
     try JSONDecoder().decode(ThrowResult.self, from: Data(json.utf8))
   }
 
+  @Test func arcThrowsReportTiming() throws {
+    for word in ["EARLY", "ON TIME", "LATE"] {
+      let r = try result(#"{"flag":"MISS","verdicts":{"release":"\#(word)"}}"#)
+      #expect(r.words.map(\.text) == [word])
+      #expect(r.words.first?.offTarget == (word != "ON TIME"))
+      if word != "ON TIME" { #expect(VerdictWords.arrow(word) == .clock) }
+    }
+  }
+
   /// The off words come first, each with its arrow; the on-target words after.
   @Test func theVerdictLeadsWithTheOffWordsAndTheirArrows() throws {
     let r = try result(

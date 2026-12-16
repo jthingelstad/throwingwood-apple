@@ -18,6 +18,14 @@ import Testing
     return s
   }
 
+  @Test func onlyTheFirstSampleMarksTheTimedSweep() throws {
+    let data = Data(TimedThrow.frame(back: 120, stop: 60).utf8)
+    let frame = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    let samples = try #require(frame["touch"] as? [[String: Any]])
+    #expect(samples.first?["timed"] as? Bool == true)
+    #expect(samples.dropFirst().allSatisfy { $0["timed"] == nil })
+  }
+
   /// Pinned copy of the reference web client's tests/fixtures/timed-throw.csv.
   @Test func sharedTimedThrows() throws {
     let url = try #require(Bundle.module.url(forResource: "Fixtures/timed-throw", withExtension: "csv"))

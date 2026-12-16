@@ -73,7 +73,8 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
     var off = [Verdict]()
     var on = [Verdict]()
     for (word, good, label) in [
-      (v.power, "ON", "POWER ON"), (v.release, "ON", "ARC ON"),
+      (v.power, "ON", "POWER ON"),
+      v.release == "ON TIME" ? (v.release, "ON TIME", "ON TIME") : (v.release, "ON", "ARC ON"),
       (v.steady, "STEADY", "STEADY"), (v.side, "STRAIGHT", "STRAIGHT"),
     ] {
       guard let word else { continue }
