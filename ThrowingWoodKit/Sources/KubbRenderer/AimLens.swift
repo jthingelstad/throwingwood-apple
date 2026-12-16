@@ -66,6 +66,15 @@ public struct AimLens {
     return PitchProjection(size: CGSize(width: 400, height: 240), camera: camera)
   }
 
+  // Same ground projection and clearances as blockerPoint in aim-lens.js.
+  func blockerPoint(_ marker: GroundMark, view: PitchProjection) -> CGPoint? {
+    guard let b = marker.blocker, let p = view.project(V3(b.x, b.y, 0)) else { return nil }
+    let d = hypot(p.x, p.y)
+    if d < 0.001 { return CGPoint(x: 0, y: 27) }
+    let scale = min(radius - 14, max(27, d)) / d
+    return CGPoint(x: p.x * scale, y: p.y * scale)
+  }
+
   public func draw(in ctx: CGContext, scene: PitchScene, alpha: Double) {
     guard let c = centre, let m = scene.marker, m.shown != false, alpha > 0 else { return }
     let r = radius
@@ -125,6 +134,17 @@ public struct AimLens {
         line(7 * x / d, 7 * y / d, r * x / d, r * y / d, color(0xfff7be), 2)
         ctx.setLineDash(phase: 0, lengths: [])
       }
+    }
+    if let warning = blockerPoint(m, view: view) {
+      ctx.saveGState()
+      ctx.translateBy(x: warning.x, y: warning.y)
+      ctx.setFillColor(color(0xffbd42))
+      ctx.fillEllipse(in: CGRect(x: -10, y: -10, width: 20, height: 20))
+      ring(10, 0x20211c, 2)
+      line(0, -6, 0, 1, color(0x20211c), 3)
+      ctx.setFillColor(color(0x20211c))
+      ctx.fillEllipse(in: CGRect(x: -1.7, y: 3.3, width: 3.4, height: 3.4))
+      ctx.restoreGState()
     }
     for (rgb, width) in [(0x142925, 4.0), (0xfffdf1, 2.0)] {
       for s in [-1.0, 1.0] {
