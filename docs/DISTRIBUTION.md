@@ -17,6 +17,20 @@
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 3.1.0 build 836 (2026-12-15)**: iPhone and iPad, Apple TV and Vision Pro,
+  from `cbed5c4` (engine 3.1.1), each uploaded with `scripts/testflight.sh --external`
+  (`--tvos`, `--visionos`) at the owner's word ("Approved: build the five 3.1 calls as
+  recommended, REPLAY and Crowd faces on iOS, the 3.1 leftovers, and the falling-kubb and
+  king-topple moments, web first then Apple; then cut a 3.1 TestFlight build from Apple
+  main for the Beta group with Beta App Review"); the full suite passed for each. The 3.1
+  design: tabs, the timed throw with slides, emotes and chips for everyone, the Locker and
+  Shop, REPLAY, the Crowd's faces, the falling kubbs and KING!; on Apple TV, a read-only
+  profile from the header name. What to Test set, added to the Beta group and submitted to
+  Beta App Review with `scripts/asc.swift` at 6:32 PM (iPhone and iPad), 6:49 PM (Apple TV)
+  and 6:59 PM (Vision Pro) Central. The first try, from `2d9f812`, stopped on two UI tests (a
+  `/versions.json` kept on the simulator turned chips on; the Backyard test looked for the
+  2.x home's row; PR 315); the second on `MadePitchTests.aFadedPitchSaysSo` under load (it
+  passes alone and in the whole suite). Neither uploaded anything.
 - **TestFlight 3.0.0 build 758 (2026-12-12)**: iPhone and iPad, Apple TV and Vision Pro,
   from `29f8225` (engine 3.0.4, PR 275), each uploaded with `scripts/testflight.sh
   --external` (`--tvos`, `--visionos`) at the owner's word ("tag and bring all that work
