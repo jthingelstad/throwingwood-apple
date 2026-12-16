@@ -4,7 +4,7 @@ import simd
 
 /// Placing the aim circle. A tap puts it where the finger lands (onto a standing
 /// target drawn under or right beside the tap); a drag anywhere on the pitch moves
-/// it from where it is, by the finger's travel at a fixed ground scale. The finger
+/// it from where it is, by the finger's travel more slowly near standing wood. The finger
 /// never has to sit on the circle (Jamie, 2026-11-19, about the meters: the finger
 /// must not cover the thing it controls).
 ///
@@ -40,9 +40,24 @@ extension PitchSession {
     try replan("setTarget", #"{"x":\#(g.x),"y":\#(g.y),"snap":false}"#)
   }
 
-  /// The drag is let go: onto a standing target if it is that near (the engine's snap).
-  public func settleAim() throws {
+  /// Batons only. Slow movement over wood can place the marker on an
+  /// edge or a gap. Reuse the last unsnapped marker on lift.
+  public func nudgeAim(by d: CGVector, speed: Double, lens: AimLens) throws {
     guard canAim, let m = scene.marker else { return }
+    var distance = Double.infinity
+    for p in scene.items where p.kind == "kubb" || p.kind == "king" {
+      if p.rotation.act(V3(0, 0, 1)).z > 0.9 {
+        distance = min(distance, hypot(p.x - m.x, p.y - m.y))
+      }
+    }
+    let scale = AimLens.scale(distance: distance, speed: speed)
+    let delta = Double(d.dx) * lens.right - Double(d.dy) * lens.forward
+    let g = V2(m.x, m.y) + delta * scale
+    try replan("setTarget", #"{"x":\#(g.x),"y":\#(g.y),"snap":false}"#)
+  }
+
+  public func settleAim() throws {
+    guard canAim, throwsKubb, let m = scene.marker else { return }
     try replan("setTarget", #"{"x":\#(m.x),"y":\#(m.y),"snap":true}"#)
   }
 

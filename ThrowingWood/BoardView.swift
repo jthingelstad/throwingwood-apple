@@ -26,6 +26,9 @@ import UIKit
   private var freeTouches: [(touch: UITouch, at: CGPoint)] = []
   private var startPoint = CGPoint.zero, moved = false
   private var lastAimPoint = CGPoint.zero
+  private var lastAimTime = 0.0
+  private var lens: AimLens?
+  private var lensUntil = 0.0
   /// The lying kubb as drawn when a press landed on it: the press may tip it up (RaiseTouch).
   private var raiseShape: RaiseTouch.Geometry?
   /// This press picked another lying kubb (engine 1.4.0): a tap only picks it.
@@ -163,6 +166,7 @@ import UIKit
     pitch.cancelHeld()
   }
   private func cancel() {
+    lens = nil
     dropTimed()
     if gesture == .raise {
       pitch.raiseCancel()
@@ -389,7 +393,9 @@ import UIKit
       publishStep()
       stepNudge()
       let kingLive = stepKing()
-      let busy = ticked || nudgeShow.show || meterChanged || timedLive || kingLive
+      let fading = lens != nil && gesture != .aim
+      if fading && (!lensUntil.isFinite || now >= lensUntil) { lens = nil }
+      let busy = fading || ticked || nudgeShow.show || meterChanged || timedLive || kingLive
       meterChanged = false
       // only the neighbours moving: a calmer frame rate (Neighbours.swift)
       calm(!busy && gesture == nil && !pitch.playing && pitch.result == nil && !pitch.wantsFrames && neighboursLive)
@@ -696,6 +702,9 @@ import UIKit
       if pitch.held == .side, !pitch.throwsKubb, let circle = pitch.marker(in: bounds.size) {
         hud.leaningBaton(at: circle, tiltDegrees: Double(pitch.sideStep ?? 0))
       }
+    }
+    if let lens, pitch.canAim, !pitch.wideOn, !pitch.playing, stroke == nil, !backdrop {
+      lens.draw(in: ctx, scene: pitch.scene, camera: pitch.shownCamera, alpha: min(1, (lensUntil - now) / 0.18))
     }
     // the bursts are on the pitch: they shake with it
     king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
@@ -1036,6 +1045,8 @@ import UIKit
       case .meter, .aim:
         gesture = .aim
         lastAimPoint = p
+        lastAimTime = t.timestamp
+        lens = nil
       }
     }
     tracking = t
@@ -1126,6 +1137,7 @@ import UIKit
   @discardableResult private func twoFingers(_ first: UITouch, _ second: UITouch) -> Bool {
     guard standWanted, gesture == .aim else { return false }
     if gesture == .aim, moved { run { try pitch.settleAim() } }
+    lens = nil
     dropTimed()
     timedLast = nil
     gesture = .two
@@ -1260,12 +1272,37 @@ import UIKit
     moved = moved || crossed
     switch gesture {
     case .aim:
-      // The slop is not travel: the circle starts moving from where the drag became one.
-      if crossed { lastAimPoint = p }
       guard moved, p != lastAimPoint else { break }
-      let d = CGVector(dx: p.x - lastAimPoint.x, dy: p.y - lastAimPoint.y)
+      let dt = max(0.001, t.timestamp - lastAimTime)
+      var d = CGVector(dx: p.x - lastAimPoint.x, dy: p.y - lastAimPoint.y)
       lastAimPoint = p
-      run { try pitch.nudgeAim(by: d) }
+      lastAimTime = t.timestamp
+      if pitch.throwsKubb {
+        if !crossed { run { try pitch.nudgeAim(by: d) } }
+        break
+      }
+      let travel = hypot(d.dx, d.dy)
+      if crossed {
+        lens = AimLens(camera: pitch.shownCamera)
+        let amount = max(0, 1 - AimDrag.slop / travel)
+        d = CGVector(dx: d.dx * amount, dy: d.dy * amount)
+      }
+      if var view = lens {
+        run { try pitch.nudgeAim(by: d, speed: travel / dt, lens: view) }
+        if let marker = pitch.marker(in: bounds.size) {
+          let area: CGRect
+          if WideLayout.isWide(bounds.size) {
+            let w = wideLook
+            area = CGRect(x: w.pitchX0, y: 0, width: w.pitchX1 - w.pitchX0, height: w.pitchY1)
+          } else {
+            area = CGRect(x: 0, y: 0, width: bounds.width, height: lookBand?.minY ?? bounds.height)
+          }
+          view.place(size: bounds.size, marker: marker, finger: p, pitch: area)
+          lens = view
+          lensUntil = .infinity
+          setNeedsDisplay()
+        }
+      }
     case .stance: run { try pitch.stance(at: p, size: bounds.size) }
     case .punishment: run { try pitch.movePunishment(to: p, size: bounds.size) }
     case .raise where moved:
@@ -1299,6 +1336,8 @@ import UIKit
     case .aim:
       if moved {
         run { try pitch.settleAim() }
+        lensUntil = CACurrentMediaTime() + 0.35
+        wake()
       } else {
         run { try pitch.tapAim(at: t.location(in: self), size: bounds.size) }
       }
