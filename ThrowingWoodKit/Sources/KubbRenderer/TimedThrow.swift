@@ -7,7 +7,7 @@ import Foundation
 //
 // Pull back for distance (the finger's travel toward the player winds the arm back),
 // let go to start the swing, which sweeps forward at one tempo, and tap to release.
-// Nothing new reaches the engine: the throw goes as the touch samples a clean full flick
+// The throw goes as timed touch samples for a clean full flick
 // from the pulled backswing to the arm angle the sweep had reached at the tap would make
 // (kubb-engine session/touch.lua), so the release's error is the player's timing alone.
 // The tap is judged on the touch's own time (`UITouch.timestamp`), never a display frame.
@@ -98,7 +98,11 @@ public struct TimedThrow: Equatable, Sendable {
   public struct Sample: Equatable, Sendable {
     public enum Phase: String, Sendable { case down, move, up }
     public let phase: Phase, x, y, t: Double
-    var json: String { #"{"phase":"\#(phase.rawValue)","x":\#(x),"y":\#(y),"t":\#(t)}"# }
+    // Identify the generated sweep so the engine can ignore sampling jitter.
+    var json: String {
+      let marker = phase == .down ? #""timed":true,"# : ""
+      return #"{\#(marker)"phase":"\#(phase.rawValue)","x":\#(x),"y":\#(y),"t":\#(t)}"#
+    }
   }
 
   public let y0: Double

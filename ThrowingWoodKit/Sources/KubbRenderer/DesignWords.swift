@@ -189,7 +189,7 @@ public enum VerdictWords {
     case "PULLED LEFT": .left
     case "PULLED RIGHT": .right
     case "SHAKY": .wavy
-    case "SLOW": .clock
+    case "SLOW", "EARLY", "LATE": .clock
     default: nil
     }
   }
