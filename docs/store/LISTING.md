@@ -54,9 +54,11 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 - DELETE ACCOUNT is at the end of Settings.
 
 **Chips and emotes (signed in)**
-- Every match pays chips: 10 for finishing, more for a win (by the opponent's level), for
-  kubbs left standing on a king win, and for a run of wins. Chips are only ever earned:
-  there are no in-app purchases.
+- The first five matches a day pay chips: 10 for finishing, more for a win (by the
+  opponent's level), for kubbs left standing on a king win, and for a run of wins. After
+  five, nothing more is paid until midnight in the player's time zone (the Locker's five
+  kubbs show how many are left; docs/ONLINE.md "Chips"). Chips are only ever earned: there
+  are no in-app purchases.
 - Emotes replace HOLLER. Spend chips on emotes in the Shop (in the Locker): Beginner 250,
   Club 1,000, Pro 2,500, flags 250; the eight defaults are free. Star eight favorites.
 - Send an emote anytime in a match, even while throwing; each plays with its own sound.

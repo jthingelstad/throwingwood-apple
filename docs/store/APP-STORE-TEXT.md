@@ -9,8 +9,8 @@ Store Connect gets exactly what is here, and nothing that is not.
 - **Only Jamie's fields are submitted.** An agent may enter a draft into an unsubmitted
   version to try the layout, never submit it.
 - **Agents don't write or polish the prose.** When something here stops being true, an
-  agent adds a line under the field starting **Check:** with what changed, and leaves the
-  sentence for Jamie. The facts to write from are in [LISTING.md](LISTING.md).
+  agent adds a line starting **Check:** under the field's status line, saying what changed,
+  and leaves the sentence for Jamie. Delete the Check line once the field is right. The facts to write from are in [LISTING.md](LISTING.md).
 - **One paragraph is one line.** Lines are not wrapped here, so the text copies into App
   Store Connect as it is; a blank line is a paragraph break there.
 - Apple's limits: name and subtitle 30 characters, promotional text 170, keywords 100
@@ -44,6 +44,8 @@ Throwing Wood 3.1: a fresh look, a one-tap throw and emotes to send your friends
 
 4,000 · 1,959 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
 
+**Check:** chips are paid for the first five matches a day only, then nothing until midnight (LISTING.md). This field says "every match earns chips".
+
 Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch in your hand. Slide to set your arc, from a high lob to a low, hard drive, and your tilt. Then tap THROW: the ring swings back on its own, tap in the stripes for power, and tap on the solid mark to let go. Timing makes the throw, and real physics does the rest.
 
 Play a bot at Beginner, Club or Pro as much as you like, no account needed: the Backyard is one tap from PLAY. Start a Quick Pitch and send its link: friends join from an iPhone, an iPad, an Apple TV or a web browser at play.throwingwood.com, and every throw is the same on every screen. Fill out either team with bots at their own levels.
@@ -65,6 +67,8 @@ Names are made from the game's own words, or typed by a signed-in player and che
 ### What's New in 3.1.0
 
 4,000 · 1,096 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+
+**Check:** chips are paid for the first five matches a day only, then nothing until midnight (LISTING.md). This field says "your matches earn chips".
 
 A fresh new look. The game opens on PLAY in the park, with a bot in the Backyard one tap away. Tabs take you to Pitches and PLAY, and once you sign in, your Locker, Badges and You.
 
