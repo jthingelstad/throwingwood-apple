@@ -8,8 +8,9 @@
   only PR 186's docs and pictures. 2.0.0 is the timed throw, best of and play again, the
   online games list and the fuller scenes, on engine 1.13.10. Jamie withdrew the Apple TV
   and Vision Pro 1.9.0 submissions that day, and those two versions were renamed 2.0.0, so
-  they keep their records. The words are `docs/store/LISTING.md` and
-  `docs/store/REVIEW-NOTES.md`. The pictures are in "Screenshots" below. 2.0.0 has no
+  they keep their records. From 3.1.0 every word the store shows and App Review reads is
+  Jamie's, in `docs/store/APP-STORE-TEXT.md`; the facts behind them are
+  `docs/store/LISTING.md` and the submission steps `docs/store/REVIEW-NOTES.md`. The pictures are in "Screenshots" below. 2.0.0 has no
   app previews: 1.4.0's showed the clock and were removed.
 - **App Store now**: 2.0.0 on every platform: iPhone and iPad (564), released 2026-12-07;
   Apple Vision Pro (565), released 2026-12-07; Apple TV (565), released 2026-12-09 (the web
