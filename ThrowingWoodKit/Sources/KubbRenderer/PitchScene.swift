@@ -55,6 +55,12 @@ public struct Piece: Decodable, Sendable {
   /// surface. Stakes also carry a centre height above the surface. Complete wood
   /// items and recording frames already have absolute z.
   var aboveGround: Bool? = nil
+  /// Session items carry the ruling even after a rebound. Preview pieces may omit it.
+  var toppled: Bool? = nil
+  var standingForAim: Bool {
+    if let toppled { return !toppled }
+    return abs(rotation.act(V3(0, 0, 1)).z) > 0.9
+  }
   /// Populated from the active session when preparing the wood for drawing.
   var chamfer: Double? = nil
   func placed(in projection: PitchProjection) -> Piece {

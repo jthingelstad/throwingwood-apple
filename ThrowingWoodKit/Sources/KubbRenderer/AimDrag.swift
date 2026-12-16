@@ -46,7 +46,7 @@ extension PitchSession {
     guard canAim, let m = scene.marker else { return }
     var distance = Double.infinity
     for p in scene.items where p.kind == "kubb" || p.kind == "king" {
-      if p.rotation.act(V3(0, 0, 1)).z > 0.9 {
+      if p.standingForAim {
         distance = min(distance, hypot(p.x - m.x, p.y - m.y))
       }
     }
@@ -79,8 +79,7 @@ extension PitchSession {
     let tap = V2(point.x, point.y)
     var best: (Piece, Double)?
     for piece in scene.items where piece.kind == "kubb" || piece.kind == "king" {
-      let axis = piece.rotation.act(V3(0, 0, 1))
-      guard axis.z > 0.9, piece.y > 0.5,
+      guard piece.standingForAim, piece.y > 0.5,
         let foot = p.project(V3(piece.x, piece.y, p.height(piece.x, piece.y))),
         let top = p.project(V3(piece.x, piece.y, piece.z * 2 - p.height(piece.x, piece.y)))
       else { continue }
