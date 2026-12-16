@@ -69,6 +69,11 @@ public struct Piece: Decodable, Sendable {
 }
 
 public struct GroundMark: Decodable, Sendable {
+  struct Blocker: Decodable, Sendable {
+    let id: String
+    let x, y, z: Double
+  }
+  var blocker: Blocker? = nil
   let x, y: Double
   let r, angle: Double?
   let chosen, allowed, shown: Bool?

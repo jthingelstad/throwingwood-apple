@@ -97,6 +97,25 @@ import Testing
     }
   }
 
+  @Test func lastMissPointsAtTheFallenKubbClearOfTheReticle() throws {
+    let app = try session("advantage")
+    let lens = AimLens(camera: app.shownCamera)
+    var m = try #require(app.scene.marker)
+    let view = lens.projection(at: m)
+    #expect(lens.blockerPoint(m, view: view) == nil)
+    for distance in [0.01, 0.14, 0.55] {
+      let b = V2(m.x, m.y) - distance * lens.forward
+      m.blocker = .init(id: "b2", x: b.x, y: b.y, z: 0.035)
+      let p = try #require(lens.blockerPoint(m, view: view))
+      #expect(abs(p.x) < 1e-8)
+      #expect(p.y >= 27 - 1e-8 && p.y <= 61 + 1e-8)
+      if distance == 0.14 { #expect(p.y > 27 && p.y < 61) }
+    }
+    let raw = #"{"x":0,"y":4,"blocker":{"id":"a1","x":0,"y":3.8,"z":0.035}}"#
+    let decoded = try JSONDecoder().decode(GroundMark.self, from: Data(raw.utf8))
+    #expect(decoded.blocker?.id == "a1")
+  }
+
   @Test func angledLensKeepsTheAimCentredAndShowsTheBackRow() throws {
     let app = try session("advantage")
     let m = try #require(app.scene.marker)
