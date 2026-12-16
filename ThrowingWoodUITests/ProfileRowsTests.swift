@@ -71,8 +71,14 @@ import XCTest
     app.buttons["account-newsletter-pick-close"].tap()
     // SIGN OUT EVERYWHERE asks first; STAY SIGNED IN goes back to Settings
     let everywhere = app.buttons["account-signout-all"]
-    for _ in 0..<6 where !everywhere.isHittable { app.swipeUp() }
-    XCTAssertTrue(everywhere.isHittable, "SIGN OUT EVERYWHERE is in Settings")
+    // XCTest may call a partly exposed button hittable when its center
+    // is still under the fixed tab bar. Bring the entire control above it.
+    let bar = any("look-gamebar")
+    func clearOfBar() -> Bool {
+      everywhere.isHittable && (!bar.exists || everywhere.frame.maxY < bar.frame.minY)
+    }
+    for _ in 0..<6 where !clearOfBar() { app.swipeUp() }
+    XCTAssertTrue(clearOfBar(), "SIGN OUT EVERYWHERE is visible in Settings")
     XCTAssertTrue(app.buttons["account-delete"].exists, "DELETE ACCOUNT is too")
     save("settings-foot")
     everywhere.tap()
