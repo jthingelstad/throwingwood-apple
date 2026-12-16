@@ -136,6 +136,28 @@ import Testing
     }
   }
 
+  @Test func eitherEndAndTheRulingDetermineFineAimAndBodyPick() throws {
+    let size = CGSize(width: 390, height: 844)
+    for (angle, down, eligible) in [
+      (0.0, false, true), (180.0, false, true), (30.0, false, true),
+      (0.0, true, false), (90.0, true, false), (180.0, nil, true), (90.0, nil, false),
+    ] as [(Double, Bool?, Bool)] {
+      let app = try session("advantage")
+      let m = try #require(app.scene.marker)
+      var p = try #require(app.scene.items.first { $0.kind == "kubb" })
+      p.x = m.x; p.y = m.y; p.z = 0.075
+      p.qw = cos(angle * .pi / 360); p.qx = sin(angle * .pi / 360); p.qy = 0; p.qz = 0
+      p.toppled = down
+      app.scene.items = [p]
+      let projection = app.scene.projection(size, app.camera)
+      let point = try #require(projection.project(p.center))
+      #expect((app.standingTarget(near: point, size: size) != nil) == eligible)
+      try app.nudgeAim(by: CGVector(dx: 1, dy: 0), speed: 20, lens: AimLens(camera: app.shownCamera))
+      let next = try #require(app.scene.marker)
+      #expect(abs(hypot(next.x - m.x, next.y - m.y) - (eligible ? 0.002 : 0.01)) < 1e-6)
+    }
+  }
+
   @Test func aFineDragKeepsItsOffsetThroughLiftAndCameraMotion() throws {
     let camera = try session("advantage").shownCamera
     for x in [0.0, 280.0] {

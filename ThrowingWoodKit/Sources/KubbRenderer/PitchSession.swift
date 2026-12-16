@@ -546,9 +546,7 @@ public final class PitchSession {
     let v: V = try read("view")
     let target: Piece? =
       d >= 7.5
-      // standing: its long axis upright (never its height, which the ground's fall and
-      // relief move)
-      ? v.items.first { $0.kind == "kubb" && $0.y > 7.5 && 1 - 2 * ($0.qx * $0.qx + $0.qy * $0.qy) > 0.8 }
+      ? v.items.first { $0.kind == "kubb" && $0.y > 7.5 && $0.standingForAim }
       : (v.need.setup?.targets ?? []).compactMap { id in v.items.first { $0.id == id } }.min { $0.y < $1.y }
     guard let t = target else { return }
     let y = max(0, min(v.aim.forwardY ?? 0, t.y - d))
