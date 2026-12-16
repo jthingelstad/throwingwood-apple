@@ -53,13 +53,26 @@ public struct AimLens {
     }
   }
 
-  public func draw(in ctx: CGContext, scene: PitchScene, camera: Camera, alpha: Double) {
+  /// A steep perspective from the player's side. Keep the ground point
+  /// under the crosshair. Match the web's lensCamera in aim-lens.js.
+  func projection(at m: GroundMark) -> PitchProjection {
+    let pitch = 65 * Double.pi / 180
+    let distance = 2.0
+    let back = distance * cos(pitch)
+    let camera = FreeCam.lookAt(
+      px: m.x - back * forward.x, py: m.y - back * forward.y, pz: distance * sin(pitch),
+      tx: m.x, ty: m.y, tz: 0, f: 2 * radius * distance / 0.45, cx: 0, cy: 0)
+    // At the reference size the projection is 1:1 in the centred lens context.
+    return PitchProjection(size: CGSize(width: 400, height: 240), camera: camera)
+  }
+
+  public func draw(in ctx: CGContext, scene: PitchScene, alpha: Double) {
     guard let c = centre, let m = scene.marker, m.shown != false, alpha > 0 else { return }
     let r = radius
-    let scale = 2 * r / 0.35
-    func point(_ p: V3) -> CGPoint {
-      let d = V2(p.x - m.x, p.y - m.y)
-      return CGPoint(x: scale * simd_dot(d, right), y: -scale * simd_dot(d, forward))
+    let view = projection(at: m)
+    func point(_ x: Double, _ y: Double) -> CGPoint {
+      let pos = V2(m.x, m.y) + x * right + y * forward
+      return view.screen(view.view(V3(pos.x, pos.y, 0)))
     }
     ctx.saveGState()
     defer { ctx.restoreGState() }
@@ -87,38 +100,29 @@ public struct AimLens {
       ctx.setLineWidth(width)
       ctx.strokePath()
     }
-    for i in -3...3 {
-      let q = Double(i) * scale * 0.05
-      line(q, -r, q, r, color(white, 0.11), 1)
-      line(-r, q, r, q, color(white, 0.11), 1)
+    func grid(_ a: CGPoint, _ b: CGPoint) {
+      line(a.x, a.y, b.x, b.y, color(white, 0.11), 1)
     }
-    let all = scene.items.contains { $0.kind == "stake" } ? scene.items : scene.items + pitchStakes
-    ctx.setLineJoin(.round)
-    for p in all where hypot(p.x - m.x, p.y - m.y) <= 0.36 {
-      let extents = p.kind == "stake" ? V3(0.0095, 0.0095, 0.075) : nil
-      let wood = Solid(p, camera, halfSize: extents)
-      ctx.addPath(path(hull(wood.corners.map(point))))
-      let fallen = p.kind == "baton" || wood.axes[2].z < 0.9
-      let fill =
-        p.kind == "stake" ? 0xef6246 : p.kind == "king" ? 0xffb344 : fallen ? 0xc09264 : 0xffe0a0
-      ctx.setFillColor(color(fill))
-      ctx.setStrokeColor(color(0x222720))
-      ctx.setLineWidth(1.8)
-      ctx.drawPath(using: .fillStroke)
-      if p.kind == "king" {
-        let h = point(p.center)
-        let a = color(0x382315)
-        line(h.x - 4, h.y - 6, h.x - 4, h.y + 6, a, 2)
-        line(h.x - 4, h.y + 1, h.x + 4, h.y - 6, a, 2)
-        line(h.x - 1, h.y - 1, h.x + 5, h.y + 6, a, 2)
-      }
+    for i in -5...5 {
+      let q = Double(i) * 0.05
+      grid(point(q, -0.3), point(q, 0.3))
+      grid(point(-0.3, q), point(0.3, q))
     }
+    // Short shadows keep narrow gaps readable at this scale.
+    var paint = PiecePaint.of("day")
+    paint.shadowX = 0.18
+    paint.shadowY = -0.1
+    paint.shadowFill = 0x214738
+    Painter(ctx: ctx, projection: view).pieces(scene, paint: paint, near: m)
     if let thrower = scene.thrower {
-      let p = point(thrower.point)
-      let d = hypot(p.x, p.y)
-      if d > 7 {
+      // The thrower can be behind the lens. Project the ground direction.
+      let delta = V2(thrower.x - m.x, thrower.y - m.y)
+      let x = simd_dot(delta, right)
+      let y = simd_dot(delta, forward) * view.c.fz
+      let d = hypot(x, y)
+      if d > 0 {
         ctx.setLineDash(phase: 0, lengths: [4, 4])
-        line(7 * p.x / d, 7 * p.y / d, p.x, p.y, color(0xfff7be), 2)
+        line(7 * x / d, 7 * y / d, r * x / d, r * y / d, color(0xfff7be), 2)
         ctx.setLineDash(phase: 0, lengths: [])
       }
     }

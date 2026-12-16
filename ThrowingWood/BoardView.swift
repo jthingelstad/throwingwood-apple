@@ -704,7 +704,7 @@ import UIKit
       }
     }
     if let lens, pitch.canAim, !pitch.wideOn, !pitch.playing, stroke == nil, !backdrop {
-      lens.draw(in: ctx, scene: pitch.scene, camera: pitch.shownCamera, alpha: min(1, (lensUntil - now) / 0.18))
+      lens.draw(in: ctx, scene: pitch.scene, alpha: min(1, (lensUntil - now) / 0.18))
     }
     // the bursts are on the pitch: they shake with it
     king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
