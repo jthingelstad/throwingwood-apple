@@ -145,7 +145,8 @@ struct TrayView: View {
   }
 
   /// A closed plate in the throw tray (the web's .plate, the GTray board): its word over
-  /// its value, light on the dark ground, a 2 pt paper outline, no picture.
+  /// its value, light on its own dark ground (SceneSkin.lookPlate: the tray has none since
+  /// 3.1), a 2 pt light outline, no picture.
   private func lookPlate(_ p: TrayPlate) -> some View {
     let parts = title(p).split(separator: " ", maxSplits: 1).map(String.init)
     return VStack(spacing: 1) {
@@ -153,10 +154,11 @@ struct TrayView: View {
       Text(parts.count > 1 ? parts[1] : "").font(.custom("LondrinaSolid-Black", size: 19)).monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
     }
-    .foregroundStyle(Color.woodPaper)
+    .foregroundStyle(Color(skin.lookPlateInk))
     .frame(width: tray.plate.width, height: tray.plate.height)
-    .overlay { SlideArrows(across: p != .arc, edge: 3).foregroundStyle(Color.woodPaper) }
-    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodPaper, lineWidth: 2))
+    .background(Color(skin.lookPlate), in: RoundedRectangle(cornerRadius: 8))
+    .overlay { SlideArrows(across: p != .arc, edge: 3).foregroundStyle(Color(skin.lookPlateInk)) }
+    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(skin.lookPlateInk), lineWidth: 2))
     .contentShape(Rectangle())
     // the words are set at the web's size: Dynamic Type grows them only so far
     .dynamicTypeSize(.xSmall ... .large)

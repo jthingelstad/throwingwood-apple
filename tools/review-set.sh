@@ -21,8 +21,11 @@ mkdir -p "$out"
 rm -f "$out"/*.png "$out"/*.json
 # the raise and punishment shots, in a group of their own
 raises=raise,raisemany,raiseauto,raiserest,raisedrag,raiserefused,punish,punishwhy
+# REPLAY's review match is made in Debug builds only (SoloReplay.reviewMatch), and this set
+# is a Release build: left out of the groups
+norelease=replay,replayend
 # the scenes a match can be in besides the day (the Tournament is its own group)
-scenes="beach night neon minnesota bw"
+scenes="beach night neon snow bw"
 solo() { python3 tools/solo-snapshots.py "$app" --capture-only --out "$out" "$@"; }
 both_sides() {  # the 16e turned right and the Pro Max left, as the set has always been
   solo --phone "iPhone 16e" --landscape right "$@"
@@ -31,11 +34,11 @@ both_sides() {  # the 16e turned right and the Pro Max left, as the set has alwa
 keep() { find "$out" -maxdepth 1 -name '*.png' -exec cp {} docs/review/ \; ; }
 private() { mkdir -p build/review-private && find "$out" -maxdepth 1 -name '*.png' -exec cp {} build/review-private/ \; ; }
 case $group in
-  phones) solo --skip "$raises" ;;
+  phones) solo --skip "$raises,$norelease" ;;
   phones-side) both_sides --skip "$raises" ;;
-  ipads) solo --ipad --skip "$raises" ;;
+  ipads) solo --ipad --skip "$raises,$norelease" ;;
   ipads-side) solo --ipad --landscape left --skip "$raises" ;;
-  scenes) for s in $scenes; do solo --scene "$s" --skip "$raises"; done ;;
+  scenes) for s in $scenes; do solo --scene "$s" --skip "$raises,$norelease"; done ;;
   scenes-side) for s in $scenes; do both_sides --scene "$s"; done ;;
   scenes-ipad) for s in $scenes; do solo --ipad --scene "$s" --only aim,flight,winner; done ;;
   ax3) solo --phone "iPhone 16e" --text-size accessibility-extra-extra-extra-large ;;

@@ -430,6 +430,21 @@ struct SceneSkinTests {
     }
   }
 
+  /// The closed plates and the rail's steps carry their own ground (web 3.1.30): their
+  /// words read at 7:1 on it, laid over black or white grass alike.
+  @Test(arguments: ["day", "night", "neon", "bw"])
+  func thePlatesReadOnTheirOwnGround(id: String) {
+    let skin = SceneSkin.of(id)
+    let g = skin.lookPlate
+    for under in [SkinPaint(0x000000), SkinPaint(0xffffff)] {
+      let shown = SkinPaint(
+        r: g.r * g.a + under.r * (1 - g.a), g: g.g * g.a + under.g * (1 - g.a), b: g.b * g.a + under.b * (1 - g.a))
+      let ratio = SkinPaint.contrast(skin.lookPlateInk, shown)
+      #expect(ratio >= 7, "\(id) over \(under): \(ratio)")
+    }
+    #expect((skin.lookHintEdge != nil) == (id == "night" || id == "neon"))
+  }
+
   /// The status bar reads over every scene's sky (the 2026-11-22 review pictures: Black
   /// & White took the dark look, white type on its white sky): light where the sky is
   /// light, dark under Camping's and Techno's.

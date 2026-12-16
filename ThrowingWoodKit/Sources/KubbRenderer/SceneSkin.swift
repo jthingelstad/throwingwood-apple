@@ -72,6 +72,27 @@ public struct SceneSkin: Equatable, Sendable {
   // the bursts (the web's BURST)
   public let flash, star, inner, kingInner, crown, word: SkinPaint
   public let chip: [SkinPaint]
+  /// The closed plates' and the rail's steps' own ground, on the pitch itself (the web's
+  /// `--look-plate`, web 3.1.30): the throw tray and the rail have no ground of their own.
+  public var lookPlate: SkinPaint {
+    switch id {
+    case "night", "neon": SkinPaint(r: paper.r, g: paper.g, b: paper.b, a: 0.85)
+    case "bw": SkinPaint(0x000000)
+    default: SkinPaint(0x16130f, 0.82)
+    }
+  }
+  /// The words, numbers and line on `lookPlate` (the web's `--look-plate-ink`).
+  public var lookPlateInk: SkinPaint {
+    switch id {
+    case "night", "neon": ink
+    case "bw": SkinPaint(0xffffff)
+    default: SkinPaint(0xf7f0de)
+    }
+  }
+  /// A 2 pt line round the THROW button where its face is as dark as the ground under it
+  /// (the web's `--look-hint-edge`): Night and Neon; nil elsewhere.
+  public var lookHintEdge: SkinPaint? { id == "night" || id == "neon" ? ink : nil }
+
   /// The king's flash inverts the screen in the day; a scene lights it instead.
   public var kingFlashInverts: Bool { isDay }
 
