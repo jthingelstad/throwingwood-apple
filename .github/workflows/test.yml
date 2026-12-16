@@ -1,6 +1,6 @@
 name: test
 
-# Five-minute PR check. The release upload runs and records the full suite.
+# PR checks, allowing ten minutes for Swift builds and simulator tests. The release upload runs and records the full suite.
 on:
   pull_request:
 
@@ -92,7 +92,7 @@ jobs:
       matrix:
         target: ${{ fromJSON(needs.changes.outputs.targets) }}
     runs-on: macos-26
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
