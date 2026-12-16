@@ -677,7 +677,6 @@ import UIKit
       }
     #endif
     let hud = PracticeHUD(context: ctx, size: bounds.size)
-    if let band = lookBand { drawLookBack(ctx, band) }
     // the practice pitch's minimap upright, as the web's (a match draws its own below)
     if model.screen == .practice, !pitch.raiseShowing,
       let map = Self.minimapFrame(model: model, size: bounds.size, safe: insets)
@@ -804,9 +803,10 @@ import UIKit
     return LinearMeter(box: wideLook.dial, side: model.meter.side)
   }
 
-  /// The throw tray's dark band at an upright screen's foot, or the rail down a wide
-  /// screen's meter edge (the web's drawLookBack), while a match or practice shows and no
-  /// card covers the pitch; nil otherwise.
+  /// The throw tray's place at an upright screen's foot, or the rail down a wide screen's
+  /// meter edge, while a match or practice shows and no card covers the pitch; nil
+  /// otherwise. Neither has a ground of its own since 3.1 (web 3.1.30): the pitch runs on
+  /// under them and each control carries its own dark plate (SceneSkin.lookPlate).
   var lookBand: CGRect? {
     guard model.screen == .practice || model.screen == .match, !bounds.isEmpty,
       pitch.handoff == nil, pitch.need?.winner == nil, !pitch.wideOn, !pitch.raiseShowing,
@@ -826,18 +826,6 @@ import UIKit
 
   /// The hint's frame: in the throw tray upright, in the rail on its side.
   private var lookHint: CGRect { WideLayout.isWide(bounds.size) ? wideLook.hint : lookParts.hint }
-
-  /// The band: ink, its top corners round 18 (the rail: square).
-  private func drawLookBack(_ ctx: CGContext, _ band: CGRect) {
-    ctx.saveGState()
-    ctx.setFillColor(UIColor(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255, alpha: 1).cgColor)
-    let radius: CGFloat = WideLayout.isWide(bounds.size) ? 0 : 18
-    let path = UIBezierPath(
-      roundedRect: band, byRoundingCorners: [.topLeft, .topRight], cornerRadii: CGSize(width: radius, height: radius))
-    ctx.addPath(path.cgPath)
-    ctx.fillPath()
-    ctx.restoreGState()
-  }
 
   /// The THROW button's frame while the player's own throw waits or runs (the web's
   /// hintFor: shown while this player may act and aims, nothing playing); nil otherwise.
@@ -921,7 +909,8 @@ import UIKit
   }
 
   /// The hint in the throw tray (the web's .look-hint): paper, marigold while POWER and
-  /// RELEASE run, round 22, no outline on the dark ground, Londrina 18. Pressed: in a
+  /// RELEASE run, round 22, a 2 pt ink line in Night and Neon (SceneSkin.lookHintEdge),
+  /// Londrina 18. Pressed: in a
   /// little, with a light ring (the idle ghost's tap, the web's ghost-press).
   private func drawLookHint(_ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool) {
     guard frame.width > 0 else { return }
@@ -940,6 +929,12 @@ import UIKit
     ctx.setFillColor(face.cgColor)
     ctx.addPath(UIBezierPath(roundedRect: f, cornerRadius: min(radius, f.height / 2)).cgPath)
     ctx.fillPath()
+    if !gold, let edge = skin.lookHintEdge {
+      ctx.setStrokeColor(UIColor(edge).cgColor)
+      ctx.setLineWidth(2)
+      ctx.addPath(UIBezierPath(roundedRect: f.insetBy(dx: -1, dy: -1), cornerRadius: min(radius, f.height / 2) + 1).cgPath)
+      ctx.strokePath()
+    }
     // 19 in the rail (the web's .look-rail .look-hint), 18 in the tray
     var size: CGFloat = WideLayout.isWide(bounds.size) ? 19 : 18
     var font = UIFont(name: "LondrinaSolid-Black", size: size) ?? .boldSystemFont(ofSize: size)

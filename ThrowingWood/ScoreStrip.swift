@@ -119,7 +119,7 @@ struct ScoreStrip: View {
     .font(.custom("LondrinaSolid-Black", size: 15, relativeTo: .subheadline))
     .foregroundStyle(Color.woodPaper)
     .padding(.horizontal, 12).padding(.vertical, 4)
-    .background(Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255), in: RoundedRectangle(cornerRadius: 14))
+    .background(Color.woodInk, in: RoundedRectangle(cornerRadius: 14))  // the scene's ink, as the web's var(--ink)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("status-pill")
   }
@@ -130,8 +130,8 @@ struct ScoreStrip: View {
 /// ones done ticked. `now`: "throw", "power" or "release".
 struct ThrowSteps: View {
   let now: String
-  /// In the rail (a wide screen): a row that wraps, the chips outlined in paper on the
-  /// rail's dark (the web's .look-steps.row).
+  /// In the rail (a wide screen): a row that wraps, the chips on their own dark ground
+  /// (SceneSkin.lookPlate, the web's .look-steps.row).
   var row = false
   static let words = ["THROW", "POWER", "RELEASE"]
   private static let keys = ["throw", "power", "release"]
@@ -162,25 +162,30 @@ struct ThrowSteps: View {
 
   private func chip(_ i: Int, _ word: String, done: Bool, current: Bool) -> some View {
     let ink = Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
-    // in the rail: paper outline and words on the dark, the number paper; done is paper
-    // with ink words; now is marigold with an ink outline, as in the tray
+    // in the rail: a light outline and words on their own dark ground, the number light;
+    // done is paper with ink words; now is marigold with an ink outline, as in the tray
     let light = row && !done && !current
     let numberInk = light
+    let plateInk = Color(skin.lookPlateInk)
     let fill: Color =
-      current ? Color(skin.accent) : done ? Color.woodPaper : row ? .clear : Color.woodPaper.opacity(0.5)
-    let edge: Color = row && !current ? Color.woodPaper : ink
+      current
+      ? Color(skin.accent) : done ? Color.woodPaper : row ? Color(skin.lookPlate) : Color.woodPaper.opacity(0.5)
+    let edge: Color = light ? plateInk : row && done ? Color.woodPaper : Color.woodInk
+    // the number's light: the day's paper on every scene (on the ink disc)
+    let paper = Color(red: 0xf7 / 255, green: 0xf0 / 255, blue: 0xde / 255)
     return HStack(spacing: 6) {
       ZStack {
-        Circle().fill(numberInk ? Color.woodPaper : ink)
+        Circle().fill(numberInk ? plateInk : ink)
         if done {
           Image(systemName: "checkmark").font(.system(size: 10, weight: .black))
         } else {
           Text("\(i + 1)").font(.custom("LondrinaSolid-Black", size: 12))
         }
       }
-      .foregroundStyle(numberInk ? ink : Color.woodPaper)
+      .foregroundStyle(numberInk ? ink : paper)
       .frame(width: 20, height: 20)
-      Text(word).font(.custom("LondrinaSolid-Black", size: 15)).foregroundStyle(light ? Color.woodPaper : ink)
+      Text(word).font(.custom("LondrinaSolid-Black", size: 15))
+        .foregroundStyle(light ? plateInk : current || (row && done) ? ink : Color.woodInk)
     }
     .padding(.leading, 4).padding(.trailing, 10)
     .frame(height: 30)
