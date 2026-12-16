@@ -22,6 +22,12 @@ this file. The workstream's state is `STATE.md` in the private `throwingwood` re
   TestFlight from Otto (Jamie's Mac). Jamie submits for Beta and App Review, manages tester
   groups, price and account settings, and approves any install on a physical device.
   docs/DISTRIBUTION.md is the record.
+- **The App Store's words are Jamie's** (2026-12-15: "We need a way to get that content
+  more personal"). Every field App Store Connect shows or App Review reads lives in
+  `docs/store/APP-STORE-TEXT.md`, and App Store Connect gets exactly that text. Don't
+  write or polish its prose: keep the facts in `docs/store/LISTING.md` true to the build,
+  and under a field that stops being true add a **Check:** line for Jamie. Only fields
+  marked Jamie's are submitted.
 - **Where it runs.** Xcode, simulators and Swift tests need a Mac: use Otto through Remote
   Control. A cloud session can edit, read and run the shell checks only.
 - **Worktrees go beside the checkout, never inside it.** On Otto make a side worktree in a
@@ -54,7 +60,8 @@ Built in one place,
 at the foot of the menus and in a feedback report's `build.label`, never on the pitch wire,
 a kept match or a shared replay. All Apple apps share one version: bump `VERSION` and
 `MARKETING_VERSION` together; the build number is the TestFlight script's. The next App
-Store release is 3.1 (2026-12-14); docs/store/ holds its listing and review notes.
+Store release is 3.1 (2026-12-14); docs/store/ holds its words (APP-STORE-TEXT.md,
+Jamie's), their facts and the review steps.
 
 ## The engine must match the web's, bit for bit
 
@@ -296,4 +303,4 @@ decides its surface, kubb set and sounds, and no screen offers those separately.
 | docs/DISTRIBUTION.md | TestFlight, App Store records, privacy worksheet |
 | docs/ANALYTICS.md | the counts list |
 | docs/UNIVERSAL-LINKS.md | pitch links opening the app |
-| docs/store/ | listing, review notes and the pictures |
+| docs/store/ | the App Store's words (APP-STORE-TEXT.md, Jamie's), their facts (LISTING.md), App Review steps and the pictures |

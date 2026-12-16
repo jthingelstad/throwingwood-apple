@@ -1,164 +1,82 @@
-# The App Store listing for 3.1.0
+# The facts behind the App Store text, 3.1.0
 
-The words for App Store Connect for version 3.1.0, one section a platform. The App Store
-record (app id 6836326990, bundle `com.throwingwood.app`) carries three platforms since
-2026-12-01: iOS (iPhone and iPad), tvOS and visionOS. Description, keywords, promotional
-text, What's New and screenshots are set for each platform's version; name, subtitle,
-category, age rating and App Privacy are the app's, shared by all three
-([Apple: platform version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/),
-[adding platforms](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-platforms/)).
+The App Store's words are Jamie's, in [APP-STORE-TEXT.md](APP-STORE-TEXT.md). This file
+holds what they are written from: what 3.1.0 does, in plain statements, and where each is
+true in the code. Agents keep this file true to the build; they do not write the prose.
+Checked against TestFlight 3.1.0 build 836 (`cbed5c4`, engine 3.1.1).
 
-3.1.0 follows 2.0.0 on all three platforms. Both 2.1 and 3.0 went to TestFlight only. The
-words below are checked against TestFlight 3.1.0 build 836 (`cbed5c4`, engine 3.1.1): the
-3.1 look and tabs, the THROW button, chips, the Shop and emotes in place of HOLLER.
+The App Store record (app id 6836326990, bundle `com.throwingwood.app`) carries iOS
+(iPhone and iPad), tvOS and visionOS. Description, keywords, promotional text, What's New
+and screenshots are set for each platform's version; name, subtitle, category, age rating
+and App Privacy are the app's, shared by all three. Only en-US exists. Each version's
+support URL is `https://throwingwood.com/support/`, its marketing URL
+`https://throwingwood.com/`, its copyright "2026 Jamie Thingelstad". What App Store Connect
+holds now, and what changes on submission day, is REVIEW-NOTES.md.
 
-**In App Store Connect** (2026-12-15): the iOS 3.1.0 version is made, with this
-description, promotional text, keywords, What's New and REVIEW-NOTES.md's notes, and build
-836 attached. The tvOS 3.1.0 version is made but still holds 2.0.0's words (copied by App
-Store Connect); the visionOS 3.1.0 version is not made yet. Nothing is submitted:
-submitting 3.1.0 for App Review is Jamie's step, and App Privacy and the age rating change
-on that day (REVIEW-NOTES.md "On submission day"). The screenshots are still 2.0.0's.
+## What 3.1.0 does
 
-Apple's limits: description and What's New 4,000 characters, promotional text 170,
-keywords 100, words separated by commas.
+**The throw (iPhone and iPad)**
+- Tap THROW and the ring drops on its own. Tap in the stripes for power (lower throws
+  farther), then tap on the solid mark to let go. No more pulling down on the screen.
+- ARC and TILT (SPIN for a kubb) change by sliding on them. Two fingers move the stance.
+- Easy swings slower; Hard has the smallest targets.
+- Short throws from the advantage line now drive low and hard into a group.
 
-The app's own fields stay as they are: name "Kubb: Throwing Wood", subtitle "The lawn game,
-in your hand", Games, privacy policy `https://throwingwood.com/privacy/`; each version's
-support URL `https://throwingwood.com/support/` and marketing URL
-`https://throwingwood.com/`, copyright "2026 Jamie Thingelstad". Only en-US exists.
+**Home and play**
+- The game opens on PLAY in the park. The Backyard card starts a match against a bot in
+  one tap.
+- Tabs: Pitches and PLAY; signed in, also Locker, Badges and You. The top bar holds your
+  chips, Sign in and the Settings gear.
+- Bots at Beginner, Club or Pro, as many matches as you like, no account. Kid mode is gone.
+- Nine scenes, each its own place, ground, kubb set and sounds: Park, Beach, Camping,
+  Tournament, Court, Snow, Black & White, Techno, Mars.
+- Toppling the king shakes the pitch and says KING! A finished bot match can be watched
+  again from REPLAY on its end card, which also has HOME.
 
-## iPhone and iPad (iOS 3.1.0, in App Store Connect)
+**Playing with people**
+- A Quick Pitch needs no account and lasts a day. Send its link: friends join from an
+  iPhone, an iPad, an Apple TV or a browser at play.throwingwood.com, and every throw lands
+  the same on every screen. Bots can fill either team.
+- The pitch lobby: tap an open seat to sit, invite a friend or add a bot, READY, then PLAY.
+- Online play needs 3.1 or the web; the App Store's 2.0 cannot join a 3.1 match.
 
-### Description (1,959 characters)
+**Accounts (optional)**
+- Sign in with an email and a six-digit code. Accounts are for 13 and over; no age is asked.
+- A profile: face, name, king, city, badges and a tag like #K7QM3RXT.
+- A pitch that lasts: its scene, who can join and an optional PIN are set when it is made,
+  and it has a name, generated or typed. Its card shows its games and regulars; PULL UP
+  STAKES takes it down; it fades after 90 days without a game.
+- Follow a pitch to be told when players arrive. Pitches near me, from a city or the
+  device's rough location.
+- Typed names (a player's own, a pitch's) are checked before anyone sees them: rules, a
+  word list, then Claude Haiku, which is sent the name alone.
+- Badges are given at the end of a game; new badges arrive without an app update.
+- DELETE ACCOUNT is at the end of Settings.
 
-> Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's
-> wooden blocks before you topple the king, and Throwing Wood puts the pitch in your hand.
-> Slide to set your arc, from a high lob to a low, hard drive, and your tilt. Then tap
-> THROW: the ring swings back on its own, tap in the stripes for power, and tap on the
-> solid mark to let go. Timing makes the throw, and real physics does the rest.
->
-> Play a bot at Beginner, Club or Pro as much as you like, no account needed: the Backyard
-> is one tap from PLAY. Start a Quick Pitch and send its link: friends join from an
-> iPhone, an iPad, an Apple TV or a web browser at play.throwingwood.com, and every throw
-> is the same on every screen. Fill out either team with bots at their own levels.
->
-> Sign in, if you like, for a profile, badges and pitches of your own. Make a pitch that
-> lasts: pick its scene, who can join and an optional PIN, and name it. Your pitches keep
-> their games, their regulars and a tag like #K7QM3RXT that finds them. Follow a pitch to
-> hear when players arrive, see who is playing now, and find open pitches near you.
->
-> Signed in, every match earns chips. Spend them in the Shop on emotes, pick eight
-> favorites in your Locker, and send them anytime in a match, each with its own sound.
-> Chips are only ever earned, never bought.
->
-> Nine scenes, each its own place, ground, kubb set and sounds: the Park, the Beach's
-> loose sand, Camping under the full moon, a Tournament field with matches going on around
-> you, the Court's foam mat inside low boards, Snow among the pines, the black and white
-> of the original handheld game, Techno's grid of light and Mars, with its own gravity and
-> rocks on the pitch. Raise your field kubbs, place the punishment kubbs, and read the
-> finished game back on its score sheet in Planet Kubb notation.
->
-> Names are made from the game's own words, or typed by a signed-in player and checked to
-> keep the game family friendly. No ads, no tracking.
+**Chips and emotes (signed in)**
+- Every match pays chips: 10 for finishing, more for a win (by the opponent's level), for
+  kubbs left standing on a king win, and for a run of wins. Chips are only ever earned:
+  there are no in-app purchases.
+- Emotes replace HOLLER. Spend chips on emotes in the Shop (in the Locker): Beginner 250,
+  Club 1,000, Pro 2,500, flags 250; the eight defaults are free. Star eight favorites.
+- Send an emote anytime in a match, even while throwing; each plays with its own sound.
+  Guests see emotes but cannot send them. New emotes arrive without an app update.
 
-### Promotional text (149 characters)
+**Apple TV**
+- No tab bar: Pick a pitch is home, with PLAY, WATCH and HOST.
+- NEW PITCH starts a Quick Pitch with no sign-in; phones scan the QR code and throw.
+- Sign the TV in with a code a phone confirms at play.throwingwood.com/tv; it then hosts
+  that account's pitches, and the name at the top opens a read-only profile card.
+- On the TV itself: practice or a bot, with the Siri Remote or a controller. Click to
+  throw, click in the stripes, click on the mark (the swipe-down of 3.0 is gone).
+- Emotes from the phones show on the TV; the TV sends none. KING! plays on the TV.
+- Left alone, the TV plays a bot against a bot with a code to join.
 
-> Throwing Wood 3.1: a fresh look, a one-tap throw and emotes to send your friends. Make a
-> pitch of your own, or start a Quick Pitch and send the link.
-
-### Keywords (92 characters)
-
-`kubb,lawn game,baton,king,viking chess,backyard,throw,timing,multiplayer,badges,pitch,emotes`
-
-### What's New in 3.1.0 (1,096 characters)
-
-> A fresh new look. The game opens on PLAY in the park, with a bot in the Backyard one tap
-> away. Tabs take you to Pitches and PLAY, and once you sign in, your Locker, Badges and
-> You.
->
-> A new way to throw. Tap THROW and the ring swings back on its own. Tap in the stripes
-> for power, then on the solid mark to let go. Slide ARC and TILT to set them in one go.
-> Short throws now drive low and hard into a group.
->
-> Sign in with your email, if you like, for a profile, badges and pitches of your own.
-> Make a pitch that lasts: its scene, who can join, an optional PIN and a name you can
-> type. Follow a pitch to hear when players arrive. No account? Start a Quick Pitch and
-> send the link.
->
-> Chips and emotes. Signed in, your matches earn chips. Spend them in the Shop on emotes,
-> pick eight favorites in your Locker, and send them anytime, with sound. Emotes take over
-> from HOLLER.
->
-> Every player, pitch and game has a tag like #K7QM3RXT. Topple the king and the pitch
-> shakes: KING! Replay a match against the bots from its end card. Kid mode is gone.
->
-> To play online, friends need 3.1 or play.throwingwood.com.
-
-## Apple TV (tvOS 3.1.0, to enter)
-
-### Description (1,268 characters)
-
-> Put a kubb pitch on the big screen. Kubb: Throwing Wood on Apple TV is the room's screen
-> for kubb, the lawn game of knocking down wooden kubbs before you topple the king.
->
-> Start a Quick Pitch, no sign-in needed, and everyone throws from their own phone while
-> the TV shows every throw. Scan the QR code on the screen with an iPhone: Kubb: Throwing
-> Wood opens the pitch, and without the app the same match plays in the phone's browser at
-> play.throwingwood.com. Sign the TV in with a code you confirm on your phone, and it
-> hosts your own lasting pitches. Add bots to either team at Beginner, Club or Pro. Each
-> throw follows from the thrower's end to where it lands, and a throw that fells two kubbs
-> or the king plays again, slower. You can also watch an open game others are playing,
-> emotes and all.
->
-> Or play on the TV itself: practise, or play a bot, with the Siri Remote or a game
-> controller. Click to throw and the ring swings back on its own. Click in the stripes for
-> power, and click on the solid mark to let go.
->
-> Left on its own, the TV plays a bot against a bot, scene after scene, with a code in the
-> corner to join.
->
-> Nine scenes, each its own ground and kubb set: Park, Beach, Camping, Tournament, Court,
-> Snow, Black & White, Techno and Mars. No ads, no tracking.
-
-### Promotional text (129 characters)
-
-> The room's screen for a match of kubb. Start a Quick Pitch and throw from your phone, or
-> sign the TV in to host your own pitches.
-
-### Keywords (96 characters)
-
-`kubb,lawn game,party game,living room,viking chess,backyard,multiplayer,family,remote,scoreboard`
-
-### What's New in 3.1.0 (525 characters)
-
-> A fresh new look, and a new way to throw. Click to throw and the ring swings back on its
-> own. Click in the stripes for power, then on the solid mark to let go.
->
-> Start a Quick Pitch from the TV with no sign-in: scan the code and throw from your
-> phone. Or sign the TV in with a code you confirm on your phone, host your own pitches on
-> the big screen, and open your profile from your name.
->
-> Emotes sent from the phones play on the big screen. Short throws now drive low into a
-> group. Topple the king and the screen shakes: KING!
-
-## Apple Vision Pro (visionOS 3.1.0, to enter)
-
-Apple's visionOS rules for the listing: no "Apple Vision Pro" in the app's name, and the
-app and the device are not called AR, VR, XR, MR or a headset
-([Apple: visionOS submission](https://developer.apple.com/visionos/submit/)). The words
-below follow that, and say nothing about online play, which is not on Vision Pro.
-
-### Description
-
-The 2.0.0 description, with one change: "Play the computer, from a gentle Kid match to
-Pro, or practise." becomes "Play a bot at Beginner, Club or Pro, or practise." (Kid mode is
-gone). Promotional text and keywords stay.
-
-### What's New in 3.1.0 (179 characters)
-
-> Play a bot at Beginner, Club or Pro. Aim at a nearby group and hit the marks for a low,
-> hard throw. On Easy the swing is slower, so your pinch is easier to time. Kid mode is
-> gone.
+**Apple Vision Pro**
+- A solo game: no accounts, no online play.
+- Pinch the wood and pull back, open to swing, pinch on the mark; THROW on the board three
+  times for anyone who cannot pull. Easy swings slower.
+- Bots at Beginner, Club or Pro; Kid mode is gone. No KING! moment.
 
 ## Checked against the code
 

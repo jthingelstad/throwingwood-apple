@@ -1,10 +1,9 @@
-# Review notes for 3.1.0
+# App Review for 3.1.0
 
-The words for App Review's notes (App Store Connect, App Review Information, at most 4,000
-characters each), one each for the iPhone and iPad, the Apple TV and the Apple Vision Pro
-apps' 3.1.0 versions. The iPhone and iPad notes below are in App Store Connect on the iOS
-3.1.0 version (2026-12-15); the Apple TV's and Vision Pro's go in with their versions.
-Submitting 3.1.0 for App Review is Jamie's step.
+How 3.1.0 goes to App Review: the answers App Store Connect asks for beside the words, and
+what changes on submission day. The notes themselves, like every word the store shows, are
+Jamie's, in [APP-STORE-TEXT.md](APP-STORE-TEXT.md). Submitting 3.1.0 for App Review is
+Jamie's step.
 
 3.1.0 is the first App Store version with accounts (2.1 and 3.0 never went to the store):
 an optional account by email, a profile, badges, lasting pitches with their names typed
@@ -55,99 +54,11 @@ day 3.1.0 is submitted, not before.
    no money value and no prize; Jamie's call if Apple's wording reads otherwise. Signing
    in asks no age (there is no age box). Whether the rating moves from 4+ follows from
    Apple's answers.
-4. **The versions.** iOS 3.1.0 is ready but for screenshots (still 2.0.0's). Enter the
-   tvOS words from LISTING.md (its 3.1.0 version holds 2.0.0's), make the visionOS 3.1.0
-   version, attach build 836 to both, and add these notes. The release option App Store
-   Connect carried over is "Automatically release this version".
-
-## iPhone and iPad: review notes (in App Store Connect)
-
-> Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb:
-> throw six batons to knock down the other side's kubbs, then the king.
->
-> An account is optional. PRACTICE and PLAY against a bot (the Backyard, on the PLAY tab)
-> work offline with no account. To see the account features, tap Sign in in the top bar
-> and use any email address you can read: a six-digit code arrives in a few seconds.
-> Accounts are for 13 and over. DELETE ACCOUNT, at the end of Settings (the gear in the
-> top bar), deletes it.
->
-> How to throw: tap THROW and the ring swings back on its own. Tap again in the stripes
-> for power, and again on the solid mark to let go. Slide on ARC or TILT to change them.
-> Two fingers move where you stand.
->
-> Online play without an account: on the Pitches tab, tap NEW PITCH. It is a Quick Pitch;
-> share its link. To play the other side yourself, open the link in a web browser
-> (https://play.throwingwood.com) or on a second device, or add bots to either team, so
-> one device is enough for a whole match.
->
-> Signed in, NEW PITCH makes a pitch that lasts: a scene, who can join, an optional PIN,
-> and a name, which you may type. A pitch's card shows its games and regulars, and PULL UP
-> STAKES takes it down. FOLLOW a pitch to be told when players arrive (the app asks for
-> notifications on the first FOLLOW, never at launch). Badges are given at the end of a
-> game. Every player, pitch and game has a tag like #K7QM3RXT: COPY copies it and Find by
-> tag looks one up.
->
-> Chips and emotes: a signed-in player's matches earn chips, an in-game balance that is
-> only ever earned. There are no in-app purchases and chips cannot be bought. Chips buy
-> emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a
-> sound, sent from the emote button in a match.
->
-> Player content: the only text a player writes that others see is a name, their own or a
-> pitch's, and only when signed in. Each typed name is checked before it is kept: fixed
-> rules (no links, emails or handles), a word list, then Claude, an AI from Anthropic,
-> which is sent the name alone. A name that fails is refused, with names close to it
-> offered. Guests and Quick Pitches have names made from the game's own words. Messages
-> between players are emotes only, a fixed set of pictures. Send feedback goes privately
-> to the developer.
->
-> Location: asked only when you tap USE MY LOCATION, for pitches near you; reduced
-> accuracy, and rounded before it leaves the phone.
->
-> This record also carries the Apple TV and Apple Vision Pro apps, each with notes of its
-> own.
->
-> Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/privacy/
-
-## Apple TV: review notes
-
-> Kubb: Throwing Wood on Apple TV is the room's screen for kubb, the lawn game. It shows a
-> shared match while the players throw on their own phones, and it plays on its own with
-> the Siri Remote or a game controller.
->
-> No sign-in is needed. Signing the TV in is optional: see the end.
->
-> Playing on the TV alone: choose PRACTICE or PLAY A BOT. Click to THROW and the ring
-> swings back on its own; click in the stripes for power, and click on the solid mark to
-> let go. With a game controller, A or the right trigger is the click.
->
-> With your phone and the TV (Safari on the phone is enough):
-> 1. On the TV, choose NEW PITCH and a scene. It is a Quick Pitch: the TV shows a QR code
->    and its address.
-> 2. Scan it with an iPhone's Camera. The game opens on the same pitch.
-> 3. On the phone, join Team A. Press START on the TV; a bot plays Team B.
-> 4. Throw from the phone. Each throw plays on the TV.
->
-> Signing the TV in: in Settings choose SIGN IN THIS TV. The TV shows a QR code, the
-> address play.throwingwood.com/tv and a code. Scan the QR code with a phone, or open that
-> address in any browser, sign in there (any email address you can read; a six-digit code
-> arrives in seconds), then confirm the TV's code on that page. The TV then lists that
-> account's pitches to HOST, and the name at the top opens a read-only profile card. The code is confirmed on that web page, not in the iPhone app.
-> SIGN OUT in Settings signs the TV out.
->
-> Left alone, the TV plays a bot against a bot with a small QR code to join; any press
-> brings the menu back.
->
-> Names on the TV are made from the game's own words, or are names signed-in players
-> typed, each checked before it is kept. Emotes the phones send (a fixed set of pictures)
-> show on the TV; the TV sends none.
->
-> Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/privacy/
-
-## Apple Vision Pro: review notes
-
-The 2.0.0 notes, with two changes: "an opponent (Kid, Beginner, Club or Pro)" becomes "a
-bot (Beginner, Club or Pro)" and "Play the computer" becomes the button's word in 3.0.0,
-"Play a bot". No account and no online play on Vision Pro: sign-in required no.
+4. **The words.** Every field in APP-STORE-TEXT.md marked Jamie's goes into its version
+   as it is: iOS 3.1.0 holds the drafts today (build 836 attached), tvOS 3.1.0 still holds
+   2.0.0's words, and the visionOS 3.1.0 version is not made yet (attach build 836 to tvOS
+   and visionOS). The screenshots are still 2.0.0's. The release option App Store Connect
+   carried over is "Automatically release this version".
 
 ## TestFlight: What to Test on build 463 (1.8.0), kept for its voice
 
