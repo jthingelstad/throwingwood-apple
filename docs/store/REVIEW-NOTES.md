@@ -2,68 +2,103 @@
 
 The words for App Review's notes (App Store Connect, App Review Information, at most 4,000
 characters each), one each for the iPhone and iPad, the Apple TV and the Apple Vision Pro
-apps' 3.1.0 versions. Drafts for Jamie: none is in App Store Connect yet, and submitting
-3.1.0 for App Review is his step.
+apps' 3.1.0 versions. The iPhone and iPad notes below are in App Store Connect on the iOS
+3.1.0 version (2026-12-15); the Apple TV's and Vision Pro's go in with their versions.
+Submitting 3.1.0 for App Review is Jamie's step.
 
-3.1.0 is the first App Store version with accounts (2.1 never went to the store): an
-optional account by email, a profile, badges, lasting pitches with their names typed and
-checked, Quick Pitches, tags, and on the Apple TV a sign-in by a code a phone confirms.
-LISTING.md says what it adds and where each claim is true.
+3.1.0 is the first App Store version with accounts (2.1 and 3.0 never went to the store):
+an optional account by email, a profile, badges, lasting pitches with their names typed
+and checked, Quick Pitches, tags, chips and emotes, and on the Apple TV a sign-in by a code
+a phone confirms. LISTING.md says what it adds and where each claim is true.
 
 **Sign-in required: no** on every platform, with the notes saying how to make an account
-(recommended). An account is optional, everything but a lasting pitch and a typed name
-works without one, and anyone can make an account with their own email: the code arrives in
-seconds. A demo account would need a sign-in that skips the emailed code, which the api
-does not have, and a standing code to the live service is a weaker door than the one
-players use. If App Review asks for a demo account anyway, the answer is a separate
-change for Jamie's word. **Contact information**: the iOS record's, unchanged; the tvOS
-and visionOS records hold the same. **Attachment**: none.
+(recommended). An account is optional, everything but a lasting pitch, a typed name, chips
+and sending emotes works without one, and anyone can make an account with their own email:
+the code arrives in seconds. A demo account would need a sign-in that skips the emailed
+code, which the api does not have, and a standing code to the live service is a weaker door
+than the one players use. If App Review asks for a demo account anyway, the answer is a
+separate change for Jamie's word. **Contact information**: the iOS record's, unchanged;
+the tvOS and visionOS records hold the same. **Attachment**: none.
 
-## The age rating and App Privacy (Jamie's, in App Store Connect)
+## On submission day (Jamie, 2026-12-15: "Publish at submission")
 
-- **App Privacy**: docs/DISTRIBUTION.md "From 3.0: typed names, and the TV's sign-in" lists
-  what changes. 2.1's two changes (email address and coarse location; crash data) were
-  never published either, since 2.1 never went to the store: all three go in before 3.1.0
-  is submitted.
-- **Age rating**: typed names are text one player writes that others see. Answer the age
-  rating questionnaire's user-generated content question **yes** (names only: no chat, no
-  messages, no pictures). Every typed name passes a word list and Claude Haiku before
-  anyone sees it, and HOLLER stays a fixed list. Signing in asks no age (there is no age
-  box). Whether the rating moves from 4+ follows from Apple's answers; it
-  could not be checked here.
+App Privacy and the age rating are the app's, shared by all three platforms, and App Store
+Connect publishes an App Privacy answer the moment its last step is done. While 2.0.0 is in
+the store its label must describe 2.0.0 (App Store Connect's own words: "make sure your
+responses reflect the data collected only from that app version"), so these change on the
+day 3.1.0 is submitted, not before.
 
-## iPhone and iPad: review notes
+1. **App Privacy, data types.** Email Address, Coarse Location, Other User Content and
+   Crash Data are already ticked in the list (2026-12-15) but not set up, so the store's
+   label still shows 2.0.0's six. Set each up and publish (docs/DISTRIBUTION.md "From
+   2.1" and "From 3.0"; the iPhone's PrivacyInfo.xcprivacy in build 836 says the same):
+
+   | Type | Purposes | Linked | Tracking |
+   | --- | --- | --- | --- |
+   | Email Address | App Functionality; Developer's Advertising or Marketing (the newsletter box) | yes | no |
+   | Coarse Location | App Functionality | yes | no |
+   | Other User Content (typed names) | App Functionality | yes | no |
+   | Crash Data | App Functionality | no | no |
+
+   The other six stay as published. Chips and emotes add no type: chips are earned, never
+   bought, so a purchase in the Shop is Gameplay Content, not Purchases. The time zone
+   chips keep (docs/DISTRIBUTION.md "The time zone") adds nothing either: it is coarser
+   than the optional city, which Coarse Location covers.
+2. **App Privacy, Apple TV Privacy Policy.** The text there is the 2026-12-02 page ("There
+   are no accounts", "you never type one", highlight reels). Replace it with the current
+   https://throwingwood.com/privacy/ as plain text.
+3. **Age rating** (App Information): typed names are text one player writes that others
+   see, so **User-generated content: yes** (names only: no chat, no messages, no
+   pictures). Every typed name passes a word list and Claude Haiku before anyone sees it.
+   **Messaging and chat: no**: emotes are a fixed set of pictures, as HOLLER's phrases
+   were. **Contests: none**: a win pays more chips, but chips are an in-game balance with
+   no money value and no prize; Jamie's call if Apple's wording reads otherwise. Signing
+   in asks no age (there is no age box). Whether the rating moves from 4+ follows from
+   Apple's answers.
+4. **The versions.** iOS 3.1.0 is ready but for screenshots (still 2.0.0's). Enter the
+   tvOS words from LISTING.md (its 3.1.0 version holds 2.0.0's), make the visionOS 3.1.0
+   version, attach build 836 to both, and add these notes. The release option App Store
+   Connect carried over is "Automatically release this version".
+
+## iPhone and iPad: review notes (in App Store Connect)
 
 > Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb:
 > throw six batons to knock down the other side's kubbs, then the king.
 >
-> An account is optional. PRACTICE and PLAY A BOT work offline with no account. To see
-> the account features, tap SIGN IN and use any email address you can read: a six-digit
-> code arrives in a few seconds. Accounts are for 13 and over. DELETE ACCOUNT, on
-> Your profile (the account chip on home), deletes it.
+> An account is optional. PRACTICE and PLAY against a bot (the Backyard, on the PLAY tab)
+> work offline with no account. To see the account features, tap Sign in in the top bar
+> and use any email address you can read: a six-digit code arrives in a few seconds.
+> Accounts are for 13 and over. DELETE ACCOUNT, at the end of Settings (the gear in the
+> top bar), deletes it.
 >
-> How to throw: pull down on the screen for distance, let go to start the swing, and tap
-> anywhere as the knob crosses the solid mark. Two fingers move where you stand.
+> How to throw: tap THROW and the ring swings back on its own. Tap again in the stripes
+> for power, and again on the solid mark to let go. Slide on ARC or TILT to change them.
+> Two fingers move where you stand.
 >
-> Online play without an account: tap PLAY ONLINE, then START A PITCH. It is a Quick
-> Pitch; share its link. To play the
-> other side yourself, open the link in a web browser (https://play.throwingwood.com) or on
-> a second device, or add bots to either team, so one device is enough for a whole match.
+> Online play without an account: on the Pitches tab, tap NEW PITCH. It is a Quick Pitch;
+> share its link. To play the other side yourself, open the link in a web browser
+> (https://play.throwingwood.com) or on a second device, or add bots to either team, so
+> one device is enough for a whole match.
 >
-> Signed in, START A PITCH makes a pitch that lasts: a scene, who can join, an optional
-> PIN, and a name, which you may type. YOUR PITCHES lists them; a pitch's card shows its games and
-> regulars, and PULL UP STAKES takes it down. FOLLOW a pitch to be told when players
-> arrive (the app asks for notifications on the first FOLLOW, never at launch). Badges are given at the
-> end of a game. Every player, pitch and game has a tag like #K7QM3RXT: COPY copies it and
-> Find by tag looks one up.
+> Signed in, NEW PITCH makes a pitch that lasts: a scene, who can join, an optional PIN,
+> and a name, which you may type. A pitch's card shows its games and regulars, and PULL UP
+> STAKES takes it down. FOLLOW a pitch to be told when players arrive (the app asks for
+> notifications on the first FOLLOW, never at launch). Badges are given at the end of a
+> game. Every player, pitch and game has a tag like #K7QM3RXT: COPY copies it and Find by
+> tag looks one up.
 >
-> Player content: the only text a player writes that others see is a name, their own or
-> a pitch's, and only when signed in. Each typed name is checked before it is kept: fixed
+> Chips and emotes: a signed-in player's matches earn chips, an in-game balance that is
+> only ever earned. There are no in-app purchases and chips cannot be bought. Chips buy
+> emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a
+> sound, sent from the emote button in a match.
+>
+> Player content: the only text a player writes that others see is a name, their own or a
+> pitch's, and only when signed in. Each typed name is checked before it is kept: fixed
 > rules (no links, emails or handles), a word list, then Claude, an AI from Anthropic,
 > which is sent the name alone. A name that fails is refused, with names close to it
 > offered. Guests and Quick Pitches have names made from the game's own words. Messages
-> between players are HOLLER only, a fixed list of preset phrases and emoji. Send feedback
-> goes privately to the developer.
+> between players are emotes only, a fixed set of pictures. Send feedback goes privately
+> to the developer.
 >
 > Location: asked only when you tap USE MY LOCATION, for pitches near you; reduced
 > accuracy, and rounded before it leaves the phone.
@@ -81,29 +116,30 @@ and visionOS records hold the same. **Attachment**: none.
 >
 > No sign-in is needed. Signing the TV in is optional: see the end.
 >
-> Playing on the TV alone: choose PRACTICE or PLAY A BOT. Swipe down on the clickpad to
-> pull back, lift to start the swing, and click as the knob crosses the solid mark. With a
-> controller, pull the right trigger, let go, and press A on the mark.
+> Playing on the TV alone: choose PRACTICE or PLAY A BOT. Click to THROW and the ring
+> swings back on its own; click in the stripes for power, and click on the solid mark to
+> let go. With a game controller, A or the right trigger is the click.
 >
 > With your phone and the TV (Safari on the phone is enough):
-> 1. On the TV, choose START A PITCH HERE and a scene. It is a Quick Pitch: the TV shows a
->    QR code and its address.
+> 1. On the TV, choose NEW PITCH and a scene. It is a Quick Pitch: the TV shows a QR code
+>    and its address.
 > 2. Scan it with an iPhone's Camera. The game opens on the same pitch.
-> 3. On the phone, join Team A. Press Start match on the TV; a bot plays Team B.
+> 3. On the phone, join Team A. Press START on the TV; a bot plays Team B.
 > 4. Throw from the phone. Each throw plays on the TV.
 >
 > Signing the TV in: in Settings choose SIGN IN THIS TV. The TV shows a QR code, the
 > address play.throwingwood.com/tv and a code. Scan the QR code with a phone, or open that
 > address in any browser, sign in there (any email address you can read; a six-digit code
-> arrives in seconds), then confirm the TV's code on that page. The TV then shows YOUR
-> PITCHES and hosts them. The code is confirmed on that web page, not in the iPhone app.
+> arrives in seconds), then confirm the TV's code on that page. The TV then lists that
+> account's pitches to HOST, and the name at the top opens a read-only profile card. The code is confirmed on that web page, not in the iPhone app.
 > SIGN OUT in Settings signs the TV out.
 >
 > Left alone, the TV plays a bot against a bot with a small QR code to join; any press
 > brings the menu back.
 >
 > Names on the TV are made from the game's own words, or are names signed-in players
-> typed, each checked before it is kept. HOLLER is a fixed list of phrases.
+> typed, each checked before it is kept. Emotes the phones send (a fixed set of pictures)
+> show on the TV; the TV sends none.
 >
 > Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/privacy/
 
