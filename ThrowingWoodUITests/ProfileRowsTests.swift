@@ -1,11 +1,12 @@
+import Network
 import XCTest
 
 /// The You and Badges tabs and Settings' account rows (3.1, the web's you.jsx, badges.jsx
 /// and settings.jsx). The review stand-ins answer the loads (REVIEW_ACCOUNT, BADGES_REVIEW,
-/// PITCH_CARD_REVIEW, CHIPS_REVIEW) and every service points at port 1, so nothing leaves
+/// PITCH_CARD_REVIEW, CHIPS_REVIEW) and services use port 1 or a loopback fixture, so nothing leaves
 /// the simulator. TW_SHOTS_DIR keeps a picture of each screen.
 @MainActor final class ProfileRowsTests: XCTestCase {
-  private func launch(_ social: String, chips: String? = nil) -> XCUIApplication {
+  private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["SOCIAL"] = social
     app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
@@ -13,10 +14,11 @@ import XCTest
     app.launchEnvironment["PITCH_CARD_REVIEW"] = "many"
     if let chips { app.launchEnvironment["CHIPS_REVIEW"] = chips }
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
-      app.launchEnvironment[service] = "1"
+      app.launchEnvironment[service] = service == "PITCH_DEV_PORT" ? "1" : port
     }
+    if backyard { app.launchEnvironment["MATCH_REVIEW"] = "options" }
     app.launch()
-    HomeAccountChipTests.pastTheOpening(app)
+    if !backyard { HomeAccountChipTests.pastTheOpening(app) }
     return app
   }
 
@@ -117,5 +119,96 @@ import XCTest
       }
       app.terminate()
     }
+  }
+  private func fixture(saved: XCTestExpectation? = nil, bought: XCTestExpectation? = nil,
+                       posted: XCTestExpectation? = nil) throws -> NWListener {
+    let parameters = NWParameters.tcp
+    parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+    let listener = try NWListener(using: parameters)
+    let ready = expectation(description: "Locker fixture")
+    listener.stateUpdateHandler = { state in if case .ready = state { ready.fulfill() } }
+    listener.newConnectionHandler = { connection in
+      connection.start(queue: .global())
+      connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, _ in
+        let request = String(decoding: data ?? Data(), as: UTF8.self)
+        let body: String
+        if request.hasPrefix("POST /api/game ") {
+          posted?.fulfill()
+          // A synthetic receipt exercises rendering independently of payout rules.
+          body = #"{"ok":true,"reward":{"amount":42,"balance":321}}"#
+        } else if request.hasPrefix("GET /api/account/badges ") {
+          body = #"{"badges":[],"levels":0,"adornment":0}"#
+        } else if request.hasPrefix("GET /art/emotes/catalog.json") {
+          body = """
+            {"schemaVersion":1,"catalogRevision":"aaaaaaaaaaaa","emotes":[
+            {"id":"ready","n":1,"defaultAvailable":true,"asset":"r.png","still":"rs.png"},
+            {"id":"crown-tip","n":2,"defaultAvailable":true,"asset":"c.png","still":"cs.png"},
+            {"id":"new-wave","tier":"beginner","n":3,"asset":"n.png","still":"ns.png"}]}
+            """
+        } else if request.hasPrefix("GET /api/account/emotes ") {
+          body = #"{"owned":["ready","crown-tip"],"fav":["ready"],"prices":{"beginner":250},"balance":500}"#
+        } else if request.hasPrefix("PUT /api/account/emotes/fav ") {
+          saved?.fulfill()
+          body = #"{"fav":["ready","crown-tip"]}"#
+        } else if request.hasPrefix("POST /api/account/emotes/buy ") {
+          bought?.fulfill()
+          body = #"{"owned":["ready","crown-tip","new-wave"],"fav":["ready"],"balance":250,"bought":true}"#
+        } else {
+          body = "{}"
+        }
+        let response = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+        connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
+      }
+    }
+    listener.start(queue: .global())
+    wait(for: [ready], timeout: 5)
+    return listener
+  }
+
+  func testSoloReceiptReachesTheWinnerCard() throws {
+    let posted = expectation(description: "Solo game posted once")
+    let listener = try fixture(posted: posted)
+    defer { listener.cancel() }
+    let port = try XCTUnwrap(listener.port).rawValue
+    let app = launch("accounts,badges,chips", port: String(port), backyard: true)
+    // With Throw for first enabled, a resignation waits for both opening throws.
+    let options = app.buttons["by-options"]
+    XCTAssertTrue(options.waitForExistence(timeout: 15))
+    options.tap()
+    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'seg-Throw for first-' AND label ==[c] 'Off'")).firstMatch.tap()
+    app.buttons["by-options-sheet-close"].tap()
+    app.buttons["start"].tap()
+    let menu = app.buttons["Menu"]
+    XCTAssertTrue(menu.waitForExistence(timeout: 12))
+    menu.tap()
+    app.buttons["RESIGN"].tap()
+    wait(for: [posted], timeout: 15)
+    let chips = app.descendants(matching: .any)["end-chips"]
+    XCTAssertTrue(chips.waitForExistence(timeout: 10))
+    XCTAssertTrue(chips.label.contains("+42 chips"))
+    XCTAssertFalse(app.buttons["end-signin"].exists)
+  }
+
+  func testLockerKeepsAFavoriteThroughAPurchase() throws {
+    let saved = expectation(description: "Favorite saved")
+    let bought = expectation(description: "Bought once")
+    let listener = try fixture(saved: saved, bought: bought)
+    defer { listener.cancel() }
+    let port = try XCTUnwrap(listener.port).rawValue
+    let app = launch("accounts,pitches,badges,chips,emotes", chips: "1", port: String(port))
+    let locker = app.buttons["tab-locker"]
+    XCTAssertTrue(locker.waitForExistence(timeout: 12))
+    locker.tap()
+    let favorite = app.buttons["emote-tile-crown-tip"]
+    guard favorite.waitForExistence(timeout: 8) else { return XCTFail("Missing emote collection") }
+    favorite.tap()
+    wait(for: [saved], timeout: 5)
+    let tile = app.buttons["emote-card-new-wave"]
+    XCTAssertTrue(tile.waitForExistence(timeout: 5))
+    tile.tap()
+    app.buttons["emote-buy-yes"].tap()
+    wait(for: [bought], timeout: 5)
+    XCTAssertTrue(app.buttons["emote-tile-new-wave"].waitForExistence(timeout: 8))
+    XCTAssertTrue(favorite.isSelected)
   }
 }

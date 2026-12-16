@@ -69,16 +69,14 @@ import Testing
     #expect(ChipsWords.row(one) { _ in "First 100" }.name == "First 100 badge, Got it")
   }
 
-  /// The end card's line (the web's end-chips.jsx): this match's payment, past newer
-  /// badge payments, only if paid since the match ended.
-  @Test func theMatchPaymentIsTheNewestMatchSinceItEnded() throws {
-    let badge = ChipsPayment(at: 20_000, amount: 50, kind: .badge(id: "double", level: "club"))
-    let match = ChipsPayment(at: 12_000, amount: 40, kind: .match(opponent: "club", won: true, parts: .init(played: 10, won: 30)))
-    let old = ChipsPayment(at: 1_000, amount: 10, kind: .match(opponent: "club", won: false, parts: .init(played: 10)))
-    let mine = MyChips(balance: 1_240, paid: 2, recent: [badge, match, old])
-    #expect(mine.matchPayment(since: 15_000) == match)  // within the 5 s of clock
-    #expect(mine.matchPayment(since: 18_000) == nil)  // an older match's payment
-    #expect(MyChips(balance: 0, paid: 0, recent: [badge]).matchPayment(since: 0) == nil)
+  @Test func onlyTheRecordingReceiptCanSupplyThePayment() throws {
+    let answer = try JSONNode.parse(#"{"reward":{"amount":40,"balance":1240,"preview":true}}"#)
+    let paid = try #require(MatchReceipt.read(answer))
+    #expect(paid.amount == 40 && paid.balance == 1240 && paid.preview)
+    for text in [#"{"recent":[{"amount":40}]}"#, #"{"reward":{"amount":0,"balance":30}}"#, #"{"reward":{"amount":1}}"#] {
+      let node = try JSONNode.parse(text)
+      #expect(MatchReceipt.read(node) == nil)
+    }
     #expect(ChipsWords.paid(40) == "+40 chips" && ChipsWords.number(1240) == "1,240")
   }
 

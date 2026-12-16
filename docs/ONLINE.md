@@ -440,9 +440,13 @@ api calls, for the Tester badge. `ServedBadgesTests`; `BADGES_REVIEW=served` or
 
 **A signed-in player's solo matches are sent** (the plan's "How a badge is kept": games on
 a device earn Throws and Matches, Jamie, 2026-12-08): at the winner card of a finished,
-complete, non-Kid match on 2.1 or later, `POST game { g: { mode: "solo", client: "ios",
-engine, start, actions, hashes } }` with the session. A guest's solo matches stay on the
-device as before; practice is never sent.
+complete, non-Kid match on 2.1 or later, `POST game { forAccount, g: { mode: "solo", client: "ios",
+engine, start, actions, hashes } }` with the session. SoloRecordings saves the message
+before the badge lookup. It keeps up to eight eligible messages for 24 hours, each
+up to 300 KiB, and retries a failed send once on activation or sign-in for the same
+player. The end card waits for acknowledgement before showing rewards. The pitch
+captures the badge baseline as play begins. Guest games transfer separately on
+sign-in. Practice is never sent.
 
 **Chips** (3.0; the web's docs/CLIENT.md "Chips", backend/api/API.md "Chips"; Jamie,
 2026-12-13): what a signed-in player earns by playing. The api pays them, whatever the
@@ -466,9 +470,9 @@ the app's). Every signed-in api call, `POST game` and a signed-in share included
 the device's IANA time zone as `x-throwing-wood-tz` (`ChipsZone`), which the day of chips
 runs in. The Apple TV signs in with the same door, so its calls carry it too; it and the
 Vision Pro have no profile and show no chips. At a solo match's end the end card shows
-what it paid and the balance (the web's `chipsOnCard` and `matchPayment`): once the match is
-kept with the session (`POST game`), `account/chips` is asked again, and the newest match
-payment made since the match ended (5 s of slack) goes in a wood row, "+40 chips" and
+what it paid and the balance from that recording's `reward` (`MatchReceipt`).
+A missing receipt or zero payment leaves the row hidden. A positive payment goes
+in a wood row, "+40 chips" and
 "1,240", if it paid anything and the part is shown (`GameModel.endChips`). `ChipsTests`
 holds the words and the answer; `MOMENT_CHIPS=1` with `MATCH_REVIEW=moment` is the end
 card's review picture;

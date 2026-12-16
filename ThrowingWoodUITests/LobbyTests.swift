@@ -125,15 +125,22 @@ import XCTest
     XCTAssertTrue(app.buttons["seat-remove"].exists)
     save("card-bot")
     close(app, "lobby-bot")
-    // an open seat: SIT HERE or a bot
-    let open = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'seat-open-'")).firstMatch
+    // A seated host gets no spare seat in a populated lobby. Sit out
+    // first to see the available places on both teams.
+    XCTAssertFalse(app.buttons["seat-open-A"].exists)
+    app.buttons["lobby-you"].tap()
+    let sitOut = app.buttons["sit-out"]
+    XCTAssertTrue(sitOut.waitForExistence(timeout: 5))
+    sitOut.tap()
+    let open = app.buttons["seat-open-A"]
     XCTAssertTrue(open.waitForExistence(timeout: 5), "an open seat")
     open.tap()
     XCTAssertTrue(any(app, "lobby-seat-open").waitForExistence(timeout: 5))
     let bots = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'add-computer-'"))
     XCTAssertEqual(bots.count, 3, "a bot at each level")
     save("card-open")
-    close(app, "lobby-seat-open")
+    app.buttons["join-A"].tap()
+    XCTAssertTrue(eventually { !app.buttons["seat-open-A"].exists })
     // the watchers
     app.swipeUp()
     app.buttons["watchers"].tap()

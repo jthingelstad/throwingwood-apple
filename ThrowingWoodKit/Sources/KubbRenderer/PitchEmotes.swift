@@ -247,13 +247,12 @@ public struct EmoteShowing: Equatable, Sendable {
   // MARK: Sound (Jamie, 2026-12-14; docs/FEEL.md "Emotes")
 
   /// An emote's sound as its picture starts: once, while SOUND is on, only when it is in
-  /// memory already and checks out (`EmoteStore.heldSound`: the catalog's revision, the
+  /// memory already and checks out (`EmoteStore.heldSamples`: the catalog's revision, the
   /// animation's, the SHA-256); else silent, never waited for.
   private func startSound(_ place: EmotePlace, _ p: EmoteShowing, now: Int) {
     guard !quiet, sounded[place] != p.serial else { return }
     sounded[place] = p.serial
-    guard soundOn(), let out = soundOut, let e = store.catalog?.emote(p.id), let data = store.heldSound(e),
-      let samples = EmoteWav.samples(data)
+    guard soundOn(), let out = soundOut, let e = store.catalog?.emote(p.id), let samples = store.heldSamples(e)
     else { return }
     let ms = samples.count * 1000 / EmoteSoundIndex.sampleRate
     guard case .play(_, let gain) = mix.start(place, ms: ms, now: now) else { return }

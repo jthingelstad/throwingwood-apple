@@ -51,6 +51,12 @@ import Observation
   @ObservationIgnored private var gaveKept = false
   @ObservationIgnored private var inFlight: [String: Task<Data?, Never>] = [:]
   @ObservationIgnored private let memory = NSCache<NSString, NSData>()
+  private final class Audio {
+    let samples: [Float]
+    init(_ samples: [Float]) { self.samples = samples }
+  }
+  @ObservationIgnored private let prepared = NSCache<NSString, Audio>()
+  @ObservationIgnored private var decoding: [String: Task<[Float]?, Never>] = [:]
 
   public init(
     url: URL = PitchEndpoints.emotes,
@@ -65,6 +71,7 @@ import Observation
     self.fetch = fetch
     self.now = now
     memory.totalCostLimit = 24 << 20
+    prepared.totalCostLimit = 6 << 20
   }
 
   /// Where the art is kept: Application Support, out of the backup.
@@ -174,7 +181,25 @@ import Observation
   /// emote's animation, and the file's SHA-256 matches; else nil (it plays silent).
   public func sound(_ e: Emote) async -> Data? {
     guard let s = soundEntry(e) else { return nil }
-    return await art(s.url, sha: s.sha256, bytes: s.bytes)
+    guard let data = await art(s.url, sha: s.sha256, bytes: s.bytes) else { return nil }
+    // Convert PCM away from the frame callback. Concurrent requests share
+    // one conversion and a catalog change cannot substitute a different WAV.
+    let soundKey = s.url.absoluteString + "#" + s.sha256
+    if prepared.object(forKey: soundKey as NSString) == nil {
+      let job = decoding[soundKey] ?? Task.detached { EmoteWav.samples(data) }
+      decoding[soundKey] = job
+      if let samples = await job.value {
+        prepared.setObject(Audio(samples), forKey: soundKey as NSString, cost: samples.count * MemoryLayout<Float>.stride)
+      }
+      decoding[soundKey] = nil
+    }
+    return data
+  }
+
+  public func heldSamples(_ e: Emote) -> [Float]? {
+    guard let s = soundEntry(e) else { return nil }
+    let soundKey = s.url.absoluteString + "#" + s.sha256
+    return prepared.object(forKey: soundKey as NSString)?.samples
   }
 
   /// The sound in memory already, checked: what the pitch plays as the animation starts.

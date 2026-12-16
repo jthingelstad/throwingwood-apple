@@ -105,11 +105,17 @@ jobs:
         run: |
           case "$TARGET" in
             kit)
-              swift test --package-path ThrowingWoodKit --filter 'PieceSpecsTests|ProtocolTests|TimedThrowTests|DesignTests'
+              swift test --package-path ThrowingWoodKit --filter 'PieceSpecsTests|ProtocolTests|TimedThrowTests|DesignTests|ChipsTests|GuestBackyardGamesTests|RewardRecoveryTests|BadgeBoardTests|ServedBadgesTests|WatchBadgesTests|EmotesTests|EmoteSoundsTests|EmoteSoundTests'
               ;;
-            iOS|tvOS|visionOS)
+            iOS)
+              xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme ThrowingWood \
+                -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+                -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+                -only-testing:ThrowingWoodUITests/ProfileRowsTests/testLockerKeepsAFavoriteThroughAPurchase \
+                -only-testing:ThrowingWoodUITests/ProfileRowsTests/testSoloReceiptReachesTheWinnerCard test
+              ;;
+            tvOS|visionOS)
               case "$TARGET" in
-                iOS) scheme=ThrowingWood ;;
                 tvOS) scheme=ThrowingWoodTV ;;
                 visionOS) scheme=ThrowingWoodVision ;;
               esac

@@ -63,6 +63,8 @@ import UIKit
   var endBadges: EndBadges?
   /// The end card's chips line (BadgeMoment.swift): what this match paid and the balance.
   var endChips: EndChips?
+  @ObservationIgnored let recordings = SoloRecordings()
+  @ObservationIgnored var badgeStart: (key: String, owner: String, task: Task<(guest: Bool, mine: MyBadges?)?, Never>)?
   @ObservationIgnored var momentFor: String?
   /// A guest's Backyard games going to the account (BadgeMoment.swift `sendGuestGames`).
   @ObservationIgnored var guestSending: [String: Task<Int, Never>] = [:]
