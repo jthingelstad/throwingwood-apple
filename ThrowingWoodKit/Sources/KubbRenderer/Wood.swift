@@ -8,7 +8,7 @@ private let faces = [
   [0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6],
 ]
 private let chamferedSides = [[7, 6, 14, 15], [2, 3, 11, 10], [0, 1, 9, 8], [5, 4, 12, 13]]
-private let stakes = [0.0, 4, 8].flatMap { y in
+let pitchStakes = [0.0, 4, 8].flatMap { y in
   [-2.5, 2.5].map { x in
     Piece(id: "stake", kind: "stake", team: nil, x: x, y: y, z: 0.075, qw: 1, qx: 0, qy: 0, qz: 0)
   }
@@ -210,7 +210,7 @@ extension Painter {
   ) {
     var all = scene.items
     if !all.contains(where: { $0.kind == "stake" }) {
-      all += stakes
+      all += pitchStakes
     }
     var solids = all.map { item in
       var placed = item.placed(in: projection)

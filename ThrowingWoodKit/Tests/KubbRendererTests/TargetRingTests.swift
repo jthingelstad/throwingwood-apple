@@ -97,6 +97,45 @@ import Testing
     }
   }
 
+  @Test func aFineDragKeepsItsOffsetThroughLiftAndCameraMotion() throws {
+    let camera = try session("advantage").shownCamera
+    for x in [0.0, 280.0] {
+      var lens = AimLens(camera: camera)
+      let area = CGRect(x: x, y: 0, width: 744, height: 768)
+      let point = CGPoint(x: x == 0 ? 730 : 285, y: 396)
+      lens.place(size: CGSize(width: 1024, height: 768), marker: point, finger: point, pitch: area)
+      let centre = try #require(lens.centre)
+      #expect(area.insetBy(dx: lens.radius, dy: lens.radius).contains(centre))
+    }
+    #expect(AimLens.scale(distance: 0.03, speed: 80) == 0.002)
+    #expect(AimLens.scale(distance: 0.03, speed: 340) == 0.01)
+    #expect(AimLens.scale(distance: 0.26, speed: 5) == 0.01)
+    for p in Self.upright {
+      let app = try session("advantage")
+      let before = try #require(app.scene.marker)
+      var lens = AimLens(camera: app.shownCamera)
+      try app.nudgeAim(by: CGVector(dx: 10, dy: 0), speed: 40, lens: lens)
+      let last = try #require(app.scene.marker)
+      #expect(abs(hypot(last.x - before.x, last.y - before.y) - 0.02) < 1e-6)
+      let at = try #require(app.marker(in: p.size))
+      let finger = CGPoint(x: at.x + 23, y: at.y)
+      lens.place(size: p.size, marker: at, finger: finger)
+      let c = try #require(lens.centre)
+      #expect(hypot(c.x - at.x, c.y - at.y) > lens.radius + 30)
+      #expect(hypot(c.x - finger.x, c.y - finger.y) > lens.radius + 30)
+      let ctx = try #require(CGContext(data: nil, width: Int(p.size.width), height: Int(p.size.height),
+        bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+      lens.draw(in: ctx, scene: app.scene, camera: app.shownCamera, alpha: 1)
+      #expect(ctx.makeImage() != nil)
+      try app.settleAim()
+      try app.tick(1.0 / 60)
+      let after = try #require(app.scene.marker)
+      #expect(after.x == last.x && after.y == last.y)
+      #expect(!app.playing)
+    }
+  }
+
   /// A drag that starts on the ring moves the circle by the finger's travel and never
   /// feeds the dial: the press is the aim's from its start, so no stroke begins.
   @Test func aDragFromTheRingMovesTheAimAndNeverSamplesTheDial() throws {
