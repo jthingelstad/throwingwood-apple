@@ -97,6 +97,26 @@ import Testing
     }
   }
 
+  @Test func angledLensKeepsTheAimCentredAndShowsTheBackRow() throws {
+    let app = try session("advantage")
+    let m = try #require(app.scene.marker)
+    let lens = AimLens(camera: app.shownCamera)
+    let view = lens.projection(at: m)
+    func at(_ x: Double, _ y: Double, _ z: Double) throws -> CGPoint {
+      let p = V2(m.x, m.y) + x * lens.right + y * lens.forward
+      return try #require(view.project(V3(p.x, p.y, z)))
+    }
+    let centre = try at(0, 0, 0)
+    #expect(hypot(centre.x, centre.y) < 1e-9)
+    let front = try at(0, 0, 0.15)
+    let rear = try at(0, 0.085, 0.15)
+    #expect(rear.y < front.y && front.y < -20)
+    for x in [-0.075, 0.115] {
+      let corner = try at(x, 0.12, 0.15)
+      #expect(hypot(corner.x, corner.y) < lens.radius)
+    }
+  }
+
   @Test func aFineDragKeepsItsOffsetThroughLiftAndCameraMotion() throws {
     let camera = try session("advantage").shownCamera
     for x in [0.0, 280.0] {
@@ -126,7 +146,7 @@ import Testing
       let ctx = try #require(CGContext(data: nil, width: Int(p.size.width), height: Int(p.size.height),
         bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-      lens.draw(in: ctx, scene: app.scene, camera: app.shownCamera, alpha: 1)
+      lens.draw(in: ctx, scene: app.scene, alpha: 1)
       #expect(ctx.makeImage() != nil)
       try app.settleAim()
       try app.tick(1.0 / 60)

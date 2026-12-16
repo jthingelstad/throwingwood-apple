@@ -8,7 +8,7 @@ private let faces = [
   [0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6],
 ]
 private let chamferedSides = [[7, 6, 14, 15], [2, 3, 11, 10], [0, 1, 9, 8], [5, 4, 12, 13]]
-let pitchStakes = [0.0, 4, 8].flatMap { y in
+private let pitchStakes = [0.0, 4, 8].flatMap { y in
   [-2.5, 2.5].map { x in
     Piece(id: "stake", kind: "stake", team: nil, x: x, y: y, z: 0.075, qw: 1, qx: 0, qy: 0, qz: 0)
   }
@@ -206,18 +206,20 @@ extension Painter {
   /// own baton.
   func pieces(
     _ scene: PitchScene, paint pp: PiecePaint = .of("day"), shadows drawShadows: Bool = true, fire: V3? = nil,
-    before: (([Projected]) -> Void)? = nil, baton sceneBaton: ((Solid, Double) -> Void)? = nil
+    near marker: GroundMark? = nil, before: (([Projected]) -> Void)? = nil, baton sceneBaton: ((Solid, Double) -> Void)? = nil
   ) {
     var all = scene.items
     if !all.contains(where: { $0.kind == "stake" }) {
       all += pitchStakes
     }
+    // The aiming lens only needs nearby wood and stakes.
+    if let marker { all.removeAll { hypot($0.x - marker.x, $0.y - marker.y) >= 0.5 } }
     var solids = all.map { item in
       var placed = item.placed(in: projection)
       if placed.kind == "kubb" { placed.chamfer = scene.kubbChamfer }
       return Solid(placed, projection.c)
     }
-    for box in scene.terrain?.obstacles ?? [] {
+    for box in scene.terrain?.obstacles ?? [] where marker == nil {
       let p = scene.fixtureCenter(box)
       let item = Piece(id: box.id, kind: box.kind, team: nil, x: p.x, y: p.y, z: p.z,
                        qw: 1, qx: 0, qy: 0, qz: 0)
