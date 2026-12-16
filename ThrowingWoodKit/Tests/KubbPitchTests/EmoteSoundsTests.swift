@@ -129,6 +129,7 @@ import Testing
     #expect(await store.sound(ready) == nil && store.heldSound(ready) == nil)
     site.set(url, wav)
     #expect(await store.sound(ready) == wav)
+    #expect(store.heldSamples(ready) == EmoteWav.samples(wav))
     #expect(store.heldSound(ready) == wav, "in memory: it plays from frame zero")
     let name = "sounds_ready.\(url.lastPathComponent.split(separator: ".")[1]).wav"
     #expect(FileManager.default.fileExists(atPath: art.appending(path: name).path), "kept by its address")
@@ -146,6 +147,7 @@ import Testing
     site.set(Self.site, Data(EmoteFixture.json(revision: "bbbbbbbbbbbb").utf8))
     _ = await store.load(again: true)
     await store.soundsAsked()
+    #expect(store.heldSamples(store.catalog!.emote("ready")!) == nil)
     #expect(store.heldSound(store.catalog!.emote("ready")!) == nil)
     #expect(await store.sound(store.catalog!.emote("ready")!) == nil)
     // the index catches up; then one without this sound prunes its file

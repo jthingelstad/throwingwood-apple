@@ -155,6 +155,16 @@ extension GameModel {
   func dropMoment() {
     endBadges = nil
     endChips = nil
+    // Read at match start. Once the server verifies, a fresh list could
+    // already include this game and the local preview would count it twice.
+    guard badgesShown, let online, !online.observing, !online.kidPitch,
+      let n = online.controller.head?.n, let owner = account.account?.id,
+      Badges.engineHas(online.controller.engine.engineVersion)
+    else { badgeStart = nil; return }
+    let key = "\(online.link.code)#\(n)"
+    guard badgeStart?.key != key || badgeStart?.owner != owner else { return }
+    let calls = BadgeCalls(send: account.api.sendCall)
+    badgeStart = (key, owner, Task { await calls.momentSelf(signedIn: true) })
   }
 
   /// Starts working the row out.
@@ -181,32 +191,24 @@ extension GameModel {
     // the name the match was played under: the profile's for a signed-in player
     let deviceName = playedName
     let names = pitch?.names
-    // when the match ended, for its chips (the web's `overAt`)
-    let overAt = Date().timeIntervalSince1970 * 1000
+    let owner = store.account?.id
+    let queue = recordings
+    let game = owner.map { queue.begin(owner: $0, message: Self.soloGame(found).ascii) }
     Task { @MainActor [weak self] in
-      let signedIn = store.account != nil
-      // guest or not from the account state, never from a badges call that failed
-      let who = await BadgeCalls(send: store.api.sendCall).momentSelf(signedIn: signedIn)
-      // the match with the session, before the moment: the api counts it for the account,
-      // even when the badges call failed and no moment shows (Codex on #250)
-      if signedIn, who?.guest != true {
-        let kept = await Self.sendSoloMatch(found, through: store.api)
-        await store.cards.renew()  // the next join carries the new counts
-        // the chips this match paid, once the api has kept its record (the web's
-        // chipsOnCard): nothing paid (today's five are down), no line
-        if kept, let self, self.chipsAsked,
-          let mine = try? await ChipsCalls(send: store.api.sendCall).mine(),
-          mine.shown(switchOn: self.socialOn(.chips)),
-          let paid = mine.matchPayment(since: overAt), paid.amount > 0,
+      let who = await BadgeCalls(send: store.api.sendCall).momentSelf(signedIn: owner != nil)
+      if let game {
+        guard let answer = await queue.send(game, current: store.account?.id, using: store.api.sendCall),
+          store.account?.id == owner else { return }
+        await store.cards.renew()
+        if let self, self.chipsAsked, let paid = MatchReceipt.read(answer),
+          (self.socialOn(.chips) || paid.preview), store.account?.id == owner,
           self.momentFor == key, self.screen == .match, self.online == nil,
-          // still this finished match on the screen, not a rematch started meanwhile
-          // (Codex on #296): the badge result's guard below
           self.pitch?.need?.kind == "over", self.save.finishedMatch()?.finalHash == key
         {
-          self.endChips = EndChips(key: key, amount: paid.amount, balance: mine.balance)
+          self.endChips = EndChips(key: key, amount: paid.amount, balance: paid.balance)
         }
       }
-      guard let who else { return }
+      guard let who, store.account?.id == owner, who.guest == (owner == nil) else { return }
       let shown = names.map { $0.valid(.player, deviceName).ok } == true ? deviceName : (found.name ?? deviceName)
       let seat = MomentSeat(
         name: shown, king: store.account?.card?.king, me: true,
@@ -214,7 +216,7 @@ extension GameModel {
       let cards = await Self.work(
         engine: found.engine, app: GameModel.version, inputs: inputs, where: "device", players: [seat])
       // still this match's winner card: not a rematch started meanwhile
-      guard let self, self.momentFor == key, self.screen == .match, self.online == nil,
+      guard let self, store.account?.id == owner, self.momentFor == key, self.screen == .match, self.online == nil,
         self.pitch?.need?.kind == "over", self.save.finishedMatch()?.finalHash == key
       else { return }
       self.show(cards, key: key)
@@ -233,6 +235,8 @@ extension GameModel {
     let code = online.link.code
     let engine = controller.engine.engineVersion
     let store = account
+    let owner = store.account?.id
+    let before = badgeStart?.key == key ? badgeStart : nil
     Task { @MainActor [weak self] in
       // the winner card can show before the pitch confirms the last action (a slow
       // connection): wait for it, up to 20 seconds, while this match is still on the screen
@@ -249,9 +253,14 @@ extension GameModel {
       let you = controller.pitch.you
       let members = controller.pitch.members
       let players = controller.match?["players"]
-      guard let who = await BadgeCalls(send: store.api.sendCall).momentSelf(signedIn: store.account != nil) else {
-        return
+      let baseline: (guest: Bool, mine: MyBadges?)?
+      if let before {
+        guard before.owner == owner else { return }
+        baseline = await before.task.value
+      } else {
+        baseline = await BadgeCalls(send: store.api.sendCall).momentSelf(signedIn: owner != nil)
       }
+      guard let who = baseline, store.account?.id == owner else { return }
       let mine = who.mine
       var seats: [MomentSeat] = []
       for side in ["A", "B"] {
@@ -273,11 +282,11 @@ extension GameModel {
       // for the account by the seat's proof, quietly (API.md "Claiming a match")
       let ownCard = members.first { $0["id"]?.string == you }?["card"]?.kind == .object
       if mine != nil, !ownCard, seats.contains(where: \.me) {
-        Task { _ = try? await self?.claimSeat(code: code, n: n) }
+        Task { _ = try? await self?.claimSeat(code: code, n: n, forAccount: owner) }
       }
       let cards = await Self.work(
         engine: engine, app: GameModel.version, inputs: inputs, where: "pitch", players: seats)
-      guard let self, self.momentFor == key, self.screen == .match, self.online?.link.code == code,
+      guard let self, store.account?.id == owner, self.momentFor == key, self.screen == .match, self.online?.link.code == code,
         self.online?.controller.head?.n == n
       else { return }
       self.show(cards, key: key)
@@ -311,13 +320,11 @@ extension GameModel {
     }.value
   }
 
-  /// A signed-in player's solo match, sent once with the session (`POST game`, the web's
-  /// record.js `matchRecord`, its parts the api reads): the api keeps it and counts Throws
-  /// and Matches for the account (backend/api/API.md "game"). A match that is not sent is
-  /// not counted; nothing else waits on it.
-  @discardableResult
-  private static func sendSoloMatch(_ found: FinishedSoloMatch, through api: AccountAPI) async -> Bool {
-    (try? await api.send("game", method: "POST", body: .object([("g", soloGame(found))]))) != nil
+  func retryRecordings() async {
+    guard account.isOn, account.account != nil else { return }
+    if await recordings.retry(current: { account.account?.id }, using: account.api.sendCall) > 0 {
+      await account.cards.renew()
+    }
   }
 
   /// The match's `g` as the api reads it (the web's record.js `matchRecord`).
@@ -349,7 +356,10 @@ extension GameModel {
     }
     guard let found = save.finishedMatch() else { return nil }
     // kept only once the api took it; else the card keeps its SIGN IN to try again
-    guard await Self.sendSoloMatch(found, through: account.api) else { return nil }
+    guard let owner = account.account?.id else { return nil }
+    let game = recordings.begin(owner: owner, message: Self.soloGame(found).ascii)
+    guard await recordings.send(game, current: owner, using: account.api.sendCall) != nil,
+      account.account?.id == owner else { return nil }
     await account.cards.renew()
     return MomentWords.keptLater
   }

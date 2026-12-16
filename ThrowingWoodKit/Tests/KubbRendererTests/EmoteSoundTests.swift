@@ -105,7 +105,7 @@ import Testing
     // on again: the next emote sounds (once it is in)
     on = true
     e.show(.near, "ready", tag: nil, now: 3000)
-    for _ in 0..<500 where e.store.heldSound(try #require(cat.emote("ready"))) == nil {
+    for _ in 0..<500 where e.store.heldSamples(try #require(cat.emote("ready"))) == nil {
       try await Task.sleep(for: .milliseconds(2))
     }
     e.animated(.near, serial: e.places[.near]!.serial, now: 3000)
@@ -121,7 +121,7 @@ import Testing
     // it is cached by its address for the next time
     let cat = try #require(e.store.catalog)
     let ready = try #require(cat.emote("ready"))
-    for _ in 0..<500 where e.store.heldSound(ready) == nil { try await Task.sleep(for: .milliseconds(2)) }
+    for _ in 0..<500 where e.store.heldSamples(ready) == nil { try await Task.sleep(for: .milliseconds(2)) }
     let url = try #require(e.store.sounds?.sound(for: ready, in: cat)?.url)
     #expect(site.asked(url) == 1)
     // and silent for good when it fails its checks (a wrong file is never held)

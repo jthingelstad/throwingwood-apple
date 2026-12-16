@@ -199,7 +199,7 @@ struct GameView: View {
     .onChange(of: model.account.account?.id) { _, id in
       if id != nil { Task { await PushAlerts.shared.refresh() } }
       // a guest's games of today go with them (GuestBackyardGames)
-      if id != nil { Task { await model.sendGuestGames() } }
+      if id != nil { Task { await model.retryRecordings(); await model.sendGuestGames() } }
       // the pitch's emotes are the account's: dropped and asked again (only the newest
       // answer counts); signing out forgets the emotes' preview
       model.emotesAccountChanged(signedIn: id != nil)
@@ -216,6 +216,7 @@ struct GameView: View {
         model.online?.background()
       }
       if phase == .active {
+        Task { await model.retryRecordings() }
         model.checkForUpdate()  // at launch and on return; a few asks a day at most
         model.refreshAccount()  // who this device is signed in as (2.1, while accounts are on)
         model.online?.connect()

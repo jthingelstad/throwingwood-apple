@@ -136,17 +136,7 @@ public struct MyChips: Equatable, Sendable {
   /// The payments the profile lists (the web's CHIPS_RECENT).
   public static let listed = 5
 
-  /// The payment of a match that ended at `since` (ms) among the newest payments (the
-  /// web's end-chips.jsx `matchPayment`): the newest match payment, if it was paid since
-  /// that match ended (5 s of clock between the device and the api). Badge payments
-  /// written after it are passed over; a match that paid nothing writes no row, and an
-  /// older match's payment is before the window. Nil when there is none.
-  public func matchPayment(since: Double) -> ChipsPayment? {
-    guard let row = recent.first(where: { if case .match = $0.kind { true } else { false } }),
-      row.at >= since - 5_000
-    else { return nil }
-    return row
-  }
+
 }
 
 /// The calls, through the account's door (`AccountAPI.send`).

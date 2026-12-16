@@ -34,7 +34,9 @@ import SwiftUI
   /// Bought on this visit: Your emotes marks them NEW (web 3.1.25).
   var fresh: Set<String> = []
   /// The newest favorites not yet saved; saves go one at a time, each sending the newest.
-  private var wantFav: [String]?
+  private var edits = LockerEdits()
+  private var wantFav: [String]? { edits.pending }
+  private var buying = false
   private var saving = false
   /// Counts this page's saves and purchases: an answer asked before one is old.
   private var mineFrom = 0
@@ -57,7 +59,9 @@ import SwiftUI
     let account = model.account.account?.id
     if loadedFor != account {
       mine = nil
-      wantFav = nil
+      edits = LockerEdits()
+      fresh = []
+      mineFrom += 1
       said = ""
       shop = false
       open = nil
@@ -124,20 +128,22 @@ import SwiftUI
     case .save(let fav):
       said = ""
       mineFrom += 1
-      wantFav = fav
+      edits.choose(fav, from: mine.fav)
       self.mine?.fav = fav
       saveFavs()
     }
   }
 
   private func saveFavs() {
-    guard !saving, let sent = wantFav, let model = game else { return }
+    guard !saving, let sent = wantFav, let model = game, let owner = loadedFor,
+      model.account.account?.id == owner else { return }
     saving = true
     Task { @MainActor in
       defer {
         saving = false
         saveFavs()
       }
+      guard loadedFor == owner, model.account.account?.id == owner else { return }
       do {
         let r: MyEmotes
         #if targetEnvironment(simulator)
@@ -150,14 +156,16 @@ import SwiftUI
         #else
           r = try await model.emotesCalls.setFav(sent)
         #endif
-        if wantFav == sent { wantFav = nil }
-        // only the favorites from this answer: a purchase made while it was out stays
-        mine?.fav = wantFav ?? r.fav
-        if let mine { model.emotesFavSaved(mine) }
+        guard loadedFor == owner, model.account.account?.id == owner else { return }
+        mine?.fav = edits.saved(sent, answer: r.fav)
+        if var saved = mine {
+          saved.fav = r.fav
+          model.emotesFavSaved(saved)
+        }
       } catch {
-        wantFav = nil
+        guard loadedFor == owner, model.account.account?.id == owner, let rollback = edits.failed(sent) else { return }
+        mine?.fav = rollback
         said = EmoteWords.failed
-        if let again = try? await Self.loadMine(model) { mine = again }
       }
     }
   }
@@ -166,13 +174,16 @@ import SwiftUI
   /// (only a favorites save changes them), the chips in the bars at once. Nil when
   /// bought, else the words for the card.
   func buy(_ e: Emote) async -> String? {
-    guard mine != nil, let model = game else { return EmoteWords.failed }
+    guard !buying, mine != nil, let model = game, let owner = loadedFor,
+      model.account.account?.id == owner else { return EmoteWords.failed }
+    buying = true
+    defer { buying = false }
     do {
       mineFrom += 1
-      var r = try await model.emotesCalls.buy(e.id)
-      r.fav = wantFav ?? mine?.fav ?? r.fav
-      mine = r
-      fresh.insert(e.id)
+      let r = try await model.emotesCalls.buy(e.id)
+      guard loadedFor == owner, model.account.account?.id == owner else { return EmoteWords.failed }
+      mine = edits.purchase(r, current: mine)
+      if r.bought == true { fresh.insert(e.id) }
       model.noteChipsBalance(r.balance)
       // the day's chips list the purchase; the pitch's card is renewed with it and the
       // local picker reads the account again
@@ -350,7 +361,11 @@ struct LockerPage: View {
     if let cat = locker.cat, let mine = locker.mine {
       YourEmotes(locker: locker, cat: cat, mine: mine, wide: wide)
       NewInShop(locker: locker, cat: cat, mine: mine, wide: wide)
-    } else if !locker.failed {
+    } else if locker.failed {
+      Button("TRY AGAIN") { Task { await locker.load(model) } }
+        .buttonStyle(WoodButton(accent: true))
+        .accessibilityIdentifier("locker-retry")
+    } else {
       Text(EmoteWords.loading).font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
     }
     if let a = model.account.account, !EmoteRules.topUsed(a.emotes, nil).isEmpty {
@@ -756,6 +771,8 @@ private struct LockerCard: View {
       let r = await locker.buy(e)
       busy = false
       if let r { return said = r }
+      guard locker.open == e.id else { return }
+      if !locker.fresh.contains(e.id) { locker.open = nil; return }
       got = true
       // a beat to see it, then it joins Your emotes
       try? await Task.sleep(for: .seconds(Moments.boughtSeconds))
@@ -824,7 +841,7 @@ private struct LockerStage: View {
     voice.stop()
     frame = nil
     let store = EmoteStore.shared
-    async let heard: Data? = sound ? store.sound(e) : nil
+    async let heard: Data? = sound ? previewSound { [e] in await store.sound(e) } : nil
     if reduced {
       if let wav = await heard, !Task.isCancelled { voice.play(wav) }
       return
