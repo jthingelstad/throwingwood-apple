@@ -74,6 +74,14 @@ struct RendererTests {
     let profiles = try #require(engine.geometry)
     let kubb = try #require(profiles["kubb"])
     #expect(kubb.outline.count > 16)
+    let king = try #require(profiles["king"])
+    let profile = try #require(king.crownProfile)
+    let width = try #require(king.w)
+    let valleys = profile.filter { $0.y == 1 }
+    let tips = profile.filter { $0.y == 0 && $0.x > 0.3 && $0.x < 0.7 }
+    try #require(valleys.count == 2 && tips.count == 2)
+    #expect(abs((valleys[1].x - valleys[0].x) * width - 0.0405) < 1e-9)
+    #expect(abs((tips[1].x - tips[0].x) * width - 0.006) < 1e-9)
     #expect(engine.kubbChamfer == 0)
     let view = try engine.call("new", json: #"{"mode":"practice","surface":"grass"}"#)
     #expect(view.contains("kubb"))
@@ -87,7 +95,11 @@ struct RendererTests {
       }
       struct Frame: Decodable {
         struct Recording: Decodable {
-          struct Result: Decodable { let down: Int; let hit: String }
+          struct Result: Decodable {
+            let down: Int
+            let hit: String
+            let toppled: [String]
+          }
           struct Timeline: Decodable {
             struct Contact: Decodable { let idB: String? }
             let contacts: [Contact]
@@ -120,7 +132,9 @@ struct RendererTests {
       }
       let blast = try taps(distance: 1)
       #expect(blast.recording.result.hit == "k1")
-      #expect(blast.recording.result.down == 5)
+      // Same current meter center as the web fixture, with the 250 g baton.
+      #expect(blast.recording.result.down == 4)
+      #expect(blast.recording.result.toppled == ["k2", "k3", "k4", "k5"])
       #expect(blast.action.launch.tumble == 0)
       #expect(blast.action.launch.tip == Double.pi / 2)
 
@@ -334,7 +348,7 @@ struct RendererTests {
       _ = try replay.call("apply", json: action)
       let original = try pitch.engine.call("recording")
       let down = try #require(try JSONNode.parse(original)["result"]?["down"]?.int)
-      if distance == 1 { #expect(down == 5) }
+      if distance == 1 { #expect(down == 4) }
       #expect(pitch.railAt == "FIELD \(5 - down)")
       #expect(try SHA256.hash(data: Data(replay.call("recording").utf8)) == SHA256.hash(data: Data(original.utf8)))
       struct Frame: Decodable { let items: [Piece] }
