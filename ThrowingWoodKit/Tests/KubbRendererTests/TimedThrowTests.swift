@@ -120,6 +120,34 @@ import Testing
     #expect(pulled.powerTap(at: 1) == .pull && !pulled.isPower)
   }
 
+  @Test func powerWaitsForTheEngineToArmAndReleasesAtHighArc() throws {
+    for level in ["easy", "standard", "hard", "kid"] {
+      let pitch = try PracticePitch(appVersion: "test")
+      try pitch.replan("setArc", #"{"deg":165}"#)
+      let dial = pitch.dial
+      var stroke = TimedThrow(descentAt: 10000, level: level)
+      let at = stroke.t0 + TimedThrow.descentAt(back: dial.deadDeg, descent: stroke.descent)
+      #expect(stroke.powerTap(at: at - 0.001, dial: dial) == .early)
+      #expect(stroke.phase == .descent)
+      let contact = try #require(pitch.beginMeterInput())
+      guard case .swing(let back) = stroke.powerTap(at: at, dial: dial) else {
+        Issue.record("Minimum power rejected at \(level)")
+        return
+      }
+      #expect(abs(back - dial.deadDeg) < 1e-9)
+      let release = try #require(pitch.release)
+      guard case .thrown(_, let stop) = stroke.release(at: at + (back + release) / stroke.sweep) else {
+        Issue.record("High ARC did not release at \(level)")
+        return
+      }
+      #expect(try pitch.applyTimedThrow(back: back, stop: stop, contact: contact))
+      try pitch.finishFlight()
+      let action = try JSONNode.parse(try #require(pitch.trail.actions.first).text)
+      #expect(action["swing"]?["back"]?.double == dial.deadDeg)
+      #expect(action["swing"]?["stop"]?.double == 165)
+    }
+  }
+
   @Test func thePowerPromptsAreTheWebs() throws {
     let dial = try PracticePitch(appVersion: "test").dial
     var s = TimedThrow(descentAt: 0)
