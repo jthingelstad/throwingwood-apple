@@ -500,6 +500,7 @@ import Testing
 
   @Test func anEmoteAndItsRefusalReachTheClient() async throws {
     let fake = FakePitch()
+    fake.emoteClock = { 1_000 }  // every send at one moment: the third is "rate" however slow the run
     let a = try makeClient(fake.factory, store: MemoryID("Member_EmoteA"))
     let b = try makeClient(fake.factory, store: MemoryID("Member_EmoteB"))
     defer {

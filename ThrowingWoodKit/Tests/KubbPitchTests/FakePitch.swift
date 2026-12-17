@@ -190,6 +190,9 @@ import Foundation
   var emoteIds: Set<String> = Set(EmoteFixture.free + EmoteFixture.paid)
   static let freeEight = EmoteFixture.free
   var emoteOwns: (String, String) -> Bool = { _, _ in false }
+  /// The clock the emote gap reads (ms): the wall clock unless a test pins it, so a full
+  /// suite's load cannot stretch two quick sends past the gap.
+  var emoteClock: () -> Int = { Int(Date().timeIntervalSince1970 * 1000) }
   static let emoteMs = 2000
 
   init(code: String = "abcdefghjk") { self.code = code }
@@ -577,7 +580,7 @@ import Foundation
     guard Self.freeEight.contains(id) || emoteOwns(token, id) else {
       return error(link, "not-owned", re: "emote", id: nil)
     }
-    let at = Int(Date().timeIntervalSince1970 * 1000)
+    let at = emoteClock()
     if let last = link.lastEmote, at - last < Self.emoteMs { return error(link, "rate", re: "emote", id: nil) }
     link.lastEmote = at
     let frame = JS.object([("t", .string("emote")), ("m", .string(who)), ("id", .string(id))])

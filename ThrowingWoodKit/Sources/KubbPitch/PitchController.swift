@@ -1649,8 +1649,11 @@ import KubbEngine
     if let scene = SceneUnavailable.inSnapshot(snap, on: on) {
       return try goOutOfStep(OutOfStep(kind: .scene, why: scene.message))
     }
-    // names.check also validates scene and equipment IDs in the snapshot.
-    guard Names(engine: on).check(snap: snap).allowed else { return refuse() }
+    // names.check also validates scene and equipment IDs in the snapshot. A typed name
+    // passes it on its shape alone, so one in the snapshot must also be a name of the
+    // header's players, which the pitch server checked (`typedFrom`).
+    let names = Names(engine: on).check(snap: snap)
+    guard names.allowed, names.typedFrom(players: m["players"]) else { return refuse() }
     if on.checksSharedMatches {
       // engine 1.5.0: the start is made again from its own options (`rebuild`'s start,
       // `checkStart`: never a match part way or finished, whatever its hash) and its hash

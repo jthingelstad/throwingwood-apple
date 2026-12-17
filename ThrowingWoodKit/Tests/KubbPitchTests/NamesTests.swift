@@ -74,6 +74,29 @@ import Testing
     #expect(!n.check(replay: JS.object([("start", .string(forged)), ("log", .array([]))]).json).allowed)
   }
 
+  /// A typed name passes names.check on its shape alone (engine 3.0): a pitch's snapshot
+  /// shows one only when its header's players carry it (the web's typedFromPlayers).
+  @Test func aTypedNameInASnapshotMustBeTheHeadersPlayers() throws {
+    let engine = try Engine(appVersion: "0.0-test")
+    let n = Names(engine: engine)
+    _ = try engine.call(
+      "new",
+      json:
+        #"{"mode":"match","seed":6,"first":"A","cpu":"B","teams":{"A":{"name":"Riverside","players":[{"name":"Riverside"}]},"B":{"name":"Computer","players":[{"name":"Computer"}]}}}"#)
+    let c = n.check(snap: try engine.call("snapshot"))
+    #expect(c.allowed && c.typed.contains("Riverside"), "the shape passes")
+    #expect(c.typedFrom(players: try JSONNode.parse(#"{"A":[{"id":"m1","name":"Riverside"}],"B":[]}"#)))
+    #expect(!c.typedFrom(players: try JSONNode.parse(#"{"A":[{"id":"m1","name":"Happy Hazel"}],"B":[]}"#)))
+    #expect(!c.typedFrom(players: nil))
+    // generated names need no header
+    _ = try engine.call(
+      "new",
+      json:
+        #"{"mode":"match","seed":3,"first":"A","cpu":"B","teams":{"A":{"name":"Mighty Maple","players":[{"name":"Mighty Maple"}]},"B":{"name":"Computer","players":[{"name":"Computer"}]}}}"#)
+    let honest = n.check(snap: try engine.call("snapshot"))
+    #expect(honest.typed.isEmpty && honest.typedFrom(players: nil))
+  }
+
   /// Two members with one name are told apart in a lobby, never by changing it.
   @Test func twoAlikeAreToldApart() {
     let shown = Names.apart([("a", "Mighty Maple"), ("b", "Lucky Larch"), ("c", "Mighty Maple"), ("d", "Mighty Maple")])
