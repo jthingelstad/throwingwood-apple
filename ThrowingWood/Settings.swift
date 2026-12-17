@@ -550,8 +550,6 @@ struct SettingsOver: View {
         }
         .disabled(busy)
       }
-      // the paper runs to the foot, as the tabs' pages do over the bar
-      .ignoresSafeArea(edges: .bottom)
     }
     .overlay {
       if let pick {

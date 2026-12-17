@@ -74,12 +74,13 @@ import XCTest
     // XCTest may call a partly exposed button hittable when its center
     // is still under the fixed tab bar. Bring the entire control above it.
     let bar = any("look-gamebar")
-    func clearOfBar() -> Bool {
-      everywhere.isHittable && (!bar.exists || everywhere.frame.maxY < bar.frame.minY)
+    let delete = app.buttons["account-delete"]
+    func clearOfBar(_ button: XCUIElement) -> Bool {
+      button.isHittable && (!bar.exists || button.frame.maxY <= bar.frame.minY)
     }
-    for _ in 0..<6 where !clearOfBar() { app.swipeUp() }
-    XCTAssertTrue(clearOfBar(), "SIGN OUT EVERYWHERE is visible in Settings")
-    XCTAssertTrue(app.buttons["account-delete"].exists, "DELETE ACCOUNT is too")
+    for _ in 0..<6 where !clearOfBar(delete) { app.swipeUp() }
+    XCTAssertTrue(clearOfBar(everywhere), "SIGN OUT EVERYWHERE is visible in Settings")
+    XCTAssertTrue(clearOfBar(delete), "DELETE ACCOUNT is too")
     save("settings-foot")
     everywhere.tap()
     XCTAssertTrue(app.buttons["signout-all-no"].waitForExistence(timeout: 5), "it asks first")
