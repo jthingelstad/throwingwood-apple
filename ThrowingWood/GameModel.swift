@@ -298,16 +298,15 @@ import UIKit
       }
     }
   }
-  /// The person's throw (engine 1.3, `ThrowChoice`): Easy, Standard or Hard (Easy swings
-  /// slower, Hard has smaller bars), chosen on the solo card, the practice menu and the lobby's You
-  /// row, and kept on the device. A change starts a new practice (the engine keeps a
-  /// practice's throw from its start) once a throw playing has played out, and is told
-  /// to the pitch (`me.throw`).
   /// The throw's step while the ring runs, "power" or "release" (BoardView), nil
   /// otherwise: the emotes dim to `EmoteTune.swingDim` (the web's look-swing).
   var throwStep: String?
   /// BoardView's THROW press, for VoiceOver's THROW button (MeterReader).
   @ObservationIgnored var throwPress: ((TimeInterval) -> Void)?
+  /// THROW, the idle hint and How to throw all follow the current player's meter.
+  var timedThrowLevel: String { ThrowChoice.timed(for: pitch?.need, device: throwLevel) }
+  /// The device preference. A change starts a new practice after any throw in flight
+  /// and is told to the pitch (`me.throw`). The Backyard can override it for one game.
   var throwLevel = ThrowChoice.load(.standard) {
     didSet {
       guard throwLevel != oldValue else { return }
