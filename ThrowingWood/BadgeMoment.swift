@@ -180,6 +180,13 @@ extension GameModel {
     if let key, account.account == nil, endBadges?.key != key { endBadges = EndBadges(key: key, guest: true) }
   }
 
+  // REPLAY has its own board. A late receipt or badge belongs to the finished
+  // game underneath it, until the player leaves or starts another match.
+  private func keepsSoloCard(_ key: String) -> Bool {
+    screen.keepsEndCard && momentFor == key && online == nil && sealed == nil
+      && offline?.need?.kind == "over" && save.finishedMatch()?.finalHash == key
+  }
+
   private func startSoloMoment() -> String? {
     guard let found = save.finishedMatch(), found.complete, Badges.engineHas(found.engine),
       let key = found.finalHash, momentFor != key
@@ -202,8 +209,7 @@ extension GameModel {
         await store.cards.renew()
         if let self, self.chipsAsked, let paid = MatchReceipt.read(answer),
           (self.socialOn(.chips) || paid.preview), store.account?.id == owner,
-          self.momentFor == key, self.screen == .match, self.online == nil,
-          self.pitch?.need?.kind == "over", self.save.finishedMatch()?.finalHash == key
+          self.keepsSoloCard(key)
         {
           self.endChips = EndChips(key: key, amount: paid.amount, balance: paid.balance)
         }
@@ -216,9 +222,7 @@ extension GameModel {
       let cards = await Self.work(
         engine: found.engine, app: GameModel.version, inputs: inputs, where: "device", players: [seat])
       // still this match's winner card: not a rematch started meanwhile
-      guard let self, store.account?.id == owner, self.momentFor == key, self.screen == .match, self.online == nil,
-        self.pitch?.need?.kind == "over", self.save.finishedMatch()?.finalHash == key
-      else { return }
+      guard let self, store.account?.id == owner, self.keepsSoloCard(key) else { return }
       self.show(cards, key: key)
     }
     return key

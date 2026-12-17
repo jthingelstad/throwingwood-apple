@@ -128,7 +128,8 @@ import XCTest
     }
   }
   private func fixture(saved: XCTestExpectation? = nil, bought: XCTestExpectation? = nil,
-                       posted: XCTestExpectation? = nil) throws -> NWListener {
+                       posted: XCTestExpectation? = nil, receipt: DispatchSemaphore? = nil,
+                       replied: XCTestExpectation? = nil) throws -> NWListener {
     let parameters = NWParameters.tcp
     parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
     let listener = try NWListener(using: parameters)
@@ -141,6 +142,10 @@ import XCTest
         let body: String
         if request.hasPrefix("POST /api/game ") {
           posted?.fulfill()
+          if let receipt, receipt.wait(timeout: .now() + 10) == .timedOut {
+            connection.cancel()
+            return
+          }
           // A synthetic receipt exercises rendering independently of payout rules.
           body = #"{"ok":true,"reward":{"amount":42,"balance":321}}"#
         } else if request.hasPrefix("GET /api/account/badges ") {
@@ -164,7 +169,10 @@ import XCTest
           body = "{}"
         }
         let response = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
-        connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
+        connection.send(content: Data(response.utf8), completion: .contentProcessed { error in
+          if error == nil, request.hasPrefix("POST /api/game ") { replied?.fulfill() }
+          connection.cancel()
+        })
       }
     }
     listener.start(queue: .global())
@@ -174,7 +182,9 @@ import XCTest
 
   func testSoloReceiptReachesTheWinnerCard() throws {
     let posted = expectation(description: "Solo game posted once")
-    let listener = try fixture(posted: posted)
+    let receipt = DispatchSemaphore(value: 0)
+    let replied = expectation(description: "Receipt delivered during Replay")
+    let listener = try fixture(posted: posted, receipt: receipt, replied: replied)
     defer { listener.cancel() }
     let port = try XCTUnwrap(listener.port).rawValue
     let app = launch("accounts,badges,chips", port: String(port), backyard: true)
@@ -190,6 +200,14 @@ import XCTest
     menu.tap()
     app.buttons["RESIGN"].tap()
     wait(for: [posted], timeout: 15)
+    // Hold the response until Replay owns the visible board. DONE must
+    // restore the original match's card with the late reward, without reposting.
+    app.buttons["winner-replay"].tap()
+    let done = app.buttons["replay-close"]
+    XCTAssertTrue(done.waitForExistence(timeout: 5))
+    receipt.signal()
+    wait(for: [replied], timeout: 5)
+    done.tap()
     let chips = app.descendants(matching: .any)["end-chips"]
     XCTAssertTrue(chips.waitForExistence(timeout: 10))
     XCTAssertTrue(chips.label.contains("+42 chips"))
