@@ -812,14 +812,17 @@ import simd
     }
     return nil
   }
-  /// Where the kubb stands after the raise: on end i's footprint (the next view may be in
-  /// the other team's frame: the mirror x, 8 - y).
+  /// Where the kubb stands after the raise: where the engine's choice for end i puts it,
+  /// that end's footprint unless the rules slid it clear of its neighbours (a displaced
+  /// choice: engine 3.2's rounded pieces and placement checks make some of this match's
+  /// raises so; kubb-engine core/raising `raising.options`). The next view may be in the
+  /// other team's frame: the mirror x, 8 - y.
   private func standsOn(_ app: PitchSession, _ need: MatchNeed, _ i: Int) throws -> Bool {
     let items = try JSONNode.parse(app.engine.call("view"))["items"]?.items ?? []
     let id = try #require(need.kubb)
     guard let piece = items.first(where: { $0["id"]?.string == id }),
       piece["toppled"]?.bool != true, let x = piece["x"]?.double, let y = piece["y"]?.double,
-      let f = need.ends?[i].pose
+      let f = need.choices?.first(where: { $0.which == i + 1 })?.pose ?? need.ends?[i].pose
     else { return false }
     return min(hypot(x - f.x, y - f.y), hypot(x + f.x, y - (8 - f.y))) < 0.005
   }

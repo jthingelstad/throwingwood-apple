@@ -11,7 +11,7 @@
 set -euo pipefail
 
 # the web commit whose public/art/ is vendored
-REF=c498f694caf7d430e6917ac5a61093a7ae6b9f59
+REF=1dcebecfd07f2413d3f4ad06d30fbd4d4064cdac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 dest=$root/ThrowingWoodKit/Sources/KubbRenderer/Art

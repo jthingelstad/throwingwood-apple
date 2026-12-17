@@ -85,12 +85,17 @@ import Testing
     #expect(abs(delivery.finish) < 0.001)
   }
 
-  @Test func laterFinishAddsLoftAtMatchedSpeedAndDeeperDrawAddsSpeed() throws {
-    let low = try launch(stroke(finish: 2))
-    let high = try launch(stroke(finish: -45))
-    #expect(try #require(high["launch"]?["loft"]?.double) > #require(low["launch"]?["loft"]?.double))
-    let speed = try #require(low["launch"]?["speed"]?.double)
-    #expect(abs(try #require(high["launch"]?["speed"]?.double) - speed) < 0.2)
+  /// Engine 3.2: ARC sets the launch angle and the release's timing never changes it
+  /// (kubb-engine docs/SESSION.md "ARC and timed release"); an early finish pulls right, a
+  /// late one left. Before 3.2 a later finish added loft.
+  @Test func laterFinishKeepsTheLoftAndPullsLeftAtMatchedSpeedAndDeeperDrawAddsSpeed() throws {
+    let early = try launch(stroke(finish: 2))
+    let late = try launch(stroke(finish: -45))
+    #expect(try #require(late["launch"]?["loft"]?.double) == #require(early["launch"]?["loft"]?.double))
+    #expect(early["verdicts"]?["releaseV"]?.double == -1 && early["verdicts"]?["sideV"]?.double == 1)
+    #expect(late["verdicts"]?["releaseV"]?.double == 1 && late["verdicts"]?["sideV"]?.double == -1)
+    let speed = try #require(early["launch"]?["speed"]?.double)
+    #expect(abs(try #require(late["launch"]?["speed"]?.double) - speed) < 0.2)
     let shallow = try launch(stroke(finish: 2, draw: 62))
     #expect(try #require(shallow["launch"]?["speed"]?.double) < speed)
   }

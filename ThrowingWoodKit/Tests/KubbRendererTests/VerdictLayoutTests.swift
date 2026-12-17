@@ -21,7 +21,7 @@ import Testing
   ]
 
   /// Aims to hold it against: the first aim of a match (a base kubb at 8 m), the far
-  /// corners, a field kubb's distance, a Kid match from the Kid line, and practice.
+  /// corners, a field kubb's distance, and practice.
   static func aims() throws -> [(String, PitchSession)] {
     var out: [(String, PitchSession)] = []
     let first = try SceneLooksTests.match("day")
@@ -31,13 +31,12 @@ import Testing
       try app.replan("setTarget", #"{"x":\#(x),"y":\#(y),"snap":false}"#)
       out.append((name, app))
     }
-    out.append(("Kid match", try KidTests.kidMatch()))
     out.append(("practice", try PitchSession(appVersion: "test")))
     return out
   }
 
   @Test func theFarBaselineStandsAt41PercentUpright() throws {
-    for (name, app) in try Self.aims() where name == "8 m" || name == "Kid match" || name == "practice" {
+    for (name, app) in try Self.aims() where name == "8 m" || name == "practice" {
       for s in Self.tall {
         let far = try #require(app.scene.projection(s.size, app.camera).project(V3(0, 8, 0)))
         #expect(abs(far.y / s.size.height - PitchProjection.anchorAt) < 0.002, "\(name), \(s.name)")

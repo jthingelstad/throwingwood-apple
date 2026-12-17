@@ -50,10 +50,20 @@ struct WoodShapeTests {
   }
 
   /// u at the middle of the block's first chamfer and of its first face (the engine's
-  /// layout: faces and chamfers at their true widths round the piece).
+  /// layout, core/wood `wood.layout`: faces and chamfers at their true widths round the
+  /// piece). Since engine 3.2 a block's long edges are rounded (`sideRadius`), each a
+  /// quarter circle round the piece where the 3.1 bevel was a flat cut.
   private func corner(_ p: WoodPiece) -> (chamfer: Float, face: Float) {
-    let w = Float(p.size["w"]!), c = Float(p.size["bevel"]!)
-    let f = w - 2 * c, ch = c * Float(2).squareRoot(), total = 4 * (f + ch)
+    let w = Float(p.size["w"]!)
+    let c: Float, ch: Float
+    if let r = p.size["sideRadius"] {
+      c = Float(r)
+      ch = c * .pi / 2
+    } else {
+      c = Float(p.size["bevel"]!)
+      ch = c * Float(2).squareRoot()
+    }
+    let f = w - 2 * c, total = 4 * (f + ch)
     return ((f + ch / 2) / total, f / 2 / total)
   }
 
@@ -61,7 +71,8 @@ struct WoodShapeTests {
     let specs = try PieceSpecs.load()
     for (name, k) in [("kubb", specs.kubb), ("king", specs.king)] {
       let w = Float(2 * k.hx), h = Float(2 * k.hz)
-      let m = try piece(name).mesh
+      let model = try piece(name)
+      let m = model.mesh
       let (lo, hi) = extent(m)
       #expect(abs(hi.x - w / 2) < 1e-6 && abs(lo.x + w / 2) < 1e-6)
       #expect(abs(hi.z - w / 2) < 1e-6 && abs(lo.z + w / 2) < 1e-6)
@@ -69,10 +80,12 @@ struct WoodShapeTests {
       #expect(abs(hi.y - h / 2) < 1e-6 && abs(lo.y + h / 2) < 1e-6)
       #expect(woundOutward(m))
       #expect(closed(m))
-      // the long edges cut as the engine cuts them: no point beyond the chamfer's plane
-      let c = Float(k.bevel)
-      #expect(c > 0)
-      #expect(m.positions.allSatisfy { abs($0.x) + abs($0.z) <= w - c + 1e-6 })
+      // the long edges rounded as the engine rounds them (engine 3.2's `sideRadius`, 6 mm,
+      // docs/PIECES.md; the 3.1 bevel was a flat 7 mm cut): no point beyond the quarter
+      // circle's middle, w - r (2 - sqrt 2) in |x| + |z|
+      let r = Float(try #require(model.size["sideRadius"]))
+      #expect(r > 0 && k.bevel == 0)
+      #expect(m.positions.allSatisfy { abs($0.x) + abs($0.z) <= w - r * (2 - Float(2).squareRoot()) + 1e-6 })
       // one foot, flat; a kubb's top flat too, the king's carved into its crown (1.13.6),
       // every facet of it facing up
       for i in stride(from: 0, to: m.indices.count, by: 3) where m.parts[i / 3] != 0 {

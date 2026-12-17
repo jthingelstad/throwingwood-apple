@@ -12,7 +12,13 @@ import simd
 /// drive, its range from `aim.controls.arc` whenever it is drawn, the side view draws the
 /// planned flight down as well as up, a close drive does not flip, and the words say so.
 /// The position is the web's tests/fixtures/snap-advantage.json: a computer match with
-/// Team A handed to a person, a group of field kubbs off the advantage line.
+/// Team A handed to a person, a group of field kubbs off the advantage line, copied byte
+/// for byte as Fixtures/solo/snap-advantage.json (the app's own advantage.json is another
+/// position, whose advantage line keeps a thrower 1.45 m short at the closest). The close
+/// drive is 1 m short since engine 3.2, as the web's drive.test.mjs and plan-client
+/// stand: 3.2's short hand holds the baton level with no turn through 1.1 m, its default
+/// line falls 3.1 degrees at 1 m and rises a little by 1.5 m (kubb-engine docs/PIECES.md,
+/// docs/SESSION.md "The controls").
 @MainActor struct DriveTests {
   private func fixture(_ name: String) throws -> String {
     let file = try #require(
@@ -24,7 +30,7 @@ import simd
   /// it, as the web's tests stand.
   private func at(_ d: Double) throws -> PitchSession {
     let app = try PitchSession(appVersion: "test")
-    try app.restore(fixture("advantage"), save: nil)
+    try app.restore(fixture("snap-advantage"), save: nil)
     app.dismissHandoff()
     try app.reviewStand(short: d)
     #expect(abs(try #require(app.distance) - d) < 1e-6, "\(d) m")
@@ -56,12 +62,15 @@ import simd
     try app.tick(dt)
   }
 
-  @Test func atAMetreAndAHalfTheDefaultIsADriveThatFallsFromTheHand() throws {
-    let app = try at(1.5)
+  @Test func atAMetreTheDefaultIsADriveThatFallsFromTheHand() throws {
+    let app = try at(1)
     let c = try #require(app.arcControl)
-    #expect(c.min < 1 && c.knee == 15 && c.max == 165)
+    // engine 3.2: the floor under 3 degrees at 1 m (2.70; it was under 1 at 1.5 m)
+    #expect(c.min < 3 && c.knee == 15 && c.max == 165)
     #expect(app.isDrive && (app.loft ?? 0) < 0)
-    // the plate's words, the web's: DRIVE −5°, "Arc, 5 degrees down, drive"
+    // engine 3.2: 3.1 degrees down at 1 m, the web's number
+    #expect(abs((app.loft ?? 0) + 3.1) < 1e-9, "\(app.loft ?? .nan)")
+    // the plate's words, the web's: DRIVE −3°, "Arc, 3 degrees down, drive"
     let down = -PlanScale.whole(app.loft)
     #expect(app.arcTitle == "DRIVE \u{2212}\(down)°")
     #expect(PlanScale.arcValueText(loft: app.loft, drive: true) == "Arc, \(down) degrees down, drive")
@@ -74,14 +83,16 @@ import simd
     #expect(arc.last!.z > 0.05, "meets the kubb's face, not the ground")
     // the drive part of the track: 30% at a floor of 0, less as it rises
     #expect(abs(app.driveFraction - 0.3 * (15 - c.min) / 15) < 1e-12)
-    // The shipped engine omits the grip. Preserve its existing previews.
-    #expect(app.flatBaton == nil)
+    // engine 3.2 says the baton stays level (`plan.flatBaton`, the web's "a level baton"):
+    // the drive's caption, and TILT's hint says level with no lean drawn
+    #expect(app.flatBaton == true)
     app.slide(.arc, to: app.arcPlace, phase: .down)
     #expect(app.heldCaption == "LOW AND HARD, NO FLIP.")
     app.cancelSlide()
     app.slide(.side, to: app.sidePlace, phase: .down)
-    #expect(app.tiltPreview == 0)
-    #expect(app.heldCaption == "TILT LEANS THE BATON TO STEER IT THROUGH A GROUP.")
+    #expect(app.tiltPreview == nil)
+    #expect(app.sideHint == "Baton stays level.")
+    #expect(app.heldCaption == "BATON STAYS LEVEL.")
   }
 
   @Test func developmentPieceProfileBatonPreview() throws {
@@ -116,7 +127,7 @@ import simd
   /// A quick slide from the closed ARC plate opens it, lifts and closes it before the next
   /// frame: where the finger let go is still planned (Codex on PR #291).
   @Test func aSlideClosedBeforeTheNextFrameStillPlans() throws {
-    let app = try at(1.5)
+    let app = try at(1)
     let c = try #require(app.arcControl)
     try app.tapPlate(.arc)
     app.slide(.arc, to: 0.9, phase: .down)
@@ -127,10 +138,12 @@ import simd
   }
 
   @Test func theTrackIsTwoScalesJoinedAtTheKnee() throws {
-    let app = try at(1.5)
+    let app = try at(1)
     let c = try #require(app.arcControl)
     let kf = c.driveFraction
-    #expect(kf > 0.25 && kf <= 0.3)
+    // 30% at a floor of 0, less as it rises: engine 3.2's floor under 3 degrees at 1 m
+    // leaves more than 0.3 x 12/15
+    #expect(kf > 0.24 && kf <= 0.3)
     #expect(c.value(at: 0) == c.min && abs(c.value(at: kf) - 15) < 1e-9 && c.value(at: 1) == 165)
     #expect(c.fraction(c.min) == 0 && abs(c.fraction(15) - kf) < 1e-12 && c.fraction(165) == 1)
     for f in stride(from: 0.0, through: 1, by: 0.05) { #expect(abs(c.fraction(c.value(at: f)) - f) < 1e-9) }
@@ -173,23 +186,24 @@ import simd
   /// The range is the engine's whenever it is drawn: moving the circle with the plate open
   /// moves the floor, and the board is drawn again for it.
   @Test func theRangeFollowsTheCircleWithThePlateOpen() throws {
-    let app = try at(1.5)
+    let app = try at(1)
     try app.tapPlate(.arc)
     #expect(app.openPlate == .arc)
     let near = try #require(app.arcControl).min
     let r = app.revision
     // a far base kubb: the floor goes up to the knee
     try app.reviewStand(short: 8)
-    #expect(try #require(app.arcControl).min == 15 && near < 1)
+    #expect(try #require(app.arcControl).min == 15 && near < 3)
     #expect(app.revision > r)
     #expect(app.openPlate == .arc && app.driveFraction == 0)
   }
 
-  /// A close drive leaves the hand upright and does not turn end over end: the spin
+  /// A close drive leaves the hand level (engine 3.2's short hand: a level baton with zero
+  /// turn through 1.1 m; it stood upright before) and does not turn end over end: the spin
   /// drawing (Spin.swift) never ghosts it.
   @Test func aCloseDriveDoesNotFlip() throws {
     for floor in [false, true] {
-      let app = try at(1.5)
+      let app = try at(1)
       if floor {
         app.slide(.arc, to: 0, phase: .up)
         // the side view's peek goes before the meter takes a swing
@@ -213,8 +227,10 @@ import simd
       }
       #expect(frames > 3)
       let b = try #require(first)
+      // its long axis within 25 degrees of level as it leaves the hand (the web's > 65
+      // degrees from upright)
       let up = 1 - 2 * (b.qx * b.qx + b.qy * b.qy)
-      #expect(acos(min(1, up)) * 180 / .pi < 25, "upright at release")
+      #expect(acos(max(-1, min(1, up))) * 180 / .pi > 65, "level at release")
     }
   }
 
@@ -226,7 +242,7 @@ import simd
     #expect(Coach.line(thrown: 9, slow: false, short: false, stage: .rest) == nil)
     #expect(Coach.shortDrive(power: "SHORT", drive: true) && !Coach.shortDrive(power: "SHORT", drive: false))
     for drive in [true, false] {
-      let app = try at(drive ? 1.5 : 8)
+      let app = try at(drive ? 1 : 8)
       #expect(app.isDrive == drive)
       let lo = try #require(app.dial.powerLo)
       try swing(app, back: lo - 30)
