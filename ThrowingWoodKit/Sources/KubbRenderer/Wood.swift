@@ -70,10 +70,12 @@ struct Paint {
 struct Solid {
   let piece: Piece, axes: [V3], extents: V3, corners: [V3], depth: Double
   let fixture: Bool
+  let profile: PieceGeometry?
   let outline: [V3]?
   let notch: Double?
   init(_ item: Piece, _ c: Camera, halfSize: V3? = nil, profile: PieceGeometry? = nil) {
     fixture = halfSize != nil
+    self.profile = profile
     piece = item
     depth = dot(item.center - c.eye, c.forward)
     let side: Double
@@ -148,6 +150,7 @@ struct Solid {
 
 struct Projected {
   let solid: Solid, points: [CGPoint], bounds: CGRect
+  let boundary: CGPath?
   init?(_ s: Solid, _ projection: PitchProjection) {
     let points: [CGPoint]
     if s.fixture {
@@ -163,6 +166,7 @@ struct Projected {
     for p in points { bounds = bounds.union(CGRect(origin: p, size: .zero)) }
     self.bounds = bounds.insetBy(dx: -2, dy: -2)
     guard self.bounds.intersects(projection.viewport) else { return nil }
+    boundary = s.outline.map { path(hull($0.compactMap(projection.project))) }
     self.points = points
     solid = s
   }
@@ -305,7 +309,7 @@ extension Painter {
       }
       return
     }
-    let boundary = s.outline.map { path(hull($0.compactMap(projection.project))) }
+    let boundary = projected.boundary
     if let boundary {
       ctx.saveGState()
       ctx.addPath(boundary)

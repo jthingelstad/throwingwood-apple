@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import KubbEngine
 import Testing
 import simd
 
@@ -49,6 +50,38 @@ import simd
     b0 = Self.kubb(0, twist: false, id: "baton1")
     b1 = Self.kubb(110, twist: false, id: "baton1")
     #expect(SpinTune.amount(b0, b1, kind: "baton") == 1)
+  }
+
+  @Test func spinKeepsTheLoadedProfileAtEveryRotation() throws {
+    let camera = FreeCam.lookAt(px: 0, py: 3, pz: 0.5, tx: 0, ty: 4, tz: 0.5, f: 1000, cx: 200, cy: 120)
+    let size = CGSize(width: 400, height: 240)
+    let view = PitchProjection(size: size, camera: camera)
+    // A distinctive outline with cut corners makes fallback to a box visible.
+    let json = """
+      {"w":0.08,"h":0.16,"outline":[[-0.04,0,0.06],[-0.02,0,0.08],[0.02,0,0.08],[0.04,0,0.06],
+        [0.04,0,-0.06],[0.02,0,-0.08],[-0.02,0,-0.08],[-0.04,0,-0.06]]}
+      """
+    let profile = try JSONDecoder().decode(PieceGeometry.self, from: Data(json.utf8))
+    let current = Solid(Self.kubb(0, twist: true), camera, profile: profile)
+    let projected = try #require(Projected(current, view))
+    let spin = Spin(u: 1, from: Self.kubb(-60, twist: true))
+    var poses: [Solid] = []
+    let ctx = SceneLooksTests.picture(size, scale: 1) { ctx in
+      Painter(ctx: ctx, projection: view).spinning(projected, spin) { sample in
+        poses.append(sample.solid)
+        // Paint only the blur to inspect its clip independently of the face paint.
+        if poses.count > 1 { ctx.fill(CGRect(origin: .zero, size: size)) }
+      }
+    }
+    #expect(poses.count == SpinTune.ghosts + 1)
+    for pose in poses.dropFirst() {
+      let item = pose.piece
+      #expect(pose.extents == current.extents)
+      #expect(pose.outline == profile.outline.map { item.center + item.rotation.act($0) })
+    }
+    let pixels = SceneLooksTests.pixels(ctx)
+    #expect(pixels[(120 * 400 + 200) * 4 + 3] > 0)
+    #expect(pixels[(45 * 400 + 235) * 4 + 3] == 0)  // inside the box, outside the cut corner
   }
 
   /// The drawing: a spinning piece shows its in-between poses, and in Black & White they
