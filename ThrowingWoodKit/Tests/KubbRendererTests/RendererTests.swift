@@ -224,9 +224,10 @@ struct RendererTests {
 @MainActor struct PracticeTests {
   private let dt = 1.0 / 60
 
-  /// Run the field bundle through the phone's session, including its displayed bands,
-  /// sliced flight and the checkpoint a practice report would replay.
-  @Test func developmentPieceProfileSession() throws {
+  /// Exercise STAND, ARC and the displayed bands through the phone's session.
+  /// Compare the first strike in Apple playback with an independent checkpoint replay.
+  @Test(arguments: [1.0, 1.5, 1.8, 2.0])
+  func developmentPieceProfileSession(distance: Double) throws {
     let env = ProcessInfo.processInfo.environment
     guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
     let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
@@ -234,32 +235,41 @@ struct RendererTests {
     let pitch = try PitchSession(appVersion: "test", catalog: catalog)
     pitch.sliceBudgetMs = 0.5  // Keep the release in flight even on a fast host.
     let profile = try #require(pitch.engine.geometry?["kubb"])
-    for arc in [nil, 89.99, 90.0, 90.01] as [Double?] {
+    var arcs: [Double?] = distance == 1 ? [nil] : [nil, 45, 90, 165]
+    if distance == 1.8 { arcs += [89.99, 90.01] }  // Both sides of the old half-turn jump.
+    for arc in arcs {
       try pitch.practice(scene: "day")
       #expect(pitch.scene.geometry?["kubb"]?.outline == profile.outline)
+      let mark = try #require(pitch.scene.marker)
+      if distance > 1 {
+        let place = pitch.standSpan.fraction(x: mark.x, y: mark.y - distance)
+        pitch.stand(fx: place.fx, fy: place.fy, phase: .down)
+        pitch.stand(fx: place.fx, fy: place.fy, phase: .up)
+      }
+      let control = try #require(pitch.arcControl)
       if let arc {
-        try pitch.standStep(dx: 0, dy: -0.8)
-        let control = try #require(pitch.arcControl)
         pitch.slide(.arc, to: control.fraction(arc), phase: .down)
         pitch.slide(.arc, to: control.fraction(arc), phase: .up)
         for _ in 0..<60 where pitch.showsSide { try pitch.tick(dt) }
-        #expect(abs(try #require(pitch.release) - arc) < 1e-8)
       }
-      let mark = try #require(pitch.scene.marker)
-      let distance = hypot(mark.x - pitch.standPoint.x, mark.y - pitch.standPoint.y)
-      #expect(abs(distance - (arc == nil ? 1 : 1.8)) < 1e-8)
+      let requested = try #require(arc ?? control.default)
+      let loft = try #require(pitch.loft)
+      #expect(abs(try #require(pitch.distance) - distance) < 1e-8)
+      #expect(abs(hypot(mark.x - pitch.standPoint.x, mark.y - pitch.standPoint.y) - distance) < 1e-8)
+      #expect(abs(try #require(pitch.release) - requested) < 1e-8)
       let contact = try #require(pitch.beginMeterInput())
       let dial = pitch.dial
       let back = (try #require(dial.powerLo) + #require(dial.powerHi)) / 2
       let target = (try #require(dial.releaseLo) + #require(dial.releaseHi)) / 2
+      #expect(abs(target - requested) < 1e-8)
       var stroke = TimedThrow(descentAt: 0, level: "standard")
       let power = TimedThrow.descentAt(back: back, descent: stroke.descent)
-      stroke.powerTap(at: power)
+      stroke.powerTap(at: power, dial: dial)
       guard case .thrown(let b, let stop) = stroke.release(at: power + (stroke.back + target) / stroke.sweep) else {
         Issue.record("The displayed release mark did not allow a throw")
         return
       }
-      try #require(try pitch.applyTimedThrow(back: b, stop: stop, contact: contact))
+      try #require(try pitch.applyTimedThrow(back: b, stop: dial.timedSampleStop(stop), contact: contact))
       #expect(pitch.inFlight && pitch.trail.actions.isEmpty)
       for _ in 0..<1200 where pitch.inFlight { try pitch.tick(dt, budgetMs: Engine.sliceBudgetMs) }
       try #require(!pitch.inFlight)
@@ -267,14 +277,20 @@ struct RendererTests {
       let action = pitch.trail.actions[0].text
       let throwAction = try JSONNode.parse(action)
       #expect(throwAction["input"]?.string == "touch")
+      #expect(abs(try #require(throwAction["plan"]?["release"]?.double) - requested) < 1e-8)
+      // The synthesized stroke is recorded in 1/1024° ticks.
+      #expect(abs(try #require(throwAction["swing"]?["back"]?.double) - back) < 0.001)
+      #expect(abs(try #require(throwAction["swing"]?["stop"]?.double) - target) < 0.001)
       let launch = try #require(throwAction["launch"])
-      if arc == nil {
+      #expect(abs(try #require(launch["loft"]?.double) - loft) < 1e-8)
+      if distance == 1 {
         #expect(launch["tumble"]?.double == 0)
         #expect(launch["tip"]?.double == Double.pi / 2)
-      } else {
-        #expect(abs(try #require(launch["loft"]?.double) - 28.8) < 0.004)
+      } else if distance == 1.8, abs(requested - 90) < 0.02 {
+        #expect(abs(loft - 28.8) < 0.004)
       }
-      let recorded = try #require(pitch.playback?.recording)
+      let playback = try #require(pitch.playback)
+      let recorded = playback.recording
       let first = try #require(recorded.timeline.contacts?.first)
       #expect(first.idA == recorded.projectile.id && first.idB == "k1")
       // Ground contact is recorded separately from the piece-pair list.
@@ -292,8 +308,18 @@ struct RendererTests {
       _ = try replay.call("restorePractice", json: JS.object([("checkpoint", .string(checkpoint))]).json.text)
       _ = try replay.call("apply", json: action)
       let original = try pitch.engine.call("recording")
-      if arc == nil { #expect(try JSONNode.parse(original)["result"]?["down"]?.int == 5) }
+      if distance == 1 { #expect(try JSONNode.parse(original)["result"]?["down"]?.int == 5) }
       #expect(try SHA256.hash(data: Data(replay.call("recording").utf8)) == SHA256.hash(data: Data(original.utf8)))
+      struct Frame: Decodable { let items: [Piece] }
+      let raw = try replay.call("showAt", json: #"{"t":\#(first.t)}"#)
+      let expected = try JSONDecoder().decode(Frame.self, from: Data(raw.utf8))
+      let actual = playback.pieces(at: first.t)
+      for id in [recorded.projectile.id, first.idB] {
+        let ours = try #require(actual.first { $0.id == id })
+        let theirs = try #require(expected.items.first { $0.id == id })
+        #expect(simd_distance(ours.center, theirs.center) < 0.000011)
+        #expect(abs(dot(ours.rotation.vector, theirs.rotation.vector)) > 0.99997)
+      }
     }
   }
 
