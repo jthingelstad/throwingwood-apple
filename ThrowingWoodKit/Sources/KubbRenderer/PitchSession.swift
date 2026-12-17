@@ -71,7 +71,10 @@ public struct PointerDial: ThrowInput {
 
 struct Aim: Decodable {
   // tilt and spin are any value on 0.9 (whole steps before it)
-  struct Plan: Decodable { let loft, release, tilt, spin, dist, back: Double? }
+  struct Plan: Decodable {
+    let loft, release, tilt, spin, dist, back: Double?
+    let flatBaton: Bool?
+  }
   /// The engine's rail (session.lua aimView): r1 "FIELD 2", "BASE 5", "KING" or a
   /// drilled kubb's "2.3 M"; in a match, which of the turn's projectiles is in hand
   /// (`n`, 1 the first).
@@ -256,6 +259,8 @@ public final class PitchSession {
   /// The planned launch loft in degrees, as the engine gives it (under 0 for a drive that
   /// leaves the hand going down, engine 0.16).
   public private(set) var loft: Double?
+  /// Only the engine knows when the baton stays level throughout the throw.
+  private(set) var flatBaton: Bool?
   private var plannedBack: Double?
   /// The engine's numbers for ARC and for TILT or SPIN (`aim.controls`, since 0.9);
   /// nil on an older engine, whose sliders keep their fixed scale and steps.
@@ -726,6 +731,7 @@ public final class PitchSession {
     camera = c
     mix = a.mix ?? 0
     loft = a.plan?.loft
+    flatBaton = a.plan?.flatBaton
     plannedBack = a.plan?.back
     arcDegrees = a.plan?.loft.map { PlanScale.whole($0) }
     sideStep = a.projectile == "kubb" ? a.plan?.spin : a.plan?.tilt
@@ -951,6 +957,7 @@ public final class PitchSession {
     let previousSide = sideStep
     let previousRelease = release
     let previousControl = arcControl
+    let previousFlat = flatBaton
     let a: AimOutput = try read(method, args)
     aim(a.aim, camera: a.camera)
     let view: DialView = try read("view")
@@ -958,7 +965,7 @@ public final class PitchSession {
     // ARC's range moves with the circle and the stance (engine 0.16: its floor), so the
     // open slider is drawn again when it does, whatever the plan
     if arcDegrees != previousArc || sideStep != previousSide || release != previousRelease
-      || arcControl != previousControl
+      || arcControl != previousControl || flatBaton != previousFlat
     {
       revision += 1
     }

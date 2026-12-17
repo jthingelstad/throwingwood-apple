@@ -210,17 +210,20 @@ public enum PlanScale {
   /// caption says what a lower arc does now, and under the knee what a drive is. A kubb
   /// has no drive and keeps its words. Terse since web 3.1.21 (a few words, never
   /// instructions).
-  public static func caption(_ slider: PlanSlider, kubb: Bool, drive: Bool = false) -> String {
+  public static func caption(_ slider: PlanSlider, kubb: Bool, drive: Bool = false, flatBaton: Bool? = nil) -> String {
     switch slider {
     case .arc:
-      kubb
-        ? "HIGHER DROPS STEEPER. LOWER SKIDS IN."
-        : drive ? driveCaption : "HIGHER DROPS STEEPER. LOWER DRIVES HARDER."
+      if kubb { return "HIGHER DROPS STEEPER. LOWER SKIDS IN." }
+      guard drive else { return "HIGHER DROPS STEEPER. LOWER DRIVES HARDER." }
+      // Older engines do not report the grip. Keep their original caption.
+      return flatBaton == false ? "LOW AND HARD." : driveCaption
     case .side:
-      kubb
-        ? "SPIN KEEPS A DRILLED KUBB STEADY IN THE AIR."
-        : "TILT LEANS THE BATON TO STEER IT THROUGH A GROUP."
+      return sideHint(kubb: kubb, flatBaton: flatBaton).uppercased()
     }
+  }
+  static func sideHint(kubb: Bool, flatBaton: Bool?) -> String {
+    if kubb { return "Spin keeps a drilled kubb steady in the air." }
+    return flatBaton == true ? "Baton stays level." : "Tilt leans the baton to steer it through a group."
   }
   public static let driveCaption = "LOW AND HARD, NO FLIP."
   /// ARC's VoiceOver hint: the caption in a sentence.
@@ -349,6 +352,15 @@ extension PitchSession {
   /// The throw in hand is a drive (engine 0.16: a baton's planned release under ARC's
   /// knee).
   public var isDrive: Bool { !throwsKubb && (arcControl?.isDrive(release) ?? false) }
+  public var heldCaption: String? {
+    held.map { PlanScale.caption($0, kubb: throwsKubb, drive: isDrive, flatBaton: flatBaton) }
+  }
+  public var sideHint: String { PlanScale.sideHint(kubb: throwsKubb, flatBaton: flatBaton) }
+  /// The TILT overlay shows the plane of rotation. A level blast has no turn.
+  public var tiltPreview: Double? {
+    guard held == .side, !throwsKubb, flatBaton != true else { return nil }
+    return sideStep ?? 0
+  }
   /// The share of ARC's track that is the drive's this frame (0: none), from the floor
   /// the engine gives now.
   public var driveFraction: Double { throwsKubb ? 0 : (arcControl?.driveFraction ?? 0) }

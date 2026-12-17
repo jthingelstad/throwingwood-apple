@@ -699,8 +699,8 @@ import UIKit
       // the other kubbs still lying, any of which may be raised next: a dashed outline
       for l in pitch.lyingShapes(in: bounds.size) { hud.pickOutline(l.shape.outline) }
       for e in pitch.raiseEnds(in: bounds.size) { hud.endLabel(e) }
-      if pitch.held == .side, !pitch.throwsKubb, let circle = pitch.marker(in: bounds.size) {
-        hud.leaningBaton(at: circle, tiltDegrees: Double(pitch.sideStep ?? 0))
+      if let tilt = pitch.tiltPreview, let circle = pitch.marker(in: bounds.size) {
+        hud.leaningBaton(at: circle, tiltDegrees: tilt)
       }
     }
     if let lens, pitch.canAim, !pitch.wideOn, !pitch.playing, stroke == nil, !backdrop {

@@ -219,6 +219,7 @@ enum ArcDrive {
 struct SideSlider: View {
   /// `value`: the tilt in degrees or the spin in taps; `place`: the knob (0 the left end).
   let value: Double, place: Double, kubb: Bool, held: Double?
+  let hint: String
   let marks: (Double) -> [(f: Double, long: Bool)]
   let enabled: Bool
   let slide: (Double, SlidePhase) -> Void
@@ -267,10 +268,7 @@ struct SideSlider: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(kubb ? "Spin" : "Tilt")
     .accessibilityValue(PlanScale.sideValueText(value, kubb: kubb))
-    .accessibilityHint(
-      kubb
-        ? "Spin keeps a drilled kubb steady in the air."
-        : "Tilt leans the baton to steer it through a group.")
+    .accessibilityHint(hint)
     .accessibilityAdjustableAction { direction in
       switch direction {
       case .increment: step(1)
