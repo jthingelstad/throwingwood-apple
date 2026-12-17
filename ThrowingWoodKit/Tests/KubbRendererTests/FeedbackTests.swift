@@ -108,7 +108,17 @@ struct FeedbackTests {
     let action = try JSONSerialization.data(withJSONObject: #require(object["action"]))
     struct Applied: Decodable { let recording: Recording }
     let applied: Applied = try board.read("apply", String(decoding: action, as: UTF8.self))
-    let expected = try fixture("clean").cues
+    // The cues of the throw as this engine plays it. The fixture's own timeline was
+    // recorded on engine 1.11; engine 3.2's contact and rounded pieces replay the same
+    // action a little softer (a 0.96 strike, not 1.0, and a lighter landing), so the
+    // picture's clock is checked against the recording it plays, still one strike and the
+    // landing.
+    let expected = applied.recording.timeline.feedback(projectileID: applied.recording.projectile.id)
+    try #require(expected.count == 2)
+    guard case .contact = expected[0].cue.haptic, case .landing(.grass, _) = expected[1].cue.haptic else {
+      Issue.record("a strike, then the landing: \(expected)")
+      return
+    }
     var emitted: [PitchFeedback] = []
     var cancelled = 0
     var sawSlow = false

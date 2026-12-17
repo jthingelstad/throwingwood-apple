@@ -77,7 +77,8 @@ A match on a phone and one in a browser are the same match only if every hash ag
   `full.yml` run it). Update Lua or musl only with
   `scripts/vendor-c.sh`, recording the source and sha256 in the target's `NOTICE.md`.
 - **The game's Lua** is a tagged kubb-engine release, named once, `TAG` in
-  `scripts/vendor-engine.sh`, and the previous release's, `OLDER` (`v1.13.13` since 2.1).
+  `scripts/vendor-engine.sh`, and the previous release's, `OLDER` (empty since 3.2: the
+  app carries 3.2 alone, docs/ENGINES.md).
   `sync` copies each tag's tree (never a working tree) from the kubb-engine checkout
   beside this one into `ThrowingWoodKit/Sources/KubbEngine/Engine/` (`OLDER`:
   `Engines/<major.minor>/`), with the golden driver and corpus into
@@ -86,7 +87,9 @@ A match on a phone and one in a browser are the same match only if every hash ag
   against its tag (a hash-neutral patch keeps the corpus of the release it retains). Never
   edit the vendored files: fix kubb-engine, then move to its next tag.
 - **Two engines: this release's and the previous release's** (Jamie, 2026-12-08: "the
-  Apple apps carry their own release's engine and the previous release's"). New solo,
+  Apple apps carry their own release's engine and the previous release's"). App 3.2 is the
+  exception: it carries 3.2 alone (Jamie, 2026-12-17: "We are REMOVING SUPPORT FOR ALL
+  OTHER ENGINES"), so online play needs 3.2 on both ends. New solo,
   practice and watch start on the newest; the older plays only a pitch whose engine is it
   (`pitch.engineFor`) and a kept unfinished solo match made on it. A saved game, replay or
   pitch from any other engine is never played: it says `VersionWords.oldMatch` and breaks
@@ -243,7 +246,7 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
 A pitch team may hold computer players beside its people, each at its own level. The
 host's controls call the engine's `addComputer`, `setComputerLevel`, `moveComputer` and
 `removeComputer` through `PitchController`, which decide every rule; the words are the
-web's (`SeatWords`). A level (Beginner, Club, Pro; Kid only on a 2.0 host's 1.13 pitch: Kid mode is gone from the apps) is the computer's only. A person
+web's (`SeatWords`). A level (Beginner, Club, Pro; Kid mode is gone from the apps, and since 3.2 from every pitch too) is the computer's only. A person
 has a throw, Easy, Standard or Hard: Easy swings slower (since engine 3.1.1 on Standard's
 bars), Hard has smaller targets
 (`ThrowChoice`, the device's `pitch.throw`, Standard sent as nothing).

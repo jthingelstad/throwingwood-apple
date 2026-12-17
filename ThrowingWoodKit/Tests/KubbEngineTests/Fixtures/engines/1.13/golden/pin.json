@@ -1,9 +1,0 @@
-{
-  "tag": "v1.13.13",
-  "corpus": "1.13.0",
-  "matches": 34,
-  "sha256": {
-    "drive.lua": "2498a1bee8dd965dc502d5625cd73f695b91adfcb4cca0d46ffb74823edd2435",
-    "hashes.json": "d998e21dd60d9bc473bf8ff0c5fd97018266060b34195b379c4c72db1d4509c5"
-  }
-}

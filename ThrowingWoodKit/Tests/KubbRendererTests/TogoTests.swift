@@ -32,17 +32,13 @@ extension SoloOptions {
     return angles.map { a in CGPoint(x: sin(a * .pi / 180), y: cos(a * .pi / 180)) }
   }
 
-  /// The card's default is on, and the row sits after Opening; a Kid match has none.
+  /// The card's default is on, and the row sits after Opening.
   @Test func theCardOffersItOnByDefault() throws {
     let app = try PitchSession(appVersion: "test")
     #expect(app.options.defaults["togo"] == "on")
     let rows = app.options.cardRows(app.options.defaults).map(\.id)
     let opening = try #require(rows.firstIndex(of: "opening"))
     #expect(rows.firstIndex(of: "togo") == opening + 1)
-    // a Kid match (a 2.0 host's, on engine 1.13) starts on its first throw, whatever the
-    // kept switch says
-    let kid = try KidTests.kidMatch()
-    #expect(kid.need?.kid == true && kid.need?.kind == "throw")
   }
 
   /// Against the computer: the person's baton, then the computer's at once (blind, so the

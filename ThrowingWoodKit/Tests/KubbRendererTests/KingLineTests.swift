@@ -75,14 +75,6 @@ import simd
     #expect(try gap(app) < reach)
   }
 
-  /// The same in a Kid match (Kid is a mode: the person's aim is guarded there too).
-  @Test func aKidMatchShowsTheWordsToo() throws {
-    let app = try restored("kid-behind")
-    #expect(app.need?.kid == true)
-    #expect(app.need?.setup?.kingInLine == true)
-    #expect(app.kingWarning)
-  }
-
   /// A field kubb straight behind the king: the engine's offer stands off the kubb's axis
   /// along the line, a stance not set, and the board's stance ring, STAND's point, the
   /// minimap's line and the camera all follow the engine's stance, not straight behind.

@@ -5,6 +5,14 @@ holds what they are written from: what 3.1.0 does, in plain statements, and wher
 true in the code. Agents keep this file true to the build; they do not write the prose.
 Checked against TestFlight 3.1.0 build 836 (`cbed5c4`, engine 3.1.1).
 
+**Since 2026-12-17 main is app 3.2.0 on engine 3.2.0 alone**, and the web carries 3.2 alone
+too (kubb-engine docs/CLIENTS.md "3.2.0"). A 3.1 or 2.0 app can no longer play online with
+the web or with 3.2. What 3.2 changes for a player: ARC sets the launch angle; the release
+is judged EARLY, ON TIME or LATE; the stance steps in by half a metre when a piece blocks;
+the pieces have rounded edges; the close drive is 1 m short with the baton level.
+**Check:** APP-STORE-TEXT.md's drafts name 3.1 ("Throwing Wood 3.1", What's New in 3.1.0,
+"friends need 3.1"); which version goes to App Review is Jamie's call.
+
 The App Store record (app id 6836326990, bundle `com.throwingwood.app`) carries iOS
 (iPhone and iPad), tvOS and visionOS. Description, keywords, promotional text, What's New
 and screenshots are set for each platform's version; name, subtitle, category, age rating
@@ -38,7 +46,7 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
   iPhone, an iPad, an Apple TV or a browser at play.throwingwood.com, and every throw lands
   the same on every screen. Bots can fill either team.
 - The pitch lobby: tap an open seat to sit, invite a friend or add a bot, READY, then PLAY.
-- Online play needs 3.1 or the web; the App Store's 2.0 cannot join a 3.1 match.
+- Online play needs 3.2 or the web (3.2.0 alone since 2026-12-17); 2.0 and 3.1 cannot join a 3.2 match.
 
 **Accounts (optional)**
 - Sign in with an email and a six-digit code. Accounts are for 13 and over; no age is asked.
@@ -105,5 +113,5 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 | TV: replay of a throw that fells two kubbs or the king | `ShotReplay.notable`, docs/TVOS.md |
 | Vision: pinch and pull, open, pinch on the mark; THROW on three presses | docs/VISIONOS.md "Throwing" (`SpatialPull`, `TimedHud`) |
 | Nine scenes and their names | `SceneLook.catalogue`; engine `core/scenes.lua` |
-| Online with the web | the web carries engine 3.1 (`/versions.json` `onlinePlay` names 3.1.0 the day it is released) |
+| Online with the web | the web carries engine 3.2 alone (`/versions.json` `onlinePlay` names 3.2.0 on iPhone and Apple TV since 2026-12-17) |
 | No ads, no tracking | no ad or tracking code; anonymous counts that are not tracking (docs/ANALYTICS.md) |

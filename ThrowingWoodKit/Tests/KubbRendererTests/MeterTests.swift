@@ -235,12 +235,14 @@ import Testing
     // follow those bits too; the same points on both give the same throw exactly.
   }
 
-  /// Since engine 0.13 a release past its bar pulls the baton off the line: late
-  /// (HIGH) pulls left, early (LOW) right, and the verdict says both. The words put
-  /// the misses first, so the side cell reads HIGH, PULLED LEFT before what was on.
+  /// Since engine 0.13 a release past its bar pulls the baton off the line: late pulls
+  /// left, early right, and the verdict says both. The words put the misses first, so the
+  /// side cell reads LATE, PULLED LEFT before what was on. Since engine 3.2 a person's
+  /// release is timing, not height: EARLY, ON TIME or LATE (was LOW, ON, HIGH; kubb-engine
+  /// docs/SESSION.md "ARC and timed release").
   @Test func aReleasePastItsBarIsPulledAndSaysSo() throws {
     let dt = 1.0 / 60
-    for (past, release, side) in [(10.0, "HIGH", "PULLED LEFT"), (-10.0, "LOW", "PULLED RIGHT")] {
+    for (past, release, side) in [(10.0, "LATE", "PULLED LEFT"), (-10.0, "EARLY", "PULLED RIGHT")] {
       let pitch = try PracticePitch(appVersion: "test")
       let d = pitch.dial
       let back = try #require(d.powerLo.flatMap { lo in d.powerHi.map { (lo + $0) / 2 } })

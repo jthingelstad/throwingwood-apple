@@ -104,6 +104,7 @@ private func quick() -> PitchClient.Timing {
     let (player, watcher) = (c.player, c.watcher)
     #expect(watcher.observing && watcher.mayHoller && watcher.hollerShown, "a revision 3 watcher has HOLLER")
 
+    let sentBy = OnlinePitch.now()  // the first holler is stamped at or after this
     watcher.shout(.phrase("HOLY COW!"))
     try await soon { !player.crowd.isEmpty }
     player.hollerFrame()
@@ -115,8 +116,9 @@ private func quick() -> PitchClient.Timing {
     #expect(watcher.crowd.text == "Lively Linden: HOLY COW! · 1 watching")
     #expect(watcher.pops.isEmpty)
 
-    // a second within two seconds is not sent
-    watcher.shout(.emoji("🎉"))
+    // a second within two seconds is not sent: the clock is pinned 1 s after the first,
+    // since waiting for it under a loaded full suite can take longer than the gap
+    #expect(!watcher.controller.shout(.emoji("🎉"), now: sentBy + 1_000))
     try await Task.sleep(for: .milliseconds(60))
     #expect(c.watcherCasts.count == 1)
     #expect(!player.crowd.text.contains("🎉"))

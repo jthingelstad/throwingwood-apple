@@ -184,22 +184,25 @@ struct RendererTests {
     let camera = try fixture("grass").camera
     let turn = simd_quatd(angle: .pi / 2, axis: V3(0, 1, 0))
       * simd_quatd(angle: .pi / 4, axis: V3(0, 0, 1))
-    let position = (2 * 0.035 - 0.007) / sqrt(2)
+    // Engine 3.2's rounded kubb (docs/PIECES.md; core/piece.lua `sideRadius` 0.006): lying
+    // on a long edge it rests on that edge's quarter circle, its centre (a - r) sqrt 2 + r
+    // up. The 3.1 bevel (a flat 7 mm cut, 16 corners) is gone: the outline is the
+    // engine's own, `wood.geometry`, and no chamfer is read.
+    let a = 0.035, r = 0.006
+    let position = (a - r) * sqrt(2) + r
     var kubb = Piece(id: "field", kind: "kubb", team: nil, x: 0, y: 5, z: position,
                      qw: turn.real, qx: turn.imag.x, qy: turn.imag.y, qz: turn.imag.z)
     for minor in Engine.carried {
       let engine = try Engine(minor: minor, appVersion: "test")
+      #expect(engine.kubbChamfer == 0)
       kubb.chamfer = engine.kubbChamfer
-      let points = Solid(kubb, camera).corners
-      if ["1.4", "1.5"].contains(minor) {
-        #expect(engine.kubbChamfer == 0)
-        #expect(points.count == 8)
-      } else {
-        #expect(engine.kubbChamfer == 0.007)
-        #expect(points.count == 16)
-        #expect(points.allSatisfy { $0.z > -1e-12 })
-        #expect(points.filter { abs($0.z) < 1e-12 }.count == 4)
-      }
+      let profile = try #require(engine.geometry?["kubb"])
+      let points = try #require(Solid(kubb, camera, profile: profile).outline)
+      #expect(points.count > 16)
+      // on the ground and not through it: the lowest point within the tessellation's
+      // chord error of it
+      #expect(points.allSatisfy { $0.z > -1e-9 })
+      #expect(try #require(points.map(\.z).min()) < 1e-4)
     }
   }
 
@@ -497,9 +500,11 @@ struct RendererTests {
     // throw is on the one meter, so the baton is elsewhere 22 frames in; engine 1.4's
     // baton flight moved it 2.8 pt; engine 1.5's square arrival, the baton leaving the
     // hand leaning with the release, about 9 pt more; engine 1.7's faithful pieces, a
-    // baton of 320 g in the air's drag those masses give, 1.5 pt lower).
+    // baton of 320 g in the air's drag those masses give, 1.5 pt lower; engine 3.2's
+    // rounded pieces, the nominal 250 g baton and its new contact, 1.15 pt higher, at
+    // 633.15: kubb-engine docs/PIECES.md).
     #expect(abs(old.x * 0.975 - 265.00) < 1)
-    #expect(abs((old.y - 120) * 0.975 + 422 - 634.30) < 1)
+    #expect(abs((old.y - 120) * 0.975 + 422 - 633.15) < 1)
     let center = try #require(pitch.scene.projection(size, pitch.camera).project(shadow))
     var ground = pitch.scene
     ground.items.removeAll { $0.kind == "baton" }
