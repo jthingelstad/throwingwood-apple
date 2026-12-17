@@ -36,7 +36,7 @@ public struct TimedThrow: Equatable, Sendable {
     /// Backswing degrees per short screen edge of pull.
     public var pullPerUnit = 400.0
     public var maxBack = 175.0
-    /// A smaller pull lets the piece down instead of swinging.
+    /// Legacy pull and standalone timing fixtures without a dial.
     public var minBack = 20.0
     /// The sweep past twelve o'clock: the throw is let down (too late).
     public var cap = 180.0
@@ -155,17 +155,19 @@ public struct TimedThrow: Equatable, Sendable {
   public enum Power: Equatable, Sendable {
     /// The swing started from this backswing.
     case swing(back: Double)
-    /// Above `minBack`: the throw is let down.
+    /// The engine cannot arm a swing this short.
     case early
     /// Not descending.
     case pull
   }
 
-  /// POWER: the tap's depth is the backswing, and the forward swing starts from it at once.
-  @discardableResult public mutating func powerTap(at time: TimeInterval) -> Power {
+  /// Use the active engine's arming threshold. Comparing timestamps avoids
+  /// rejecting an exact tap when subtracting a large clock origin.
+  @discardableResult public mutating func powerTap(at time: TimeInterval, dial: DialState? = nil) -> Power {
     guard phase == .descent else { return .pull }
-    let b = descentBack(at: time)
-    if b < Self.tune.minBack { return .early }
+    let minimum = dial?.deadDeg ?? Self.tune.minBack
+    if time < t0 + Self.descentAt(back: minimum, descent: descent) { return .early }
+    let b = max(minimum, descentBack(at: time))
     back = b
     phase = .swing
     swingAt = time

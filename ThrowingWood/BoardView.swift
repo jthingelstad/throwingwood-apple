@@ -1113,7 +1113,7 @@ import UIKit
   /// tap too soon lets the throw down (TOO EARLY).
   private func powerTap(_ s: (stroke: TimedThrow, contact: UInt64), at time: TimeInterval) {
     var next = s
-    switch next.stroke.powerTap(at: time) {
+    switch next.stroke.powerTap(at: time, dial: pitch.dial) {
     case .swing:
       stroke = next
     case .early, .pull:
