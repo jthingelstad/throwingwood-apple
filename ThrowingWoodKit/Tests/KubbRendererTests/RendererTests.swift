@@ -88,17 +88,59 @@ struct RendererTests {
       struct Frame: Decodable {
         struct Recording: Decodable {
           struct Result: Decodable { let down: Int; let hit: String }
+          struct Timeline: Decodable {
+            struct Contact: Decodable { let idB: String? }
+            let contacts: [Contact]
+          }
+          let timeline: Timeline
           let result: Result
         }
+        struct Action: Decodable {
+          struct Launch: Decodable { let loft, tip, tumble, swivel: Double }
+          let launch: Launch
+        }
+        let action: Action
         let recording: Recording
       }
-      let plan = try JSONDecoder().decode(Aim.self, from: Data(engine.call("aim").utf8)).aim.plan
-      #expect(abs(plan.dist - 1) < 1e-8)
-      let stroke = TimedThrow.frame(back: (plan.powerLo + plan.powerHi) / 2, stop: plan.release)
-      let frame = try engine.call("frame", json: stroke)
-      let result = try JSONDecoder().decode(Frame.self, from: Data(frame.utf8)).recording.result
-      #expect(result.hit == "k1")
-      #expect(result.down == 5)
+      enum TestFailure: Error { case missedRelease }
+      func taps(distance: Double, delay: Double = 0) throws -> Frame {
+        let json = try engine.call("aim")
+        let target = try JSONDecoder().decode(Aim.self, from: Data(json.utf8))
+        let plan = target.aim.plan
+        #expect(abs(plan.dist - distance) < 1e-8)
+        var stroke = TimedThrow(descentAt: 0, level: "standard")
+        let power = TimedThrow.descentAt(back: (plan.powerLo + plan.powerHi) / 2, descent: stroke.descent)
+        stroke.powerTap(at: power)
+        let tap = power + (stroke.back + plan.release) / stroke.sweep + delay
+        guard case .thrown(let back, let stop) = stroke.release(at: tap) else {
+          throw TestFailure.missedRelease
+        }
+        let frame = try engine.call("frame", json: TimedThrow.frame(back: back, stop: stop))
+        return try JSONDecoder().decode(Frame.self, from: Data(frame.utf8))
+      }
+      let blast = try taps(distance: 1)
+      #expect(blast.recording.result.hit == "k1")
+      #expect(blast.recording.result.down == 5)
+      #expect(blast.action.launch.tumble == 0)
+      #expect(blast.action.launch.tip == Double.pi / 2)
+
+      // Mirror the web field-practice check across the old ARC discontinuity.
+      var lines: [Double] = []
+      for arc in [89.99, 90, 90.01] {
+        for delay in [-0.01, 0, 0.01] {
+          _ = try engine.call("reset")
+          _ = try engine.call("setStance", json: #"{"x":1.32,"y":2.35}"#)
+          _ = try engine.call("setArc", json: #"{"deg":\#(arc)}"#)
+          let f = try taps(distance: 1.8, delay: delay)
+          let launch = f.action.launch
+          #expect(abs(launch.loft - 28.8) < 0.004)
+          #expect(abs(launch.tip - Double.pi / 2) < 0.001)
+          #expect(launch.tumble >= 0 && launch.tumble < 0.001)
+          #expect(f.recording.timeline.contacts.first?.idB == "k1")
+          if arc == 90 { lines.append(launch.swivel) }
+        }
+      }
+      #expect(lines[0] > lines[1] && lines[1] > lines[2])
     }
     let f = try fixture("grass")
     var scene = f.scene
