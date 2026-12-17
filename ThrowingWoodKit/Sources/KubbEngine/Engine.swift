@@ -464,5 +464,6 @@ public final class Engine {
 /// Local mesh vertices in meters. Decode the profile once per engine, including replays.
 public struct PieceGeometry: Decodable, Sendable {
   public let w, h, r, length, crownDepth: Double?
+  public let crownProfile: [SIMD2<Double>]?
   public let outline: [SIMD3<Double>]
 }

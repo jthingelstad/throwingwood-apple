@@ -337,6 +337,19 @@ extension Painter {
     let tones = stake ? pp.stake : (king ? pp.kingWood : pp.wood)
     let light = pp.light
     let eye = projection.c.eye - item.center
+    // Same cut across every face, including the inner walls seen from above.
+    // Older bundles expose only the notch depth.
+    func crownWall(_ base: Double, _ point: (Double, Double) -> CGPoint) -> CGPath {
+      var points = [point(0, base), point(1, base)]
+      if let profile = s.profile?.crownProfile {
+        for cut in profile.reversed() {
+          points.append(point(cut.x, 1 - cut.y * (1 - notch)))
+        }
+      } else {
+        points += [point(1, 1), point(0.75, notch), point(0.5, 1), point(0.25, notch), point(0, 1)]
+      }
+      return path(points)
+    }
     // The far walls and the recessed floor show through the crown's V cuts.
     if king && dot(eye, s.axes[2]) > 0 {
       let floor = (0..<4).map { CGPoint.between(p[$0], p[$0 + 4], notch) }
@@ -345,11 +358,9 @@ extension Painter {
         if dot(eye, n) > s.extents[i / 2] { continue }
         let a = faces[i][0]
         let b = faces[i][1]
-        let wall = path([
-          .between(p[a], p[a + 4], 0.73), .between(p[b], p[b + 4], 0.73),
-          p[b + 4], .between(floor[a], floor[b], 0.75), .between(p[a + 4], p[b + 4], 0.5),
-          .between(floor[a], floor[b], 0.25), p[a + 4],
-        ])
+        let wall = crownWall(0.73) { u, h in
+          .between(.between(p[a], p[a + 4], h), .between(p[b], p[b + 4], h), u)
+        }
         fill(wall, paint?.head ?? tones.shade)
         stroke(wall, edge, width * 0.55)
       }
@@ -391,9 +402,7 @@ extension Painter {
         fill(path([at(left, lo), at(right, lo), at(right, hi), at(left, hi)]), rgb)
       }
       func teeth(_ base: Double) -> CGPath {
-        path([
-          at(0, base), at(1, base), at(1, 1), at(0.75, notch), at(0.5, 1), at(0.25, notch), at(0, 1),
-        ])
+        crownWall(base, at)
       }
       let dark = dot(n, light) <= pp.awayBelow
       func pigment(_ rgb: Int) -> Int {
