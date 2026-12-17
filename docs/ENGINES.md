@@ -1,5 +1,27 @@
 # Engines the app carries
 
+## Local field practice
+
+To build the isolated iPhone and iPad preview, run `node tools/development.mjs --field`
+in the engine checkout. In this checkout run the following with that output folder.
+
+```sh
+python3 tools/field-preview.py /path/to/kubb-engine/build/development
+```
+
+This verifies the web bundle and its individual source hashes, runs the
+Swift practice tests on those bytes and builds an unsigned Debug app for
+iOS Simulator. The script prints the hash and the app path. It does not
+boot a simulator, install anything or change the vendored engine.
+
+The preview has its own bundle identifier and saves. It opens Practice
+with five field Kubbs one meter away. THROW, POWER and RELEASE play the
+shot. RESET restores the row. A slow drag in the lens can keep a small
+offset through a change of stance. KUBBS switches to drilling and BATONS
+returns to the row. The preview is for local practice only. The separate
+`FieldPractice` resource is read only in the simulator build compiled
+with `KUBB_FIELD_PREVIEW`. Ordinary builds use their bundled engines.
+
 ## The rule
 
 **The Apple apps carry their own release's engine and the previous release's** (Jamie,

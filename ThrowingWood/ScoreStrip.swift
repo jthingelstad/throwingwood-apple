@@ -8,13 +8,14 @@ struct StripSide: Equatable {
   var face: PitchFace
   var team: String
   var pips: Int?
+  var advantage: String? = nil
 }
 
 /// The score strip of the new look (web 3.1.8, the GScore board; the web's look-parts.jsx
 /// and game.css `.hud-rail`): one paper plate with your face, your name and your kubbs
 /// standing as pips, "vs", the other side's, then MENU round beside it, and under them the
 /// status pill, light on ink, with the thrower's face and name and the turn's line.
-/// Practice: your face and "Practice" alone. VoiceOver reads the counts as numbers (the
+/// Practice shows the advantage line in place of pips. VoiceOver reads the counts as numbers (the
 /// pips are the picture), then the pill, then Menu.
 struct ScoreStrip: View {
   let us: StripSide
@@ -92,6 +93,10 @@ struct ScoreStrip: View {
     VStack(alignment: trailing ? .trailing : .leading, spacing: 4) {
       Text(s.name).font(.custom("LondrinaSolid-Black", size: 17)).foregroundStyle(Color.woodInk)
         .lineLimit(1).truncationMode(.tail)
+      if let advantage = s.advantage {
+        Text(advantage).font(.system(size: 14, weight: .heavy)).foregroundStyle(Color.woodInk)
+          .lineLimit(1).minimumScaleFactor(0.7)
+      }
       if let n = s.pips, n >= 0 {
         let count = max(5, n), many = count > 5
         HStack(spacing: many ? 2 : 3) {
@@ -251,9 +256,11 @@ struct PracticeLook: View {
   }
 
   private var strip: some View {
-    ScoreStrip(
-      us: StripSide(name: "Practice", face: myFace, team: "A", pips: nil), them: nil,
-      pillName: "Practice", pillLine: Self.line(railAt: pitch.railAt, drill: pitch.drilling)
+    let line = !screen.wide && pitch.canAim ? pitch.advantageText : nil
+    return ScoreStrip(
+      us: StripSide(name: "Practice", face: myFace, team: "A", pips: nil, advantage: line), them: nil,
+      pillName: "Practice", pillLine: Self.line(railAt: pitch.railAt, drill: pitch.drilling),
+      counts: line.map { "Practice. \($0)" }
     ) { model.screen = .practiceMenu }
   }
 

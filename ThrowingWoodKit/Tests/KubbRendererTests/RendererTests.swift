@@ -233,6 +233,15 @@ struct RendererTests {
     let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
     let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
     let pitch = try PitchSession(appVersion: "test", catalog: catalog)
+    // The separate Simulator product checks this before opening practice.
+    try #require(pitch.railAt == "FIELD 5")
+    if distance == 1 {
+      let line = try #require(pitch.advantageText)
+      try pitch.practiceDrill(true)
+      #expect(pitch.drilling && pitch.advantageText == nil)
+      try pitch.practiceDrill(false)
+      #expect(!pitch.drilling && pitch.advantageText == line && pitch.railAt == "FIELD 5")
+    }
     pitch.sliceBudgetMs = 0.5  // Keep the release in flight even on a fast host.
     let profile = try #require(pitch.engine.geometry?["kubb"])
     var arcs: [Double?] = distance == 1 ? [nil] : [nil, 45, 90, 165]

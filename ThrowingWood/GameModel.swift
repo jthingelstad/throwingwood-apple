@@ -3,6 +3,9 @@ import KubbPitch
 import KubbRenderer
 import Observation
 import UIKit
+#if DEBUG && targetEnvironment(simulator) && KUBB_FIELD_PREVIEW
+  import KubbEngine
+#endif
 
 @MainActor @Observable final class GameModel {
   enum Screen {
@@ -463,9 +466,21 @@ import UIKit
       CrashReports.start()
     }
     do {
-      offline = try PitchSession(
-        appVersion:
-          Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")
+      let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+      #if DEBUG && targetEnvironment(simulator) && KUBB_FIELD_PREVIEW
+        // A separate simulator product. Never replace a bundled engine or
+        // silently show a baseline pitch when the local profile is missing.
+        guard let folder = Bundle.main.url(forResource: "FieldPractice", withExtension: nil) else {
+          throw EngineError.missingSources("FieldPractice")
+        }
+        let session = try PitchSession(appVersion: version, catalog: EngineCatalog(newest: folder))
+        guard session.railAt == "FIELD 5" else {
+          throw EngineError.missingSources("Build the development engine with --field")
+        }
+        offline = session
+      #else
+        offline = try PitchSession(appVersion: version)
+      #endif
     } catch {
       offline = nil
       self.error = String(describing: error)
@@ -523,7 +538,12 @@ import UIKit
           beginShareReview(mode)
           return
         }
-        if let mode = ProcessInfo.processInfo.environment["MATCH_REVIEW"] {
+        #if DEBUG && KUBB_FIELD_PREVIEW
+          let review: String? = "practice"
+        #else
+          let review = ProcessInfo.processInfo.environment["MATCH_REVIEW"]
+        #endif
+        if let mode = review {
           selections = pitch.options.defaults
           lineup = Backyard(b: [selections["computer"] ?? "club"])
           // the solo options' Scene row picked (the review tools' --scene), with its ground
