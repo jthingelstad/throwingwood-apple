@@ -1189,9 +1189,10 @@ import UIKit
       return
     }
     run {
+      let sampledStop = pitch.dial.timedSampleStop(at)
       let thrown =
-        try model.online?.applyTimedThrow(back: back, stop: at, contact: s.contact)
-        ?? pitch.applyTimedThrow(back: back, stop: at, contact: s.contact)
+        try model.online?.applyTimedThrow(back: back, stop: sampledStop, contact: s.contact)
+        ?? pitch.applyTimedThrow(back: back, stop: sampledStop, contact: s.contact)
       nudge.pressEnded(thrown: thrown)
       if thrown { UserDefaults.standard.set(nudge.thrown, forKey: "pitch.throwsMade") }
     }

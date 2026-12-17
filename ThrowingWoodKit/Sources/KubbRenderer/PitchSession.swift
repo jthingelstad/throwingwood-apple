@@ -6,6 +6,7 @@ import KubbPitch
 public struct DialState: Decodable, Equatable, Sendable {
   public let phase: String
   public let arm, crank, back, deadDeg, overDeg: Double
+  public internal(set) var timedStopMax: Double?
   public let powerLo, powerHi, releaseLo, releaseHi, lastBack, lastStop: Double?
   public struct Crossing: Decodable, Equatable, Sendable {
     public let band, edge: String

@@ -286,6 +286,13 @@ extension TimedThrow {
 }
 
 extension DialState {
+  /// Keep an accepted tap from rounding onto the engine's sky penalty. Only the
+  /// emitted stroke uses this limit. Feedback uses the actual tap time.
+  public func timedSampleStop(_ stop: Double) -> Double {
+    guard let timedStopMax, stop <= TimedThrow.tune.cap else { return stop }
+    return min(stop, timedStopMax)
+  }
+
   /// The dial as the timed throw draws it (the web's timedDial): the engine hears nothing
   /// until the tap, so the meter is drawn from the stroke, `arm` its arm now.
   public func timed(_ stroke: TimedThrow, arm: Double) -> DialState {
@@ -299,6 +306,7 @@ extension DialState {
   public func drawn(phase: String, arm: Double, back: Double, prompt: String?) -> DialState {
     DialState(
       phase: phase, arm: arm, crank: arm, back: back, deadDeg: deadDeg, overDeg: overDeg,
+      timedStopMax: timedStopMax,
       powerLo: powerLo, powerHi: powerHi, releaseLo: releaseLo, releaseHi: releaseHi,
       lastBack: lastBack, lastStop: lastStop, crossings: crossings, prompt: prompt)
   }
