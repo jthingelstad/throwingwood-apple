@@ -496,7 +496,7 @@ public final class PitchSession {
     scene.farFrameY = PitchProjection.farFrame(v.camera)
     camera = v.camera
     dial = v.dial
-    aim(v.aim, camera: v.camera)
+    adoptAim(v)
   }
 
   /// Run on the engine of major.minor `minor` (nil: the newest) from the next call on:
@@ -721,6 +721,15 @@ public final class PitchSession {
   func read<T: Decodable>(_ method: String, _ args: String = "") throws -> T {
     try decoder.decode(T.self, from: Data(engine.call(method, json: args).utf8))
   }
+
+  // The first view is already a practice pitch. Opening it with the same
+  // scene and level won't issue another "new" before KUBBS or RESET.
+  private func adoptAim(_ v: ViewOutput) {
+    practicing = v.need.practice == true
+    drilling = practicing && v.need.drill == true
+    aim(v.aim, camera: v.camera)
+  }
+
   func aim(_ a: Aim, camera c: Camera) {
     windText = a.wind?.text
     advantageText = a.advText
@@ -804,9 +813,7 @@ public final class PitchSession {
       (v.need.kind == "throw" || v.need.kind == "togo") ? (PitchProjection.farFrame(v.camera) ?? far) : far
     scene.frameSide = viewFrame(of: v.need)
     dial = v.dial
-    practicing = v.need.practice == true
-    drilling = practicing && v.need.drill == true
-    aim(v.aim, camera: v.camera)
+    adoptAim(v)
     if need != nil {
       let previous = need
       if previous?.kind != v.need.kind || previous?.side != v.need.side || previous?.n != v.need.n {

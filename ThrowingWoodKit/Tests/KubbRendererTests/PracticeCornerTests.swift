@@ -9,6 +9,15 @@ import Testing
 /// through the engine's `setDrill`, RESET through its `reset`, each an op in the report's
 /// trail; a press while a throw plays skips the throw, then is made.
 @MainActor struct PracticeCornerTests {
+  @Test func theInitialPitchAcceptsCornerButtonsWithoutRestartingPractice() throws {
+    let app = try PitchSession(appVersion: "test")
+    #expect(app.practicing && !app.drilling)
+    try app.practiceDrill(true)
+    #expect(app.drilling)
+    try app.practiceReset()
+    #expect(app.trail.actions.count == 2)
+  }
+
   @Test func kubbsDrillsAndBatonsThrowBatons() throws {
     let app = try PitchSession(appVersion: "test")
     try app.practice()
