@@ -459,6 +459,7 @@ private final class FieldEngine: @unchecked Sendable {
   public nonisolated static let budgetMs = 2.0
 
   private let queue = DispatchQueue(label: "throwingwood.neighbours", qos: .utility)
+  private let catalog: EngineCatalog
   private let box = FieldEngine()
   /// What is open (nil: nothing), and the open's number: answers of an older one are let go.
   public private(set) var open: Want?
@@ -477,7 +478,7 @@ private final class FieldEngine: @unchecked Sendable {
   /// The clock up to which the neighbours' sounds have been taken (`sounds`).
   private var heard = 0.0
 
-  public init() {}
+  public init(catalog: EngineCatalog = .bundled) { self.catalog = catalog }
 
   /// What a screen wants (the app asks each frame and on every change): live neighbours
   /// only in the Tournament and the Court (`look`, the match's or practice's), only while a
@@ -522,11 +523,12 @@ private final class FieldEngine: @unchecked Sendable {
     clock = 0
     heard = 0
     let box = box
+    let catalog = catalog
     let args = want.openArgs
     pending = true
     queue.async {
       do {
-        if box.engine == nil { box.engine = try Engine.neighbours() }
+        if box.engine == nil { box.engine = try Engine.neighbours(catalog: catalog) }
         let text = try box.engine!.call("neighbours.open", json: args)
         box.post(g, .success(.opened(try JSONDecoder().decode(NeighbourOpening.self, from: Data(text.utf8)))))
       } catch {

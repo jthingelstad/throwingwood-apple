@@ -1,6 +1,6 @@
 # Engines the app carries
 
-## Local field practice
+## Offline 3.2 candidate
 
 To build the isolated iPhone and iPad preview, run `node tools/development.mjs --field`
 in the engine checkout. In this checkout run the following with that output folder.
@@ -9,18 +9,38 @@ in the engine checkout. In this checkout run the following with that output fold
 python3 tools/field-preview.py /path/to/kubb-engine/build/development
 ```
 
-This verifies the web bundle and its individual source hashes, runs the
-Swift practice tests on those bytes and builds an unsigned Debug app for
-iOS Simulator. The script prints the hash and the app path. It does not
-boot a simulator, install anything or change the vendored engine.
+This verifies the web bundle and its individual source hashes, then runs
+the Swift practice and Backyard tests on that copy. A seeded Backyard
+game resumes from disk after five decisions, finishes, verifies each
+replay hash and plays through the end card's replay player. The build
+produces an unsigned Debug app for iOS Simulator and prints its engine
+digest and location. Building leaves the simulators and vendors alone.
 
-The preview has its own bundle identifier and saves. It opens Practice
-with five field Kubbs one meter away. THROW, POWER and RELEASE play the
-shot. RESET restores the row. A slow drag in the lens can keep a small
-offset through a change of stance. KUBBS switches to drilling and BATONS
-returns to the row. The preview is for local practice only. The separate
-`FieldPractice` resource is read only in the simulator build compiled
-with `KUBB_FIELD_PREVIEW`. Ordinary builds use their bundled engines.
+To play the built copy, run one command on a Mac with Xcode.
+
+```sh
+python3 tools/field-preview.py --play iPhone
+python3 tools/field-preview.py --play iPad
+```
+
+Each command checks the installed build inputs and installs Kubb RC on
+an iOS simulator only. It reuses a booted simulator of that type when
+possible. Shut down the simulator when finished.
+
+- PLAY starts a full Backyard game with the last lineup. SETUP changes
+  the scene, opponents, throw difficulty and game options. A saved game
+  resumes automatically on relaunch. REPLAY on the winner card plays
+  back the match on its own candidate engine.
+- PRACTICE opens five field Kubbs one meter away. THROW, POWER and
+  RELEASE play the shot. RESET restores the row. A slow drag in the
+  lens can keep a small offset through a change of stance. KUBBS
+  switches to drilling and BATONS returns to the row.
+
+The candidate uses a separate bundle identifier, no online entry,
+accounts or shared replays, and a separate save folder for each engine
+digest. Two candidates may carry the same version with different physics.
+Only a Debug simulator build compiled with `KUBB_FIELD_PREVIEW` loads the
+`FieldPractice` resource. Ordinary builds use their bundled engines.
 
 ## The rule
 

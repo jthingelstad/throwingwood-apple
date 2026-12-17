@@ -30,7 +30,7 @@ extension GameModel {
   /// match shown). The same match keeps its share, and so its code. A Kid match (`need.kid`,
   /// only ever one kept from before Kid mode left the apps) has none.
   func prepareShare() {
-    guard online == nil, sealed == nil else { return }
+    guard !Self.offlineCandidate, online == nil, sealed == nil else { return }
     #if targetEnvironment(simulator)
       if ProcessInfo.processInfo.environment["SHARE_REVIEW"] != nil { return }  // its own
     #endif

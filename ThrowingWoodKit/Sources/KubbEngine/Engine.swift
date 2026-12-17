@@ -203,8 +203,8 @@ public final class Engine {
   /// host's clock `__kubbClock` (monotonic milliseconds, for `neighbours.advance`'s
   /// `budgetMs`; every state has it) set before the boot chunk, and no `useTune` or `setClient` (kubb-engine
   /// docs/CLIENTS.md "0.15.1 on top"). Only `neighbours.*` calls belong on it.
-  public static func neighbours() throws -> Engine {
-    let directory = try bundled()
+  public static func neighbours(catalog: EngineCatalog = .bundled) throws -> Engine {
+    let directory = try catalog.directory(minor: catalog.newest)
     let manifest: EngineManifest
     do {
       manifest = try Self.manifest(in: directory)

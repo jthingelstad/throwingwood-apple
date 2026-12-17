@@ -87,6 +87,7 @@ extension GameModel {
   /// true. A Debug build may force parts on with `SOCIAL=accounts,pitches` in its scheme
   /// (the web's `?social=` on 127.0.0.1).
   func socialOn(_ part: SocialPart) -> Bool {
+    guard !Self.offlineCandidate else { return false }
     #if DEBUG
       if let forced = ProcessInfo.processInfo.environment["SOCIAL"],
         forced.split(separator: ",").contains(where: { $0.trimmingCharacters(in: .whitespaces) == part.rawValue })
