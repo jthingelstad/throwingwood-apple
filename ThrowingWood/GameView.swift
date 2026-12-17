@@ -103,9 +103,26 @@ struct GameView: View {
               // too old to play online (versions.json): one card, why and UPDATE
               OnlineCards(model: model)
             case .home, .onlineEntry:
+              #if DEBUG && targetEnvironment(simulator) && KUBB_FIELD_PREVIEW
+                CardScreen(width: 440) {
+                  VStack(alignment: .leading, spacing: 10) {
+                    Text("Engine \(pitch.newestVersion)").cardTitle()
+                    Text("Offline candidate · \(GameModel.fieldDigest?.prefix(12) ?? "")").helperText()
+                    Rule()
+                    BackyardPickRow(model: model)
+                  }
+                } buttons: {
+                  HStack(spacing: 12) {
+                    Button(action: model.openBackyard) { Text("SETUP").frame(maxWidth: .infinity) }
+                    Button(action: model.openPractice) { Text("PRACTICE").frame(maxWidth: .infinity) }
+                      .accessibilityIdentifier("home-practice")
+                  }.buttonStyle(WoodButton())
+                }
+              #else
               // Pick a pitch, the one first screen (3.0 polish; PickAPitch.swift), with the
               // pages it pushes
               PickHome(model: model)
+              #endif
             case .options: BackyardLobby(model: model)
             case .settings: SettingsCard(model: model)
             case .howTo: HowToCard(model: model)
@@ -170,7 +187,7 @@ struct GameView: View {
         && model.notice == nil && model.update != .updateToKeepPlaying && model.webReplay == nil)
     // clear of an iPad window's controls (WindowControls.swift)
     .background(WindowControlsRoom().ignoresSafeArea())
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) && !KUBB_FIELD_PREVIEW
       .modifier(OnlineReview(model: model))
       .modifier(ShareReview(model: model))
     #endif
@@ -189,6 +206,7 @@ struct GameView: View {
       guard UIAccessibility.isVoiceOverRunning, !model.raiseNews.isEmpty else { return }
       AccessibilityNotification.Announcement(model.raiseNews).post()
     }
+    #if !KUBB_FIELD_PREVIEW
     .onOpenURL { model.join($0.absoluteString) }
     // Watch a pitch's alerts open their pitch (PushAlerts.swift)
     .onAppear { model.connectAlerts() }
@@ -208,6 +226,7 @@ struct GameView: View {
     .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
       if let url = activity.webpageURL { model.join(url.absoluteString) }
     }
+    #endif
     .onChange(of: phase, initial: true) { _, phase in
       model.feedback.setActive(phase == .active)
       // a throw being computed lands before anything else (engine 1.7.0's sliced throws)
@@ -215,7 +234,7 @@ struct GameView: View {
       if phase == .background {
         model.online?.background()
       }
-      if phase == .active {
+      if phase == .active, !GameModel.offlineCandidate {
         Task { await model.retryRecordings() }
         model.checkForUpdate()  // at launch and on return; a few asks a day at most
         model.refreshAccount()  // who this device is signed in as (2.1, while accounts are on)

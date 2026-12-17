@@ -52,6 +52,7 @@ public struct VersionLabel: Equatable, Sendable {
 extension PitchSession {
   /// This build's label, with the newest engine's version from the engine itself.
   public var versionLabel: VersionLabel {
-    VersionLabel(app: appVersion, build: VersionLabel.bundleBuild, newest: newestVersion)
+    VersionLabel(
+      app: appVersion, build: VersionLabel.bundleBuild, engine: newestVersion, also: Array(catalog.versions.dropFirst()))
   }
 }

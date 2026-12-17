@@ -66,22 +66,49 @@ import Testing
   // A whole match against the computer, closed and resumed from disk half way, then
   // played again from the kept trail by the engine's own replay to the same end.
   @Test func finishedMatchReplaysToTheSameEnd() async throws {
+    try await checkFinishedMatch(catalog: .bundled)
+  }
+
+  @Test func developmentPieceProfileBackyard() async throws {
+    let env = ProcessInfo.processInfo.environment
+    guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
+    let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
+    let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
+    try #require(catalog.carried == ["3.2"])
+    try await checkFinishedMatch(catalog: catalog, backyard: true)
+  }
+
+  private func checkFinishedMatch(catalog: EngineCatalog, backyard: Bool = false) async throws {
     let dir = folder()
     defer { try? FileManager.default.removeItem(at: dir) }
     let save = MatchSave(file: dir.appending(path: "solo-match.json"))
-    let planner = try Engine(appVersion: "test")
-    var app = try PitchSession(appVersion: "test")
-    try app.openMatch("new", json: Self.setup, save: save)
-    try app.checkpoint()
+    let planner = try Engine(minor: nil, appVersion: "test", catalog: catalog)
+    var app = try PitchSession(appVersion: "test", catalog: catalog)
+    if backyard {
+      try #require(app.railAt == "FIELD 5")
+      #expect(app.versionLabel.also.isEmpty)
+      let neighbours = TournamentNeighbours(catalog: app.catalog)
+      neighbours.want(.init(seed: 1001))
+      NeighbourTests.run(neighbours, seconds: 1) { neighbours.live }
+      #expect(neighbours.live)
+      #expect(try neighbours.onEngine { $0.manifest } == app.engine.manifest)
+      neighbours.close()
+      try app.startSolo(
+        name: "Mighty Maple", selections: app.options.withoutTogo,
+        save: save, lineup: Backyard(b: ["club"]), seed: 1001)
+    } else {
+      try app.openMatch("new", json: Self.setup, save: save)
+      try app.checkpoint()
+    }
     #expect(app.trailComplete)
     var decisions = 0, resumed = false, midBytes = 0
     while app.need?.kind != "over" && decisions < 3000 {
       try step(app, planner: planner)
       decisions += 1
-      if decisions == 40 {
+      if decisions == (backyard ? 5 : 40) {
         // a cold launch: a new session from the save alone
         midBytes = try save.trailFile.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        app = try PitchSession(appVersion: "test")
+        app = try PitchSession(appVersion: "test", catalog: catalog)
         try app.restore(#require(try save.read()), save: save)
         #expect(app.trailComplete)
         resumed = true
@@ -106,12 +133,13 @@ import Testing
     #expect(!kubbThrows.isEmpty && kubbThrows.allSatisfy { $0["launch"]?["scatter"]?.double != nil })
 
     // the replay's own form: { start, log = [{ a }] }, no hashes
-    let replay = try Engine(appVersion: "test")
+    let replay = try Engine(minor: nil, appVersion: "test", catalog: catalog)
     _ = try replay.call("replayLoad", json: match.replay.text)
     var steps = 0
     for _ in match.entries {
       let r = try JSONNode.parse(replay.call("replayStep"))
       try #require(r["ok"]?.bool == true, "step \(steps)")
+      try #require(try replay.hash() == match.entries[steps].hash, "hash failure after \(steps)")
       steps += 1
     }
     #expect(try JSONNode.parse(replay.call("replayInfo"))["done"]?.bool == true)
@@ -133,8 +161,17 @@ import Testing
 
     let bytes = try save.finishedFile.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
     print(
-      "solo trail: \(match.entries.count) actions, \(match.throwCount) throws, finished \(bytes) bytes, trail after 40 decisions \(midBytes) bytes"
+      "solo trail: \(match.entries.count) actions, \(match.throwCount) throws, finished \(bytes) bytes, trail at restart \(midBytes) bytes"
     )
+    if backyard {
+      let player = try SoloReplay(match: match, appVersion: "test", catalog: app.catalog)
+      for _ in 0..<200_000 {
+        if player.ended { break }
+        try player.tick(1.0 / 30)
+      }
+      #expect(player.ended && player.info.done && !player.info.differs)
+      #expect(try player.board.engine.hash() == finalHash)
+    }
   }
 
   /// Build 294 (8ec0c65, engine 1.4.1) wrote this save and trail after the first two

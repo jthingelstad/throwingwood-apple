@@ -210,7 +210,7 @@ struct SheetCard: View {
       FormRow("Show positions") { full in
         Segmented(onOff: "Show positions", value: $positions, full: full)
       }
-      if sheet.canShareWithPitchside {
+      if !GameModel.offlineCandidate, sheet.canShareWithPitchside {
         Button {
           do { pitchsideFile = try PitchsideScoreFile(sheet: sheet) }
           catch {
@@ -319,7 +319,7 @@ struct MenuRows: View {
         SettingsButton(model: model)
         if sheet { Button(action: model.showSheet) { Text("Score sheet") } }
         Button(action: model.openHowTo) { Text("How to throw") }
-        if feedback { ReportButton(model: model, title: "Feedback") }
+        if feedback, !GameModel.offlineCandidate { ReportButton(model: model, title: "Feedback") }
       }
       .buttonStyle(MenuRowStyle())
     }

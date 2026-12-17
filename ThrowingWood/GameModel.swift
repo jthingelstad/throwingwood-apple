@@ -8,6 +8,14 @@ import UIKit
 #endif
 
 @MainActor @Observable final class GameModel {
+  // The simulator candidate is a separate app. It can play full Backyard
+  // games, but it must never join a pitch or share an untagged replay.
+  #if DEBUG && targetEnvironment(simulator) && KUBB_FIELD_PREVIEW
+    static let offlineCandidate = true
+    static let fieldDigest = Bundle.main.object(forInfoDictionaryKey: "TWFieldDigest") as? String
+  #else
+    static let offlineCandidate = false
+  #endif
   enum Screen {
     case home, options, practice, match, menu, sheet, onlineEntry, join, pitch, report, invalidLink,
       link, share, sealed, settings, howTo, practiceMenu, display,
@@ -214,7 +222,9 @@ import UIKit
         endBadges = nil
         endChips = nil
       }
-      if screen == .home || screen == .onlineEntry, oldValue != .home && oldValue != .onlineEntry { checkForUpdate() }
+      if !Self.offlineCandidate, screen == .home || screen == .onlineEntry, oldValue != .home && oldValue != .onlineEntry {
+        checkForUpdate()
+      }
       feedback.onPitch = screen.usesFeedback
       syncNeighbours()
       countScreen()
@@ -230,7 +240,7 @@ import UIKit
   /// screen or paused under its menu, closed when it is left, held where they are while the
   /// app is in the background (the board's frames stop, so their clock does), never
   /// started under Reduce Motion.
-  @ObservationIgnored let neighbours = TournamentNeighbours()
+  @ObservationIgnored lazy var neighbours = TournamentNeighbours(catalog: offline?.catalog ?? .bundled)
   /// The screens a match, practice or watched match stays open under (its menu, its sheet,
   /// how to throw, settings from inside it, a throw report).
   var inMatch: Bool {
@@ -444,12 +454,18 @@ import UIKit
   /// The kept solo match's file. A review launch (`MATCH_REVIEW`, Debug only) keeps its
   /// match apart, so a match a UI test starts there is never carried on by the next launch.
   private static var keptMatchFile: URL {
-    #if DEBUG
-      if ProcessInfo.processInfo.environment["MATCH_REVIEW"] != nil {
-        return URL.temporaryDirectory.appending(path: "review-kept-match.json")
-      }
+    #if DEBUG && targetEnvironment(simulator) && KUBB_FIELD_PREVIEW
+      // Two candidates can share a major.minor but produce different hashes.
+      // Keep each save, replay trail and completed match in its own folder.
+      return URL.applicationSupportDirectory.appending(path: "FieldPractice/\(fieldDigest ?? "missing")/solo-match.json")
+    #else
+      #if DEBUG
+        if ProcessInfo.processInfo.environment["MATCH_REVIEW"] != nil {
+          return URL.temporaryDirectory.appending(path: "review-kept-match.json")
+        }
+      #endif
+      return URL.applicationSupportDirectory.appending(path: "solo-match.json")
     #endif
-    return URL.applicationSupportDirectory.appending(path: "solo-match.json")
   }
 
   init() {
@@ -469,11 +485,14 @@ import UIKit
       #if DEBUG && targetEnvironment(simulator) && KUBB_FIELD_PREVIEW
         // A separate simulator product. Never replace a bundled engine or
         // silently show a baseline pitch when the local profile is missing.
-        guard let folder = Bundle.main.url(forResource: "FieldPractice", withExtension: nil) else {
+        guard Bundle.main.bundleIdentifier == "com.throwingwood.app.fieldpractice",
+          let digest = Self.fieldDigest, digest.count == 64, digest.allSatisfy(\.isHexDigit),
+          let folder = Bundle.main.url(forResource: "FieldPractice", withExtension: nil)
+        else {
           throw EngineError.missingSources("FieldPractice")
         }
         let session = try PitchSession(appVersion: version, catalog: EngineCatalog(newest: folder))
-        guard session.railAt == "FIELD 5" else {
+        guard session.catalog.carried == ["3.2"], session.railAt == "FIELD 5" else {
           throw EngineError.missingSources("Build the development engine with --field")
         }
         offline = session
@@ -515,7 +534,7 @@ import UIKit
     picker.onChange = { [weak self] in self?.name = $0 }
     namePicker = picker
     perform {
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) && !KUBB_FIELD_PREVIEW
         if let mode = ProcessInfo.processInfo.environment["GONE_REVIEW"] {
           beginGoneReview(mode)
           return
@@ -537,11 +556,7 @@ import UIKit
           beginShareReview(mode)
           return
         }
-        #if DEBUG && KUBB_FIELD_PREVIEW
-          let review: String? = "practice"
-        #else
-          let review = ProcessInfo.processInfo.environment["MATCH_REVIEW"]
-        #endif
+        let review = ProcessInfo.processInfo.environment["MATCH_REVIEW"]
         if let mode = review {
           selections = pitch.options.defaults
           lineup = Backyard(b: [selections["computer"] ?? "club"])

@@ -10,13 +10,13 @@ extension GameModel {
   /// The finished match against the bots on this device, set out again from its start.
   /// One on an engine this build no longer carries says so in one sentence.
   func openReplay() {
-    guard let match = save.finishedMatch(), match.complete else {
+    guard let offline, let match = save.finishedMatch(), match.complete else {
       notice = VersionWords.oldMatch
       return
     }
     do {
       feedback.silence()
-      replay = try SoloReplay(match: match, appVersion: Self.version)
+      replay = try SoloReplay(match: match, appVersion: Self.version, catalog: offline.catalog)
       screen = .replay
       refresh()
     } catch is OldMatch {
