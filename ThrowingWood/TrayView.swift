@@ -110,7 +110,7 @@ struct TrayView: View {
           s.at = s.f0
           model.perform { pitch.slide(p == .arc ? .arc : .side, to: s.f0, phase: .down) }
         }
-        s.at = min(1, max(0, s.f0 + Double((along - s.skip) / max(1, s.span))))
+        s.at = PlanScale.slideTo(from: s.f0, along: Double(along - s.skip), span: Double(s.span))
         press = s
         let at = s.at
         model.perform { pitch.slide(p == .arc ? .arc : .side, to: at, phase: .move) }
@@ -153,6 +153,7 @@ struct TrayView: View {
       Text(parts.first ?? "").font(bodyFont(11, .bold)).tracking(0.66).lineLimit(1)
       Text(parts.count > 1 ? parts[1] : "").font(.custom("LondrinaSolid-Black", size: 19)).monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
+        .padding(.horizontal, p == .tilt ? 8 : 0) // leave room for the arrows beside <0.01R
     }
     .foregroundStyle(Color(skin.lookPlateInk))
     .frame(width: tray.plate.width, height: tray.plate.height)
@@ -269,7 +270,7 @@ struct TrayView: View {
         let r = CGRect(x: w / 2 - 6, y: h / 2 - 9, width: 12, height: 18)
         ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(Color(skin.knob)))
         ctx.stroke(Path(roundedRect: r, cornerRadius: 2), with: .color(ink), lineWidth: 2.5)
-        if abs(value) > 0.001 {
+        if value != 0 {
           let right = value > 0
           var a = Path()
           let c = CGPoint(x: w / 2, y: h / 2)

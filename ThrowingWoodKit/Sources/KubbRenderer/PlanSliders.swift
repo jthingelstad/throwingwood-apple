@@ -114,6 +114,13 @@ public enum PlanScale {
 
   static func clamp01(_ f: Double) -> Double { f.isFinite ? max(0, min(1, f)) : 0 }
 
+  /// A relative slide on a tray plate. A return slide reads the start back
+  /// through the engine's value scale. Cancel only roundoff at the midpoint.
+  public static func slideTo(from start: Double, along: Double, span: Double) -> Double {
+    let f = start + along / max(1, span)
+    return abs(f - 0.5) <= Double.ulpOfOne ? 0.5 : clamp01(f)
+  }
+
   /// ARC: the release for a place on the track (0 the bottom, 1 the top) and back.
   public static func release(at f: Double) -> Double {
     releaseMin + clamp01(f) * (releaseMax - releaseMin)
@@ -180,23 +187,22 @@ public enum PlanScale {
   /// For VoiceOver: "Tilt 10 degrees right", "Spin 2 left", "Tilt none".
   public static func sideValueText(_ value: Double, kubb: Bool) -> String {
     let word = kubb ? "Spin" : "Tilt"
-    let shown = amount(value, kubb: kubb)
-    guard shown != "0" else { return "\(word) none" }
-    let direction = value < 0 ? "left" : "right"
-    return kubb ? "\(word) \(shown) \(direction)" : "\(word) \(shown) degrees \(direction)"
+    return "\(word) \(sideAmountText(value, kubb: kubb))"
   }
   /// A tray plate's value after its name (the web's words: "Tilt, 7 degrees right",
   /// "Tilt, none", "Spin, 1.25 left"): the value without the name.
   public static func sideAmountText(_ value: Double, kubb: Bool) -> String {
-    let shown = amount(value, kubb: kubb)
+    let shown = amount(value, kubb: kubb, spoken: true)
     guard shown != "0" else { return "none" }
     let direction = value < 0 ? "left" : "right"
     return kubb ? "\(shown) \(direction)" : "\(shown) degrees \(direction)"
   }
   /// The size of a side value as shown: "10", "2", "1.25", "0.5".
-  static func amount(_ value: Double, kubb: Bool) -> String {
+  static func amount(_ value: Double, kubb: Bool, spoken: Bool = false) -> String {
     let a = abs(value)
     guard kubb else { return String(Int(a.rounded())) }
+    // A fractional spin still turns the kubb. Reserve 0 for neutral.
+    if a > 0 && a < 0.01 { return spoken ? "less than 0.01" : "<0.01" }
     let hundredths = Int((a * 100).rounded())
     if hundredths % 100 == 0 { return String(hundredths / 100) }
     var text = String(format: "%d.%02d", hundredths / 100, hundredths % 100)

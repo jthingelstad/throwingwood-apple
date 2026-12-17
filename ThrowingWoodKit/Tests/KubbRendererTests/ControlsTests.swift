@@ -63,6 +63,59 @@ import simd
     #expect(PlanScale.sideValueText(0, kubb: true) == "Spin none")
   }
 
+  @Test func spinShowsZeroOnlyAtNeutral() {
+    for (value, label, spoken) in [
+      (0.0, "0", "none"), (-0.0, "0", "none"),
+      (0.0001, "<0.01R", "less than 0.01 right"),
+      (-0.0099, "<0.01L", "less than 0.01 left"),
+      (0.01, "0.01R", "0.01 right"), (-0.04, "0.04L", "0.04 left"),
+      (0.125, "0.13R", "0.13 right"), (-1.27, "1.27L", "1.27 left"),
+    ] {
+      #expect(PlanScale.sideLabel(value, kubb: true) == "SPIN \(label)")
+      #expect(PlanScale.sideValueText(value, kubb: true) == "Spin \(spoken)")
+      #expect(PlanScale.sideAmountText(value, kubb: true) == spoken)
+    }
+  }
+
+  @Test func oppositeSpinSlidesCancelAtEveryPoint() {
+    let c = PlanControl(min: -3, max: 3, value: 0, tick: 0.25, step: 1)
+    for span in [168.0, 208.0] {
+      for dx in stride(from: -span / 2, through: span / 2, by: 1) {
+        let spin = c.value(at: PlanScale.slideTo(from: 0.5, along: dx, span: span))
+        let back = PlanScale.slideTo(from: c.fraction(spin), along: -dx, span: span)
+        #expect(c.value(at: back) == 0)
+      }
+    }
+    #expect(PlanScale.slideTo(from: 0.5, along: Double.ulpOfOne * 2, span: 1) != 0.5)
+  }
+
+  /// Two separate slides on the SPIN plate. As in the web test, the second
+  /// press reads back the engine value.
+  @Test func pairedSpinSlidesReturnToExactNeutral() throws {
+    let pitch = try PitchSession(appVersion: "test")
+    try pitch.practice(scene: "day")
+    try pitch.practiceDrill(true)
+    for span in [168.0, 208.0] {
+      for dx in [1.0, -1, 2, -9] {
+        for shift in [dx, -dx] {
+          try pitch.tapPlate(.tilt)
+          let start = pitch.sidePlace
+          pitch.slide(.side, to: start, phase: .down)
+          let at = PlanScale.slideTo(from: start, along: shift, span: span)
+          pitch.slide(.side, to: at, phase: .up)
+          try pitch.tapPlate(nil)
+          try pitch.tick(1.0 / 60)
+          let spin = try #require(pitch.sideStep)
+          if shift == dx {
+            #expect(abs(spin - dx * 6 / span) < 1e-9)
+          } else {
+            #expect(spin == 0)
+          }
+        }
+      }
+    }
+  }
+
   @Test func arcSliderIsContinuousSentOnceAFrameAndPeeksTheSideView() throws {
     let app = try aiming()
     let before = try #require(app.release)
