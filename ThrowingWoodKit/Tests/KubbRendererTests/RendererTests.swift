@@ -108,7 +108,7 @@ struct RendererTests {
           let result: Result
         }
         struct Action: Decodable {
-          struct Launch: Decodable { let loft, tip, tumble, swivel: Double }
+          struct Launch: Decodable { let loft, tip, tumble, swivel, speed: Double }
           let launch: Launch
         }
         let action: Action
@@ -133,8 +133,9 @@ struct RendererTests {
       let blast = try taps(distance: 1)
       #expect(blast.recording.result.hit == "k1")
       // Same current meter center as the web fixture, with the 250 g baton.
-      #expect(blast.recording.result.down == 4)
-      #expect(blast.recording.result.toppled == ["k2", "k3", "k4", "k5"])
+      #expect(abs(blast.action.launch.speed - 7) < 0.000001)
+      #expect(blast.recording.result.down == 5)
+      #expect(blast.recording.result.toppled == ["k1", "k2", "k3", "k4", "k5"])
       #expect(blast.action.launch.tumble == 0)
       #expect(blast.action.launch.tip == Double.pi / 2)
 
@@ -348,7 +349,7 @@ struct RendererTests {
       _ = try replay.call("apply", json: action)
       let original = try pitch.engine.call("recording")
       let down = try #require(try JSONNode.parse(original)["result"]?["down"]?.int)
-      if distance == 1 { #expect(down == 4) }
+      if distance == 1 { #expect(down == 5) }
       #expect(pitch.railAt == "FIELD \(5 - down)")
       #expect(try SHA256.hash(data: Data(replay.call("recording").utf8)) == SHA256.hash(data: Data(original.utf8)))
       struct Frame: Decodable { let items: [Piece] }
