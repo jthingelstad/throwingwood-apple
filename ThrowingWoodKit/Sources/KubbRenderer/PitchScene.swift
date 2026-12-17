@@ -93,6 +93,7 @@ public struct PitchScene: Decodable, Sendable {
   var set: String
   var items: [Piece]
   var kubbChamfer: Double? = nil
+  var geometry: [String: PieceGeometry]? = nil
   /// IDs in the displayed recording frame. A throw to go can show both batons.
   var projectileIds: [String]? = nil
   var projectileCentre: V3? {

@@ -70,7 +70,9 @@ struct Paint {
 struct Solid {
   let piece: Piece, axes: [V3], extents: V3, corners: [V3], depth: Double
   let fixture: Bool
-  init(_ item: Piece, _ c: Camera, halfSize: V3? = nil) {
+  let outline: [V3]?
+  let notch: Double?
+  init(_ item: Piece, _ c: Camera, halfSize: V3? = nil, profile: PieceGeometry? = nil) {
     fixture = halfSize != nil
     piece = item
     depth = dot(item.center - c.eye, c.forward)
@@ -82,14 +84,19 @@ struct Solid {
     default: side = 0.035
     }
     let length = ["king", "baton"].contains(item.kind) ? 0.15 : 0.075
-    let half = halfSize ?? V3(side, side, length)
+    let radius = profile?.r ?? profile?.w.map { $0 / 2 } ?? side
+    let halfLength = (profile?.length ?? profile?.h).map { $0 / 2 } ?? length
+    let half = halfSize ?? V3(radius, radius, halfLength)
+    notch = profile?.crownDepth.map { 1 - $0 / (2 * half.z) }
     extents = half
     let rot = item.rotation
+    // Keep the decoration frame. Only the loaded model defines its silhouette.
+    outline = profile?.outline.map { item.center + rot.act($0) }
     let x = rot.act(V3(1, 0, 0))
     let y = rot.act(V3(0, 1, 0))
     let z = rot.act(V3(0, 0, 1))
     axes = [x, y, z]
-    if let cut = item.chamfer, cut > 0, item.kind == "kubb" {
+    if profile == nil, let cut = item.chamfer, cut > 0, item.kind == "kubb" {
       // Counterclockwise looking down on the end. The two rings are also the
       // vertices used to cast the shadow, including when a chamfer supports the piece.
       let hx = half.x, hy = half.y
@@ -217,7 +224,7 @@ extension Painter {
     var solids = all.map { item in
       var placed = item.placed(in: projection)
       if placed.kind == "kubb" { placed.chamfer = scene.kubbChamfer }
-      return Solid(placed, projection.c)
+      return Solid(placed, projection.c, profile: scene.geometry?[placed.kind])
     }
     for box in scene.terrain?.obstacles ?? [] where marker == nil {
       let p = scene.fixtureCenter(box)
@@ -237,7 +244,7 @@ extension Painter {
       let item = s.piece
       if item.kind != "stake" && item.kind != "campfire" && drawShadows {
         // every piece keeps the scene's own (moon) shadow: the fire casts none
-        let shadow = s.corners.map { v in
+        let shadow = (s.outline ?? s.corners).map { v in
           let h = max(v.z - projection.height(v.x, v.y), 0)
           return CGPoint(x: v.x + pp.shadowX * h, y: v.y + pp.shadowY * h)
         }
@@ -298,6 +305,13 @@ extension Painter {
       }
       return
     }
+    let boundary = s.outline.map { path(hull($0.compactMap(projection.project))) }
+    if let boundary {
+      ctx.saveGState()
+      ctx.addPath(boundary)
+      ctx.clip()
+    }
+    defer { if boundary != nil { ctx.restoreGState() } }
     let p = projected.points
     let item = s.piece
     let tall = projection.k * projection.c.f * 2 * s.extents.z / s.depth
@@ -307,6 +321,7 @@ extension Painter {
       return
     }
     let king = item.kind == "king"
+    let notch = s.notch ?? kingNotch
     let stake = item.kind == "stake"
     // a scene paints the whole body (the night's glowing set, the neon's solids)
     let paint = pp.isDay ? Paint(set) : nil
@@ -317,7 +332,7 @@ extension Painter {
     let eye = projection.c.eye - item.center
     // The far walls and the recessed floor show through the crown's V cuts.
     if king && dot(eye, s.axes[2]) > 0 {
-      let floor = (0..<4).map { CGPoint.between(p[$0], p[$0 + 4], kingNotch) }
+      let floor = (0..<4).map { CGPoint.between(p[$0], p[$0 + 4], notch) }
       for i in 0..<4 {
         let n = s.axes[i / 2] * (i.isMultiple(of: 2) ? -1.0 : 1)
         if dot(eye, n) > s.extents[i / 2] { continue }
@@ -370,7 +385,7 @@ extension Painter {
       }
       func teeth(_ base: Double) -> CGPath {
         path([
-          at(0, base), at(1, base), at(1, 1), at(0.75, kingNotch), at(0.5, 1), at(0.25, kingNotch), at(0, 1),
+          at(0, base), at(1, base), at(1, 1), at(0.75, notch), at(0.5, 1), at(0.25, notch), at(0, 1),
         ])
       }
       let dark = dot(n, light) <= pp.awayBelow
@@ -430,7 +445,7 @@ extension Painter {
           if !narrow, let paint, tall >= (king ? 40 : 34), !king || !dark {
             let b = paint.bands[0]
             let lo = king ? 0.73 : b.lo
-            let hi = king ? kingNotch : b.hi
+            let hi = king ? notch : b.hi
             let mid = (hi + lo) / 2
             let h = at(0.5, lo).distance(to: at(0.5, hi))
             let detail = pigment(king ? paint.emblemRgb : paint.detailRgb)
@@ -484,7 +499,11 @@ extension Painter {
       }
       if !beveled || tall >= 40 || end { stroke(face, edge, width * (king ? 1 : 0.55)) }
     }
-    if !king { stroke(path(hull(p)), edge, width) }
+    if !king {
+      // The clip keeps the inside half of the stroke.
+      if let boundary { stroke(boundary, edge, width * 2) }
+      else { stroke(path(hull(p)), edge, width) }
+    }
   }
 
   // Circular cross sections in world space. A baton is plain wood in every set,
@@ -494,29 +513,29 @@ extension Painter {
     let tones = pp.wood
     let c = s.piece.center
     let axis = s.axes[2]
-    func section(_ t: Double, radius: Double = 0.022) -> [CGPoint] {
-      let center = c + axis * ((t - 0.5) * 0.30)
+    func section(_ t: Double, radius: Double) -> [CGPoint] {
+      let center = c + axis * ((t - 0.5) * (2 * s.extents.z))
       return (0..<24).compactMap { i in
         let a = Double(i) * .pi / 12
         return projection.project(center + (s.axes[0] * cos(a) + s.axes[1] * sin(a)) * radius)
       }
     }
-    let a = section(0)
-    let b = section(1)
+    let a = section(0, radius: s.extents.x)
+    let b = section(1, radius: s.extents.x)
     let body = path(hull(a + b))
     fill(body, tones.light)
     let eye = simd_normalize(projection.c.eye - c)
     let normal = cross(axis, eye)
     if simd_length(normal) > 1e-8 {
-      let side = simd_normalize(normal) * (dot(normal, light) > 0 ? -0.022 : 0.022)
-      func edge(_ t: Double, _ r: Double) -> V3 { c + axis * ((t - 0.5) * 0.3) + side * r }
+      let side = simd_normalize(normal) * (dot(normal, light) > 0 ? -s.extents.x : s.extents.x)
+      func edge(_ t: Double, _ r: Double) -> V3 { c + axis * ((t - 0.5) * (2 * s.extents.z)) + side * r }
       fill(poly([edge(0, 0.25), edge(1, 0.25), edge(1, 1), edge(0, 1)]), pp.batonShade ?? pp.outline, alpha: 0.32)
     }
     let projectedRadius = s.extents.x * projection.c.f * projection.k / s.depth
     if projectedRadius > 3 && simd_length(normal) > 1e-8 {
-      let side = simd_normalize(normal) * (dot(normal, light) > 0 ? 0.011 : -0.011)
+      let side = simd_normalize(normal) * (dot(normal, light) > 0 ? s.extents.x / 2 : -s.extents.x / 2)
       stroke(
-        line(c - axis * 0.15 + side, c + axis * 0.15 + side), tones.bevel,
+        line(c - axis * s.extents.z + side, c + axis * s.extents.z + side), tones.bevel,
         max(width * 0.6, projectedRadius * 0.18))
     }
     stroke(body, pp.outline, width)
@@ -525,7 +544,7 @@ extension Painter {
     fill(cap, tones.end)
     stroke(cap, pp.outline, width * 0.7)
     if projectedRadius > 6 {
-      for r in [0.35, 0.68] { stroke(path(section(t, radius: 0.022 * r)), tones.ring, width * 0.45) }
+      for r in [0.35, 0.68] { stroke(path(section(t, radius: s.extents.x * r)), tones.ring, width * 0.45) }
     }
   }
 }
