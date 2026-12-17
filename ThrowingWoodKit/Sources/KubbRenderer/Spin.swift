@@ -92,14 +92,14 @@ extension Painter {
     if kubb {
       draw(p)
       ctx.saveGState()
-      ctx.addPath(path(hull(p.points)))
+      ctx.addPath(p.boundary ?? path(hull(p.points)))
       ctx.clip()
     }
     defer { if kubb { ctx.restoreGState() } }
     let n = SpinTune.ghosts
     for j in 1...n {
       let g = SpinTune.between(spin.from, it, Double(j) / Double(n + 1))
-      guard let gp = Projected(Solid(g, projection.c), projection) else { continue }
+      guard let gp = Projected(Solid(g, projection.c, profile: p.solid.profile), projection) else { continue }
       faded(mono ? 1 : SpinTune.ghostAlpha * u, in: gp) { draw(gp) }
     }
     if !kubb { faded(mono ? 1 : 1 - SpinTune.sharpFade * u, in: p) { draw(p) } }
