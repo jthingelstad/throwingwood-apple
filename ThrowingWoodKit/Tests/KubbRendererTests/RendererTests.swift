@@ -67,6 +67,62 @@ struct RendererTests {
     }
   }
 
+  // An optional local build exercises the untagged contract without touching Vendor.
+  @Test func developmentPieceProfile() throws {
+    guard let folder = ProcessInfo.processInfo.environment["KUBB_DEVELOPMENT_ENGINE"] else { return }
+    let engine = try Engine(directory: URL(fileURLWithPath: folder), appVersion: "test")
+    let profiles = try #require(engine.geometry)
+    let kubb = try #require(profiles["kubb"])
+    #expect(kubb.outline.count > 16)
+    #expect(engine.kubbChamfer == 0)
+    let view = try engine.call("new", json: #"{"mode":"practice","surface":"grass"}"#)
+    #expect(view.contains("kubb"))
+    if ProcessInfo.processInfo.environment["KUBB_FIELD_PRACTICE"] == "1" {
+      struct Aim: Decodable {
+        struct Target: Decodable {
+          struct Plan: Decodable { let dist, powerLo, powerHi, release: Double }
+          let plan: Plan
+        }
+        let aim: Target
+      }
+      struct Frame: Decodable {
+        struct Recording: Decodable {
+          struct Result: Decodable { let down: Int; let hit: String }
+          let result: Result
+        }
+        let recording: Recording
+      }
+      let plan = try JSONDecoder().decode(Aim.self, from: Data(engine.call("aim").utf8)).aim.plan
+      #expect(abs(plan.dist - 1) < 1e-8)
+      let stroke = TimedThrow.frame(back: (plan.powerLo + plan.powerHi) / 2, stop: plan.release)
+      let frame = try engine.call("frame", json: stroke)
+      let result = try JSONDecoder().decode(Frame.self, from: Data(frame.utf8)).recording.result
+      #expect(result.hit == "k1")
+      #expect(result.down == 5)
+    }
+    let f = try fixture("grass")
+    var scene = f.scene
+    scene.geometry = profiles
+    let ctx = bitmap(f.width, f.height)
+    let size = CGSize(width: f.width, height: f.height)
+    ctx.translateBy(x: 0, y: size.height)
+    ctx.scaleBy(x: 1, y: -1)
+    PitchRenderer.draw(in: ctx, size: size, camera: f.camera, scene: scene)
+    #expect(ctx.makeImage() != nil)
+  }
+
+  @Test func projectedOutlineComesFromTheEngine() throws {
+    let camera = try fixture("grass").camera
+    let json = #"{"w":0.08,"h":0.16,"outline":[[0.02,0.01,0.08],[-0.02,0.01,-0.08]]}"#
+    let profile = try JSONDecoder().decode(PieceGeometry.self, from: Data(json.utf8))
+    let piece = Piece(id: "field", kind: "kubb", team: nil, x: 1, y: 2, z: 3,
+                      qw: 0, qx: 1, qy: 0, qz: 0)
+    let shape = Solid(piece, camera, profile: profile)
+    #expect(shape.extents == V3(0.04, 0.04, 0.08))
+    #expect(shape.outline == [V3(1.02, 1.99, 2.92), V3(0.98, 1.99, 3.08)])
+    #expect(Solid(piece, camera).outline == nil)
+  }
+
   @Test func restingKubbUsesTheLoadedEnginesContactFace() throws {
     let camera = try fixture("grass").camera
     let turn = simd_quatd(angle: .pi / 2, axis: V3(0, 1, 0))

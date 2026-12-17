@@ -485,6 +485,7 @@ public final class PitchSession {
     scene = PitchScene(surface: v.surface, set: v.set, items: v.items, look: v.scene)
     scene.railRoom = railRoom
     scene.kubbChamfer = engine.kubbChamfer
+    scene.geometry = engine.geometry
     scene.terrain = try engine.pitchGround()
     scene.farFrameY = PitchProjection.farFrame(v.camera)
     camera = v.camera
@@ -788,6 +789,7 @@ public final class PitchSession {
     scene = PitchScene(surface: v.surface, set: v.set, items: v.items, look: v.scene)
     scene.railRoom = railRoom
     scene.kubbChamfer = engine.kubbChamfer
+    scene.geometry = engine.geometry
     scene.terrain = try engine.pitchGround()
     scene.wide = wide
     // a throw's aim camera fits the tall screen by its far baseline until the next throw

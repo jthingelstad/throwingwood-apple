@@ -46,6 +46,7 @@ public final class Engine {
   public let engineVersion: String
   /// Width cut off each side of a kubb at a long edge, from this engine’s active body tune.
   public let kubbChamfer: Double
+  public let geometry: [String: PieceGeometry]?
 
   /// The tune the engine runs with: a pointer's, until the iPhone's touch
   /// throw has its own (kubb-engine tune/).
@@ -261,7 +262,17 @@ public final class Engine {
         throw EngineError.load("the engine says it is \(version), engine.json \(manifest.version)")
       }
       self.engineVersion = version
-      self.kubbChamfer = Self.readKubbChamfer(state)
+      struct Features: Decodable { let features: [String]? }
+      let features = try JSONDecoder().decode(Features.self, from:
+        Data(Self.callGlobal(state, "kubbCall", "engineVersion", "{}").utf8))
+      if role == .session && features.features?.contains("pieceGeometry") == true {
+        let profile = try Self.callGlobal(state, "kubbCall", "wood.geometry", "{}")
+        self.geometry = try JSONDecoder().decode([String: PieceGeometry].self, from: Data(profile.utf8))
+        self.kubbChamfer = 0
+      } else {
+        self.geometry = nil
+        self.kubbChamfer = Self.readKubbChamfer(state)
+      }
     } catch {
       lua_close(state)
       throw error
@@ -448,4 +459,10 @@ public final class Engine {
     guard let bytes = lua_tolstring(state, -1, &length) else { return "(an error that is not text)" }
     return String(decoding: UnsafeRawBufferPointer(start: bytes, count: length), as: UTF8.self)
   }
+}
+
+/// Local mesh vertices in meters. Decode the profile once per engine, including replays.
+public struct PieceGeometry: Decodable, Sendable {
+  public let w, h, r, length, crownDepth: Double?
+  public let outline: [SIMD3<Double>]
 }
