@@ -66,7 +66,7 @@ struct HowToCard: View {
     let available = screen.size.height - screen.safe.top - screen.safe.bottom
     let height = screen.wide ? min(260, max(140, available - 194)) : 260
     return HowToPicture(
-      part: current.part, opened: opened, dial: HowToThrow.dial(model.pitch?.dial), level: model.throwLevel)
+      part: current.part, opened: opened, dial: HowToThrow.dial(model.pitch?.dial), level: model.timedThrowLevel)
       .frame(width: 240, height: height)
       .accessibilityHidden(true)
       .accessibilityIdentifier("howto-picture")

@@ -11,6 +11,13 @@ import Testing
 @MainActor struct ThrowLevelTests {
   private let levels = ["beginner", "club", "pro"]
 
+  private func timingSession() throws -> PitchSession {
+    let catalog = ProcessInfo.processInfo.environment["KUBB_DEVELOPMENT_ENGINE"].map {
+      EngineCatalog(newest: URL(fileURLWithPath: $0))
+    } ?? .bundled
+    return try PitchSession(appVersion: "test", catalog: catalog)
+  }
+
   /// The solo set-up's level row is the computer's, the match's `computer` option; the
   /// person's entry carries their throw, and Standard goes as nothing.
   @Test func soloGivesTheComputerItsLevelAndThePersonTheirThrow() throws {
@@ -25,6 +32,57 @@ import Testing
       #expect(ada["name"]?.string == "Mighty Maple" && ada["level"] == nil)
       #expect(ada["throw"]?.string == sent, "\(chosen)")
     }
+  }
+
+  /// The Backyard's "this game only" choice must control the taps as well as the bars,
+  /// even when the device's practice has a different speed or the game was resumed.
+  @Test func timingFollowsThePersonThroughThrowToGoAndRestore() throws {
+    let app = try timingSession()
+    for (chosen, device) in [("easy", "hard"), ("standard", "easy"), ("hard", "easy")] {
+      try app.practice(throw: device)
+      try app.practiceDrill(true)
+      #expect(ThrowChoice.timed(for: app.need, device: device) == device)
+      for togo in [false, true] {
+        try app.startSolo(
+          name: "Mighty Maple", selections: togo ? app.options.defaults : app.options.withoutTogo,
+          throw: chosen, save: nil, lineup: Backyard(sides: 2, a: ["club"], b: ["pro", "beginner"]), seed: 7)
+        let snapshot = try app.engine.call("snapshot")
+        for restored in [false, true] {
+          if restored { try app.restore(snapshot, save: nil) }
+          try #require(app.need?.kind == (togo ? "togo" : "throw"))
+          let level = ThrowChoice.timed(for: app.need, device: device)
+          #expect(level == chosen)
+          let times = ThrowHud.ghostTimes(
+            app.dial, sweep: TimedThrow.sweep(for: level), descent: TimedThrow.descent(for: level))
+          var stroke = TimedThrow(descentAt: times.thrown, level: level)
+          #expect(stroke.descent == (chosen == "easy" ? 54 : 90))
+          #expect(stroke.sweep == (chosen == "easy" ? 240 : 400))
+          stroke.powerTap(at: times.power, dial: app.dial)
+          #expect(abs(stroke.back - ThrowHud.ghostBack(app.dial)) < 1e-8)
+          #expect(abs(stroke.arm(at: times.release) - ThrowHud.ghostRelease(app.dial)) < 1e-8)
+        }
+      }
+    }
+  }
+
+  @Test func timingUsesTheCurrentSeatOnEitherSide() throws {
+    let app = try timingSession()
+    try app.openMatch(
+      "new", json: """
+        {"mode":"match","seed":7,"togo":"on","teams":{
+          "A":{"players":[{"name":"Mighty Maple","throw":"hard"}]},
+          "B":{"players":[{"name":"Bold Birch","throw":"easy"}]}}}
+        """, save: nil)
+    for (side, expected) in [("B", "easy"), ("A", "hard")] {
+      _ = try app.engine.call("setControl", json: #"{"sides":["\#(side)"],"cpu":false}"#)
+      try app.adopt(app.read("view"))
+      try #require(app.need?.side == side)
+      #expect(ThrowChoice.timed(for: app.need, device: "standard") == expected)
+    }
+    try app.openMatch(
+      "new", json: #"{"mode":"match","seed":7,"togo":"off","first":"B","cpu":"B","computer":"pro"}"#, save: nil)
+    try #require(app.need?.cpu == true)
+    #expect(ThrowChoice.timed(for: app.need, device: "easy") == "easy")
   }
 
   /// The engine's throw levels are the app's choices, in its order, Standard in the middle.
@@ -125,6 +183,10 @@ import Testing
     // the Backyard: your throw on your seat, this game's alone (the web's backyard.js)
     let backyard = try body("BackyardLobby.swift", "BackyardLobby")
     #expect(backyard.contains("ThrowChoice.name(throwShown)") && backyard.contains("model.start(throw: throwNow)"))
+    for file in ["BoardView.swift", "HowToCard.swift"] {
+      let text = try String(contentsOf: app.appending(path: file), encoding: .utf8)
+      #expect(text.contains("model.timedThrowLevel") && !text.contains("model.throwLevel"), "\(file) timing")
+    }
     let all = try FileManager.default.contentsOfDirectory(atPath: app.path)
       .filter { $0.hasSuffix(".swift") }
     for name in all {

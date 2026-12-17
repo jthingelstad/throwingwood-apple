@@ -3,9 +3,9 @@ import Foundation
 /// A person's throw (engine 1.3, kubb-engine docs/notes/throw.md "The person's meter"):
 /// Easy, Standard or Hard (since 3.1 Easy swings slower on Standard's bars and Hard has
 /// smaller ones), never a hidden miss (the owner,
-/// 2026-11-26: what you do shows). Chosen wherever a person throws (the solo card, the
-/// practice menu, the lobby's You row) and kept on the device (`pitch.throw`). Standard is
-/// the default and goes on no player entry; online it is the member's `me.throw`.
+/// 2026-11-26: what you do shows). The device's choice (`pitch.throw`) can be overridden
+/// for a single Backyard match. Standard is the default and goes on no player entry.
+/// Online the choice travels as the member's `me.throw`.
 public enum ThrowChoice {
   public static let key = "pitch.throw"
   /// The row's label, the web's.
@@ -29,6 +29,14 @@ public enum ThrowChoice {
   public static func sent(_ v: String?) -> String? {
     guard let v, v != standard, choices.contains(where: { $0.id == v }) else { return nil }
     return v
+  }
+  /// Use the person whose bars are on the dial, including a restored match or a throw
+  /// to go. An absent throw on their entry means Standard even on an Easy device.
+  /// Practice and demonstrations without a human thrower use the device preference.
+  public static func timed(for need: MatchNeed?, device: String) -> String {
+    guard let need, need.aims, need.cpu != true, let player = need.setup?.thrower, player.cpu != true
+    else { return device }
+    return player.throw ?? standard
   }
   /// "Easy", "Standard", "Hard": a value the engine does not know reads as Standard.
   public static func name(_ v: String?) -> String {

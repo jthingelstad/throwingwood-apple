@@ -759,8 +759,9 @@ import UIKit
           // next press (ThrowGhost.swift; under Reduce Motion one still picture)
           let d = pitch.dial
           let bar = homeBar
+          let level = model.timedThrowLevel
           let f = ThrowHud.ghostAt(
-            t, d, sweep: TimedThrow.sweep(for: model.throwLevel), descent: TimedThrow.descent(for: model.throwLevel),
+            t, d, sweep: TimedThrow.sweep(for: level), descent: TimedThrow.descent(for: level),
             reduced: ghostReduced)
           let alpha = reviewGhost ? 1 : CGFloat(nudgeShow.alpha)
           let button = throwButtonFrame != nil
@@ -1102,7 +1103,7 @@ import UIKit
     stepNudge()
     nudge.input()
     guard let contact = pitch.beginMeterInput() else { return }
-    stroke = (TimedThrow(descentAt: time, level: model.throwLevel), contact)
+    stroke = (TimedThrow(descentAt: time, level: model.timedThrowLevel), contact)
     timedLast = nil
     nudge.meterPressed()
     publishStep()
@@ -1401,11 +1402,11 @@ import UIKit
         let back = ((pitch.dial.powerHi ?? 100) + (pitch.dial.powerLo ?? 80)) / 2
         let t0 = CACurrentMediaTime()
         throwPress(at: t0)
-        let at = t0 + TimedThrow.descentAt(back: back, descent: TimedThrow.descent(for: model.throwLevel))
+        let at = t0 + TimedThrow.descentAt(back: back, descent: TimedThrow.descent(for: model.timedThrowLevel))
         reviewNow = at - 0.08
         if mode == "release" {
           throwPress(at: at)
-          reviewNow = at + 0.5 * back / TimedThrow.sweep(for: model.throwLevel)
+          reviewNow = at + 0.5 * back / TimedThrow.sweep(for: model.timedThrowLevel)
         }
         return
       }
