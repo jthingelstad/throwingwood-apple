@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import KubbEngine
 import KubbPitch
 import Testing
 
@@ -146,6 +147,61 @@ import Testing
       #expect(action["swing"]?["back"]?.double == dial.deadDeg)
       #expect(action["swing"]?["stop"]?.double == 165)
     }
+  }
+
+  @Test func onlyEmittedSamplesUseTheDialsLastSafeTick() throws {
+    var dial = try PracticePitch(appVersion: "test").dial
+    var stroke = TimedThrow(descentAt: 0)
+    stroke.powerTap(at: 1, dial: dial)
+    dial.timedStopMax = nil
+    #expect(dial.timedSampleStop(180) == 180)
+    dial.timedStopMax = 179.98
+    #expect(dial.timed(stroke, arm: 165).timedStopMax == 179.98)
+    for stop in [165.0, 179.9996, 180, 180.001] {
+      let release = stroke.release(at: 1 + (stroke.back + stop) / stroke.sweep)
+      if stop > TimedThrow.tune.cap {
+        #expect(release == .late)
+        continue
+      }
+      guard case .thrown(_, let raw) = release else {
+        Issue.record("A valid release was let down")
+        return
+      }
+      #expect(abs(raw - stop) < 1e-9)
+      #expect(dial.timedSampleStop(raw) == min(raw, 179.98))
+    }
+  }
+
+  @Test func developmentPieceProfileTimedEndpoint() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
+    let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
+    let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
+    let pitch = try PitchSession(appVersion: "test", catalog: catalog)
+    try pitch.practice(scene: "day")
+    try pitch.standStep(dx: 0, dy: -0.8)
+    try pitch.replan("setArc", #"{"deg":165}"#)
+    let contact = try #require(pitch.beginMeterInput())
+    let dial = pitch.dial
+    let limit = try #require(dial.timedStopMax)
+    #expect(limit < 180)
+    #expect(try #require(dial.releaseHi) > 180)
+    var stroke = TimedThrow(descentAt: 0, level: "standard")
+    let power = TimedThrow.descentAt(back: 68, descent: stroke.descent)
+    stroke.powerTap(at: power, dial: dial)
+    let at = power + (stroke.back + 179.9996) / stroke.sweep
+    guard case .thrown(let back, let stop) = stroke.release(at: at) else {
+      Issue.record("An on-bar release was let down")
+      return
+    }
+    let sampled = dial.timedSampleStop(stop)
+    #expect(try pitch.applyTimedThrow(back: back, stop: sampled, contact: contact))
+    try pitch.finishFlight()
+    let action = try JSONNode.parse(try #require(pitch.trail.actions.first).text)
+    #expect(action["swing"]?["stop"]?.double == limit)
+    #expect(action["verdicts"]?["releaseV"]?.double == 0)
+    #expect(abs(try #require(action["launch"]?["loft"]?.double) - 51.3) < 0.001)
+    #expect(abs(try #require(action["launch"]?["swivel"]?.double)) < 0.03)
   }
 
   @Test func thePowerPromptsAreTheWebs() throws {
