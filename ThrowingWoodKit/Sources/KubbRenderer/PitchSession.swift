@@ -1006,10 +1006,12 @@ public final class PitchSession {
   }
 
   public func beginMeterInput() -> UInt64? {
-    guard canAim, meterContact == nil else { return nil }
+    // THROW dismisses the half-second side view after a slide. A finger
+    // still on the slider or a value waiting for the engine keeps priority.
+    guard canAim, meterContact == nil, held == nil, pendingSlide == nil else { return nil }
     cueAway()
     beginDial()
-    guard !showsSide else { return nil }
+    peekLeft = 0
     input.reset()
     meterGeneration &+= 1
     meterContact = meterGeneration
