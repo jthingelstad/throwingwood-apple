@@ -63,7 +63,9 @@ public struct AimLens {
       px: m.x - back * forward.x, py: m.y - back * forward.y, pz: distance * sin(pitch),
       tx: m.x, ty: m.y, tz: 0, f: 2 * radius * distance / 0.45, cx: 0, cy: 0)
     // At the reference size the projection is 1:1 in the centred lens context.
-    return PitchProjection(size: CGSize(width: 400, height: 240), camera: camera)
+    var view = PitchProjection(size: CGSize(width: 400, height: 240), camera: camera)
+    view.viewport = CGRect(x: -radius, y: -radius, width: 2 * radius, height: 2 * radius)
+    return view
   }
 
   // Same ground projection and clearances as blockerPoint in aim-lens.js.

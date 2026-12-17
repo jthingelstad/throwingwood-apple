@@ -216,6 +216,8 @@ public struct PitchProjection {
     return result
   }
   let size: CGSize
+  /// Visible bounds in projected coordinates. The aiming lens draws around (0, 0).
+  var viewport: CGRect
   let k: Double
   let origin: V2
   let principal: V2
@@ -248,6 +250,7 @@ public struct PitchProjection {
   ) {
     c = camera
     self.size = size
+    viewport = CGRect(origin: .zero, size: size)
     if let box = raiseBounds {
       // Same crop as web. The perspective stays at the engine's throwing baseline.
       k = min(5 * min(size.width / 400, size.height / 240),
