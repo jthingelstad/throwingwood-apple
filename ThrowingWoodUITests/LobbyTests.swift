@@ -4,11 +4,11 @@ import XCTest
 /// Them, one pill of facts, one pitch menu, a centred card for every seat, PLAY for the
 /// host. Invented players and bots (`LobbyReview`). It needs a pitch server on this Mac: the web's
 /// `npm run dev` in backend/pitch-server (127.0.0.1:8797), named on the xcodebuild line
-/// with `TEST_RUNNER_PITCH_DEV_PORT=8797`; without one it is skipped. Nothing else is
-/// asked of any service (the api points at port 1). `TEST_RUNNER_TW_SHOTS_DIR=<folder>`
+/// with `TEST_RUNNER_PITCH_DEV_PORT=8797`; without one it is skipped. The api uses port 1
+/// except for the loopback opponent's fixture. `TEST_RUNNER_TW_SHOTS_DIR=<folder>`
 /// also saves the pictures.
 @MainActor final class LobbyTests: XCTestCase {
-  private func launch(_ env: [String: String] = [:]) throws -> XCUIApplication {
+  private func launch(_ env: [String: String] = [:], reviewSeats: Bool = true) throws -> XCUIApplication {
     let port = ProcessInfo.processInfo.environment["PITCH_DEV_PORT"] ?? ""
     try XCTSkipIf(port.isEmpty, "no local pitch server")
     let app = XCUIApplication()
@@ -18,7 +18,7 @@ import XCTest
     app.launchEnvironment["API_DEV_PORT"] = "1"
     app.launchEnvironment["REELS_DEV_PORT"] = "1"
     app.launchEnvironment["ONLINE_REVIEW"] = "host"
-    app.launchEnvironment["LOBBY_REVIEW"] = "seats"
+    if reviewSeats { app.launchEnvironment["LOBBY_REVIEW"] = "seats" }
     // a fresh pitch each run, so the review's bots are seated once
     let abc = Array("23456789bcdfghjkmnpqrstvwxz")
     app.launchEnvironment["PITCH_CODE"] = "k7m2q4rs" + String((0..<4).map { _ in abc.randomElement()! })
@@ -55,6 +55,33 @@ import XCTest
   private func close(_ app: XCUIApplication, _ card: String) {
     app.buttons["\(card)-close"].firstMatch.tap()
     XCTAssertTrue(eventually(5) { !any(app, card).exists }, "\(card) closes")
+  }
+
+  /// tools/ios-pitch-rewards.mjs supplies a real browser opponent. It will
+  /// resign only after this app has asked for the pre-match badge counts.
+  func testFirstOnlineWinUsesTheStartingBadgeCounts() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard let code = env["REWARD_PITCH"], let api = env["REWARD_API_PORT"] else {
+      throw XCTSkip("needs the local browser opponent")
+    }
+    let app = try launch([
+      "PITCH_CODE": code, "API_DEV_PORT": api, "SOCIAL": "accounts,pitches,badges,chips",
+      "ONLINE_REVIEW": "guest",
+    ], reviewSeats: false)
+    continueAfterFailure = false
+    let welcome = app.buttons["welcome-join"]
+    XCTAssertTrue(welcome.waitForExistence(timeout: 15))
+    welcome.tap()
+    let seat = app.buttons["seat-open-B"].firstMatch
+    XCTAssertTrue(seat.waitForExistence(timeout: 20))
+    seat.tap()
+    app.buttons["join-B"].tap()
+    XCTAssertTrue(any(app, "winner").waitForExistence(timeout: 30), "the browser has resigned")
+    let winner = app.buttons.matching(
+      NSPredicate(format: "identifier == 'end-badge' AND label == 'Winner, Beginner'")).firstMatch
+    XCTAssertTrue(winner.waitForExistence(timeout: 12), "the first win earns Beginner")
+    XCTAssertFalse(any(app, "end-signin").exists)
+    XCTAssertFalse(any(app, "end-chips").exists, "no solo payment on a pitch")
   }
 
   /// The head, the seats under Us and Them, the foot and PLAY.
