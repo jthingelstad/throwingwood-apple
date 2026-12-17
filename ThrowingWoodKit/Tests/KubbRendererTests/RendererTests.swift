@@ -237,10 +237,22 @@ struct RendererTests {
     let profile = try #require(pitch.engine.geometry?["kubb"])
     var arcs: [Double?] = distance == 1 ? [nil] : [nil, 45, 90, 165]
     if distance == 1.8 { arcs += [89.99, 90.01] }  // Both sides of the old half-turn jump.
-    for arc in arcs {
+    var shots = arcs.map { (arc: $0, offset: 0.0) }
+    if distance == 1.8 { shots += [(nil, -0.015), (90, 0.015)] }
+    for (arc, offset) in shots {
       try pitch.practice(scene: "day")
       #expect(pitch.scene.geometry?["kubb"]?.outline == profile.outline)
+      #expect(pitch.railAt == "FIELD 5")
       let mark = try #require(pitch.scene.marker)
+      if offset != 0 {
+        // Move 7.5 points in the pitch's lateral direction using the
+        // actual camera, then lift before changing stance and ARC.
+        let lens = AimLens(camera: pitch.shownCamera)
+        let points = offset / 0.002
+        let drag = CGVector(dx: points * lens.right.x, dy: -points * lens.forward.x)
+        try pitch.nudgeAim(by: drag, speed: 40, lens: lens)
+        try pitch.settleAim()
+      }
       if distance > 1 {
         let place = pitch.standSpan.fraction(x: mark.x, y: mark.y - distance)
         pitch.stand(fx: place.fx, fy: place.fy, phase: .down)
@@ -254,7 +266,7 @@ struct RendererTests {
       }
       let requested = try #require(arc ?? control.default)
       let loft = try #require(pitch.loft)
-      #expect(abs(try #require(pitch.distance) - distance) < 1e-8)
+      #expect(abs(try #require(pitch.distance) - hypot(distance, offset)) < 1e-8)
       #expect(abs(hypot(mark.x - pitch.standPoint.x, mark.y - pitch.standPoint.y) - distance) < 1e-8)
       #expect(abs(try #require(pitch.release) - requested) < 1e-8)
       let contact = try #require(pitch.beginMeterInput())
@@ -277,11 +289,15 @@ struct RendererTests {
       let action = pitch.trail.actions[0].text
       let throwAction = try JSONNode.parse(action)
       #expect(throwAction["input"]?.string == "touch")
+      #expect(abs(try #require(throwAction["target"]?["x"]?.double) - mark.x - offset) < 1e-8)
+      #expect(abs(try #require(throwAction["target"]?["y"]?.double) - mark.y) < 1e-8)
       #expect(abs(try #require(throwAction["plan"]?["release"]?.double) - requested) < 1e-8)
       // The synthesized stroke is recorded in 1/1024° ticks.
       #expect(abs(try #require(throwAction["swing"]?["back"]?.double) - back) < 0.001)
       #expect(abs(try #require(throwAction["swing"]?["stop"]?.double) - target) < 0.001)
       let launch = try #require(throwAction["launch"])
+      let swivel = try #require(launch["swivel"]?.double)
+      #expect(abs(tan(swivel) * distance - offset) < 0.00001)
       #expect(abs(try #require(launch["loft"]?.double) - loft) < 1e-8)
       if distance == 1 {
         #expect(launch["tumble"]?.double == 0)
@@ -308,7 +324,9 @@ struct RendererTests {
       _ = try replay.call("restorePractice", json: JS.object([("checkpoint", .string(checkpoint))]).json.text)
       _ = try replay.call("apply", json: action)
       let original = try pitch.engine.call("recording")
-      if distance == 1 { #expect(try JSONNode.parse(original)["result"]?["down"]?.int == 5) }
+      let down = try #require(try JSONNode.parse(original)["result"]?["down"]?.int)
+      if distance == 1 { #expect(down == 5) }
+      #expect(pitch.railAt == "FIELD \(5 - down)")
       #expect(try SHA256.hash(data: Data(replay.call("recording").utf8)) == SHA256.hash(data: Data(original.utf8)))
       struct Frame: Decodable { let items: [Piece] }
       let raw = try replay.call("showAt", json: #"{"t":\#(first.t)}"#)
