@@ -269,6 +269,49 @@ import simd
     #expect(after.x > before.x)
   }
 
+  @Test func overlappingTargetsPickTheVisibleFaceInEitherItemOrder() throws {
+    let app = try aiming()
+    try app.replan("setTarget", #"{"x":1.32,"y":4.15,"snap":false}"#)
+    func piece(_ id: String, _ y: Double) -> Piece {
+      Piece(id: id, kind: "kubb", team: nil, x: 1.32, y: y, z: 0.075,
+            qw: 1, qx: 0, qy: 0, qz: 0)
+    }
+    let front = piece("front", 4.15), rear = piece("rear", 4.23)
+    for size in [CGSize(width: 390, height: 844), CGSize(width: 1194, height: 834)] {
+      let p = app.scene.projection(size, app.camera)
+      let face = try #require(p.project(V3(front.x, front.y + 0.015, 0.15)))
+      let exposed = try #require(p.project(V3(rear.x, rear.y, 0.15)))
+      for items in [[rear, front], [front, rear]] {
+        app.scene.items = items
+        #expect(app.standingTarget(near: face, size: size)?.id == front.id)
+        #expect(app.standingTarget(near: exposed, size: size)?.id == rear.id)
+      }
+      // A rebound can leave a downed piece upright. It still hides the rear face.
+      var down = front
+      down.toppled = true
+      app.scene.items = [down, rear]
+      #expect(app.standingTarget(near: face, size: size) == nil)
+    }
+  }
+
+  @Test func developmentPieceProfileTapAim() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
+    let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
+    let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
+    let app = try PitchSession(appVersion: "test", catalog: catalog)
+    try app.practice(scene: "day")
+    let size = CGSize(width: 390, height: 844)
+    for id in ["k2", "k1"] {
+      let piece = try #require(app.scene.items.first { $0.id == id })
+      let p = app.scene.projection(size, app.camera)
+      let face = try #require(p.project(V3(piece.x, piece.y + 0.015, piece.z * 2)))
+      try app.tapAim(at: face, size: size)
+      let marker = try #require(app.scene.marker)
+      #expect(abs(marker.x - piece.x) < 1e-8 && abs(marker.y - piece.y) < 1e-8)
+    }
+  }
+
   @Test func tapOnAStandingKubbAimsAtIt() throws {
     let app = try aiming()
     let size = CGSize(width: 390, height: 844)
