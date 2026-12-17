@@ -1091,7 +1091,7 @@ import UIKit
       publishStep()
       return
     }
-    guard pitch.acceptsInput, pitch.canAim, !pitch.playing, tracking == nil, gesture == nil else { return }
+    guard pitch.acceptsInput, pitch.canAim, !pitch.playing, pitch.held == nil, tracking == nil, gesture == nil else { return }
     // a let-down's half second: the fumbled swing's next tap starts nothing
     let downAt = timedLast.flatMap { $0.stop == nil ? $0.at : nil }
     guard TimedThrow.rearmed(letDownAt: downAt, now: CACurrentMediaTime()) else { return }

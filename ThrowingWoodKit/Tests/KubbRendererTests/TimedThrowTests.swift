@@ -172,6 +172,68 @@ import Testing
     }
   }
 
+  @Test func throwDismissesOnlyTheReleasedSpinPeek() throws {
+    let pitch = try PitchSession(appVersion: "test")
+    try pitch.practice(scene: "day")
+    try pitch.practiceDrill(true)
+    pitch.slide(.side, to: 0.75, phase: .down)
+    #expect(pitch.beginMeterInput() == nil)
+    #expect(pitch.held == .side)
+    pitch.slide(.side, to: 0.25, phase: .up)
+    // Until the pending value reaches the engine the old bands are stale.
+    #expect(pitch.beginMeterInput() == nil)
+    try pitch.tick(1.0 / 60)
+    #expect(pitch.sideStep == -1.5 && pitch.showsSide)
+    let contact = try #require(pitch.beginMeterInput())
+    #expect(!pitch.showsSide && pitch.isMeterContact(contact))
+    #expect(pitch.sideStep == -1.5)
+  }
+
+  /// The same SPIN positions and centred taps as the web's field-practice test.
+  @Test func developmentDrillSpin() throws {
+    guard let folder = ProcessInfo.processInfo.environment["KUBB_DEVELOPMENT_ENGINE"] else { return }
+    let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
+    let pitch = try PitchSession(appVersion: "test", catalog: catalog)
+    let cases: [(Double, Double)] = [
+      (0, 0), (0.125, 3.125), (0.25, 6.25), (0.5, 12.5), (1, 25), (1.5, 36), (2, 47), (3, 69),
+    ]
+    for (position, rate) in cases {
+      for sign in position == 0 ? [1.0] : [-1.0, 1.0] {
+        try pitch.practice(scene: "day")
+        try pitch.practiceDrill(true)
+        try pitch.tapPlate(.tilt)
+        let slider = try #require(pitch.sideControl)
+        let taps = position * sign
+        pitch.slide(.side, to: slider.fraction(taps), phase: .down)
+        pitch.slide(.side, to: slider.fraction(taps), phase: .up)
+        // BoardView closes the plate and presses THROW before the next frame.
+        try pitch.tapPlate(nil)
+        #expect(abs(try #require(pitch.sideStep) - taps) < 1e-9)
+        let contact = try #require(pitch.beginMeterInput())
+        let dial = pitch.dial
+        let marks = try bands(dial)
+        var stroke = TimedThrow(descentAt: 0, level: "standard")
+        let power = TimedThrow.descentAt(back: marks.back, descent: stroke.descent)
+        stroke.powerTap(at: power, dial: dial)
+        let release = power + (stroke.back + marks.stop) / stroke.sweep
+        guard case .thrown(let back, let stop) = stroke.release(at: release) else {
+          Issue.record("A centred drill was let down at SPIN \(taps)")
+          return
+        }
+        try #require(try pitch.applyTimedThrow(back: back, stop: dial.timedSampleStop(stop), contact: contact))
+        try pitch.finishFlight()
+        let action = try JSONNode.parse(try #require(pitch.trail.actions.last).text)
+        #expect(action["input"]?.string == "touch")
+        #expect(action["how"]?.string == "drill")
+        #expect(action["verdicts"]?["powerV"]?.double == 0)
+        #expect(action["verdicts"]?["releaseV"]?.double == 0)
+        #expect(abs(try #require(action["plan"]?["spin"]?.double) - taps) < 1e-9)
+        #expect(abs(try #require(action["launch"]?["spin"]?.double) - sign * rate) < 1e-9)
+        #expect(action["launch"]?["wobble"]?.double == 0)
+      }
+    }
+  }
+
   @Test func developmentPieceProfileTimedEndpoint() throws {
     let env = ProcessInfo.processInfo.environment
     guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
