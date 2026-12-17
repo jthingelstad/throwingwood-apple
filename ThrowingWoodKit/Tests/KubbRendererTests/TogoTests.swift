@@ -118,6 +118,11 @@ extension SoloOptions {
     let both = try result(#"{"how":"again","why":"both king","A":{"toppled":true},"B":{"toppled":true}}"#)
     #expect(both.headline == "BOTH HIT THE KING: THROW AGAIN")
     #expect(both.shownRest == "Mighty Maple hit the king · Computer hit the king")
+    // drawn, each number keeps its unit on its line (the web's restWords)
+    #expect(VerdictWords.restDrawn(closer.shownRest!) == "Mighty Maple 0.88\u{00A0}m · Computer 0.42\u{00A0}m")
+    #expect(VerdictWords.restDrawn("50 CM AWAY") == "50\u{00A0}CM AWAY")
+    #expect(VerdictWords.restDrawn("1.2 M AWAY") == "1.2\u{00A0}M AWAY")
+    #expect(VerdictWords.restDrawn("Team 2 Maple") == "Team 2 Maple")
     // a watcher reads the same: the team's name
     let watched = try result(#"{"first":"A","how":"closer","A":{"gap":0.1},"B":{"gap":0.2}}"#, viewer: nil)
     #expect(watched.headline == "MIGHTY MAPLE GOES FIRST")

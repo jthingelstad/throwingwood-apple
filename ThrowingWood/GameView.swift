@@ -400,7 +400,7 @@ struct Verdict: View {
   }
   @ViewBuilder private var rest: some View {
     if let rest = result.shownRest, !rest.isEmpty {
-      Text(rest).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
+      Text(VerdictWords.restDrawn(rest)).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
         .fixedSize(horizontal: false, vertical: true)
     }
   }

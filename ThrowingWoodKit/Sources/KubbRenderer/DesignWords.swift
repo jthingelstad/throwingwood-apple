@@ -179,6 +179,13 @@ public enum MeterWords {
 /// word first, inverted, 18 pt, with an arrow for its direction; the on-target words
 /// after it as small chips. Announced once, the off words first.
 public enum VerdictWords {
+  /// Where a throw came to rest as it is drawn ("50 CM AWAY", the throw to go's "Mighty
+  /// Maple 1.06 m · Computer 1.33 m"), each number held to its unit by a no-break space,
+  /// so a line that wraps never leaves an "m" alone on the next (the web's restWords).
+  public static func restDrawn(_ text: String) -> String {
+    text.replacingOccurrences(
+      of: #"(\d) ([cC]?[mM])\b"#, with: "$1\u{00A0}$2", options: .regularExpression)
+  }
   public enum Arrow: String, Sendable { case down, up, left, right, wavy, clock }
   /// The off word's arrow: down for SHORT and LOW, up for LONG and HIGH, left and right
   /// for PULLED, a wavy line for SHAKY, a clock hand for SLOW.
