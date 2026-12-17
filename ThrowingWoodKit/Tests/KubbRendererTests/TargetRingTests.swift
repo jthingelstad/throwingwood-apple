@@ -136,6 +136,31 @@ import Testing
     }
   }
 
+  @Test func lensDrawsWoodInAllFourQuadrants() throws {
+    let app = try session("advantage")
+    let m = try #require(app.scene.marker)
+    let lens = AimLens(camera: app.shownCamera)
+    func kubb(_ id: String, _ x: Double, _ y: Double) -> Piece {
+      let p = V2(m.x, m.y) + x * lens.right + y * lens.forward
+      return Piece(id: id, kind: "kubb", team: nil, x: p.x, y: p.y, z: 0.075,
+                   qw: 1, qx: 0, qy: 0, qz: 0)
+    }
+    app.scene.items = [
+      kubb("farLeft", -0.08, 0.08), kubb("farRight", 0.08, 0.08),
+      kubb("nearLeft", -0.08, -0.08), kubb("nearRight", 0.08, -0.08),
+      kubb("outside", 0.35, -0.08),
+    ]
+    let ctx = try #require(CGContext(data: nil, width: 150, height: 150, bitsPerComponent: 8,
+      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    ctx.translateBy(x: lens.radius, y: lens.radius)
+    var shown: [String] = []
+    Painter(ctx: ctx, projection: lens.projection(at: m)).pieces(app.scene, near: m, before: { pieces in
+      shown = pieces.map { $0.solid.piece }.filter { $0.kind == "kubb" }.map { $0.id }
+    })
+    #expect(shown.sorted() == ["farLeft", "farRight", "nearLeft", "nearRight"])
+  }
+
   @Test func eitherEndAndTheRulingDetermineFineAimAndBodyPick() throws {
     let size = CGSize(width: 390, height: 844)
     for (angle, down, eligible) in [

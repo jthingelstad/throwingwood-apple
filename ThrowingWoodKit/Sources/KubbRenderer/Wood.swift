@@ -162,7 +162,7 @@ struct Projected {
     var bounds = CGRect.null
     for p in points { bounds = bounds.union(CGRect(origin: p, size: .zero)) }
     self.bounds = bounds.insetBy(dx: -2, dy: -2)
-    guard self.bounds.intersects(CGRect(origin: .zero, size: projection.size)) else { return nil }
+    guard self.bounds.intersects(projection.viewport) else { return nil }
     self.points = points
     solid = s
   }
