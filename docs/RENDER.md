@@ -580,6 +580,10 @@ The timed throw is the one throw (the owner, 2026-12-03 and 12-04; the timed bac
 
 ### Touches
 
+The SPIN plate and slider show hundredths of a tap. Only neutral reads `SPIN 0`.
+Smaller nonzero values read `SPIN <0.01L` or `SPIN <0.01R`. VoiceOver says
+“less than 0.01 left” or “less than 0.01 right”. The full value goes to the engine.
+
 While a stroke runs (the ring dropping or swinging), the next press anywhere is the tap, before anything else; otherwise a press on the THROW button (6 pt around it) starts one, and every other press on the pitch is the aim's (since 3.1 a drag down no longer throws). VoiceOver has the button as an element of its own, "Throw", whose action is the same press. A second finger while the first is on the pitch walks the stance: half of one finger's move, the view's width the whole line and its height the ground from farthest back to farthest forward (the web's twoFingers, twoMove, standBy). The steps below are the layout's (`MeterLayout.start`), kept for its tests and the history; on the phone since 3.1 the meter's claims and the zone go to the aim.
 
 1. Raise and punishment phases: the raise is a touch on the kubb (a tap, a tap by an end's number, or a drag that tips it; docs/MATCH.md), punishment as before.
