@@ -300,6 +300,19 @@ public enum NameKind: String, Sendable { case player, team }
     public let allowed: Bool
     public let refusedFrom: Set<String>
     public let places: [String]
+    /// The typed names in it (a typed name's shape, not a name the game makes), which the
+    /// check passes on their shape alone (engine 3.0).
+    public var typed: [String] = []
+
+    /// Every typed name in a pitch's snapshot is a name of its match header's players
+    /// (`{ A: [{ id, name }], B: [...] }`), which the pitch server checked against the
+    /// members' signed cards; the snapshot itself is opaque to the server, so a forged
+    /// start could carry any typed name (the web's `typedFromPlayers`).
+    public func typedFrom(players: JSONNode?) -> Bool {
+      guard !typed.isEmpty else { return true }
+      let known = Set(["A", "B"].flatMap { (players?[$0]?.items ?? []).compactMap { $0["name"]?.string } })
+      return typed.allSatisfy(known.contains)
+    }
   }
 
   private func check(_ args: [(String, JS)]) -> MatchCheck {
@@ -310,7 +323,8 @@ public enum NameKind: String, Sendable { case player, team }
     return MatchCheck(
       allowed: r["allowed"]?.bool == true,
       refusedFrom: Set(refused.compactMap { $0["from"]?.string }),
-      places: refused.compactMap { $0["place"]?.string })
+      places: refused.compactMap { $0["place"]?.string },
+      typed: (r["names"]?.items ?? []).filter { $0["typed"]?.bool == true }.compactMap { $0["text"]?.string })
   }
 
   /// `restore`'s strict door for a snapshot someone else sent (kubb-engine docs/SESSION.md
