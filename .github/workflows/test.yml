@@ -1,6 +1,6 @@
 name: test
 
-# PR checks, allowing ten minutes for Swift builds and simulator tests. The release upload runs and records the full suite.
+# The iOS job also starts a simulator. The release upload runs and records the full suite.
 on:
   pull_request:
 
@@ -92,7 +92,7 @@ jobs:
       matrix:
         target: ${{ fromJSON(needs.changes.outputs.targets) }}
     runs-on: macos-26
-    timeout-minutes: 10
+    timeout-minutes: ${{ matrix.target == 'iOS' && 20 || 10 }}
     permissions:
       contents: read
     steps:
@@ -108,8 +108,18 @@ jobs:
               swift test --package-path ThrowingWoodKit --filter 'PieceSpecsTests|ProtocolTests|TimedThrowTests|DesignTests|ChipsTests|GuestBackyardGamesTests|RewardRecoveryTests|BadgeBoardTests|ServedBadgesTests|WatchBadgesTests|EmotesTests|EmoteSoundsTests|EmoteSoundTests'
               ;;
             iOS)
-              xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme ThrowingWood \
-                -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+              # Boot one phone explicitly so a slow cold boot shows up separately in CI.
+              phone=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          versions = [(tuple(map(int, runtime.split("iOS-")[-1].split("-"))), d["udid"])
+                      for runtime, group in devices.items() if ".iOS-" in runtime
+                      for d in group if d["name"] == "iPhone 17"]
+          print(max(versions)[1])')
+              xcrun simctl bootstatus "$phone" -b
+              trap 'xcrun simctl shutdown "$phone" || true' EXIT
+              xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood \
+                -destination "platform=iOS Simulator,id=$phone" \
                 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
                 -only-testing:ThrowingWoodUITests/ProfileRowsTests/testLockerKeepsAFavoriteThroughAPurchase \
                 -only-testing:ThrowingWoodUITests/ProfileRowsTests/testSoloReceiptReachesTheWinnerCard test
