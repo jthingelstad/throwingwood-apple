@@ -74,8 +74,43 @@ import simd
     #expect(arc.last!.z > 0.05, "meets the kubb's face, not the ground")
     // the drive part of the track: 30% at a floor of 0, less as it rises
     #expect(abs(app.driveFraction - 0.3 * (15 - c.min) / 15) < 1e-12)
-    // the caption while ARC is held
-    #expect(PlanScale.caption(.arc, kubb: false, drive: app.isDrive) == "LOW AND HARD, NO FLIP.")
+    // The shipped engine omits the grip. Preserve its existing previews.
+    #expect(app.flatBaton == nil)
+    app.slide(.arc, to: app.arcPlace, phase: .down)
+    #expect(app.heldCaption == "LOW AND HARD, NO FLIP.")
+    app.cancelSlide()
+    app.slide(.side, to: app.sidePlace, phase: .down)
+    #expect(app.tiltPreview == 0)
+    #expect(app.heldCaption == "TILT LEANS THE BATON TO STEER IT THROUGH A GROUP.")
+  }
+
+  @Test func developmentPieceProfileBatonPreview() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
+    let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
+    let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
+    let app = try PitchSession(appVersion: "test", catalog: catalog)
+    try app.practice(scene: "day")
+    let mark = try #require(app.scene.marker)
+    // Keep the marker and TILT setting while the stance changes the grip and back.
+    for (distance, flat) in [(1.0, true), (1.5, false), (1.0, true)] {
+      let place = app.standSpan.fraction(x: mark.x, y: mark.y - distance)
+      app.stand(fx: place.fx, fy: place.fy, phase: .down)
+      app.stand(fx: place.fx, fy: place.fy, phase: .up)
+      #expect(app.flatBaton == flat)
+      #expect(app.isDrive)
+      app.slide(.arc, to: app.arcPlace, phase: .down)
+      #expect(app.heldCaption == (flat ? "LOW AND HARD, NO FLIP." : "LOW AND HARD."))
+      app.cancelSlide()
+      app.slide(.side, to: 0.75, phase: .down)
+      try app.tick(1.0 / 60)
+      #expect(app.sideStep == 10)
+      #expect(app.tiltPreview == (flat ? nil : 10))
+      #expect(app.sideHint == (flat ? "Baton stays level." : "Tilt leans the baton to steer it through a group."))
+      #expect(app.heldCaption == app.sideHint.uppercased())
+      app.cancelSlide()
+      #expect(app.tiltPreview == nil)
+    }
   }
 
   /// A quick slide from the closed ARC plate opens it, lifts and closes it before the next

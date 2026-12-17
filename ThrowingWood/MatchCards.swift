@@ -862,7 +862,7 @@ struct MatchScreen: View {
   ) -> some View {
     let text: String? =
       !n.aims || model.slow ? nil
-      : pitch.standCaption ?? pitch.held.map { PlanScale.caption($0, kubb: pitch.throwsKubb, drive: pitch.isDrive) }
+      : pitch.standCaption ?? pitch.heldCaption
     if let text {
       let f = TrayView.frames(
         size: size, safe: safe, side: model.meter.side, headerBottom: model.headerBottom,
@@ -952,8 +952,8 @@ struct MatchScreen: View {
         Text("SLOW MOTION").font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5))
       } else if !heldApart, let stand = pitch.standCaption, n.aims {
         SliderCaption(text: stand, maxWidth: wide).aligned(from)
-      } else if !heldApart, let held = pitch.held, n.aims {
-        SliderCaption(text: PlanScale.caption(held, kubb: pitch.throwsKubb, drive: pitch.isDrive), maxWidth: wide).aligned(from)
+      } else if !heldApart, let caption = pitch.heldCaption, n.aims {
+        SliderCaption(text: caption, maxWidth: wide).aligned(from)
       } else if n.kind == "togo", n.side != nil, model.result == nil {
         // what a baton to go is for, said on the pitch where it is thrown
         Text(TogoWords.hint).font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5))

@@ -333,7 +333,7 @@ struct TrayView: View {
     case .tilt:
       SideSlider(
         value: pitch.sideStep ?? 0, place: pitch.sidePlace, kubb: pitch.throwsKubb,
-        held: pitch.held == .side ? pitch.heldFraction : nil, marks: pitch.sideMarks(run:),
+        held: pitch.held == .side ? pitch.heldFraction : nil, hint: pitch.sideHint, marks: pitch.sideMarks(run:),
         enabled: enabled,
         slide: { fr, phase in model.perform { pitch.slide(.side, to: fr, phase: phase) } },
         step: { s in model.perform { try pitch.stepPlan(.side, by: s) } },
