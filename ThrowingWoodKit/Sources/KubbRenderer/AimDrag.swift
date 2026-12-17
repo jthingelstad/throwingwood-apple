@@ -72,10 +72,30 @@ extension PitchSession {
     }
   }
 
-  /// The standing kubb or king beyond the throwing line whose drawn body (ground
-  /// to top) passes nearest the point, within `AimDrag.snapReach`.
+  /// A rear kubb's centre line can cross the visible top of a nearer one.
+  /// Use the painted silhouette and depth order before considering nearby taps.
+  private func visibleWood(at point: CGPoint, in projection: PitchProjection) -> Piece? {
+    var front: Solid?
+    for item in scene.items {
+      let solid = Solid(item, in: scene, projection: projection)
+      guard let shown = Projected(solid, projection), shown.bounds.contains(point),
+        (shown.boundary ?? path(hull(shown.points))).contains(point)
+      else { continue }
+      if let front, solid.precedes(front, eye: projection.c.eye) { continue }
+      front = solid
+    }
+    return front?.piece
+  }
+
+  /// Keep the nearby centre-line tolerance for taps beside the wood and for inkasts.
   func standingTarget(near point: CGPoint, size: CGSize, reach: Double = AimDrag.snapReach) -> Piece? {
     let p = scene.projection(size, camera)
+    if !throwsKubb, let visible = visibleWood(at: point, in: p) {
+      guard visible.kind == "kubb" || visible.kind == "king", visible.standingForAim,
+        visible.y > max(0.5, standAim.forwardY)
+      else { return nil }
+      return visible
+    }
     let tap = V2(point.x, point.y)
     var best: (Piece, Double)?
     for piece in scene.items where piece.kind == "kubb" || piece.kind == "king" {

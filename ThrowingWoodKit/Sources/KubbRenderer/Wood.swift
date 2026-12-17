@@ -73,6 +73,13 @@ struct Solid {
   let profile: PieceGeometry?
   let outline: [V3]?
   let notch: Double?
+  /// Painting and picking use the active engine's shape at the same pose.
+  init(_ item: Piece, in scene: PitchScene, projection: PitchProjection) {
+    var placed = item.placed(in: projection)
+    if placed.kind == "kubb" { placed.chamfer = scene.kubbChamfer }
+    self.init(placed, projection.c, profile: scene.geometry?[placed.kind])
+  }
+
   init(_ item: Piece, _ c: Camera, halfSize: V3? = nil, profile: PieceGeometry? = nil) {
     fixture = halfSize != nil
     self.profile = profile
@@ -225,11 +232,7 @@ extension Painter {
     }
     // The aiming lens only needs nearby wood and stakes.
     if let marker { all.removeAll { hypot($0.x - marker.x, $0.y - marker.y) >= 0.5 } }
-    var solids = all.map { item in
-      var placed = item.placed(in: projection)
-      if placed.kind == "kubb" { placed.chamfer = scene.kubbChamfer }
-      return Solid(placed, projection.c, profile: scene.geometry?[placed.kind])
-    }
+    var solids = all.map { Solid($0, in: scene, projection: projection) }
     for box in scene.terrain?.obstacles ?? [] where marker == nil {
       let p = scene.fixtureCenter(box)
       let item = Piece(id: box.id, kind: box.kind, team: nil, x: p.x, y: p.y, z: p.z,
