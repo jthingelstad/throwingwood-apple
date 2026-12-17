@@ -377,35 +377,37 @@ pitch's code as `pitch`: tapping it opens that pitch as its link does. While the
 open an alert shows as a banner, unless it is about the pitch on the screen. The Apple TV
 and the Vision Pro get no alerts.
 
-**The badge moment** (KubbPitch `Badges.swift`, the app's `BadgeMoment.swift`). At a
-match's end, before the winner card (2.1.2, the MatchEnd board; the web's
-`momentThenWinner`), while versions.json's `social` names `accounts` and `badges`, for a
-match on an engine with badges (2.1 and later): the match's facts are worked out on a fresh
-engine of its own release off the main thread (`badges.facts`), counted on top of what each
-person is known to have (yours from `account/badges`, the others' from their cards), and
-`badges.diff` says what is new. Each card with something new turns over in turn, yours
-first; bots sit out; a match with nothing new shows nothing. A card is the web's (#347,
-src/ui/badge-moment.js): NEW LEVEL or NEW LEVELS (BADGES for a guest), who (avatar at 32
-and name), the lead (the change to the highest level) as its coin at 120, "Double · Club",
-on your own card "Your 20th double. The bar starts again toward Pro." (no count for a run,
-"All three levels." at Pro; another's card says the badge's words) and the way to the next
-level from the counts with this match in (`MomentCard.after`), then the other changes with
-their icons ("Played, Beginner"), and on your own card ALSO CLOSER: the two badges this
-match did not change that are nearest their next level. The foot is ALL BADGES (yours,
-signed in: the Badges sheet open on the lead), SKIP and NEXT, the one go button. It waits
-for a tap: NEXT goes to the next card and past the last to the winner card, SKIP straight
-to it; nothing moves on by itself. The winner card is held while the facts are worked out
-(`GameModel.winnerHold`): it shows at once when the match made nothing new or anything
-failed, and after 8 seconds when the facts are slow (a moment ready later is not shown).
-The header and controls are hidden under it, as under the winner card. A match that moves
-on under it (a new match, the lobby) takes it away quietly, with no winner card after.
-Another guest's card is faded; your own is drawn plain, with SIGN IN TO KEEP THESE (a
-plain button, the card's width) across it, which opens
-the sign-in sheet, then keeps the match: a pitch's by `POST account/claim { pitch, n, proof
-}` (the proof is sha256 of "throwing-wood seat <code> <n> <member key>"; the key, from the
-Keychain, never leaves the device; `not-yet` is asked again four times), a solo match by
-sending it with the session. A signed-in player on a pitch whose join carried no card is
-claimed quietly at the match's end.
+**Badge levels on the end card** (KubbPitch `Badges.swift`, the app's
+`BadgeMoment.swift` and `EndCard.swift`). The winner card opens immediately.
+When accounts and badges are on and the game's engine has badges (2.1 and
+later), the app calculates changes off the main thread with a fresh copy of
+that engine. It skips Kid games and observers. A signed-in player sees new
+levels in a row. Tapping a coin opens the badge with the count after this game.
+
+On a shared pitch the app asks for your badge counts as the match starts.
+It keeps the request with the pitch code, game number and account. The reply
+supplies your starting counts even if verification has already updated your
+account when the game ends. Other players' counts come from their cards.
+If the final action is still in flight, the app waits up to 20 seconds for
+confirmation while this match is open. A player who joined without an account
+card can still claim the seat quietly using the proof of its member key.
+The server decides what is kept and paid. A guest sees SIGN IN on the end
+card to keep the match, as described above.
+
+In a solo match the app asks for the counts before sending the recording.
+A reward that arrives during REPLAY stays with the original board, checked
+against the finished match's final hash and account. DONE brings its card
+back. Starting another game clears the previous reward.
+
+To check the first online win locally, build the web game with its default
+local settings and install its Playwright Chromium. From this repo run
+`node tools/ios-pitch-rewards.mjs <web-checkout> <booted-iPhone-simulator-UDID>`.
+The browser hosts on loopback, waits for the phone's badge request and resigns.
+The local fixture now counts the win. The phone must still show Winner,
+Beginner, with no guest prompt or solo chip row. The test uses an invented
+account. It checks the client's timing, not the production verification service.
+For coverage set `TEST_OUTPUT` to an absolute directory with room for a new
+`Pitch.xcresult`.
 
 **The Badges board** (KubbPitch `BadgeBoard.swift`, the app's `BadgesBoard.swift`; the
 web's src/ui/badges-board.js and the design's Badges board). Signed in, while badges are on,
