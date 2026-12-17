@@ -223,6 +223,80 @@ struct RendererTests {
 
 @MainActor struct PracticeTests {
   private let dt = 1.0 / 60
+
+  /// Run the field bundle through the phone's session, including its displayed bands,
+  /// sliced flight and the checkpoint a practice report would replay.
+  @Test func developmentPieceProfileSession() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
+    let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
+    let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
+    let pitch = try PitchSession(appVersion: "test", catalog: catalog)
+    pitch.sliceBudgetMs = 0.5  // Keep the release in flight even on a fast host.
+    let profile = try #require(pitch.engine.geometry?["kubb"])
+    for arc in [nil, 89.99, 90.0, 90.01] as [Double?] {
+      try pitch.practice(scene: "day")
+      #expect(pitch.scene.geometry?["kubb"]?.outline == profile.outline)
+      if let arc {
+        try pitch.standStep(dx: 0, dy: -0.8)
+        let control = try #require(pitch.arcControl)
+        pitch.slide(.arc, to: control.fraction(arc), phase: .down)
+        pitch.slide(.arc, to: control.fraction(arc), phase: .up)
+        for _ in 0..<60 where pitch.showsSide { try pitch.tick(dt) }
+        #expect(abs(try #require(pitch.release) - arc) < 1e-8)
+      }
+      let mark = try #require(pitch.scene.marker)
+      let distance = hypot(mark.x - pitch.standPoint.x, mark.y - pitch.standPoint.y)
+      #expect(abs(distance - (arc == nil ? 1 : 1.8)) < 1e-8)
+      let contact = try #require(pitch.beginMeterInput())
+      let dial = pitch.dial
+      let back = (try #require(dial.powerLo) + #require(dial.powerHi)) / 2
+      let target = (try #require(dial.releaseLo) + #require(dial.releaseHi)) / 2
+      var stroke = TimedThrow(descentAt: 0, level: "standard")
+      let power = TimedThrow.descentAt(back: back, descent: stroke.descent)
+      stroke.powerTap(at: power)
+      guard case .thrown(let b, let stop) = stroke.release(at: power + (stroke.back + target) / stroke.sweep) else {
+        Issue.record("The displayed release mark did not allow a throw")
+        return
+      }
+      try #require(try pitch.applyTimedThrow(back: b, stop: stop, contact: contact))
+      #expect(pitch.inFlight && pitch.trail.actions.isEmpty)
+      for _ in 0..<1200 where pitch.inFlight { try pitch.tick(dt, budgetMs: Engine.sliceBudgetMs) }
+      try #require(!pitch.inFlight)
+      try #require(pitch.trail.actions.count == 1)
+      let action = pitch.trail.actions[0].text
+      let throwAction = try JSONNode.parse(action)
+      #expect(throwAction["input"]?.string == "touch")
+      let launch = try #require(throwAction["launch"])
+      if arc == nil {
+        #expect(launch["tumble"]?.double == 0)
+        #expect(launch["tip"]?.double == Double.pi / 2)
+      } else {
+        #expect(abs(try #require(launch["loft"]?.double) - 28.8) < 0.004)
+      }
+      let recorded = try #require(pitch.playback?.recording)
+      let first = try #require(recorded.timeline.contacts?.first)
+      #expect(first.idA == recorded.projectile.id && first.idB == "k1")
+      // Ground contact is recorded separately from the piece-pair list.
+      let landing = try #require(recorded.timeline.batonLanding)
+      #expect(first.t < landing.t)
+      let before = pitch.landings
+      for _ in 0..<1200 where pitch.playing { try pitch.tick(dt) }
+      #expect(!pitch.playing && pitch.landings == before + 1)
+      #expect(pitch.result == recorded.result)
+      #expect(pitch.scene.geometry?["kubb"]?.outline == profile.outline)
+      let report = try pitch.captureReport(size: CGSize(width: 390, height: 844), scale: 3)
+      let checkpoint = try #require(report.practiceBefore)
+      let replay = try Engine(minor: nil, appVersion: "test", catalog: catalog)
+      _ = try replay.call("setImpacts", json: #"{"on":true}"#)
+      _ = try replay.call("restorePractice", json: JS.object([("checkpoint", .string(checkpoint))]).json.text)
+      _ = try replay.call("apply", json: action)
+      let original = try pitch.engine.call("recording")
+      if arc == nil { #expect(try JSONNode.parse(original)["result"]?["down"]?.int == 5) }
+      #expect(try SHA256.hash(data: Data(replay.call("recording").utf8)) == SHA256.hash(data: Data(original.utf8)))
+    }
+  }
+
   private func armPoints(_ d: DialState) throws -> [CGPoint] {
     let back = try #require(d.powerLo.flatMap { lo in d.powerHi.map { (lo + $0) / 2 } })
     let stop = try #require(d.releaseLo.flatMap { lo in d.releaseHi.map { (lo + $0) / 2 } })
