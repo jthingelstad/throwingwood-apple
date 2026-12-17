@@ -13,6 +13,13 @@ import UIKit
       /// 3.1: a finished match against the bots played again (SoloReplayBar.swift)
       replay
 
+    var keepsEndCard: Bool {
+      switch self {
+      case .match, .menu, .sheet, .settings, .share, .link, .report, .replay: true
+      default: false
+      }
+    }
+
     var usesFeedback: Bool {
       switch self {
       case .options, .practice, .match, .pitch, .menu, .howTo, .practiceMenu: true
@@ -200,9 +207,7 @@ import UIKit
       // the end card's badge row stays through a visit to MENU, the score sheet, Settings,
       // a share (Codex on #261) or the match's REPLAY (Codex on #309); a new match drops it
       // (`dropMoment`), and so does leaving the game
-      switch screen {
-      case .match, .menu, .sheet, .settings, .share, .link, .report, .replay: break
-      default:
+      if !screen.keepsEndCard {
         endBadges = nil
         endChips = nil
       }
