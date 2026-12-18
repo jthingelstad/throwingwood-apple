@@ -15,14 +15,20 @@ import Testing
 
   /// A match between two computers with typed-looking names and a member id, played some
   /// actions in: its start, its actions and the snapshot after them, as `ReportTrail` keeps.
-  func matchTrail(steps: Int = 3) throws -> (engine: Engine, start: String, actions: [JSONText], now: String) {
+  static let teams = #"""
+    {"A":{"name":"Mighty Moose","players":[{"name":"Gerda Fjord","key":"m_7f3a9c"},{"name":"Ole Ask"}]},
+     "B":{"name":"Oak Owls","players":[{"name":"Bot Bjorn"}]}}
+    """#
+
+  func matchTrail(steps: Int = 3, teams: String = ErrorDetailTests.teams) throws -> (
+    engine: Engine, start: String, actions: [JSONText], now: String
+  ) {
     let engine = try Engine(appVersion: "test")
     _ = try engine.call(
       "new",
       json: #"""
         {"mode":"match","first":"A","seed":11,"cpu":"both","maxTurns":3,"start":{"year":2026,"month":11,"day":16,"hour":9,"min":5},
-         "teams":{"A":{"name":"Mighty Moose","players":[{"name":"Gerda Fjord","key":"m_7f3a9c"},{"name":"Ole Ask"}]},
-                  "B":{"name":"Oak Owls","players":[{"name":"Bot Bjorn"}]}}}
+         "teams":\#(teams)}
         """#)
     let start = try engine.call("snapshot")
     var actions: [JSONText] = []
@@ -89,6 +95,29 @@ import Testing
     #expect(ErrorGame.leaks(#"{"t":"MIGHTY MOOSE"}"#, sw))
     let swapped = ErrorGame.swapTokens(#"{"note":"Mighty Moose"}"#, [("Mighty Moose", "Team A")])
     #expect(swapped == #"{"note":"Team A"}"#)
+  }
+
+  /// Codex on #339: a typed one-word name whose id is also the engine's own word.
+  @Test func aNameThatIsAlsoTheEnginesWordIsSwappedOnlyWhereAPlayerStands() throws {
+    let sw = [("Turn", "Player A1"), ("turn", "paa")]
+    let text =
+      #"{"save":{"game":{"turn":2,"phase":"turn","inkast":{"turn":1},"teams":{"A":{"players":[{"id":"turn","name":"Turn"}]}}},"order":{"ids":["turn"]},"text":"Turn throws"}}"#
+    let out = ErrorGame.swapTokens(text, sw)
+    #expect(
+      out
+        == #"{"save":{"game":{"turn":2,"phase":"turn","inkast":{"paa":1},"teams":{"A":{"players":[{"id":"paa","name":"Player A1"}]}}},"order":{"ids":["paa"]},"text":"Player A1 throws"}}"#
+    )
+    // the engine's own "turn" is still there, so the leak check cuts the part: never broken
+    #expect(ErrorGame.leaks(out, sw))
+    // a real match with that player: whatever is sent restores on the engine
+    let (engine, start, actions, now) = try matchTrail(
+      teams: #"{"A":{"name":"Mighty Moose","players":[{"name":"Turn"}]},"B":{"name":"Oak Owls","players":[{"name":"Bot Bjorn"}]}}"#)
+    let g = ErrorGame.match(start: start, actions: actions, now: now, engine: engine.engineVersion)
+    let node = try g.map { try JSONNode.parse($0.ascii) }
+    for part in [node?["now"]?.string, node?["start"]?.string].compactMap({ $0 }) {
+      let fresh = try Engine(appVersion: "test")
+      #expect(throws: Never.self) { _ = try fresh.call("restore", json: part) }
+    }
   }
 
   @Test func aSnapshotThatStillHoldsANameIsCutAndNothingIsSentWithoutOne() {

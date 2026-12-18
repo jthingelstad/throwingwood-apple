@@ -130,17 +130,32 @@ public enum ErrorGame {
     return (names + ids + keys).filter { $0.0 != $0.1 }
   }
 
-  /// ASCII JSON text with every name, player id and member id swapped for its placeholder,
-  /// nothing else touched (numbers keep their text): first every string that is exactly one,
-  /// then each one standing as a whole word inside a longer string (a line of the score
-  /// sheet: "Oak Owls resigned: Mighty Moose wins").
+  /// Where the engine's JSON holds a player's name or id (its snapshot, and
+  /// session/namecheck.lua for the log): a whole string under one of these keys, or in a
+  /// list under one; and the keys of these objects, which are player ids. Anywhere else a
+  /// string that equals an id is the engine's own word (a player typed "Turn" has the id
+  /// `turn`, and the snapshot a `turn` of its own: Codex on #339), so it is never swapped
+  /// there; the leak check then cuts that part rather than send one that no longer
+  /// restores. The web's `swapTokens` (src/net/error-detail.js) is the same.
+  static let identityValues: Set<String> = [
+    "id", "key", "name", "player", "inkaster", "lastThrower", "lastTosser", "inkBy", "ids", "deal", "inkastOrder",
+  ]
+  static let identityObjects: Set<String> = ["inkast", "inkastAt"]
+
+  /// ASCII JSON text with every name, player id and member id swapped for its placeholder
+  /// where the engine keeps one (`identityValues`, `identityObjects`), and each name standing
+  /// as a whole word inside any other string (a line of the score sheet: "Oak Owls resigned:
+  /// Mighty Moose wins"). Nothing else is touched: numbers keep their text, so the hash holds.
   public static func swapTokens(_ text: String, _ swaps: [(String, String)]) -> String {
-    var out = ASCIIJSON.asciify(text)
+    let src = Array(ASCIIJSON.asciify(text).utf8)
     let ordered = swaps.sorted { $0.0.count > $1.0.count }
-    for (from, to) in ordered {
-      out = out.replacingOccurrences(of: ASCIIJSON.quote(from), with: ASCIIJSON.quote(to))
+    var exact: [String: String] = [:]
+    for (from, to) in ordered where exact[ASCIIJSON.quote(from)] == nil {
+      exact[ASCIIJSON.quote(from)] = ASCIIJSON.quote(to)
     }
-    let inner: [(NSRegularExpression, String)] = ordered.filter { $0.0.count >= 2 }.compactMap { from, to in
+    let inner: [(NSRegularExpression, String)] = ordered.filter {
+      $0.0.count >= 2 && $0.1.wholeMatch(of: /Team [AB]|Player [AB]\d{1,2}/) != nil
+    }.compactMap { from, to in
       let f = String(ASCIIJSON.quote(from).dropFirst().dropLast())
       let t = String(ASCIIJSON.quote(to).dropFirst().dropLast())
       guard
@@ -149,20 +164,64 @@ public enum ErrorGame {
       else { return nil }
       return (re, NSRegularExpression.escapedTemplate(for: t))
     }
-    guard !inner.isEmpty, let literal = try? NSRegularExpression(pattern: "\"(?:[^\"\\\\]|\\\\.)*\"") else { return out }
-    let ns = out as NSString
-    var result = ""
-    var last = 0
-    for m in literal.matches(in: out, range: NSRange(location: 0, length: ns.length)) {
-      result += ns.substring(with: NSRange(location: last, length: m.range.location - last))
-      var lit = ns.substring(with: m.range)
+    func words(_ lit: String) -> String {
+      var lit = lit
       for (re, t) in inner {
         lit = re.stringByReplacingMatches(in: lit, range: NSRange(location: 0, length: (lit as NSString).length), withTemplate: t)
       }
-      result += lit
-      last = m.range.location + m.range.length
+      return lit
     }
-    return result + ns.substring(from: last)
+    struct Frame {
+      var obj: Bool
+      var at: String?
+      var key: String?
+      var wantKey: Bool
+    }
+    func under(_ f: Frame?) -> String? {
+      guard let f else { return nil }
+      return f.obj ? f.key : f.at
+    }
+    var stack: [Frame] = []
+    var out: [UInt8] = []
+    out.reserveCapacity(src.count + 64)
+    var i = 0
+    while i < src.count {
+      let c = src[i]
+      if c == 0x22 {  // a string, a key or a value
+        var j = i + 1
+        while j < src.count, src[j] != 0x22 { j += src[j] == 0x5C ? 2 : 1 }
+        let end = min(j, src.count - 1)
+        let raw = String(decoding: src[i...end], as: UTF8.self)
+        if var top = stack.last, top.obj, top.wantKey {
+          let isId = top.at.map(identityObjects.contains) ?? false
+          out += (isId ? exact[raw] ?? raw : raw).utf8
+          top.key =
+            raw.contains("\\")
+            ? (try? JSONSerialization.jsonObject(with: Data(raw.utf8), options: .fragmentsAllowed)) as? String
+            : String(raw.dropFirst().dropLast())
+          top.wantKey = false
+          stack[stack.count - 1] = top
+        } else if let u = under(stack.last), identityValues.contains(u), let to = exact[raw] {
+          out += to.utf8
+        } else {
+          out += (inner.isEmpty ? raw : words(raw)).utf8
+        }
+        i = end + 1
+        continue
+      }
+      switch c {
+      case 0x7B, 0x5B:  // { [
+        stack.append(Frame(obj: c == 0x7B, at: under(stack.last), key: nil, wantKey: c == 0x7B))
+      case 0x7D, 0x5D:  // } ]
+        _ = stack.popLast()
+      case 0x2C:  // ,
+        if stack.last?.obj == true { stack[stack.count - 1].wantKey = true }
+      default: break
+      }
+      out.append(c)
+      i += 1
+    }
+    return String(decoding: out, as: UTF8.self)
   }
 
   /// Every string in JSON text, keys too, as parsed.
