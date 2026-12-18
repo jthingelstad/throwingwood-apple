@@ -57,4 +57,18 @@ final class StartTests: XCTestCase {
     // a whole code: WATCH is ready (its return would watch it, as RemoteTests does)
     XCTAssertTrue(eventually(5) { watch.isEnabled })
   }
+
+  /// The remote's arrows reach no recognizer, so a viewer browsing with them alone once got
+  /// the screensaver 20 s after their last click. A move of the focus keeps the menu.
+  @MainActor func testArrowsAloneKeepTheMenu() {
+    let app = XCUIApplication()
+    app.launch()
+    XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 20))
+    XCTAssertTrue(homeFocus(app))
+    for press in 0..<10 {
+      XCUIRemote.shared.press(press.isMultiple(of: 2) ? .up : .down)
+      RunLoop.current.run(until: Date().addingTimeInterval(4))
+      XCTAssertFalse(app.buttons["screensaver"].exists, "the menu faded under the arrows, \(press)")
+    }
+  }
 }
