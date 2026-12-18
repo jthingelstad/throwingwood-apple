@@ -175,6 +175,45 @@ final class VisionTests: XCTestCase {
     XCTAssertTrue(title.label.hasPrefix("Turn 3"), "resumed at \(title.label)")
   }
 
+  /// A whole match against each bot, Beginner first, at life size on the board's THROW,
+  /// until one side wins: every raise, punishment kubb and computer turn on the way.
+  @MainActor func testBeginnerBotToTheEnd() throws { try playToTheEnd("beginner", scene: "day") }
+  @MainActor func testClubBotToTheEnd() throws { try playToTheEnd("club", scene: "beach") }
+  @MainActor func testProBotToTheEnd() throws { try playToTheEnd("pro", scene: "mars") }
+
+  @MainActor private func playToTheEnd(_ level: String, scene: String) throws {
+    let app = launch()
+    let play = element(app, "play-computer")
+    XCTAssertTrue(play.waitForExistence(timeout: 30))
+    pickScene(app, scene)
+    play.tap()
+    element(app, "level-\(level)").tap()
+    let title = element(app, "board-title")
+    XCTAssertTrue(title.waitForExistence(timeout: 30))
+    let line = element(app, "board-line")
+    var log: [String] = []
+    var counts: [String: Int] = [:]
+    let end = Date().addingTimeInterval(30 * 60)
+    var shots = 0
+    while !title.label.hasSuffix(" wins"), Date() < end {
+      let did = step(app)
+      counts[did, default: 0] += 1
+      let now = "\(did): \(title.label) / \(line.exists ? line.label : "-")"
+      if log.last != now { log.append(now) }
+      if did == "throw", (counts["throw"] ?? 0) % 12 == 1 {
+        shots += 1
+        shot("match-\(level)-\(shots)")
+      }
+    }
+    let trail = log.suffix(20).joined(separator: " | ")
+    XCTAssertTrue(title.label.hasSuffix(" wins"), "the \(level) match ends within 30 minutes: \(counts) \(trail)")
+    shot("match-\(level)-end")
+    print("VISION-MATCH \(level): \(title.label) \(counts)")
+    app.buttons["Play again"].tap()
+    let fresh = NSPredicate(format: "NOT (label ENDSWITH %@)", " wins")
+    XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: fresh, object: title)], timeout: 30), .completed)
+  }
+
   @MainActor func testResigningEndsTheMatchAndPlaysAgain() throws {
     let app = launch()
     let play = element(app, "play-computer")

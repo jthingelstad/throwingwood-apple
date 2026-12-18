@@ -25,7 +25,7 @@ final class LobbyComputersTests: XCTestCase {
     app.launchEnvironment["PITCH_DEV_PORT"] = String(peer.port)
     app.launchEnvironment["API_DEV_PORT"] = String(peer.port)
     app.launch()
-    XCTAssertTrue(app.buttons["display-host"].firstMatch.waitForExistence(timeout: 30))
+    XCTAssertTrue(homeFocus(app), "NEW PITCH has the focus")
     XCUIRemote.shared.press(.select)
     takeTheFocusedScene(app)
     XCTAssertTrue(app.staticTexts["pitch-code"].waitForExistence(timeout: 30))
@@ -59,7 +59,8 @@ final class LobbyComputersTests: XCTestCase {
     shot("lobby-seat-card")
     XCTAssertTrue(focus(app, on: pro))
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually { first.label.contains("computer, Pro") }, first.label)
+    // a bot is named for its level since engine 3.0.3: "Pro Bot, 1 of 6 in Team B"
+    XCTAssertTrue(eventually { first.label.hasPrefix("Pro Bot") }, first.label)
 
     // and Remove: the side has room again
     XCTAssertTrue(focus(app, on: first))

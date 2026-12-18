@@ -12,7 +12,8 @@ final class StartTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["pick-title"].exists)
     XCTAssertTrue(app.buttons["pick-filter-all"].exists)
     XCTAssertFalse(app.buttons["pick-filter-near"].exists, "Near me is never on a TV")
-    XCTAssertTrue(app.buttons["tv-play-computer"].exists)
+    // the Backyard is the list's first row, which comes after the menu
+    XCTAssertTrue(app.buttons["tv-play-computer"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["tv-practice"].exists)
     XCTAssertTrue(app.buttons["tv-enter-code"].exists)
     XCTAssertFalse(app.buttons["tv-check-remote"].exists, "CHECK THE REMOTE is in Settings")

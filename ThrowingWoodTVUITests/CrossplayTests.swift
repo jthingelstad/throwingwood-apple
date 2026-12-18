@@ -44,6 +44,7 @@ final class CrossplayTests: XCTestCase {
     let host = app.buttons["display-host"]
     XCTAssertTrue(host.waitForExistence(timeout: 30))
     shot("1-start")
+    XCTAssertTrue(homeFocus(app), "NEW PITCH has the focus")
     XCUIRemote.shared.press(.select)
     takeTheFocusedScene(app)
 
@@ -118,17 +119,18 @@ final class CrossplayTests: XCTestCase {
       try await Task.sleep(for: .milliseconds(400))
     }
     if sawWinner {
-      // NEXT GAME (the focus is on it) takes the pitch back to its lobby, the same
-      // people on the same teams
+      // the side the match calls "Computer" is its level's bot, as on the web
+      XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Computer'")).firstMatch.exists,
+                     "the winner card says the bot's name")
+      // NEXT GAME (the focus is on it) starts the next match at once with the same people
+      // on the same teams (engine 1.13.1's `again`, which this TV, the host, answers with
+      // START)
       let again = app.buttons["NEXT GAME"]
       let onIt = expectation(for: NSPredicate(format: "hasFocus == true"), evaluatedWith: again)
       await fulfillment(of: [onIt], timeout: 10)
       XCUIRemote.shared.press(.select)
-      XCTAssertTrue(app.buttons["start-match"].waitForExistence(timeout: 30))
-      XCTAssertTrue(app.staticTexts["pitch-code"].exists)
-      // the computer players the TV added are still on their teams
-      XCTAssertTrue(eventually { seats(app).count == computers.count }, "the computer players kept")
-      shot("6-lobby-again")
+      XCTAssertTrue(eventually(30) { !again.exists && probe.exists && !app.buttons["start-match"].exists }, "NEXT GAME plays the next match")
+      shot("6-next-game")
     }
     XCTAssertGreaterThanOrEqual(matched.count, min(actions, 3), "actions shown with the browser's hash: \(matched.sorted())")
     XCTAssertFalse(afterReturn.isEmpty, "actions shown after the app came back from the background")
