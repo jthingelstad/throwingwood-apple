@@ -33,6 +33,8 @@ public struct ChipsPayment: Equatable, Sendable {
     case badge(id: String, level: String)
     /// An emote bought, by its catalog id.
     case emote(id: String)
+    /// A gift (API.md "Gifts"): its id, and the emote it gave, if any.
+    case gift(id: String, emote: String?)
   }
 
   /// `{ played, won, standing, streak, beta }`: `beta` a TestFlight build's bonus (web #476).
@@ -79,6 +81,9 @@ public struct ChipsPayment: Equatable, Sendable {
         kind: .badge(id: node["badge"]?.string ?? "", level: node["level"]?.string ?? ""))
     case "emote":
       return ChipsPayment(at: at, amount: amount, kind: .emote(id: node["emote"]?.string ?? ""))
+    case "gift":
+      return ChipsPayment(
+        at: at, amount: amount, kind: .gift(id: node["gift"]?.string ?? "", emote: node["emote"]?.string))
     default:
       return nil
     }
@@ -175,6 +180,9 @@ public enum ChipsWords {
   public static func lost(_ who: String) -> String { "Played \(who)" }
   public static func badge(_ name: String, _ level: String) -> String { "\(name) badge, \(level)" }
   public static func bought(_ name: String) -> String { "Bought \(name)" }
+  /// A gift's row (the web's CHIPS_TEXT gift and giftEmote).
+  public static let gift = "A gift"
+  public static func giftEmote(_ name: String) -> String { "With \(name)" }
   public static let empty = "Play a match to earn your first chips."
   public static func kubbs(_ left: Int, _ of: Int) -> String { "\(left) of \(of) kubbs standing" }
 
@@ -224,6 +232,8 @@ public enum ChipsWords {
       return (badge(badgeName(id) ?? id, Badges.levelNames[level] ?? level), "")
     case .emote(let id):
       return (bought(emoteName(id) ?? "an emote"), "")
+    case .gift(_, let emote):
+      return (gift, emote.map { giftEmote(emoteName($0) ?? "an emote") } ?? "")
     }
   }
 

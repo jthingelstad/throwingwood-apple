@@ -57,6 +57,8 @@ Nine scenes, each its own place, ground, kubb set and sounds: the Park, the Beac
 
 Names are made from the game's own words, or typed by a signed-in player and checked to keep the game family friendly. No ads, no tracking.
 
+**Check:** (gift screen, 2026-12-18) "Chips are only ever earned, never bought" is no longer whole: from 3.2 Throwing Wood can also give chips and an emote as a gift (Christmas Day gives every account 1,000), shown in a card over the home. "Never bought" still holds: there are no in-app purchases.
+
 ### Keywords
 
 100 · 92 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
@@ -86,6 +88,8 @@ To play online, everyone needs 3.2 or play.throwingwood.com.
 4,000 · 2,692 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
 
 **Check:** "Accounts are for 13 and over" appears nowhere a reviewer can see it. The app asks no age and shows no age line. /privacy/ and /support/ dropped theirs on 2026-12-11, and a web site test now refuses it. Keep the sentence as the rule you state to App Review, or drop it (QA, 2026-12-18).
+
+**Check:** (gift screen, 2026-12-18) "an in-game balance that is only ever earned" is no longer whole: Throwing Wood can give chips and an emote as a gift, shown once in a card over the home ("A GIFT FROM THROWING WOOD"). Chips still cannot be bought, and there are no in-app purchases.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king.
 

@@ -22,6 +22,12 @@ import SwiftUI
 
 /// The Locker's state: the catalog, the account's emotes, what was said, the Shop or the
 /// Locker, and the card open. Kept by the home, so the card can dim the bars too.
+/// What the Locker opens on, asked from outside it.
+enum LockerWant: Equatable {
+  case shop
+  case emote(String)
+}
+
 @MainActor @Observable final class LockerModel {
   var cat: EmoteCatalog?
   var mine: MyEmotes?
@@ -31,6 +37,9 @@ import SwiftUI
   var shop = false
   /// The emote whose card is open.
   var open: String?
+  /// What the gift card's go button asked the Locker to show (GiftCard.swift): kept for
+  /// the load the tab is about to make, which would otherwise start it at the Locker.
+  private var want: LockerWant?
   /// Bought on this visit: Your emotes marks them NEW (web 3.1.25).
   var fresh: Set<String> = []
   /// The newest favorites not yet saved; saves go one at a time, each sending the newest.
@@ -65,7 +74,9 @@ import SwiftUI
       said = ""
       shop = false
       open = nil
+      apply(want)
     }
+    want = nil
     loadedFor = account
     failed = false
     let ask = mineFrom
@@ -100,6 +111,26 @@ import SwiftUI
         LockerReview.open(self)
       }
     #endif
+  }
+
+  /// The Shop, or an emote's card in the Locker, from the gift card: shown at once, and
+  /// again after the tab's first load for this account.
+  func show(_ w: LockerWant) {
+    want = w
+    apply(w)
+  }
+
+  private func apply(_ w: LockerWant?) {
+    switch w {
+    case .shop?:
+      open = nil
+      shop = true
+    case .emote(let id)?:
+      shop = false
+      open = id
+    case nil:
+      break
+    }
   }
 
   /// Leaving the tab: the Locker again next time, no card.
