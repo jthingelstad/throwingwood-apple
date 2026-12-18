@@ -19,6 +19,14 @@ than the one players use. If App Review asks for a demo account anyway, the answ
 separate change for Jamie's word. **Contact information**: the iOS record's, unchanged;
 the tvOS and visionOS records hold the same. **Attachment**: none.
 
+**Submitted 2026-12-18 at 1:21 PM Central** on all three platforms (iOS, tvOS, visionOS 3.2.0,
+build 908), at Jamie's word ("Please complete and submit for app review the 3.2 releases"),
+each Waiting for Review. Before it, the same afternoon: the four data types below set up and
+published in App Privacy (now ten), the Apple TV privacy text replaced with the live
+/privacy/ page, User-generated content set to yes (the rating stays 4+), and the drafts made
+Jamie's with five fixes (APP-STORE-TEXT.md). Each version releases automatically once
+approved.
+
 ## On submission day (Jamie, 2026-12-15: "Publish at submission")
 
 App Privacy and the age rating are the app's, shared by all three platforms, and App Store
