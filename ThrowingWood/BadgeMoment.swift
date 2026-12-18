@@ -333,13 +333,10 @@ extension GameModel {
     }
   }
 
-  /// The match's `g` as the api reads it (the web's record.js `matchRecord`).
+  /// The match's `g` as the api reads it (FinishedSoloMatch.game: the web's record.js
+  /// `matchRecord`, with the last snapshot when it fits).
   static func soloGame(_ found: FinishedSoloMatch) -> JS {
-    JS.object([
-      ("mode", .string("solo")), ("client", .string("ios")), ("engine", .string(found.engine)),
-      ("start", .string(found.start)), ("actions", .array(found.actions.map(JS.raw))),
-      ("hashes", .array(found.hashes.map(JS.string))),
-    ])
+    found.game(client: "ios")
   }
 
   /// This seat of match `n` on the pitch kept for the signed-in account, by the proof of
