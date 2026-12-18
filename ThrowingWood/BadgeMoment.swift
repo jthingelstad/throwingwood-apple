@@ -319,6 +319,8 @@ extension GameModel {
         let engine = try Engine(minor: Engine.majorMinor(version), appVersion: app)
         return try Badges.moment(engine: engine, inputs: inputs, where: place, date: date, players: players)
       } catch {
+        // the end card goes on without the facts; the error is the app's to know of
+        await MainActor.run { _ = ErrorReporter.shared.report(error, engine: version, mode: .other) }
         return []
       }
     }.value
