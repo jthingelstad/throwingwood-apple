@@ -194,6 +194,7 @@ import UIKit
       setNeedsDisplay()
     } catch {
       model.error = error.localizedDescription
+      model.reportError(error)
       display?.invalidate()
       display = nil
     }
@@ -421,6 +422,7 @@ import UIKit
       }
     } catch {
       model.error = error.localizedDescription
+      model.reportError(error)
       stop()
     }
   }
@@ -569,6 +571,7 @@ import UIKit
       }
     } catch {
       model.error = error.localizedDescription
+      model.reportError(error)
     }
     // the player's own side's view (engine 1.4.0): off for a watcher and in practice
     pitch.sideView(size: bounds.size, safe: insets)

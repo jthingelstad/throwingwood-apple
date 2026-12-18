@@ -502,6 +502,7 @@ import UIKit
     } catch {
       offline = nil
       self.error = String(describing: error)
+      reportError(error)
       return
     }
     defer {
