@@ -61,25 +61,41 @@ final class VisionTests: XCTestCase {
   /// One step of a match: throw if it is ours, otherwise raise, place, or skip the computer.
   /// Returns what it did.
   @MainActor @discardableResult private func step(_ app: XCUIApplication) -> String {
+    // a button going away as it is looked at fails the question whether it can be hit
+    // ("Activation point invalid", or no match): as tapUnlessGone, that is not a failure
+    func ready(_ e: XCUIElement) -> Bool {
+      guard e.exists else { return false }
+      var hittable = false
+      let options = XCTExpectedFailure.Options()
+      options.isStrict = false
+      options.issueMatcher = {
+        $0.compactDescription.localizedCaseInsensitiveContains("no matches found")
+          || $0.compactDescription.localizedCaseInsensitiveContains("hittability")
+      }
+      continueAfterFailure = true
+      XCTExpectFailure("the button went as it was looked at", options: options) { hittable = e.isHittable }
+      continueAfterFailure = false
+      return hittable
+    }
     let press = element(app, "press-throw")
-    if press.exists && press.isHittable {
+    if ready(press) {
       pressThrow(press)
       return "throw"
     }
     for id in ["raise-end-1", "raise-end-2"] {
       let end = element(app, id)
-      if end.exists && end.isHittable && end.isEnabled && !end.label.contains("not allowed") {
+      if ready(end) && end.isEnabled && !end.label.contains("not allowed") {
         tapUnlessGone(end)
         return "raise"
       }
     }
     let place = element(app, "place-kubb")
-    if place.exists && place.isHittable && place.isEnabled {
+    if ready(place) && place.isEnabled {
       tapUnlessGone(place)
       return "place"
     }
     let skip = element(app, "skip-computer")
-    if skip.exists && skip.isHittable {
+    if ready(skip) {
       tapUnlessGone(skip)
       return "skip"
     }
