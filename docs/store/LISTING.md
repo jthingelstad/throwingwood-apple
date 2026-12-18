@@ -1,17 +1,19 @@
-# The facts behind the App Store text, 3.1.0
+# The facts behind the App Store text, 3.2.0
 
 The App Store's words are Jamie's, in [APP-STORE-TEXT.md](APP-STORE-TEXT.md). This file
-holds what they are written from: what 3.1.0 does, in plain statements, and where each is
+holds what they are written from: what 3.2.0 does, in plain statements, and where each is
 true in the code. Agents keep this file true to the build; they do not write the prose.
-Checked against TestFlight 3.1.0 build 836 (`cbed5c4`, engine 3.1.1).
+Checked against TestFlight 3.1.0 build 836 (`cbed5c4`, engine 3.1.1), with what 3.2 changes
+below; TestFlight 3.2.0 is build 877 (`ea7d6eb`, engine 3.2.0).
 
 **Since 2026-12-17 main is app 3.2.0 on engine 3.2.0 alone**, and the web carries 3.2 alone
 too (kubb-engine docs/CLIENTS.md "3.2.0"). A 3.1 or 2.0 app can no longer play online with
 the web or with 3.2. What 3.2 changes for a player: ARC sets the launch angle; the release
 is judged EARLY, ON TIME or LATE; the stance steps in by half a metre when a piece blocks;
-the pieces have rounded edges; the close drive is 1 m short with the baton level.
-**Check:** APP-STORE-TEXT.md's drafts name 3.1 ("Throwing Wood 3.1", What's New in 3.1.0,
-"friends need 3.1"); which version goes to App Review is Jamie's call.
+the pieces have rounded edges; the close drive is 1 m short with the baton level; a drag
+on the pitch gives a close look to aim between kubbs; a new player's first bot is Beginner.
+3.2.0 is the version going to App Review (Jamie, 2026-12-17: "start preparing the 3.2.0 app
+submission. Remove the 3.1.0 draft"); 3.1 never went to the store.
 
 The App Store record (app id 6836326990, bundle `com.throwingwood.app`) carries iOS
 (iPhone and iPad), tvOS and visionOS. Description, keywords, promotional text, What's New
@@ -21,7 +23,7 @@ support URL is `https://throwingwood.com/support/`, its marketing URL
 `https://throwingwood.com/`, its copyright "2026 Jamie Thingelstad". What App Store Connect
 holds now, and what changes on submission day, is REVIEW-NOTES.md.
 
-## What 3.1.0 does
+## What 3.2.0 does (3.1.0, with the 3.2 changes above)
 
 **The throw (iPhone and iPad)**
 - Tap THROW and the ring drops on its own. Tap in the stripes for power (lower throws
