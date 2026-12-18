@@ -170,20 +170,14 @@ import SwiftUI
   /// A caught error to the api's `report` (ErrorReporter: release device builds, within
   /// its caps, while versions.json's `errorReports` is on).
   private func reportError(_ error: Error, fileID: String = #fileID, line: Int = #line) {
-    var engine = online?.board.engine.engineVersion
-    var mode: ErrorMode
-    switch screen {
-    case .start: mode = .home
-    case .pitch: mode = online?.observing == true ? .observe : .pitch
-    case .play:
-      mode = .solo
-      #if os(tvOS)
-        // the TV's own practice or match, on its own engine
-        engine = play?.session?.engine.engineVersion
-        if play?.kind?.isMatch == false { mode = .practice }
-      #endif
-    }
-    ErrorReporter.shared.report(error, engine: engine, mode: mode, fileID: fileID, line: line)
+    let mode: ErrorMode =
+      switch screen {
+      case .start: .home
+      case .pitch: online?.observing == true ? .observe : .pitch
+      case .play: .solo
+      }
+    ErrorReporter.shared.report(
+      error, engine: online?.board.engine.engineVersion, mode: mode, fileID: fileID, line: line)
   }
   /// The pitch server a new pitch joins on (a joined pitch keeps its own).
   private var server: URL { PitchEndpoints.server(from: settings) }
@@ -302,12 +296,17 @@ import SwiftUI
           session?.handoffCues = true
         } catch {
           notice = error.localizedDescription
-          reportError(error)
+          ErrorReporter.shared.report(error, mode: kind?.isMatch == false ? .practice : .solo)
           return
         }
       }
       let p = TVPlay(kind: kind, session: session) { [weak self] in self?.endPlay() }
-      p.onError = { [weak self] error, fileID, line in self?.reportError(error, fileID: fileID, line: line) }
+      // the play's own mode and engine, `begin`'s errors included (before `play` is set)
+      p.onError = { [weak p] error, fileID, line in
+        ErrorReporter.shared.report(
+          error, engine: p?.session?.engine.engineVersion, mode: p?.kind?.isMatch == false ? .practice : .solo,
+          fileID: fileID, line: line)
+      }
       if let session {
         attachSound(session)
         p.begin(name: PlayerName.load(.standard, names: session.names))
