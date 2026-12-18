@@ -174,7 +174,7 @@ struct ThrowSteps: View {
     let plateInk = Color(skin.lookPlateInk)
     let fill: Color =
       current
-      ? Color(skin.accent) : done ? Color.woodPaper : row ? Color(skin.lookPlate) : Color.woodPaper.opacity(0.5)
+      ? Color(skin.stepNow) : done ? Color.woodPaper : row ? Color(skin.lookPlate) : Color.woodPaper.opacity(0.5)
     let edge: Color = light ? plateInk : row && done ? Color.woodPaper : Color.woodInk
     // the number's light: the day's paper on every scene (on the ink disc)
     let paper = Color(red: 0xf7 / 255, green: 0xf0 / 255, blue: 0xde / 255)

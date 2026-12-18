@@ -93,6 +93,12 @@ public struct SceneSkin: Equatable, Sendable {
   /// (the web's `--look-hint-edge`): Night and Neon; nil elsewhere.
   public var lookHintEdge: SkinPaint? { id == "night" || id == "neon" ? ink : nil }
 
+  /// The throw's step now (THROW, POWER, RELEASE) and its type (the web's `.look-step.is-now`:
+  /// `var(--marigold)` with #16130f): marigold in every scene, white in Black & White (its
+  /// `--marigold`). Not `accent`, which is black there: the word would be black on black.
+  public var stepNow: SkinPaint { id == "bw" ? SkinPaint(0xffffff) : SkinPaint(0xf2b705) }
+  public static let stepNowInk = SkinPaint(0x16130f)
+
   /// The king's flash inverts the screen in the day; a scene lights it instead.
   public var kingFlashInverts: Bool { isDay }
 
@@ -200,6 +206,7 @@ public struct SceneSkin: Equatable, Sendable {
       ("on-accent on a lit end", onAccent, endLit), ("ink on a refused end", ink, endRefused),
       ("on-warn on warn", onWarn, warn), ("ink on baton", ink, baton), ("ink on field", ink, field),
       ("muted on baton", muted, baton), ("team A's number", onTeamA, teamA), ("team B's number", onTeamB, teamB),
+      ("the throw's step now", Self.stepNowInk, stepNow),
     ]
   }
 }
