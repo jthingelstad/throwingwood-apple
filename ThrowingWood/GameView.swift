@@ -12,6 +12,11 @@ import SwiftUI
   static var woodOnGold: Color { Color(skin.onAccent) }
   /// A plate's hard shadow.
   static var woodDrop: Color { Color(skin.drop) }
+  /// Type on a fill that is light in every scene (the end card's chips, badge and guest
+  /// rows, the lobby's white rows): the day's ink and muted, never a dark scene's light
+  /// ink, which would be light on light in Camping and Techno.
+  static let onLightInk = Color(SceneSkin.day.ink)
+  static let onLightMuted = Color(SceneSkin.day.muted)
 }
 
 /// A control's plate (the 1.0 system's control shape): a 3 pt ink line, radius 6 and a

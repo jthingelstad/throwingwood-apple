@@ -191,6 +191,7 @@ struct EndCard<Foot: View>: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         CountingText(c.balance, from: c.balance - c.amount, format: ChipsWords.number).font(bodyFont(14, .bold))
       }
+      .foregroundStyle(Color.onLightInk)
       .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 8)
       .background(EndPlace.wood, in: RoundedRectangle(cornerRadius: 10))
       .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
@@ -215,9 +216,9 @@ struct EndCard<Foot: View>: View {
   private func badgeRow(_ b: EndBadges) -> some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text(EndWords.newLevels).font(bodyFont(15, .bold)).foregroundStyle(Color.woodMuted)
+        Text(EndWords.newLevels).font(bodyFont(15, .bold)).foregroundStyle(Color.onLightMuted)
         Spacer()
-        Text("\(b.changes.count)").font(bodyFont(14)).foregroundStyle(Color.woodMuted)
+        Text("\(b.changes.count)").font(bodyFont(14)).foregroundStyle(Color.onLightMuted)
       }
       ScrollView(.horizontal) {
         HStack(alignment: .top, spacing: 10) {
@@ -227,14 +228,14 @@ struct EndCard<Foot: View>: View {
                 BadgeIcon(badge: c.id, level: c.to, size: 60)
                 Text(c.name).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
                   .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                Text(Badges.levelNames[c.to] ?? c.to).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
+                Text(Badges.levelNames[c.to] ?? c.to).font(bodyFont(14)).foregroundStyle(Color.onLightMuted)
               }
               .frame(width: 72)
               .contentShape(Rectangle())
               .modifier(PopIn(delay: 0.5 + 0.16 * Double(min(i, 5))))
             }
             .buttonStyle(.plain)
-            .foregroundStyle(Color.woodInk)
+            .foregroundStyle(Color.onLightInk)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Badges.changeWords(c))
             .accessibilityAddTraits(.isButton)
@@ -282,6 +283,7 @@ struct EndCard<Foot: View>: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .foregroundStyle(Color.onLightInk)
     .padding(.horizontal, 14).padding(.vertical, 10)
     .background(EndPlace.wood, in: RoundedRectangle(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
