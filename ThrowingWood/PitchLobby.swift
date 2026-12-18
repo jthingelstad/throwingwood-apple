@@ -505,7 +505,7 @@ struct LobbyCard: View {
               close()
               model.runOnline { try await online.addComputer(side, level: level) }
             } label: {
-              Text(word).font(displayFont(18, relativeTo: .headline)).foregroundStyle(Color.woodInk)
+              Text(word).font(displayFont(18, relativeTo: .headline)).foregroundStyle(Color.onLightInk)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: TW.touch)
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
@@ -799,17 +799,18 @@ struct LobbyRowBody<Lead: View>: View {
     HStack(spacing: 10) {
       lead()
       VStack(alignment: .leading, spacing: 1) {
-        Text(title).font(displayFont(20, relativeTo: .headline)).foregroundStyle(Color.woodInk)
+        Text(title).font(displayFont(20, relativeTo: .headline)).foregroundStyle(Color.onLightInk)
         if let line {
-          Text(line).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
+          Text(line).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.onLightMuted)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       if let go {
-        Text(go).font(bodyFont(15, .bold)).foregroundStyle(Color.woodMuted).lineLimit(1).fixedSize()
+        Text(go).font(bodyFont(15, .bold)).foregroundStyle(Color.onLightMuted).lineLimit(1).fixedSize()
       }
     }
+    .foregroundStyle(Color.onLightInk)
     .padding(.horizontal, 14).padding(.vertical, 6)
     .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
     .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
