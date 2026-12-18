@@ -18,6 +18,16 @@
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 3.2.0 build 877 (2026-12-17)**: iPhone and iPad, Apple TV and Vision Pro,
+  from `ea7d6eb` (engine 3.2.0 alone), each uploaded with `scripts/testflight.sh --external`
+  (`--tvos`, `--visionos`) at the owner's word ("when ready please submit test flight builds
+  to the beta group"); the full suite passed for each. Engine 3.2's throw (ARC as the launch
+  angle, the release judged EARLY, ON TIME or LATE), the close-look drag to aim, the words
+  under the steps, and the Beginner Bot for a new player. What to Test set, added to the
+  Beta group and submitted to Beta App Review with `scripts/asc.swift` at 8:04 PM (iPhone
+  and iPad), 8:35 PM (Apple TV) and 8:36 PM (Vision Pro) Central. Each is attached to its
+  platform's 3.2.0 App Store version, which the owner asked to prepare the same evening;
+  nothing is submitted for App Review.
 - **TestFlight 3.1.0 build 836 (2026-12-15)**: iPhone and iPad, Apple TV and Vision Pro,
   from `cbed5c4` (engine 3.1.1), each uploaded with `scripts/testflight.sh --external`
   (`--tvos`, `--visionos`) at the owner's word ("Approved: build the five 3.1 calls as
@@ -719,8 +729,10 @@ kubb,lawn game,baton,king,viking chess,backyard,throw,toss,scenes,kids,multiplay
 
 ## Screenshots
 
-The 2.0.0 iPhone (two sizes) and iPad sets were taken on 2026-12-06 and are described
-below. The Apple TV and Apple Vision Pro sets and their commands are in
+The 3.2.0 iPhone (two sizes) and iPad sets were taken on 2026-12-17 and are described
+below; they replaced 2.0.0's in the iOS 3.2.0 version the same evening
+(`tools/asc-upload-media.py` with `ASC_LOCALIZATION` set to that version's en-US, after
+the draft's copies of 2.0.0's were deleted; the live 2.0.0 keeps its own). The Apple TV and Apple Vision Pro sets and their commands are in
 [store/RELEASE-1.8.0.md](store/RELEASE-1.8.0.md) "Screenshots".
 
 Apple's specification (read 2026-12-02,
@@ -747,12 +759,13 @@ Every one is play on a pitch (the owner, 2026-11-22: "i want to make sure we hig
 some of the different scenes in the screenshots. no scoresheet -- show gameplay."): no
 menu, no scene tiles, no winner card and no score sheet, every pitch flat and unmarked, and
 never "The king is in the way". The first three are the ones a search result shows, so they
-sell the game: the timed throw, a double falling, the Beach. Retaken for 2.0.0 on
-2026-12-06 from the 2.0.0 Release simulator build (engine 1.13.10); the online picture
-that was slot 3 showed the clock and is gone. Then the scenes that look most different. In
+sell the game: the timed throw, a double falling, the Beach. Retaken for 3.2.0 on
+2026-12-17 from the 3.2.0 Release simulator build (engine 3.2.0), the same shots as
+2.0.0's in the 3.x look: the score strip with both sides' names, the steps, the round
+menu button, the ARC and TILT plates. Then the scenes that look most different. In
 order:
 
-1. `1-meter`: Park. The timed throw's light bar with the knob wound to its band, FLING! 4 M, the circle on a group of field kubbs 4 m off.
+1. `1-meter`: Park. The timed throw's light bar with the knob wound to its band, the steps THROW, POWER, RELEASE, 4 M, the circle on a group of field kubbs 4 m off.
 2. `2-double`: Park. A drive into the group in slow motion, two field kubbs going down at once (KLAK, KLAK!).
 3. `3-beach`: Beach. A baton in the air over the loose sand, the sea behind.
 4. `4-camping`: Camping. A baton in the air under the full moon, stardust behind it, the king glowing.
