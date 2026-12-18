@@ -151,6 +151,7 @@ To join a pitch on the TV, phones need Throwing Wood 3.2 or play.throwingwood.co
 ### Notes for App Review
 
 4,000 · 1,814 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+**Check:** (3.2 QA, 2026-12-18) the TV's home has no PLAY A BOT button: playing a bot is the Backyard row's PLAY on Pitches (its level is picked under the scenes), and PRACTICE is a link under Enter a code. "choose PRACTICE or PLAY A BOT" sends a reviewer looking for a button that is not there.
 
 Kubb: Throwing Wood on Apple TV is the room's screen for kubb, the lawn game. It shows a shared match while the players throw on their own phones, and it plays on its own with the Siri Remote or a game controller.
 
@@ -208,6 +209,7 @@ Every name is made from the game's own word lists. No ads, no tracking.
 ### What's New in 3.2.0
 
 4,000 · 256 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
+**Check:** (3.2 QA, 2026-12-18) "On Easy the swing is slower" is not true on the headset: Vision Pro has no screen to choose Easy, Standard or Hard, so it always throws Standard.
 
 Play a bot at Beginner, Club or Pro. Aim at a nearby group and hit the marks for a low, hard throw. On Easy the swing is slower, so your pinch is easier to time. The wood has rounded edges, and every throw flies on the game's new physics. Kid mode is gone.
 

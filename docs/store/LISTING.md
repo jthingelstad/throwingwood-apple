@@ -79,7 +79,8 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 - NEW PITCH starts a Quick Pitch with no sign-in; phones scan the QR code and throw.
 - Sign the TV in with a code a phone confirms at play.throwingwood.com/tv; it then hosts
   that account's pitches, and the name at the top opens a read-only profile card.
-- On the TV itself: practice or a bot, with the Siri Remote or a controller. Click to
+- On the TV itself: PRACTICE (a link under Enter a code) or the Backyard row's PLAY (you
+  against a bot; its level is picked under the scenes), with the Siri Remote or a controller. Click to
   throw, click in the stripes, click on the mark (the swipe-down of 3.0 is gone).
 - Emotes from the phones show on the TV; the TV sends none. KING! plays on the TV.
 - Left alone, the TV plays a bot against a bot with a code to join.
@@ -87,7 +88,9 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 **Apple Vision Pro**
 - A solo game: no accounts, no online play.
 - Pinch the wood and pull back, open to swing, pinch on the mark; THROW on the board three
-  times for anyone who cannot pull. Easy swings slower.
+  times for anyone who cannot pull. No throw choice: the headset has no screen to pick
+  Easy, Standard or Hard, so it always throws Standard (it would honour a kept choice,
+  `ThrowChoice`, but nothing on it sets one).
 - Bots at Beginner, Club or Pro; Kid mode is gone. No KING! moment.
 
 ## Checked against the code
