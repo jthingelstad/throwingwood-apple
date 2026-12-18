@@ -69,8 +69,10 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
   five, nothing more is paid until midnight in the player's time zone (the Locker's five
   kubbs show how many are left; docs/ONLINE.md "Chips"). A match you resign pays nothing,
   and a win the other side resigned before the fourth turn pays only the 10 (the web's
-  backend/api/API.md "Chips (Throwing Wood 3.0)"). Chips are only ever earned:
-  there are no in-app purchases.
+  backend/api/API.md "Chips (Throwing Wood 3.0)"). Chips are earned, or given: from 3.2
+  Throwing Wood can give chips and an emote as a gift (Christmas Day 2026 gives every
+  account 1,000), shown once in a card over the home (docs/ONLINE.md "Gifts"). They are
+  never bought: there are no in-app purchases.
 - Emotes replace HOLLER. Spend chips on emotes in the Shop (in the Locker): Beginner 250,
   Club 1,000, Pro 2,500, flags 250; the eight defaults are free. Star eight favorites.
 - Send an emote anytime in a match, even while throwing; each plays with its own sound.
@@ -102,6 +104,7 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 | The timed throw: tap THROW, tap in the stripes, tap on the mark; ARC and TILT slide | `TimedThrow`, `ThrowHud`; docs/RENDER.md "The meter" (since 3.1 a drag down no longer throws) |
 | Tabs: Pitches and PLAY, and signed in Locker, Badges and You; the Backyard on PLAY | `HomeShell.swift` (PRs 290 to 302) |
 | Chips earned, never bought; emotes from the Shop, eight favorites, sent anytime with sound; HOLLER gone | `ChipsPart.swift`, `Locker.swift`, `Emotes.swift` (PRs 281 to 287) |
+| Chips and emotes given as gifts, shown once over the home | `GiftCard.swift`, KubbPitch `Gifts.swift`; the web's backend/api/API.md "Gifts (Throwing Wood 3.2)" |
 | KING! when the king falls; REPLAY on a bot match's end card | `PitchSession.kingMoments`, `KingMomentTests` (PRs 313, 314); PR 309 |
 | Bots at Beginner, Club or Pro, no account needed; Kid mode gone | the engine's level row; CLAUDE.md "Computer players"; `PitchSession.isKidMatch` |
 | Quick Pitch, on iPhone, iPad, Apple TV and the web | docs/ONLINE.md; docs/TVOS.md (PR 243) |

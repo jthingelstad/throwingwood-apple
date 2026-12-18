@@ -154,6 +154,13 @@ import UIKit
   /// The api's chips for the bars and PLAY (the pill, the day's chip line), nil until
   /// asked and while signed out or badges are off.
   var homeChips: MyChips?
+  /// The gift card's gifts (GiftCard.swift), nil for none; shown once nothing is over the
+  /// home, and gone, seen, whichever way it closes.
+  var gifts: GiftView?
+  /// The chips after the gifts, for the card's balance.
+  var giftBalance: Int?
+  /// The account `account/news` was asked for this launch: once a launch an account.
+  var giftsAskedFor: String?
   /// Pick a pitch's list, kept while the app runs so going back finds it as it was.
   @ObservationIgnored lazy var pickList: PickList = {
     let list = PickList(

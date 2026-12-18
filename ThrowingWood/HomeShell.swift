@@ -157,15 +157,27 @@ struct HomeShell: View {
         if !wide { GameBar(model: model, tab: tab, paperBehind: tab != .play || model.settingsOver) }
       }
       .background { backdrop(tab, wide: wide, sky: model.settingsOver) }
-      .accessibilityHidden(showingOpening || (tab == .locker && locker.open != nil && !model.settingsOver))
+      .accessibilityHidden(
+        showingOpening || (tab == .locker && locker.open != nil && !model.settingsOver)
+          || model.giftsShowable(opening: showingOpening))
       .overlay {
         if tab == .locker && !model.settingsOver { LockerCardLayer(model: model, locker: locker, wide: wide) }
       }
+      // the gift card over everything on the home, once nothing else is (GiftCard.swift)
+      .overlay {
+        if model.giftsShowable(opening: showingOpening) { GiftCardLayer(model: model, locker: locker, wide: wide) }
+      }
+      .animation(.easeOut(duration: 0.2), value: model.giftsShowable(opening: showingOpening))
     }
     // another tab: the Locker opens as the Locker next time, no card
     .onChange(of: model.shownTab) { _, now in if now != .locker { locker.leave() } }
     .accessibilityElement(children: .contain)
-    .task(id: ChipsKey(model)) { await model.loadHomeChips() }
+    .task(id: ChipsKey(model)) {
+      await model.loadHomeChips()
+      // the gifts once the chips have answered, so the Locker's tab is known (the web's
+      // bootHome)
+      await model.loadGifts()
+    }
     .onAppear {
       #if targetEnvironment(simulator)
         if !HomeTabReview.done {

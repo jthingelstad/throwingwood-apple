@@ -482,6 +482,27 @@ card's review picture;
 `SOCIAL=accounts,badges,chips` is the review picture on the simulator, and
 `ProfileRowsTests.testChipsShowWithTheSwitchOrAPreview` the UI test.
 
+**Gifts** (3.2; the web's backend/api/API.md "Gifts (Throwing Wood 3.2)" and "The gift
+screen", src/ui/gift.jsx; Christmas Day 2026 gives every account 1,000 chips): chips, an
+emote or both that Throwing Wood gives an account. After the home's chips are read
+(`loadHomeChips`), `GameModel.loadGifts` asks `GET account/news` once per signed-in account
+a launch (`NewsCalls`, KubbPitch `Gifts.swift`); a failed call shows nothing and never holds
+the home. The card (`GiftCardLayer`, `GiftCard.swift`) shows over the home only, after the
+opening, when nothing else is over it (`giftsShowable`): never in a match, never to a
+guest, and not on the Apple TV or Vision Pro. Paper with the 3 pt ink line, 8 pt corners and
+the 5 pt hard shadow over the screen dimmed with ink at 45%, a wood band "A GIFT FROM
+THROWING WOOD" (several: "GIFTS FROM THROWING WOOD"). One chips gift: the chip on a baton
+disc, the gift's title, "+1,000 chips", its message, YOUR CHIPS, LATER and OPEN THE SHOP.
+One emote gift: its still in a baton frame, "A new emote", its name and tier, the message,
+LATER and SEE IT IN THE LOCKER (the Locker with that emote shown, `LockerModel.show`).
+Several: "While you were away" and a row each. Every word but the band, the buttons and the
+amounts is the server's. LATER, the go button and a tap on the dim post `account/news/seen`
+with every id shown. A gift in the chips list reads "A gift" (`ChipsPayment.Kind.gift`).
+`GiftsTests` holds the reading and the words; `GIFT_REVIEW=chips`, `emote` or `several`
+with `REVIEW_ACCOUNT` is the review picture on the simulator (invented, never sent), and
+`GiftCardTests` the UI test. With the web's stand-in, `KUBB_DEV_GIFTS=<file> npm run dev`
+serves a gift file to the local api.
+
 **Emotes** (3.0; the web's docs/EMOTES.md, docs/CLIENT.md "Emotes", PROTOCOL.md section 5
 "emote", backend/api/API.md "Emotes"; Jamie, 2026-12-14): little wooden faces a signed-in
 player or watcher sends during a match, and after it on the end card. They replace HOLLER: while they are shown
