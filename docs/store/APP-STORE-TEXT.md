@@ -37,13 +37,13 @@ The iOS 3.2.0 version in App Store Connect holds these drafts, not submitted. It
 
 ### Promotional text
 
-170 · 154 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
+170 · 154 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
 Throwing Wood 3.2: a new throw where timing is everything, emotes to send your friends and pitches of your own. Play a bot now, or send a friend the link.
 
 ### Description
 
-4,000 · 2,107 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
+4,000 · 2,089 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
 Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch in your hand. Slide to set your arc, from a high lob to a low, hard drive, and your tilt. Then tap THROW: the ring swings back on its own, tap in the stripes for power, and tap on the solid mark to let go. The game tells you if you were early, on time or late, and a drag on the pitch gives you a close look to aim between two kubbs. Timing makes the throw, and real physics does the rest.
 
@@ -51,23 +51,22 @@ Play a bot at Beginner, Club or Pro as much as you like, no account needed: the 
 
 Sign in, if you like, for a profile, badges and pitches of your own. Make a pitch that lasts: pick its scene, who can join and an optional PIN, and name it. Your pitches keep their games, their regulars and a tag like #K7QM3RXT that finds them. Follow a pitch to hear when players arrive, see who is playing now, and find open pitches near you.
 
-Signed in, your first five matches each day earn chips. Spend them in the Shop on emotes, pick eight favorites in your Locker, and send them anytime in a match, each with its own sound. Chips are only ever earned, never bought.
+Signed in, your first five matches each day earn chips. Spend them in the Shop on emotes, pick eight favorites in your Locker, and send them anytime in a match, each with its own sound. Chips are never bought.
 
 Nine scenes, each its own place, ground, kubb set and sounds: the Park, the Beach's loose sand, Camping under the full moon, a Tournament field with matches going on around you, the Court's foam mat inside low boards, Snow among the pines, the black and white of the original handheld game, Techno's grid of light and Mars, with its own gravity and rocks on the pitch. Raise your field kubbs, place the punishment kubbs, and read the finished game back on its score sheet in Planet Kubb notation.
 
 Names are made from the game's own words, or typed by a signed-in player and checked to keep the game family friendly. No ads, no tracking.
 
-**Check:** (gift screen, 2026-12-18) "Chips are only ever earned, never bought" is no longer whole: from 3.2 Throwing Wood can also give chips and an emote as a gift (Christmas Day gives every account 1,000), shown in a card over the home. "Never bought" still holds: there are no in-app purchases.
 
 ### Keywords
 
-100 · 92 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+100 · 92 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
 `kubb,lawn game,baton,king,viking chess,backyard,throw,timing,multiplayer,badges,pitch,emotes`
 
 ### What's New in 3.2.0
 
-4,000 · 1,438 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
+4,000 · 1,438 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
 A fresh new look. The game opens on PLAY in the park, with a bot in the Backyard one tap away. Tabs take you to Pitches and PLAY, and once you sign in, your Locker, Badges and You.
 
@@ -85,15 +84,13 @@ To play online, everyone needs 3.2 or play.throwingwood.com.
 
 ### Notes for App Review
 
-4,000 · 2,692 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
+4,000 · 2,637 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
-**Check:** "Accounts are for 13 and over" appears nowhere a reviewer can see it. The app asks no age and shows no age line. /privacy/ and /support/ dropped theirs on 2026-12-11, and a web site test now refuses it. Keep the sentence as the rule you state to App Review, or drop it (QA, 2026-12-18).
 
-**Check:** (gift screen, 2026-12-18) "an in-game balance that is only ever earned" is no longer whole: Throwing Wood can give chips and an emote as a gift, shown once in a card over the home ("A GIFT FROM THROWING WOOD"). Chips still cannot be bought, and there are no in-app purchases.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king.
 
-An account is optional. PRACTICE and PLAY against a bot (the Backyard, on the PLAY tab) work offline with no account. To see the account features, tap Sign in in the top bar and use any email address you can read: a six-digit code arrives in a few seconds. Accounts are for 13 and over. DELETE ACCOUNT, at the end of Settings (the gear in the top bar), deletes it.
+An account is optional. PRACTICE and PLAY against a bot (the Backyard, on the PLAY tab) work offline with no account. To see the account features, tap Sign in in the top bar and use any email address you can read: a six-digit code arrives in a few seconds. DELETE ACCOUNT, at the end of Settings (the gear in the top bar), deletes it.
 
 How to throw: tap THROW and the ring swings back on its own. Tap again in the stripes for power, and again on the solid mark to let go. Slide on ARC or TILT to change them. Two fingers move where you stand. Drag on the pitch for a close look to aim.
 
@@ -101,7 +98,7 @@ Online play without an account: on the Pitches tab, tap NEW PITCH. It is a Quick
 
 Signed in, NEW PITCH makes a pitch that lasts: a scene, who can join, an optional PIN, and a name, which you may type. A pitch's card shows its games and regulars, and PULL UP STAKES takes it down. FOLLOW a pitch to be told when players arrive (the app asks for notifications on the first FOLLOW, never at launch). Badges are given at the end of a game. Every player, pitch and game has a tag like #K7QM3RXT: COPY copies it and Find by tag looks one up.
 
-Chips and emotes: a signed-in player's first five matches a day earn chips, an in-game balance that is only ever earned. There are no in-app purchases and chips cannot be bought. Chips buy emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a sound, sent from the emote button in a match.
+Chips and emotes: a signed-in player's first five matches a day earn chips, an in-game balance. There are no in-app purchases and chips cannot be bought. Chips buy emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a sound, sent from the emote button in a match.
 
 Player content: the only text a player writes that others see is a name, their own or a pitch's, and only when signed in. Each typed name is checked before it is kept: fixed rules (no links, emails or handles), a word list, then Claude, an AI from Anthropic, which is sent the name alone. A name that fails is refused, with names close to it offered. Guests and Quick Pitches have names made from the game's own words. Messages between players are emotes only, a fixed set of pictures. Send feedback goes privately to the developer.
 
@@ -118,13 +115,13 @@ submitted. It was the 3.1.0 version, renumbered.
 
 ### Promotional text
 
-170 · 129 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+170 · 129 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
 The room's screen for a match of kubb. Start a Quick Pitch and throw from your phone, or sign the TV in to host your own pitches.
 
 ### Description
 
-4,000 · 1,268 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+4,000 · 1,268 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
 Put a kubb pitch on the big screen. Kubb: Throwing Wood on Apple TV is the room's screen for kubb, the lawn game of knocking down wooden kubbs before you topple the king.
 
@@ -138,13 +135,13 @@ Nine scenes, each its own ground and kubb set: Park, Beach, Camping, Tournament,
 
 ### Keywords
 
-100 · 96 now · **Draft**: an agent's words. Not yet Jamie's. The live tvOS 2.0.0 shows the Vision Pro's keywords ("life size", "tabletop", "immersive") by mistake; the 3.2.0 draft holds these.
+100 · 96 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft). The live tvOS 2.0.0 shows the Vision Pro's keywords ("life size", "tabletop", "immersive") by mistake; the 3.2.0 draft holds these.
 
 `kubb,lawn game,party game,living room,viking chess,backyard,multiplayer,family,remote,scoreboard`
 
 ### What's New in 3.2.0
 
-4,000 · 637 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
+4,000 · 637 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
 A fresh new look, and a new way to throw. Click to throw and the ring swings back on its own. Click in the stripes for power, then on the solid mark to let go.
 
@@ -156,14 +153,13 @@ To join a pitch on the TV, phones need Throwing Wood 3.2 or play.throwingwood.co
 
 ### Notes for App Review
 
-4,000 · 1,814 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
-**Check:** (3.2 QA, 2026-12-18) the TV's home has no PLAY A BOT button: playing a bot is the Backyard row's PLAY on Pitches (its level is picked under the scenes), and PRACTICE is a link under Enter a code. "choose PRACTICE or PLAY A BOT" sends a reviewer looking for a button that is not there.
+4,000 · 1,849 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
 Kubb: Throwing Wood on Apple TV is the room's screen for kubb, the lawn game. It shows a shared match while the players throw on their own phones, and it plays on its own with the Siri Remote or a game controller.
 
 No sign-in is needed. Signing the TV in is optional: see the end.
 
-Playing on the TV alone: choose PRACTICE or PLAY A BOT. Click to THROW and the ring swings back on its own; click in the stripes for power, and click on the solid mark to let go. With a game controller, A or the right trigger is the click.
+Playing on the TV alone: choose PRACTICE (under Enter a code) or PLAY on the Backyard row. Click to THROW and the ring swings back on its own; click in the stripes for power, and click on the solid mark to let go. With a game controller, A or the right trigger is the click.
 
 With your phone and the TV (Safari on the phone is enough):
 1. On the TV, choose NEW PITCH and a scene. It is a Quick Pitch: the TV shows a QR code and its address.
@@ -214,10 +210,9 @@ Every name is made from the game's own word lists. No ads, no tracking.
 
 ### What's New in 3.2.0
 
-4,000 · 256 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
-**Check:** (3.2 QA, 2026-12-18) "On Easy the swing is slower" is not true on the headset: Vision Pro has no screen to choose Easy, Standard or Hard, so it always throws Standard.
+4,000 · 194 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
 
-Play a bot at Beginner, Club or Pro. Aim at a nearby group and hit the marks for a low, hard throw. On Easy the swing is slower, so your pinch is easier to time. The wood has rounded edges, and every throw flies on the game's new physics. Kid mode is gone.
+Play a bot at Beginner, Club or Pro. Aim at a nearby group and hit the marks for a low, hard throw. The wood has rounded edges, and every throw flies on the game's new physics. Kid mode is gone.
 
 ### Notes for App Review
 
