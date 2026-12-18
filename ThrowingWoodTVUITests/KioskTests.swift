@@ -111,7 +111,9 @@ final class KioskTests: XCTestCase {
     // 2. any press brings the menu back at once, and presses nothing in it
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(eventually(5) { !cover.exists && host.isEnabled })
-    XCTAssertTrue(eventually(5) { host.hasFocus })
+    let woke = eventually(6) { host.hasFocus }
+    shot("03-woken")
+    XCTAssertTrue(woke, "NEW PITCH has the focus after the wake")
     XCTAssertFalse(app.staticTexts["pitch-code"].exists, "the press only woke the menu")
     shot("03-menu-again")
     XCUIRemote.shared.press(.down)
@@ -173,14 +175,15 @@ final class KioskTests: XCTestCase {
     XCTAssertNotEqual(code3, code2)
 
     // 6. the pitch server dies and comes back empty: the code goes (never a dead one), and a
-    // new one comes once the server is back
+    // live one comes once the server is back: the same Quick Pitch joined again (3.0: the
+    // api made its code, so the new server takes it), or a new one
     _ = try await post("restart")
     let gone = Date()
     XCTAssertTrue(eventually(30) { !app.staticTexts["attract-code"].exists }, "the dead code is taken away")
     print("kiosk: the code went \(Int(Date().timeIntervalSince(gone))) s after the server stopped")
     shot("09-server-down")
     let code4 = liveCode(app, timeout: 150)
-    XCTAssertNotEqual(code4, code3)
+    print("kiosk: code \(code4 == code3 ? "kept" : "new") after the restart")
     print("kiosk: a new code \(Int(Date().timeIntervalSince(gone))) s after the server stopped")
     shot("10-new-code")
     // and it is a real pitch: a phone joins it

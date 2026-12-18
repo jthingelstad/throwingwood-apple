@@ -1,24 +1,45 @@
 import XCTest
 
 /// The remote's focus moved to `target` the way a person would: up, down, left or right
-/// from whatever has the focus now, toward the target, until it has it.
+/// from whatever has the focus now, toward the target, until it has it. Where up or down
+/// goes nowhere (the gear above the left column, Enter a code below the rows), it goes
+/// across first.
 @MainActor func focus(_ app: XCUIApplication, on target: XCUIElement, tries: Int = 40) -> Bool {
+  var last: String?
   for _ in 0..<tries {
     if target.hasFocus { return true }
     let now = app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
     guard now.exists, target.exists else {
       XCUIRemote.shared.press(.down)
+      last = nil
       continue
     }
     let a = now.frame, b = target.frame
+    let here = "\(now.identifier) \(a)"
+    let stuck = here == last
+    last = here
     let dy = b.midY - a.midY, dx = b.midX - a.midX
-    if abs(dy) > max(a.height, b.height) / 2 {
+    let across = abs(dx) > max(a.width, b.width) / 2
+    if abs(dy) > max(a.height, b.height) / 2, !(stuck && across) {
       XCUIRemote.shared.press(dy > 0 ? .down : .up)
     } else {
       XCUIRemote.shared.press(dx > 0 ? .right : .left)
     }
   }
   return target.hasFocus
+}
+
+/// The home with NEW PITCH focused, as a launch leaves it. The opening plays first and a
+/// press only skips it; the menu fades into the screensaver after about 20 s and a press
+/// only wakes it. Down does either and presses nothing.
+@MainActor func homeFocus(_ app: XCUIApplication) -> Bool {
+  let host = app.buttons["display-host"]
+  guard host.waitForExistence(timeout: 30) else { return false }
+  for _ in 0..<3 {
+    if eventually(8, { host.hasFocus }) { return true }
+    XCUIRemote.shared.press(.down)
+  }
+  return host.hasFocus
 }
 
 /// The lobby's computer seats on the TV, as buttons (the host's), on `side`'s card when

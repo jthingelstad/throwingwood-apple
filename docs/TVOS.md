@@ -489,6 +489,13 @@ same rules without a simulator (a sideless host to six a team, the seventh refus
 sideless host running computers on both sides beside one phone, hash for hash, and the
 seats kept through `backToLobby`).
 
+`TVMatchTests` needs no helper: it plays the TV's own match against each bot (Beginner on
+the Park, Club on Snow, Pro on Mars) to its winner, clicking on, and practises six throws in
+each other scene. XCUITest's presses cannot time a swing, so the Debug build's
+`TV_PRESS_ON_PLAN=1` (the headset's `VISION_PRESS_ON_PLAN`) takes POWER at the plan's
+backswing and RELEASE on the solid mark's middle; `CouchSoloFirstThrowTests` time the real
+clicks. Each match takes one to two minutes on the simulator, the practice about five.
+
 `TEST_RUNNER_TV_SHOTS=<dir>` saves screenshots as it goes (start, hosting, the match every
 few seconds, a replay, the winner card); with `--resign-after N` and
 `TEST_RUNNER_TV_UNTIL_OVER=1` the browser resigns after N actions so the winner card shows.
