@@ -634,7 +634,7 @@ the same names the counts send) also want **App Functionality** beside Analytics
 web's `/privacy/` says what its own reports carry; its apps paragraph gets the same words
 when this build ships.
 
-### From 3.2: error reports and match tags (the owner's decision)
+### From 3.2: error reports and match tags (decided 2026-12-18)
 
 Jamie, 2026-12-18: "matches have tags that can be used to attach". A report may name its
 match's tags (the web's backend/api/API.md "An error report", `context.pitchTag` and
@@ -660,12 +660,11 @@ it back to an account before it is collected.
   shared (no) and whether a user can ask for deletion. Tags change none of them. Deleting
   an account keeps its tags only as `{ kind, gone }` (API.md "Tags"), so after a deletion a
   kept report's game tag finds the match but no longer the account.
-- **The web's `/privacy/`** is what does not hold: its error paragraph ends "Nothing in a
-  report says who sent it", and its apps paragraph says the apps send "in the same way".
-  **Check:** the owner decides whether reports carry tags, and the privacy page's words
-  if they do, before any client sends one; until then the api accepts them and no client
-  sends them (web and iPhone pull requests held for that decision). The store entries
-  need no change.
+- **The web's `/privacy/`** said "Nothing in a report says who sent it". Jamie approved
+  the tags on 2026-12-18 ("Approve match tags"), and from web 3.2.16 the page says a report
+  from a match can carry the pitch's and the game's tags, never yours, and that a tag leads
+  to the match and its players; the apps paragraph says the iPhone and iPad send them too.
+  The store entries need no change.
 
 ### From 2.1: Watch a pitch and a signed-in player's matches
 
