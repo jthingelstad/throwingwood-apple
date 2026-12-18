@@ -35,11 +35,15 @@ import XCTest
 @MainActor func homeFocus(_ app: XCUIApplication) -> Bool {
   let host = app.buttons["display-host"]
   guard host.waitForExistence(timeout: 30) else { return false }
+  // read as the focused element's name: asked of the button itself, hasFocus on the
+  // tvOS 27.3 simulator sometimes stays false with NEW PITCH plainly focused
+  let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch
+  let onHost = { host.hasFocus || (focused.exists && focused.identifier == "display-host") }
   for _ in 0..<3 {
-    if eventually(8, { host.hasFocus }) { return true }
+    if eventually(8, onHost) { return true }
     XCUIRemote.shared.press(.down)
   }
-  return host.hasFocus
+  return onHost()
 }
 
 /// The lobby's computer seats on the TV, as buttons (the host's), on `side`'s card when
