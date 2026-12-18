@@ -213,4 +213,14 @@ import Testing
     #expect(ErrorReport.stackLines == 60 && ErrorReport.stackMax == 8000 && ErrorReport.bodyMax == 200 * 1024)
     #expect(ErrorGame.maxBytes == 180 * 1024)
   }
+
+  @Test func aReportNamesTheMatchsTagsOnlyInTheirOneForm() {
+    let both = ErrorContext.matchTags(pitch: "#K7QM3RXT", game: "#2B9CDXYZ")
+    #expect(both.map(\.0) == ["pitchTag", "gameTag"])
+    #expect(both.map { $0.1.ascii } == ["\"#K7QM3RXT\"", "\"#2B9CDXYZ\""])
+    // not the form, lower case, a letter outside the alphabet, nothing: left out
+    #expect(ErrorContext.matchTags(pitch: "K7QM3RXT", game: "#2b9cdxyz").isEmpty)
+    #expect(ErrorContext.matchTags(pitch: "#K7QM3RXI", game: nil).isEmpty)
+    #expect(ErrorContext.matchTags(pitch: nil, game: nil).isEmpty)
+  }
 }

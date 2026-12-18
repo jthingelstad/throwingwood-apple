@@ -634,6 +634,39 @@ the same names the counts send) also want **App Functionality** beside Analytics
 web's `/privacy/` says what its own reports carry; its apps paragraph gets the same words
 when this build ships.
 
+### From 3.2: error reports and match tags (the owner's decision)
+
+Jamie, 2026-12-18: "matches have tags that can be used to attach". A report may name its
+match's tags (the web's backend/api/API.md "An error report", `context.pitchTag` and
+`context.gameTag`; never a player's tag): the pitch's on any pitch, the game's once the
+api has kept it (a pitch's game, or a signed-in match after `game` answered
+`{ ok, tag }`). A game's tag looks up publicly (`tag/<TAG>`) to the match's players, their
+names and their tags, and a signed-in match on one device has one person in it; a pitch's
+tag looks up to its card and the signed-in players who play there. So a report that
+carries a tag is **linked to the user** in Apple's sense: it is not stripped of what joins
+it back to an account before it is collected.
+
+- **App Store, iPhone and iPad.** The label already marks **Diagnostics, Other Diagnostic
+  Data** linked, App Functionality (the table above), and the iPhone's manifest says the
+  same: the tags change no answer. **Crash Data** stays not linked: a crash report is
+  sent without the detail (`report(... withDetail: false)`), so it never carries a tag.
+- **Apple TV and Vision Pro** send no tag: their manifests declare Other Diagnostic Data
+  not linked (`PrivacyManifestTests`), and the Vision Pro makes no account and has no
+  pitch. One label covers all three apps ("One label for three apps"), and it says linked,
+  so the label holds either way; the manifests stay true because these two never send one.
+- **Google Play, Data safety** (the Android port, throwingwood-android): the form has no
+  linked or not linked question for a type. Its answers are which types are collected
+  (App info and performance: Crash logs, Diagnostics), why (App functionality), whether
+  shared (no) and whether a user can ask for deletion. Tags change none of them. Deleting
+  an account keeps its tags only as `{ kind, gone }` (API.md "Tags"), so after a deletion a
+  kept report's game tag finds the match but no longer the account.
+- **The web's `/privacy/`** is what does not hold: its error paragraph ends "Nothing in a
+  report says who sent it", and its apps paragraph says the apps send "in the same way".
+  **Check:** the owner decides whether reports carry tags, and the privacy page's words
+  if they do, before any client sends one; until then the api accepts them and no client
+  sends them (web and iPhone pull requests held for that decision). The store entries
+  need no change.
+
 ### From 2.1: Watch a pitch and a signed-in player's matches
 
 Two more things travel for a signed-in player (ONLINE.md "Watch a pitch and badges"), both
