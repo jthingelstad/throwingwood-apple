@@ -385,7 +385,19 @@ public final class PitchSession {
     guard togoWaiting, let n = need else { return nil }
     let owe = n.owe ?? [n.thrown?["A"] == true ? "B" : "A"]
     guard !owe.isEmpty else { return nil }
-    return owe.map { n.teams?[$0] ?? "Team \($0)" }
+    let names = shownTogo(n.teams ?? [:])
+    return owe.map { names[$0] ?? "Team \($0)" }
+  }
+  /// The throw to go's sides as a screen shows them: the match's "Computer" is its level's
+  /// bot ("CLUB BOT GOES FIRST", "Mighty Maple 0.42 m · Club Bot 1.03 m"; 2.1's "bot" for
+  /// "computer", SeatWords.shown), every other name itself.
+  private func shownTogo(_ names: [String: String]) -> [String: String] {
+    var out = names
+    for (side, name) in names {
+      let level = togoThrowers[side]?.level ?? need?.throwers?[side]?.level
+      out[side] = SeatWords.shown(name, level: level)
+    }
+    return out
   }
   public private(set) var windText: String?, advantageText: String?, slow = false
   /// The engine's `aim.kingInLine` as last read (engine 1.13.0): the line as aimed now
@@ -1436,7 +1448,7 @@ public final class PitchSession {
     // one baton to go each round): "Mighty Maple 0.42 m · Lucky Larch 1.00 m"
     var names = need?.teams ?? [:]
     for (side, p) in togoThrowers where !p.name.isEmpty { names[side] = p.name }
-    r.togoTeams = names.isEmpty ? nil : names
+    r.togoTeams = names.isEmpty ? nil : shownTogo(names)
     r.togoViewer = watching ? nil : playerSide()
     return r
   }

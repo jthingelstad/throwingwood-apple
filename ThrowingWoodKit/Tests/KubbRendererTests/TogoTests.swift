@@ -70,8 +70,11 @@ extension SoloOptions {
       let r = try #require(app.result)
       #expect(r.togo == true && r.A != nil && r.B != nil)
       verdicts.append(r)
-      // the flag names the side that throws first or says to throw again
+      // the flag names the side that throws first or says to throw again, the computer's
+      // side by its level's bot (2.1: "bot" for "computer"), never the match's "Computer"
       let flag = try #require(r.headline)
+      #expect(!flag.contains("COMPUTER") && !(r.shownRest ?? "").contains("Computer"))
+      #expect((r.shownRest ?? "").contains(SeatWords.botName(app.options.defaults["computer"])))
       if r.how == "again" {
         #expect(flag.hasSuffix("THROW AGAIN"))
       } else {
