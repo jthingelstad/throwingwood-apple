@@ -32,6 +32,18 @@ public enum ErrorContext {
 
   /// Whether `v` is one of the short lower-case tokens a context field or setting takes.
   public static func isLower(_ v: String) -> Bool { v.wholeMatch(of: /[a-z0-9_.\-]{1,24}/) != nil }
+  /// The match's tags for a report's context (the web's API.md "An error report",
+  /// `pitchTag` and `gameTag`): each only in its one form, `#` and 8 capitals. Never a
+  /// player's tag. The iPhone and iPad send them; the TV and Vision Pro never call this,
+  /// so their manifests' "not linked" holds (docs/DISTRIBUTION.md, "error reports and
+  /// match tags").
+  public static func matchTags(pitch: String?, game: String?) -> [(String, JS)] {
+    var out: [(String, JS)] = []
+    for (key, tag) in [("pitchTag", pitch), ("gameTag", game)] {
+      if let tag, Tags.read(tag) == tag { out.append((key, .string(tag))) }
+    }
+    return out
+  }
 
   /// When the app started, as near as the kit knows (the first error report or crumb).
   nonisolated(unsafe) static var launch = Date()

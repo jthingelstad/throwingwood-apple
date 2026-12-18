@@ -81,6 +81,9 @@ import UIKit
   var endBadges: EndBadges?
   /// The end card's chips line (BadgeMoment.swift): what this match paid and the balance.
   var endChips: EndChips?
+  /// The tag the api gave the solo match it kept (`POST game`'s `{ ok, tag }`) and that
+  /// match's final hash, for an error report while its end card shows (`errorDetail`).
+  @ObservationIgnored var keptGame: (key: String, tag: String)?
   @ObservationIgnored let recordings = SoloRecordings()
   @ObservationIgnored var badgeStart: (key: String, owner: String, task: Task<(guest: Bool, mine: MyBadges?)?, Never>)?
   @ObservationIgnored var momentFor: String?
@@ -773,6 +776,12 @@ import UIKit
     if let level = botLevel?.lowercased(), ErrorContext.levels.contains(level) {
       detail.context.append(("level", .string(level)))
     }
+    // the match's tags, never a player's: the pitch's on a pitch, the kept solo match's
+    // while its end card shows
+    let kept = keptGame.flatMap { k in
+      online == nil && sealed == nil && momentFor == k.key && offline?.need?.kind == "over" ? k.tag : nil
+    }
+    detail.context.append(contentsOf: ErrorContext.matchTags(pitch: online?.pitchTag, game: kept))
     return detail
   }
   /// Where the player was, as the api's `mode` names it.

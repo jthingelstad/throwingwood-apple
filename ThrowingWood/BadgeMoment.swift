@@ -206,6 +206,7 @@ extension GameModel {
       if let game {
         guard let answer = await queue.send(game, current: store.account?.id, using: store.api.sendCall),
           store.account?.id == owner else { return }
+        if let self, let tag = answer["tag"]?.string, self.keepsSoloCard(key) { self.keptGame = (key, tag) }
         // the chips row first: the answer is all it needs (paid at once from `final`), and
         // the card's renewal is another call that may wait behind the api's check
         if let self, self.chipsAsked, let paid = MatchReceipt.read(answer),
