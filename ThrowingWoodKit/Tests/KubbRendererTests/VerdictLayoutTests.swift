@@ -44,6 +44,31 @@ import Testing
     }
   }
 
+  /// The throw to go's words, the wind and the king's warning stand under the throw's steps
+  /// while they show, never behind them (seen on the 18 Pro in 3.2's play testing: 1 THROW
+  /// over "CLOSEST TO THE KING"), with room for a line or two still above the aim.
+  @Test func theCaptionsStandUnderTheStepsUpright() throws {
+    for (name, app) in try Self.aims() {
+      for s in Self.tall {
+        for side in [MeterSide.right, .left] {
+          let tag = "\(name), \(s.name), \(side)"
+          let header = s.safe.top + 66
+          let aim = try #require(app.aimTop(in: s.size), "\(tag)")
+          let whole = WideLayout.verdictBand(
+            size: s.size, safe: s.safe, headerBottom: header, aimTop: aim, tall: s.size.height)
+          let steps = MatchLook.tall(size: s.size, safe: s.safe, side: side, headerBottom: header).steps
+          let band = WideLayout.verdictBand(whole, under: steps)
+          #expect(!band.intersects(steps), "\(tag): \(band) over \(steps)")
+          #expect(band.minY >= steps.maxY + WideLayout.verdictGap - 1e-9, "\(tag)")
+          #expect(band.maxY == whole.maxY, "\(tag)")
+          #expect(band.height >= 44, "\(tag): \(band.height)")
+          // no steps, the band as it was
+          #expect(WideLayout.verdictBand(whole, under: nil) == whole)
+        }
+      }
+    }
+  }
+
   @Test func theVerdictIsClearOfTheAimUpright() throws {
     for (name, app) in try Self.aims() {
       for s in Self.tall {

@@ -517,11 +517,14 @@ struct MatchScreen: View {
         .padding(.top, MatchLook.tune.railTop)
       // the minimap hangs under the header's right end: the captions keep left of it, and
       // above what the next throw is aimed at (WideLayout.verdictBand)
-      let band = WideLayout.verdictBand(
+      let whole = WideLayout.verdictBand(
         size: screen.size, safe: screen.safe, headerBottom: model.headerBottom ?? (screen.safe.top + 66),
         aimTop: playing ? nil : pitch.aimTop(in: screen.size), tall: screen.size.height)
+      // under the throw's steps while they show at its left (lookParts)
+      let band = WideLayout.verdictBand(whole, under: stepsShown(n) ? tallSteps : nil)
       captions(n, room: band.size)
         .frame(maxWidth: .infinity, maxHeight: band.height, alignment: .top)
+        .padding(.top, band.minY - whole.minY)
         .clipShape(Rectangle().inset(by: -4))
         .padding(.trailing, WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 8)
         // HOLLER stands at the left under the header (the web's place); the hollers pop
@@ -542,6 +545,20 @@ struct MatchScreen: View {
     n.kind != "raise" && n.kind != "punish" && !pitch.raiseShowing && !pitch.wideOn
   }
 
+  /// The throw's steps show while this player's throw is aimed and nothing is said over it:
+  /// not under the turn's cue, which stands where they do (on the web the cue covers them).
+  private func stepsShown(_ n: MatchNeed) -> Bool {
+    pitch.canAim && pitch.acceptsInput && !playing && model.result == nil && pitch.held == nil
+      && !pitch.standHeld && pitch.cue == nil && trayShown(n)
+  }
+
+  /// The steps' column upright (MatchLook.tall), nil where it is too narrow to show.
+  private var tallSteps: CGRect? {
+    let t = MatchLook.tall(
+      size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom)
+    return t.steps.width >= 100 ? t.steps : nil
+  }
+
   /// The throw tray's own parts upright (MatchLook.tall): the steps under the strip while
   /// this player's throw is aimed and nothing is said over it, and the emote button at the
   /// tray's end, dimmed while the throw runs (EmoteButton).
@@ -555,14 +572,11 @@ struct MatchScreen: View {
       }
       let t = MatchLook.tall(
         size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom)
-      return (t.steps.width >= 100 ? t.steps : nil, t.emote)
+      return (tallSteps, t.emote)
     }()
     ZStack(alignment: .topLeading) {
       Color.clear
-      // not under the turn's cue, which stands where they do (on the web the cue covers them)
-      if pitch.canAim, pitch.acceptsInput, !playing, model.result == nil, pitch.held == nil, !pitch.standHeld,
-        pitch.cue == nil, trayShown(n), let steps = parts.steps
-      {
+      if stepsShown(n), let steps = parts.steps {
         ThrowSteps(now: model.throwStep ?? "throw", row: screen.wide)
           .frame(width: screen.wide ? steps.width : nil, alignment: .topLeading)
           .offset(x: steps.minX, y: steps.minY)
