@@ -85,6 +85,8 @@ To play online, everyone needs 3.2 or play.throwingwood.com.
 
 4,000 · 2,692 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
 
+**Check:** "Accounts are for 13 and over" appears nowhere a reviewer can see it. The app asks no age and shows no age line. /privacy/ and /support/ dropped theirs on 2026-12-11, and a web site test now refuses it. Keep the sentence as the rule you state to App Review, or drop it (QA, 2026-12-18).
+
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king.
 
 An account is optional. PRACTICE and PLAY against a bot (the Backyard, on the PLAY tab) work offline with no account. To see the account features, tap Sign in in the top bar and use any email address you can read: a six-digit code arrives in a few seconds. Accounts are for 13 and over. DELETE ACCOUNT, at the end of Settings (the gear in the top bar), deletes it.
