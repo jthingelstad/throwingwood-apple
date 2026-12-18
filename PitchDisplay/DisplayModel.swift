@@ -170,14 +170,20 @@ import SwiftUI
   /// A caught error to the api's `report` (ErrorReporter: release device builds, within
   /// its caps, while versions.json's `errorReports` is on).
   private func reportError(_ error: Error, fileID: String = #fileID, line: Int = #line) {
-    let mode: ErrorMode =
-      switch screen {
-      case .start: .home
-      case .pitch: online?.observing == true ? .observe : .pitch
-      case .play: .solo
-      }
-    ErrorReporter.shared.report(
-      error, engine: online?.board.engine.engineVersion, mode: mode, fileID: fileID, line: line)
+    var engine = online?.board.engine.engineVersion
+    var mode: ErrorMode
+    switch screen {
+    case .start: mode = .home
+    case .pitch: mode = online?.observing == true ? .observe : .pitch
+    case .play:
+      mode = .solo
+      #if os(tvOS)
+        // the TV's own practice or match, on its own engine
+        engine = play?.session?.engine.engineVersion
+        if play?.kind?.isMatch == false { mode = .practice }
+      #endif
+    }
+    ErrorReporter.shared.report(error, engine: engine, mode: mode, fileID: fileID, line: line)
   }
   /// The pitch server a new pitch joins on (a joined pitch keeps its own).
   private var server: URL { PitchEndpoints.server(from: settings) }
@@ -296,10 +302,12 @@ import SwiftUI
           session?.handoffCues = true
         } catch {
           notice = error.localizedDescription
+          reportError(error)
           return
         }
       }
       let p = TVPlay(kind: kind, session: session) { [weak self] in self?.endPlay() }
+      p.onError = { [weak self] error, fileID, line in self?.reportError(error, fileID: fileID, line: line) }
       if let session {
         attachSound(session)
         p.begin(name: PlayerName.load(.standard, names: session.names))
@@ -965,7 +973,9 @@ import SwiftUI
       kioskSuspended = false
       if active { game.connect() }
     } catch {
-      // the keeper tries again when the next is due
+      // the keeper tries again when the next is due (a network or pitch error is not
+      // reported; anything else once a launch)
+      reportError(error)
     }
   }
 
@@ -1057,13 +1067,18 @@ import SwiftUI
   /// the TV its generated name).
   @discardableResult private func ensureAttract() -> AttractMatch? {
     if let attract { return attract }
-    guard let board = try? PitchSession(appVersion: Self.version) else { return nil }
+    let board: PitchSession
+    do { board = try PitchSession(appVersion: Self.version) } catch {
+      reportError(error)
+      return nil
+    }
     board.onFeedback = { [weak self, weak board] cue in
       guard let self, active, screen == .start, attractSound, attractReplay == nil, let s = cue.sound else { return }
       audio?.play(s, scene: board?.scene.look, calm: UIAccessibility.isReduceMotionEnabled)
     }
     board.cancelFeedback = { [weak self] in self?.audio?.silence() }
     let a = AttractMatch(board: board)
+    a.onError = { [weak self] error in self?.reportError(error) }
     attract = a
     return a
   }

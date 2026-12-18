@@ -508,8 +508,9 @@ other name it is sent and refuses a document or a start that names one.
   folder names are scrubbed out first. No name, member id, pitch code, device model, OS
   version, locale or anything typed. Each distinct error once a launch, at most 5 a launch
   and 20 a day a device, never retried, from Release builds on devices only, and none while
-  `/versions.json`'s `errorReports` is false. On the iPhone and iPad a crash of the same
-  build is told the same way on the next launch, from MetricKit (`CrashReports`): "Crash:"
+  `/versions.json`'s `errorReports` is false. On the iPhone, iPad and (from 3.2) Vision Pro
+  a crash of the same build is told the same way on the next launch, from MetricKit
+  (`CrashReports`; the Apple TV has no MetricKit): "Crash:"
   with the exception type, the signal and an Objective-C exception's class, never the
   stack, its addresses or any text. All three apps send these; the Apple Vision Pro app
   sends nothing else.
@@ -546,7 +547,7 @@ Answer **Yes** to data collection and **No** to tracking. There are no ad or ana
 | User Content — Gameplay Content | App Functionality, Analytics | Teams, generated names, actions, board state and scores support play, shared replays and analysis of recorded games. |
 | User Content — Customer Support | App Functionality | A player can send free text privately to the developer: two answers about a throw, or one box of any other feedback. |
 | Diagnostics — Other Diagnostic Data | App Functionality | The report includes build, engine, viewport, time, and game state needed to reproduce the throw. From 2.1 the apps' error reports too (no id, name or code). |
-| Diagnostics — Crash Data | App Functionality | From 2.1: a crash's exception type and signal, told on the next launch (iPhone and iPad). Not linked to the user. |
+| Diagnostics — Crash Data | App Functionality | From 2.1: a crash's exception type and signal, told on the next launch (iPhone and iPad; Vision Pro from 3.2). Not linked to the user. |
 | Usage Data — Product Interaction | Analytics | Counts of screens shown and actions taken, from a fixed list, with the platform, the marketing version and a random key for the UTC day. Not linked to the user. |
 
 **The time zone** (3.0, chips): a signed-in player's calls to the api carry the device's
@@ -604,8 +605,9 @@ label for feedback, linked, App Functionality: the label stays as it is for them
 change is the owner's to make in App Store Connect before 2.1 goes to the App Store: add
 **Diagnostics — Crash Data**, used for **App Functionality**, **not linked** to the user,
 **not** used for tracking (MetricKit's crash type and signal on the iPhone and iPad). The
-manifests already say it: the iPhone's declares Crash Data not linked; the Apple TV's and
-Vision Pro's declare Other Diagnostic Data not linked (`PrivacyManifestTests`). The web's
+manifests already say it: the iPhone's declares Crash Data not linked, and the Vision Pro's
+too from 3.2; the Apple TV's and Vision Pro's declare Other Diagnostic Data not linked
+(`PrivacyManifestTests`). The web's
 privacy page should say that the apps send their errors and crashes; that is the web's.
 
 ### From 2.1: Watch a pitch and a signed-in player's matches

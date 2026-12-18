@@ -58,6 +58,10 @@ public enum AttractTune {
     self.seed = seed
   }
 
+  /// A match that could not start or go on, for the app's error report (the match itself
+  /// moves to the next scene).
+  public var onError: ((Error) -> Void)?
+
   /// A new match on `scene`.
   public func begin() throws {
     overFor = nil
@@ -71,6 +75,7 @@ public enum AttractTune {
     scene = AttractTune.scene(after: scene)
     do { try begin() } catch {
       // a scene that cannot start is skipped; the next frame tries the one after
+      onError?(error)
       givenUp += 1
       scene = AttractTune.scene(after: scene)
     }
@@ -83,6 +88,7 @@ public enum AttractTune {
     if begun == 0 || board.need == nil {
       // the first match, on the scene it was made with (the next scene's after a failure)
       do { try begin() } catch {
+        onError?(error)
         givenUp += 1
         scene = AttractTune.scene(after: scene)
       }
@@ -101,6 +107,7 @@ public enum AttractTune {
         left -= step
       } while left > 0.0001
     } catch {
+      onError?(error)
       givenUp += 1
       next()
       return true

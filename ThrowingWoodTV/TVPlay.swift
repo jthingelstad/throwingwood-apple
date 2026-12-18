@@ -160,6 +160,17 @@ enum TVPressSource { case controller, window, command }
   /// The TV's title-safe margins, pt (the pitch display's wide view keeps the same).
   static let safe = ScreenInsets(top: 60, left: 80, bottom: 60, right: 80)
 
+  /// A caught error goes to the api's `report` (DisplayModel sets this to its
+  /// `reportError`: release device builds, within its caps, while versions.json's
+  /// `errorReports` is on).
+  @ObservationIgnored var onError: ((Error, String, Int) -> Void)?
+
+  /// An error said on the play screen's line and reported.
+  private func failed(_ error: Error, fileID: String = #fileID, line: Int = #line) {
+    message = String(describing: error)
+    onError?(error, fileID, line)
+  }
+
   // MARK: - Starting
 
   /// Sets out the pitch: a practice in `scene`, or a match against the computer.
@@ -173,7 +184,7 @@ enum TVPressSource { case controller, window, command }
       case .match:
         try startMatch(s, name: name)
       }
-    } catch { message = String(describing: error) }
+    } catch { failed(error) }
     clearStroke()
     bump()
   }
@@ -193,7 +204,9 @@ enum TVPressSource { case controller, window, command }
 
   /// Off the TV's pitch: a throw in the air lands, the controllers are let go.
   func end() {
-    if let s = session { try? s.finishFlight() }
+    if let s = session {
+      do { try s.finishFlight() } catch { onError?(error, #fileID, #line) }
+    }
     timed = nil
     for c in controllers {
       c.extendedGamepad?.rightTrigger.pressedChangedHandler = nil
@@ -210,7 +223,9 @@ enum TVPressSource { case controller, window, command }
 
   /// The Apple TV slept: nothing stays held, a throw in the air lands.
   func background() {
-    if let s = session { try? s.finishFlight() }
+    if let s = session {
+      do { try s.finishFlight() } catch { onError?(error, #fileID, #line) }
+    }
     clearStroke()
     if case .running = check { check = .intro }
     bump()
@@ -276,7 +291,7 @@ enum TVPressSource { case controller, window, command }
       case .select:
         try moveOn(s, at: t)
       }
-    } catch { message = String(describing: error) }
+    } catch { failed(error) }
     bump()
     return true
   }
@@ -415,7 +430,7 @@ enum TVPressSource { case controller, window, command }
       guard canThrow, let id = session.beginMeterInput() else { break }
       do {
         if try session.applyTimedThrow(back: back, stop: at, contact: id) { hint = "" }
-      } catch { message = String(describing: error) }
+      } catch { failed(error) }
     }
     bump()
   }
@@ -487,7 +502,7 @@ enum TVPressSource { case controller, window, command }
         if try s.tick(step) { drew = true }
         left -= step
       } while left > 0.0001
-    } catch { message = String(describing: error) }
+    } catch { failed(error) }
     stepTimed(now)
     if countedOpen, s.need?.kind == "over" {
       countedOpen = false
