@@ -206,13 +206,15 @@ extension GameModel {
       if let game {
         guard let answer = await queue.send(game, current: store.account?.id, using: store.api.sendCall),
           store.account?.id == owner else { return }
-        await store.cards.renew()
+        // the chips row first: the answer is all it needs (paid at once from `final`), and
+        // the card's renewal is another call that may wait behind the api's check
         if let self, self.chipsAsked, let paid = MatchReceipt.read(answer),
           (self.socialOn(.chips) || paid.preview), store.account?.id == owner,
           self.keepsSoloCard(key)
         {
           self.endChips = EndChips(key: key, amount: paid.amount, balance: paid.balance)
         }
+        await store.cards.renew()
       }
       guard let who, store.account?.id == owner, who.guest == (owner == nil) else { return }
       let shown = names.map { $0.valid(.player, deviceName).ok } == true ? deviceName : (found.name ?? deviceName)
