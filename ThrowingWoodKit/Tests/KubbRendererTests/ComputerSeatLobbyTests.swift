@@ -24,6 +24,14 @@ import Testing
   throw PitchError("test-timeout")
 }
 
+/// A frame's share of the phone's engine job (the app pumps one each frame, BoardView):
+/// since engine 3.2 a Debug build's check of a throw is longer than the presence clock's
+/// slices reach within a test's wait. Always true, to sit in a `soon` test.
+@MainActor private func framed(_ phone: OnlinePitch) -> Bool {
+  phone.controller.pump(budgetMs: 16)
+  return true
+}
+
 private func quick() -> PitchClient.Timing {
   var t = PitchClient.Timing()
   t.firstRetry = .milliseconds(2)
@@ -358,7 +366,7 @@ private func quick() -> PitchClient.Timing {
       if n["cpu"]?.bool == true {
         let th = n["setup"]?["thrower"]
         #expect(th?["cpu"]?.bool == true)
-        try await soon { online.controller.sequence == host.sequence }
+        try await soon { framed(online) && online.controller.sequence == host.sequence }
         let name = try #require(th?["name"]?.string)
         #expect(online.controller.actorDescription == "\(name) throws")
         #expect(online.controller.mayAct == false)
@@ -383,7 +391,7 @@ private func quick() -> PitchClient.Timing {
       } else {
         break
       }
-      try await soon { host.outstanding.isEmpty && online.controller.sequence == host.sequence }
+      try await soon { framed(online) && host.outstanding.isEmpty && online.controller.sequence == host.sequence }
       #expect(try online.controller.engine.hash() == host.engine.hash())
     }
     #expect(sawComputer)

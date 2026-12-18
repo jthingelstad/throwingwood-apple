@@ -44,7 +44,13 @@ public enum HeaderWords {
       line += " · \(projectile == "baton" ? "baton" : "kubb") \(n) of \(of)"
     }
     if let at = aimsAt(at) { line += " · " + at }
-    if let tail = SeatWords.headerTail(cpu: thrower?.cpu, level: thrower?.level, name: thrower?.name) { line += tail }
+    // a computer seat on a pitch only, as the web's headerLine: a solo match's computer is
+    // already "Club Bot" in the name beside the line
+    if SeatWords.isSeatKey(thrower?.key),
+      let tail = SeatWords.headerTail(cpu: thrower?.cpu, level: thrower?.level, name: thrower?.name)
+    {
+      line += tail
+    }
     return line
   }
 

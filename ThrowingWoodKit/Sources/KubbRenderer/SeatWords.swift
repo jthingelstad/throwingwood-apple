@@ -129,6 +129,12 @@ public enum SeatWords {
   /// The header line's end while a computer player throws (`need.setup.thrower.cpu` and
   /// `.level`): " · bot · pro", as the web's hud.js writes the line (lower case after
   /// its first word).
+  /// A computer seat's id on a pitch (engine 0.17: "cpu:" and a number, never a member's;
+  /// the web's hud.js `isSeatKey`). A solo match's computer side has none.
+  public static func isSeatKey(_ key: String?) -> Bool {
+    guard let key else { return false }
+    return key.range(of: #"^cpu:[1-9][0-9]?$"#, options: .regularExpression) != nil
+  }
   public static func headerTail(cpu: Bool?, level: String?, name: String? = nil) -> String? {
     guard cpu == true, !saysBot(name ?? "") else { return nil }
     return " · bot" + (level.map { " · " + Self.level($0).lowercased() } ?? "")

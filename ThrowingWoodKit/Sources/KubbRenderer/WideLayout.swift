@@ -487,6 +487,18 @@ public enum WideLayout {
     return verdictClear(band, aimTop: aimTop)
   }
 
+  /// The band under the throw's steps (1 THROW, 2 POWER, 3 RELEASE) while they show at
+  /// its left (`steps`, MatchLook.tall's), so the throw to go's words, the wind and the
+  /// king's warning never stand behind them (the web's 3.2.2: its advantage line moves
+  /// under the steps); `band` as it is when they do not show.
+  public static func verdictBand(_ band: CGRect, under steps: CGRect?) -> CGRect {
+    guard let steps, steps.intersects(band) else { return band }
+    var r = band
+    r.origin.y = steps.maxY + verdictGap
+    r.size.height = max(0, band.maxY - r.minY)
+    return r
+  }
+
   /// `room` stopped `verdictGap` above the aim's top (nil: no aim shown), never under
   /// `verdictLeast`.
   public static func verdictClear(_ room: CGRect, aimTop: CGFloat?) -> CGRect {

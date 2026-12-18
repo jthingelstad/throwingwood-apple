@@ -53,8 +53,23 @@ import Testing
   // MARK: the header
 
   /// "Turn N · baton n of m" where "2 batons left" was; the counts' spoken label.
-  @Test func theHeaderCountsTheSameWayEverywhere() {
+  @Test func theHeaderCountsTheSameWayEverywhere() throws {
     #expect(HeaderWords.line(turn: 4, n: 2, of: 6, projectile: "baton", watching: false) == "Turn 4 · baton 2 of 6")
+    // a computer's throw: the tail only for a pitch's computer seat (the web's isSeatKey);
+    // a solo match's computer side is already "Club Bot" beside the line (3.2 play testing:
+    // "Club Bot · TURN 2 · KUBB 1 OF 2 · BOT · CLUB")
+    func cpu(_ name: String, key: String?) throws -> MatchNeed.Setup.Player {
+      let k = key.map { #","key":"\#($0)""# } ?? ""
+      return try JSONDecoder().decode(
+        MatchNeed.Setup.Player.self, from: Data(#"{"name":"\#(name)","cpu":true,"level":"club"\#(k)}"#.utf8))
+    }
+    #expect(
+      HeaderWords.line(turn: 2, n: 1, of: 2, projectile: "kubb", watching: true, thrower: try cpu("Computer", key: nil))
+        == "Watch · turn 2 · kubb 1 of 2")
+    #expect(
+      HeaderWords.line(turn: 2, n: 1, of: 2, projectile: "kubb", watching: true, thrower: try cpu("Bold Birch", key: "cpu:1"))
+        == "Watch · turn 2 · kubb 1 of 2 · bot · club")
+    #expect(SeatWords.isSeatKey("cpu:12") && !SeatWords.isSeatKey("cpu:0") && !SeatWords.isSeatKey("m-abc"))
     #expect(HeaderWords.line(turn: 3, n: 1, of: 4, projectile: "kubb", watching: false) == "Turn 3 · kubb 1 of 4")
     #expect(HeaderWords.line(turn: 5, n: 6, of: 6, projectile: "baton", watching: true) == "Watch · turn 5 · baton 6 of 6")
     #expect(HeaderWords.line(turn: 1, n: nil, of: nil, projectile: nil, watching: false) == "Turn 1")
