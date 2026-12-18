@@ -51,6 +51,12 @@ public struct FinishedSoloMatch {
   public let name: String?
   /// The first snapshot the log starts from, exactly as the engine wrote it.
   public let start: String
+  /// The match's last snapshot, exactly as the engine wrote it (the save when the match
+  /// ended), kept only when it hashes to the last action's hash. Sent as `final` so the
+  /// api pays the match at once and checks it after (API.md "Badges", "Paid at once,
+  /// checked after"); nil (a file from before, a save that did not line up) sends none,
+  /// and the api plays the match again first.
+  public let final: String?
   let entries: [TrailEntry]
   /// Every action from the first snapshot, and the engine's hash after each (the badge
   /// moment's facts and a signed-in player's `game`, BadgeMoment.swift).
@@ -71,15 +77,44 @@ public struct FinishedSoloMatch {
       ("name", name.map(JS.string) ?? .null),
       ("start", .string(start)),
       ("log", .array(entries.map { JS.object([("a", .raw($0.action)), ("h", .string($0.hash))]) })),
+      ("final", final.map(JS.string) ?? .null),
     ]).json
   }
 
-  init(trail: SoloTrail, winner: String) {
+  /// The api's limit on a recorded match's message (backend/api/checks.mjs LIMITS.gameBytes).
+  public static let gameBytes = 256 * 1024
+
+  /// The match's `g` for `POST /api/game` as the api reads it (the web's record.js
+  /// `matchRecord`): `final` only when there is one and the message still fits the api's
+  /// limit with it (the web's `gameMessage` drops it first), so the new field can never
+  /// cost the match its upload.
+  public func game(client: String) -> JS {
+    var fields: [(String, JS)] = [
+      ("mode", .string("solo")), ("client", .string(client)), ("engine", .string(engine)),
+      ("start", .string(start)), ("actions", .array(actions.map(JS.raw))),
+      ("hashes", .array(hashes.map(JS.string))),
+    ]
+    if let final {
+      let with = fields + [("final", .string(final))]
+      // the message is { "t": "game", "id": n, "g": g }, a few dozen bytes more
+      if JS.object(with).ascii.utf8.count + 64 <= Self.gameBytes { fields = with }
+    }
+    return JS.object(fields)
+  }
+
+  /// `final` when it is the snapshot after the last action (its FNV hash is that action's).
+  static func lastSnapshot(_ text: String?, entries: [TrailEntry]) -> String? {
+    guard let text, let last = entries.last?.hash, MatchSave.fnv(text) == last else { return nil }
+    return text
+  }
+
+  init(trail: SoloTrail, winner: String, final: String? = nil) {
     engine = trail.engine
     complete = trail.complete
     self.winner = winner
     start = trail.start
     entries = trail.entries
+    self.final = Self.lastSnapshot(final, entries: trail.entries)
     throwCount = trail.entries.count {
       (try? JSONNode.parse($0.action)["type"]?.string) == "throw"
     }
@@ -105,6 +140,7 @@ public struct FinishedSoloMatch {
     name = d["name"]?.string
     self.start = start
     self.entries = entries
+    final = Self.lastSnapshot(d["final"]?.string, entries: entries)
   }
 }
 
@@ -239,7 +275,8 @@ extension MatchSave {
   /// place of the one before), and the trail file goes.
   func finishTrail(winner: String) throws {
     guard let trail = readTrail()?.trail else { return }
-    let finished = FinishedSoloMatch(trail: trail, winner: winner)
+    // the save is the last snapshot: it is written before the trail is finished
+    let finished = FinishedSoloMatch(trail: trail, winner: winner, final: try? read())
     try Data(finished.json.text.utf8).write(to: finishedFile, options: .atomic)
     clearTrail()
   }

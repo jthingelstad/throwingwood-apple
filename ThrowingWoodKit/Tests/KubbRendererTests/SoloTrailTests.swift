@@ -148,6 +148,8 @@ import Testing
     #expect(need["kind"]?.string == "over")
     #expect(need["winner"]?["winner"]?.string == winner)
     #expect(try replay.hash() == finalHash)
+    // the last snapshot kept beside it, sent as `final` (API.md "Badges")
+    #expect(match.final == (try app.engine.call("snapshot")))
 
     // and with the kept hashes, every action lands on the hash the match had
     let checked = JS.object([
@@ -389,6 +391,64 @@ import Testing
     choices["computer"] = "pro"
     try app.startSolo(name: name, selections: choices, save: save)
     return app
+  }
+
+  // A finished match's `g` for POST /api/game (API.md "game"): the last snapshot as
+  // `final`, the engine's own text, so the api pays at once; none when it does not line up
+  // with the last action, when the file is from before, or when it would not fit the
+  // api's limit, and the upload goes all the same.
+  @Test func finishedMatchSendsItsLastSnapshotAsFinal() throws {
+    let dir = folder()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let save = MatchSave(file: dir.appending(path: "solo-match.json"))
+    let app = try startSolo(save, name: "Mighty Maple")
+    app.dismissHandoff()
+    try app.resign()
+    let match = try #require(save.finishedMatch())
+    let snapshot = try app.engine.call("snapshot")
+    #expect(match.final == snapshot)
+    #expect(MatchSave.fnv(snapshot) == match.finalHash)
+    let g = try JSONNode.parse(match.game(client: "ios").ascii)
+    #expect(g["final"]?.string == snapshot)
+    #expect(g["mode"]?.string == "solo" && g["client"]?.string == "ios")
+    #expect(g["start"]?.string == match.start && g["engine"]?.string == match.engine)
+    #expect(g["actions"]?.items.count == match.entries.count)
+    #expect(g["hashes"]?.items.count == match.entries.count)
+    // the engine takes it back as the match over
+    let check = try Engine(appVersion: "test")
+    _ = try check.call("restore", json: snapshot)
+    #expect(try JSONNode.parse(check.call("need"))["kind"]?.string == "over")
+
+    // a file from before, with no `final`: the same message without it
+    let text = try String(contentsOf: save.finishedFile, encoding: .utf8)
+    let stripped = JS.object(
+      try JSONNode.parse(text).members.filter { $0.key != "final" }.map { ($0.key, JS.raw($0.value.raw)) })
+    let before = try #require(FinishedSoloMatch(json: stripped.ascii))
+    #expect(before.final == nil)
+    #expect(try JSONNode.parse(before.game(client: "ios").ascii)["final"] == nil)
+    // a snapshot that is not the one after the last action is not kept
+    let other = text.replacingOccurrences(of: #""final":"#, with: #""final":"x"#)
+    #expect(FinishedSoloMatch(json: other)?.final == nil)
+  }
+
+  // A match too long to send its last snapshot within the api's limit sends without it.
+  @Test func anOversizedMatchLeavesOutFinal() throws {
+    let start = String(repeating: "s", count: 200)
+    let action = JSONText(#"{"type":"throw","pad":""# + String(repeating: "p", count: 1000) + #""}"#)
+    let entries = (0..<250).map { TrailEntry(action: action, hash: String(format: "%08x", $0)) }
+    let final = "{\"save\":1}"
+    var trail = SoloTrail(engine: "3.2.0", complete: true, start: start, startHash: "0", entries: entries)
+    trail.entries[trail.entries.count - 1] = TrailEntry(action: action, hash: MatchSave.fnv(final))
+    let fits = FinishedSoloMatch(trail: trail, winner: "A", final: final)
+    #expect(fits.final == final)
+    #expect(try JSONNode.parse(fits.game(client: "ios").ascii)["final"]?.string == final)
+    // the same match, its last snapshot past what the api takes
+    let big = String(repeating: "f", count: FinishedSoloMatch.gameBytes)
+    trail.entries[trail.entries.count - 1] = TrailEntry(action: action, hash: MatchSave.fnv(big))
+    let over = FinishedSoloMatch(trail: trail, winner: "A", final: big)
+    #expect(over.final == big)
+    let g = try JSONNode.parse(over.game(client: "ios").ascii)
+    #expect(g["final"] == nil && g["actions"]?.items.count == 250)
   }
 
   // The finished match outlives Home, a relaunch and a new match in progress; it is
