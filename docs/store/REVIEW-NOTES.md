@@ -1,11 +1,11 @@
-# App Review for 3.1.0
+# App Review for 3.2.0
 
-How 3.1.0 goes to App Review: the answers App Store Connect asks for beside the words, and
+How 3.2.0 goes to App Review: the answers App Store Connect asks for beside the words, and
 what changes on submission day. The notes themselves, like every word the store shows, are
-Jamie's, in [APP-STORE-TEXT.md](APP-STORE-TEXT.md). Submitting 3.1.0 for App Review is
+Jamie's, in [APP-STORE-TEXT.md](APP-STORE-TEXT.md). Submitting 3.2.0 for App Review is
 Jamie's step.
 
-3.1.0 is the first App Store version with accounts (2.1 and 3.0 never went to the store):
+3.2.0 is the first App Store version with accounts (2.1, 3.0 and 3.1 never went to the store):
 an optional account by email, a profile, badges, lasting pitches with their names typed
 and checked, Quick Pitches, tags, chips and emotes, and on the Apple TV a sign-in by a code
 a phone confirms. LISTING.md says what it adds and where each claim is true.
@@ -25,12 +25,12 @@ App Privacy and the age rating are the app's, shared by all three platforms, and
 Connect publishes an App Privacy answer the moment its last step is done. While 2.0.0 is in
 the store its label must describe 2.0.0 (App Store Connect's own words: "make sure your
 responses reflect the data collected only from that app version"), so these change on the
-day 3.1.0 is submitted, not before.
+day 3.2.0 is submitted, not before.
 
 1. **App Privacy, data types.** Email Address, Coarse Location, Other User Content and
    Crash Data are already ticked in the list (2026-12-15) but not set up, so the store's
    label still shows 2.0.0's six. Set each up and publish (docs/DISTRIBUTION.md "From
-   2.1" and "From 3.0"; the iPhone's PrivacyInfo.xcprivacy in build 836 says the same):
+   2.1" and "From 3.0"; the iPhone's PrivacyInfo.xcprivacy in build 836 says the same; check it again in 877):
 
    | Type | Purposes | Linked | Tracking |
    | --- | --- | --- | --- |
@@ -55,9 +55,9 @@ day 3.1.0 is submitted, not before.
    in asks no age (there is no age box). Whether the rating moves from 4+ follows from
    Apple's answers.
 4. **The words.** Every field in APP-STORE-TEXT.md marked Jamie's goes into its version
-   as it is: iOS 3.1.0 holds the drafts today (build 836 attached), tvOS 3.1.0 still holds
-   2.0.0's words, and the visionOS 3.1.0 version is not made yet (attach build 836 to tvOS
-   and visionOS). The screenshots are still 2.0.0's. The release option App Store Connect
+   as it is: the iOS, tvOS and visionOS 3.2.0 versions hold the drafts today (2026-12-17;
+   the iOS and tvOS ones were the 3.1.0 drafts, renumbered), with build 877 to attach to
+   each once it is valid. The screenshots are still 2.0.0's. The release option App Store Connect
    carried over is "Automatically release this version".
 
 ## TestFlight: What to Test on build 463 (1.8.0), kept for its voice

@@ -30,13 +30,16 @@ Kubb: Throwing Wood
 
 The lawn game, in your hand
 
-## iPhone and iPad, 3.1.0
+## iPhone and iPad, 3.2.0
 
-The iOS 3.1.0 version in App Store Connect holds these drafts (2026-12-15), not submitted.
+The iOS 3.2.0 version in App Store Connect holds these drafts, not submitted. It was the
+3.1.0 draft, renumbered on 2026-12-17 (Apple deletes only a platform's first version).
 
 ### Promotional text
 
 170 · 149 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+
+**Check:** the version going to the store is 3.2.0; this field says "Throwing Wood 3.1".
 
 Throwing Wood 3.1: a fresh look, a one-tap throw and emotes to send your friends. Make a pitch of your own, or start a Quick Pitch and send the link.
 
@@ -64,11 +67,13 @@ Names are made from the game's own words, or typed by a signed-in player and che
 
 `kubb,lawn game,baton,king,viking chess,backyard,throw,timing,multiplayer,badges,pitch,emotes`
 
-### What's New in 3.1.0
+### What's New in 3.2.0
 
 4,000 · 1,096 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
 
 **Check:** chips are paid for the first five matches a day only, then nothing until midnight (LISTING.md). This field says "your matches earn chips".
+
+**Check:** it says "friends need 3.1"; online play now needs 3.2 or the web. It names none of 3.2's changes (LISTING.md): ARC sets the launch angle, the release is judged EARLY, ON TIME or LATE, a drag gives a close look to aim between kubbs, and a new player meets the Beginner Bot.
 
 A fresh new look. The game opens on PLAY in the park, with a bot in the Backyard one tap away. Tabs take you to Pitches and PLAY, and once you sign in, your Locker, Badges and You.
 
@@ -106,9 +111,10 @@ This record also carries the Apple TV and Apple Vision Pro apps, each with notes
 
 Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/privacy/
 
-## Apple TV, 3.1.0
+## Apple TV, 3.2.0
 
-The tvOS 3.1.0 version in App Store Connect still holds 2.0.0's words.
+The tvOS 3.2.0 version in App Store Connect holds these drafts (entered 2026-12-17), not
+submitted. It was the 3.1.0 version, renumbered.
 
 ### Promotional text
 
@@ -132,13 +138,17 @@ Nine scenes, each its own ground and kubb set: Park, Beach, Camping, Tournament,
 
 ### Keywords
 
-100 · 96 now · **Live** in 2.0.0, unchanged.
+100 · 96 now · **Draft**: an agent's words. Not yet Jamie's.
+
+**Check:** the live tvOS 2.0.0 version shows the Vision Pro's keywords ("life size", "tabletop", "immersive"), not these; the 3.2.0 draft now holds these.
 
 `kubb,lawn game,party game,living room,viking chess,backyard,multiplayer,family,remote,scoreboard`
 
-### What's New in 3.1.0
+### What's New in 3.2.0
 
 4,000 · 525 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+
+**Check:** it names none of 3.2's changes (LISTING.md): ARC sets the launch angle, and the release is judged EARLY, ON TIME or LATE.
 
 A fresh new look, and a new way to throw. Click to throw and the ring swings back on its own. Click in the stripes for power, then on the solid mark to let go.
 
@@ -170,9 +180,10 @@ Names on the TV are made from the game's own words, or are names signed-in playe
 
 Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/privacy/
 
-## Apple Vision Pro, 3.1.0
+## Apple Vision Pro, 3.2.0
 
-Not made in App Store Connect yet. Apple's rules for this listing: no "Apple Vision Pro" in
+The visionOS 3.2.0 version in App Store Connect, made 2026-12-17, holds these drafts, not
+submitted. Apple's rules for this listing: no "Apple Vision Pro" in
 the app's name, and the app and the device are never called AR, VR, XR, MR or a headset.
 Vision Pro has no online play and no accounts, so the words say nothing about either.
 
@@ -202,9 +213,11 @@ Every name is made from the game's own word lists. No ads, no tracking.
 
 `kubb,lawn game,life size,viking chess,backyard,throw,baton,physics,family,tabletop,immersive`
 
-### What's New in 3.1.0
+### What's New in 3.2.0
 
 4,000 · 179 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+
+**Check:** it names none of 3.2's changes (LISTING.md): ARC sets the launch angle, and the release is judged EARLY, ON TIME or LATE.
 
 Play a bot at Beginner, Club or Pro. Aim at a nearby group and hit the marks for a low, hard throw. On Easy the swing is slower, so your pinch is easier to time. Kid mode is gone.
 
