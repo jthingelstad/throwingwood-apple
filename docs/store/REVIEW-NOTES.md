@@ -58,7 +58,7 @@ day 3.2.0 is submitted, not before.
    as it is: the iOS, tvOS and visionOS 3.2.0 versions hold the drafts today (2026-12-17;
    the iOS and tvOS ones were the 3.1.0 drafts, renumbered), with build 877 attached to
    each (attached 2026-12-17). The iPhone and iPad screenshots are 3.2.0's, uploaded
-   2026-12-17; the Apple TV and Vision Pro keep 2.0.0's. The release option App Store Connect
+   2026-12-17, and the Apple TV's and Vision Pro's the same evening. The release option App Store Connect
    carried over is "Automatically release this version".
 
 ## TestFlight: What to Test on build 463 (1.8.0), kept for its voice

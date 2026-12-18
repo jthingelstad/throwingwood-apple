@@ -732,8 +732,8 @@ kubb,lawn game,baton,king,viking chess,backyard,throw,toss,scenes,kids,multiplay
 The 3.2.0 iPhone (two sizes) and iPad sets were taken on 2026-12-17 and are described
 below; they replaced 2.0.0's in the iOS 3.2.0 version the same evening
 (`tools/asc-upload-media.py` with `ASC_LOCALIZATION` set to that version's en-US, after
-the draft's copies of 2.0.0's were deleted; the live 2.0.0 keeps its own). The Apple TV and Apple Vision Pro sets and their commands are in
-[store/RELEASE-1.8.0.md](store/RELEASE-1.8.0.md) "Screenshots".
+the draft's copies of 2.0.0's were deleted; the live 2.0.0 keeps its own). The Apple TV and
+Apple Vision Pro sets of 3.2.0 are described after them.
 
 Apple's specification (read 2026-12-02,
 [Apple's screenshot specification](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications)):
@@ -784,21 +784,39 @@ review mode; `double`, `driveflight` 42 frames into the advantage fixture's driv
 Each is `iphone-17-pro-max-<n>-<name>.png`, `iphone-17-<n>-<name>.png` and
 `ipad-pro-13-<n>-<name>.png`, ten a device.
 
-The Apple TV and Vision Pro sets are not kept here. 2.0.0's, uploaded 2026-12-06 (3840 x
-2160, flattened with `tools/flatten-png.swift`):
+The Apple TV and Vision Pro sets are not kept here. 3.2.0's, taken 2026-12-17 from the
+3.2.0 Debug simulator builds (the same code as build 877) and uploaded to the tvOS and
+visionOS 3.2.0 versions the same evening (3840 x 2160, flattened with
+`tools/flatten-png.swift`; the draft's copies of 2.0.0's deleted first, the live 2.0.0 keeps
+its own):
 
-- Apple TV, seven: the start screen with PRACTICE and PLAY THE COMPUTER, the TV's own match
-  on the remote (the set-up list and SWIPE DOWN TO THROW), an online match, a Park match in
-  attract mode, a replay, the winner card and the screensaver's QR card. The first two and
-  the fourth come from `StartTests`, `TVPlayTests` and `AttractTests`
-  (`TEST_RUNNER_TV_ATTRACT_MINUTES=7`) on the Apple TV 4K (4th generation) simulator with
-  `xcrun simctl io <device> screenshot` every 2 s; the online three and the screensaver are
-  2026-12-02's `CrossplayTests` and `KioskTests` pictures (store/RELEASE-1.8.0.md), whose
-  screens 2.0.0 did not change.
-- Apple Vision Pro, six: life size mid-throw (RIGHT ON TIME), Techno, Tabletop, home, the set
-  inspector and the position inspector, from `VisionTests` with
-  `TEST_RUNNER_VISION_SHOTS` and a watcher (store/RELEASE-1.8.0.md). Pictures with the
-  simulator's "Throwing by hand needs hand tracking" banner are left out.
+- Apple TV, seven, on the Apple TV 4K (4th generation) simulator, everything on 127.0.0.1:
+  1. `appletv-1-drive`: Snow, an online match, a drive into a cluster in slow motion.
+  2. `appletv-2-lobby`: the lobby with two players, a bot on Team B, the QR code and PIN 4827
+     (`TV_REVIEW=lobby` on the helper's pitch server; the QR code holds a play.throwingwood.com
+     link to an invented code).
+  3. `appletv-3-all-in`: the same match, ALL IN as the raised kubbs land.
+  4. `appletv-4-pitches`: Pick a pitch with invented pitches (`TV_REVIEW=home`).
+  5. `appletv-5-scenes`: Pick a scene, WHO YOU PLAY under it (`TVPlayTests`).
+  6. `appletv-6-throw`: the TV's own match against a bot on the remote, at POWER, the set-up
+     list beside it (`TVPlayTests`).
+  7. `appletv-7-emotes`: emotes over the attract match (`TV_REVIEW=emotes`, the art from the
+     web's built site on 127.0.0.1:4322).
+
+  1 and 3 come from `CrossplayTests` with `TEST_RUNNER_TV_SHOTS`, `TEST_RUNNER_TV_REPLAY_ANY=1`
+  and `TEST_RUNNER_TV_UNTIL_OVER=1` against `tools/tv-crossplay.mjs` (docs/TVOS.md "Verify"),
+  5 and 6 from `TVPlayTests` with `simctl io screenshot` every 1.5 s. Build 877's TV says
+  "Club Bot" in 4 to 6; its next build starts on Beginner (#327). The winner card is left
+  out: the helper's browser resigns to end the match, so it says who resigned. The
+  simulator sends the app to the background about nine seconds into `TV_REVIEW=emotes`:
+  take that picture in its first seconds.
+- Apple Vision Pro, six, on the Apple Vision Pro simulator: 1. life size mid-throw (RIGHT ON
+  TIME), 2. the tabletop match, 3. Home, 4. the set inspector (Mars, NASA set) beside Home,
+  5. Mars practice on the tabletop, 6. the position inspector. All but Home come from
+  `VisionTests` with `TEST_RUNNER_VISION_SHOTS` and a watcher (docs/VISIONOS.md "Building and
+  testing"); Home is a launch captured after its splash has gone (the tests' `01-home` is
+  taken under it). Pictures with the simulator's "Throwing by hand needs hand tracking"
+  banner are left out, which leaves out every life-size practice scene.
 
 ## App previews
 
