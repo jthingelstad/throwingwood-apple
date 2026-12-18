@@ -53,8 +53,8 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   before anything else: the nine scenes as pictures in three labelled rows (Everyday,
   Demanding, Unreal), the last scene picked on this TV focused, the scene's line beside them
   and the go button with its name ("START ON SNOW", "PLAY SNOW", "PRACTICE ON SNOW"). PLAY
-  carries WHO YOU PLAY, the bot's level (Beginner, Club, Pro Bot; kept on the TV, Club at
-  first; a Kid level kept by an older build reads as Club). SELECT on a picture goes on with
+  carries WHO YOU PLAY, the bot's level (Beginner, Club, Pro Bot; kept on the TV, Beginner at
+  first, as on the web and the iPhone; a Kid level kept by an older build reads as Beginner). SELECT on a picture goes on with
   it; Menu goes back to the start. A pitch started here takes the picked scene as soon as
   its lobby is the TV's (`DisplayModel.pendingScene`).
 - **Hosting** (the lobby, the Devices board). The TV takes the screensaver's pitch when it
