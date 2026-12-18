@@ -83,8 +83,11 @@ public struct SoloOptions {
     rows = c.MATCH_OPTIONS
     // the throw to go is on by default (the product's default; the engine's is off, so
     // its older matches and hashes stay as they were: kubb-engine docs/SESSION.md)
+    // and a Beginner bot unless the player chose another (the web's 3.2.3; Jamie,
+    // 2026-12-17: "Make Beginner the default in both places"); the engine's is Club
     defaults = c.OPTION_DEFAULTS.filter { d in c.MATCH_OPTIONS.contains { $0.id == d.key } }
-      .merging(["computer": "club", "scene": "day"]) { old, _ in old }
+      .merging(["scene": "day"]) { old, _ in old }
+      .merging(c.MATCH_OPTIONS.contains { $0.id == "computer" } ? ["computer": "beginner"] : [:]) { _, new in new }
       .merging(c.MATCH_OPTIONS.contains { $0.id == "togo" } ? ["togo": "on"] : [:]) { _, new in new }
     throwLevels = c.THROW_LEVELS ?? []
     nameLimit = c.NAME_MAX
