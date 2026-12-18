@@ -159,15 +159,15 @@ struct HomeShell: View {
       .background { backdrop(tab, wide: wide, sky: model.settingsOver) }
       .accessibilityHidden(
         showingOpening || (tab == .locker && locker.open != nil && !model.settingsOver)
-          || model.giftsShowable(opening: showingOpening))
+          || model.giftsShowable(opening: showingOpening, lockerCard: tab == .locker && locker.open != nil))
       .overlay {
         if tab == .locker && !model.settingsOver { LockerCardLayer(model: model, locker: locker, wide: wide) }
       }
       // the gift card over everything on the home, once nothing else is (GiftCard.swift)
       .overlay {
-        if model.giftsShowable(opening: showingOpening) { GiftCardLayer(model: model, locker: locker, wide: wide) }
+        if model.giftsShowable(opening: showingOpening, lockerCard: tab == .locker && locker.open != nil) { GiftCardLayer(model: model, locker: locker, wide: wide) }
       }
-      .animation(.easeOut(duration: 0.2), value: model.giftsShowable(opening: showingOpening))
+      .animation(.easeOut(duration: 0.2), value: model.giftsShowable(opening: showingOpening, lockerCard: tab == .locker && locker.open != nil))
     }
     // another tab: the Locker opens as the Locker next time, no card
     .onChange(of: model.shownTab) { _, now in if now != .locker { locker.leave() } }

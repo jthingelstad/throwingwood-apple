@@ -161,6 +161,9 @@ import UIKit
   var giftBalance: Int?
   /// The account `account/news` was asked for this launch: once a launch an account.
   var giftsAskedFor: String?
+  /// The account the gifts on `gifts` are for: shown and marked seen only while it is the
+  /// one signed in.
+  var giftsFor: String?
   /// Pick a pitch's list, kept while the app runs so going back finds it as it was.
   @ObservationIgnored lazy var pickList: PickList = {
     let list = PickList(
