@@ -230,7 +230,9 @@ struct EndCard<Foot: View>: View {
                   .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Text(Badges.levelNames[c.to] ?? c.to).font(bodyFont(14)).foregroundStyle(Color.onLightMuted)
               }
-              .frame(width: 72)
+              // The web's 72 px tile lets a word run past its edge; SwiftUI breaks it
+              // instead ("Comebac k"), so the tile is wide enough for the longest word.
+              .frame(width: 80)
               .contentShape(Rectangle())
               .modifier(PopIn(delay: 0.5 + 0.16 * Double(min(i, 5))))
             }
