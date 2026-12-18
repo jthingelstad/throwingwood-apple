@@ -27,7 +27,11 @@ struct DisplayStart: View {
   @State private var codeOpen = false
   @State private var code = ""
   @Namespace private var namespace
-  private enum Spot: Hashable { case host, enterCode, codeField, filter(PickFilter), row(String) }
+  private enum Spot: Hashable {
+    case host, enterCode, codeField, filter(PickFilter), row(String)
+    /// Every other control, by its identifier, so a move onto it is seen (`moved`).
+    case other(String)
+  }
   private var list: PickList { model.pickList }
   private var covered: Bool { model.picking != nil || settingsOpen || profileOpen || signingIn }
   private var signedIn: Bool { model.accountsOn && model.account.signedIn }
@@ -153,11 +157,11 @@ struct DisplayStart: View {
     // back from the screensaver the focus is on NEW PITCH, once the menu takes it again
     // (it is off for the remote until then, and the cover goes in the same change)
     .onChange(of: focus) { old, new in
-      // the system's own picks come from nothing, or jump from NEW PITCH to the first
-      // filter, which no arrow does from there (up is By scene); any other move is the
-      // viewer's
-      guard let old, let new, new != .host else { return }
-      if old == .host, new == .filter(.all) { return }
+      // the system's own pick is the first filter, from nothing or straight from NEW PITCH
+      // (no arrow goes there from NEW PITCH: up is By scene); every other control is bound
+      // (`Spot.other`), so any other move onto one is the viewer's (Codex on #338)
+      guard let new, new != .host else { return }
+      if new == .filter(.all), old == nil || old == .host { return }
       moved = true
     }
     .onChange(of: model.menuShown, initial: true) { _, shown in
@@ -205,6 +209,7 @@ struct DisplayStart: View {
             }
           }
           .buttonStyle(BareButton())
+          .focused($focus, equals: .other("tv-profile"))
           .accessibilityIdentifier("tv-profile")
         } else {
           Button(action: beginSignIn) {
@@ -212,6 +217,7 @@ struct DisplayStart: View {
           }
           .buttonStyle(BareButton())
           .accessibilityLabel(PickWords.signIn)
+          .focused($focus, equals: .other("tv-signin-head"))
           .accessibilityIdentifier("tv-signin-head")
         }
       }
@@ -223,7 +229,8 @@ struct DisplayStart: View {
       }
       .buttonStyle(BareButton())
       .accessibilityLabel(TVHomeWords.settings.capitalized)
-      .accessibilityIdentifier("display-settings")
+      .focused($focus, equals: .other("display-settings"))
+          .accessibilityIdentifier("display-settings")
     }
     .remoteSection()
   }
@@ -268,12 +275,14 @@ struct DisplayStart: View {
       .accessibilityIdentifier("tv-enter-code")
       #if os(tvOS)
         DisplayLink(title: TVHomeWords.practice) { model.pickScene(for: .practice) }
+          .focused($focus, equals: .other("tv-practice"))
           .accessibilityIdentifier("tv-practice")
           .padding(.top, 4)
       #endif
       if !DisplayDevice.isTV {
         // the iPad's way back to the game (a TV's display is the whole app)
         DisplayLink(title: DisplayWords.home) { model.home() }
+          .focused($focus, equals: .other("display-home"))
           .accessibilityIdentifier("display-home")
           .padding(.top, 4)
       }
@@ -296,7 +305,8 @@ struct DisplayStart: View {
               line: sceneName(model.lastScene) + " · " + PickWords.youVs(SeatWords.botName(model.playLevel)),
               word: TVHomeWords.play
             ) { model.pickScene(for: .bot) }
-            .accessibilityIdentifier("tv-play-computer")
+            .focused($focus, equals: .other("tv-play-computer"))
+          .accessibilityIdentifier("tv-play-computer")
           }
         #endif
         if listOn { states }
@@ -327,7 +337,8 @@ struct DisplayStart: View {
           Text(verbatim: text).font(bigText(26)).foregroundStyle(Color.displayInk)
             .fixedSize(horizontal: false, vertical: true)
           DisplayButton(title: DisplayWords.closeAnnouncement, small: true) { model.closeAnnouncement() }
-            .accessibilityIdentifier("close-announcement")
+            .focused($focus, equals: .other("close-announcement"))
+          .accessibilityIdentifier("close-announcement")
         }
       }
     #endif
@@ -340,11 +351,13 @@ struct DisplayStart: View {
     case .failed, .offline:
       stateText(PickWords.failed, PickWords.failedMore).accessibilityIdentifier("pick-failed")
       DisplayButton(title: PickWords.tryAgain.uppercased(), small: true) { list.retry() }
-        .accessibilityIdentifier("pick-retry")
+        .focused($focus, equals: .other("pick-retry"))
+          .accessibilityIdentifier("pick-retry")
     case .signedOut:
       stateText(PickEmpty.of(list.filter, signedIn: false).title, nil).accessibilityIdentifier("pick-signed-out")
       if model.accountsOn {
         DisplayButton(title: PickWords.signIn.uppercased(), small: true, action: beginSignIn)
+          .focused($focus, equals: .other("pick-sign-in"))
           .accessibilityIdentifier("pick-sign-in")
       }
     case .nearAsk, .badTag:
@@ -367,6 +380,7 @@ struct DisplayStart: View {
         DisplayButton(title: PickWords.more.uppercased(), small: true) { list.more() }
           .disabled(list.loadingMore)
           .padding(.top, 6)
+          .focused($focus, equals: .other("pick-more"))
           .accessibilityIdentifier("pick-more")
       } else if let count = PickEmpty.count(list.filter, list.total ?? list.rows.count) {
         Text(count).font(bigText(26)).foregroundStyle(Color.displayMuted).accessibilityIdentifier("pick-count")
@@ -427,6 +441,7 @@ struct DisplayStart: View {
         .buttonStyle(BareButton())
         .accessibilityLabel(sceneName(id))
         .accessibilityAddTraits(list.scene == id ? .isSelected : [])
+        .focused($focus, equals: .other("pick-scene-\(id)"))
         .accessibilityIdentifier("pick-scene-\(id)")
       }
     }
