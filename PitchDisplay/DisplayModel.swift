@@ -818,7 +818,11 @@ import SwiftUI
     let now = Self.now()
     idle.input(now)
     watcher.input(now)
+    presses &+= 1
   }
+  /// Presses so far (`remote()`), so the start screen can tell whether anyone moved the
+  /// focus since the menu came back.
+  @ObservationIgnored private(set) var presses = 0
 
   /// The screensaver's cover was pressed: the menu comes back at once (faded in, or
   /// straight back under Reduce Motion: the view decides).
@@ -1251,7 +1255,9 @@ struct Broadcast: Equatable {
     guard game.stage == .match, let need = board.need else { return }
     stage = "match"
     if game.outOfStepWaiting { stale = TrustWords.status }
-    if let t = need.teams { teams = t }
+    // the match's "Computer" is its level's bot, as the web's shownSide says it: "Club Bot"
+    let level = game.options["computer"]
+    if let t = need.teams { teams = SeatWords.shownTeams(t, level: level) ?? t }
     standing = need.standing ?? [:]
     throwing = need.side
     thrower = need.setup?.thrower?.name ?? need.team
@@ -1270,9 +1276,12 @@ struct Broadcast: Equatable {
     slow = board.slow && board.playing
     // the winner card waits for the winning throw's replay to end
     if let w = need.winner, replay == nil {
-      winner = w.winnerName
+      winner = SeatWords.shown(w.winnerName, level: level)
       winnerSide = w.winner
-      winnerLine = need.how ?? DisplayWords.turns(w.turns)
+      // the iPhone's end sentence with the sides as shown: "Club Bot toppled the king on
+      // turn 9.", "Frosty Fir resigned."
+      winnerLine = need.how == nil ? DisplayWords.turns(w.turns) : EndWords.sentence(
+        winner: w.winner, turns: w.turns, how: need.how, standing: need.standing, names: teams, me: nil)
       flag = nil
       self.handoff = nil
     }

@@ -16,6 +16,9 @@ import SwiftUI
 struct DisplayStart: View {
   @Bindable var model: DisplayModel
   @FocusState private var focus: Spot?
+  /// The viewer moved the focus since the menu came back (the arrows reach no recognizer,
+  /// so this is read from the focus itself).
+  @State private var moved = false
   @Environment(\.isEnabled) private var enabled
   @State private var settingsOpen = false
   /// The signed-in name's read-only profile card (3.1; TVProfileCard).
@@ -149,13 +152,30 @@ struct DisplayStart: View {
     }
     // back from the screensaver the focus is on NEW PITCH, once the menu takes it again
     // (it is off for the remote until then, and the cover goes in the same change)
+    .onChange(of: focus) { old, new in
+      // the system's own picks come from nothing, or jump from NEW PITCH to the first
+      // filter, which no arrow does from there (up is By scene); any other move is the
+      // viewer's
+      guard let old, let new, new != .host else { return }
+      if old == .host, new == .filter(.all) { return }
+      moved = true
+    }
     .onChange(of: model.menuShown, initial: true) { _, shown in
       listShown(shown)
       guard shown, !covered else { return }
       focus = .host
+      // Woken over a live kiosk pitch the menu cannot take the focus at once: for about
+      // three seconds nothing had it, then the first filter did. So NEW PITCH is asked
+      // again for a few seconds, until the viewer presses something (`presses` counts the
+      // wake's own press) or moves the focus (`moved`).
+      let pressed = model.presses
+      moved = false
       Task { @MainActor in
-        try? await Task.sleep(for: .milliseconds(80))
-        if model.menuShown, !covered { focus = .host }
+        for ms in [80, 300, 700, 1200, 2000, 3000, 4500] {
+          try? await Task.sleep(for: .milliseconds(ms))
+          guard model.menuShown, !covered, model.presses == pressed, !moved else { return }
+          if focus != .host { focus = .host }
+        }
       }
     }
   }
