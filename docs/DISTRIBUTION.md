@@ -18,6 +18,18 @@
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 3.2.0 build 908 (2026-12-18)**: iPhone and iPad, Apple TV and Vision Pro,
+  from `4ac7ead7` (engine 3.2.0 alone), each uploaded with `scripts/testflight.sh --external`
+  (`--tvos`, `--visionos`), the QA candidate from the 3.2 release pass (#327 to #341: the gift
+  card, the end card's chips at once, error reports v2 with match tags, legibility, the TV's
+  bot names and screensaver focus). The full suite passed for each; the first Apple TV run
+  stopped on a kit test that hung (`aFadedPitchSaysSo`, a 10-minute timeout) and passed on the
+  rerun. At the owner's word ("Lets also send Testflight builds to beta in addition to dev"):
+  What to Test set, added to the Beta group and submitted to Beta App Review with
+  `scripts/asc.swift` at 12:53 PM (iPhone and iPad), 12:57 PM (Vision Pro) and 1:10 PM (Apple
+  TV; the group took it at 1:12 PM, Apple answering 404 for the first minutes). All three were
+  approved the same afternoon. Each platform's 3.2.0 App Store version now carries 908 in
+  place of 877; nothing is submitted for App Review.
 - **TestFlight 3.2.0 build 877 (2026-12-17)**: iPhone and iPad, Apple TV and Vision Pro,
   from `ea7d6eb` (engine 3.2.0 alone), each uploaded with `scripts/testflight.sh --external`
   (`--tvos`, `--visionos`) at the owner's word ("when ready please submit test flight builds
