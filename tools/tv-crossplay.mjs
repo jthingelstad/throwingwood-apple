@@ -38,7 +38,7 @@ const resignAfter = rest[0] === "--resign-after" ? Number(rest[1]) : Infinity;
 const web = resolve(webRoot);
 const fromWeb = (file) => pathToFileURL(join(web, file));
 const { chromium } = createRequire(fromWeb("package.json"))("playwright");
-const { played, sweep, swing } = await import(fromWeb("tests/game/browser.mjs"));
+const { played, sit, sweep, swing } = await import(fromWeb("tests/game/browser.mjs"));
 const { startPitchServer } = await import(fromWeb("tools/pitch-dev.mjs"));
 
 let server = await startPitchServer({ port: Number(worker), pitches: true });
@@ -103,7 +103,9 @@ const http = createServer(async (req, res) => {
     await page.goto(`http://127.0.0.1:${site}/p/?${query()}`);
     await page.waitForURL(/\/p\/[2-9a-hjkmnp-z]{8,24}/, { timeout: 30000 });
     const code = new URL(page.url()).pathname.split("/")[2];
-    await page.locator("[data-test=join-A]").click();
+    // the web's own seat taking (its 3.1.4 lobby: tap an open seat, then SIT HERE)
+    await page.waitForSelector("[data-test=seat-open-A]", { timeout: 60000 });
+    await sit(page, "A");
     slots.set(9, { page: Promise.resolve(page) });
     console.log(`Browser 9 made ${code} and is on Team A.`);
     res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ code }));
@@ -129,7 +131,9 @@ async function run(code, side, slot, mine, pageReady) {
   try {
     // the pitch server's port and its api on the same address (pitch-dev.mjs)
     await page.goto(`http://127.0.0.1:${site}/p/${code}?${query()}`);
-    await page.locator(`[data-test=join-${side}]`).click();
+    // the lobby draws its open seats once the pitch's document is in
+    await page.waitForSelector(`[data-test=seat-open-${side}]`, { timeout: 60000 });
+    await sit(page, side);
     console.log(`Browser ${slot} joined ${code} on Team ${side}.`);
     let last = null;
     for (;;) {
