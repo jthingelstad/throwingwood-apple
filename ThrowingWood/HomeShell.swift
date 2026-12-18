@@ -577,6 +577,8 @@ private struct GameBar: View {
         .accessibilityLabel(tabLabel(t, model))
         .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
         .accessibilityIdentifier(tabID(t, model))
+        // as the system's tab bars: the label keeps its size, and a long press shows it large
+        .accessibilityShowsLargeContentViewer()
       }
     }
     .padding(.horizontal, 6).padding(.bottom, 10)
@@ -607,6 +609,9 @@ private struct GameBar: View {
           .lineLimit(1).truncationMode(.tail)
           .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
       }
+      // a 60 pt plate holds "Pitches" only up to Large: past it the words were cut to
+      // "Pit…" (the Large Content Viewer above shows them big instead)
+      .dynamicTypeSize(...DynamicTypeSize.large)
       .padding(.horizontal, 2)
       .frame(width: on ? 70 : 60, height: on ? 74 : 60)
       .background {
@@ -783,14 +788,20 @@ private struct BackyardCard: View {
   let model: GameModel
   let wide: Bool
   @Environment(\.displayScale) private var scale
+  @Environment(\.dynamicTypeSize) private var type
 
   var body: some View {
     let scene = SceneID.shown(model.selections["scene"])
     let yard = model.lineup
     let who = model.homeWho
     let chips = model.shownChips
+    // at the accessibility sizes the face, the words and CHANGE stack: in one row the words
+    // had a third of the card and broke mid-word ("Backy / ard")
+    let head =
+      type.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
     VStack(spacing: 12) {
-      HStack(spacing: 12) {
+      head {
         botFace(yard.computer)
         VStack(alignment: .leading, spacing: 4) {
           Text(PlayWords.backyard).font(displayFont(24, relativeTo: .title2)).foregroundStyle(Color.woodInk)
