@@ -18,6 +18,13 @@ struct LobbyWordsTests {
     #expect(LobbyWords.modeWord(.open) == "Open pitch")
   }
 
+  @Test func thePillIsReadAsOneLine() {
+    let lasting = LobbyWords.headFacts(scene: "Camping", mode: .invite, pin: true, quick: false, house: nil, tag: "#PK7MPQ2R")
+    #expect(LobbyWords.headSpoken(lasting) == "Camping · Invite only · PIN · #PK7MPQ2R")
+    let plain = LobbyWords.headFacts(scene: "Park", mode: .open, pin: false, quick: false, house: nil)
+    #expect(LobbyWords.headSpoken(plain, status: "Reconnecting…") == "Park · Open pitch · Reconnecting…")
+  }
+
   @Test func thisGameIsOneLine() {
     let options = ["opening": "2-4-6", "raising": "hand", "wind": "off", "togo": "off"]
     #expect(LobbyWords.gameLine(options, wind: "Off") == "2-4-6 · wind off")

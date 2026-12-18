@@ -148,6 +148,14 @@ public enum LobbyWords {
     if let house { return ([scene, Self.house, levelWord(house)].joined(separator: " · "), false, nil) }
     return ([scene, mode.map(modeWord)].compactMap { $0 }.joined(separator: " · "), pin, tag)
   }
+  /// The pill as VoiceOver reads it, one element: "Beach · Nearby · PIN · #PK7MPQ2R", then
+  /// "Reconnecting…" while it is. Combining the pill's pieces would read each " · " as an
+  /// empty part ("Beach · Nearby,  · ,  PIN").
+  public static func headSpoken(
+    _ f: (words: String, pin: Bool, tag: String?), status: String? = nil
+  ) -> String {
+    [f.words, f.pin ? pin : nil, f.tag, status].compactMap { $0 }.joined(separator: " · ")
+  }
   /// "Lea Moss, Tom Reyes and 4 more"; "Nobody".
   public static func watchingLine(_ names: [String]) -> String {
     if names.isEmpty { return watchNone }

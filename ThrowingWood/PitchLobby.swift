@@ -200,6 +200,7 @@ struct LobbyCard: View {
       .padding(.horizontal, 12).padding(.vertical, 4)
       .background(Color.woodInk, in: RoundedRectangle(cornerRadius: 14))
       .accessibilityElement(children: .combine)
+      .accessibilityLabel(LobbyWords.headSpoken(f, status: statusText))
       .accessibilityIdentifier("lobby-head-line")
       if quick, !model.account.signedIn {
         Text(LobbyWords.quickNote).font(bodyFont(14)).foregroundStyle(Color.woodInk)
@@ -277,11 +278,11 @@ struct LobbyCard: View {
     let fill = mySide != nil ? LobbyWords.fill : LobbyWords.sit
     return Button { shown = .open(side) } label: {
       VStack(spacing: 4) {
-        Text("+").font(displayFont(30, relativeTo: .title)).foregroundStyle(Color.woodInk)
+        Text("+").font(displayFont(30, relativeTo: .title)).foregroundStyle(Color.onLightInk)
           .frame(width: 44, height: 44)
           .background(Circle().fill(Color.white))
           .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: TW.line))
-        Text(fill).font(displayFont(17, relativeTo: .headline)).foregroundStyle(Color.woodInk)
+        Text(fill).font(displayFont(17, relativeTo: .headline)).foregroundStyle(Color.onLightInk)
           .lineLimit(1).minimumScaleFactor(0.7)
       }
       .modifier(SeatFace(dashed: true))
@@ -326,10 +327,10 @@ struct LobbyCard: View {
 
   private func seatWords(name: String, line: String) -> some View {
     VStack(spacing: 2) {
-      Text(name).font(displayFont(18, relativeTo: .headline)).foregroundStyle(Color.woodInk)
+      Text(name).font(displayFont(18, relativeTo: .headline)).foregroundStyle(Color.onLightInk)
         .lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityIdentifier("player-name")
-      Text(line).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
+      Text(line).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.onLightMuted)
         .lineLimit(1).minimumScaleFactor(0.8)
         .accessibilityIdentifier("seat-line")
     }
@@ -820,7 +821,7 @@ struct LobbyRowBody<Lead: View>: View {
 }
 
 /// A seat's card look (the web's GSeat part): 116 pt tall, a 3 pt ink line, white when
-/// taken, dashed and see-through when open.
+/// taken, dashed and see-through when open. Its words are `onLightInk`, as on any white.
 private struct SeatFace: ViewModifier {
   let dashed: Bool
   func body(content: Content) -> some View {
