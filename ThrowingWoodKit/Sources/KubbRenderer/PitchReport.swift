@@ -14,6 +14,7 @@ struct ReportTrail {
   }
 
   mutating func append(_ action: JSONText, snapshot: String? = nil) {
+    ErrorCrumbs.shared.played(action.text)
     before = now
     now = snapshot
     actions.append(action)

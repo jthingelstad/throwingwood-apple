@@ -505,15 +505,26 @@ other name it is sent and refuses a document or a start that names one.
   "An error report from an app"; `ErrorReporter`): the error's type and description,
   `Module/File.swift:line` frames, the app's version and build, the engine's version, the
   platform and which part of the app it was in. URL queries, pitch codes, UUIDs and home
-  folder names are scrubbed out first. No name, member id, pitch code, device model, OS
-  version, locale or anything typed. Each distinct error once a launch, at most 5 a launch
+  folder names are scrubbed out first. From 3.2 (version 2 of the report, "Error reports"
+  below) it also says what led up to it: the moment (seconds since launch, whether the app
+  was in the background, the OS's version as major.minor, phone, tablet, TV or headset,
+  the device's memory in GB and a memory warning, the pitch connection's state, the screen,
+  and the match's phase, turn, scene, level and options), the last 30 crumbs (the screens
+  and counted actions of docs/ANALYTICS.md, the type of each action the game applied, the
+  connection's states, background and foreground, each by the app's own fixed name and the
+  seconds before the error), and the match itself, its start, actions and the snapshot at
+  the error, with every team and player name, player id and member id replaced by "Team A",
+  "Player A1", "paa" and "member1" (`ErrorDetail`, `ErrorCrumbs`, `ErrorGame`). A part that
+  still holds a name is left out. No name, member id, account, email, pitch code, device
+  model, locale or anything typed. Each distinct error once a launch, at most 5 a launch
   and 20 a day a device, never retried, from Release builds on devices only, and none while
   `/versions.json`'s `errorReports` is false. On the iPhone, iPad and (from 3.2) Vision Pro
   a crash of the same build is told the same way on the next launch, from MetricKit
   (`CrashReports`; the Apple TV has no MetricKit): "Crash:"
-  with the exception type, the signal and an Objective-C exception's class, never the
-  stack, its addresses or any text. All three apps send these; the Apple Vision Pro app
-  sends nothing else.
+  with the exception type, the signal and an Objective-C exception's class, and from 3.2
+  the crashed thread's frames as `<binary> +0x<offset>` (an offset into the binary, never
+  an address, a UUID or any text; no context, crumbs or match: the moment was the last
+  launch's). All three apps send these; the Apple Vision Pro app sends nothing else.
 - A match against a bot leaves the phone only when the player presses GET THE LINK on
   its share card. That sends the finished match (its options, actions and result) under
   the generated name picked on the card to the API, which checks the names and keeps it
@@ -546,8 +557,8 @@ Answer **Yes** to data collection and **No** to tracking. There are no ad or ana
 | Identifiers — Device ID | App Functionality | A persistent random id in this installation's defaults identifies the member on a pitch of an older, shorter code; a pitch of a 12 character code gets a random id of its own. The key the pitch gives each member is kept in the Keychain for that pitch. |
 | User Content — Gameplay Content | App Functionality, Analytics | Teams, generated names, actions, board state and scores support play, shared replays and analysis of recorded games. |
 | User Content — Customer Support | App Functionality | A player can send free text privately to the developer: two answers about a throw, or one box of any other feedback. |
-| Diagnostics — Other Diagnostic Data | App Functionality | The report includes build, engine, viewport, time, and game state needed to reproduce the throw. From 2.1 the apps' error reports too (no id, name or code). |
-| Diagnostics — Crash Data | App Functionality | From 2.1: a crash's exception type and signal, told on the next launch (iPhone and iPad; Vision Pro from 3.2). Not linked to the user. |
+| Diagnostics — Other Diagnostic Data | App Functionality | The report includes build, engine, viewport, time, and game state needed to reproduce the throw. From 2.1 the apps' error reports too (no id, name or code); from 3.2 with the moment, the last crumbs and the match with placeholder names ("Error reports"). |
+| Diagnostics — Crash Data | App Functionality | From 2.1: a crash's exception type and signal, told on the next launch (iPhone and iPad; Vision Pro from 3.2); from 3.2 its frames as binary offsets. Not linked to the user. |
 | Usage Data — Product Interaction | Analytics | Counts of screens shown and actions taken, from a fixed list, with the platform, the marketing version and a random key for the UTC day. Not linked to the user. |
 
 **The time zone** (3.0, chips): a signed-in player's calls to the api carry the device's
@@ -610,6 +621,19 @@ too from 3.2; the Apple TV's and Vision Pro's declare Other Diagnostic Data not 
 (`PrivacyManifestTests`). The web's
 privacy page should say that the apps send their errors and crashes; that is the web's.
 
+### From 3.2: richer error reports (the owner's check)
+
+Version 2 of the error report adds no new type of data to the label, as written here: the
+moment and the crumbs are diagnostics, collected only inside an error report and only to
+find its cause; the match is the game state Other Diagnostic Data already names, with its
+names replaced; the crash's frames are Crash Data. The OS's version (major.minor), the
+device's class and its memory in GB are new fields, none of them the device's model.
+**Check:** the owner decides whether the crumbs (screens and actions by their fixed names,
+the same names the counts send) also want **App Functionality** beside Analytics on
+**Usage Data — Product Interaction**; the manifests keep Analytics alone until then. The
+web's `/privacy/` says what its own reports carry; its apps paragraph gets the same words
+when this build ships.
+
 ### From 2.1: Watch a pitch and a signed-in player's matches
 
 Two more things travel for a signed-in player (ONLINE.md "Watch a pitch and badges"), both
@@ -665,6 +689,33 @@ headset's only data that leaves it. The TV and Vision Pro manifests came with th
 each app and the kit for a required-reason API category its manifest does not declare.
 
 Each manifest declares two required-reason categories. `CA92.1` covers the app's own UserDefaults for settings and its random member key in GameModel, GameFeedback and DeviceMemberIDStore. `35F9.1` covers elapsed time within the app. PitchAudio compares systemUptime to each sound voice's busy-until time; the TV's kiosk clock (TVModel.now) and the headset's charge of a held throw read it too. That clock stays on device. The report's wall-clock timestamp comes from Date. The core, Lua and musl supply game logic and math. [Apple's required reasons](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype)
+
+## Error reports
+
+The apps' errors and crashes land in the games bucket with the web's, kept for good (the
+web's backend/api/API.md "An error report", "Version 2"). On the web checkout:
+`AWS_PROFILE=cloud-engineer npm run errors:pull` fetches them to `build/errors/`,
+`npm run errors:show` groups them by fingerprint with each group's context, crumbs and
+game, and `npm run errors:replay -- <file>` plays the match from its placeholder start to
+the moment of the error on the same engine.
+
+**Symbolicating an app's stack.** A caught error's frames are `Module/File.swift:line`
+already. A crash's are `<binary> +0x<offset>`, the offset into that binary's text
+segment, and the report's `version` and `build` name the upload. Its dSYM is the archive
+`scripts/testflight.sh` kept on Otto:
+`build/testflight/<version>-<build>/run.*/ThrowingWood.xcarchive/dSYMs/`, and under
+`tvOS/` and `visionOS/` for those apps. The kit links into the app's executable, so one
+dSYM covers the app's own frames:
+
+```sh
+dsym=build/testflight/3.2.0-877/run.*/ThrowingWood.xcarchive/dSYMs/ThrowingWood.app.dSYM
+dwarfdump --uuid $dsym     # the build's, if two archives share a number
+atos -arch arm64 -o $dsym/Contents/Resources/DWARF/ThrowingWood -l 0x100000000 0x1001a2b3c
+```
+
+`-l` is the executable's `__TEXT` address (`0x100000000`), and the address is it plus the
+frame's offset (`ThrowingWood +0x1a2b3c`). A system library's frames (`libswiftCore.dylib`,
+`UIKitCore`) need the device's OS symbols and are usually read by their name alone.
 
 ## Age-rating worksheet
 

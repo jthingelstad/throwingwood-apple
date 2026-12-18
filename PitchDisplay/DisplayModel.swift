@@ -264,6 +264,8 @@ import SwiftUI
     updates.onSettings = { [weak self] in self?.settings = $0 }
     #if os(tvOS)
       ErrorReporter.shared.isOn = { [weak self] in self?.isOn(.errorReports) ?? true }
+      // version 2's context and crumbs (the TV has no MetricKit, so CrashReports never starts)
+      ErrorContext.start()
     #endif
   }
 

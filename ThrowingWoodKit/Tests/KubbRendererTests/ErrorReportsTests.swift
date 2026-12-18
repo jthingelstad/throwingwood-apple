@@ -47,7 +47,11 @@ import Testing
     let body = try #require(request.httpBody)
     let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
     #expect(Array(json.keys) == ["r"])
-    let fields = try #require(json["r"] as? [String: String])
+    // version 2's parts (ErrorDetailTests) beside the fields every report has
+    var all = try #require(json["r"] as? [String: Any])
+    #expect(all["v"] as? Int == 2 && all["context"] is [String: Any])
+    for k in ["v", "context", "crumbs", "game"] { all[k] = nil }
+    let fields = try #require(all as? [String: String])
     #expect(
       fields == [
         "kind": "error", "source": "error", "message": "Boom: the board broke",
@@ -66,7 +70,7 @@ import Testing
     #expect(ErrorScrub.message("engine load: bad move") == "engine load: bad move")
     let long = try #require(
       ErrorReport(
-        message: String(repeating: "x", count: 400), stack: (1...30).map { "M/F.swift:\($0)" }, version: "2.1",
+        message: String(repeating: "x", count: 400), stack: (1...80).map { "M/F.swift:\($0)" }, version: "2.1",
         build: "abc", engine: "1.13.11", client: .visionos, mode: nil))
     #expect(long.message.count == ErrorReport.messageMax)
     #expect(long.stack.count == ErrorReport.stackLines)

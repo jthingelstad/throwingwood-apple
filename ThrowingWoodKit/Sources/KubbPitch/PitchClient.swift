@@ -266,6 +266,8 @@ import Foundation
   private func setStatus(_ next: Status) {
     if status != next {
       status = next
+      // an error report's breadcrumb and connection (ErrorCrumbs)
+      ErrorCrumbs.shared.add("net", next.rawValue)
       emit(.status(next))
     }
   }
