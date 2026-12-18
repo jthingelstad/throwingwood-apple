@@ -157,6 +157,10 @@ enum TVPressSource { case controller, window, command }
   /// Two reports of a click this close together are the same click, s.
   static let sameClick = 0.12
 
+  #if DEBUG
+    static let pressOnPlan = ProcessInfo.processInfo.environment["TV_PRESS_ON_PLAN"] == "1"
+  #endif
+
   /// The TV's title-safe margins, pt (the pitch display's wide view keeps the same).
   static let safe = ScreenInsets(top: 60, left: 80, bottom: 60, right: 80)
 
@@ -269,6 +273,21 @@ enum TVPressSource { case controller, window, command }
     // while the ring runs, any click is the tap: POWER while it drops, RELEASE as it swings
     if let stroke = timed {
       tappedAt = t
+      var t = t
+      #if DEBUG
+        // TV_PRESS_ON_PLAN=1 (UI tests only, as the headset's VISION_PRESS_ON_PLAN): the
+        // remote's presses from XCUITest come too unevenly to time a stroke, so POWER lands
+        // on the plan's backswing and RELEASE on the solid mark's middle, and a test can
+        // play a match to its end (the kit's CouchSoloFirstThrowTests time the real thing)
+        if Self.pressOnPlan, let plan = session?.dial.plannedTimed {
+          let lag = TVLatency.stored ?? 0
+          if stroke.phase == .swing, let at = stroke.swingAt {
+            t = at + (stroke.back + plan.stop) / stroke.sweep + lag
+          } else if stroke.phase == .descent {
+            t = stroke.t0 + TimedThrow.descentAt(back: plan.back, descent: stroke.descent) + lag
+          }
+        }
+      #endif
       if stroke.phase == .descent { power(at: t) } else { release(at: t) }
       return true
     }
@@ -611,7 +630,12 @@ enum TVPressSource { case controller, window, command }
     if let h = s.handoff ?? s.cue { return HandoffWords.title(h, own: h.to == "A") }
     let n = s.need
     switch n?.kind {
-    case "over": return n?.how ?? ""
+    case "over":
+      // the iPhone's end sentence, the sides as this screen names them: "Pro Bot toppled
+      // the king on turn 9.", never the match's own "Computer"
+      return EndWords.sentence(
+        winner: n?.winner?.winner, turns: n?.winner?.turns, how: n?.how, standing: n?.standing,
+        names: SeatWords.shownTeams(n?.teams, level: botLevel) ?? [:], me: nil)
     case "togo": return s.togoToThrow ? "Your throw to go: at the king" : "The bot's throw to go"
     case "raise": return n?.cpu == true ? "The bot raises" : "Raising the kubb"
     case "punish": return n?.cpu == true ? "The bot places a kubb" : "Placing the punishment kubb"
