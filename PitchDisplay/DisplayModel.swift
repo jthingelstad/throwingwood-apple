@@ -815,10 +815,16 @@ import SwiftUI
   /// A press on the remote, anywhere (RemoteActivity, and every button): the menu's idle
   /// time and a kiosk pitch's waits start again.
   func remote() {
+    someoneHere()
+    presses &+= 1
+  }
+  /// Someone is here: the menu's idle time and a kiosk pitch's waits start again. The
+  /// remote's arrows reach no recognizer, so the start screen calls this when the viewer
+  /// moves the focus; without it the menu faded under someone browsing with the arrows.
+  func someoneHere() {
     let now = Self.now()
     idle.input(now)
     watcher.input(now)
-    presses &+= 1
   }
   /// Presses so far (`remote()`), so the start screen can tell whether anyone moved the
   /// focus since the menu came back.

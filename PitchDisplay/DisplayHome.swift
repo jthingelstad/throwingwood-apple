@@ -157,12 +157,14 @@ struct DisplayStart: View {
     // back from the screensaver the focus is on NEW PITCH, once the menu takes it again
     // (it is off for the remote until then, and the cover goes in the same change)
     .onChange(of: focus) { old, new in
-      // the system's own pick is the first filter, from nothing or straight from NEW PITCH
-      // (no arrow goes there from NEW PITCH: up is By scene); every other control is bound
-      // (`Spot.other`), so any other move onto one is the viewer's (Codex on #338)
-      guard let new, new != .host else { return }
-      if new == .filter(.all), old == nil || old == .host { return }
+      // the system's own picks come from nothing, or jump from NEW PITCH to the first
+      // filter (no arrow goes there from NEW PITCH: up is By scene). Every control is
+      // bound (`Spot.other`), so a viewer's move always comes from one and lands on one
+      // (Codex on #338)
+      guard let old, let new, new != .host else { return }
+      if old == .host, new == .filter(.all) { return }
       moved = true
+      model.someoneHere()
     }
     .onChange(of: model.menuShown, initial: true) { _, shown in
       listShown(shown)
