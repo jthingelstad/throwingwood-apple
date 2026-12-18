@@ -1,17 +1,17 @@
 import Foundation
 
-#if os(iOS) && canImport(MetricKit)
+#if (os(iOS) || os(visionOS)) && canImport(MetricKit)
   import MetricKit
 #endif
 
-/// A crash, told on the next launch: MetricKit's crash diagnostics (iPhone and iPad
-/// alone) go to `ErrorReporter` as one report each, its message only: "Crash:" with the
-/// exception type, the signal and an Objective-C exception's class where there is one.
+/// A crash, told on the next launch: MetricKit's crash diagnostics (iPhone, iPad and
+/// Vision Pro; the Apple TV has no MetricKit) go to `ErrorReporter` as one report each,
+/// its message only: "Crash:" with the exception type, the signal and an Objective-C exception's class where there is one.
 /// Never the call stack (its frames are addresses, which the api's `stack` must not
 /// carry), the termination reason or the exception's own text. Only a crash of this very
 /// build is reported, so the report's version and build are the crash's.
 @MainActor public enum CrashReports {
-  #if os(iOS) && canImport(MetricKit)
+  #if (os(iOS) || os(visionOS)) && canImport(MetricKit)
     private static var listener: Listener?
 
     /// Listens once, for the app's life.
@@ -40,7 +40,7 @@ import Foundation
       }
     }
   #else
-    /// MetricKit's crash diagnostics are the iPhone's and iPad's alone.
+    /// The Apple TV has no MetricKit.
     public static func start() {}
   #endif
 

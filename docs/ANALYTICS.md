@@ -124,7 +124,8 @@ names (`pitch_hosted`, `play_again`, `computer_added`, `attract_started`, `kiosk
 
 ## Apple Vision Pro (`ThrowingWoodVision`)
 
-The headset had no network use before these counts; they are its only request.
+Besides these counts the headset asks only for the site's `/versions.json`, `/names-words.json`
+and `/look.json`, and sends its error reports (docs/ONLINE.md, `ErrorReporter`).
 
 | Kind | Name | When |
 | --- | --- | --- |
@@ -136,6 +137,7 @@ The headset had no network use before these counts; they are its only request.
 | action | `match_started_solo`, `match_finished_solo` | A match against the computer starts, and ends. |
 | action | `practice_started` | A practice starts. |
 | action | `replay_opened` | The last throw's replay. |
+| action | `old_data_refused` | A kept match from an engine this build does not carry is refused (said once). |
 | action | `scene_day` ... `scene_mars` | The scene a match or practice starts in (as above). |
 | action | `opponent_beginner`, `opponent_club`, `opponent_pro` | The computer's level when a match starts. |
 | action | `throw_by_holding_on` | Throw by holding turned on. No longer sent: Throw by holding is gone from Vision Pro (2026-12-04). |

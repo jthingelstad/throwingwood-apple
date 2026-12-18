@@ -31,7 +31,6 @@ import simd
   func checkForUpdate() {
     Task { await NamesWordsCheck.shared.ask() }
     Task { await LookCheck.shared.ask() }
-    ErrorReporter.shared.isOn = { [weak self] in self?.updates.isOn(.errorReports) ?? true }
     show(updates)
     Task { [weak self] in
       guard let self else { return }
@@ -129,6 +128,10 @@ import simd
     // a UI test's kept match (VISION_TEST_KEPT: a snapshot's text), for Resume to open
     if let kept = ProcessInfo.processInfo.environment["VISION_TEST_KEPT"] { try? save.write(kept) }
     #endif
+    // versions.json's switch (the kept file until the next answer) holds from the first
+    // report, the kept match's read on Home included
+    ErrorReporter.shared.isOn = { [weak self] in self?.updates.isOn(.errorReports) ?? true }
+    CrashReports.start()
   }
 
   // MARK: Saving
@@ -177,7 +180,12 @@ import simd
         message = VersionWords.oldKept(kept)
         count(.oldDataRefused)
       }
-    } catch { canResume = false }
+    } catch {
+      // a kept match that cannot be read is not offered, and reported (never shown: Home
+      // simply starts fresh)
+      canResume = false
+      ErrorReporter.shared.report(error, mode: .home)
+    }
   }
 
   /// The app left the foreground: a throw still being computed lands and is kept (its

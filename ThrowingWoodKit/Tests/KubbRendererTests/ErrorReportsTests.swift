@@ -74,6 +74,18 @@ import Testing
     #expect(ErrorReport(message: "  \n ", stack: [], version: nil, build: nil, engine: nil, client: .ios, mode: nil) == nil)
   }
 
+  // The api counts a message's code points (`[...message].length`, 300 at most): a
+  // Character of two code points (an emoji with a skin tone) must not take it over.
+  @Test func theMessageIsCutByCodePointsAsTheAPICountsThem() throws {
+    let wave = "\u{1F44B}\u{1F3FD}"
+    let r = try #require(
+      ErrorReport(
+        message: String(repeating: wave, count: 200), stack: [], version: nil, build: nil, engine: nil,
+        client: .tvos, mode: nil))
+    #expect(r.message.unicodeScalars.count == ErrorReport.messageMax)
+    #expect(r.message.count == ErrorReport.messageMax / 2)
+  }
+
   @Test func eachErrorOnceAndAtMostFiveALaunch() async {
     let sent = Sent()
     let r = reporter(sent)

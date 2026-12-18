@@ -36,15 +36,18 @@ public struct ErrorReport: Equatable, Sendable {
     message: String, stack: [String], version: String?, build: String?, engine: String?,
     client: ApplePlatform, mode: ErrorMode?
   ) {
-    let text = String(ErrorScrub.message(message).trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.messageMax))
+    // the api counts code points (`[...message].length`), so the cut is by scalars, never
+    // by Characters (an emoji with a skin tone is one Character and two code points)
+    let text = Self.cut(ErrorScrub.message(message).trimmingCharacters(in: .whitespacesAndNewlines), Self.messageMax)
     guard !text.isEmpty else { return nil }
     self.message = text
     var frames: [String] = []
     var chars = 0
     for frame in stack.prefix(Self.stackLines) {
       let f = ErrorScrub.message(frame)
-      guard !f.isEmpty, chars + f.count + (frames.isEmpty ? 0 : 1) <= Self.stackMax else { break }
-      chars += f.count + (frames.isEmpty ? 0 : 1)
+      let n = f.unicodeScalars.count
+      guard !f.isEmpty, chars + n + (frames.isEmpty ? 0 : 1) <= Self.stackMax else { break }
+      chars += n + (frames.isEmpty ? 0 : 1)
       frames.append(f)
     }
     self.stack = frames
@@ -53,6 +56,13 @@ public struct ErrorReport: Equatable, Sendable {
     self.engine = engine.flatMap { $0.wholeMatch(of: /[0-9]+\.[0-9]+\.[0-9]+/) != nil ? $0 : nil }
     self.client = client
     self.mode = mode
+  }
+
+  /// `text`'s first `max` code points.
+  static func cut(_ text: String, _ max: Int) -> String {
+    var scalars = String.UnicodeScalarView()
+    scalars.append(contentsOf: text.unicodeScalars.prefix(max))
+    return String(scalars)
   }
 
   /// What makes two reports the same error: its source, message and first frame.

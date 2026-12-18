@@ -111,12 +111,13 @@ import Testing
   }
 
   /// Vision Pro has no online play: it sends the anonymous counts and, from 2.1, its error
-  /// reports (Other Diagnostic Data, not linked). It reads /versions.json (`UpdateCheck`),
+  /// reports (Other Diagnostic Data, not linked), and from 3.2 its crashes from MetricKit
+  /// as the iPhone does (Crash Data, not linked). It reads /versions.json (`UpdateCheck`),
   /// a plain GET that carries nothing of the player's.
   @Test func visionProCollectsOnlyTheCountsAndErrors() throws {
     #expect(
-      try collected(manifest("ThrowingWoodVision"), unlinked: ["OtherDiagnosticData"])
-        == ["ProductInteraction", "OtherDiagnosticData"])
+      try collected(manifest("ThrowingWoodVision"), unlinked: ["OtherDiagnosticData", "CrashData"])
+        == ["ProductInteraction", "OtherDiagnosticData", "CrashData"])
     let own = try source(["ThrowingWoodVision"])
     for net in ["URLSession", "PitchAPI", "OnlinePitch", "PitchClient", "SoloShare"] {
       #expect(!own.contains(net), "Vision Pro uses \(net): its manifest must declare what it collects")
