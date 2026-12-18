@@ -255,7 +255,9 @@ import SwiftUI
     kioskOn = d.object(forKey: Self.kioskKey) as? Bool ?? true
     attractSound = d.object(forKey: Self.attractSoundKey) as? Bool ?? true
     #if os(tvOS)
-      playLevel = d.string(forKey: Self.playLevelKey).flatMap { SeatWords.seatLevels.contains($0) ? $0 : nil } ?? "club"
+      // a new player starts against the Beginner Bot, as on the web and the iPhone
+      // (Jamie, 2026-12-17: "Make Beginner the default in both places")
+      playLevel = d.string(forKey: Self.playLevelKey).flatMap { SeatWords.seatLevels.contains($0) ? $0 : nil } ?? "beginner"
     #endif
     settings = updates.settings
     announcement = ClosedAnnouncements.shown(updates.settings?.announcement)
