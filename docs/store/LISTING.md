@@ -67,8 +67,10 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 - The first five matches a day pay chips: 10 for finishing, more for a win (by the
   opponent's level), for kubbs left standing on a king win, and for a run of wins. After
   five, nothing more is paid until midnight in the player's time zone (the Locker's five
-  kubbs show how many are left; docs/ONLINE.md "Chips"). Chips are only ever earned: there
-  are no in-app purchases.
+  kubbs show how many are left; docs/ONLINE.md "Chips"). A match you resign pays nothing,
+  and a win the other side resigned before the fourth turn pays only the 10 (the web's
+  backend/api/API.md "Chips (Throwing Wood 3.0)"). Chips are only ever earned:
+  there are no in-app purchases.
 - Emotes replace HOLLER. Spend chips on emotes in the Shop (in the Locker): Beginner 250,
   Club 1,000, Pro 2,500, flags 250; the eight defaults are free. Star eight favorites.
 - Send an emote anytime in a match, even while throwing; each plays with its own sound.
