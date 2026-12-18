@@ -22,6 +22,8 @@ extension GameModel {
   /// The home's one ask of `account/news` this launch for this account, once its chips have
   /// answered (so the Locker's tab, and the go button, are known). Nothing on a failure.
   func loadGifts() async {
+    // a card another account's answer left (signed out while a page was over the home)
+    if giftsFor != account.account?.id { gifts = nil; giftBalance = nil; giftsFor = nil }
     guard chipsAsked, homeWho.signedIn, let id = account.account?.id, giftsAskedFor != id else { return }
     giftsAskedFor = id
     let news: GiftNews?
@@ -41,6 +43,7 @@ extension GameModel {
     let cat = await EmoteStore.shared.load()
     guard account.account?.id == id else { return }
     giftBalance = news.balance
+    giftsFor = id
     gifts = GiftView.of(news.gifts, known: { cat?.emote($0) != nil }, locker: homeTabs.contains(.locker))
   }
 
@@ -49,7 +52,11 @@ extension GameModel {
   func giftsSeen() {
     guard let view = gifts else { return }
     gifts = nil
+    giftBalance = nil
     let id = account.account?.id
+    // only the account the gifts are for marks them seen
+    guard let id, giftsFor == id else { giftsFor = nil; return }
+    giftsFor = nil
     Task { [weak self] in
       guard let self else { return }
       #if targetEnvironment(simulator)
@@ -60,9 +67,10 @@ extension GameModel {
     }
   }
 
-  /// Whether the home may show the card now: nothing else over it.
-  func giftsShowable(opening: Bool) -> Bool {
-    gifts != nil && !opening && screen == .home && homePath.isEmpty && accountSheet == nil && !settingsOver
+  /// Whether the home may show the card now: nothing else over it (the opening, a Locker
+  /// card, a page, a sheet), and the gifts are the signed-in account's.
+  func giftsShowable(opening: Bool, lockerCard: Bool) -> Bool {
+    gifts != nil && giftsFor != nil && giftsFor == account.account?.id && !opening && !lockerCard && screen == .home && homePath.isEmpty && accountSheet == nil && !settingsOver
       && error == nil && notice == nil && update != .updateToKeepPlaying && webReplay == nil
       && homeWho.signedIn
   }
