@@ -31,6 +31,33 @@ final class VisionTests: XCTestCase {
     app.descendants(matching: .any).matching(identifier: id).firstMatch
   }
 
+  /// Picks a scene on Home. Just after launch visionOS is still bringing the window in:
+  /// the scene buttons exist but cannot be hit yet, and a tap then finds no hit point and
+  /// is lost, so the match starts on the scene already chosen. Wait until the button can be
+  /// hit, tap it, and see it chosen.
+  @MainActor private func pickScene(_ app: XCUIApplication, _ id: String) {
+    let scene = element(app, "scene-\(id)")
+    let hittable = NSPredicate(format: "isHittable == true")
+    XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hittable, object: scene)], timeout: 30),
+                   .completed, "scene-\(id) never became hittable")
+    scene.tap()
+    let chosen = NSPredicate(format: "isSelected == true")
+    XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: chosen, object: scene)], timeout: 10),
+                   .completed, "scene-\(id) was not chosen")
+  }
+
+  /// Taps a button that can go on its own between the look and the tap: a tap waits for the
+  /// app to settle first, and by then the computer's turn may have ended or the raise been
+  /// made. A tap that finds the button gone is not a failure; any other is.
+  @MainActor private func tapUnlessGone(_ button: XCUIElement) {
+    let options = XCTExpectedFailure.Options()
+    options.isStrict = false
+    options.issueMatcher = { $0.compactDescription.localizedCaseInsensitiveContains("no matches found") }
+    continueAfterFailure = true
+    XCTExpectFailure("the button went before the tap", options: options) { button.tap() }
+    continueAfterFailure = false
+  }
+
   /// One step of a match: throw if it is ours, otherwise raise, place, or skip the computer.
   /// Returns what it did.
   @MainActor @discardableResult private func step(_ app: XCUIApplication) -> String {
@@ -42,18 +69,18 @@ final class VisionTests: XCTestCase {
     for id in ["raise-end-1", "raise-end-2"] {
       let end = element(app, id)
       if end.exists && end.isHittable && end.isEnabled && !end.label.contains("not allowed") {
-        end.tap()
+        tapUnlessGone(end)
         return "raise"
       }
     }
     let place = element(app, "place-kubb")
     if place.exists && place.isHittable && place.isEnabled {
-      place.tap()
+      tapUnlessGone(place)
       return "place"
     }
     let skip = element(app, "skip-computer")
     if skip.exists && skip.isHittable {
-      skip.tap()
+      tapUnlessGone(skip)
       return "skip"
     }
     Thread.sleep(forTimeInterval: 0.5)
@@ -73,7 +100,7 @@ final class VisionTests: XCTestCase {
     let play = element(app, "play-computer")
     XCTAssertTrue(play.waitForExistence(timeout: 30))
     shot("01-home")
-    element(app, "scene-day").tap()
+    pickScene(app, "day")
     play.tap()
     element(app, "level-club").tap()
     let title = element(app, "board-title")
@@ -152,7 +179,7 @@ final class VisionTests: XCTestCase {
     let app = launch()
     let play = element(app, "play-computer")
     XCTAssertTrue(play.waitForExistence(timeout: 30))
-    element(app, "scene-snow").tap()
+    pickScene(app, "snow")
     play.tap()
     element(app, "level-beginner").tap()
     let title = element(app, "board-title")
@@ -160,6 +187,12 @@ final class VisionTests: XCTestCase {
     element(app, "more").tap()
     app.buttons["Resign"].tap()
     element(app, "confirm-resign").tap()
+    // a solo match opens on the throw to go: the engine holds a resignation made then until
+    // the person's baton to go is out (the kit's resigningAtTheThrowToGoEndsOnTheBaton),
+    // and then the match ends at once
+    let press = element(app, "press-throw")
+    XCTAssertTrue(press.waitForExistence(timeout: 30))
+    pressThrow(press)
     let won = NSPredicate(format: "label ENDSWITH %@", " wins")
     XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: won, object: title)], timeout: 30), .completed,
                    "board says \(title.label)")
@@ -175,7 +208,7 @@ final class VisionTests: XCTestCase {
     let app = launch(extra: ["VISION_FAKE_SWING": "1"])
     let practice = element(app, "practice")
     XCTAssertTrue(practice.waitForExistence(timeout: 30))
-    element(app, "scene-day").tap()
+    pickScene(app, "day")
     practice.tap()
     let line = element(app, "board-line")
     XCTAssertTrue(line.waitForExistence(timeout: 30))
@@ -193,7 +226,7 @@ final class VisionTests: XCTestCase {
     let app = launch()
     let practice = element(app, "practice")
     XCTAssertTrue(practice.waitForExistence(timeout: 30))
-    element(app, "scene-day").tap()
+    pickScene(app, "day")
     practice.tap()
     let off = element(app, "hands-off")
     XCTAssertTrue(off.waitForExistence(timeout: 30), "the board says the swing is off")
@@ -229,7 +262,7 @@ final class VisionTests: XCTestCase {
     let app = launch()
     let practice = element(app, "practice")
     XCTAssertTrue(practice.waitForExistence(timeout: 30))
-    element(app, "scene-tournament").tap()
+    pickScene(app, "tournament")
     practice.tap()
     let switchPlace = element(app, "switch-place")
     XCTAssertTrue(switchPlace.waitForExistence(timeout: 30))
@@ -243,7 +276,7 @@ final class VisionTests: XCTestCase {
     let app = launch()
     let open = element(app, "inspect-set")
     XCTAssertTrue(open.waitForExistence(timeout: 30))
-    element(app, "scene-neon").tap()
+    pickScene(app, "neon")
     open.tap()
     let numbers = element(app, "set-numbers")
     XCTAssertTrue(numbers.waitForExistence(timeout: 20))
@@ -259,7 +292,7 @@ final class VisionTests: XCTestCase {
     XCTAssertTrue(practice.waitForExistence(timeout: 30))
     for id in ["day", "beach", "night", "tournament", "court", "snow", "bw", "neon", "mars"] {
       XCTAssertTrue(practice.waitForExistence(timeout: 20), id)
-      element(app, "scene-\(id)").tap()
+      pickScene(app, id)
       practice.tap()
       let scene = element(app, "board-scene")
       XCTAssertTrue(element(app, "press-throw").waitForExistence(timeout: 30), id)
@@ -274,7 +307,7 @@ final class VisionTests: XCTestCase {
     let app = launch()
     let practice = element(app, "practice")
     XCTAssertTrue(practice.waitForExistence(timeout: 30))
-    element(app, "scene-neon").tap()
+    pickScene(app, "neon")
     practice.tap()
     let press = element(app, "press-throw")
     XCTAssertTrue(press.waitForExistence(timeout: 30))
@@ -292,7 +325,7 @@ final class VisionTests: XCTestCase {
     let app = launch()
     let camping = element(app, "scene-night")
     XCTAssertTrue(camping.waitForExistence(timeout: 30))
-    camping.tap()
+    pickScene(app, "night")
     XCTAssertTrue(camping.isSelected)
     XCTAssertFalse(element(app, "scene-day").isSelected)
     Thread.sleep(forTimeInterval: 1)
@@ -319,7 +352,7 @@ final class VisionTests: XCTestCase {
     let app = launch()
     let play = element(app, "play-computer")
     XCTAssertTrue(play.waitForExistence(timeout: 30))
-    element(app, "scene-beach").tap()
+    pickScene(app, "beach")
     play.tap()
     element(app, "level-beginner").tap()
     let title = element(app, "board-title")
@@ -376,13 +409,13 @@ final class VisionTests: XCTestCase {
     let app = launch()
     let open = element(app, "inspect-set")
     XCTAssertTrue(open.waitForExistence(timeout: 30))
-    element(app, "scene-mars").tap()
+    pickScene(app, "mars")
     open.tap()
     XCTAssertTrue(element(app, "set-numbers").waitForExistence(timeout: 20))
     Thread.sleep(forTimeInterval: 1)
     shot("15-set-beside-home")
     XCTAssertTrue(element(app, "scene-tournament").isHittable)
-    element(app, "scene-tournament").tap()
+    pickScene(app, "tournament")
     XCTAssertTrue(open.isHittable)
     open.tap()
     let tournament = app.staticTexts["Tournament · USA set"]
