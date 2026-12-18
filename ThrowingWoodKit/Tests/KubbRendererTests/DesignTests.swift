@@ -186,6 +186,8 @@ import Testing
     let loaded = app.options.load(d)
     #expect(loaded["set"] == "classic" && loaded["surface"] == "grass" && loaded["scene"] == "night")
     #expect(loaded["computer"] == app.options.defaults["computer"])
+    // a new player meets the Beginner bot (the web's SOLO_DEFAULTS, 3.2.3)
+    #expect(app.options.defaults["computer"] == "beginner")
     try app.startSolo(name: "Mighty Maple", selections: loaded, save: nil)
     let snapshot = try JSONNode.parse(app.engine.call("snapshot"))
     #expect(snapshot["opts"]?["set"]?.string == "classic" && snapshot["opts"]?["scene"]?.string == "night")

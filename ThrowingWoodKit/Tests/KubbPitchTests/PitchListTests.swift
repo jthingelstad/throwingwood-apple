@@ -153,7 +153,7 @@ import Testing
     #expect(l.names.b == ["Pro Bot", "Pro Bot 2"] && l.names.a == ["Beginner Bot"])
     var full = Backyard(sides: 6).withSides(6)
     #expect(!full.canAdd && full.addBot("club") == full)
-    #expect(Backyard(sides: 1).withSides(6).withSides(2) == Backyard(sides: 2, a: ["club"], b: ["club", "club"]))
+    #expect(Backyard(sides: 1).withSides(6).withSides(2) == Backyard(sides: 2, a: ["beginner"], b: ["beginner", "beginner"]))
     let kept = Backyard.of(computer: "beginner", a: ["x", "pro"], b: ["club", "nope"])
     #expect(kept == Backyard(sides: 3, a: ["beginner", "pro"], b: ["club", "beginner"]))
   }

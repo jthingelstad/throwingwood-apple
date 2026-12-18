@@ -19,11 +19,11 @@ public struct Backyard: Equatable, Sendable, Codable {
   /// Team B's bots, at least one.
   public var b: [String]
 
-  public init(sides: Int = 1, a: [String] = [], b: [String] = ["club"]) {
+  public init(sides: Int = 1, a: [String] = [], b: [String] = ["beginner"]) {
     (self.sides, self.a, self.b) = (sides, a, b)
   }
 
-  static func level(_ v: String?, _ fallback: String = "club") -> String {
+  static func level(_ v: String?, _ fallback: String = "beginner") -> String {
     v.flatMap { levels.contains($0) ? $0 : nil } ?? fallback
   }
   /// "Beginner", "Club", "Pro".
@@ -55,7 +55,7 @@ public struct Backyard: Equatable, Sendable, Codable {
   /// One against one bot: the match against the computer as it always was.
   public var isOneOnOne: Bool { a.isEmpty && b.count == 1 }
   /// The computer level the match is kept with (Team B's first bot).
-  public var computer: String { b.first ?? "club" }
+  public var computer: String { b.first ?? "beginner" }
 
   /// The lineup at n a side, a seat added taking its team's last bot's level.
   public func withSides(_ n: Int) -> Backyard {

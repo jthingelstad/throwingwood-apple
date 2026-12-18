@@ -559,7 +559,7 @@ import UIKit
         let review = ProcessInfo.processInfo.environment["MATCH_REVIEW"]
         if let mode = review {
           selections = pitch.options.defaults
-          lineup = Backyard(b: [selections["computer"] ?? "club"])
+          lineup = Backyard(b: [selections["computer"] ?? "beginner"])
           // the solo options' Scene row picked (the review tools' --scene), with its ground
           if let look = ProcessInfo.processInfo.environment["REVIEW_SCENE"] {
             selections = pitch.options.choosing(scene: look, selections)
