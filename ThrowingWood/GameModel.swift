@@ -488,6 +488,8 @@ import UIKit
     BadgeDefs.check.giveKept()
     defer {
       ErrorReporter.shared.isOn = { [weak self] in self?.isOn(.errorReports) ?? true }
+      // version 2: a report carries the match's moment and the match, names as placeholders
+      ErrorReporter.shared.detail = { [weak self] in self?.errorDetail() ?? ErrorDetail() }
       CrashReports.start()
     }
     do {
@@ -763,6 +765,15 @@ import UIKit
   /// its caps, while versions.json's `errorReports` is on).
   func reportError(_ error: Error, fileID: String = #fileID, line: Int = #line) {
     ErrorReporter.shared.report(error, engine: pitch?.engine.engineVersion, mode: errorMode, fileID: fileID, line: line)
+  }
+  /// An error report's part from the game (version 2, ErrorDetail.swift): the match's
+  /// moment, the match with every name a placeholder, and the computer's level.
+  func errorDetail() -> ErrorDetail {
+    var detail = pitch?.errorDetail() ?? ErrorDetail()
+    if let level = botLevel?.lowercased(), ErrorContext.levels.contains(level) {
+      detail.context.append(("level", .string(level)))
+    }
+    return detail
   }
   /// Where the player was, as the api's `mode` names it.
   var errorMode: ErrorMode {

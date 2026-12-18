@@ -131,6 +131,8 @@ import simd
     // versions.json's switch (the kept file until the next answer) holds from the first
     // report, the kept match's read on Home included
     ErrorReporter.shared.isOn = { [weak self] in self?.updates.isOn(.errorReports) ?? true }
+    // version 2: a report carries the match's moment and the match, names as placeholders
+    ErrorReporter.shared.detail = { [weak self] in self?.session?.errorDetail() ?? ErrorDetail() }
     CrashReports.start()
   }
 

@@ -7,8 +7,9 @@ import KubbPitch
 // "error"` (the web's backend/api/API.md "An error report from an app"). Each distinct
 // error once a launch, at most 5 a launch and 20 a UTC day on the device, never retried,
 // from a release device build alone (never a test run), and only while versions.json's
-// `errorReports` is not false. Nothing of the player's goes: no name, member id, pitch
-// code, device model, OS version, locale or anything typed.
+// `errorReports` is not false. Version 2 (API.md "Version 2") adds the moment, the last
+// crumbs and the match with every name a placeholder (ErrorDetail.swift). Nothing of the
+// player's goes: no name, member id, pitch code, device model, locale or anything typed.
 
 /// Where in the app an error happened (the API's `mode`).
 public enum ErrorMode: String, Sendable, CaseIterable {
@@ -18,8 +19,11 @@ public enum ErrorMode: String, Sendable, CaseIterable {
 /// One report's `r`, exactly the API's fields for an app.
 public struct ErrorReport: Equatable, Sendable {
   public static let messageMax = 300
-  public static let stackLines = 20
-  public static let stackMax = 3000
+  public static let stackLines = 60
+  public static let stackMax = 8000
+  /// A whole report's body, ASCII JSON: over it the game goes, then the crumbs, then the
+  /// stack.
+  public static let bodyMax = 200 * 1024
 
   public let source = "error"
   public let message: String
@@ -30,6 +34,10 @@ public struct ErrorReport: Equatable, Sendable {
   public let engine: String?
   public let client: ApplePlatform
   public let mode: ErrorMode?
+  /// Version 2's parts (ErrorDetail.swift): `context`, an object; `crumbs`, a list; `game`.
+  public var context: JS?
+  public var crumbs: JS?
+  public var game: JS?
 
   /// The report, or nil for a message that is blank once scrubbed.
   public init?(
@@ -69,7 +77,9 @@ public struct ErrorReport: Equatable, Sendable {
   public var key: String { [source, message, stack.first ?? ""].joined(separator: "\n") }
 
   /// The request's body, `{ "r": { ... } }`, nothing but the API's fields.
-  public var body: JS {
+  public var body: JS { body(stack: stack) }
+
+  func body(stack: [String]) -> JS {
     var r: [(String, JS)] = [("kind", .string("error")), ("source", .string(source)), ("message", .string(message))]
     if !stack.isEmpty { r.append(("stack", .string(stack.joined(separator: "\n")))) }
     if let version { r.append(("version", .string(version))) }
@@ -78,7 +88,23 @@ public struct ErrorReport: Equatable, Sendable {
     r.append(("client", .string(client.rawValue)))
     if let mode { r.append(("mode", .string(mode.rawValue))) }
     r.append(("os", .string(client.rawValue)))
+    if context != nil || crumbs != nil || game != nil {
+      r.append(("v", .int(2)))
+      if let context { r.append(("context", context)) }
+      if let crumbs { r.append(("crumbs", crumbs)) }
+      if let game { r.append(("game", game)) }
+    }
     return .object([("r", .object(r))])
+  }
+
+  /// The body cut to `bodyMax`: the game first, then the crumbs, then the stack.
+  public var fittedBody: String {
+    var r = self
+    var text = r.body.ascii
+    if text.utf8.count > Self.bodyMax { r.game = nil; text = r.body.ascii }
+    if text.utf8.count > Self.bodyMax { r.crumbs = nil; text = r.body.ascii }
+    if text.utf8.count > Self.bodyMax { text = r.body(stack: []).ascii }
+    return text
   }
 }
 
@@ -147,6 +173,9 @@ public enum ErrorScrub {
   private let now: () -> Date
   /// versions.json's `errorReports` switch, asked at each report.
   public var isOn: () -> Bool = { true }
+  /// The game's part of a report now (version 2): the app's model sets it. With it, a report
+  /// also carries the device's context and the crumbs.
+  public var detail: (() -> ErrorDetail)?
   private var sent: Set<String> = []
   private var launchCount = 0
 
@@ -186,11 +215,12 @@ public enum ErrorScrub {
   }
 
   /// Reports a message (MetricKit's crash, for one), within the caps. True when sent.
+  /// `withDetail: false` for a crash told on the next launch, whose moment is gone.
   @discardableResult public func report(
-    message: String, stack: [String], engine: String? = nil, mode: ErrorMode? = nil
+    message: String, stack: [String], engine: String? = nil, mode: ErrorMode? = nil, withDetail: Bool = true
   ) -> Bool {
     guard allowed, isOn(),
-      let report = ErrorReport(
+      var report = ErrorReport(
         message: message, stack: stack, version: version, build: build, engine: engine, client: client, mode: mode),
       !sent.contains(report.key), launchCount < Self.perLaunch
     else { return false }
@@ -206,11 +236,25 @@ public enum ErrorScrub {
     request.timeoutInterval = 10
     request.httpShouldHandleCookies = false
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.httpBody = Data(report.body.ascii.utf8)
+    if withDetail { attach(to: &report) }
+    request.httpBody = Data(report.fittedBody.utf8)
     let send = self.send
     // sent once: whatever the answer (429 too), never again
     Task.detached { await send(request) }
     return true
+  }
+
+  /// Version 2's parts: the device's context and the game's, the crumbs, the match.
+  func attach(to report: inout ErrorReport) {
+    let game = detail?()
+    var context = ErrorContext.device(now: now())
+    context.append(("conn", .string(ErrorCrumbs.shared.conn)))
+    if let screen = ErrorCrumbs.shared.screen { context.append(("screen", .string(screen))) }
+    for (k, v) in game?.context ?? [] where !context.contains(where: { $0.0 == k }) { context.append((k, v)) }
+    report.context = .object(context)
+    let crumbs = ErrorCrumbs.shared.read(at: now())
+    if !crumbs.isEmpty { report.crumbs = .array(crumbs) }
+    report.game = game?.game
   }
 
   static func utcDay(_ date: Date) -> String {

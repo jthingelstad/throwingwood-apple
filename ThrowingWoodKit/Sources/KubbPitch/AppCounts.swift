@@ -256,6 +256,8 @@ public enum CountGate {
 
   /// One more of `counted`. Sends what has added up when `flushEvery` has passed.
   public func count(_ counted: Counted) {
+    // an error report's breadcrumbs (ErrorCrumbs) are the counts' names, on every build
+    ErrorCrumbs.shared.add(counted.kind == "screen" ? "screen" : "count", counted.name)
     guard enabled else { return }
     observeLifecycle()
     counts[counted, default: 0] += 1
