@@ -270,17 +270,20 @@ time the real presses); press a throw without hand tracking and step the display
 timing strip; feed the tracked-hand path one synthetic timed throw (`VISION_FAKE_SWING`, Debug only: a pinch at the wood, a pull
 to the middle of the power band, the fingers opened, and a pinch timed on the middle of the release band); switch to the table
 and back; open the last throw's replay and inspect it with contacts and the surface readout; relaunch and resume;
-resign a match against the Beginner computer and play again; practise in every scene and in Techno; show the wood on the table; open a
+resign a match against the Beginner computer at the throw to go, throw the baton to go the engine holds the resignation for, and play again; practise in every scene and in Techno; show the wood on the table; open a
 set; pick Camping on Home, start a match on it and see Resume name it after Home on the board; use New match… and,
 in practice, Change scene from More, then Home on the table's board; and open two sets from Home in turn. With
 `TEST_RUNNER_KING_BEHIND` and `TEST_RUNNER_KING_CLEAR` set to the text of the kit's `Fixtures/king/behind.json` and
 `clear.json`, `testTheKingInTheWayByTheWood` resumes each (`VISION_TEST_KEPT`, Debug) and checks "The king is in the
-way" by the wood at life size and on the table, and none on a clear line. `XCUIScreen` returns no picture of a visionOS simulator, so for review pictures run a watcher that answers the
+way" by the wood at life size and on the table, and none on a clear line. Just after launch visionOS is still bringing
+Home's window in and a tap on a scene button finds no hit point and is lost, so the tests pick a scene with `pickScene`,
+which waits until the button can be hit and sees it chosen; the match loop's raise, place and skip taps let a button that
+went on its own before the tap go (`tapUnlessGone`). `XCUIScreen` returns no picture of a visionOS simulator, so for review pictures run a watcher that answers the
 tests' requests with `simctl io screenshot`, and pass its folder:
 
 ```sh
 dir=$(mktemp -d); udid=<the simulator's id>
-while true; do for f in $dir/*.request(N); do xcrun simctl io $udid screenshot "${f%.request}.png"; rm $f; done; sleep 0.25; done &
+bash -c 'shopt -s nullglob; while true; do for f in "$1"/*.request; do xcrun simctl io "$2" screenshot "${f%.request}.png"; rm "$f"; done; sleep 0.25; done' _ $dir $udid &
 TEST_RUNNER_VISION_SHOTS=$dir xcodebuild test ...
 ```
 
