@@ -37,25 +37,21 @@ The iOS 3.2.0 version in App Store Connect holds these drafts, not submitted. It
 
 ### Promotional text
 
-170 · 149 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+170 · 154 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
 
-**Check:** the version going to the store is 3.2.0; this field says "Throwing Wood 3.1".
-
-Throwing Wood 3.1: a fresh look, a one-tap throw and emotes to send your friends. Make a pitch of your own, or start a Quick Pitch and send the link.
+Throwing Wood 3.2: a new throw where timing is everything, emotes to send your friends and pitches of your own. Play a bot now, or send a friend the link.
 
 ### Description
 
-4,000 · 1,959 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+4,000 · 2,107 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
 
-**Check:** chips are paid for the first five matches a day only, then nothing until midnight (LISTING.md). This field says "every match earns chips".
-
-Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch in your hand. Slide to set your arc, from a high lob to a low, hard drive, and your tilt. Then tap THROW: the ring swings back on its own, tap in the stripes for power, and tap on the solid mark to let go. Timing makes the throw, and real physics does the rest.
+Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch in your hand. Slide to set your arc, from a high lob to a low, hard drive, and your tilt. Then tap THROW: the ring swings back on its own, tap in the stripes for power, and tap on the solid mark to let go. The game tells you if you were early, on time or late, and a drag on the pitch gives you a close look to aim between two kubbs. Timing makes the throw, and real physics does the rest.
 
 Play a bot at Beginner, Club or Pro as much as you like, no account needed: the Backyard is one tap from PLAY. Start a Quick Pitch and send its link: friends join from an iPhone, an iPad, an Apple TV or a web browser at play.throwingwood.com, and every throw is the same on every screen. Fill out either team with bots at their own levels.
 
 Sign in, if you like, for a profile, badges and pitches of your own. Make a pitch that lasts: pick its scene, who can join and an optional PIN, and name it. Your pitches keep their games, their regulars and a tag like #K7QM3RXT that finds them. Follow a pitch to hear when players arrive, see who is playing now, and find open pitches near you.
 
-Signed in, every match earns chips. Spend them in the Shop on emotes, pick eight favorites in your Locker, and send them anytime in a match, each with its own sound. Chips are only ever earned, never bought.
+Signed in, your first five matches each day earn chips. Spend them in the Shop on emotes, pick eight favorites in your Locker, and send them anytime in a match, each with its own sound. Chips are only ever earned, never bought.
 
 Nine scenes, each its own place, ground, kubb set and sounds: the Park, the Beach's loose sand, Camping under the full moon, a Tournament field with matches going on around you, the Court's foam mat inside low boards, Snow among the pines, the black and white of the original handheld game, Techno's grid of light and Mars, with its own gravity and rocks on the pitch. Raise your field kubbs, place the punishment kubbs, and read the finished game back on its score sheet in Planet Kubb notation.
 
@@ -69,39 +65,37 @@ Names are made from the game's own words, or typed by a signed-in player and che
 
 ### What's New in 3.2.0
 
-4,000 · 1,096 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
-
-**Check:** chips are paid for the first five matches a day only, then nothing until midnight (LISTING.md). This field says "your matches earn chips".
-
-**Check:** it says "friends need 3.1"; online play now needs 3.2 or the web. It names none of 3.2's changes (LISTING.md): ARC sets the launch angle, the release is judged EARLY, ON TIME or LATE, a drag gives a close look to aim between kubbs, and a new player meets the Beginner Bot.
+4,000 · 1,438 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
 
 A fresh new look. The game opens on PLAY in the park, with a bot in the Backyard one tap away. Tabs take you to Pitches and PLAY, and once you sign in, your Locker, Badges and You.
 
-A new way to throw. Tap THROW and the ring swings back on its own. Tap in the stripes for power, then on the solid mark to let go. Slide ARC and TILT to set them in one go. Short throws now drive low and hard into a group.
+A new way to throw. Tap THROW and the ring swings back on its own. Tap in the stripes for power, then on the solid mark to let go, and the game tells you if you were early, on time or late. Slide ARC to set how high the baton leaves your hand, and TILT to set its angle. Drag on the pitch for a close look at the wood, then let go to keep your exact aim, even between two kubbs.
+
+Truer wood. The kubbs, the king and the batons have rounded edges, and a short throw drives low and hard into a group.
 
 Sign in with your email, if you like, for a profile, badges and pitches of your own. Make a pitch that lasts: its scene, who can join, an optional PIN and a name you can type. Follow a pitch to hear when players arrive. No account? Start a Quick Pitch and send the link.
 
-Chips and emotes. Signed in, your matches earn chips. Spend them in the Shop on emotes, pick eight favorites in your Locker, and send them anytime, with sound. Emotes take over from HOLLER.
+Chips and emotes. Signed in, your first five matches each day earn chips. Spend them in the Shop on emotes, pick eight favorites in your Locker, and send them anytime, with sound. Emotes take over from HOLLER.
 
-Every player, pitch and game has a tag like #K7QM3RXT. Topple the king and the pitch shakes: KING! Replay a match against the bots from its end card. Kid mode is gone.
+Every player, pitch and game has a tag like #K7QM3RXT. Topple the king and the pitch shakes: KING! Replay a match against the bots from its end card. New players start against the Beginner Bot. Kid mode is gone.
 
-To play online, friends need 3.1 or play.throwingwood.com.
+To play online, everyone needs 3.2 or play.throwingwood.com.
 
 ### Notes for App Review
 
-4,000 · 2,632 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+4,000 · 2,692 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king.
 
 An account is optional. PRACTICE and PLAY against a bot (the Backyard, on the PLAY tab) work offline with no account. To see the account features, tap Sign in in the top bar and use any email address you can read: a six-digit code arrives in a few seconds. Accounts are for 13 and over. DELETE ACCOUNT, at the end of Settings (the gear in the top bar), deletes it.
 
-How to throw: tap THROW and the ring swings back on its own. Tap again in the stripes for power, and again on the solid mark to let go. Slide on ARC or TILT to change them. Two fingers move where you stand.
+How to throw: tap THROW and the ring swings back on its own. Tap again in the stripes for power, and again on the solid mark to let go. Slide on ARC or TILT to change them. Two fingers move where you stand. Drag on the pitch for a close look to aim.
 
 Online play without an account: on the Pitches tab, tap NEW PITCH. It is a Quick Pitch; share its link. To play the other side yourself, open the link in a web browser (https://play.throwingwood.com) or on a second device, or add bots to either team, so one device is enough for a whole match.
 
 Signed in, NEW PITCH makes a pitch that lasts: a scene, who can join, an optional PIN, and a name, which you may type. A pitch's card shows its games and regulars, and PULL UP STAKES takes it down. FOLLOW a pitch to be told when players arrive (the app asks for notifications on the first FOLLOW, never at launch). Badges are given at the end of a game. Every player, pitch and game has a tag like #K7QM3RXT: COPY copies it and Find by tag looks one up.
 
-Chips and emotes: a signed-in player's matches earn chips, an in-game balance that is only ever earned. There are no in-app purchases and chips cannot be bought. Chips buy emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a sound, sent from the emote button in a match.
+Chips and emotes: a signed-in player's first five matches a day earn chips, an in-game balance that is only ever earned. There are no in-app purchases and chips cannot be bought. Chips buy emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a sound, sent from the emote button in a match.
 
 Player content: the only text a player writes that others see is a name, their own or a pitch's, and only when signed in. Each typed name is checked before it is kept: fixed rules (no links, emails or handles), a word list, then Claude, an AI from Anthropic, which is sent the name alone. A name that fails is refused, with names close to it offered. Guests and Quick Pitches have names made from the game's own words. Messages between players are emotes only, a fixed set of pictures. Send feedback goes privately to the developer.
 
@@ -138,23 +132,21 @@ Nine scenes, each its own ground and kubb set: Park, Beach, Camping, Tournament,
 
 ### Keywords
 
-100 · 96 now · **Draft**: an agent's words. Not yet Jamie's.
-
-**Check:** the live tvOS 2.0.0 version shows the Vision Pro's keywords ("life size", "tabletop", "immersive"), not these; the 3.2.0 draft now holds these.
+100 · 96 now · **Draft**: an agent's words. Not yet Jamie's. The live tvOS 2.0.0 shows the Vision Pro's keywords ("life size", "tabletop", "immersive") by mistake; the 3.2.0 draft holds these.
 
 `kubb,lawn game,party game,living room,viking chess,backyard,multiplayer,family,remote,scoreboard`
 
 ### What's New in 3.2.0
 
-4,000 · 525 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
-
-**Check:** it names none of 3.2's changes (LISTING.md): ARC sets the launch angle, and the release is judged EARLY, ON TIME or LATE.
+4,000 · 637 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
 
 A fresh new look, and a new way to throw. Click to throw and the ring swings back on its own. Click in the stripes for power, then on the solid mark to let go.
 
 Start a Quick Pitch from the TV with no sign-in: scan the code and throw from your phone. Or sign the TV in with a code you confirm on your phone, host your own pitches on the big screen, and open your profile from your name.
 
-Emotes sent from the phones play on the big screen. Short throws now drive low into a group. Topple the king and the screen shakes: KING!
+Emotes sent from the phones play on the big screen. The wood has rounded edges, and short throws drive low into a group. Topple the king and the screen shakes: KING!
+
+To join a pitch on the TV, phones need Throwing Wood 3.2 or play.throwingwood.com.
 
 ### Notes for App Review
 
@@ -215,11 +207,9 @@ Every name is made from the game's own word lists. No ads, no tracking.
 
 ### What's New in 3.2.0
 
-4,000 · 179 now · **Draft**: an agent's words, carried from the earlier drafts. Not yet Jamie's.
+4,000 · 256 now · **Draft**: an agent's words, written at Jamie's request (2026-12-17: "go ahead and write the copy for the 3.2.0 release"). Not yet Jamie's.
 
-**Check:** it names none of 3.2's changes (LISTING.md): ARC sets the launch angle, and the release is judged EARLY, ON TIME or LATE.
-
-Play a bot at Beginner, Club or Pro. Aim at a nearby group and hit the marks for a low, hard throw. On Easy the swing is slower, so your pinch is easier to time. Kid mode is gone.
+Play a bot at Beginner, Club or Pro. Aim at a nearby group and hit the marks for a low, hard throw. On Easy the swing is slower, so your pinch is easier to time. The wood has rounded edges, and every throw flies on the game's new physics. Kid mode is gone.
 
 ### Notes for App Review
 
