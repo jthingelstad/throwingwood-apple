@@ -471,7 +471,7 @@ expects the lobby. Everything is on 127.0.0.1.
 
 ```sh
 # the web checkout's dependencies and a built site (node tools/build.mjs there)
-node tools/tv-crossplay.mjs /path/to/kubb.thingelstad.xyz 4422 8897 18553 [--resign-after 16]
+node tools/tv-crossplay.mjs /path/to/throwingwood-web 4422 8897 18553 [--resign-after 16]
 # in another terminal, with the Apple TV 4K (4th generation) simulator
 TEST_RUNNER_TV_BROWSER_PEER=18553 TEST_RUNNER_TV_SITE_PORT=4422 TEST_RUNNER_TV_ACTIONS=12 \
   xcodebuild test -project ThrowingWood.xcodeproj -scheme ThrowingWoodTV \

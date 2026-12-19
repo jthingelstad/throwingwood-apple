@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
-const web = resolve(process.argv[2] || "../kubb.thingelstad.xyz");
+const web = resolve(process.argv[2] || "../throwingwood-web");
 const { Engine } = await import(pathToFileURL(join(web, "src/engine/index.js")));
 const dir = join(web, "vendor/engine");
 const manifest = JSON.parse(readFileSync(join(dir, "engine.json")));

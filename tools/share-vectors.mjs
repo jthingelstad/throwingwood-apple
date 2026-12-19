@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Shared test vectors for sharing a match against the computer, made by the web's own
-// code (src/net/share.js and tools/solo-match.mjs in a kubb.thingelstad.xyz checkout,
+// code (src/net/share.js and tools/solo-match.mjs in a throwingwood-web checkout,
 // which this only reads): a short seeded match a person played against the computer,
 // the web's `share` message for it under a few names, what the name rules say of many
 // names, the name row's first value, the card's words, and the card's
 // states for walks of events (the web's pure reducer).
 //
-//   node tools/share-vectors.mjs [--web ../kubb.thingelstad.xyz]
+//   node tools/share-vectors.mjs [--web ../throwingwood-web]
 //
 // writes ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/share-vectors.json. Deterministic:
 // the match is seeded and the web's engine plays it the same way every time. Only
@@ -22,7 +22,7 @@ const arg = process.argv.indexOf("--web");
 const web = resolve(
   arg > 0
     ? process.argv[arg + 1]
-    : (process.env.KUBB_WEB ?? join(root, "..", "kubb.thingelstad.xyz")),
+    : (process.env.KUBB_WEB ?? join(root, "..", "throwingwood-web")),
 );
 const fromWeb = (p) => import(pathToFileURL(join(web, p)).href);
 const share = await fromWeb("src/net/share.js");

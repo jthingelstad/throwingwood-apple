@@ -1,7 +1,7 @@
 # Wood recordings
 
 The nine WAV files are byte-for-byte copies from the web edition of Kubb:
-Throwing Wood, repository `jthingelstad/kubb.thingelstad.xyz`, commit
+Throwing Wood, repository `jthingelstad/throwingwood-web`, commit
 `5cfd6cc28787fa5e40cc4027a1cf1c4dbde12a07`.
 
 | Bundled file | Web original |

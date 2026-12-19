@@ -23,7 +23,7 @@ xcode=$(xcodebuild -version 2>/dev/null | tr '\n' ' ' | sed -E 's/ Build version
 [[ -n $xcode ]] || die "no Xcode"
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/tw-local-check.XXXXXX")
-work=$tmp/throwingwood-ios
+work=$tmp/throwingwood-apple
 cleanup() {
   git -C "$here" worktree remove --force "$work" 2>/dev/null
   rm -rf "$tmp"

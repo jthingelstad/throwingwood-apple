@@ -45,7 +45,7 @@ PY
 
 case "${1:-}" in
   sync)
-    source_dir=${WEB_SOURCE:-$root/../kubb.thingelstad.xyz}
+    source_dir=${WEB_SOURCE:-$root/../throwingwood-web}
     git -C "$source_dir" cat-file -e "$REF^{commit}" 2>/dev/null || {
       echo "vendor-art: $REF is not in $source_dir; fetch the web's main there first" >&2
       exit 1
