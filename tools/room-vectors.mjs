@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Shared test vectors for the Swift rooms client, made by the web's own client code
-// (src/net/room.js in the kubb.thingelstad.xyz checkout, which this only reads):
+// (src/net/room.js in the throwingwood-web checkout, which this only reads):
 // asciiJson of every kind of value (emoji, lone surrogates, controls, numbers), its
 // size as JavaScript counts it, number formatting, frames and chunking, putting parts
 // back together, and what a string holds once read (as the engine is handed it).
 //
-//   node tools/room-vectors.mjs [--web ../kubb.thingelstad.xyz]
+//   node tools/room-vectors.mjs [--web ../throwingwood-web]
 //
 // writes ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/vectors.json. Deterministic: the
 // same web code gives the same file (the part ids come from a seeded generator put in
@@ -21,7 +21,7 @@ const arg = process.argv.indexOf("--web");
 const web = resolve(
   arg > 0
     ? process.argv[arg + 1]
-    : (process.env.KUBB_WEB ?? join(root, "..", "kubb.thingelstad.xyz")),
+    : (process.env.KUBB_WEB ?? join(root, "..", "throwingwood-web")),
 );
 const room = await import(pathToFileURL(join(web, "src/net/room.js")).href);
 const { asciiJson, toFrames, Room } = room;

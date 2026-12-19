@@ -11,7 +11,7 @@ members of two fixed lists (`CountedScreen` and `CountedAction` in
 **One dashboard for every client** (the owner, 2026-12-04). The web game on
 play.throwingwood.com counts on the same App analytics site with the platform `Web`, and
 the web defines the shared names first: the web's
-[docs/ANALYTICS.md](https://github.com/jthingelstad/kubb.thingelstad.xyz/blob/main/docs/ANALYTICS.md)
+[docs/ANALYTICS.md](https://github.com/jthingelstad/throwingwood-web/blob/main/docs/ANALYTICS.md)
 is the list for every client. Tinylytics does not break screens or actions down by
 platform, so a name means the same thing on every device: a match starting or finishing
 is `match_started_*` and `match_finished_*` everywhere (the TV and the pitch display

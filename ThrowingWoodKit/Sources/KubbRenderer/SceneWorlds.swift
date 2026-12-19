@@ -115,7 +115,7 @@ enum Tournament {
   }
 }
 
-/// Black & White: the Playdate's 1-bit look (playdate-kubb's render/world.lua).
+/// Black & White: the Playdate's 1-bit look (throwingwood-playdate's render/world.lua).
 enum Mono {
   /// Pure black or pure white by lightness.
   static func of(_ rgb: Int) -> Int {
@@ -652,7 +652,7 @@ extension Painter {
 
   // ---------- Black & White ----------
 
-  /// The Playdate's look (playdate-kubb render/world.lua): white sky and pitch, the rough's
+  /// The Playdate's look (throwingwood-playdate render/world.lua): white sky and pitch, the rough's
   /// 8 x 8 pattern on the ground round it (grass dashes, sand stipple, snow sprinkle), black
   /// lines two Playdate pixels wide, and the day's pieces made 1-bit: white faces, black
   /// where they face away, solid black shadows and stakes, no team bands. No antialiasing,

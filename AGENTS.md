@@ -4,7 +4,7 @@ Kubb: Throwing Wood for iPhone and iPad, plus two more apps from the same packag
 Apple TV app (`ThrowingWoodTV`; docs/TVOS.md) and the Apple Vision Pro app
 (`ThrowingWoodVision`, a solo game; docs/VISIONOS.md). The game itself is
 [kubb-engine](https://github.com/jthingelstad/kubb-engine), the Lua rules, physics and
-session the web (throwingwood.com, repository `kubb.thingelstad.xyz`) and the Playdate run
+session the web (throwingwood.com, repository `throwingwood-web`) and the Playdate run
 too. **The web is the reference client**: its words, numbers, layout and protocol come
 first, and this app follows them. `README.md` is the overview for people; this file is the
 working rules; `docs/` is how things work (map at the end). `CLAUDE.md` is a symlink to
@@ -31,7 +31,7 @@ this file. The workstream's state is `STATE.md` in the private `throwingwood` re
 - **Where it runs.** Xcode, simulators and Swift tests need a Mac: use Otto through Remote
   Control. A cloud session can edit, read and run the shell checks only.
 - **Worktrees go beside the checkout, never inside it.** On Otto make a side worktree in a
-  folder of its own outside `throwingwood-ios/` (never a `.wt/` in it):
+  folder of its own outside `throwingwood-apple/` (never a `.wt/` in it):
   `scripts/testflight.sh` refuses a checkout with any untracked file, and a `.wt/` folder
   inside it once stopped an upload. Remove the worktree when its pull request merges.
 - No third-party Swift packages. No `withTaskGroup` (the optimizer has broken one in a

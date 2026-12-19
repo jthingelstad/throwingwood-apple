@@ -7,7 +7,7 @@
 The 1.0.0 pictures went up with APP_IPHONE_67 (1320 x 2868) and
 APP_IPAD_PRO_3GEN_129 (2064 x 2752). Every upload is the owner's call.
 
-Run from the throwingwood-ios checkout (uses scripts/asc.swift for API calls).
+Run from the throwingwood-apple checkout (uses scripts/asc.swift for API calls).
 Files are added to the set in the order given. An existing set of the same
 type is reused; nothing already in it is removed.
 """

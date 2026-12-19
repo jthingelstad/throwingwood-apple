@@ -81,7 +81,7 @@
 - **TestFlight 3.0.0 build 696 (2026-12-10)**: iPhone and iPad, Apple TV and Vision Pro,
   from `9dbaf1f`, each uploaded with `scripts/testflight.sh --external` (`--tvos`,
   `--visionos`) at the owner's word ("Approved: upload Throwing Wood 3.0 from
-  throwingwood-ios main to external TestFlight for iPhone and iPad, Apple TV and Vision Pro,
+  throwingwood-apple main to external TestFlight for iPhone and iPad, Apple TV and Vision Pro,
   add it to the Beta group and submit it to Beta App Review"); the full suite passed for
   each. The social release, engine 3.0.2 with 1.13 beside it: making a pitch through its
   record, your pitches and a pitch's card, Quick Pitch, pull up stakes, typed names,
@@ -211,7 +211,7 @@ to the Beta group and submitted for Beta App Review, iOS only. Its What to Test:
 
 Version 1.11.0, build 548, was uploaded for the Internal group on 2026-12-05 from
 `be43d60` for iPhone and iPad, Apple TV and Vision Pro, each after the full release suite
-(Jamie: "upload Throwing Wood 1.11.0 from throwingwood-ios main after tonight's QA fixes
+(Jamie: "upload Throwing Wood 1.11.0 from throwingwood-apple main after tonight's QA fixes
 merge ... for all three apps ..., each once for internal testers and once with --external
 for the Beta group, and submit the Beta builds for Beta App Review"). It carries engine
 1.13.8 and the 2.0 QA fixes (PR 174). The commit that adds this paragraph is the one
@@ -666,7 +666,7 @@ it back to an account before it is collected.
   not linked (`PrivacyManifestTests`), and the Vision Pro makes no account and has no
   pitch. One label covers all three apps ("One label for three apps"), and it says linked,
   so the label holds either way; the manifests stay true because these two never send one.
-- **Google Play, Data safety** (the Android port, throwingwood-android): the form has no
+- **Google Play, Data safety** (the Android port, throwingwood-kotlin): the form has no
   linked or not linked question for a type. Its answers are which types are collected
   (App info and performance: Crash logs, Diagnostics), why (App functionality), whether
   shared (no) and whether a user can ask for deletion. Tags change none of them. Deleting

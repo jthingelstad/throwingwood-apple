@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const web = resolve(process.argv[2] ?? "../kubb.thingelstad.xyz");
+const web = resolve(process.argv[2] ?? "../throwingwood-web");
 const fixtures = "ThrowingWoodKit/Tests/KubbRendererTests/Fixtures";
 const dir = "ThrowingWoodKit/Sources/KubbEngine/Engine";
 const { files } = JSON.parse(readFileSync(join(dir, "engine.json")));
