@@ -111,7 +111,9 @@ jobs:
           case "$TARGET" in
             kit)
               find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
-              swift test --package-path ThrowingWoodKit --filter "$SUITES"
+              # Anchored: a bare "RendererTests" would also match SceneRendererTests,
+              # PitchRendererTests and the whole KubbRendererTests target (701 tests).
+              swift test --package-path ThrowingWoodKit --filter "(^|\.)($SUITES)(\.|/)"
               ;;
             macOS)
               scripts/mac-build.sh --check

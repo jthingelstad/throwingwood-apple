@@ -28,6 +28,16 @@ for suite in ("RendererTests", "SceneTests"):
 # any other fixture keeps its whole target (helpers and built paths read them too)
 assert "KubbRendererTests" in plan(["ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/solo/advantage.json"])["suites"].split("|")
 assert "KubbEngineTests" in plan(["ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/drive.lua"])["suites"].split("|")
+# the kit job anchors the names: a bare "RendererTests" is a regex that also matches
+# SceneRendererTests and all of KubbRendererTests (#362's kit job ran past its 10 minutes)
+import re
+kit = Path(".github/workflows/test.yml").read_text()
+assert '--filter "(^|\\.)($SUITES)(\\.|/)"' in kit
+anchored = re.compile(r"(^|\.)(RendererTests|KubbEngineTests)(\.|/)")
+assert anchored.search("KubbRendererTests.RendererTests/plan()")
+assert anchored.search("KubbEngineTests.GoldenTests/replays()")
+assert not anchored.search("KubbRendererTests.SceneRendererTests/day()")
+assert not anchored.search("KubbRendererTests.PitchGroundTests/beach()")
 
 for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"),
                       ("MatchCards", "SceneTiles"), ("YourPitches", "PitchCardPage"),
