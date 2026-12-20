@@ -475,7 +475,12 @@ Vision Pro have no profile and show no chips. At a solo match's end the end card
 what it paid and the balance from that recording's `reward` (`MatchReceipt`).
 A missing receipt or zero payment leaves the row hidden. A positive payment goes
 in a wood row, "+40 chips" and
-"1,240", if it paid anything and the part is shown (`GameModel.endChips`). `ChipsTests`
+"1,240", if it paid anything and the part is shown (`GameModel.endChips`). A match on a
+shared pitch has no receipt: the api pays it when it verifies the pitch server's result,
+seconds to half a minute after the end. So, signed in, its end card asks `account/chips`
+after 2, 3, 5, 8, 10, 12, 15 and 20 s for the match payment whose `pitch` and `n` name this
+match, never one guessed by time, and shows it the same way (`PitchChips`,
+`startPitchChips`; the web's src/net/pitch-chips.js, web 3.2.23). `ChipsTests`
 holds the words and the answer; `MOMENT_CHIPS=1` with `MATCH_REVIEW=moment` is the end
 card's review picture;
 `CHIPS_REVIEW=1`, `down`, `empty` or `preview` with `REVIEW_ACCOUNT` and
@@ -691,12 +696,22 @@ Players skip their playbacks and throw again at once, so a watcher who played ev
 throw through fell turns behind (Jamie, 2026-12-19: "I was on turn 12 and the players
 were on turn 14"). A watcher (an observer, or a member with no side) with others'
 actions waiting behind the throw playing skips it, until it is within one throw of live,
-then plays at full length again (`OnlinePitch.catchingUp`). A throw still being computed
-is skipped once its recording is there. Players are never hurried. Raises, another
-member's or the engine's own after a throw, run `RaisePace.catchUp` (2) times faster
-more for each action waiting, for everyone (the web's lift.js `catchUp`).
-`WatcherCatchUpTests` throws faster than a throw plays and checks the watcher stays
-within reach.
+then plays at full length again (`OnlinePitch.catchingUp`). Behind, in this order (web
+3.2.23, throwingwood-web #552):
+
+1. the next action is taken without waiting for its aim to play out, when more than it
+   waits (`drain`);
+2. the throw's playback is skipped, once its recording is there (a throw still being
+   computed keeps its slices a frame each);
+3. no rest after the skipped throw;
+4. a raise it would watch, another member's or the engine's own after a throw, ends at
+   once (`finishRaiseShows`).
+
+The last action, with nothing behind it, plays at full length with its rest and raises.
+Players are never hurried; their watched raises run `RaisePace.catchUp` (2) times faster
+more for each action waiting (the web's lift.js `catchUp`). `WatcherCatchUpTests` throws
+faster than a throw plays and holds a watcher back eight actions;
+`OnlineRaiseTests.aWatcherBehindEndsTheRaisesItWouldWatch` the raises.
 
 ## Scope and verification
 

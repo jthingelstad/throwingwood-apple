@@ -56,11 +56,16 @@ public struct ChipsPayment: Equatable, Sendable {
   public let at: Double
   public let amount: Int
   public let kind: Kind
+  /// A pitch match's pitch code and match number, from its ledger key (API.md "Chips",
+  /// web 3.2.23): what the end card asks for (`PitchChips`). Nil for a device match.
+  public let pitch: String?, n: Int?
 
-  public init(at: Double, amount: Int, kind: Kind) {
+  public init(at: Double, amount: Int, kind: Kind, pitch: String? = nil, n: Int? = nil) {
     self.at = at
     self.amount = amount
     self.kind = kind
+    self.pitch = pitch
+    self.n = n
   }
 
   static func read(_ node: JSONNode) -> ChipsPayment? {
@@ -74,7 +79,8 @@ public struct ChipsPayment: Equatable, Sendable {
         streak: p?["streak"]?.int ?? 0, beta: p?["beta"]?.int ?? 0)
       return ChipsPayment(
         at: at, amount: amount,
-        kind: .match(opponent: node["opponent"]?.string, won: node["won"]?.bool == true, parts: parts))
+        kind: .match(opponent: node["opponent"]?.string, won: node["won"]?.bool == true, parts: parts),
+        pitch: node["pitch"]?.string, n: node["n"]?.int)
     case "badge":
       return ChipsPayment(
         at: at, amount: amount,
@@ -142,6 +148,54 @@ public struct MyChips: Equatable, Sendable {
   public static let listed = 5
 
 
+}
+
+/// What a match on a shared pitch paid, for its end card's chips row (the web's
+/// src/net/pitch-chips.js, web 3.2.23; playtest 2026-12-19: "After a multiplayer game on an
+/// online pitch the game doesn't display the chips and badges earned"). A device match's
+/// payment comes back with `POST game`; a pitch's match is paid by the api when it
+/// verifies the result the pitch server pushed, seconds to half a minute after the end, and
+/// nothing tells the app. So the end card asks `account/chips` a few times for the match
+/// payment that names this pitch and match (`pitch` and `n`), never one guessed by time.
+public enum PitchChips {
+  /// Seconds between the asks (the web's `pitchChipsTune.waits`, 75 s in all): long enough
+  /// for a long match's verification (32 s for a 229-action match), few enough to stay far
+  /// inside the api's day caps.
+  public static let waits: [Double] = [2, 3, 5, 8, 10, 12, 15, 20]
+
+  /// Match `n` of pitch `pitch`'s payment and the balance in `chips`; nil when it has none
+  /// (the web's `paymentFor`).
+  public static func payment(in chips: MyChips, pitch: String, n: Int) -> (amount: Int, balance: Int)? {
+    guard chips.balance >= 0,
+      let hit = chips.recent.first(where: {
+        if case .match = $0.kind { return $0.pitch == pitch && $0.n == n && $0.amount > 0 }
+        return false
+      })
+    else { return nil }
+    return (hit.amount, chips.balance)
+  }
+
+  /// Asks `mine` after each wait until it names the match's payment (the web's
+  /// `pitchPayment`): nil signed out, nothing paid (the sixth match of the day), or not
+  /// paid within the asks, or once `still` says the end card is no longer this match's.
+  /// A refused call is asked again at the next wait.
+  public static func paid(
+    pitch: String, n: Int, waits: [Double] = waits,
+    sleep: @Sendable (Double) async -> Void = { try? await Task.sleep(for: .seconds($0)) },
+    still: @MainActor () -> Bool = { true },
+    mine: @MainActor () async throws -> MyChips?
+  ) async -> (amount: Int, balance: Int, chips: MyChips)? {
+    for wait in waits {
+      await sleep(wait)
+      guard await still() else { return nil }
+      let chips: MyChips?
+      do { chips = try await mine() } catch { continue }
+      // signed out (or badges off): nothing is paid
+      guard let chips else { return nil }
+      if let p = payment(in: chips, pitch: pitch, n: n) { return (p.amount, p.balance, chips) }
+    }
+    return nil
+  }
 }
 
 /// The calls, through the account's door (`AccountAPI.send`).

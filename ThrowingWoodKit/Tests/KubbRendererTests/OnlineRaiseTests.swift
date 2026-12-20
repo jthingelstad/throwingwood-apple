@@ -210,4 +210,30 @@ import Testing
       #expect(online.displayedHash == actions[1].1["hash"]?.string)
     }
   }
+
+  /// A watcher behind (web 3.2.23, throwingwood-web #552): both raises delivered with the
+  /// throw behind them end on the next frames, not at their pace, and the throw, with
+  /// nothing behind it, plays. A player watching the same raises sees each one through.
+  @Test func aWatcherBehindEndsTheRaisesItWouldWatch() throws {
+    for watching in [true, false] {
+      let (online, actions, _) = try setUp()
+      defer { online.close() }
+      online.stage = .match
+      try deliver(online, actions)
+      #expect(online.board.raiseShowing)
+      for _ in 0..<3 {
+        // the seat each frame: a watcher, or a member who plays side A
+        online.board.watching = watching
+        try online.tick(1.0 / 60)
+      }
+      online.finishFlights()
+      if watching {
+        #expect(online.displayedSeqForProbe == 3, "the raises ended at once")
+        #expect(online.board.playing, "the last action, the throw, plays")
+      } else {
+        #expect(online.displayedSeqForProbe == 1, "a player watches the first raise through")
+        #expect(online.board.raiseShowing)
+      }
+    }
+  }
 }

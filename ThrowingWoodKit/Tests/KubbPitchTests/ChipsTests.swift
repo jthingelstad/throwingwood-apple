@@ -201,4 +201,50 @@ import Testing
     #expect(CubicBezier(0.3, 1.6, 0.5, 1)(0.6) > 1, "an overshoot runs past the end")
     #expect(CubicBezier.easeIn(0) == 0 && CubicBezier.easeIn(1) == 1)
   }
+
+  /// A pitch match's payment names its pitch and match (web 3.2.23): the end card takes
+  /// only that one, never the newest match payment, which may be a match before it
+  /// verified late (Codex on throwingwood-web #552).
+  @Test func aPitchMatchsPaymentIsFoundByItsPitchAndNumber() async throws {
+    let answer = #"""
+      {"balance":1300,"today":{"paid":3,"of":5},"recent":[
+        {"at":9,"kind":"match","amount":20,"pitch":"nkuduy7c26yy","n":1,"opponent":"person","won":true},
+        {"at":8,"kind":"match","amount":10,"opponent":"club","won":false},
+        {"at":7,"kind":"match","amount":30,"pitch":"nkuduy7c26yy","n":2,"opponent":"person","won":true},
+        {"at":6,"kind":"match","amount":0,"pitch":"other1234567","n":1}
+      ]}
+      """#
+    let chips = try #require(MyChips.read(try JSONNode.parse(answer)))
+    #expect(chips.recent[0].pitch == "nkuduy7c26yy" && chips.recent[0].n == 1)
+    #expect(chips.recent[1].pitch == nil && chips.recent[1].n == nil)
+    #expect(PitchChips.payment(in: chips, pitch: "nkuduy7c26yy", n: 2)! == (30, 1300))
+    #expect(PitchChips.payment(in: chips, pitch: "nkuduy7c26yy", n: 1)! == (20, 1300))
+    // nothing paid (the sixth match of the day), another pitch, or not there yet
+    #expect(PitchChips.payment(in: chips, pitch: "other1234567", n: 1) == nil)
+    #expect(PitchChips.payment(in: chips, pitch: "nkuduy7c26yy", n: 3) == nil)
+
+    // asked until the payment is there: a refused call, then not yet, then paid
+    var asked = 0
+    let unpaid = MyChips(balance: 1270, paid: 2)
+    let paid = await PitchChips.paid(pitch: "nkuduy7c26yy", n: 2, sleep: { _ in }) {
+      asked += 1
+      if asked == 1 { throw PitchError("closed") }
+      return asked == 2 ? unpaid : chips
+    }
+    #expect(asked == 3)
+    #expect(paid?.amount == 30 && paid?.balance == 1300)
+
+    // never paid: every wait asked, then nil; signed out: nil at once
+    asked = 0
+    #expect(await PitchChips.paid(pitch: "nkuduy7c26yy", n: 3, sleep: { _ in }) { asked += 1; return chips } == nil)
+    #expect(asked == PitchChips.waits.count)
+    asked = 0
+    #expect(await PitchChips.paid(pitch: "nkuduy7c26yy", n: 2, sleep: { _ in }) { asked += 1; return nil } == nil)
+    #expect(asked == 1)
+    // the card no longer this match's: nothing more is asked
+    asked = 0
+    #expect(
+      await PitchChips.paid(pitch: "nkuduy7c26yy", n: 2, sleep: { _ in }, still: { false }) { asked += 1; return chips } == nil)
+    #expect(asked == 0)
+  }
 }
