@@ -130,8 +130,14 @@ jobs:
               else
                 while read -r suite; do tests+=("-only-testing:ThrowingWoodUITests/$suite"); done < <(jq -r '.[]' <<< "$UI")
               fi
-              # Start one phone while Xcode resolves packages and builds. Xcode
-              # waits for this same destination before it installs the tests.
+              # Compile once for the runner's CPU before loading the simulator.
+              # A booted phone competes with Swift and actool on a cold Mac.
+              dd="$RUNNER_TEMP/iphone"
+              xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood \
+                -destination 'generic/platform=iOS Simulator' -derivedDataPath "$dd" \
+                ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build-for-testing
+              runs=("$dd"/Build/Products/*.xctestrun)
+              [[ ${#runs[@]} == 1 && -f "${runs[0]}" ]] || { echo "Expected one iPhone test run"; exit 1; }
               phone=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
@@ -140,13 +146,10 @@ jobs:
                       for d in group if d["name"] == "iPhone 17"]
           print(max(versions)[1])')
               trap 'xcrun simctl shutdown "$phone" || true' EXIT
-              xcrun simctl bootstatus "$phone" -b &
-              boot=$!
-              xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood \
+              xcrun simctl bootstatus "$phone" -b
+              xcodebuild test-without-building -xctestrun "${runs[0]}" \
                 -destination "platform=iOS Simulator,id=$phone" \
-                -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
-                "${tests[@]}" test
-              wait "$boot"
+                -parallel-testing-enabled NO "${tests[@]}"
               ;;
             macOS)
               scripts/mac-build.sh --check
