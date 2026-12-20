@@ -617,8 +617,14 @@ struct SettingsOver: View {
   @ViewBuilder private func signedIn(_ account: Account) -> some View {
     section(SettingsTabWords.account, id: "settings-account") {
       SetRow(
-        label: SettingsTabWords.signedInAs, value: account.email, id: "account-email", chevron: false, rule: false,
+        label: SettingsTabWords.signedInAs, value: account.emailDisabled ? (account.recoveryEmail ?? account.tag ?? "") : account.email,
+        id: "account-email", chevron: false, rule: false,
         action: nil)
+      if model.appleLink || model.appleSignIn || model.socialOn(.accountRecovery) {
+        SetRow(label: "Sign-in methods", value: account.methodsLabel, id: "account-methods") {
+          model.accountSheet = .methods(account.id)
+        }
+      }
       row(
         onOff(SettingsTabWords.newsletter, id: "account-newsletter", account.newsletter) { on in
           run { try await model.account.setNewsletter(on) }

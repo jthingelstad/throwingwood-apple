@@ -131,6 +131,7 @@ public enum SocialPart: String, Sendable, CaseIterable {
   /// card. The api's `preview` (the chips answer's) shows them first to the accounts it
   /// names. Needs `accounts`, `pitches` and `badges`. Ships off.
   case emotes
+  case appleSignIn, appleLink, appleCreate, accountRecovery
 }
 
 /// The whole of /versions.json as this build reads it (the web's docs/VERSIONS.md "What

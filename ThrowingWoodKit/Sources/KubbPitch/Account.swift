@@ -63,6 +63,10 @@ public struct Account: Equatable, Sendable {
   public let tag: String?
   /// Their most used emotes (3.0, `emotes: [{ id, count }]`), as the api gave them.
   public var emotes: [EmoteCount] = []
+  public var linked: [String] = []
+  public var recoveryEmail: String?
+  public var emailDisabled = false
+  public var appleInactive = false
 
   public init(
     id: String, email: String, newsletter: Bool, card: AccountCard?, tag: String? = nil, emotes: [EmoteCount] = []
@@ -78,9 +82,14 @@ public struct Account: Equatable, Sendable {
   static func read(_ node: JSONNode?) -> Account? {
     guard let node, node.kind == .object, let id = node["id"]?.string, let email = node["email"]?.string
     else { return nil }
-    return Account(
+    var account = Account(
       id: id, email: email, newsletter: node["newsletter"]?.bool == true, card: AccountCard.read(node["card"]),
       tag: Tags.read(node["tag"]?.string), emotes: EmoteCount.list(node["emotes"]))
+    account.linked = node["linked"]?.items.compactMap { $0.string } ?? []
+    account.recoveryEmail = node["recoveryEmail"]?.string
+    account.emailDisabled = node["emailDisabled"]?.bool == true
+    account.appleInactive = node["appleInactive"]?.bool == true
+    return account
   }
 }
 
@@ -134,8 +143,20 @@ public enum AccountWords {
 /// Where the device keeps its sign-in: the cookie's name and value.
 @MainActor public protocol AccountSessionStore: AnyObject {
   func load() -> (name: String, value: String)?
-  func save(name: String, value: String)
+  var appleUser: String? { get }
+  func save(name: String, value: String, appleUser: String?)
   func clear()
+}
+
+extension AccountSessionStore {
+  public func save(name: String, value: String) { save(name: name, value: value, appleUser: nil) }
+}
+
+// Only an Apple sign-in stores the credential identifier. The same encrypted
+// item holds both fields so a replaced cookie cannot inherit another user.
+struct AppleSessionRecord: Codable {
+  let cookie: String
+  let user: String
 }
 
 /// The session in the Keychain, this device only, after its first unlock: service
@@ -150,16 +171,30 @@ public enum AccountWords {
       kSecAttrAccount as String: "session",
     ]
   }
-  public func load() -> (name: String, value: String)? {
+  private func data() -> Data? {
     var q = query
     q[kSecReturnData as String] = true
     q[kSecMatchLimit as String] = kSecMatchLimitOne
     var out: CFTypeRef?
     guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
-    return AccountCookie.decode(String(decoding: data, as: UTF8.self))
+    return data
   }
-  public func save(name: String, value: String) {
-    let data = Data("\(name)=\(value)".utf8)
+  public func load() -> (name: String, value: String)? {
+    guard let data = data() else { return nil }
+    let record = try? JSONDecoder().decode(AppleSessionRecord.self, from: data)
+    return AccountCookie.decode(record?.cookie ?? String(decoding: data, as: UTF8.self))
+  }
+  public var appleUser: String? {
+    guard let data = data() else { return nil }
+    return (try? JSONDecoder().decode(AppleSessionRecord.self, from: data))?.user
+  }
+  public func save(name: String, value: String, appleUser: String?) {
+    let cookie = "\(name)=\(value)"
+    var data = Data(cookie.utf8)
+    if let appleUser {
+      guard let encoded = try? JSONEncoder().encode(AppleSessionRecord(cookie: cookie, user: appleUser)) else { return }
+      data = encoded
+    }
     let found = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
     guard found == errSecItemNotFound else { return }
     var add = query
@@ -175,8 +210,15 @@ public enum AccountWords {
   public var kept: (name: String, value: String)?
   public init() {}
   public func load() -> (name: String, value: String)? { kept }
-  public func save(name: String, value: String) { kept = (name, value) }
-  public func clear() { kept = nil }
+  public private(set) var appleUser: String?
+  public func save(name: String, value: String, appleUser: String?) {
+    kept = (name, value)
+    self.appleUser = appleUser
+  }
+  public func clear() {
+    kept = nil
+    appleUser = nil
+  }
 }
 
 /// Where this build came from (3.0; the web's docs/VERSIONS.md "What the Apple apps mirror"
@@ -334,7 +376,7 @@ public enum AccountCookie {
   @discardableResult
   /// `notFound`: a 404 throws this code whatever its body (a code the api has no answer
   /// for may be answered by CloudFront's HTML: API.md "The pitch record").
-  func call(_ request: URLRequest, notFound: String? = nil) async throws -> JSONNode {
+  func call(_ request: URLRequest, notFound: String? = nil, appleUser: String? = nil, allowChoice: Bool = false) async throws -> JSONNode {
     let data: Data
     let response: URLResponse
     do {
@@ -353,7 +395,7 @@ public enum AccountCookie {
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 200
     switch AccountCookie.change(http?.value(forHTTPHeaderField: "Set-Cookie")) {
-    case .set(let name, let value)?: session.save(name: name, value: value)
+    case .set(let name, let value)?: session.save(name: name, value: value, appleUser: appleUser)
     case .cleared?: session.clear()
     case nil: break
     }
@@ -370,6 +412,9 @@ public enum AccountCookie {
     if status == 404, let notFound { throw PitchError(notFound) }
     let sent = request.value(forHTTPHeaderField: "Cookie") != nil
     if let code = node?["error"]?.string {
+      if allowChoice, status == 409, code == "no-player", let proof = node?["proof"]?.string, !proof.isEmpty {
+        throw EmailChoice(proof: proof)
+      }
       if code == "signed-out" {
         session.clear()
         kept.clear()
@@ -429,12 +474,13 @@ public enum AccountCookie {
 
   /// `POST account/start`: mail a link and a six-digit code. `turnstile` is Cloudflare's
   /// token where the app has one; the api checks it (observe mode refuses nothing).
-  public func start(email: String, newsletter: Bool, turnstile: String? = nil) async throws {
+  public func start(email: String, newsletter: Bool, turnstile: String? = nil, existing: Bool = false) async throws {
     var fields: [(String, JS)] = [
       ("email", .string(email.trimmingCharacters(in: .whitespacesAndNewlines))),
     ]
     if let turnstile, !turnstile.isEmpty { fields.append(("turnstile", .string(turnstile))) }
     fields.append(("newsletter", .bool(newsletter)))
+    if existing { fields.append(("intent", .string("existing"))) }
     try await call(request("account/start", method: "POST", body: .object(fields)))
   }
 
@@ -446,13 +492,15 @@ public enum AccountCookie {
   /// The same, with whether this sign-in made the account: the api's `made` (web #354),
   /// true only at the first verify of an address. The app counts `account_created` on it
   /// alone (the web's #359; docs/ANALYTICS.md), so signing back in never counts again.
-  public func verified(email: String, code: String) async throws -> (account: Account, made: Bool) {
-    let body = JS.object([
+  public func verified(email: String, code: String, existing: Bool = false) async throws -> (account: Account, made: Bool) {
+    var fields: [(String, JS)] = [
       ("email", .string(email.trimmingCharacters(in: .whitespacesAndNewlines))),
       ("code", .string(AccountInput.cleanCode(code))),
-    ])
+    ]
+    if existing { fields.append(("intent", .string("existing"))) }
+    let body = JS.object(fields)
     // a code that has run out is 404 expired, through CloudFront an HTML /404.html
-    let reply = try await call(request("account/verify", method: "POST", body: body), notFound: "expired")
+    let reply = try await call(request("account/verify", method: "POST", body: body), notFound: "expired", allowChoice: existing)
     return (try account(reply), reply["made"]?.bool == true)
   }
 

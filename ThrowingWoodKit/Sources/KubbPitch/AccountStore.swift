@@ -30,6 +30,9 @@ import Observation
   public private(set) var endedElsewhere = false
   // The same player can sign back in while a previous request is still running.
   @ObservationIgnored private var generation = 0
+  /// Only a session established through Apple needs a device credential
+  /// check. A temporary failure is not a revocation.
+  @ObservationIgnored public var appleAuthorized: (@MainActor (String) async throws -> Bool)?
 
   public init(api: AccountAPI) {
     self.api = api
@@ -66,6 +69,16 @@ import Observation
     }
     let current = generation
     do {
+      if let user = api.session.appleUser, let check = appleAuthorized {
+        let cookie = api.sessionCookie
+        let allowed = try? await check(user)
+        guard generation == current, cookie == api.sessionCookie, !Task.isCancelled else { return }
+        if allowed == false {
+          try? await signOut()
+          checked = true
+          return
+        }
+      }
       let before = account?.card
       let refreshed = try await api.me()
       guard generation == current else { return }
@@ -116,6 +129,50 @@ import Observation
     let saved = try await api.setNewsletter(on)
     guard generation == current else { throw CancellationError() }
     update(saved)
+  }
+
+  /// A link changes methods on the existing session. It never runs the
+  /// sign-in hooks or replaces the player with a later response.
+  public func linkApple(_ attempt: AppleAttempt, player: String) async throws {
+    let current = generation
+    guard account?.id == player else { throw PitchError("account-changed") }
+    try await attempt.link(to: player)
+    guard generation == current, account?.id == player else { throw CancellationError() }
+    guard let result = try await api.me(), result.id == player, result.linked.contains("apple"),
+      generation == current, account?.id == player else { throw PitchError("account-changed") }
+    update(result)
+  }
+
+  private func methods(_ path: String, player: String, fields: [(String, JS)]) async throws -> JSONNode {
+    guard account?.id == player else { throw PitchError("account-changed") }
+    let current = generation
+    let body = JS.object([("account", .string(player))] + fields)
+    let reply = try await api.send("account/" + path, method: "POST", body: body)
+    guard generation == current, account?.id == player else { throw CancellationError() }
+    return reply
+  }
+
+  public func recovery(player: String, email: String, code: String? = nil) async throws {
+    var fields: [(String, JS)] = [("email", .string(email.trimmingCharacters(in: .whitespacesAndNewlines)))]
+    if let code {
+      fields.append(("code", .string(AccountInput.cleanCode(code))))
+      let reply = try await methods("recovery/verify", player: player, fields: fields)
+      guard let updated = Account.read(reply["account"]), updated.id == player else { throw PitchError("account-changed") }
+      update(updated)
+    } else {
+      _ = try await methods("recovery/start", player: player, fields: fields)
+    }
+  }
+
+  public func checkDisconnect(player: String, method: String) async throws {
+    let reply = try await methods("disconnect/check", player: player, fields: [("method", .string(method))])
+    guard reply["ready"]?.bool == true else { throw PitchError(reply["reason"]?.string ?? "email-required") }
+  }
+
+  public func disconnect(player: String, method: String) async throws {
+    let reply = try await methods("disconnect", player: player, fields: [("method", .string(method))])
+    guard let updated = Account.read(reply["account"]), updated.id == player else { throw PitchError("account-changed") }
+    update(updated)
   }
 
   public func signOut(everywhere: Bool = false) async throws {
