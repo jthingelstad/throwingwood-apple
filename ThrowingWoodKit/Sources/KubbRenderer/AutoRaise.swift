@@ -578,7 +578,9 @@ extension PitchSession {
 
   func stoodShowTick(_ dt: Double) throws -> Bool {
     guard var s = stoodShow else { return false }
-    s.age += dt
+    // actions waiting behind it hurry it as they do another member's raise (the web's
+    // liftFrame runs the engine's own raises at the same `catchUp`), so a watcher keeps up
+    s.age += dt * (1 + RaisePace.catchUp * Double(raiseCatchUp))
     while s.k < s.kubbs.count, s.age >= s.total {
       s.age -= s.total
       s.k += 1

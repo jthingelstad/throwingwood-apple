@@ -1839,6 +1839,22 @@ public enum LobbyEntry: Identifiable, Equatable {
     return thrown
   }
 
+  /// A watcher (an observer, or a member with no side) with others' actions waiting
+  /// behind the throw playing skips it, until it is within one throw of live, then plays
+  /// at full length again: players skip and move on, and a watcher who played every throw
+  /// through fell turns behind (Jamie, 2026-12-19: "I was on turn 12 and the players were
+  /// on turn 14"). The web's game.js `catchingUp`. A throw still being computed is skipped
+  /// once its recording is there, so its slices stay a frame each. Players are never
+  /// hurried. Raises, watched or the engine's own, run faster for each action waiting
+  /// (`actionsWaiting`, the web's lift.js `catchUp`), for everyone.
+  var catchingUp: Bool { stage == .match && board.watching && !queue.isEmpty }
+  private func catchUp() throws {
+    if board.raiseShowing { board.actionsWaiting = queue.count }
+    guard catchingUp, board.playback != nil, !board.playbackLocal, !board.inFlight else { return }
+    try board.skipPlayback()
+    if board.raiseShowing { board.actionsWaiting = queue.count }
+  }
+
   /// The board is drawing something the queue waits behind: a throw's playback or a
   /// watched raise.
   private var boardBusy: Bool { board.playing || board.raiseWatch != .none }
@@ -1852,6 +1868,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     // the board's the rest of it
     // a job of the pitch's engine that ends in this slice is shown by `jobEnded`
     let spent = controller.pump()
+    try catchUp()
     let drew = try board.tick(dt, budgetMs: board.sliceBudgetMs - spent)
     // the queue drains whenever the board is free and the last frame left it busy or
     // actions wait: from the state, not from catching the moment it ended in this

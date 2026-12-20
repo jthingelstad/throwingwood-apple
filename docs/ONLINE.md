@@ -685,6 +685,19 @@ after joining stays RECONNECTING. `replaced`, and a join refused as full, no-pit
 bad-member, bad-role, already-joined or bad-message, end the client for good. Every
 such state offers Home.
 
+## A watcher keeps up (the web's game.js `catchingUp`)
+
+Players skip their playbacks and throw again at once, so a watcher who played every
+throw through fell turns behind (Jamie, 2026-12-19: "I was on turn 12 and the players
+were on turn 14"). A watcher (an observer, or a member with no side) with others'
+actions waiting behind the throw playing skips it, until it is within one throw of live,
+then plays at full length again (`OnlinePitch.catchingUp`). A throw still being computed
+is skipped once its recording is there. Players are never hurried. Raises, another
+member's or the engine's own after a throw, run `RaisePace.catchUp` (2) times faster
+more for each action waiting, for everyone (the web's lift.js `catchUp`).
+`WatcherCatchUpTests` throws faster than a throw plays and checks the watcher stays
+within reach.
+
 ## Scope and verification
 
 The addresses live in `PitchConfiguration`, one value each: the pitch server
