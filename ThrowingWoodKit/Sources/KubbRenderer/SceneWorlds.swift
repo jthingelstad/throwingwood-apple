@@ -290,7 +290,7 @@ extension Painter {
       let cross = wind.x * projection.c.rx + wind.y * projection.c.ry
       snowfall(time: time, drift: effects?.snowOffset(time: time, crosswind: cross) ?? 0)
     }
-    if let arc = scene.arc { trajectory(arc, ground: false) }
+    if let arc = scene.arc { trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 
   // ---------- the beach ----------
@@ -713,7 +713,7 @@ extension Painter {
     marks(scene)
     kidCones(scene, KidLine.cone("bw"))
     pieces(scene, paint: .of("bw"))
-    if let arc = scene.arc { trajectory(arc, ground: false) }
+    if let arc = scene.arc { trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 }
 

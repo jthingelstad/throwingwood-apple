@@ -182,7 +182,7 @@ public enum PitchRenderer {
     p.marks(scene)
     p.kidCones(scene)
     p.pieces(scene)
-    if let arc = scene.arc { p.trajectory(arc, ground: false) }
+    if let arc = scene.arc { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 }
 
@@ -437,7 +437,9 @@ extension Painter {
       fill(p, white)
       stroke(p, ink, 2)
     }
-    if let m = scene.marker, m.shown != false, let r = m.r {
+    if let m = scene.landingSpot, let r = m.r {
+      landingSpot(m.point, r)
+    } else if let m = scene.marker, m.shown != false, let r = m.r {
       let p = ring(m.point, r)
       fill(p, 0xfff6c8, alpha: 0.18)
       outlined(p, 0xfff6c8, 3)
@@ -448,8 +450,27 @@ extension Painter {
     }
   }
 
-  func trajectory(_ arc: [V3], ground: Bool, track: (rgb: Int, alpha: Double) = (ink, 0.28)) {
+  /// A drilled kubb's landing spot (the web's render/world.js drawLanding): a warm disc
+  /// with a ring and a solid dot in the middle, no cross. It is a place on the ground,
+  /// not a sight, and never white, so it is not taken for the throw's dots or a line.
+  func landingSpot(_ c: V3, _ r: Double) {
+    let p = ring(c, r)
+    fill(p, Self.land, alpha: 0.38)
+    outlined(p, Self.land, 4)
+    let dot = ring(c, r * 0.28)
+    fill(dot, Self.land)
+    stroke(dot, ink, 2)
+  }
+  static let land = 0xffc93c
+
+  /// spot: a drill's landing spot. The dots in the air stop at its rim and are clipped
+  /// out of it, so a high arc that climbs through it on the screen never covers it.
+  func trajectory(
+    _ arc: [V3], ground: Bool, spot: GroundMark? = nil,
+    track: (rgb: Int, alpha: Double) = (ink, 0.28)
+  ) {
     guard let end = arc.last else { return }
+    let stopShort = spot?.r ?? 0.45
     let p = CGMutablePath()
     var last: V3?
     var pen = false
@@ -461,8 +482,8 @@ extension Painter {
         func distance(_ q: V3) -> Double { hypot(q.x - end.x, q.y - end.y) }
         let da = distance(last)
         let db = distance(v)
-        if db <= 0.45 && da > db {
-          v = last + (v - last) * max(0, (da - 0.45) / (da - db))
+        if db <= stopShort && da > db {
+          v = last + (v - last) * max(0, (da - stopShort) / (da - db))
           stop = true
         }
       }
@@ -475,8 +496,26 @@ extension Painter {
       last = v
       if stop { break }
     }
-    ctx.setLineDash(phase: 0, lengths: ground ? [3, 5] : [7, 6])
-    if ground { stroke(p, track.rgb, 2.5, alpha: track.alpha) } else { outlined(p, white, 2.5) }
-    ctx.setLineDash(phase: 0, lengths: [])
+    if ground {
+      ctx.setLineDash(phase: 0, lengths: [3, 5])
+      stroke(p, track.rgb, 2.5, alpha: track.alpha)
+      ctx.setLineDash(phase: 0, lengths: [])
+      return
+    }
+    // the throw's path in the air: round white dots on ink (a zero dash with round caps),
+    // never dashes like the pitch's lines (the web's drawArc)
+    ctx.saveGState()
+    if let spot, let r = spot.r {
+      let hole = CGMutablePath()
+      hole.addRect(CGRect(x: -1e5, y: -1e5, width: 2e5, height: 2e5))
+      hole.addPath(ring(spot.point, r))
+      ctx.addPath(hole)
+      ctx.clip(using: .evenOdd)
+    }
+    ctx.setLineCap(.round)
+    ctx.setLineDash(phase: 0, lengths: [0, 9])
+    stroke(p, ink, 7)
+    stroke(p, white, 4.5)
+    ctx.restoreGState()
   }
 }

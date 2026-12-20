@@ -211,7 +211,7 @@ extension Painter {
       before: { halos($0, neon: !night) },
       baton: { s, _ in night ? moonlitBaton(s) : neonBaton(s) })
     effects?.draw(ctx, projection)
-    if let arc = scene.arc { trajectory(arc, ground: false) }
+    if let arc = scene.arc { trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 
   /// The lines in one colour, `width` metres across on the ground, never under

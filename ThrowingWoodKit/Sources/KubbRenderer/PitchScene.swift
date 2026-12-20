@@ -112,6 +112,11 @@ public struct PitchScene: Decodable, Sendable {
   /// kubb is thrown from it. Drawn as short dots with a cone at each end.
   var kidY: Double?
   var marker, thrower: GroundMark?
+  /// The marker is a drilled kubb's landing spot (the engine's `aim.drill`, 3.3.0: where
+  /// it first touches the ground), drawn as a spot, not a target (the web's drawLanding).
+  var landing: Bool? = nil
+  /// The landing spot the throw's dots end at and are never drawn over; nil otherwise.
+  var landingSpot: GroundMark? { landing == true && marker?.shown != false ? marker : nil }
   var weatherWind: V2?
   var arc: [V3]?
   // Release preserves the aim's projected x even as the camera starts tracking the throw.

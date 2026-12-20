@@ -45,7 +45,7 @@ extension Painter {
     marks(scene)
     kidCones(scene)
     pieces(scene, paint: lighting)
-    if let arc = scene.arc { trajectory(arc, ground: false) }
+    if let arc = scene.arc { trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 
   /// The Court's floor (engine 1.10.0, surface `foam`): a matte EVA mat in the court's two
