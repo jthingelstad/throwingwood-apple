@@ -70,14 +70,18 @@ A match on a phone and one in a browser are the same match only if every hash ag
 - **Lua 5.4.5 and musl 1.2.5's math**, never Apple's libm. Both C targets build with
   `-ffp-contract=off -fno-builtin -fno-modules`; don't drop any of them. Update Lua or
   musl only with `scripts/vendor-c.sh` (docs/AGENT-REFERENCE.md "The engine: the detail").
-- **The game's Lua** is a tagged kubb-engine release, `TAG` in `scripts/vendor-engine.sh`
-  (`OLDER` empty since 3.2). Never edit the vendored files: fix kubb-engine, then move to
-  its next tag.
-- **Carry only the newest approved engine.** Keep OLDER empty until the owner explicitly
-  chooses overlap. Old saves and replays still need the unsupported-version message.
-- **Moving to a new engine release:** read its CHANGELOG and docs/CLIENTS.md section, set
-  `TAG` (leave `OLDER` empty), run
-  `scripts/vendor-engine.sh sync`, then the focused adoption tests. Every golden
+- **The game's Lua** is a tagged kubb-engine release, `TAG` in `scripts/vendor-engine.sh`,
+  and the previous release's, `OLDER`. Never edit the vendored files: fix kubb-engine,
+  then move to its next tag.
+- **Two engines, 3.3 and 3.2, from 3.3 on** (Jamie, 2026-12-20: "bundle the 3.2 engine as
+  well as the 3.3 engine in all these releases"; the December 17 newest-only rule is
+  over). Every app (iPhone, iPad, Mac, Apple TV, Vision Pro) carries both, so the App
+  Store's 3.2.0 builds keep playing online. Dropping 3.2 is Jamie's call. The policy is
+  the web's docs/ENGINES.md; this repo's is docs/ENGINES.md.
+- **Moving to a new engine release:** read its CHANGELOG and docs/CLIENTS.md section, put
+  the old `TAG` in `OLDER`, set `TAG`, add `.copy("Engines")` to the KubbEngine target in
+  Package.swift, run `scripts/vendor-engine.sh sync`, then the focused adoption tests and
+  the two-engine tests. Every golden
   action must match: a failing golden test is a determinism bug, never a fixture to
   regenerate (the corpus is made on the engine's reference platform).
 

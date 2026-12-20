@@ -382,6 +382,7 @@ struct LobbyCard: View {
       if let line = online.engineLine, line != online.note {
         LobbyNote(text: line, id: "lobby-engine")
       }
+      if let newer = online.newerOff { LobbyNote(text: newer, id: "lobby-newer") }
       if !online.note.isEmpty { LobbyNote(text: online.note, id: "lobby-note") }
       if let hint { LobbyNote(text: hint, id: online.isHost ? "lobby-hint" : "waiting") }
       if VersionWords.asksToUpdate(online.engineLine) {

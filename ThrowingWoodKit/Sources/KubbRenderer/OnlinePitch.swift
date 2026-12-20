@@ -248,6 +248,16 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// from the apps since 2.1, even on a 1.13 pitch whose engine still lists it), Opening,
   /// Raising and Wind, in the solo card's order (`SoloOptions.ordered`), never `hiddenRows`.
   public private(set) var optionRows: [MatchOption] = []
+  /// The newest engine's settings the next game's engine lacks (`PitchController.newerRows`,
+  /// the web's lobby `newerRows`): each shown as not on this pitch, with the reason.
+  public private(set) var newerRows: [PitchController.NewerRow] = []
+  /// The newest engine's major.minor, for the reason ("Needs every player on version 3.3.").
+  public var newestMinor: String { controller.newestMinor }
+  /// The line under the seats while a newer setting is on and this game cannot play it.
+  public var newerOff: String? {
+    let on = newerRows.filter(\.on).map { LobbyWords.rows[$0.id] ?? $0.label }
+    return on.isEmpty ? nil : LobbyWords.newerOff(on)
+  }
   /// Rows the lobby never shows (the web's HIDDEN_ROWS): the set, which the scene
   /// decides (the 1.0 design), as on the solo card; the engine's card has no Kubbs row
   /// while no scene allows two sets; and Games (2.1.2, No Games setting: every START is
@@ -1085,6 +1095,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       emptySide: roster.values.contains { $0.isEmpty }, anySeat: anySeat)
     let card = controller.optionRows(scene: options["scene"] ?? "day")
     let rows = card?["rows"] ?? (try? controller.optionRows())
+    newerRows = controller.newerRows(pitch.document, scene: options["scene"] ?? "day", hidden: Self.hiddenRows)
     optionRows = SoloOptions.ordered(
       ((try? JSONDecoder().decode([MatchOption].self, from: Data((rows?.raw.text ?? "[]").utf8))) ?? []).filter {
         !Self.hiddenRows.contains($0.id)

@@ -1,7 +1,22 @@
 # Engines the app carries
 
-Current policy from 3.2 onward is one approved engine. Keep OLDER empty. The overlap
-instructions below are historical unless the owner explicitly reopens overlap.
+**From 3.3 on every app carries two engines, 3.3 and 3.2** (Jamie, 2026-12-20: "we need
+to go back to supporting multiple versions of the engine at the same time. So bundle the
+3.2 engine as well as the 3.3 engine in all these releases."). "The rule" below is in
+force again: `TAG=v3.3.0`, `OLDER=(v3.2.0)`. The policy for every client (which builds
+carry which engines, a setting only the newer engine has, a 3.2 player arriving during
+a 3.3 game) is the web's docs/ENGINES.md "Engines 3.2 and 3.3 together". Dropping 3.2
+is Jamie's call.
+
+- A new solo, practice or local game plays on 3.3.
+- A pitch plays on the newest engine the host and every seated player carry
+  (`pitch.engineFor`): a 3.2-only player (the App Store's 3.2.0, Android Preview 3)
+  makes it a 3.2 pitch. The lobby then shows each setting only 3.3 has (Kubb Stacking)
+  as "Not on this pitch", "Needs every player on version 3.3."
+  (`PitchController.newerRows`, `LobbyWords.newerValue`, `newerNote`), and while one is
+  on, "Kubb Stacking is off for this game: not every player has the newest Throwing
+  Wood." (`newerOff`). The words are the web's `contract/words.json`.
+- Saves, replays, watching and pitch links play on their own engine from 3.2.0 on.
 
 ## Offline 3.2 candidate
 

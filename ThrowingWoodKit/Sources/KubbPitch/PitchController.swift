@@ -405,6 +405,63 @@ import KubbEngine
     return card
   }
 
+  /// A setting the newest engine offers and the lobby's engine does not (the web's
+  /// `newerRows`, docs/ENGINES.md "Engines 3.2 and 3.3 together"): a pitch plays on the
+  /// newest engine every seated player carries, so one player with only an older Throwing
+  /// Wood makes it an older pitch, and a newer setting (Kubb Stacking, engine 3.3) cannot
+  /// be played there. Shown as not on this pitch, never left out without a word.
+  public struct NewerRow: Equatable, Sendable {
+    public let id, label: String
+    /// The document holds it set away from its default (read by the newest engine, which
+    /// knows where it is kept): the lobby says it is off for this game.
+    public let on: Bool
+    public init(id: String, label: String, on: Bool) {
+      self.id = id
+      self.label = label
+      self.on = on
+    }
+  }
+
+  /// The rows of `newest` (the newest engine's card, `[id, label, choices]`) that `room`
+  /// (the lobby engine's) lacks, the scene and `hidden` left out; `held` the options the
+  /// newest reads from the document, `defaults` its OPTION_DEFAULTS. Pure, for the tests.
+  nonisolated public static func newerRows(
+    newest: [[JSONNode]], room: [[JSONNode]], held: [String: String], defaults: [String: String],
+    hidden: Set<String>
+  ) -> [NewerRow] {
+    let have = Set(room.compactMap { $0.first?.string })
+    return newest.compactMap { row in
+      guard let id = row.first?.string, id != "scene", !have.contains(id), !hidden.contains(id) else { return nil }
+      let label = row.count > 1 ? (row[1].string ?? id) : id
+      let on = held[id].map { v in defaults[id].map { $0 != v } ?? false } ?? false
+      return NewerRow(id: id, label: label, on: on)
+    }
+  }
+
+  /// The newer rows for this pitch's next game on `scene` (empty on a pitch that plays the
+  /// newest), `hidden` the rows the lobby never shows.
+  public func newerRows(_ doc: JSONText, scene: String, hidden: Set<String>) -> [NewerRow] {
+    let room = lobbyEngine()
+    let newest = engines.newest
+    guard room !== newest else { return [] }
+    func rows(_ e: Engine) -> [[JSONNode]] {
+      let card = try? Self.pitchCall(e, "optionRows", [("scene", .string(scene)), ("pitch", .bool(true))])
+      return (card?["rows"]?.items ?? []).map(\.items)
+    }
+    let all = rows(newest)
+    guard !all.isEmpty else { return [] }
+    let held = (try? Self.pitchCall(newest, "optionsOf", [("doc", .raw(doc))]))?.members ?? []
+    let defaults = (try? Self.pitchCall(newest, "constants", []))?["OPTION_DEFAULTS"]?.members ?? []
+    func strings(_ m: [(String, JSONNode)]) -> [String: String] {
+      Dictionary(m.compactMap { k, v in v.string.map { (k, $0) } }, uniquingKeysWith: { a, _ in a })
+    }
+    return Self.newerRows(
+      newest: all, room: rows(room), held: strings(held), defaults: strings(defaults), hidden: hidden)
+  }
+
+  /// The newest engine's major.minor (the version a newer setting needs).
+  public var newestMinor: String { engines.carried.first ?? "" }
+
   /// The lobby's engine takes a scene (`scene` in its OPTION_DEFAULTS, since 0.9): the
   /// host may pick one, written to the room's `settings.scene`. On 0.8 or 0.7 none is
   /// offered and the pitch is drawn as the day.
