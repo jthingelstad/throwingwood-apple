@@ -67,7 +67,10 @@ docs/UNIVERSAL-LINKS.md), and the web game in a browser where it is not.
 seats `LobbyPlan` (KubbPitch), the web's 3.1 words and numbers. At the top a round Back and
 the round pitch menu; the pitch's name; one ink pill of facts ("Beach · Nearby · 🔒 PIN ·
 #TAG", a Quick Pitch's "Quick Pitch", a house pitch's level), "Connecting…" while it is.
-Then one paper box: the two sides under Us and Them (your side first and marigold; a
+Under it, signed in on someone else's lasting pitch (never your own, a Quick Pitch, a
+faded or house pitch, or to a watcher; `LobbyFollow.offered`), FOLLOW / FOLLOWING
+(`LobbyFollowToggle`, the web's 3.2.24 `lb-follow`) and the line a tap leaves under it
+("Follow a pitch" below). Then one paper box: the two sides under Us and Them (your side first and marigold; a
 watcher sees the team names), each seat a card (face ringed in its side's colour, name,
 "you · host", "Hard throw", "guest", "bot · Club"), an open seat dashed, "+" and "Tap to
 fill" ("Tap to sit" while you have no seat). Under the seats "This game: …" and, while
@@ -77,7 +80,10 @@ foot (UPDATE when this app is the one behind) or the hint over it ("Waiting for 
 to start."). The web's READY and Sides are the web's alone.
 
 Every seat opens a centred card (`OverCard`, never a sheet): yours (a guest's SETTINGS,
-where the name changes; your throw; MOVE TO THEM; SIT OUT), another player's (face, card
+where the name changes; your throw, which is locked with "Locked until this game ends."
+while a match this device has a seat in runs, as Settings' Throw row is
+(`OnlinePitch.throwLocked`, the web's 3.2.24 `throwLock`; the pitch keeps the seat's level
+whatever a `me` says, conformance `throw-locked`); MOVE TO THEM; SIT OUT), another player's (face, card
 line, VIEW PROFILE or "No profile yet.", MUTE while hollers show; the host's MOVE TO and
 REMOVE FROM PITCH after a question), a bot's (how it plays; the host's level and REMOVE
 BOT), an open seat's (SIT HERE, invite, tell the tag, and the host's Add a bot at each
@@ -359,7 +365,12 @@ and records keep `watch`). Every pitch a signed-in player plays on is followed f
 the web's API.md "Watching on its own": the api adds the watch from the match's keep or a
 claimed seat, `auto` on the list). FOLLOWING on the pitch's card (never on a house pitch) and
 UNFOLLOW in Your pitches (3.0, below; 2.1's "Pitches you follow" before it) stop a pitch for good; FOLLOW follows
-it again; a guest sees neither. The list is the account's (`account/watch`), at most 50. Alerts are asked
+it again; a guest sees neither. The lobby's head has FOLLOW / FOLLOWING too (3.2, the web's
+3.2.24; `LobbyFollowToggle`): its state from `GET account/watch`, a tap `PUT` or `DELETE
+account/watch/<code>`, and the first follow asks iOS for alerts; the line under it is the
+web's words (`LobbyWords.follow…`), but a refusal says the device's Settings, not a
+browser's. A follow there counts `pitch_followed`, and an alert that opens its pitch
+`push_opened` (docs/ANALYTICS.md). The list is the account's (`account/watch`), at most 50. Alerts are asked
 for after a signed-in player's first finished online match that is not on a house pitch
 (the MatchEnd board's third panel, once a device, `pitch.alertsAsked`): when the player
 leaves the winner card by NEXT GAME, LOBBY or HOME, "Want a ping when <pitch> plays?"
@@ -554,10 +565,20 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   not cancel the aim. The picker (`EmotePicker`) is a small grass panel by the button
   (`min(352, width - 24)` wide, under it at its left, above it when there is no room),
   which sits under the header, clear of the throw's tray and the minimap:
-  the favorites, 4 by 2, no words; one tap sends and closes, a tap anywhere else closes
-  it. Your own plays at once (the pitch sends no echo); another
+  pages of 4 by 2, no words (the web's 3.2.22): the favorites first, then every other
+  emote the player owns in the catalogue's order, 8 a page (`EmoteRules.pickerPages`); a
+  sideways swipe or the ‹ › buttons under them turn the page, the dots say which (and
+  VoiceOver's adjustable action turns it); one tap sends and closes, a tap anywhere else
+  closes it. Your own plays at once (the pitch sends no echo); another
   member's plays far (the other team), near (yours) or crowd (watchers, or a member with
-  no seat) with the sender's name (`EmotePlacesView`, `EmoteSpots.phone`). The animation
+  no seat) with the sender's name (`EmotePlacesView`, `EmoteSpots.phone`). A watcher's
+  enters the crowd from the left or the right of the screen, the side its member id
+  gives (`CrowdSide.of`, the web's `crowdSide`, PROTOCOL.md section 12 item 20), so
+  every screen puts one watcher's on the same side; it slides in with a small turn (none
+  under Reduce Motion), its bubble mirrored on the left. While a match runs and anyone
+  watches, the Watching row sits at the top left under the header (`WatchersRow`, the
+  web's 3.2.22): "WATCHING", at most 4 faces (yours ringed dashed) and "+n", each opening
+  that watcher's player card; it hides on the end card and while the picker is open. The animation
   (APNG, ImageIO's `CGAnimateImageDataWithBlock`) replaces the still once it is ready;
   under Reduce Motion the still alone. A `not-owned` or `no-card` refusal renews the card
   (once in 10 s) and joins again, as the web does; an account change drops the player's

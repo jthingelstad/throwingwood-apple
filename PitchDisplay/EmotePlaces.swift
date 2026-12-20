@@ -8,7 +8,9 @@ import UIKit
 // the catalog's 164 by 124 artboard with the bubble's shell under the emote, in the
 // emote's tier's outline (Club marigold, Pro violet; Beginner and the flags plain). Far, the
 // other side, centred at the top past the header; near, this view's side, low at the
-// left; crowd, a watcher's, at the right. Each shows one emote at a time (a newer one
+// left; crowd, a watcher's, at the left or right edge (the watcher's `CrowdSide`; web
+// 3.2.22), sliding in from it, its bubble's tail to that edge, on a dashed tag. Each
+// shows one emote at a time (a newer one
 // replaces it). The still shows at once and the animation (APNG, ImageIO's player,
 // `EmoteAnimation`) once it is in; under Reduce Motion the still stays for the same time.
 // Its sound starts with the animation's first frame (or the still, under Reduce Motion)
@@ -55,9 +57,12 @@ struct EmoteSpots: Equatable {
   /// The near place's left edge, and its foot's distance from the screen's foot.
   var nearLeft: CGFloat
   var nearBottom: CGFloat
-  /// The crowd's right edge from the screen's right, and its top.
+  /// The crowd's right edge from the screen's right, and its top; at the left, its left
+  /// edge from the screen's left and its top there (the web's 27%, clear of the near place).
   var crowdRight: CGFloat
   var crowdTop: CGFloat
+  var crowdLeft: CGFloat
+  var crowdTopLeft: CGFloat
   /// Every place drawn this much larger (the TV's 2).
   var scale: CGFloat = 1
 
@@ -67,13 +72,15 @@ struct EmoteSpots: Equatable {
   /// The TV's (and an iPad's pitch display): every place twice the phone's, far under the
   /// score bug (where the hollers stood), near above the thrower's lower third, the crowd at
   /// the right inside the broadcast's 80 pt margin.
-  static let tv = EmoteSpots(farTop: 150, nearLeft: 80, nearBottom: 200, crowdRight: 80, crowdTop: 400, scale: 2)
+  static let tv = EmoteSpots(
+    farTop: 150, nearLeft: 80, nearBottom: 200, crowdRight: 80, crowdTop: 400, crowdLeft: 80, crowdTopLeft: 300, scale: 2)
 
   static func phone(size: CGSize, safe: ScreenInsets, upright: Bool, headerBottom: CGFloat?) -> EmoteSpots {
     EmoteSpots(
       farTop: upright ? (headerBottom ?? (safe.top + 66)) + 96 : safe.top + 84,
       nearLeft: safe.left + 6, nearBottom: safe.bottom + size.height * 0.18,
-      crowdRight: safe.right + 4, crowdTop: size.height * 0.41)
+      crowdRight: safe.right + 4, crowdTop: size.height * 0.41, crowdLeft: safe.left + 4,
+      crowdTopLeft: size.height * 0.27)
   }
 }
 
@@ -98,11 +105,16 @@ struct EmotePlacesView: View {
               switch place {
               case .far: CGPoint(x: size.width / 2, y: spots.farTop + h * s / 2)
               case .near: CGPoint(x: spots.nearLeft + w * s / 2, y: size.height - spots.nearBottom - h * s / 2)
-              case .crowd: CGPoint(x: size.width - spots.crowdRight - w * k / 2, y: spots.crowdTop + h * k / 2)
+              case .crowd:
+                showing.side == .left
+                  ? CGPoint(x: spots.crowdLeft + w * k / 2, y: spots.crowdTopLeft + h * k / 2)
+                  : CGPoint(x: size.width - spots.crowdRight - w * k / 2, y: spots.crowdTop + h * k / 2)
               }
             EmotePlaying(emotes: emotes, place: place, showing: showing)
-              .id(showing.serial)
               .scaleEffect(k)
+              // a watcher's slides in from its side of the screen (none under Reduce Motion)
+              .modifier(CrowdArrival(on: place == .crowd, side: showing.side, travel: w * k + 40 + (showing.side == .left ? spots.crowdLeft : spots.crowdRight)))
+              .id(showing.serial)
               .position(centre)
           }
         }
@@ -129,8 +141,14 @@ struct EmotePlaying: View {
   @State private var shell: Double = 1
   @State private var began = 0
 
-  /// The web's name tag: cream with an ink line.
+  /// The web's name tag: cream with an ink line; a watcher's pale blue, dashed.
   static let tagPaper = Color(red: 1, green: 0xf6 / 255, blue: 0xe0 / 255)
+  static let crowdPaper = Color(red: 0xdd / 255, green: 0xe8 / 255, blue: 0xf4 / 255)
+  /// On the left the bubble is turned round, its tail to the left edge, and the emote,
+  /// never turned (a flag reads the right way), moves with it: the catalog's bubble (x 16,
+  /// 80 wide in the 164 artboard) has its centre at 56, turned at 108.
+  var leftCrowd: Bool { place == .crowd && showing.side == .left }
+  static let turnedShift = 52.0 / 164 * EmotePlacesView.board.width
   static let ink = Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
 
   var body: some View {
@@ -139,21 +157,31 @@ struct EmotePlaying: View {
     ZStack(alignment: .topLeading) {
       // the place's tail, in the emote's tier's outline (docs/EMOTES.md)
       EmoteArt(url: cat?.shell(place, for: emote), store: emotes.store).opacity(shell)
-      if let frame {
-        Image(decorative: frame, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
-      } else {
-        EmoteArt(url: emote?.still, store: emotes.store)
+        .scaleEffect(x: leftCrowd ? -1 : 1, y: 1)
+      Group {
+        if let frame {
+          Image(decorative: frame, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+        } else {
+          EmoteArt(url: emote?.still, store: emotes.store)
+        }
       }
+      .offset(x: leftCrowd ? Self.turnedShift : 0)
       if let tag = showing.tag {
+        let crowd = place == .crowd
+        // a watcher's at the right keeps its tag to the right, by the edge it came from
+        let right = crowd && showing.side == .right
         Text(tag)
           .font(.custom("Inter", size: 14).weight(.heavy)).tracking(0.5)
           .lineLimit(1).truncationMode(.tail)
           .foregroundStyle(Self.ink)
           .padding(.horizontal, 4).padding(.vertical, 2)
-          .background(RoundedRectangle(cornerRadius: 3).fill(Self.tagPaper))
-          .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Self.ink, lineWidth: 1))
-          .frame(maxWidth: 150, alignment: .leading)
+          .background(RoundedRectangle(cornerRadius: 3).fill(crowd ? Self.crowdPaper : Self.tagPaper))
+          .overlay(
+            RoundedRectangle(cornerRadius: 3)
+              .strokeBorder(Self.ink, style: StrokeStyle(lineWidth: 1, dash: crowd ? [3, 2] : [])))
+          .frame(maxWidth: 150, alignment: right ? .trailing : .leading)
           .fixedSize(horizontal: false, vertical: true)
+          .frame(width: EmotePlacesView.board.width - 10, alignment: right ? .trailing : .leading)
           .offset(x: 5, y: -1)
           .dynamicTypeSize(.large)
       }
@@ -190,5 +218,29 @@ struct EmotePlaying: View {
       player.stop()
       frame = nil
     }
+  }
+}
+
+/// A watcher's emote comes in from its side of the screen: 0.42 s from past that edge,
+/// turned 8° and righting itself (the web's crowd-in-left and crowd-in-right); none under
+/// Reduce Motion, and none for a player's.
+struct CrowdArrival: ViewModifier {
+  let on: Bool
+  let side: CrowdSide
+  /// How far past the edge it starts (its width, 40 pt and the margin).
+  let travel: CGFloat
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @State private var arrived = false
+
+  func body(content: Content) -> some View {
+    let away = on && !reduced && !arrived
+    let sign: CGFloat = side == .left ? -1 : 1
+    content
+      .offset(x: away ? sign * travel : 0)
+      .rotationEffect(.degrees(away ? Double(sign) * 8 : 0))
+      .onAppear {
+        guard on, !reduced else { return }
+        withAnimation(.timingCurve(0.2, 0.9, 0.3, 1.15, duration: 0.42)) { arrived = true }
+      }
   }
 }

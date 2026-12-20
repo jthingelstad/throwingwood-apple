@@ -64,6 +64,18 @@ public struct PitchCards {
   weak var pitch: OnlinePitch?
 }
 
+/// One watcher of the match, for the Watching row (`OnlinePitch.matchWatchers`).
+public struct PitchWatcher: Identifiable, Equatable, Sendable {
+  public let id, name: String
+  public let face: PitchFace
+  /// A signed-in watcher's card (their player card opens from it); nil for a guest.
+  public let card: MemberCard?
+  /// This device, watching.
+  public let you: Bool
+  /// The row shows this many faces at most, then "+n" (the web's `max`).
+  public static let most = 4
+}
+
 public struct PitchMember: Identifiable, Equatable {
   public let id, name: String
   public let connected, host, you: Bool
@@ -472,6 +484,14 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// An observer (`link.observe`): a member with no seat that never acts, never writes
   /// the document and is never host (PitchController.observing).
   public var observing: Bool { controller.observing }
+  /// Whether this device's throw is locked (the web's `throwLock`, Jamie, 2026-12-19:
+  /// "once the game starts, you should not be able to change your difficulty level"):
+  /// while a match this device has a seat in runs, the throw rows are shown disabled with
+  /// `LobbyWords.throwLocked`, and the pitch keeps the seat's level whatever a `me` says
+  /// (PROTOCOL.md section 5 "me"). Free again on the end card and in the lobby.
+  public var throwLocked: Bool {
+    stage == .match && board.need?.kind != "over" && !observing && controller.playingSide != nil
+  }
   private let defaults: UserDefaults
 
   /// The lobby options this device last picked as a host, for the next pitch it hosts
@@ -1489,6 +1509,22 @@ public enum LobbyEntry: Identifiable, Equatable {
     pitch.members.filter { $0["role"]?.string == "observer" && $0["connected"]?.bool == true }.count
   }
 
+  /// Who watches the match (web 3.2.22, `src/ui/watchers-row.js`; Jamie, 2026-12-19: "make
+  /// sure that the players can see that there is an observer watching and they should see
+  /// the observers icon, and be able to tap that icon to see their player card"): the
+  /// connected observers, the newest last, each with their card's face (a guest's mark).
+  /// Kept each frame while it changes; empty away from a match.
+  public private(set) var matchWatchers: [PitchWatcher] = []
+  func watchersNow() -> [PitchWatcher] {
+    guard stage == .match else { return [] }
+    return pitch.members.compactMap { m in
+      guard m["role"]?.string == "observer", m["connected"]?.bool == true, let id = m["id"]?.string else { return nil }
+      let card = pitch.speaksCards ? MemberCard.of(m) : nil
+      let face: PitchFace = card.map { $0.king.isEmpty ? .guest : .card(king: $0.king) } ?? .guest
+      return PitchWatcher(id: id, name: controller.nameOf(id), face: face, card: card, you: id == pitch.you)
+    }
+  }
+
   /// Each frame and each clock tick: quiet while this device aims, what was held shown
   /// once the throw is let go, the old pops and the row gone at their time, and a throw
   /// that came to rest offered its moment row.
@@ -1500,6 +1536,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     if crowd.said.contains(where: { now - $0.at >= CrowdLine.shownMs }) { crowd.prune(now: now) }
     let watching = watchingNow
     if crowd.watching != watching { crowd.watching = watching }
+    let w = watchersNow()
+    if matchWatchers != w { matchWatchers = w }
     let aiming = aiming
     if aiming {
       if moment != nil { moment = nil }

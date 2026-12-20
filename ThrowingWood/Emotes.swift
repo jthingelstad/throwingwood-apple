@@ -343,13 +343,25 @@ struct EmoteRows<Cell: View>: View {
 // MARK: - The picker
 
 /// The picker (the web's `.emote-pop`): a small grass panel under the Emotes button, at
-/// its left, or above it when there is no room below, kept on the screen. The eight
-/// favorites, 4 by 2, and nothing else: one tap sends that emote and closes it; a tap
-/// anywhere else closes it and goes no further (never a throw).
+/// its left, or above it when there is no room below, kept on the screen. It opens on the
+/// eight favorites, 4 by 2, then pages of eight with every other emote owned (web 3.2.22;
+/// Jamie, 2026-12-19: "the favorite 8 are the first options I should see however I should
+/// be able to swipe to see all the emotes I own and send any of them"): a sideways swipe,
+/// or ‹ and › under the grid with a dot a page. One tap sends that emote and closes it; a
+/// tap anywhere else closes it and goes no further (never a throw).
 struct EmotePicker: View {
   let model: GameModel
   let emotes: PitchEmotes
   @Environment(\.screenGeometry) private var screen
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @State private var page = 0
+  /// A swipe is under way: the tap its release makes sends nothing.
+  @State private var swiping = false
+
+  /// A swipe this far sideways, and mostly sideways, turns the page (the web's swipePx).
+  static let swipe: CGFloat = 36
+  /// The ‹ › row under the grid: its height and its gap above.
+  static let navHeight: CGFloat = 44, navGap: CGFloat = 6
 
   /// The panel's width (`min(352px, 100vw - 24px)`), its inset (3 pt line, 8 pt inside)
   /// and the gap between tiles.
@@ -379,7 +391,12 @@ struct EmotePicker: View {
 
   var body: some View {
     let size = screen.size, safe = screen.safe
-    let panel = Self.size(width: size.width - safe.left - safe.right, count: emotes.picker.count)
+    let pages = emotes.pickerPages
+    let many = pages.count > 1
+    let grid = Self.size(width: size.width - safe.left - safe.right, count: pages.map(\.count).max() ?? 0)
+    let panel = CGSize(width: grid.width, height: grid.height + (many ? Self.navHeight + Self.navGap : 0))
+    let inner = grid.width - 2 * Self.inset
+    let shown = min(page, pages.count - 1)
     let cat = emotes.store.catalog
     GeometryReader { g in
       let here = g.frame(in: .global).origin
@@ -390,7 +407,35 @@ struct EmotePicker: View {
         Color.clear.contentShape(Rectangle())
           .onTapGesture { model.emoteOpen = false }
           .accessibilityHidden(true)
-        EmoteRows(ids: emotes.picker, across: 4, hGap: Self.gap, vGap: Self.gap) { id in tile(id, cat) }
+        VStack(spacing: Self.navGap) {
+          // the pages side by side on a track that slides; only the page shown is there
+          // for touch and VoiceOver
+          HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(pages.enumerated()), id: \.offset) { i, ids in
+              EmoteRows(ids: ids, across: 4, hGap: Self.gap, vGap: Self.gap) { id in tile(id, cat) }
+                .frame(width: inner, alignment: .top)
+                .opacity(i == shown ? 1 : 0)
+                .allowsHitTesting(i == shown)
+                .accessibilityHidden(i != shown)
+                .accessibilityIdentifier(i == 0 ? "emote-quick" : "emote-page-\(i)")
+            }
+          }
+          .offset(x: -CGFloat(shown) * inner)
+          .frame(width: inner, alignment: .leading)
+          .clipped()
+          .contentShape(Rectangle())
+          .simultaneousGesture(
+            DragGesture(minimumDistance: 12)
+              .onChanged { d in if abs(d.translation.width) >= 10, !swiping { swiping = true } }
+              .onEnded { d in
+              // only the release that ends it is the swipe's: the next tap sends
+              DispatchQueue.main.async { swiping = false }
+              let dx = d.translation.width, dy = d.translation.height
+              guard abs(dx) >= Self.swipe, abs(dx) >= abs(dy) * 1.2 else { return }
+              go(shown + (dx < 0 ? 1 : -1), of: pages.count)
+            })
+          if many { nav(shown, of: pages.count) }
+        }
           .padding(Self.inset)
           .frame(width: panel.width, height: panel.height, alignment: .top)
           .background(EmoteLook.grass)
@@ -411,9 +456,64 @@ struct EmotePicker: View {
     .task { await emotes.store.load() }
   }
 
+  /// Page `i` shown (within the pages there are).
+  private func go(_ i: Int, of n: Int) {
+    guard i >= 0, i < n, i != page else { return }
+    withAnimation(reduced ? nil : .easeOut(duration: 0.2)) { page = i }
+  }
+
+  /// ‹, a dot a page, ›: under the grid when there is more than the favorites' page.
+  private func nav(_ shown: Int, of n: Int) -> some View {
+    HStack(spacing: 8) {
+      step("chevron.left", EmoteWords.pagePrevious, "emote-previous", enabled: shown > 0) { go(shown - 1, of: n) }
+      HStack(spacing: 5) {
+        ForEach(0..<n, id: \.self) { k in
+          Circle().strokeBorder(Color.woodInk, lineWidth: 1.5)
+            .background(Circle().fill(k == shown ? Color.woodInk : .clear))
+            .frame(width: 7, height: 7)
+        }
+      }
+      .frame(maxWidth: .infinity)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(EmoteWords.page(shown + 1, n))
+      .accessibilityAdjustableAction { d in
+        switch d {
+        case .increment: go(shown + 1, of: n)
+        case .decrement: go(shown - 1, of: n)
+        @unknown default: break
+        }
+      }
+      step("chevron.right", EmoteWords.pageNext, "emote-next", enabled: shown < n - 1) { go(shown + 1, of: n) }
+    }
+    .frame(height: Self.navHeight)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("emote-nav")
+  }
+
+  private func step(_ symbol: String, _ label: String, _ id: String, enabled: Bool, _ action: @escaping () -> Void)
+    -> some View
+  {
+    Button(action: action) {
+      Image(systemName: symbol).font(.system(size: 15, weight: .heavy)).foregroundStyle(Color.woodInk)
+        .frame(width: 44, height: 36)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.woodPaper))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodInk, lineWidth: 2))
+        .frame(width: 48, height: Self.navHeight)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .disabled(!enabled)
+    .opacity(enabled ? 1 : 0.35)
+    .accessibilityLabel(label)
+    .accessibilityIdentifier(id)
+    // a keyboard's Page Up and Page Down turn it too
+    .keyboardShortcut(symbol == "chevron.left" ? .pageUp : .pageDown, modifiers: [])
+  }
+
   private func tile(_ id: String, _ cat: EmoteCatalog?) -> some View {
     let e = cat?.emote(id)
     return Button {
+      guard !swiping else { return }
       model.emoteOpen = false
       emotes.send(id)
     } label: {

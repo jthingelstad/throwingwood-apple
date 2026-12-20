@@ -26,6 +26,9 @@ public struct EmoteShowing: Equatable, Sendable {
   public internal(set) var until: Int
   /// How long it plays.
   public let ms: Int
+  /// At the crowd's place, the side of the screen it comes in from (`CrowdSide.of` its
+  /// sender); the right elsewhere and on a match on this device alone.
+  public var side: CrowdSide = .right
 }
 
 @MainActor @Observable public final class PitchEmotes {
@@ -114,9 +117,11 @@ public struct EmoteShowing: Equatable, Sendable {
   public static func sends(_ stage: OnlinePitch.Stage) -> Bool { stage == .match }
   public func resting(_ now: Int = OnlinePitch.now()) -> Bool { now < restUntil }
 
-  /// The picker: the favorites (the free eight until any are chosen or the account
-  /// answers), 4 by 2, and nothing else.
+  /// The picker's first page: the favorites (the free eight until any are chosen or the
+  /// account answers), 4 by 2.
   public var picker: [String] { EmoteRules.quickEight(store.catalog, mine) }
+  /// The picker's pages: the favorites, then every other emote owned, eight a page.
+  public var pickerPages: [[String]] { EmoteRules.pickerPages(store.catalog, mine) }
 
   /// One emote out, at most one each 2 s; this device's own plays here at once (the pitch
   /// sends it no echo). False when nothing went.
@@ -179,13 +184,13 @@ public struct EmoteShowing: Equatable, Sendable {
 
   /// The review pictures only (a simulator's, over a solo match with no pitch): shown,
   /// with this account's emotes, and these playing until they are replaced.
-  public func review(mine: MyEmotes?, playing: [(EmotePlace, String, String?)]) {
+  public func review(mine: MyEmotes?, playing: [(EmotePlace, String, String?)], crowdSide: CrowdSide = .right) {
     on = true
     quiet = true
     self.mine = mine
     for (place, id, tag) in playing {
       serial += 1
-      places[place] = EmoteShowing(id: id, tag: tag, serial: serial, until: .max, ms: 600_000)
+      places[place] = EmoteShowing(id: id, tag: tag, serial: serial, until: .max, ms: 600_000, side: crowdSide)
     }
   }
 
@@ -272,15 +277,15 @@ public struct EmoteShowing: Equatable, Sendable {
     guard let owner else { return }
     let place = place(of: from)
     let tag = from == owner.pitch.you ? nil : EmoteWords.tag(owner.controller.nameOf(from), place: place)
-    show(place, id, tag: tag, now: now)
+    show(place, id, tag: tag, side: CrowdSide.of(from), now: now)
   }
 
   /// An emote takes a place: a player's place's sound fades (12 ms) as the newer one
   /// replaces it; its own sound is fetched with its animation (the view's), the first time.
-  func show(_ place: EmotePlace, _ id: String, tag: String?, now: Int) {
+  func show(_ place: EmotePlace, _ id: String, tag: String?, side: CrowdSide = .right, now: Int) {
     let ms = store.catalog?.emote(id)?.ms ?? store.catalog?.playMs ?? EmoteTune.playMs
     serial += 1
-    places[place] = EmoteShowing(id: id, tag: tag, serial: serial, until: now + ms, ms: ms)
+    places[place] = EmoteShowing(id: id, tag: tag, serial: serial, until: now + ms, ms: ms, side: side)
     if mix.replaced(place, now: now) { soundOut?(.fade(place)) }
     if soundOn(), let e = store.catalog?.emote(id) {
       Task { [store] in _ = await store.sound(e) }

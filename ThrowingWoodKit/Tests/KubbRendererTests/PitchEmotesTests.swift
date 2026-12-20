@@ -168,6 +168,14 @@ private func quick() -> PitchClient.Timing {
     try await soon { player.emotes.places[.crowd]?.id == "my-bad" }
     #expect(player.emotes.places[.crowd]?.tag?.hasPrefix("CROWD · ") == true)
     #expect(watcher.emotes.places[.crowd]?.tag == nil, "its own, with no name")
+    // it enters from the screen's side the watcher's id gives (the web's crowdSide)
+    #expect(player.emotes.places[.crowd]?.side == CrowdSide.of("Watch_Member"))
+    #expect(watcher.emotes.places[.crowd]?.side == CrowdSide.of("Watch_Member"))
+    // and the Watching row has the watcher: on the player's screen, and as you on its own
+    _ = try player.tick(1.0 / 60)
+    _ = try watcher.tick(1.0 / 60)
+    #expect(player.matchWatchers.map(\.id) == ["Watch_Member"] && player.matchWatchers.first?.you == false)
+    #expect(watcher.matchWatchers.map(\.id) == ["Watch_Member"] && watcher.matchWatchers.first?.you == true)
 
     // one the catalog does not know is dropped
     let before = player.emotes.places

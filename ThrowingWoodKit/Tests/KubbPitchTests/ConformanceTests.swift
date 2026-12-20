@@ -245,6 +245,7 @@ import Testing
           write = (false, "\(error)")
         }
       }
+    case "me": pitch.setMe((f["me"]?.members ?? []).map { ($0.key, .raw($0.value.raw)) })
     case "kick": pitch.kick(s("member"))
     case "resync": pitch.resync()
     default: problems.append("no way to make a \(s("t")) frame")
@@ -323,6 +324,11 @@ import Testing
       if refused == nil || refused! != want { miss("refused", refused.map { "\($0)" } ?? "none", "\(want)") }
     }
     if let n = e["resyncs"]?.int, resyncs != n { miss("resyncs", resyncs, "\(n)") }
+    // the throw level the pitch kept for this member (server 40: locked while its match runs)
+    if let kept = e["throw"]?["kept"]?.string {
+      let mine = pitch.members.first { $0["id"]?.string == pitch.you }?["me"]?["throw"]?.string
+      if mine != kept { miss("throw", mine ?? "none", kept) }
+    }
     if let l = e["log"] {
       let log = pitch.lastLog
       let hosts = l["hosts"]?.items.compactMap(\.string) ?? []

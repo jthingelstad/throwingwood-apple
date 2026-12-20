@@ -202,6 +202,12 @@ struct LobbyCard: View {
       .accessibilityElement(children: .combine)
       .accessibilityLabel(LobbyWords.headSpoken(f, status: statusText))
       .accessibilityIdentifier("lobby-head-line")
+      // FOLLOW (Follow a pitch): someone else's lasting pitch, signed in, never a watcher
+      if LobbyFollow.offered(
+        signedIn: model.account.account != nil, record: record, house: house != nil, observing: online.observing)
+      {
+        LobbyFollowToggle(model: model, code: online.link.code)
+      }
       if quick, !model.account.signedIn {
         Text(LobbyWords.quickNote).font(bodyFont(14)).foregroundStyle(Color.woodInk)
           .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
@@ -597,6 +603,10 @@ struct LobbyCard: View {
             choices: ThrowChoice.choices.map { ($0.id, $0.name) },
             value: Binding(get: { model.throwLevel }, set: { model.throwLevel = $0 }),
             full: true)
+            .disabled(online.throwLocked)
+          if online.throwLocked {
+            Text(LobbyWords.throwLocked).helperText().accessibilityIdentifier("lobby-throw-locked")
+          }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lobby-opt-throw")

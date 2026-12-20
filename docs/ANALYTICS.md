@@ -88,6 +88,8 @@ menu, a sheet or a card over a match and back is the same screen.
 | action | `old_data_refused` | A kept match or a shared one from an engine this build does not carry is refused. |
 | action | `update_required_shown` | A card that says to update: in place of online play, on launch, or from a pitch. |
 | action | `feedback_sent` | Send feedback is answered as sent. |
+| action | `pitch_followed` | FOLLOW in a pitch's lobby is answered as followed (never which pitch; the web's name). |
+| action | `push_opened` | A Follow a pitch alert is tapped and opens its pitch (never which; the web's name). |
 | action | `account_created` | A sign-in's code is answered with `made: true`: the api made the account then (the web's name; signing back in counts nothing). |
 
 ## Apple TV (`ThrowingWoodTV`)

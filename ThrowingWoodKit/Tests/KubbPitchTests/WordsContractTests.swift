@@ -54,6 +54,10 @@ struct WordsContractTests {
     "replayLine": LobbyWords.replayLine, "card": LobbyWords.card, "cardLine": LobbyWords.cardLine,
     "open": LobbyWords.open, "games": LobbyWords.games, "optionsTitle": LobbyWords.optionsTitle,
     "optionsSub": LobbyWords.optionsSub,
+    "throwLocked": LobbyWords.throwLocked, "follow": LobbyWords.follow, "following": LobbyWords.following,
+    "followOn": LobbyWords.followOn, "followQuiet": LobbyWords.followQuiet,
+    "followTooMany": LobbyWords.followTooMany, "followFailed": LobbyWords.followFailed,
+    "unfollowed": LobbyWords.unfollowed,
   ]
 
   /// Function words: the web's key and the app's function over the sampled arguments.
@@ -90,6 +94,8 @@ struct WordsContractTests {
     "replay": "the app's REPLAY is EndWords.replay and YourGamesWords.replay",
     "muted": "PlayerWords.muted, which adds \"They are not told.\" (hollers are off while emotes are on)",
     "owner": "gap: the app's seat line has no owner tag yet (found by this contract, 2026-12-19)",
+    "followDenied": "LobbyWords.followDenied(device:) names the iPhone's or iPad's Settings, not a browser's",
+    "followNoPush": "a browser that cannot show notifications; every iPhone and iPad can",
     "shuffleName": "gap: the app's seat card has no NEW NAME yet (found by this contract, 2026-12-19)",
   ]
 

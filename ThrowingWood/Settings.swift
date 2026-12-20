@@ -415,8 +415,8 @@ struct DeviceRows: View {
     }
     // the throw a person starts each game with (the web's Throw row); a lobby changes it
     // for one game
-    ThrowRow(model: model)
-    Text(SettingsWords.throwNote).helperText()
+    ThrowRow(model: model).disabled(model.online?.throwLocked == true)
+    Text(model.online?.throwLocked == true ? LobbyWords.throwLocked : SettingsWords.throwNote).helperText()
     if icon.available {
       // one row, the picker in a short sheet (the Settings board)
       FormRow("App icon") { _ in
@@ -580,11 +580,22 @@ struct SettingsOver: View {
       }
     }
     section(SettingsTabWords.games, id: "settings-games") {
+      // locked while a match this device plays on a pitch runs (OnlinePitch.throwLocked)
+      let locked = model.online?.throwLocked == true
       row(
         Pick(
           label: SettingsTabWords.throw, id: "menu-throw",
           choices: ThrowChoice.choices.map { ($0.id, $0.name) }, value: model.throwLevel,
           note: SettingsWords.throwNote, set: { model.throwLevel = $0 }), first: true)
+        .disabled(locked)
+        .accessibilityHint(locked ? LobbyWords.throwLocked : "")
+      if locked {
+        Text(LobbyWords.throwLocked).helperText()
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 14).padding(.bottom, 10)
+          .accessibilityHidden(true)
+          .accessibilityIdentifier("menu-throw-locked")
+      }
     }
     if let account = model.account.account { signedIn(account) }
     let line = said.isEmpty ? (model.signOutAllFailed ?? (model.account.endedElsewhere ? AccountWords.endedElsewhere : "")) : said

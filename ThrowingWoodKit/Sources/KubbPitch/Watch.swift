@@ -150,3 +150,33 @@ public enum WatchWords {
   ]
   public static func refusal(_ code: String) -> String { refused[code] ?? offline }
 }
+
+/// FOLLOW / FOLLOWING in a pitch lobby's head (the web's src/net/pitch.js `toggleFollow`,
+/// src/ui/lobby.jsx, 2026-12-19: "I could not see any way in the game to 'follow' a pitch
+/// and get a push notification when a player comes to the pitch").
+public enum LobbyFollow {
+  /// Whether FOLLOW is offered: signed in, on a pitch with a lasting record that is not
+  /// yours, not a Quick Pitch, not faded, not a house pitch, and never to a watcher.
+  public static func offered(signedIn: Bool, record: PitchRecord?, house: Bool, observing: Bool) -> Bool {
+    guard signedIn, !house, !observing, let record else { return false }
+    return !record.mine && !record.quick && record.faded == nil
+  }
+
+  /// What came of the iPhone's or iPad's alerts on a follow.
+  public enum Alerts: Sendable { case on, denied, quiet }
+
+  /// The line under the toggle after a tap: unfollowed, or followed with what came of the
+  /// alerts, or why the call failed (`too-many` has its own).
+  public static func said(on: Bool, alerts: Alerts?, device: String) -> String {
+    guard on else { return LobbyWords.unfollowed }
+    switch alerts {
+    case .on: return LobbyWords.followOn
+    case .denied: return LobbyWords.followDenied(device: device)
+    case .quiet, nil: return LobbyWords.followQuiet
+    }
+  }
+
+  public static func refused(_ code: String?) -> String {
+    code == "too-many" ? LobbyWords.followTooMany : LobbyWords.followFailed
+  }
+}

@@ -65,6 +65,12 @@ import UserNotifications
     return allowed
   }
 
+  /// `ask`, told as the lobby's FOLLOW says it: on, turned off (denied), or neither.
+  func askFor() async -> LobbyFollow.Alerts {
+    if await ask() { return .on }
+    return await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied ? .denied : .quiet
+  }
+
   /// Signed in with alerts allowed: ask for the token (sent when it comes).
   func refresh() async {
     guard account?.account != nil else { return }
@@ -112,6 +118,7 @@ import UserNotifications
 
   /// An alert was tapped.
   func tapped(_ code: String) {
+    AppCounter.shared.count(.action(.pushOpened))
     if let open { open(code) } else { waiting = code }
   }
 }
@@ -165,60 +172,73 @@ extension GameModel {
   }
 }
 
-/// FOLLOW, and FOLLOWING ✓ once followed (the web's src/ui/pitch-place.js; "follow" for
-/// alerts since 2.1.2, Jamie, 2026-12-09: "watch" means watching live), with the note
-/// under it. Signed in; signed out, "Sign in to follow this pitch." The first tap asks for
-/// alerts; a player who says no still follows, and is told alerts are off.
-struct WatchPitchButton: View {
+/// FOLLOW / FOLLOWING in a pitch lobby's head (the web's src/ui/lobby.jsx `lb-follow`,
+/// 2026-12-19): offered by `LobbyFollow.offered`, its state from `GET account/watch`, a
+/// tap `PUT` or `DELETE account/watch/<code>`. The first follow asks iOS for alerts (never
+/// at launch); a player who says no still follows, and the line under it says so.
+struct LobbyFollowToggle: View {
   @Bindable var model: GameModel
   let code: String
-  @State private var watching = false
+  /// Nil until `account/watch` answers (and when it cannot be read): no toggle then.
+  @State private var following: Bool?
   @State private var busy = false
   @State private var said: String?
 
   var body: some View {
-    if model.account.account != nil {
-      VStack(alignment: .leading, spacing: 6) {
+    VStack(spacing: 8) {
+      if let following {
         Button(action: toggle) {
-          Text(watching ? "\(WatchWords.watchingPitch) ✓" : WatchWords.watchPitch).frame(maxWidth: .infinity)
+          Text(following ? LobbyWords.following : LobbyWords.follow)
+            .font(displayFont(17, relativeTo: .headline))
+            .foregroundStyle(following ? Color.woodPaper : Color.woodInk)
+            .padding(.horizontal, 18).frame(minHeight: 44)
+            .background(following ? Color.woodInk : Color.woodPaper, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
+            .contentShape(Capsule())
         }
-        .buttonStyle(WoodButton()).disabled(busy)
-        .accessibilityAddTraits(watching ? .isSelected : [])
-        .accessibilityLabel(watching ? WatchWords.unfollowPitch : WatchWords.watchPitch)
-        Text(said ?? WatchWords.note(device: Self.device)).helperText()
+        .buttonStyle(.plain).disabled(busy)
+        .accessibilityAddTraits(following ? .isSelected : [])
+        .accessibilityIdentifier("lobby-follow")
       }
-      .task(id: code) { await load() }
-    } else if model.account.isOn {
-      Text(WatchWords.followSignedOut).helperText()
+      if let said {
+        Text(said).font(bodyFont(14)).foregroundStyle(Color.woodInk)
+          .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, 12).padding(.vertical, 4)
+          .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 14))
+          .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
+          .accessibilityAddTraits(.updatesFrequently)
+          .accessibilityIdentifier("lobby-follow-said")
+      }
     }
+    .task(id: code) { await load() }
   }
 
   static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
   private func load() async {
-    guard let list = try? await WatchCalls(send: model.account.api.sendCall).watching() else { return }
-    watching = list.contains { $0.code == code }
+    let list = try? await WatchCalls(send: model.account.api.sendCall).watching()
+    following = list.map { $0.contains { $0.code == code } }
   }
 
   private func toggle() {
+    guard let was = following, !busy else { return }
     busy = true
     said = nil
     Task {
       defer { busy = false }
       let calls = WatchCalls(send: model.account.api.sendCall)
       do {
-        if watching {
-          try await calls.unwatch(code)
-          watching = false
+        if was { try await calls.unwatch(code) } else { try await calls.watch(code) }
+        following = !was
+        if was {
+          said = LobbyFollow.said(on: false, alerts: nil, device: Self.device)
         } else {
-          try await calls.watch(code)
-          watching = true
-          if !(await PushAlerts.shared.ask()) { said = WatchWords.alertsOff(device: Self.device) }
+          model.count(.pitchFollowed)
+          said = LobbyFollow.said(on: true, alerts: await PushAlerts.shared.askFor(), device: Self.device)
         }
       } catch {
-        said = WatchWords.refusal((error as? PitchError)?.code ?? "closed")
+        said = LobbyFollow.refused((error as? PitchError)?.code)
       }
     }
   }
 }
-
