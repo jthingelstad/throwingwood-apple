@@ -21,6 +21,20 @@ struct LobbyOptions: View {
           row(option)
         }
       }
+      ForEach(online.newerRows, id: \.id) { row in
+        VStack(alignment: .leading, spacing: 4) {
+          HStack {
+            Text(LobbyWords.rows[row.id] ?? row.label).font(bodyFont(16)).foregroundStyle(Color.woodInk)
+            Spacer(minLength: 8)
+            Text(LobbyWords.newerValue).font(bodyFont(16, .bold)).foregroundStyle(Color.woodMuted)
+          }
+          Text(LobbyWords.newerNote(online.newestMinor)).font(bodyFont(14, relativeTo: .footnote))
+            .foregroundStyle(Color.woodMuted).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(minHeight: 32)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("lobby-opt-\(row.id)")
+      }
       ForEach(["A", "B"].filter { online.players($0).count > 1 }, id: \.self) { side in
         VStack(alignment: .leading, spacing: 4) {
           Text(LobbyWords.teamName(words[side] ?? side)).labelStyle().foregroundStyle(Color.woodInk)

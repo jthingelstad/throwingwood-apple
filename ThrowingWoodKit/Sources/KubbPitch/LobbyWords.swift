@@ -135,6 +135,15 @@ public enum LobbyWords {
   /// "Them plays as" over a side's team name.
   public static func teamName(_ side: String) -> String { "\(side) plays as" }
   public static func watchingTitle(_ n: Int) -> String { "Watching · \(n)" }
+  /// A setting the newest engine has and the next game's does not (the web's
+  /// `newerValue`, `newerNote`, `newerOff`; docs/ENGINES.md): kept, shown, never dropped.
+  public static let newerValue = "Not on this pitch"
+  public static func newerNote(_ version: String) -> String { "Needs every player on version \(version)." }
+  /// Under the seats while such a setting is on: no names, nobody at fault.
+  public static func newerOff(_ names: [String]) -> String {
+    let list = names.count < 2 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + names.last!
+    return "\(list) \(names.count > 1 ? "are" : "is") off for this game: not every player has the newest Throwing Wood."
+  }
 
   /// The game's rows as the lobby names them, in its order, the empty side's last.
   public static let order = ["opening", "raising", "wind", "togo", "computer"]

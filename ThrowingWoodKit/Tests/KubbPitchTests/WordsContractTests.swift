@@ -10,13 +10,16 @@ import Testing
 struct WordsContractTests {
   /// One argument of a sampled function word: a number, a string or JSON null.
   enum Arg: Decodable, Sendable {
-    case int(Int), text(String), none
+    case int(Int), text(String), list([String]), none
     init(from decoder: Decoder) throws {
       let c = try decoder.singleValueContainer()
-      if c.decodeNil() { self = .none } else if let n = try? c.decode(Int.self) { self = .int(n) } else {
+      if c.decodeNil() { self = .none } else if let n = try? c.decode(Int.self) { self = .int(n) } else if let l = try? c.decode([String].self) {
+        self = .list(l)
+      } else {
         self = .text(try c.decode(String.self))
       }
     }
+    var list: [String] { if case .list(let l) = self { l } else { [] } }
     var int: Int { if case .int(let n) = self { n } else { -1 } }
     var text: String? { if case .text(let s) = self { s } else { nil } }
   }
@@ -58,6 +61,7 @@ struct WordsContractTests {
     "followOn": LobbyWords.followOn, "followQuiet": LobbyWords.followQuiet,
     "followTooMany": LobbyWords.followTooMany, "followFailed": LobbyWords.followFailed,
     "unfollowed": LobbyWords.unfollowed,
+    "newerValue": LobbyWords.newerValue,
   ]
 
   /// Function words: the web's key and the app's function over the sampled arguments.
@@ -75,6 +79,8 @@ struct WordsContractTests {
     "setBy": { LobbyWords.setBy($0[0].text ?? "") },
     "teamName": { LobbyWords.teamName($0[0].text ?? "") },
     "watchingTitle": { LobbyWords.watchingTitle($0[0].int) },
+    "newerNote": { LobbyWords.newerNote($0[0].text ?? "") },
+    "newerOff": { LobbyWords.newerOff($0[0].list) },
   ]
 
   /// Web words the app leaves out or says elsewhere, each with why. Shrink this list; never
