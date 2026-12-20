@@ -89,8 +89,9 @@ struct Aim: Decodable {
   let plan: Plan?, mix: Double?, projectile: String?
   let controls: Controls?
   let marker, thrower: GroundMark?
-  /// A kubb to drill: its marker is where it first touches the ground (kubb-engine 3.3.0).
-  let drill: Bool?
+  /// The marker is where a drilled kubb first touches the ground (kubb-engine 3.3.0's
+  /// `aim.landing`); absent from 3.2, whose drill marker is the rest it aims at.
+  let landing: Bool?
   let arc: [WorldPoint]?, advY: Double?
   /// The Kid line in a Kid match (engine 0.15), the view frame's y; nil in any other.
   let kidY: Double?
@@ -773,7 +774,7 @@ public final class PitchSession {
     scene.advantageY = a.advY
     scene.kidY = a.kidY
     scene.marker = a.marker
-    scene.landing = a.drill == true
+    scene.landing = a.landing == true
     var reference = PitchProjection(size: CGSize(width: 400, height: 240), camera: c)
     reference.terrain = scene.terrain
     reference.turned = scene.neighboursTurned
