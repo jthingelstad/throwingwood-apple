@@ -12,7 +12,12 @@ import Testing
     for current in ["second", "first"] {
       let trail = CouchRecording(owner: "first")
       try session.startCouchSolo(name: "Mighty Maple", scene: "day", level: "club", throw: nil, save: trail.save)
+      // The opening throw for first can leave resignation pending while the computer plays.
+      session.dismissHandoff()
       try session.resign()
+      for _ in 0..<100_000 where session.inFlight { try session.tick(1.0 / 60) }
+      try #require(session.need?.kind == "over")
+      try #require(trail.save.finishedMatch()?.complete == true)
       let message = trail.finish(current: current)
       if current == "first" {
         let text = try #require(message)
