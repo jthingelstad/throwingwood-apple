@@ -18,12 +18,12 @@
         let day = 86_400_000.0
         let all = """
           [
-           {"code":"fr2stkxa","scene":"snow","name":"Frosty Lantern","players":2,"free":2,"friends":[{"name":"Kai"},{"name":"Jo"}],"why":"friends","followed":true},
+           {"code":"fr2stkxa","scene":"snow","name":"Frosty Lantern","players":2,"free":2,"state":"playing","score":{"A":2,"B":2},"games":18,"friends":[{"name":"Kai"},{"name":"Jo"}],"why":"friends","followed":true},
            {"code":"kpcv3eqa","scene":"beach","name":"Kelp Cove","pin":true,"players":1,"free":3,"friends":[{"name":"Sam"}],"why":"friends"},
            {"code":"cbhs4uwa","scene":"day","house":true,"level":"club","players":1,"free":1,"why":"house"},
            {"code":"rdds5uwa","scene":"mars","name":"Red Dust Club","mode":"open","players":1,"free":1,"why":"need"},
            {"code":"pm5pq9bj","scene":"day","tag":"#PM5PQ9BJ","last":\(now - 2 * day),"why":"played","played":true},
-           {"code":"cpfn6uwa","scene":"tournament","name":"Cup Final","players":4,"free":0,"watchers":40,"state":"playing","why":"busy"},
+           {"code":"cpfn6uwa","scene":"tournament","name":"Cup Final","players":4,"free":0,"watchers":40,"state":"playing","score":{"A":5,"B":3},"games":63,"why":"busy"},
            {"code":"spmn7uwa","scene":"day","house":true,"level":"beginner","why":"house"}
           ]
           """

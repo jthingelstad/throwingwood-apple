@@ -234,7 +234,7 @@ struct HomeShell: View {
         .fixedSize()
         .accessibilityIdentifier("pick-new")
       } content: {
-        PickAPitch(model: model)
+        PickAPitch(model: model, wide: wide)
       }
     case .locker:
       LockerTab(model: model, locker: locker, wide: wide)
@@ -642,60 +642,131 @@ private struct GameBar: View {
   }
 }
 
-/// The wide bar: the logo, the tabs in an ink pill, the chips, the gear.
+/// The wide bar: the logo, the tabs in an ink pill, the chips, the gear. The pill stands
+/// in the middle of the window whatever each side holds, as the web's (`.lk-wide-side`),
+/// so it lines up with what is centred under it (the Mac's logo on PLAY; Jamie,
+/// 2026-12-20: "The bar should be centered in the window so it is center aligned with the
+/// logo"). A window too narrow for both sides beside the centred pill drops your chips and
+/// the gear below it at the right (CentredBar).
 private struct WideBar: View {
   let model: GameModel
   let tab: HomeTab
   var body: some View {
-    HStack(spacing: 14) {
-      #if targetEnvironment(macCatalyst)
-        if tab != .play || model.settingsOver { Logo(wide: true) }
-      #else
-        Logo(wide: true)
-      #endif
-      Spacer(minLength: 0)
-      HStack(spacing: 6) {
-        ForEach(model.homeTabs, id: \.self) { t in
-          let on = t == tab
-          Button {
-            model.showTab(t)
-          } label: {
-            HStack(spacing: 8) {
-              TabArt(tab: t, model: model, px: t == .play ? 44 : 36)
-              Text(tabWords(t, model)).font(displayFont(19, relativeTo: .headline)).lineLimit(1)
-                .frame(maxWidth: 160)
-            }
-            .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
-            .padding(.leading, t == .play ? 4 : 8).padding(.trailing, t == .play ? 18 : 16)
-            .frame(height: 50)
-            .background {
-              if on {
-                Capsule().fill(HomeLook.wood).overlay(Capsule().strokeBorder(Color.woodPaper, lineWidth: 3))
-              }
-            }
-            .contentShape(Capsule())
-          }
-          .buttonStyle(.gamePlain)
-          .accessibilityLabel(tabLabel(t, model))
-          .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
-          .accessibilityIdentifier(tabID(t, model))
+    CentredBar(spacing: 14, rowGap: 6) {
+      HStack(spacing: 14) {
+        #if targetEnvironment(macCatalyst)
+          if tab != .play || model.settingsOver { Logo(wide: true) }
+        #else
+          Logo(wide: true)
+        #endif
+      }
+      pill
+      HStack(spacing: 14) {
+        if let chips = model.shownChips {
+          ChipsPill(chips: chips.balance, wide: true, open: model.homeTabs.contains(.locker) ? { model.showTab(.locker) } : nil)
         }
+        if model.homeWho == .out { SignInButton(model: model) }
+        GearButton(model: model, wide: true)
       }
-      .padding(.horizontal, 8)
-      .frame(height: 64)
-      .background(Capsule().fill(Color.woodInk).background(Capsule().fill(Color.black).offset(y: 4)))
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel(BarWords.main)
-      Spacer(minLength: 0)
-      if let chips = model.shownChips {
-        ChipsPill(chips: chips.balance, wide: true, open: model.homeTabs.contains(.locker) ? { model.showTab(.locker) } : nil)
-      }
-      if model.homeWho == .out { SignInButton(model: model) }
-      GearButton(model: model, wide: true)
     }
     .padding(.horizontal, 20).padding(.vertical, 10)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("look-widebar")
+  }
+
+  private var pill: some View {
+    HStack(spacing: 6) {
+      ForEach(model.homeTabs, id: \.self) { t in
+        let on = t == tab
+        Button {
+          model.showTab(t)
+        } label: {
+          HStack(spacing: 8) {
+            TabArt(tab: t, model: model, px: t == .play ? 44 : 36)
+            Text(tabWords(t, model)).font(displayFont(19, relativeTo: .headline)).lineLimit(1)
+              .frame(maxWidth: 160)
+          }
+          .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
+          .padding(.leading, t == .play ? 4 : 8).padding(.trailing, t == .play ? 18 : 16)
+          .frame(height: 50)
+          .background {
+            if on {
+              Capsule().fill(HomeLook.wood).overlay(Capsule().strokeBorder(Color.woodPaper, lineWidth: 3))
+            }
+          }
+          .contentShape(Capsule())
+        }
+        .buttonStyle(.gamePlain)
+        .accessibilityLabel(tabLabel(t, model))
+        .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+        .accessibilityIdentifier(tabID(t, model))
+      }
+    }
+    .padding(.horizontal, 8)
+    .frame(height: 64)
+    .background(Capsule().fill(Color.woodInk).background(Capsule().fill(Color.black).offset(y: 4)))
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(BarWords.main)
+    .accessibilityIdentifier("look-pill")
+  }
+}
+
+/// Three views in a bar: the first at the leading edge, the second centred on the whole
+/// width, the third at the trailing edge, in one row when both sides fit beside the centred
+/// one. Otherwise the centre keeps the top row (with the first beside it if that fits) and
+/// the third goes under it at the trailing edge (the first too, at the leading edge, when it
+/// did not fit). Any other number of views lays out in a row.
+struct CentredBar: Layout {
+  var spacing: CGFloat = 14
+  var rowGap: CGFloat = 6
+
+  private struct Plan {
+    var oneRow: Bool
+    var leadUp: Bool
+  }
+
+  private func plan(_ width: CGFloat, _ sizes: [CGSize]) -> Plan {
+    let side = (width - sizes[1].width) / 2 - spacing
+    let lead = sizes[0].width <= side
+    let trail = sizes[2].width <= side
+    return Plan(oneRow: lead && trail, leadUp: lead)
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    guard sizes.count == 3 else {
+      return CGSize(
+        width: sizes.reduce(0) { $0 + $1.width }, height: sizes.map(\.height).max() ?? 0)
+    }
+    let natural = 2 * max(sizes[0].width, sizes[2].width) + sizes[1].width + 2 * spacing
+    let width = proposal.width ?? natural
+    let p = plan(width, sizes)
+    let top = max(sizes[1].height, p.leadUp ? sizes[0].height : 0, p.oneRow ? sizes[2].height : 0)
+    let under = p.oneRow ? 0 : max(sizes[2].height, p.leadUp ? 0 : sizes[0].height)
+    return CGSize(width: width, height: top + (p.oneRow ? 0 : rowGap + under))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    guard sizes.count == 3 else {
+      var x = bounds.minX
+      for (v, s) in zip(subviews, sizes) {
+        v.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(s))
+        x += s.width + spacing
+      }
+      return
+    }
+    let p = plan(bounds.width, sizes)
+    let top = max(sizes[1].height, p.leadUp ? sizes[0].height : 0, p.oneRow ? sizes[2].height : 0)
+    let topMid = bounds.minY + top / 2
+    let underMid = bounds.minY + top + rowGap + max(sizes[2].height, p.leadUp ? 0 : sizes[0].height) / 2
+    subviews[1].place(at: CGPoint(x: bounds.midX, y: topMid), anchor: .center, proposal: .unspecified)
+    subviews[0].place(
+      at: CGPoint(x: bounds.minX, y: p.leadUp ? topMid : underMid), anchor: .leading,
+      proposal: .unspecified)
+    subviews[2].place(
+      at: CGPoint(x: bounds.maxX, y: p.oneRow ? topMid : underMid), anchor: .trailing,
+      proposal: .unspecified)
   }
 }
 
@@ -729,13 +800,8 @@ struct PlayTab: View {
               BackyardCard(model: model, wide: true).frame(width: 420)
               tiles(wide: true).frame(width: 340)
             }.fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 12) {
-              Button(action: model.openSettings) { Text("SETTINGS").frame(maxWidth: .infinity) }
-              Button {
-                model.howToReturn = .home
-                model.screen = .howTo
-              } label: { Text(HowToThrow.title.uppercased()).frame(maxWidth: .infinity) }
-            }.buttonStyle(WoodButton())
+            // no SETTINGS or HOW TO THROW here (Jamie, 2026-12-20): the bar's gear opens
+            // Settings, and How to throw is in Practice's menu, as on the web
           }
           .frame(width: 780).padding(.vertical, 14)
           .frame(maxWidth: .infinity)

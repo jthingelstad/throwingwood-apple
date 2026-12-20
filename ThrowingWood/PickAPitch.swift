@@ -77,6 +77,9 @@ struct HomePageView: View {
 
 struct PickAPitch: View {
   @Bindable var model: GameModel
+  /// A wide window (HomeTabs.wide; the Mac's): the list is a grid of cards (PitchGridCard)
+  /// that reflows with the width, as the web's; a phone's and a narrow window's stay rows.
+  var wide = false
   @Environment(\.showingOpening) private var showingOpening
   @State private var list: PickList
   @State private var field = ""
@@ -86,8 +89,9 @@ struct PickAPitch: View {
   @Environment(\.scenePhase) private var phase
   @Environment(\.dynamicTypeSize) private var type
 
-  init(model: GameModel) {
+  init(model: GameModel, wide: Bool = false) {
     self.model = model
+    self.wide = wide
     _list = State(initialValue: model.pickList)
     // the list keeps its search across a match: the field shows what it searches
     _field = State(initialValue: model.pickList.q)
@@ -112,9 +116,9 @@ struct PickAPitch: View {
         foot.padding(.top, 20)
       }
       .accessibilityHidden(showingOpening)
-      .padding(.horizontal, PickLayout.side)
+      .padding(.horizontal, wide ? PickLayout.wideSide : PickLayout.side)
       .padding(.top, 12).padding(.bottom, 16)
-      .frame(maxWidth: PickLayout.width)
+      .frame(maxWidth: wide ? .infinity : PickLayout.width)
       .frame(maxWidth: .infinity)
     }
     .scrollDismissesKeyboard(.immediately)
@@ -255,9 +259,72 @@ struct PickAPitch: View {
   // MARK: the rows
 
   @ViewBuilder private var rowsAndStates: some View {
+    if wide { cards } else { rows }
+  }
+
+  /// Wide: the Backyard and the rows as cards in a grid that reflows with the width, the
+  /// states above it, SHOW 20 MORE and the count under it.
+  private var cards: some View {
+    let ready = list.state == .ready && !(list.filter == .scene && list.scene == nil)
+    let rows = ready ? (list.rows.isEmpty ? list.fallback : list.rows) : []
+    return VStack(alignment: .leading, spacing: 14) {
+      if list.state != .ready {
+        states
+      } else if ready, list.rows.isEmpty {
+        let e = PickEmpty.of(list.filter, q: list.q, scene: list.scene, sceneName: sceneName)
+        PickState(title: e.title, text: e.text, id: "pick-empty") {
+          if e.make {
+            Button(PickWords.newPitch.uppercased()) { model.startPitch() }.buttonStyle(WoodButton())
+          }
+        }
+      }
+      if list.showsBackyard || !rows.isEmpty {
+        LazyVGrid(
+          columns: [GridItem(.adaptive(minimum: PickLayout.card, maximum: PickLayout.card * 2), spacing: 16)],
+          alignment: .leading, spacing: 16
+        ) {
+          if list.showsBackyard { BackyardGridCard(model: model) }
+          ForEach(rows) { r in
+            PitchGridCard(model: model, row: r, filter: list.filter, sceneName: sceneName)
+          }
+        }
+        .padding(.top, 14)
+      }
+      if ready, !list.rows.isEmpty {
+        if list.next != nil {
+          Button(action: list.more) {
+            Text(PickWords.more.uppercased()).frame(maxWidth: 680)
+          }
+          .buttonStyle(WoodButton())
+          .disabled(list.loadingMore)
+          .frame(maxWidth: .infinity)
+          .accessibilityIdentifier("pick-more")
+        } else if let count = PickEmpty.count(list.filter, list.total ?? list.rows.count, q: list.q) {
+          Text(count).helperText().accessibilityIdentifier("pick-count")
+        }
+      }
+    }
+  }
+
+  private var rows: some View {
     VStack(alignment: .leading, spacing: 0) {
       if list.showsBackyard { BackyardPickRow(model: model); PickRule() }
       switch list.state {
+      case .ready:
+        ready
+      default:
+        states
+      }
+    }
+  }
+
+  /// The list's states other than ready: loading, no signal, failed, Near me's ask, a bad
+  /// tag, a filter that needs a sign-in.
+  @ViewBuilder private var states: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      switch list.state {
+      case .ready:
+        EmptyView()
       case .loading:
         Text(PickWords.loading).helperText().padding(.vertical, 14).accessibilityIdentifier("pick-loading")
       case .offline:
@@ -280,8 +347,6 @@ struct PickAPitch: View {
           Button(PickWords.signIn.uppercased()) { model.accountSheet = .signIn }.buttonStyle(WoodButton())
             .accessibilityIdentifier("pick-sign-in")
         }
-      case .ready:
-        ready
       }
     }
   }
@@ -376,6 +441,9 @@ enum PickRowLayout {
 /// Pick a pitch's numbers.
 enum PickLayout {
   static let side: CGFloat = 18
+  /// A wide window's page side and its cards' narrowest width (the web's 260).
+  static let wideSide: CGFloat = 8
+  static let card: CGFloat = 260
   /// The list's width at most (an iPad, a phone on its side): the board's phone column.
   static let width: CGFloat = 640
   static let picture = CGSize(width: 86, height: 50)
@@ -563,3 +631,161 @@ struct TagChip: View {
   }
 }
 
+
+// MARK: - A wide window's cards
+
+/// A scene's picture across a card, 2:1, framed in ink.
+private struct CardPicture: View {
+  let model: GameModel
+  let scene: String
+  var body: some View {
+    Color.woodMuted.opacity(0.2)
+      .aspectRatio(2, contentMode: .fit)
+      .overlay {
+        if let scenery = model.pitch?.scene.scenery, SceneWords.info[scene] != nil {
+          ScenePostcard(scenery: scenery, id: scene)
+        }
+      }
+      .clipShape(RoundedRectangle(cornerRadius: 8))
+      .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodInk, lineWidth: 2))
+      .accessibilityHidden(true)
+  }
+}
+
+/// A card's plate: white in a 3 pt ink line with a hard ink shadow (the web's wide
+/// `.pick-row`).
+private struct CardPlate: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 6)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(HomeLook.white, in: RoundedRectangle(cornerRadius: 12))
+      .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.woodInk, lineWidth: TW.line))
+      .background(RoundedRectangle(cornerRadius: 12).fill(Color.woodInk).offset(x: 3, y: 3))
+  }
+}
+
+/// The Backyard as a card: its scene, "Backyard", the lineup's line, PLAY.
+struct BackyardGridCard: View {
+  let model: GameModel
+  var body: some View {
+    let scene = SceneID.shown(model.selections["scene"])
+    VStack(alignment: .leading, spacing: 4) {
+      Button(action: model.openBackyard) {
+        VStack(alignment: .leading, spacing: 10) {
+          CardPicture(model: model, scene: scene)
+          VStack(alignment: .leading, spacing: 4) {
+            Text(PickWords.backyard).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
+              .lineLimit(1).minimumScaleFactor(0.5)
+            Text(model.lineup.line(sceneName: SceneWords.info[scene] != nil ? SceneID.entry(scene).name : scene))
+              .font(bodyFont(14, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.gamePlain)
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("pick-backyard-open")
+      Spacer(minLength: 0)
+      HStack {
+        Spacer()
+        PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", action: model.playBackyard)
+          .accessibilityIdentifier("pick-backyard-play")
+      }
+    }
+    .modifier(CardPlate())
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("pick-backyard")
+  }
+}
+
+/// One pitch as a card (the web's wide row, PitchRow.card): its scene across the top with
+/// LIVE and the score (or WAITING) over it while someone is on, the name (or its tag),
+/// the row's line, the facts the line leaves out, and JOIN, WATCH or the chevron. The card
+/// opens the pitch's card; a house pitch's goes in, as JOIN does.
+struct PitchGridCard: View {
+  let model: GameModel
+  let row: PitchRow
+  let filter: PickFilter
+  let sceneName: (String) -> String
+  var body: some View {
+    let t = row.title(houseNames: model.houseNames)
+    let card = row.card(sceneName: sceneName, filter: filter)
+    VStack(alignment: .leading, spacing: 4) {
+      Button {
+        if row.house != nil { model.joinRow(row, watch: false) } else { model.push(.pitch(row.code)) }
+      } label: {
+        VStack(alignment: .leading, spacing: 10) {
+          CardPicture(model: model, scene: row.scene)
+            .overlay(alignment: .topLeading) {
+              if let badge = card.badge { CardBadge(badge: badge).padding(8) }
+            }
+          VStack(alignment: .leading, spacing: 4) {
+            if t.isTag {
+              TagChip(tag: t.text)
+            } else {
+              Text(t.text).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
+                .lineLimit(1).minimumScaleFactor(0.5)
+            }
+            Text(row.lineText(sceneName: sceneName, filter: filter).replacingOccurrences(of: PickWords.pin, with: "🔒 " + PickWords.pin))
+              .font(bodyFont(14, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
+              .fixedSize(horizontal: false, vertical: true)
+            if !card.facts.isEmpty {
+              Text(card.facts.joined(separator: " · ")).font(bodyFont(14, relativeTo: .subheadline))
+                .foregroundStyle(Color.woodMuted).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("pick-row-facts")
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.gamePlain)
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("pick-row-open")
+      Spacer(minLength: 0)
+      HStack {
+        Spacer()
+        switch row.action {
+        case .join:
+          PickAct(words: PickWords.join, label: "\(PickWords.join), \(t.text)") { model.joinRow(row, watch: false) }
+            .accessibilityIdentifier("pick-row-join")
+        case .watch:
+          PickAct(words: PickWords.watch, label: "\(PickWords.watch), \(t.text)") { model.joinRow(row, watch: true) }
+            .accessibilityIdentifier("pick-row-watch")
+        case .open:
+          Button {
+            model.push(.pitch(row.code))
+          } label: {
+            Image(systemName: "chevron.right").font(.system(size: 18, weight: .heavy)).foregroundStyle(Color.woodInk)
+              .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
+          }
+          .buttonStyle(.gamePlain)
+          .accessibilityLabel(t.text)
+          .accessibilityIdentifier("pick-row-card")
+        }
+      }
+    }
+    .modifier(CardPlate())
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("pick-row")
+  }
+}
+
+/// LIVE and the score (a red dot on gold), or WAITING on paper.
+private struct CardBadge: View {
+  let badge: PitchRow.Card.Badge
+  var body: some View {
+    HStack(spacing: 6) {
+      if badge.live { Circle().fill(Color(red: 0xC8 / 255, green: 0x32 / 255, blue: 0x1E / 255)).frame(width: 8, height: 8) }
+      Text(badge.words.uppercased())
+      if let score = badge.score { Text(score) }
+    }
+    .font(displayFont(15, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
+    .padding(.horizontal, 9).padding(.vertical, 3)
+    .background(badge.live ? Color.woodGold : Color.woodPaper, in: Capsule())
+    .overlay(Capsule().strokeBorder(Color.woodInk, lineWidth: 2))
+  }
+}
