@@ -53,6 +53,21 @@ import XCTest
     save("games-one")
   }
 
+  /// A game watched (web 3.2.26): "Watched · A vs B" with no win or loss, and on its game the
+  /// side that won, never "You won", though the invented game has the reviewer on side A.
+  func testAWatchedGame() {
+    let app = launch("log")
+    let row = app.buttons.matching(identifier: "games-row")
+      .matching(NSPredicate(format: "label CONTAINS 'Watched · Ana Moreau vs Lukas Brandt'")).firstMatch
+    for _ in 0..<6 where !row.waitForExistence(timeout: 3) || !row.isHittable { app.swipeUp() }
+    XCTAssertTrue(row.exists, "a game watched says who played, and no win or loss")
+    XCTAssertFalse(row.label.contains("Won") || row.label.contains("Lost"))
+    row.tap()
+    XCTAssertTrue(app.staticTexts["games-result"].waitForExistence(timeout: 5))
+    XCTAssertEqual(app.staticTexts["games-result"].label, "Team A won")
+    save("games-watched")
+  }
+
   func testGameLookupErrors() {
     for mode in ["gone", "offline"] {
       let app = launch(mode)

@@ -319,10 +319,14 @@ n's replay on that link; the api's `GET replay?pitch=&n=`).
   (`YourGamesPage`). Signed in, it is the account's log (`GET account/games`, 20 a page
   with SHOW 20 MORE): a row is the pitch (its scene's picture, faded with the pitch; its
   name, a Quick Pitch's tag, "Backyard" for a game on a device), the people ("Won with Kai
-  · vs Jo, Noor", "Lost vs Sam", "Watched · Ana vs Lukas") and the day. A row pushes the
+  · vs Jo, Noor", "Lost vs Sam", and a game watched as "Watched · Ana vs Lukas", with no
+  win or loss: the pitch keeps every signed-in watcher, even one gone before the end, web
+  3.2.26) and the day. The words are `games` in the web's words contract, which
+  `WordsContractTests.gamesWordsAreTheWebs` checks case for case. A row pushes the
   one game (`OneGamePage`, `HomePage.game`): the game's tag answer and its pitch's record;
   the pitch at the top (a tap opens its card; FOLLOW for a lasting pitch you do not follow),
-  "You won", "Today at 7:40 PM · 2 v 2 · king down on turn 11.", the players by team ("You",
+  "You won" (for a game watched, the side that won: "Team A won", never "You won"),
+  "Today at 7:40 PM · 2 v 2 · king down on turn 11.", the players by team ("You",
   "<n> games with you"; a tap opens a player's page; a guest, a bot or a deleted account
   has no chevron), REPLAY while the replay is kept, SHARE (the game's tag link) and PLAY
   HERE AGAIN (the pitch's lobby). A pitch that faded has no FOLLOW and no PLAY HERE AGAIN.
