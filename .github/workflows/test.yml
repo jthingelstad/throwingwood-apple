@@ -82,6 +82,9 @@ jobs:
       # The web's words contract, at the web commit scripts/vendor-words.sh names.
       - name: Vendored words contract is the web's
         run: scripts/vendor-words.sh check
+      # The pitch protocol's conformance fixtures must be the web's, at the pinned commit.
+      - name: Vendored pitch conformance fixtures match the web's
+        run: scripts/vendor-pitch-conformance.sh check
       - name: Vendor sync preserves the prior engine on failure
         run: scripts/test-vendor-engine.sh
       - name: Version arithmetic
@@ -108,7 +111,7 @@ jobs:
         run: |
           case "$TARGET" in
             kit)
-              swift test --package-path ThrowingWoodKit --filter 'PieceSpecsTests|ProtocolTests|TimedThrowTests|DesignTests|ChipsTests|GuestBackyardGamesTests|RewardRecoveryTests|BadgeBoardTests|ServedBadgesTests|WatchBadgesTests|EmotesTests|EmoteSoundsTests|EmoteSoundTests'
+              swift test --package-path ThrowingWoodKit --filter 'PieceSpecsTests|ProtocolTests|TimedThrowTests|DesignTests|ChipsTests|GuestBackyardGamesTests|RewardRecoveryTests|BadgeBoardTests|ServedBadgesTests|WatchBadgesTests|EmotesTests|EmoteSoundsTests|EmoteSoundTests|ConformanceTests'
               ;;
             iOS)
               # Boot one phone explicitly so a slow cold boot shows up separately in CI.

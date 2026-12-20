@@ -138,6 +138,8 @@ jobs:
       # The web's words contract, at the web commit scripts/vendor-words.sh names.
       - name: Vendored words contract is the web's
         run: scripts/vendor-words.sh check
+      - name: Vendored pitch conformance fixtures match the web's
+        run: scripts/vendor-pitch-conformance.sh check
       - name: Version arithmetic
         run: scripts/version.sh test
       # Neither build of the engine's C calls Apple's libm.
