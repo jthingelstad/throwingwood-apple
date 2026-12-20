@@ -6,7 +6,10 @@ from ci import plan, ALL
 
 assert plan(["docs/test.md"])["targets"] == []
 assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["tvOS"]
-assert set(plan(["PitchDisplay/view.swift"])["targets"]) == {"iOS", "tvOS"}
+assert set(plan(["PitchDisplay/view.swift"])["targets"]) == {"iOS", "tvOS", "macOS"}
+assert plan(["ThrowingWood/GameView.swift"])["targets"] == ["iOS", "macOS"]
+assert plan(["ThrowingWoodUITests/YourGamesTests.swift"])["targets"] == ["iOS"]
+assert plan(["scripts/mac-build.sh", "ThrowingWood/MacSmoke.swift"])["targets"] == ["macOS"]
 for names in ([], ["config"], ["docs/test.md", "build.yml"]):
     assert set(plan(names)["targets"]) == ALL
 assert plan(["ThrowingWoodUITests/YourGamesTests.swift"])["ui"] == ["YourGamesTests"]

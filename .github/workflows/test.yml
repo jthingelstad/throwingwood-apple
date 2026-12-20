@@ -145,6 +145,9 @@ jobs:
                 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
                 "${tests[@]}" test
               ;;
+            macOS)
+              scripts/mac-build.sh --check
+              ;;
             tvOS|visionOS)
               case "$TARGET" in
                 tvOS) scheme=ThrowingWoodTV ;;

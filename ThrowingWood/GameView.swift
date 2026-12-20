@@ -218,6 +218,9 @@ struct GameView: View {
     // the emotes' art brought onto the device behind the opening, the rest on Wi-Fi
     // (GamePreload; the web's preload.js)
     .task { await GamePreload.shared.start(sound: model.feedback.sound) }
+    #if DEBUG && targetEnvironment(macCatalyst)
+    .task { await MacSmoke.check(model) }
+    #endif
     // a session restored at launch (or any change of account): the token again, sent once
     .onChange(of: model.account.account?.id) { _, id in
       if id != nil { Task { await PushAlerts.shared.refresh() } }

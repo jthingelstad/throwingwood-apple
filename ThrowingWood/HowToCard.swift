@@ -24,6 +24,10 @@ struct HowToCard: View {
     CardScreen(width: screen.wide ? 600 : 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(HowToThrow.title).cardTitle().accessibilityAddTraits(.isHeader)
+        #if targetEnvironment(macCatalyst)
+        Text("Drag or use arrows to aim. Click or press Space three times to throw. Move with W A S D, adjust arc with R / F and tilt or spin with Q / E. Esc opens the menu.")
+          .font(bodyFont(16)).foregroundStyle(Color.woodInk).fixedSize(horizontal: false, vertical: true)
+        #endif
         if screen.wide {
           HStack(alignment: .top, spacing: 20) { picture; words }
         } else {

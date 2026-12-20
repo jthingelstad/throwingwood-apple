@@ -135,7 +135,11 @@ struct HomeShell: View {
   var body: some View {
     GeometryReader { g in
       let i = g.safeAreaInsets
+      #if targetEnvironment(macCatalyst)
+      let wide = g.size.width >= 960
+      #else
       let wide = HomeTabs.wide(width: g.size.width + i.leading + i.trailing, height: g.size.height + i.top + i.bottom)
+      #endif
       let tab = model.shownTab
       VStack(spacing: 0) {
         if wide {
@@ -644,7 +648,11 @@ private struct WideBar: View {
   let tab: HomeTab
   var body: some View {
     HStack(spacing: 14) {
-      Logo(wide: true)
+      #if targetEnvironment(macCatalyst)
+        if tab != .play || model.settingsOver { Logo(wide: true) }
+      #else
+        Logo(wide: true)
+      #endif
       Spacer(minLength: 0)
       HStack(spacing: 6) {
         ForEach(model.homeTabs, id: \.self) { t in
@@ -704,6 +712,38 @@ struct PlayTab: View {
   var body: some View {
     let hello = PlayWords.hello(model.homeWho == .signedIn ? model.account.account?.card?.name : nil)
     if wide {
+      #if targetEnvironment(macCatalyst)
+      // The desktop park has a centred play area below the account bar.
+      GeometryReader { room in
+        ScrollView {
+          VStack(spacing: 16) {
+            if let logo = ThrowingWoodLogo.image {
+              Image(decorative: logo, scale: 1).resizable().interpolation(.high).scaledToFit()
+                .frame(height: min(200, max(104, room.size.height * 0.25)))
+                .accessibilityLabel(BarWords.logo)
+            }
+            if model.homeWho == .signedIn {
+              PopTitle(text: hello, size: 32).accessibilityIdentifier("look-hello")
+            }
+            HStack(spacing: 20) {
+              BackyardCard(model: model, wide: true).frame(width: 420)
+              tiles(wide: true).frame(width: 340)
+            }.fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+              Button(action: model.openSettings) { Text("SETTINGS").frame(maxWidth: .infinity) }
+              Button {
+                model.howToReturn = .home
+                model.screen = .howTo
+              } label: { Text(HowToThrow.title.uppercased()).frame(maxWidth: .infinity) }
+            }.buttonStyle(WoodButton())
+          }
+          .frame(width: 780).padding(.vertical, 14)
+          .frame(maxWidth: .infinity)
+        }
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("look-play")
+      #else
       ZStack(alignment: .topLeading) {
         PopTitle(text: hello, size: 44).padding(.top, 28).padding(.leading, 40).padding(.trailing, 40)
           .accessibilityIdentifier("look-hello")
@@ -717,6 +757,7 @@ struct PlayTab: View {
       }
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("look-play")
+      #endif
     } else {
       GeometryReader { g in
         ScrollView {
@@ -914,7 +955,11 @@ private struct PlayTile: View {
             Spacer(minLength: 0)
           }
           .padding(.horizontal, 14).padding(.vertical, 10)
+          #if targetEnvironment(macCatalyst)
+          .frame(maxWidth: .infinity, minHeight: 80, maxHeight: .infinity)
+          #else
           .frame(maxWidth: .infinity, minHeight: 64)
+          #endif
         } else {
           VStack(spacing: 6) {
             symbol

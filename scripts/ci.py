@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-ALL = {"kit", "iOS", "tvOS", "visionOS"}
+ALL = {"kit", "iOS", "tvOS", "visionOS", "macOS"}
 BASE = {"PieceSpecsTests", "ProtocolTests", "TimedThrowTests", "DesignTests", "ChipsTests",
         "GuestBackyardGamesTests", "RewardRecoveryTests", "BadgeBoardTests", "ServedBadgesTests",
         "WatchBadgesTests", "EmotesTests", "EmoteSoundsTests", "EmoteSoundTests", "ConformanceTests",
@@ -33,7 +33,13 @@ def plan(paths):
             continue
         docs = False
         stem = Path(path).stem
-        if path.startswith(("ThrowingWood/", "ThrowingWoodUITests/")):
+        if path in ("ThrowingWood/MacSmoke.swift", "Config/ThrowingWoodMac.entitlements",
+                    "ThrowingWood.xcodeproj/xcshareddata/xcschemes/ThrowingWoodMac.xcscheme",
+                    "scripts/mac-build.sh", "scripts/mac-smoke.py"):
+            targets.add("macOS")
+        elif path.startswith(("ThrowingWood/", "ThrowingWoodUITests/")):
+            if path.startswith("ThrowingWood/"):
+                targets.add("macOS")
             targets.add("iOS")
             if path.startswith("ThrowingWoodUITests/"):
                 # Test helpers and deleted files can affect any suite.
@@ -45,7 +51,7 @@ def plan(paths):
         elif path.startswith(("ThrowingWoodVision/", "ThrowingWoodVisionUITests/")):
             targets.add("visionOS")
         elif path.startswith("PitchDisplay/"):
-            targets.update(("iOS", "tvOS"))
+            targets.update(("iOS", "tvOS", "macOS"))
         elif path.startswith("ThrowingWoodKit/Tests/"):
             targets.add("kit")
             if path.endswith(".swift") and Path(path).is_file():
