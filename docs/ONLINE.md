@@ -861,3 +861,14 @@ TWAppleSignIn set to YES. The site’s appleSignIn, appleCreate, appleLink
 and accountRecovery switches start off independently. Test with isolated
 accounts before rollout. TV keeps its phone approval flow. Vision Pro uses
 the original entitlements.
+
+## Approving Steam
+
+With `social.steamPair` enabled, Settings → Sign-in methods → Link Steam
+accepts the full Steam code on iPhone, iPad and Mac Catalyst. The QR still
+opens the browser. Compare the player, tag and code before choosing Approve.
+The [pairing API](https://github.com/jthingelstad/throwingwood-web/blob/main/backend/api/API.md#pair-steam-with-a-phone)
+requires fresh Apple or email proof. Approval only reserves the player and
+can be withdrawn while waiting for the desktop. A lost response offers the
+same cancellation. Neither request claims the active device. Only the game
+on Steam can finish the link. TV codes stay separate.

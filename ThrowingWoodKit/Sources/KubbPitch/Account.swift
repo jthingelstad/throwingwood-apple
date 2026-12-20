@@ -115,6 +115,21 @@ public enum AccountInput {
   }
 }
 
+/// The browser and app both require the prefix. A TV code is never a Steam request.
+public struct SteamPairCode: Equatable, Sendable {
+  public let value: String
+
+  public init?(_ input: String) {
+    let code = input.filter { !$0.isWhitespace && $0 != "-" }
+    guard code.utf8.count == 13, code.allSatisfy({ $0.isASCII }) else { return nil }
+    let upper = code.uppercased()
+    let suffix = upper.dropFirst(5)
+    guard upper.hasPrefix("STEAM"), suffix.allSatisfy({ "23456789ABCDEFGHJKMNPQRSTVWXYZ".contains($0) })
+    else { return nil }
+    value = "STEAM-\(suffix.prefix(4))-\(suffix.suffix(4))"
+  }
+}
+
 /// The api's error codes in the game's words (the web's ACCOUNT_WORDS).
 public enum AccountWords {
   public static let byCode: [String: String] = [
@@ -353,7 +368,9 @@ public enum AccountCookie {
     }
     // one device in use at a time (API.md "The device in use"): a call without it never
     // holds the account and is never refused
-    if inUse, session.load() != nil { request.setValue("1", forHTTPHeaderField: Self.inUseHeader) }
+    if inUse, session.load() != nil, !call.hasPrefix("account/steam/pair/") {
+      request.setValue("1", forHTTPHeaderField: Self.inUseHeader)
+    }
     if let body {
       if method == "GET" { request.httpMethod = "POST" }
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
