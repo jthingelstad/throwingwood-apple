@@ -85,7 +85,9 @@ struct GameView: View {
   @State private var model = GameModel()
   @Environment(\.scenePhase) private var phase
   @Environment(\.dynamicTypeSize) private var typeSize
-  var body: some View {
+  // Keep the game layers and the lifecycle listeners in separate expressions
+  // so the extra Catalyst modifiers stay within the Swift type checker’s budget.
+  private var gameLayers: some View {
     GeometryReader { geometry in
       ZStack {
         if let pitch = model.pitch {
@@ -216,6 +218,10 @@ struct GameView: View {
       .modifier(OnlineReview(model: model))
       .modifier(ShareReview(model: model))
     #endif
+  }
+
+  var body: some View {
+    gameLayers
     // a verdict is announced once when it comes, the off words first
     .onChange(of: model.result) { _, r in
       guard let r, UIAccessibility.isVoiceOverRunning else { return }
@@ -255,7 +261,8 @@ struct GameView: View {
       if let url = activity.webpageURL { model.join(url.absoluteString) }
     }
     #endif
-    .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
+    .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)
+      .receive(on: RunLoop.main)) { _ in
       model.refreshAccount()
     }
     .onChange(of: phase, initial: true) { _, phase in
