@@ -12,7 +12,8 @@ import Testing
     for current in ["second", "first"] {
       let trail = CouchRecording(owner: "first")
       try session.startCouchSolo(name: "Mighty Maple", scene: "day", level: "club", throw: nil, save: trail.save)
-      // The opening throw for first can leave resignation pending while the computer plays.
+      // Play through the throw for first. A resignation can only be accepted on a regular turn.
+      try playToOwnTurn(session)
       session.dismissHandoff()
       try session.resign()
       for _ in 0..<100_000 where session.inFlight { try session.tick(1.0 / 60) }
@@ -119,6 +120,10 @@ import Testing
   @Test func theTVsMatchRaisesByItself() throws {
     let app = try PitchSession(appVersion: "test")
     try app.startCouchSolo(name: "Mighty Maple", scene: "day", level: "club", throw: nil)
+    try playToOwnTurn(app)
+  }
+
+  private func playToOwnTurn(_ app: PitchSession) throws {
     var asked = false
     for _ in 0..<20000 {
       app.dismissHandoff()
