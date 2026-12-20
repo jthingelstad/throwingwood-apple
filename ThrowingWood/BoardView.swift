@@ -387,6 +387,8 @@ import UIKit
       // queue is asked for the next beats (never waited on here)
       model.syncNeighbours()
       model.neighbours.tick(dt)
+      // a bot's emote after a throw came to rest (engine 3.2.1 `banter`)
+      model.botBanterFrame()
       // their sounds, quiet and far, as heard from this board's camera (under SOUND)
       model.feedback.neighbours(model.neighbours.sounds(session: pitch))
       // drawn again only for what changes on the screen

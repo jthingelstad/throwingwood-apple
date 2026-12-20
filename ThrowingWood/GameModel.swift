@@ -73,6 +73,8 @@ import UIKit
   /// The emotes of a match on this device alone, with no pitch (solo against bots, a
   /// Backyard game, practice): played here only (`PitchEmotes.local`, Emotes.swift).
   let localEmotes = PitchEmotes()
+  /// The bots' emotes: asks the engine after each landing (Emotes.swift `botBanterFrame`).
+  let botBanter = BotBanter()
   /// This account sees emotes before the switch is on (the chips answer's `preview`,
   /// remembered on the device until signing out; the web's notePreview).
   var emotesPreview = EmotePreview.on()

@@ -559,6 +559,17 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   outline too (`EmoteCatalog.shell(_:for:)`, `listShell(for:)`). The tile is the web's: the
   164:124 artboard 1.15 times its cell, the bubble's middle at the cell's, on a grass band
   that clips the art (`EmoteTileArt`, `EmoteLook`).
+- **The bots emote** (engine 3.2.1 `banter`; the web's docs/EMOTES.md "Bots"; Jamie,
+  2026-12-20: "Bots at all levels should use emotes when they are playing against a
+  person. It needs to be smart though!"): in a solo match or a Backyard game and on a
+  pitch with bot seats, `BotBanter` asks the engine once each throw has come to rest
+  (`GameModel.botBanterFrame`, from the board's frame) and when a player sends an emote
+  (`PitchEmotes.onPersonEmote`). The engine picks the moment, the bot and the emote by
+  the bot's level and keeps its caps; `PitchEmotes.bot` shows it after the engine's delay
+  at the bot's place with its name (far across the pitch, near for a bot on the person's
+  side), dropped if a throw plays by then. Shown whenever emotes are on, signed in or
+  not; never sent, counted or kept. The draws are the engine's from the match seed, so
+  every device on a pitch shows the same. The TV and Vision Pro have no bot emotes.
 - **On a pitch** (`PitchEmotes`, the web's pitch.js): the Emotes button stands where HOLLER
   stood, to a signed-in member holding a card, at revision 3 (`emoteMay`), nearly anytime
   (Jamie, 2026-12-14: "I should be able to send emotes pretty much anytime in the game";
