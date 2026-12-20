@@ -87,17 +87,26 @@ extension GameModel {
   /// bot reacts (once a landing), and its emote waits its delay.
   func botBanterFrame() {
     guard let emotes, emotes.on, let board = banterBoard, let e = botBanter.after(board) else { return }
+    showBot(e, on: board, emotes)
+  }
+
+  /// A bot's emote after its delay, only on the board that asked (a match left or a new
+  /// one begun drops it) and never while a throw plays there.
+  private func showBot(_ e: BotEmote, on board: PitchSession, _ emotes: PitchEmotes) {
+    emotes.botQuiet = { [weak self, weak board] in
+      guard let self, let board, banterBoard === board else { return true }
+      return board.playing
+    }
     emotes.bot(e)
   }
 
   /// A person's emote may get a bot's answer; a throw in flight drops a waiting one.
   func wireBotEmotes(_ emotes: PitchEmotes) {
-    emotes.botQuiet = { [weak self] in self?.banterBoard?.playing ?? true }
     emotes.onPersonEmote = { [weak self, weak emotes] id, side in
       guard let self, let emotes, let board = banterBoard,
         let e = botBanter.answer(board, emote: id, side: side, now: OnlinePitch.now())
       else { return }
-      emotes.bot(e)
+      showBot(e, on: board, emotes)
     }
   }
 

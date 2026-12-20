@@ -19,13 +19,19 @@ public struct BotEmote: Decodable, Equatable, Sendable {
   public let id: String
   /// The bot's name, shown over it.
   public let name: String?
+  /// The bot's name as a screen shows it: the match's "Computer" is its level's bot
+  /// ("Beginner Bot", the header's words; SeatWords.shown).
+  public var shownName: String? { name.map { SeatWords.shown($0, level: level) } }
+  /// The bot's level ("beginner", "club", "pro").
+  public let level: String?
   /// What it reacts to (the engine's `banter.MOMENTS`, or "answer").
   public let moment: String?
   /// Milliseconds after the throw settled (or the person's emote) before it shows.
   public let delay: Int
 
-  public init(side: String, withPerson: Bool? = nil, id: String, name: String?, moment: String? = nil, delay: Int) {
+  public init(side: String, withPerson: Bool? = nil, id: String, name: String?, level: String? = nil, moment: String? = nil, delay: Int) {
     self.side = side
+    self.level = level
     self.withPerson = withPerson
     self.id = id
     self.name = name
@@ -47,7 +53,7 @@ public struct BotEmote: Decodable, Equatable, Sendable {
   /// the engine): a bot's emote, or nil. Never while a throw plays or is in flight.
   public func after(_ board: PitchSession) -> BotEmote? {
     guard Self.offered(board), !board.playing, let start = board.matchStart else { return nil }
-    let now = "\(start.hashValue)|\(board.landings)"
+    let now = "\(start.hashValue)|\(board.settled)"
     guard now != key else { return nil }
     key = now
     return Self.ask(board, "{}")
