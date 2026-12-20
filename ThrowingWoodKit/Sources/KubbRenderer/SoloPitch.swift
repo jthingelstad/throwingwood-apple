@@ -349,9 +349,19 @@ extension PitchSession {
   }
 
   public func movePunishment(to point: CGPoint, size: CGSize) throws {
-    guard acceptsInput, let b = need?.bounds, let g = scene.projection(size, camera).ground(point)
-    else { return }
-    cursor = GroundMark(x: max(b.xMin, min(b.xMax, g.x)), y: max(b.yMin, min(b.yMax, g.y)))
+    guard let g = scene.projection(size, camera).ground(point) else { return }
+    try moveCursor(x: g.x, y: g.y)
+  }
+
+  public func nudgePunishment(by delta: CGVector) throws {
+    guard need?.kind == "punish", let cursor else { return }
+    let d = AimDrag.groundDelta(delta, camera: camera)
+    try moveCursor(x: cursor.x + d.x, y: cursor.y + d.y)
+  }
+
+  private func moveCursor(x: Double, y: Double) throws {
+    guard acceptsInput, let b = need?.bounds else { return }
+    cursor = GroundMark(x: max(b.xMin, min(b.xMax, x)), y: max(b.yMin, min(b.yMax, y)))
     try settleScene()
     revision += 1
   }

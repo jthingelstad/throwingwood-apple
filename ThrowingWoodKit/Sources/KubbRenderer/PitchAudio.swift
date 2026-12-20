@@ -89,11 +89,11 @@
     /// the main actor and touches only the mixer.
     nonisolated private static func emoteNode(_ mixer: EmoteMixer, format: AVAudioFormat) -> AVAudioSourceNode {
       AVAudioSourceNode(format: format) { _, _, frames, list -> OSStatus in
-        let buffers = UnsafeMutableAudioBufferListPointer(list)
-        for b in buffers {
-          guard let data = b.mData?.assumingMemoryBound(to: Float.self) else { continue }
+        // The source has a single mono buffer. Catalyst does not expose the
+        // Swift buffer-list overlay, so use the first AudioBuffer directly.
+        if list.pointee.mNumberBuffers > 0,
+           let data = list.pointee.mBuffers.mData?.assumingMemoryBound(to: Float.self) {
           mixer.render(UnsafeMutableBufferPointer(start: data, count: Int(frames)))
-          break
         }
         return noErr
       }

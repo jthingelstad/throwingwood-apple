@@ -165,6 +165,8 @@ public enum CountPlatform: String, CaseIterable, Sendable {
       return .tvOS
     #elseif os(visionOS)
       return .visionOS
+    #elseif targetEnvironment(macCatalyst)
+      return .macOS
     #elseif os(iOS)
       return iPhoneApp(
         pad: UIDevice.current.userInterfaceIdiom == .pad, onMac: ProcessInfo.processInfo.isiOSAppOnMac)

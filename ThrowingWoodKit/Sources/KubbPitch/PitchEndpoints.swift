@@ -78,7 +78,7 @@ public enum PitchEndpoints {
   /// its URL).
   public static func server(from settings: RemoteSettings?) -> URL {
     if let url = debugOverride("PITCH_SERVER_URL") { return url }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       return URL(string: "ws://127.0.0.1:\(port("PITCH_DEV_PORT", 8797))")!
     #else
       #if DEBUG
@@ -90,7 +90,7 @@ public enum PitchEndpoints {
   }
   public static var api: URL {
     if let url = debugOverride("PITCH_API_URL") { return url }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       return URL(string: "http://127.0.0.1:\(port("API_DEV_PORT", 8798))/api/")!
     #else
       return productionAPI
@@ -98,7 +98,7 @@ public enum PitchEndpoints {
   }
   public static var site: URL {
     if let url = debugOverride("REELS_URL") { return url }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       return URL(string: "http://127.0.0.1:\(port("REELS_DEV_PORT", 4322))")!
     #else
       return productionSite
@@ -107,7 +107,7 @@ public enum PitchEndpoints {
 
   public static var game: URL {
     if let url = debugOverride("GAME_URL") { return url }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       return URL(string: "http://127.0.0.1:\(port("REELS_DEV_PORT", 4322))")!
     #else
       return productionGame

@@ -1,6 +1,7 @@
 # Throwing Wood for Apple platforms: agent guide
 
-Kubb: Throwing Wood for iPhone and iPad, plus two more apps from the same package: the
+Kubb: Throwing Wood for iPhone, iPad and Mac (Mac Catalyst, ThrowingWoodMac,
+docs/DISTRIBUTION.md), plus two more apps from the same package: the
 Apple TV app (`ThrowingWoodTV`; docs/TVOS.md) and the Apple Vision Pro app
 (`ThrowingWoodVision`, a solo game; docs/VISIONOS.md). The game itself is
 [kubb-engine](https://github.com/jthingelstad/kubb-engine), the Lua rules, physics and

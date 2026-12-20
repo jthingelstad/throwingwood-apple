@@ -1,9 +1,14 @@
-# Throwing Wood for iPhone
+# Throwing Wood for Apple platforms
 
 Kubb: Throwing Wood for iPhone. Kubb is the Swedish lawn game of throwing
 wooden batons at wooden blocks. Throwing Wood began on the Playdate and plays
 in a browser at [throwingwood.com](https://throwingwood.com); this is the
 iPhone version, which plays on an iPad too: the same game on a bigger screen.
+
+The Mac App Store build uses the same game and online account on a desktop layout.
+Select `ThrowingWoodMac` and My Mac (Mac Catalyst) in Xcode, or run
+`scripts/mac-build.sh --smoke` for a loopback sign-in and throw check.
+[Mac builds and controls](docs/DISTRIBUTION.md#mac-app-store).
 
 Two more apps share this package, each with its own Xcode scheme: the Apple Vision Pro
 app (`ThrowingWoodVision`), a full solo game against the computer with practice and a set

@@ -12,6 +12,36 @@ The platform flags still work alone. Check the upload records and processing sta
 promotion. Submissions, tester changes and releases remain separate decisions.
 
 
+## Mac App Store
+
+The `ThrowingWoodMac` scheme uses the iPhone and iPad target through Mac Catalyst
+(macOS 26+), the same bundle ID and version, the same account and engine, and its
+own sandbox and archive. It shares the Apple app's social switches and iOS online
+version policy. Keep online compatibility in sync when scheduling separate releases.
+
+- `scripts/mac-build.sh --check` builds the host Mac in Debug with an isolated ID.
+  CI selects it for shared game changes and Mac inputs. No simulator is needed.
+- `scripts/mac-build.sh --smoke` ad hoc signs that Debug build for local execution.
+  Run in a desktop session. The local fixture checks email verification, the session,
+  profile refresh, sign-out, a three-press practice throw and the menu. Window images
+  are in `build/mac/screens/`. Debug uses loopback services and an in-memory account.
+  For local play use the simulator server setup and `SOCIAL=accounts,pitches`.
+- `scripts/mac-build.sh --archive` requires a clean checkout with full history.
+  It builds Release for Intel and Apple silicon, verifies the app and writes an
+  unsigned archive, ZIP and receipt under `build/mac-app-store/<commit>/`.
+  This is build evidence only. The TestFlight batch does not include Mac.
+
+Click the pitch or press Space or Return for THROW, POWER and RELEASE. Drag or
+use arrows to aim. W A S D move stance, R and F adjust arc, Q and E adjust side.
+Page Up and Page Down step targets. Space skips playback. V switches the spectator
+camera and Esc opens the menu. Text fields use normal Mac editing.
+
+Before distribution, confirm the Mac platform record, sandbox, associated domains,
+push, provisioning and store products on the signing machine. Test a signed build for
+persisted sign-in, pitch links and alerts, sandbox purchases and restore, location and
+file access. Use the shared release suite on that commit. Verify the signed export and
+App Store Connect processing separately. No Mac upload or submission is automated.
+
 ## Where it stands (2026-12-10)
 
 - **App Review: 2.0.0 for all three apps**, each to release on approval. iPhone and iPad

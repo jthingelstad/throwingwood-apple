@@ -30,6 +30,12 @@ struct WindowControlsRoom: UIViewRepresentable {
     }
     private func update() {
       guard let window, let root = window.rootViewController, let view = root.view else { return }
+      #if targetEnvironment(macCatalyst)
+      let minimum = CGSize(width: 1040, height: 660)
+      if let sizes = window.windowScene?.sizeRestrictions, sizes.minimumSize != minimum {
+        sizes.minimumSize = minimum
+      }
+      #else
       let added = root.additionalSafeAreaInsets.top
       var want: CGFloat = 0
       // only an iPad's window short of the screen has the controls: elsewhere the
@@ -45,6 +51,7 @@ struct WindowControlsRoom: UIViewRepresentable {
         want = max(0, (clear - own).rounded())
       }
       if abs(want - added) > 0.5 { root.additionalSafeAreaInsets.top = want }
+      #endif
     }
   }
 }

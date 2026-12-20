@@ -118,6 +118,9 @@ import UIKit
   }
   private func startIfActive() {
     guard active, window != nil, display == nil else { return }
+    #if targetEnvironment(macCatalyst)
+      becomeFirstResponder()
+    #endif
     let link = CADisplayLink(target: self, selector: #selector(frame(_:)))
     link.preferredFrameRateRange = fullRate
     calmed = false
@@ -154,6 +157,10 @@ import UIKit
     }
   }
   func stop() {
+    #if targetEnvironment(macCatalyst)
+      heldKeys.removeAll()
+      if isFirstResponder { resignFirstResponder() }
+    #endif
     display?.invalidate()
     display = nil
     previous = nil
@@ -560,11 +567,12 @@ import UIKit
     if pitch.railRoom != room { pitch.railRoom = room }
   }
 
+  private var spectatorWide = true
   private func syncWide() {
     guard !bounds.isEmpty else { return }
     let was = pitch.wideOn
     do {
-      if pitch.watching && (model.screen == .match || model.screen == .replay) {
+      if pitch.watching && spectatorWide && (model.screen == .match || model.screen == .replay) {
         try pitch.watchWide(size: bounds.size, safe: insets)
       } else if pitch.wideOn {
         try pitch.endWide()
@@ -965,6 +973,93 @@ import UIKit
     ctx.restoreGState()
   }
 
+  #if targetEnvironment(macCatalyst)
+    private var heldKeys = Set<UIKeyboardHIDUsage>()
+    override var canBecomeFirstResponder: Bool { active }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+      var rest = presses
+      for press in presses {
+        guard let key = press.key,
+          key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty else { continue }
+        let code = key.keyCode
+        if heldKeys.contains(code) || desktopKey(code, at: press.timestamp) {
+          if [.keyboardSpacebar, .keyboardReturnOrEnter, .keyboardEscape, .keyboardV].contains(code) {
+            heldKeys.insert(code)
+          }
+          rest.remove(press)
+        }
+      }
+      if !rest.isEmpty { super.pressesBegan(rest, with: event) }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+      for press in presses { if let key = press.key { heldKeys.remove(key.keyCode) } }
+      super.pressesEnded(presses, with: event)
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+      heldKeys.removeAll()
+      super.pressesCancelled(presses, with: event)
+    }
+
+    // Only an unobstructed board takes game keys. Text fields keep normal editing.
+    @discardableResult func desktopKey(_ key: UIKeyboardHIDUsage, at time: TimeInterval) -> Bool {
+      guard active, window?.isKeyWindow == true, model.screen == .practice || model.screen == .match,
+        model.error == nil, model.accountSheet == nil, !model.emoteOpen, pitch.handoff == nil,
+        pitch.need?.winner == nil, tracking == nil else { return false }
+      if key == .keyboardEscape {
+        model.screen = model.screen == .practice ? .practiceMenu : .menu
+        return true
+      }
+      if key == .keyboardV, pitch.watching {
+        spectatorWide.toggle()
+        syncWide()
+        wake()
+        return true
+      }
+      if key == .keyboardSpacebar || key == .keyboardReturnOrEnter {
+        if pitch.raiseShowing {
+          run { if let online = model.online { try online.skipRaise() } else { try pitch.skipRaise() } }
+        } else if pitch.computerTurn && model.online == nil {
+          run { try pitch.skipComputer() }
+        } else if pitch.playing {
+          run { if let online = model.online { try online.skip() } else { try pitch.skipPlayback() } }
+        } else if pitch.acceptsInput && pitch.need?.kind == "punish" {
+          run { try pitch.placePunishment() }
+        } else if pitch.acceptsInput && pitch.need?.kind == "raise" {
+          run { try pitch.raise() }
+        } else {
+          throwPress(at: time)
+        }
+        wake()
+        return true
+      }
+      guard stroke == nil, !pitch.playing, pitch.acceptsInput else { return false }
+      switch key {
+      case .keyboardLeftArrow, .keyboardRightArrow, .keyboardUpArrow, .keyboardDownArrow:
+        let delta = CGVector(dx: key == .keyboardLeftArrow ? -5 : key == .keyboardRightArrow ? 5 : 0,
+                             dy: key == .keyboardUpArrow ? -5 : key == .keyboardDownArrow ? 5 : 0)
+        run {
+          if pitch.need?.kind == "punish" { try pitch.nudgePunishment(by: delta) }
+          else { try pitch.nudgeAim(by: delta) }
+        }
+      case .keyboardW, .keyboardA, .keyboardS, .keyboardD:
+        let step = StandPad.keyStep
+        run { try pitch.standStep(dx: key == .keyboardA ? -step : key == .keyboardD ? step : 0,
+                                  dy: key == .keyboardS ? -step : key == .keyboardW ? step : 0) }
+      case .keyboardR, .keyboardF, .keyboardQ, .keyboardE:
+        run { try pitch.adjustPlan(arc: key == .keyboardR || key == .keyboardF,
+                                   step: key == .keyboardR || key == .keyboardE ? 1 : -1) }
+      case .keyboardPageUp, .keyboardPageDown:
+        run { try pitch.stepTarget(key == .keyboardPageUp ? -1 : 1, size: bounds.size) }
+      default: return false
+      }
+      wake()
+      return true
+    }
+  #endif
+
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
     // the ring is running: a press anywhere is the POWER or RELEASE tap, before anything
     // else; with nothing running, a press on the THROW button is THROW
@@ -1344,6 +1439,14 @@ import UIKit
         lensUntil = CACurrentMediaTime() + 0.35
         wake()
       } else {
+        #if targetEnvironment(macCatalyst)
+          if t.type == .indirectPointer {
+            tracking = nil
+            gesture = nil
+            throwPress(at: t.timestamp)
+            return
+          }
+        #endif
         run { try pitch.tapAim(at: t.location(in: self), size: bounds.size) }
       }
     case .raise:
