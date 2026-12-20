@@ -21,8 +21,9 @@ jobs:
     outputs:
       docs: ${{ steps.paths.outputs.docs }}
       suites: ${{ steps.paths.outputs.suites }}
-      ui: ${{ steps.paths.outputs.ui }}
-      targets: ${{ steps.paths.outputs.targets }}
+      iphone: ${{ steps.paths.outputs.iphone }}
+      groups: ${{ steps.paths.outputs.groups }}
+      targets: ${{ steps.paths.outputs.other }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,7 +53,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -85,17 +87,11 @@ jobs:
       matrix:
         target: ${{ fromJSON(needs.changes.outputs.targets) }}
     runs-on: macos-26
-    timeout-minutes: ${{ matrix.target == 'iOS' && 20 || 10 }}
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/docs/
+      - *checkout
       - name: Identify Swift toolchain
         if: matrix.target == 'kit'
         id: swift
@@ -111,45 +107,11 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           SUITES: ${{ needs.changes.outputs.suites }}
-          UI: ${{ needs.changes.outputs.ui }}
         run: |
           case "$TARGET" in
             kit)
               find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
               swift test --package-path ThrowingWoodKit --filter "$SUITES"
-              ;;
-            iOS)
-              if [[ "$UI" == '[]' ]]; then
-                xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme ThrowingWood \
-                  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build-for-testing
-                exit
-              fi
-              tests=()
-              if [[ "$UI" == *'"*"'* ]]; then
-                tests+=("-only-testing:ThrowingWoodUITests")
-              else
-                while read -r suite; do tests+=("-only-testing:ThrowingWoodUITests/$suite"); done < <(jq -r '.[]' <<< "$UI")
-              fi
-              # Compile once for the runner's CPU before loading the simulator.
-              # A booted phone competes with Swift and actool on a cold Mac.
-              dd="$RUNNER_TEMP/iphone"
-              xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood \
-                -destination 'generic/platform=iOS Simulator' -derivedDataPath "$dd" \
-                ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build-for-testing
-              runs=("$dd"/Build/Products/*.xctestrun)
-              [[ ${#runs[@]} == 1 && -f "${runs[0]}" ]] || { echo "Expected one iPhone test run"; exit 1; }
-              phone=$(xcrun simctl list devices available --json | python3 -c '
-          import json, sys
-          devices = json.load(sys.stdin)["devices"]
-          versions = [(tuple(map(int, runtime.split("iOS-")[-1].split("-"))), d["udid"])
-                      for runtime, group in devices.items() if ".iOS-" in runtime
-                      for d in group if d["name"] == "iPhone 17"]
-          print(max(versions)[1])')
-              trap 'xcrun simctl shutdown "$phone" || true' EXIT
-              xcrun simctl bootstatus "$phone" -b
-              xcodebuild test-without-building -xctestrun "${runs[0]}" \
-                -destination "platform=iOS Simulator,id=$phone" \
-                -parallel-testing-enabled NO "${tests[@]}"
               ;;
             macOS)
               scripts/mac-build.sh --check
@@ -164,9 +126,72 @@ jobs:
               ;;
           esac
 
+  # iOS is independent so the two UI runners can start as soon as the
+  # shared build is ready, even when the kit tests are still running.
+  iphone:
+    needs: changes
+    if: needs.changes.outputs.iphone != 'none'
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - name: Build for testing
+        env:
+          MODE: ${{ needs.changes.outputs.iphone }}
+        run: |
+          # Preserve the generic build when no tests are selected. A UI run
+          # needs only the host architecture of the macos-26 runners.
+          arch=()
+          if [[ "$MODE" != build ]]; then arch+=("ARCHS=$(uname -m)"); fi
+          xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/iphone" \
+            CODE_SIGNING_ALLOWED=NO "${arch[@]}" build-for-testing
+      - name: Run a small selection here
+        if: needs.changes.outputs.iphone == 'test'
+        env:
+          FLAGS: ${{ toJSON(fromJSON(needs.changes.outputs.groups)[0].flags) }}
+        run: bash scripts/iphone-ui.sh "$RUNNER_TEMP/iphone/Build/Products"
+      - name: Package the simulator apps and test manifest
+        if: needs.changes.outputs.iphone == 'split'
+        run: |
+          cd "$RUNNER_TEMP/iphone/Build/Products"
+          tar -czf "$RUNNER_TEMP/iphone.tar.gz" ./*.xctestrun Debug-iphonesimulator/*.app \
+            -C "$GITHUB_WORKSPACE" scripts/iphone-ui.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.changes.outputs.iphone == 'split'
+        with:
+          name: iphone-ui
+          path: ${{ runner.temp }}/iphone.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  iphone-ui:
+    needs: [changes, iphone]
+    if: needs.changes.outputs.iphone == 'split'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.groups) }}
+    name: iPhone UI ${{ matrix.number }}
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: iphone-ui
+      - name: Test the shared build
+        env:
+          FLAGS: ${{ toJSON(matrix.flags) }}
+        run: |
+          tar -xzf iphone.tar.gz
+          bash scripts/iphone-ui.sh "$PWD"
+
   # The required check: every part passed, or the pull request is docs only.
   test:
-    needs: [changes, fast, swift]
+    needs: [changes, fast, swift, iphone, iphone-ui]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -178,8 +203,18 @@ jobs:
           FAST: ${{ needs.fast.result }}
           TARGETS: ${{ needs.changes.outputs.targets }}
           SWIFT: ${{ needs.swift.result }}
+          MODE: ${{ needs.changes.outputs.iphone }}
+          PHONE: ${{ needs.iphone.result }}
+          UI: ${{ needs.iphone-ui.result }}
         run: |
           echo "changes=$CHANGES docs=$DOCS fast=$FAST targets=$TARGETS swift=$SWIFT"
           [[ $CHANGES == success ]]
           if [[ $DOCS == true ]]; then [[ $FAST == skipped ]]; else [[ $FAST == success ]]; fi
           if [[ $TARGETS == '[]' ]]; then [[ $SWIFT == skipped ]]; else [[ $SWIFT == success ]]; fi
+          echo "mode=$MODE iphone=$PHONE ui=$UI"
+          case "$MODE" in
+            none)       [[ $PHONE == skipped && $UI == skipped ]] ;;
+            build|test) [[ $PHONE == success && $UI == skipped ]] ;;
+            split)      [[ $PHONE == success && $UI == success ]] ;;
+            *) exit 1 ;;
+          esac

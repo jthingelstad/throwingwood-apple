@@ -2,7 +2,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from ci import plan, ALL
+from ci import plan, workflow, ALL
 
 assert plan(["docs/test.md"])["targets"] == []
 assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["tvOS"]
@@ -26,6 +26,33 @@ for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"
     path = "ThrowingWood/" + screen + ".swift"
     assert Path(path).is_file() and Path("ThrowingWoodUITests/" + suite + "Tests.swift").is_file()
     assert plan([path])["ui"] == [suite + "Tests"]
+
+# The phone is built once, outside the other Swift targets. A helper change
+# covers every test, even a suite the grouping policy has never heard of.
+assert workflow(plan(["README.md"]))["iphone"] == "none"
+assert workflow(plan(["ThrowingWood/GameView.swift"]))["iphone"] == "build"
+assert set(workflow(plan([]))["other"]) == ALL - {"iOS"}
+assert workflow(plan(["scripts/iphone-ui.sh"]))["iphone"] == "split"
+assert workflow(plan(["ThrowingWoodUITests/ElementWait.swift"]))["iphone"] == "split"
+
+names = sorted(p.stem for p in Path("ThrowingWoodUITests").glob("*Tests.swift"))
+universe = set(names) | {"NewTests"}
+for size in range(1, len(names) + 1):
+    chosen = names[:size]
+    for request in (chosen, ["*", *chosen]):
+        full = "*" in request
+        jobs = workflow({"targets": ["iOS"], "ui": request})
+        assert jobs["iphone"] == ("split" if full or size >= 5 else "test")
+        groups = []
+        for group in jobs["groups"]:
+            flags = group["flags"]
+            suites = {f.split("/")[1] for f in flags}
+            kind, = {f.split("/")[0] for f in flags}
+            assert kind in {"-only-testing:ThrowingWoodUITests", "-skip-testing:ThrowingWoodUITests"}
+            groups.append(universe - suites if kind.startswith("-skip") else suites)
+        assert all(groups) and len(groups) <= 2
+        assert set.union(*groups) == (universe if full else set(chosen))
+        assert sum(map(len, groups)) == len(set.union(*groups))
 
 spec = importlib.util.spec_from_file_location("release", "scripts/check-release.py")
 release = importlib.util.module_from_spec(spec)
