@@ -31,13 +31,31 @@ import SwiftUI
 
   var signedIn: Bool { account != nil }
 
+  @ObservationIgnored private let recordings = SoloRecordings()
+  private var send: WatchCalls.Send {
+    { [api] path, method, body in try await api.send(path, method: method, body: body) }
+  }
+
+  func submit(owner: String, message: String, paid: @escaping (MatchReceipt) -> Void) {
+    guard account?.id == owner else { return }
+    let game = recordings.begin(owner: owner, message: message)
+    Task {
+      guard let result = await recordings.send(game, current: account?.id, using: send),
+        account?.id == owner, let receipt = MatchReceipt.read(result) else { return }
+      paid(receipt)
+    }
+  }
+
   /// Who the kept session is (asks nothing without one).
   func refresh() async {
     guard api.holdsSession else {
       account = nil
       return
     }
-    if let a = try? await api.me() { account = a } else if !api.holdsSession { account = nil }
+    if let a = try? await api.me() {
+      account = a
+      await recordings.retry(current: { self.account?.id }, using: send)
+    } else if !api.holdsSession { account = nil }
   }
 
   /// SIGN IN THIS TV: a code, polled until a phone confirms it.

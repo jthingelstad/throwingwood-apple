@@ -303,6 +303,16 @@ import SwiftUI
         }
       }
       let p = TVPlay(kind: kind, session: session) { [weak self] in self?.endPlay() }
+      p.signedPlayer = { [weak self] in
+        guard let self, self.accountsOn, self.socialOn(.badges) else { return nil }
+        return self.account.account?.id
+      }
+      p.submitResult = { [weak self] owner, message, paid in
+        guard let self else { return }
+        self.account.submit(owner: owner, message: message) { [weak self] reward in
+          if reward.preview || self?.socialOn(.chips) == true { paid(reward.amount) }
+        }
+      }
       // the play's own mode and engine, `begin`'s errors included (before `play` is set)
       p.onError = { [weak p] error, fileID, line in
         ErrorReporter.shared.report(
@@ -317,7 +327,7 @@ import SwiftUI
       screen = .play
     }
 
-    /// Back to the start menu from the TV's own pitch: the match is not kept.
+    /// Back to the start menu from the TV's own pitch: a match left early is discarded.
     func endPlay() {
       play?.end()
       play = nil

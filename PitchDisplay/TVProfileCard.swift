@@ -94,16 +94,15 @@ struct TVProfileCard: View {
   }
 
   private var board: BadgeBoard? {
-    guard model.socialOn(.badges), let badges, let list = Self.list else { return nil }
+    guard model.socialOn(.badges), let badges, let list = BadgeDefs.current else { return nil }
     return BadgeBoard(list: list, known: badges.known, earned: badges.earned)
   }
-
-  /// Every badge, from the newest engine's `badges.list`, read once.
-  private static let list: BadgeList? = (try? Engine(appVersion: DisplayModel.version)).flatMap { BadgeList.of($0) }
 
   private func load() async {
     let api = model.account.api
     if model.socialOn(.badges) {
+      BadgeDefs.check.giveKept()
+      Task { await BadgeDefs.check.ask() }
       let send: WatchCalls.Send = { path, method, body in try await api.send(path, method: method, body: body) }
       badges = try? await BadgeCalls(send: send).mine(tries: 2)
     }
@@ -111,22 +110,12 @@ struct TVProfileCard: View {
   }
 }
 
-/// A badge's coin at the level reached, with its name: the app's bundled art, nothing
-/// when it has none (the iPhone's served icons are the phone's).
 private struct TVBadgeCoin: View {
   let badge: BoardBadge
-  @Environment(\.displayScale) private var scale
   var body: some View {
     let level = badge.steps[max(0, min(badge.steps.count, badge.level) - 1)]
     VStack(spacing: 8) {
-      Group {
-        if let image = Art.badge(badge.id, level: level, points: 96, scale: scale) {
-          Image(decorative: image, scale: 1).resizable().interpolation(.high)
-        } else {
-          Circle().fill(Color.displayInk.opacity(0.15))
-        }
-      }
-      .frame(width: 96, height: 96)
+      BadgeIcon(badge: badge.id, level: level, size: 96)
       Text(badge.name).font(bigText(22, .bold)).foregroundStyle(Color.displayInk)
         .multilineTextAlignment(.center).lineLimit(2).frame(width: 140)
     }

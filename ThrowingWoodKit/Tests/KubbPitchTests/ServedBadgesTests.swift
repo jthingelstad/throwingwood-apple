@@ -151,19 +151,23 @@ import Testing
     #expect(await check.ask())
     #expect(took.count == 1)
     #expect(took.first?.badge("tester") != nil)
-    // fresh for six hours
+    // fresh for five minutes
     now += 60
     #expect(await !check.ask())
+    now += 241
+    answer.value = Data(Self.served.replacingOccurrences(of: "tester", with: "newArrival").utf8)
+    #expect(await check.ask())
+    #expect(took.last?.iconPath("newArrival", level: "one", px: 192) == "/art/badges/newArrival-one-256.png")
     // a bad answer later keeps what is held
     now += UpdateCheck.every + 1
     answer.value = Data(#"{"v":9}"#.utf8)
     #expect(await check.ask())
-    #expect(took.count == 1)
+    #expect(took.count == 2)
     // the next launch holds the kept text before any ask
     var later: [BadgeList] = []
     let next = BadgeCheck(url: check.url, store: store, fetch: { _ in Data() }, take: { later.append($0) })
     next.giveKept()
-    #expect(later.first?.badges.count == 5)
+    #expect(later.first?.badge("newArrival") != nil)
   }
 
   @Test func onlyATestFlightBuildSaysItsChannel() async throws {

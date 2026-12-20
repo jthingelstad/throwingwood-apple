@@ -1,7 +1,6 @@
 import KubbEngine
 import KubbPitch
 import KubbRenderer
-import ImageIO
 import SwiftUI
 
 // The Badges board (Throwing Wood 2.1.2; the design's Badges board), the web's
@@ -9,46 +8,6 @@ import SwiftUI
 // level. The profile's BADGES row shows the four newest coins and opens the Badges sheet;
 // a coin opens that badge. The rules and counts are the engine's (`badges.list`) and the
 // api's (`account/badges`); `BadgeBoard` (KubbPitch) arranges them.
-
-/// Every badge: the site's served `/badges.json` once one is held (3.0; the web's
-/// docs/VERSIONS.md "What the Apple apps mirror"), else the newest engine's `badges.list`,
-/// read once. Neither shows anything when it fails.
-@MainActor enum BadgeDefs {
-  /// The served list, observed: a view that read `current` is drawn again when a fetch
-  /// brings one (Codex on #239).
-  @Observable final class Served {
-    var list: BadgeList?
-  }
-  private static var read: BadgeList??
-  private static let served = Served()
-  static var current: BadgeList? { served.list ?? engine }
-  static var engine: BadgeList? {
-    if let read { return read }
-    let list = (try? Engine(appVersion: GameModel.version)).flatMap { BadgeList.of($0) }
-    read = .some(list)
-    return list
-  }
-  /// A good served list, for every screen from now (BadgeCheck).
-  static func hold(_ list: BadgeList) { if served.list != list { served.list = list } }
-  /// The app's fetch of `/badges.json`, as the hollers' (HollerCheck).
-  static let check = BadgeCheck(take: { BadgeDefs.hold($0) })
-}
-
-/// A served badge icon (`icon` of `/badges.json`, filled in), for a badge the app has no
-/// art for: a plain GET of the site, 200 only, at most 1 MB, kept for the launch.
-@MainActor enum ServedBadgeArt {
-  private static var kept: [String: CGImage] = [:]
-  static func image(_ path: String) async -> CGImage? {
-    if let hit = kept[path] { return hit }
-    guard let url = URL(string: path, relativeTo: PitchEndpoints.site),
-      let data = try? await UpdateCheck.get(url, maxBytes: 1 << 20),
-      let source = CGImageSourceCreateWithData(data as CFData, nil),
-      let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-    else { return nil }
-    kept[path] = image
-    return image
-  }
-}
 
 /// A badge's coin at its level (the web's `coin`): its picture at the level reached, or
 /// the Beginner's picture in grey inside a dashed ring while not yet.
@@ -313,6 +272,7 @@ struct BadgesRow: View {
     #if targetEnvironment(simulator)
       if let review = BadgesReview.mine() { return review }
     #endif
+    Task { await BadgeDefs.check.ask() }
     let api = model.account.api
     return try await BadgeCalls(send: wait ? api.sendCall : api.keptSend(onFresh: onFresh)).mine(tries: 3)
   }

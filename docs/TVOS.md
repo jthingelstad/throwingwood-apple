@@ -116,7 +116,7 @@ open seat is dashed: the host's "Add a bot", else "Open seat" where a side has n
   plates (`DisplayHollers`, fed by `OnlinePitch`'s `pops` and `crowd`). The TV sends no
   hollers.
 - **Emotes** (3.0; docs/ONLINE.md "Emotes"). While emotes are shown (`social.pitches`,
-  `social.accounts` and `social.emotes` on; the TV never signs in, so it has no preview)
+  `social.accounts` and `social.emotes` on; the display joins without a player card)
   they replace the hollers: each pitch the display holds, the live one and the
   screensaver's, joins with `emotes: 1` and has no hollers (`DisplayModel.syncEmotes`).
   What players and watchers send plays over the broadcast at twice the phone's size
@@ -157,9 +157,14 @@ menu's COMPUTER level, in the scene the attract match is showing. All run on the
 engine through the same `PitchSession` a solo match on the iPhone and the headset plays on
 (`startCouchSolo`, the iPhone's solo options with `raising: "auto"`, so raises and
 punishment kubbs settle by themselves and the remote never picks an end or places a kubb).
-There is no Kid mode (Jamie, 2026-12-09: Kid mode is gone from Throwing Wood). The TV
-sends and shares nothing from either.
-The match is not saved: Menu once says "Press Menu again to leave", a second press within
+A signed-in solo match keeps a temporary recording for badges and chips. At the
+end, only the account present when that match began can receive its result.
+The TV sends the complete match through the phone's solo recording queue, with
+client `tvos` and `forAccount`. Each rematch starts a fresh recording. A failed
+send can retry when that account returns. Practice, watching, guest games and
+abandoned matches earn nothing. There is no resume on the TV.
+
+Leaving a match takes two presses. Menu once says "Press Menu again to leave", a second press within
 3 s goes back to the start. Practice leaves on the first Menu. These screens are the TV's
 alone; an iPad's pitch display has no PRACTICE (an iPad plays the game itself).
 
@@ -331,7 +336,8 @@ with SIGN OUT (this TV only).
 The TV has no tab bar: Pick a pitch stays its home (Jamie, 2026-12-15, the 3.1 leftovers).
 Selecting the signed-in name in the head opens a read-only profile card (`TVProfileCard`):
 the face, the name, the tag, the three numbers (games, won, pitches; `YouTabWords.numbers`)
-and the badges' strip of the newest coins, as the iPhone's You tab shows them. It has no
+and the badges' strip of the newest coins, as the iPhone's You tab shows them.
+The TV uses the same served badge list and icon fallback as the phone. It has no
 Locker, Shop, EDIT or SHARE; DONE or Menu closes it, and SIGN OUT stays in SETTINGS.
 
 Signed in, Pick a pitch shows Yours, Following and Played on, and a lasting pitch the

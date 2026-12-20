@@ -140,6 +140,11 @@ enum TVPressSource { case controller, window, command }
   /// The header's words as last shown (`frame` bumps `revision` when they change).
   @ObservationIgnored private var overlayShown = ""
   @ObservationIgnored private var countedOpen = false
+  @ObservationIgnored var signedPlayer: () -> String? = { nil }
+  @ObservationIgnored var submitResult: ((String, String, @escaping (Int) -> Void) -> Void)?
+  @ObservationIgnored private var recording: CouchRecording?
+  @ObservationIgnored private var matchNumber = 0
+  private(set) var chipsEarned: Int?
   @ObservationIgnored private var controllers: [GCController] = []
   @ObservationIgnored private var connectObserver: NSObjectProtocol?
   @ObservationIgnored private let onLeave: () -> Void
@@ -198,7 +203,11 @@ enum TVPressSource { case controller, window, command }
   private func startMatch(_ s: PitchSession, name: String) throws {
     switch kind {
     case .match(let scene, let level):
-      try s.startCouchSolo(name: name, scene: scene, level: level, throw: nil)
+      recording?.discard()
+      recording = signedPlayer().map { CouchRecording(owner: $0) }
+      chipsEarned = nil
+      matchNumber += 1
+      try s.startCouchSolo(name: name, scene: scene, level: level, throw: nil, save: recording?.save)
       AppCounter.shared.count(.action(.matchStartedSolo))
     case .practice, nil:
       return
@@ -206,12 +215,30 @@ enum TVPressSource { case controller, window, command }
     countedOpen = true
   }
 
+  private func finishIfOver(_ s: PitchSession) {
+    guard countedOpen, s.need?.kind == "over" else { return }
+    countedOpen = false
+    AppCounter.shared.count(.action(.matchFinishedSolo))
+    bump()
+    guard let trail = recording else { return }
+    recording = nil
+    guard let message = trail.finish(current: signedPlayer()) else { return }
+    let number = matchNumber
+    submitResult?(trail.owner, message) { [weak self] amount in
+      guard let self, self.matchNumber == number, self.signedPlayer() == trail.owner else { return }
+      self.chipsEarned = amount
+    }
+  }
+
   /// Off the TV's pitch: a throw in the air lands, the controllers are let go.
   func end() {
     if let s = session {
+      finishIfOver(s)
       do { try s.finishFlight() } catch { onError?(error, #fileID, #line) }
     }
     timed = nil
+    recording?.discard()
+    recording = nil
     for c in controllers {
       c.extendedGamepad?.rightTrigger.pressedChangedHandler = nil
       c.extendedGamepad?.rightShoulder.pressedChangedHandler = nil
@@ -359,6 +386,7 @@ enum TVPressSource { case controller, window, command }
     if s.playing {
       try s.skipPlayback()
     } else if s.need?.kind == "over", kind?.isMatch == true {
+      finishIfOver(s)
       try startMatch(s, name: PlayerName.load(.standard, names: s.names))
       clearStroke()
     } else if s.computerTurn || s.need?.cpu == true {
@@ -523,11 +551,7 @@ enum TVPressSource { case controller, window, command }
       } while left > 0.0001
     } catch { failed(error) }
     stepTimed(now)
-    if countedOpen, s.need?.kind == "over" {
-      countedOpen = false
-      AppCounter.shared.count(.action(.matchFinishedSolo))
-      bump()
-    }
+    finishIfOver(s)
     // the session is not observable: the overlay is told when what it shows has moved on
     // (the computer's throws, the score, the turn), not every frame
     let shown = ([title, counts ?? "", line, help] + TVSetting.allCases.map { "\(row($0))" }).joined(separator: "\n")

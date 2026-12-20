@@ -121,6 +121,7 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 | Pick a pitch, pitches near me, Follow a pitch | `PickAPitch`, `BoardView`, `PushAlerts` |
 | New home, Play a bot scene first, iPad two columns | PRs 232, 233 |
 | TV: signs in by a code confirmed on play.throwingwood.com/tv in a phone's browser | `TVSignIn` (PR 244); the web's /tv/ (web PR 389) |
+| TV: completed solo matches earn chips and badges for the signed-in player. The profile draws new badge icons from the site. | docs/TVOS.md "Playing on the TV" |
 | TV: practice and solo with the Siri Remote or a controller; click to THROW | docs/TVOS.md "Playing on the TV" (the swipe-down pull of 3.0 is gone) |
 | TV: the profile card from the signed-in name; others' emotes shown, none sent | PR 312; docs/TVOS.md |
 | TV: attract match with a code to join | `KioskTune`, docs/TVOS.md "Attract mode" |
