@@ -407,8 +407,9 @@ struct SceneTests {
     }
     pitch.sample(nil)
     try pitch.tick(dt)
-    for _ in 0..<30 { try pitch.tick(dt) }
-    #expect(pitch.effects?.active == true)
+    // Keep the same 30 frames regardless of how much CPU the flight gets on a busy Mac.
+    for _ in 0..<30 { try pitch.tick(dt, budgetMs: 60_000) }
+    try #require(pitch.playing && pitch.effects?.active == true)
     try pitch.skipPlayback()
     #expect(pitch.effects?.active == false)
     pitch.useLook("neon", reduced: false)

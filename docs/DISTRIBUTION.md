@@ -29,7 +29,13 @@ version policy. Keep online compatibility in sync when scheduling separate relea
 - `scripts/mac-build.sh --archive` requires a clean checkout with full history.
   It builds Release for Intel and Apple silicon, verifies the app and writes an
   unsigned archive, ZIP and receipt under `build/mac-app-store/<commit>/`.
-  This is build evidence only. The TestFlight batch does not include Mac.
+  This is build evidence only.
+- From a logged-in Terminal on the signing Mac run `scripts/testflight.sh --mac`
+  for **internal TestFlight only**. This uses the shared release suite, signs the
+  Catalyst archive, checks its two architectures, version, engine, commit and
+  entitlements, then uploads to the existing app. Use `--mac --archive-only` for
+  a local signed archive with existing profiles. Mac stays separate from `--all`.
+  Verify the build under macOS in TestFlight and confirm internal availability.
 
 Click the pitch or press Space or Return for THROW, POWER and RELEASE. Drag or
 use arrows to aim. W A S D move stance, R and F adjust arc, Q and E adjust side.
@@ -40,7 +46,7 @@ Before distribution, confirm the Mac platform record, sandbox, associated domain
 push, provisioning and store products on the signing machine. Test a signed build for
 persisted sign-in, pitch links and alerts, sandbox purchases and restore, location and
 file access. Use the shared release suite on that commit. Verify the signed export and
-App Store Connect processing separately. No Mac upload or submission is automated.
+App Store Connect processing separately. Submitting for review is a separate step.
 
 ## Where it stands (2026-12-10)
 
