@@ -14,7 +14,8 @@ import Testing
     session.save(name: "tw_session", value: "local", appleUser: "original")
     let api = AccountAPI(base: URL(string: "http://127.0.0.1:8798/api")!, appVersion: "test", session: session, fetch: fake.fetch)
     let store = AccountStore(api: api)
-    store.signedIn(player)
+    // Restore the already authenticated player without scheduling a card renewal.
+    store.update(player)
     return store
   }
 
