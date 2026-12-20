@@ -120,6 +120,31 @@ import Testing
     #expect(EmoteRules.mine(cat, many).fav.count == 8)
   }
 
+  /// The picker opens on the favorites, then pages of eight with every other emote owned,
+  /// in the catalog's order (the web's `pickerPages`, web 3.2.22).
+  @Test func thePickerPagesAreTheFavoritesThenEveryOtherOwnedEmote() {
+    let cat = EmoteFixture.catalog()
+    // nothing bought: the free eight on one page
+    #expect(EmoteRules.pickerPages(cat, nil) == [EmoteFixture.free])
+    let answer = MyEmotes(owned: ["side-eye-king", "on-fire", "flag-se"], fav: ["on-fire", "ready"])
+    #expect(
+      EmoteRules.pickerPages(cat, answer) == [
+        ["on-fire", "ready"],
+        ["crying-baton", "laughing-kubb", "my-bad", "crown-tip", "pitch-wave", "close-one", "heartwood", "side-eye-king"],
+        ["flag-se"],
+      ])
+  }
+
+  /// A watcher's emotes come in from the same side of the screen on every screen: the
+  /// web's `crowdSide`, value for value (the expected sides are the web function's own).
+  @Test func aWatchersSideIsTheWebs() {
+    let sides: [(String, CrowdSide)] = [
+      ("alice-member-0001", .left), ("bob-member-0001", .right), ("Watch_Member", .right),
+      ("3f2b8c1e-9d4a-4e7b-8c2d-1a2b3c4d5e6f", .left), ("Ünïcode-🙂", .right), ("", .right),
+    ]
+    for (id, side) in sides { #expect(CrowdSide.of(id) == side, "\(id)") }
+  }
+
   @Test func theCollectionIsTheFavoritesThenTheRestInCatalogOrder() {
     let cat = EmoteFixture.catalog()
     // no favorites: the free eight, the picker's and the Collection's top

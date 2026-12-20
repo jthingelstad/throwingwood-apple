@@ -1,8 +1,8 @@
 {
-  "ref": "6f37e41f819bf2e75ce4ec6f1528963b05c61c25",
+  "ref": "4ab376cfac140842c3591e5b8cb75e6af14dc096",
   "source": "jthingelstad/throwingwood-web backend/pitch-server/conformance",
   "files": {
-    "README.md": "5674f5943f72388c35f621c53946e78b3b7e1579a8cf053b1a90c665850b0fa6",
+    "README.md": "7d31be626615285da3a77f896ab56782d27de74ce0f6687678e316bdad5ee20d",
     "act-refused-seq-then-resync.json": "c2c4bb6244cd6357ddd13d7c2ce81c1cecb51e49dff8dabd62f98d27835540ae",
     "act-resend-after-reconnect.json": "a8c24bb00615135ff0f5c7d80b0cd811f3a1e59efe378ded7fe61716d739624e",
     "join-first-player.json": "9192c53831ad35eeaa8cb3433187fd7cb5457c8c55983737f14c7e23cbc45057",
@@ -16,6 +16,7 @@
     "rejoin-with-key.json": "173ecb579e88c0d0b06d2b7d35c9057246a945684d2ef9974f02fc28b97a7951",
     "replaced.json": "93a6f7cceac3dea0716bea4503d823fec52a0f47531f53e46da5d85b7cf8eb47",
     "resync-on-gap.json": "4aab29bf3576da758ac311b2cf38733aa4f3feb94b4a77b1ac7488163fecd37e",
-    "start-and-act.json": "fe3765c0414ad80cb810f8fa1b3a7a539b2560f0cd01f20e9af59df4a1e499f0"
+    "start-and-act.json": "fe3765c0414ad80cb810f8fa1b3a7a539b2560f0cd01f20e9af59df4a1e499f0",
+    "throw-locked.json": "f7f7b3cfb48cc00d46d1cf63182c4306bfcf0d0ddba4064d8f72c5d18f6ddc42"
   }
 }

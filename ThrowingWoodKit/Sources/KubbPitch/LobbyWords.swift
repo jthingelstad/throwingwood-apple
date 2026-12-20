@@ -77,6 +77,21 @@ public enum LobbyWords {
   /// "with us", "with Them" (a side's word, or its team name to a watcher).
   public static func withSide(_ side: String) -> String { "with \(side == SideWord.us ? "us" : side)" }
   public static let yourThrow = "Your throw"
+  /// Why the throw cannot change: a match on a pitch this device plays has started
+  /// (Jamie, 2026-12-19; OnlinePitch.throwLocked).
+  public static let throwLocked = "Locked until this game ends."
+  // FOLLOW in the lobby's head (Follow a pitch, the web's src/ui/lobby.jsx, 2026-12-19)
+  public static let follow = "FOLLOW"
+  public static let following = "FOLLOWING"
+  public static let followOn = "Following. You'll get a notification when a player comes."
+  /// Followed, but iOS's notifications are off for the app (the web's says the browser's).
+  public static func followDenied(device: String) -> String {
+    "Following. Notifications are off for Throwing Wood in the \(device)'s Settings."
+  }
+  public static let followQuiet = "Following. Find it under Following on Pick a pitch."
+  public static let followTooMany = "You follow 50 pitches, the most there can be. Unfollow one first."
+  public static let followFailed = "Couldn't do that. Try again."
+  public static let unfollowed = "Not following this pitch."
   public static let sitOut = "SIT OUT"
   public static let mute = "MUTE HOLLERS"
   public static let unmute = "UNMUTE HOLLERS"

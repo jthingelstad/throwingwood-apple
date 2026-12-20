@@ -414,6 +414,8 @@ struct MatchScreen: View {
   @State private var endFollow: EndFollow?
   /// A face tapped on the end card: that player's sheet.
   @State private var endPlayer: PlayerWho?
+  /// A watcher's player card, opened from the Watching row (WatchersRow.swift).
+  @State private var watcherCard: PlayerWho?
   /// The bot's speed and skip row's width, for its place beside the rail.
   @State private var cpuRowWidth: CGFloat?
   @Environment(\.screenGeometry) private var screen
@@ -479,6 +481,19 @@ struct MatchScreen: View {
           if model.hollerOpen, !holler.aiming {
             HollerSheet(model: model, source: holler).accessibilitySortPriority(30)
           }
+        }
+        // who watches (web 3.2.22): their faces under the header, a tap their player card;
+        // on every screen, while nothing covers the pitch
+        if let online = model.online, !online.matchWatchers.isEmpty, n.winner == nil, pitch.handoff == nil,
+          !model.emoteOpen
+        {
+          WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
+            .padding(.leading, screen.safe.left + 8)
+            .padding(.top, (model.headerBottom ?? screen.safe.top + 66) + 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
+            .sheet(item: $watcherCard) { who in PlayerSheet(model: model, who: who) { watcherCard = nil } }
+            .accessibilitySortPriority(6)
         }
         if let w = n.winner {
           // the end card at once; its badge row fills when the facts are in (BadgeMoment.swift)
@@ -1540,7 +1555,7 @@ struct MatchScreen: View {
   private func alertsAsk(_ go: @escaping () -> Void) -> some View {
     VStack(alignment: .leading, spacing: 10) {
       Text(WatchWords.askTitle(pitch: model.online?.pitchName)).cardTitle(28)
-      Text(WatchWords.askBody(device: WatchPitchButton.device))
+      Text(WatchWords.askBody(device: LobbyFollowToggle.device))
         .font(bodyFont(16)).fixedSize(horizontal: false, vertical: true)
       HStack(spacing: 12) {
         Button {

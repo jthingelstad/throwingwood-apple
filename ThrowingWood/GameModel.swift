@@ -333,6 +333,11 @@ import UIKit
   var throwLevel = ThrowChoice.load(.standard) {
     didSet {
       guard throwLevel != oldValue else { return }
+      // locked for a match on a pitch (OnlinePitch.throwLocked): nothing changes
+      if online?.throwLocked == true {
+        throwLevel = oldValue
+        return
+      }
       ThrowChoice.keep(throwLevel, in: .standard)
       if let online { online.profile(throw: throwLevel) }
       if screen == .practiceMenu || screen == .practice {

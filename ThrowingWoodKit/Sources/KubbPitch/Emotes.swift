@@ -40,6 +40,21 @@ public enum EmotePlace: String, Sendable, CaseIterable {
   }
 }
 
+/// The side of the screen a watcher's emotes come in from (web 3.2.22, PROTOCOL.md
+/// section 12 item 20; Jamie, 2026-12-19: "those emotes should notably come from the
+/// sides of the screen to make it clear that it isn't from a player").
+public enum CrowdSide: String, Sendable {
+  case left, right
+
+  /// The same side for the same member on every screen (the web's `crowdSide`): n = 0, then
+  /// for each UTF-16 unit c of the id n = (n × 31 + c) mod 2³²; odd is left, even right.
+  public static func of(_ member: String) -> CrowdSide {
+    var n: UInt32 = 0
+    for c in member.utf16 { n = n &* 31 &+ UInt32(c) }
+    return n % 2 == 1 ? .left : .right
+  }
+}
+
 /// One emote as the catalog gives it, its art's addresses made whole.
 public struct Emote: Equatable, Sendable, Identifiable {
   public let id: String
@@ -324,6 +339,21 @@ public enum EmoteRules {
 
   /// The Collection: the favorites, then every other emote owned in the catalog's order
   /// (the favorites are not repeated).
+  /// The picker's pages (the web's `pickerPages`, web 3.2.22; Jamie, 2026-12-19: "the
+  /// favorite 8 are the first options I should see however I should be able to swipe to
+  /// see all the emotes I own and send any of them"): the quick eight first, then every
+  /// other emote owned, in the catalog's order, eight to a page. Any owned emote sends.
+  public static func pickerPages(_ cat: EmoteCatalog?, _ mine: MyEmotes?) -> [[String]] {
+    let (fav, rest) = collectionOrder(cat, mine)
+    var pages = [cat == nil ? quickEight(cat, mine) : fav]
+    var i = 0
+    while i < rest.count {
+      pages.append(Array(rest[i..<min(rest.count, i + EmoteTune.quick)]))
+      i += EmoteTune.quick
+    }
+    return pages
+  }
+
   public static func collectionOrder(_ cat: EmoteCatalog?, _ mine: MyEmotes?) -> (fav: [String], rest: [String]) {
     guard let cat else { return ([], []) }
     let m = Self.mine(cat, mine)
@@ -433,6 +463,10 @@ public enum EmotePreview {
 public enum EmoteWords {
   public static let button = "Emotes"
   public static let title = "Emotes"
+  /// The picker's pages (the web's EMOTE_TEXT, web 3.2.22).
+  public static let pagePrevious = "Previous emotes"
+  public static let pageNext = "More emotes"
+  public static func page(_ i: Int, _ n: Int) -> String { "Page \(i) of \(n)" }
   public static let shopKicker = "EMOTES"
   public static let shopRow = "Emotes"
   public static func balance(_ n: Int) -> String { "\(ChipsWords.count(n)) \(n == 1 ? "chip" : "chips")" }
