@@ -25,21 +25,26 @@ import Foundation
     socket.resume()
   }
 
+  /// What a close from the pitch means for this member, or nil for a plain drop to
+  /// reconnect from. 4001: its place was opened on another connection, or (revision 2,
+  /// reason `kicked`) the host took it off the pitch. 4003 `update`: the pitch takes a
+  /// newer protocol revision than this build speaks (PROTOCOL.md section 12 item 12),
+  /// final as the `update` refusal is.
+  nonisolated public static func closeError(code: Int, reason: String?) -> PitchError? {
+    if code == 4001 { return PitchError(reason == "kicked" ? "kicked" : "replaced") }
+    if code == 4003 && reason == "update" { return PitchError("update") }
+    return nil
+  }
+
   public func send(_ text: String) async throws { try await socket.send(.string(text)) }
   public func receive() async throws -> String {
     let message: URLSessionWebSocketTask.Message
     do {
       message = try await socket.receive()
     } catch {
-      // 4001: this member's place was opened on another connection, or (revision 2,
-      // reason `kicked`) the host took it off the pitch: not a drop to reconnect from
+      // a close that ends this member's place (closeError), else a drop to reconnect from
       let reason = socket.closeReason.map { String(decoding: $0, as: UTF8.self) }
-      if socket.closeCode.rawValue == 4001 {
-        throw PitchError(reason == "kicked" ? "kicked" : "replaced")
-      }
-      // 4003 `update`: the pitch takes a newer protocol revision than this build speaks
-      // (PROTOCOL.md section 12 item 12): final, as the `update` refusal is
-      if socket.closeCode.rawValue == 4003 && reason == "update" { throw PitchError("update") }
+      if let ended = Self.closeError(code: socket.closeCode.rawValue, reason: reason) { throw ended }
       throw error
     }
     switch message {

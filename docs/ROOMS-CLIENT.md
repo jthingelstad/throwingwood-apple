@@ -259,7 +259,16 @@ first one's recording; the board checks each action's hash and drains its queue 
   flight through every socket dropping (each stored once), resume and full adoption,
   a peer first, refusals, hash mismatches, the host handed on, observers.
   `ProtocolTests` checks our messages and the server frames against PROTOCOL.md's
-  examples (`Fixtures/protocol-examples.json`); `AimBufferTests` holds the web's aim
+  examples (`Fixtures/protocol-examples.json`). `ConformanceTests` replays the web's
+  recorded wire exchanges (its `backend/pitch-server/conformance/`, vendored at one web
+  commit by `scripts/vendor-pitch-conformance.sh`, `check` in CI) through `PitchClient`:
+  the join with its key, start, act and the resend after a reconnect, resync on a gap or
+  a refusal, and the refusals `update`, `bad-key`, `not-host`, `sender`, `replaced`
+  (kicked too), `rate` and `no-pitch`. Every frame the client sends is held to the
+  recorded one on the fields the fixture lists, and its state at the end to the
+  scenario's `expect`. When the web's fixtures move (a protocol change), set `REF` to the
+  merged web commit, run `sync`, and fix the client or list a known gap with its reason
+  (`ConformanceTests.knownGaps`). `AimBufferTests` holds the web's aim
   cases; `ReplayCallTests` and `ShareTests` the API answers.
 - `LocalPitchServerTests` runs the real `WebSocketTransport`, client and controllers
   against the pitch server's own `wrangler dev` (`npm run dev` in the web repository's
