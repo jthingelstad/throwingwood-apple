@@ -2,7 +2,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from ci import plan, workflow, ALL
+from ci import plan, workflow, ALL, FIXTURE_READERS
 
 assert plan(["docs/test.md"])["targets"] == []
 assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["tvOS"]
@@ -18,13 +18,16 @@ assert plan(["ThrowingWoodUITests/YourGamesTests.swift"])["ui"] == ["YourGamesTe
 assert plan(["ThrowingWoodUITests/Deleted.swift"])["ui"] == ["*"]
 assert "WordsContractTests" in plan(["ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/words.json"])["suites"]
 assert "PitchGamesTests" in plan(["ThrowingWoodKit/Tests/KubbPitchTests/PitchGamesTests.swift"])["suites"]
-# a changed fixture selects the suites that load it by name, never its whole target
-fixture = plan(["ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/plan-ios.png"])["suites"].split("|")
-assert {"RendererTests", "SceneTests"} <= set(fixture) and "KubbRendererTests" not in fixture
-assert "WideLayoutTests" not in fixture
-# by its path too: TrustBoardTests loads "Fixtures/solo/advantage" (Codex on #370)
-solo = plan(["ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/solo/advantage.json"])["suites"].split("|")
-assert {"TrustBoardTests", "SliceTests", "TargetRingTests"} <= set(solo)
+# a changed snapshot fixture selects its two readers, not all of KubbRendererTests
+snap = plan(["ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/plan-ios.png"])["suites"].split("|")
+assert {"RendererTests", "SceneTests"} <= set(snap) and "KubbRendererTests" not in snap
+for path in FIXTURE_READERS:
+    assert Path(path).is_file(), path  # the table names fixtures that exist
+for suite in ("RendererTests", "SceneTests"):
+    assert Path(f"ThrowingWoodKit/Tests/KubbRendererTests/{suite}.swift").is_file()
+# any other fixture keeps its whole target (helpers and built paths read them too)
+assert "KubbRendererTests" in plan(["ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/solo/advantage.json"])["suites"].split("|")
+assert "KubbEngineTests" in plan(["ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/drive.lua"])["suites"].split("|")
 
 for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"),
                       ("MatchCards", "SceneTiles"), ("YourPitches", "PitchCardPage"),
