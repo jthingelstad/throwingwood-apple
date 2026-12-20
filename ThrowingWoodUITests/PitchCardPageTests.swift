@@ -29,7 +29,7 @@ import XCTest
 
   func testTheirCardFollowsAndOpensWhoPlayed() {
     let app = launch(["PITCH_CARD_REVIEW": "theirs"])
-    XCTAssertTrue(any(app, "pitch-card-games").waitForExistence(timeout: 15), "the card is pushed")
+    XCTAssertTrue(any(app, "pitch-card-games").appears(within: 15), "the card is pushed")
     XCTAssertTrue(any(app, "pitch-card-maker").exists, "Made by shows on someone else's pitch")
     XCTAssertFalse(app.buttons["pitch-card-stakes"].exists, "no owner's band")
     save("card-theirs")
@@ -38,56 +38,56 @@ import XCTest
     app.swipeUp()
     save("card-theirs-foot")
     let all = app.buttons["pitch-card-players-all"]
-    XCTAssertTrue(all.waitForExistence(timeout: 5), "SEE ALL past four players")
+    XCTAssertTrue(all.appears(within: 5), "SEE ALL past four players")
     all.tap()
-    XCTAssertTrue(any(app, "pitch-players").waitForExistence(timeout: 5), "who played here is pushed")
+    XCTAssertTrue(any(app, "pitch-players").appears(within: 5), "who played here is pushed")
     save("played-here")
     app.navigationBars.buttons.firstMatch.tap()
-    XCTAssertTrue(any(app, "pitch-card-games").waitForExistence(timeout: 5), "back to the card")
+    XCTAssertTrue(any(app, "pitch-card-games").appears(within: 5), "back to the card")
   }
 
   func testAGuestSeesNoFollow() {
     let app = launch(["PITCH_CARD_REVIEW": "theirs"], signedIn: false)
-    XCTAssertTrue(any(app, "pitch-card-games").waitForExistence(timeout: 15))
+    XCTAssertTrue(any(app, "pitch-card-games").appears(within: 15))
     XCTAssertFalse(app.buttons["pitch-card-follow"].exists)
     save("card-guest")
   }
 
   func testTheOwnersCardAsksBeforePullingUpStakes() {
     let app = launch(["PITCH_CARD_REVIEW": "mine"])
-    XCTAssertTrue(any(app, "pitch-card-games").waitForExistence(timeout: 15))
+    XCTAssertTrue(any(app, "pitch-card-games").appears(within: 15))
     save("card-mine")
     app.swipeUp()
     let stakes = app.buttons["pitch-card-stakes"]
-    XCTAssertTrue(stakes.waitForExistence(timeout: 5), "the owner's band")
+    XCTAssertTrue(stakes.appears(within: 5), "the owner's band")
     save("card-mine-band")
     stakes.tap()
-    XCTAssertTrue(app.buttons["stakes-no"].waitForExistence(timeout: 5), "asks first")
+    XCTAssertTrue(app.buttons["stakes-no"].appears(within: 5), "asks first")
     save("card-stakes")
     app.buttons["stakes-no"].tap()
-    XCTAssertTrue(stakes.waitForExistence(timeout: 5), "CANCEL leaves the pitch as it was")
+    XCTAssertTrue(stakes.appears(within: 5), "CANCEL leaves the pitch as it was")
   }
 
   func testAFadedPitchOffersOpenAgain() {
     let app = launch(["PITCH_CARD_REVIEW": "faded"])
-    XCTAssertTrue(any(app, "pitch-card-faded").waitForExistence(timeout: 15))
+    XCTAssertTrue(any(app, "pitch-card-faded").appears(within: 15))
     XCTAssertTrue(app.buttons["pitch-card-reopen"].exists, "OPEN AGAIN for its maker")
     save("card-faded")
   }
 
   func testAPlayersPage() {
     let app = launch(["PLAYER_PAGE_REVIEW": "regular"])
-    XCTAssertTrue(any(app, "player-page-top-name").waitForExistence(timeout: 15), "the page is pushed")
+    XCTAssertTrue(any(app, "player-page-top-name").appears(within: 15), "the page is pushed")
     XCTAssertTrue(any(app, "player-page-top-with-you").exists)
     XCTAssertTrue(app.buttons["player-page-pitch"].firstMatch.exists, "a pitch row opens its card")
     save("player")
     app.buttons["player-page-pitch"].firstMatch.tap()
-    XCTAssertTrue(any(app, "pitch-card").waitForExistence(timeout: 5) || any(app, "pitch-card-said").exists)
+    XCTAssertTrue(any(app, "pitch-card").appears(within: 5) || any(app, "pitch-card-said").exists)
   }
 
   func testANewPlayersEmptyParts() {
     let app = launch(["PLAYER_PAGE_REVIEW": "new"])
-    XCTAssertTrue(any(app, "player-page-top-name").waitForExistence(timeout: 15))
+    XCTAssertTrue(any(app, "player-page-top-name").appears(within: 15))
     XCTAssertTrue(any(app, "player-page-no-pitches").exists, "one line, no empty rows")
     save("player-new")
   }

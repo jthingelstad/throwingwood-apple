@@ -19,7 +19,7 @@ import XCTest
   func testSceneButtonsAreGroupedAndAnnounceTheCurrentSelection() {
     let app = options()
     let scenes = app.otherElements.matching(identifier: "Everyday").firstMatch  // the tiles, not the row's heading
-    XCTAssertTrue(scenes.waitForExistence(timeout: 10))
+    XCTAssertTrue(scenes.appears(within: 10))
     let park = scenes.buttons["Park"]
     let beach = scenes.buttons["Beach"]
     let camping = scenes.buttons["Camping"]
@@ -40,7 +40,7 @@ import XCTest
     let app = options(accessibilitySize: true)
     let park = app.buttons["Park"]
     let beach = app.buttons["Beach"]
-    XCTAssertTrue(park.waitForExistence(timeout: 10))
+    XCTAssertTrue(park.appears(within: 10))
     XCTAssertEqual(park.frame.minX, beach.frame.minX, accuracy: 1)
     XCTAssertGreaterThanOrEqual(beach.frame.minY, park.frame.maxY)
     XCTAssertGreaterThanOrEqual(park.frame.height, 48)

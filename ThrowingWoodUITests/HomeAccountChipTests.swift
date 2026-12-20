@@ -38,7 +38,7 @@ import XCTest
   private func checkMasthead(accessibilitySize: Bool, name: String) {
     let app = home(accessibilitySize: accessibilitySize)
     let chip = app.buttons["home-signin"]
-    XCTAssertTrue(chip.waitForExistence(timeout: 15), "SIGN IN shows on home while signed out")
+    XCTAssertTrue(chip.appears(within: 15), "SIGN IN shows on home while signed out")
     let title = app.descendants(matching: .any)["look-logo"]
     let gear = app.buttons["Settings"]
     XCTAssertTrue(title.exists && gear.exists)
@@ -48,17 +48,17 @@ import XCTest
     XCTAssertLessThanOrEqual(chip.frame.maxX, app.windows.firstMatch.frame.maxX)
     save("home-\(name)")
     chip.tap()
-    XCTAssertTrue(app.textFields["signin-email"].waitForExistence(timeout: 5), "the sign-in card opens")
+    XCTAssertTrue(app.textFields["signin-email"].appears(within: 5), "the sign-in card opens")
     save("signin-\(name)")
   }
 
   func testTheGearOpensSettingsOverTheTabs() {
     let app = home(accessibilitySize: false)
     let gear = app.buttons["home-settings"]
-    XCTAssertTrue(gear.waitForExistence(timeout: 15))
+    XCTAssertTrue(gear.appears(within: 15))
     gear.tap()
     let any = { (id: String) in app.descendants(matching: .any)[id] }
-    XCTAssertTrue(any("settings-title").waitForExistence(timeout: 5), "Settings opens")
+    XCTAssertTrue(any("settings-title").appears(within: 5), "Settings opens")
     // over the tab, as the web's: the top bar and the tab bar stay
     XCTAssertTrue(any("look-topbar").exists, "the top bar stays over Settings")
     XCTAssertTrue(app.buttons["tab-pitches"].exists, "and the tab bar")
@@ -66,25 +66,25 @@ import XCTest
     XCTAssertFalse(any("settings-account").exists, "signed out, no Account section")
     // a row with choices opens a centred card of them
     app.buttons["menu-throw"].tap()
-    XCTAssertTrue(any("menu-throw-pick").waitForExistence(timeout: 5), "Throw's choices in a card")
+    XCTAssertTrue(any("menu-throw-pick").appears(within: 5), "Throw's choices in a card")
     save("settings-throw")
     app.buttons["menu-throw-pick-close"].tap()
     XCTAssertFalse(any("menu-throw-pick").waitForExistence(timeout: 1), "× closes it")
     save("settings-page")
     app.buttons["settings-back"].tap()
-    XCTAssertTrue(app.descendants(matching: .any)["look-hello"].waitForExistence(timeout: 5), "back to PLAY")
+    XCTAssertTrue(app.descendants(matching: .any)["look-hello"].appears(within: 5), "back to PLAY")
     // a tab picked over Settings closes it
     gear.tap()
-    XCTAssertTrue(any("settings-title").waitForExistence(timeout: 5))
+    XCTAssertTrue(any("settings-title").appears(within: 5))
     app.buttons["tab-pitches"].tap()
-    XCTAssertTrue(any("pick-title").waitForExistence(timeout: 5), "the tab picked")
+    XCTAssertTrue(any("pick-title").appears(within: 5), "the tab picked")
     XCTAssertFalse(any("settings-title").exists, "Settings closed")
   }
 
   func testSignedOutHasPitchesAndPlay() {
     let app = home(accessibilitySize: false)
     let play = app.buttons["look-backyard-play"]
-    XCTAssertTrue(play.waitForExistence(timeout: 15), "PLAY is the first tab")
+    XCTAssertTrue(play.appears(within: 15), "PLAY is the first tab")
     XCTAssertTrue(app.buttons["look-friend"].exists && app.buttons["look-practice"].exists)
     XCTAssertTrue(app.buttons["look-chipline"].exists, "a guest is asked to sign in for chips")
     XCTAssertTrue(app.buttons["tab-pitches"].exists && app.buttons["tab-play"].exists)
@@ -93,11 +93,11 @@ import XCTest
     }
     save("play")
     app.buttons["tab-pitches"].tap()
-    XCTAssertTrue(app.descendants(matching: .any)["pick-title"].waitForExistence(timeout: 5), "Pitches")
+    XCTAssertTrue(app.descendants(matching: .any)["pick-title"].appears(within: 5), "Pitches")
     XCTAssertTrue(app.buttons["pick-new"].exists, "NEW PITCH beside the title")
     save("pitches")
     app.buttons["tab-play"].tap()
-    XCTAssertTrue(play.waitForExistence(timeout: 5), "back to PLAY")
+    XCTAssertTrue(play.appears(within: 5), "back to PLAY")
   }
 
   /// A window as wide as the web's WIDE_QUERY (an iPad on its side): one bar at the top
@@ -108,12 +108,12 @@ import XCTest
     defer { XCUIDevice.shared.orientation = .portrait }
     let app = home(accessibilitySize: false)
     let any = { (id: String) in app.descendants(matching: .any)[id] }
-    XCTAssertTrue(any("look-widebar").waitForExistence(timeout: 10), "the wide bar")
+    XCTAssertTrue(any("look-widebar").appears(within: 10), "the wide bar")
     XCTAssertFalse(any("look-gamebar").exists, "no game bar at the foot")
     XCTAssertTrue(app.buttons["look-backyard-play"].exists && app.buttons["tab-pitches"].exists)
     save("wide-play")
     app.buttons["tab-pitches"].tap()
-    XCTAssertTrue(any("pick-title").waitForExistence(timeout: 5), "Pitches in one paper panel")
+    XCTAssertTrue(any("pick-title").appears(within: 5), "Pitches in one paper panel")
     save("wide-pitches")
   }
 
