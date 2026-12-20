@@ -91,6 +91,9 @@ extension PitchSession {
       "teams": teams, "start": start,
     ]) { _, new in new }
     setup["cpu"] = side
+    // Kubb Stacking (engine 3.3.0, kubb-engine docs/CLIENTS.md): `stacking: true` when the
+    // card turned it on, nothing when off, so a match without it is the match it always was
+    setup["stacking"] = setup["stacking"] as? String == "on" ? true : nil
     let data = try JSONSerialization.data(withJSONObject: setup)
     try useEngine(minor: nil)  // a new match is always on the newest
     try openMatch("new", json: String(decoding: data, as: UTF8.self), save: save)

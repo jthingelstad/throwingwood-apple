@@ -146,10 +146,15 @@ public enum LobbyWords {
   }
 
   /// The game's rows as the lobby names them, in its order, the empty side's last.
-  public static let order = ["opening", "raising", "wind", "togo", "computer"]
+  public static let order = ["opening", "raising", "wind", "togo", "stacking", "computer"]
   public static let rows = [
     "opening": "First turns", "raising": "Raising", "wind": "Wind", "togo": "Throw for first",
+    "stacking": "Kubb Stacking",
   ]
+  /// Kubb Stacking's note (engine 3.3.0), on or off: Jamie's words for the setting
+  /// (2026-12-20), the web's `LOBBY_TEXT.notes.stacking`.
+  public static let stackingNote =
+    "When thrown kubbs touch in the opposing half, stand them together as a stack where they landed, making them easier to knock down."
   public static let values = [
     "opening": ["2-4-6": "2-4-6", "six": "6 batons"],
     "raising": ["hand": "By hand", "auto": "Auto"],
@@ -160,6 +165,7 @@ public enum LobbyWords {
       "six": "Every turn is 6 batons, the first one too.",
     ],
     "togo": ["on": "A throw at the king picks who goes first.", "off": "Team A throws first."],
+    "stacking": ["on": stackingNote, "off": stackingNote],
   ]
 
   /// The head's pill: "Beach · Nearby" with the PIN after it (the lock is drawn) and the
@@ -186,7 +192,8 @@ public enum LobbyWords {
     if names.count <= 2 { return names.joined(separator: ", ") }
     return "\(names.prefix(2).joined(separator: ", ")) \(more(names.count - 2))"
   }
-  /// "2-4-6 · wind off · throw for first" (the box's foot and the menu's Options row).
+  /// "2-4-6 · wind off · throw for first · kubb stacking" (the box's foot and the menu's
+  /// Options row); Kubb Stacking only when it is on.
   /// `wind` is the wind row's own word for its value. The web leads with its Sides
   /// ("2 v 2"), which the Apple apps do not have.
   public static func gameLine(_ options: [String: String], wind: String?) -> String {
@@ -194,7 +201,8 @@ public enum LobbyWords {
     let raising = options["raising"] == "auto" ? "raise auto" : nil
     let windWord = options["wind"] != nil ? "wind \((wind ?? options["wind"] ?? "").lowercased())" : nil
     let togo = options["togo"] == "on" ? "throw for first" : nil
-    return [opening, raising, windWord, togo].compactMap { $0 }.joined(separator: " · ")
+    let stacking = options["stacking"] == "on" ? "kubb stacking" : nil
+    return [opening, raising, windWord, togo, stacking].compactMap { $0 }.joined(separator: " · ")
   }
 
   // MARK: bots

@@ -168,13 +168,16 @@ public enum BackyardWords {
   public static let throwNote = "Easy swings slower. Hard has smaller targets. This game only."
   /// The match's rows This game shows, in order, with the Pickers board's words over the
   /// engine's labels.
-  public static let optionKeys = ["opening", "raising", "wind", "togo"]
+  public static let optionKeys = ["opening", "raising", "wind", "togo", "stacking"]
   public static let optionLabel = [
     "opening": "First turns", "raising": "Raise kubbs", "wind": "Wind", "togo": "Throw for first",
+    "stacking": "Kubb Stacking",
   ]
   public static let optionNote = [
     "opening": "The first team throws 2 batons, the next 4, then 6 each.",
     "togo": "A throw at the king picks who goes first.",
+    // Jamie's words for the setting (2026-12-20)
+    "stacking": LobbyWords.stackingNote,
   ]
   /// The three bots as the Add a bot sheet says them (the Pickers board).
   public static let bots: [(level: String, name: String, line: String)] = [
