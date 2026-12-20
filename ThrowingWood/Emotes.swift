@@ -69,7 +69,36 @@ extension GameModel {
     emotes.signedIn = { [weak self] in self.map { $0.account.isOn && $0.account.signedIn } ?? false }
     emotes.soundOn = { [weak self] in self?.feedback.emoteSound == true }
     emotes.soundOut = { [weak self] cue in self?.feedback.emote(cue) }
+    wireBotEmotes(emotes)
     emotes.turn(emotesShown)
+  }
+
+  // MARK: The bots' emotes (engine 3.2.1 `banter`; docs/EMOTES.md "Bots")
+
+  /// The board whose match a bot may emote in: the pitch's, or this device's own match
+  /// while one is open; none in a replay or a shared match opened by its code.
+  var banterBoard: PitchSession? {
+    if replay != nil { return nil }
+    if let online { return online.board }
+    return sealed == nil && localEmotes.local == .near ? offline : nil
+  }
+
+  /// Each frame of the board: after a throw has come to rest, the engine says whether a
+  /// bot reacts (once a landing), and its emote waits its delay.
+  func botBanterFrame() {
+    guard let emotes, emotes.on, let board = banterBoard, let e = botBanter.after(board) else { return }
+    emotes.bot(e)
+  }
+
+  /// A person's emote may get a bot's answer; a throw in flight drops a waiting one.
+  func wireBotEmotes(_ emotes: PitchEmotes) {
+    emotes.botQuiet = { [weak self] in self?.banterBoard?.playing ?? true }
+    emotes.onPersonEmote = { [weak self, weak emotes] id, side in
+      guard let self, let emotes, let board = banterBoard,
+        let e = botBanter.answer(board, emote: id, side: side, now: OnlinePitch.now())
+      else { return }
+      emotes.bot(e)
+    }
   }
 
   /// The switch, the preview or the pitch changed: the pitch's emotes on or off, HOLLER
@@ -101,6 +130,7 @@ extension GameModel {
     // their sounds go with SOUND, on the pitch's audio (docs/FEEL.md "Emotes")
     pitch.emotes.soundOn = { [weak self] in self?.feedback.emoteSound == true }
     pitch.emotes.soundOut = { [weak self] cue in self?.feedback.emote(cue) }
+    wireBotEmotes(pitch.emotes)
     pitch.emotes.turn(emotesShown)
     learnEmotesPreview()
   }

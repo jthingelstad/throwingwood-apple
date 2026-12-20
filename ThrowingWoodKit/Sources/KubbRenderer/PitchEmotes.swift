@@ -69,7 +69,7 @@ public struct EmoteShowing: Equatable, Sendable {
   /// game, practice): where this device's own emotes play, the near place while it plays
   /// and the crowd's while it only watches. Nil on a pitch and away from a match (what
   /// plays then goes). They play here with their sound, are never sent or counted in Most
-  /// used, and no bot answers.
+  /// used; a bot may answer (`onPersonEmote`, `bot`).
   public var local: EmotePlace? {
     didSet { if local == nil, oldValue != nil { clear() } }
   }
@@ -132,11 +132,13 @@ public struct EmoteShowing: Equatable, Sendable {
       restUntil = now + EmoteTune.cooldownMs
       show(place, id, tag: nil, now: now)
       sweepLater()
+      if place != .crowd { onPersonEmote?(id, nil) }
       return true
     }
     guard may, !resting(now), let owner, owner.pitch.sendEmote(id) else { return false }
     restUntil = now + EmoteTune.cooldownMs
     play(from: owner.pitch.you, id, now: now)
+    if !owner.observing { onPersonEmote?(id, owner.controller.playingSide) }
     return true
   }
 
@@ -145,6 +147,7 @@ public struct EmoteShowing: Equatable, Sendable {
   /// checks at most once per five minutes, including on a guest display.
   func heard(from: String, id: String, now: Int = OnlinePitch.now()) {
     guard on, let stage = owner?.stage, Self.sends(stage) else { return }
+    if let owner, !owner.isWatcher(from) { onPersonEmote?(id, owner.controller.playingSide(of: from)) }
     if store.catalog?.knows(id) == true {
       play(from: from, id, now: now)
     } else {
@@ -249,6 +252,42 @@ public struct EmoteShowing: Equatable, Sendable {
   public func stillShown(_ place: EmotePlace, serial: Int, now: Int = OnlinePitch.now()) {
     guard let p = places[place], p.serial == serial else { return }
     startSound(place, p, now: now)
+  }
+
+  // MARK: The bots' emotes (engine 3.2.1 `banter`, BotBanter; docs/EMOTES.md "Bots")
+
+  /// A person's emote went (this device's, or a player's heard on a pitch): the app asks
+  /// the engine whether a bot answers (`BotBanter.answer`), with the sender's side.
+  @ObservationIgnored public var onPersonEmote: (@MainActor (_ id: String, _ side: String?) -> Void)?
+  /// A throw plays or is in flight: a bot's emote waiting its delay is dropped.
+  @ObservationIgnored public var botQuiet: @MainActor () -> Bool = { false }
+  @ObservationIgnored private var botTask: Task<Void, Never>?
+  @ObservationIgnored private var botSerial = 0
+
+  /// A bot's emote, after its delay: at its side's place on a pitch; in a match on this
+  /// device alone across the pitch (far), or at the near place for a bot on the person's
+  /// side. A newer one replaces one still waiting. Shown whenever emotes are on, signed in
+  /// or not; never sent, counted or kept.
+  public func bot(_ e: BotEmote) {
+    guard on else { return }
+    botSerial += 1
+    let n = botSerial
+    botTask?.cancel()
+    botTask = Task { [weak self] in
+      try? await Task.sleep(for: .milliseconds(max(0, e.delay)))
+      guard let self, !Task.isCancelled, n == botSerial, on, !botQuiet() else { return }
+      guard store.catalog?.knows(e.id) != false else { return }
+      let place: EmotePlace
+      if owner != nil {
+        guard let stage = owner?.stage, Self.sends(stage) else { return }
+        place = EmotePlace.of(e.side, near: nearSide)
+      } else {
+        guard let mine = local, mine != .crowd else { return }
+        place = e.withPerson == true ? .near : .far
+      }
+      show(place, e.id, tag: EmoteWords.tag(e.name, place: place), now: OnlinePitch.now())
+      sweepLater()
+    }
   }
 
   // MARK: Sound (Jamie, 2026-12-14; docs/FEEL.md "Emotes")
