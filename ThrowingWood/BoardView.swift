@@ -104,8 +104,9 @@ import UIKit
   override func didMoveToWindow() {
     super.didMoveToWindow()
     if let window {
-      contentScaleFactor = min(window.traitCollection.displayScale, 2)
+      fitBacking()
       model.throwPress = { [weak self] t in self?.throwPress(at: t) }
+      addScrollIfNeeded()
       #if targetEnvironment(macCatalyst)
       model.mac.board = self
       addInteractionIfNeeded()
@@ -520,8 +521,24 @@ import UIKit
   /// both follow the new size at once, so a held gesture would map its next move
   /// to another place. Let go of it cleanly instead, sending nothing more.
   private var laidOut = CGSize.zero
+
+  /// The backing the board is drawn at (BoardBacking): on a Mac or an iPad, kept to the
+  /// pixel budget for the display's rate and rasterized off the main thread, so a large
+  /// window at 120 Hz plays a throw without missed frames; the phone at 2x as before.
+  /// Black & White takes whole pixels (its one bit is scaled up pixel for pixel).
+  private func fitBacking() {
+    guard let window else { return }
+    let large = traitCollection.userInterfaceIdiom != .phone
+    if layer.drawsAsynchronously != large { layer.drawsAsynchronously = large }
+    let scale = BoardBacking.scale(
+      screen: window.traitCollection.displayScale, size: bounds.size,
+      fps: window.windowScene?.screen.maximumFramesPerSecond ?? 60, budgeted: large,
+      integral: SceneID.shown(model.shownScene) == "bw")
+    if contentScaleFactor != scale { contentScaleFactor = scale }
+  }
   override func layoutSubviews() {
     super.layoutSubviews()
+    fitBacking()
     guard bounds.size != laidOut else { return }
     let first = laidOut == .zero
     laidOut = bounds.size
@@ -619,7 +636,10 @@ import UIKit
     // Black & White is one bit: the backing (at most 2x) is scaled up to a 3x screen
     // pixel for pixel, never blended into greys
     let filter: CALayerContentsFilter = SceneID.shown(look) == "bw" ? .nearest : .linear
-    if layer.magnificationFilter != filter { layer.magnificationFilter = filter }
+    if layer.magnificationFilter != filter {
+      layer.magnificationFilter = filter
+      setNeedsLayout()  // the backing's scale too (fitBacking)
+    }
     let reduced = UIAccessibility.isReduceMotionEnabled
     pitch.useLook(look, reduced: reduced)
     let shownCamera = pitch.shownCamera
@@ -1302,6 +1322,40 @@ import UIKit
       nudge.pressEnded(thrown: false)
     }
     wake()
+  }
+
+  /// A trackpad's two-finger scroll, a mouse's tilt wheel or shift and the wheel (the Mac,
+  /// and an iPad with a trackpad or mouse): a sideways scroll walks the stance along the
+  /// line, the view's width the whole line, in the web's direction (game.js `wheel`: a
+  /// scroll to the right steps right). Scrolls only, never a touch.
+  private var scroll: UIPanGestureRecognizer?, scrollAt = CGPoint.zero
+  private func addScrollIfNeeded() {
+    guard scroll == nil else { return }
+    let recognizer = UIPanGestureRecognizer(target: self, action: #selector(scrolled(_:)))
+    recognizer.allowedScrollTypesMask = .all
+    recognizer.allowedTouchTypes = []
+    addGestureRecognizer(recognizer)
+    scroll = recognizer
+  }
+  @objc private func scrolled(_ recognizer: UIPanGestureRecognizer) {
+    let t = recognizer.translation(in: self)
+    switch recognizer.state {
+    case .began, .changed:
+      if recognizer.state == .began { scrollAt = .zero }
+      var dx = t.x - scrollAt.x, dy = t.y - scrollAt.y
+      scrollAt = t
+      // shift and the wheel scroll sideways (the Mac's own rule, kept where a wheel's
+      // event arrives still upright)
+      if recognizer.modifierFlags.contains(.shift), abs(dy) > abs(dx) { (dx, dy) = (dy, 0) }
+      guard let step = StandPad.scrollStep(dx: dx, dy: dy, width: bounds.width, span: pitch.standSpan),
+        active, standWanted, gesture == nil, stroke == nil
+      else { return }
+      nudge.input()
+      run { try pitch.standStep(dx: step, dy: 0) }
+      wake()
+    default:
+      scrollAt = .zero
+    }
   }
 
   /// May two fingers walk the stance now? (The web's standWanted.)

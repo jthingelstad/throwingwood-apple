@@ -143,6 +143,18 @@ import UIKit
       guard view.pitch.standPoint.y < line else { throw Failure.stance }
       try await stick(1)
       guard abs(view.pitch.standPoint.y - line) < 0.001 else { throw Failure.stance }
+      // a sideways scroll walks the stance along the line as on the web (game.js `wheel`):
+      // a trackpad's two fingers scrolling right, then shift and the wheel, step right; a
+      // scroll up and down moves nothing
+      func scroll(_ style: Int) async throws -> Double {
+        let x = view.pitch.standPoint.x
+        _ = tester.perform(NSSelectorFromString("scroll:"), with: NSNumber(value: style))
+        try await Task.sleep(for: .milliseconds(250))
+        return view.pitch.standPoint.x - x
+      }
+      guard try await scroll(2) == 0, try await scroll(0) > 0.05, try await scroll(1) > 0.05 else {
+        throw Failure.scroll
+      }
       guard !model.canMacCommand(.play), model.canMacCommand(.settings) else { throw Failure.board }
       try await press(pad.buttonMenu)
       guard model.screen == .practiceMenu else { throw Failure.menu }
@@ -209,7 +221,7 @@ import UIKit
 
   private enum Failure: Error {
     case endpoints, home, signIn, account, signOut, board, throwing, menu
-    case stance, restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger
+    case stance, restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger, scroll
   }
 }
 #endif

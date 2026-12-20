@@ -38,7 +38,10 @@ version policy. Keep online compatibility in sync when scheduling separate relea
   Verify the build under macOS in TestFlight and confirm internal availability.
 
 Click the pitch or press Space or Return for THROW, POWER and RELEASE. Drag or
-use arrows to aim. W A S D move stance, R and F adjust arc, Q and E adjust side.
+use arrows to aim. W A S D move stance, and so does a sideways scroll (a trackpad's
+two fingers, a mouse's tilt wheel, or shift and the wheel; the web's rule, the
+window's width the whole line, an iPad with a trackpad too). R and F adjust arc,
+Q and E adjust side.
 Page Up and Page Down step targets. Space skips playback. V switches the spectator
 camera and Esc opens the menu. Text fields use normal Mac editing.
 
@@ -54,8 +57,9 @@ for all three throw presses. Start opens the menu. Move through buttons with the
 D-pad or left stick, select with the bottom button and go back with the right
 button. Controls & Timing offers an optional timing check for the current setup.
 
-The Mac smoke check uses two launches, a Debug-only menu probe, a simulated
-controller and loopback account fixtures. The full-screen transition needs an
+The Mac smoke check uses two launches, a Debug-only menu probe (which also sends
+the sideways and shift-wheel scrolls through AppKit), a simulated controller and
+loopback account fixtures. The full-screen transition needs an
 active desktop. On hardware, check pointer feedback, a paired controller and a
 round trip through full screen during a game.
 

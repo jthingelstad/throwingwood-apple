@@ -37,6 +37,19 @@ import Testing
     #expect(abs(g.x - 1.25) < 1e-9 && abs(g.y + 1.5) < 1e-9)
   }
 
+  @Test func aSidewaysScrollWalksTheLineTheViewsWidthTheWholeLine() {
+    let s = StandPad.Span(baton)
+    // a scroll to the right (the translation to the left, the web's positive deltaX) steps
+    // right; the view's whole width is the line's 5 m
+    #expect(StandPad.scrollStep(dx: -100, dy: 0, width: 1000, span: s) == 0.5)
+    #expect(StandPad.scrollStep(dx: 1000, dy: 10, width: 1000, span: s) == -5)
+    // mostly up and down, or nothing sideways: no step (the web's |deltaX| > |deltaY|)
+    #expect(StandPad.scrollStep(dx: 5, dy: -5, width: 1000, span: s) == nil)
+    #expect(StandPad.scrollStep(dx: 0, dy: 0, width: 1000, span: s) == nil)
+    // a view with no width yet is held to one point
+    #expect(StandPad.scrollStep(dx: -1, dy: 0, width: 0, span: s) == 5)
+  }
+
   @Test func standSaysWhereTheThrowerIsInPlainWords() {
     #expect(StandPad.text(x: 0, y: 0, aim: baton) == "MIDDLE, ON THE LINE")
     #expect(StandPad.text(x: -1.23, y: -0.5, aim: baton) == "1.2 M LEFT, 0.5 M BACK")

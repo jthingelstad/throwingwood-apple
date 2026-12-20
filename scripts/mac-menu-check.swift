@@ -34,4 +34,33 @@ import AppKit
     window.toggleFullScreen(nil)
     return true
   }
+
+  /// A scroll over the middle of the window, sent through AppKit as the trackpad's or a
+  /// mouse's would be: `style` 0 a trackpad's two fingers scrolling right (pixels, in
+  /// phases; the web's positive deltaX), 1 shift and a mouse's wheel down (lines), 2 a
+  /// trackpad's two fingers scrolling down.
+  @objc func scroll(_ style: NSNumber) {
+    guard let window, let content = window.contentView else { return }
+    let mid = NSPoint(x: content.bounds.midX, y: content.bounds.midY)
+    let screen = window.convertPoint(toScreen: content.convert(mid, to: nil))
+    let top = NSScreen.screens.first?.frame.maxY ?? 0
+    let kind = style.intValue
+    let steps = kind == 1 ? 3 : 8
+    for i in 0..<steps {
+      let line = kind == 1
+      guard let e = CGEvent(scrollWheelEvent2Source: nil, units: line ? .line : .pixel, wheelCount: 2,
+        wheel1: kind == 0 ? 0 : (line ? -1 : -12), wheel2: kind == 0 ? -12 : 0, wheel3: 0) else { return }
+      e.location = CGPoint(x: screen.x, y: top - screen.y)
+      if line {
+        e.flags = .maskShift
+      } else {
+        e.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        e.setIntegerValueField(.scrollWheelEventScrollPhase, value: i == 0 ? 1 : (i == steps - 1 ? 4 : 2))
+      }
+      e.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
+      e.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window.windowNumber))
+      guard let event = NSEvent(cgEvent: e) else { return }
+      window.sendEvent(event)
+    }
+  }
 }
