@@ -49,6 +49,16 @@ public enum StandPad {
   /// The ground the plate shows: across the line's width, from `backMax`
   /// behind the line to a little in front of the forward limit (the advantage
   /// line for a baton, else the line itself).
+  /// A sideways scroll's step along the line, m (the web's game.js `wheel` and `standBy`):
+  /// `dx`, `dy` the scroll's move in points as a pan's translation gives it (following the
+  /// fingers), `width` the view's, which is the whole line. A scroll to the right (the
+  /// fingers to the left, the web's positive deltaX) steps right. Nil for a scroll that is
+  /// not mostly sideways.
+  public static func scrollStep(dx: Double, dy: Double, width: Double, span: Span) -> Double? {
+    guard dx != 0, abs(dx) > abs(dy) else { return nil }
+    return -dx / max(1, width) * (span.x1 - span.x0)
+  }
+
   public struct Span: Equatable, Sendable {
     public let x0, x1, yBack, yFront, lineY, limit: Double
 

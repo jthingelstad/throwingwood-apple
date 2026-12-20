@@ -624,6 +624,39 @@ The coach chip over the old meters' prompt (`CoachHUD.swift`) went in 1.11 with 
 | Coach, clock, winding in the band | [16e](review/iphone-16e-clock-coach-wind.png) | [17 Pro Max](review/iphone-17-pro-max-clock-coach-wind.png) |
 | Coach, linear right, winding in the band | [16e](review/iphone-16e-linear-right-coach-wind.png) | [17 Pro Max](review/iphone-17-pro-max-linear-right-coach-wind.png) |
 
+## The board on a large screen
+
+A baton's flight stuttered in the Mac app (Jamie, 2026-12-20, internal build 932). The
+cause was the board's rasterizing, not the engine or SwiftUI: Time Profiler on a Release
+Mac build (`PITCH_REVIEW=timing`, a 1330 × 998 pt window at 2x on a 120 Hz MacBook Pro
+M4 Pro) put 80% of the main thread's busy time in `CABackingStoreUpdate` replaying the
+board's Core Graphics drawing into a 2660 × 1996 backing (`ripc_DrawPath`, `aa_render`,
+fills), after `draw(_:)` returned in about 0.6 ms and the engine's tick in about 0.45 ms.
+Each frame needed 15 to 25 ms against 120 Hz's 8.33, so the frames came 8, 25 and
+33 ms apart. A phone's backing is a quarter of that.
+
+On a Mac and an iPad (`userInterfaceIdiom` other than the phone) the board's layer is now
+rasterized off the main thread (`drawsAsynchronously`) and its backing keeps to a pixel
+budget for the display's rate, `BoardBacking`: 4.8 MP at 120 Hz (9.6 at 60), in steps of
+1/8, never under 1x, whole pixels for Black & White, at most 2x as before. The default
+window keeps 1.875x, a full-screen MacBook Pro window 1.75x; a phone is unchanged.
+
+Measured 2026-12-20, Release, the scripted practice throw (callback spacing p50/p95/p99 ms,
+and the frames the display showed in the throw's densest 3 s from Instruments' Animation
+Hitches, `displayed-surfaces-interval`):
+
+| Run | Before | After |
+| --- | --- | --- |
+| Mac, Day, 1330 × 998 pt | 8.33 / 24.97 / 25.0; 43 of 89 frames held past one refresh (up to 108 ms) | 8.33 / 8.35 / 8.35; none of 289 (2.4 s) |
+| Mac, Day, 1964 × 1228 pt | 12.0 / 19.6 / 20.2; 88 of 274 held | 8.33 / 8.35 / 8.36 at 1.375x; 4 of 288 |
+| Mac, Night, 1964 × 1228 pt | 117 / 133 / 142 (about 8 frames a second) | 8.33 / 8.35 / 8.36 at 1.375x; none of 361 |
+| iPad Pro 13" simulator, 60 Hz, 2x | 16.67 / 18.2 / 32.9 | 16.67 / 16.68 / 16.69 |
+| iPhone 17 simulator, 60 Hz, 2x | 16.67 / 16.69 / 17.4 (unchanged) | |
+
+Off the main thread alone at 1964 × 1228 pt and 2x still held 54 of 307 frames for two
+refreshes; the budget is what clears it. A slower Mac with a 120 Hz display (an M1 Pro)
+may need a smaller budget: measure it with the same run before changing the number.
+
 ## Prior practice frame measurements
 
 These Step D measurements used the original centred framing on the iPhone 17 simulator, iOS 26.2. A 120 Hz frame allows 8.33 ms. The Kit test advances a real dial throw in 1/120 s steps and times each step from the session call through interpolation, ground and piece rasterization and bitmap flush. The bitmap is 390 × 844 points at 2×. Release-time physics is measured separately. Timings are milliseconds.
