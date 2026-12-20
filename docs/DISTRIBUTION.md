@@ -25,7 +25,7 @@ version policy. Keep online compatibility in sync when scheduling separate relea
   Run in a desktop session. The local fixture checks email verification, the session,
   profile refresh, sign-out, a three-press practice throw and the menu. Window images
   are in `build/mac/screens/`. Debug uses loopback services and an in-memory account.
-  For local play use the simulator server setup and `SOCIAL=accounts,pitches`.
+  For local play use the simulator server setup. The Debug scheme sets `SOCIAL` for local accounts and pitches.
 - `scripts/mac-build.sh --archive` requires a clean checkout with full history.
   It builds Release for Intel and Apple silicon, verifies the app and writes an
   unsigned archive, ZIP and receipt under `build/mac-app-store/<commit>/`.

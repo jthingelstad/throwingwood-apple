@@ -11,6 +11,7 @@ case "${1:-}" in
       PRODUCT_BUNDLE_IDENTIFIER=com.throwingwood.app.mac-check build
     app=build/mac/Build/Products/Debug-maccatalyst/ThrowingWood.app
     test -x "$app/Contents/MacOS/ThrowingWood"
+    scripts/vendor-engine.sh check-artifact "$app"
     if [[ "$1" == --smoke ]]; then
       codesign --force --deep -s - "$app"
       python3 -B scripts/mac-smoke.py
@@ -31,9 +32,13 @@ case "${1:-}" in
       -destination 'generic/platform=macOS,variant=Mac Catalyst' \
       -archivePath "$archive" archive
     app="$archive/Products/Applications/ThrowingWood.app"
+    scripts/vendor-engine.sh check-artifact "$app"
     bin="$app/Contents/MacOS/ThrowingWood"
-    xcrun lipo -verify_arch arm64 x86_64 "$bin"
-    xcrun vtool -show-build "$bin" | grep 'platform MACCATALYST'
+    arches=" $(xcrun lipo -archs "$bin") "
+    for cpu in arm64 x86_64; do
+      [[ $arches == *" $cpu "* ]] || { echo "Missing $cpu" >&2; exit 1; }
+      xcrun vtool -arch "$cpu" -show-build "$bin" | grep 'platform MACCATALYST'
+    done
     for file in AppIcon.icns ThrowingWoodKit_KubbEngine.bundle ThrowingWoodKit_KubbRenderer.bundle PrivacyInfo.xcprivacy; do
       test -e "$app/Contents/Resources/$file"
     done

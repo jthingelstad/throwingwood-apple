@@ -16,6 +16,9 @@
          <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "7B1E00000000000000000005" BuildableName = "ThrowingWood.app" BlueprintName = "ThrowingWood" ReferencedContainer = "container:ThrowingWood.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <EnvironmentVariables>
+         <EnvironmentVariable key = "SOCIAL" value = "accounts,pitches,badges,chips,emotes" isEnabled = "YES"/>
+      </EnvironmentVariables>
    </LaunchAction>
    <ProfileAction buildConfiguration = "Release" shouldUseLaunchSchemeArgsEnv = "YES" savedToolIdentifier = "" useCustomWorkingDirectory = "NO" debugDocumentVersioning = "YES">
    </ProfileAction>
