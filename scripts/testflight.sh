@@ -14,6 +14,9 @@
 #   scripts/testflight.sh --tvos --archive-only        signed local Apple TV candidate
 #   scripts/testflight.sh --tvos                       internal tvOS upload
 #
+#   scripts/testflight.sh --mac --archive-only         signed local Mac Catalyst archive
+#   scripts/testflight.sh --mac                        internal macOS upload (separate from --all)
+#
 # The team has no Apple TV registered, so there is no tvOS development
 # profile to archive with. The tvOS archive is built unsigned and signed for
 # the App Store at export (a distribution profile needs no device): first to
@@ -42,9 +45,14 @@ scheme=ThrowingWood
 archive_only=0
 external=0
 all=0
-usage() { echo "Usage: scripts/testflight.sh [--all | --visionos | --tvos] [--external | --archive-only]"; }
+usage() { echo "Usage: scripts/testflight.sh [--all | --visionos | --tvos] [--external | --archive-only] or --mac [--archive-only]"; }
 for arg in "$@"; do
   case $arg in
+    --mac|--tvos|--visionos|--all)
+      [[ $platform == iOS && $all == 0 ]] || { usage >&2; exit 64; } ;;
+  esac
+  case $arg in
+    --mac) platform=macOS; scheme=ThrowingWoodMac ;;
     --all) all=1 ;;
     --visionos) platform=visionOS; scheme=ThrowingWoodVision ;;
     --tvos) platform=tvOS; scheme=ThrowingWoodTV ;;
@@ -54,7 +62,7 @@ for arg in "$@"; do
     *) usage >&2; exit 64 ;;
   esac
 done
-if (( archive_only && external )); then usage >&2; exit 64; fi
+if (( external )) && [[ $archive_only == 1 || $platform == macOS ]]; then usage >&2; exit 64; fi
 
 if (( all )); then
   [[ $platform == iOS ]] || { usage >&2; exit 64; }
@@ -108,7 +116,7 @@ fi
 # Apple refuses a build number it already has, but only at the very end:
 # ask first, so a commit already uploaded stops in seconds, not after the suite.
 if (( ! archive_only )) && [[ -f Config/AppStoreConnect.local ]]; then
-  case $platform in iOS) asc_platform=IOS ;; tvOS) asc_platform=TV_OS ;; visionOS) asc_platform=VISION_OS ;; esac
+  case $platform in iOS) asc_platform=IOS ;; tvOS) asc_platform=TV_OS ;; visionOS) asc_platform=VISION_OS ;; macOS) asc_platform=MAC_OS ;; esac
   asc_json() { scripts/asc.swift GET "$1" 2>/dev/null | tail -n +2; }
   app_id=$(asc_json '/v1/apps?filter[bundleId]=com.throwingwood.app' |
     python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])' 2>/dev/null || true)
@@ -159,12 +167,21 @@ if [[ $platform == tvOS ]]; then
   options=$out/ExportOptions-tvOS.plist
   /usr/libexec/PlistBuddy -c "Add :teamID string $team" "$options"
 fi
+destination="generic/platform=$platform"
+bundle="$scheme.app"
+contents=""
+if [[ $platform == macOS ]]; then
+  destination+=',variant=Mac Catalyst'
+  bundle=ThrowingWood.app
+  contents=/Contents
+  [[ $(/usr/libexec/PlistBuddy -c 'Print :testFlightInternalTestingOnly' "$options") == true ]] || exit 1
+fi
 xcodebuild -project ThrowingWood.xcodeproj -scheme "$scheme" -configuration Release \
-  -destination "generic/platform=$platform" -archivePath "$archive" -xcconfig "$signing" \
+  -destination "$destination" -archivePath "$archive" -xcconfig "$signing" \
   ${provision[@]+"${provision[@]}"} ${auth[@]+"${auth[@]}"} ${unsigned[@]+"${unsigned[@]}"} -quiet archive
-app="$archive/Products/Applications/$scheme.app"
+app="$archive/Products/Applications/$bundle"
 scripts/vendor-engine.sh check-artifact "$app"
-archived=$(/usr/libexec/PlistBuddy -c 'Print :ThrowingWoodCommit' "$app/Info.plist")
+archived=$(/usr/libexec/PlistBuddy -c 'Print :ThrowingWoodCommit' "$app$contents/Info.plist")
 if [[ $archived != "$sha" || $(git rev-parse HEAD) != "$sha" || -n $(git status --porcelain) ]]; then
   echo "The archive or checkout differs from the tested commit. Start the release again." >&2
   exit 1
@@ -202,6 +219,26 @@ if [[ $platform == tvOS ]]; then
   if (( archive_only )); then exit 0; fi
 else
   codesign --verify --deep --strict "$app"
+fi
+if [[ $platform == macOS ]]; then
+  test -f "$app/Contents/embedded.provisionprofile"
+  for cpu in arm64 x86_64; do
+    xcrun vtool -arch "$cpu" -show-build "$app/Contents/MacOS/ThrowingWood" | grep 'platform MACCATALYST'
+  done
+  codesign -d --entitlements - --xml "$app" > "$out/entitlements.plist" 2>/dev/null
+  python3 - "$app" "$out" "$version" "$build" <<'PY'
+import plistlib, sys
+from pathlib import Path
+app, out, version, build = sys.argv[1:]
+info = plistlib.loads((Path(app) / "Contents/Info.plist").read_bytes())
+if (info["CFBundleIdentifier"] != "com.throwingwood.app" or info["CFBundleSupportedPlatforms"] != ["MacOSX"]
+        or info["CFBundleShortVersionString"] != version or info["CFBundleVersion"] != build):
+    sys.exit("The signed Mac archive has the wrong bundle, platform or version")
+actual = plistlib.loads((Path(out) / "entitlements.plist").read_bytes())
+for name, value in plistlib.loads(Path("Config/ThrowingWoodMac.entitlements").read_bytes()).items():
+    if actual.get(name) != value:
+        sys.exit("Unexpected Mac archive entitlement: " + name)
+PY
 fi
 if (( archive_only )); then
   echo "Verified signed archive: $archive"

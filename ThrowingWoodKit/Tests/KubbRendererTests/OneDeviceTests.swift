@@ -64,23 +64,24 @@ private func quick() -> PitchClient.Timing {
   }
 
   private func online(
-    _ fake: FakePitch, _ keeper: Keeper, id: String = "Player_Member", watch: Bool = false, create: Bool = false
+    _ fake: FakePitch, _ cards: PitchCards, watch: Bool = false, create: Bool = false
   ) throws
     -> OnlinePitch
   {
     let link = try #require(PitchLink(fake.code)).observing(watch)
     return try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: link, create: create,
-      name: "Brave Birch", appVersion: "0.0-test", store: TestID(id), timing: quick(),
+      name: "Brave Birch", appVersion: "0.0-test",
+      store: TestID("Player_Member"), observerStore: TestID("Watch_Member"), timing: quick(),
       defaults: UserDefaults(suiteName: "one-device-\(UUID().uuidString)")!, factory: fake.factory,
-      cards: keeper.cards)
+      cards: cards)
   }
 
   @Test func aPlayerInUseElsewhereIsToldAndNeverJoinsAsAGuest() async throws {
     let fake = FakePitch()
     let keeper = Keeper()
     keeper.elsewhere = true
-    let pitch = try online(fake, keeper)
+    let pitch = try online(fake, keeper.cards)
     defer { pitch.close() }
     pitch.connect()
     try await soon { pitch.stage == .elsewhere }
@@ -93,7 +94,7 @@ private func quick() -> PitchClient.Timing {
     fake.fresh = false
     let keeper = Keeper()
     keeper.elsewhere = true
-    let pitch = try online(fake, keeper, id: "Watch_Member", watch: true)
+    let pitch = try online(fake, keeper.cards, watch: true)
     defer { pitch.close() }
     pitch.connect()
     try await soon { !fake.links.isEmpty }
@@ -108,7 +109,7 @@ private func quick() -> PitchClient.Timing {
     let keeper = Keeper()
     keeper.delay = .milliseconds(3300)
     keeper.refusesLate = true
-    let pitch = try online(fake, keeper, create: true)
+    let pitch = try online(fake, keeper.cards, create: true)
     defer { pitch.close() }
     pitch.connect()
     // the wait ends first: joined as a guest meanwhile (the lobby may not show before the
@@ -124,7 +125,7 @@ private func quick() -> PitchClient.Timing {
     fake.refusesElsewhere = true
     let keeper = Keeper()
     keeper.token = "tw1.Brave Birch.snow.US"
-    let pitch = try online(fake, keeper)
+    let pitch = try online(fake, keeper.cards)
     defer { pitch.close() }
     pitch.connect()
     try await soon { pitch.stage == .elsewhere }
@@ -134,23 +135,27 @@ private func quick() -> PitchClient.Timing {
 
   @Test func aPlayerToldElsewhereStopsAndAWatcherWatchesOn() async throws {
     let fake = FakePitch()
-    let keeper = Keeper()
-    keeper.token = "tw1.Brave Birch.snow.US"
-    let player = try online(fake, keeper, create: true)
+    // Both clients already have their card. A slow initial card request can trigger a
+    // rejoin, replacing the very connection this test sends the server error to.
+    let token = "tw1.Brave Birch.snow.US"
+    let cards = PitchCards(current: { token }, renew: { token })
+    let player = try online(fake, cards, create: true)
     defer { player.close() }
     player.connect()
     try await soon { player.stage == .lobby }
-    let watcher = try online(fake, keeper, id: "Watch_Member", watch: true)
+    let watcher = try online(fake, cards, watch: true)
     defer { watcher.close() }
     watcher.connect()
     try await soon { watcher.stage == .lobby || watcher.stage == .match }
     let said = JS.object([("t", .string("error")), ("code", .string("elsewhere")), ("message", .string("in use"))])
-    fake.links(of: "Watch_Member").last?.push(said)
-    fake.links(of: "Player_Member").last?.push(said)
+    let watchLink = try #require(fake.links(of: watcher.pitch.you).last)
+    let playerLink = try #require(fake.links(of: player.pitch.you).last)
+    watchLink.push(said)
+    playerLink.push(said)
     try await soon { player.stage == .elsewhere }
     #expect(player.pitch.elsewhere)
     try await Task.sleep(for: .milliseconds(50))
     #expect(fake.links(of: "Player_Member").count == 1, "never reconnected")
-    #expect(watcher.stage != .elsewhere && !watcher.pitch.elsewhere)
+    #expect(watcher.pitch.isJoined && watcher.stage != .elsewhere && !watcher.pitch.elsewhere)
   }
 }
