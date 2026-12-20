@@ -13,7 +13,7 @@ import XCTest
       app.launchEnvironment[service] = "1"
     }
     app.launch()
-    XCTAssertTrue(any(app, "by-you").waitForExistence(timeout: 15), "the lobby opens with your seat")
+    XCTAssertTrue(any(app, "by-you").appears(within: 15), "the lobby opens with your seat")
     return app
   }
 
@@ -34,20 +34,20 @@ import XCTest
     for choice in ["Cancel", "Resume", "New Match"] {
       if choice != "Resume" {
         let menu = app.buttons["Menu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertTrue(menu.appears(within: 10))
         menu.tap()
         app.buttons["HOME"].tap()
         let backyard = app.buttons["look-backyard-change"]
-        XCTAssertTrue(backyard.waitForExistence(timeout: 5))
+        XCTAssertTrue(backyard.appears(within: 5))
         backyard.tap()
       }
       start.tap()
       let alert = app.alerts.firstMatch
-      XCTAssertTrue(alert.waitForExistence(timeout: 5))
+      XCTAssertTrue(alert.appears(within: 5))
       save("backyard-resume")
       alert.buttons[choice].tap()
     }
-    XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Menu"].appears(within: 10))
   }
 
   func testYouAndABot() {
@@ -63,22 +63,22 @@ import XCTest
 
     // your throw, this game's alone
     app.buttons["by-throw"].tap()
-    XCTAssertTrue(app.buttons["by-throw-pick-hard"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["by-throw-pick-hard"].appears(within: 5))
     save("backyard-throw")
     app.buttons["by-throw-pick-hard"].tap()
-    XCTAssertTrue(app.buttons["by-throw"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["by-throw"].appears(within: 5))
     XCTAssertTrue(app.buttons["by-throw"].label.contains("Hard"))
 
     // a bot's level
     app.buttons["by-level-B1"].tap()
-    XCTAssertTrue(app.buttons["by-level-pro"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["by-level-pro"].appears(within: 5))
     save("backyard-level")
     app.buttons["by-level-pro"].tap()
-    XCTAssertTrue(app.staticTexts["Pro Bot"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Pro Bot"].appears(within: 5))
 
     // the game's options
     app.buttons["by-options"].tap()
-    XCTAssertTrue(any(app, "solo-opt-opening").waitForExistence(timeout: 5))
+    XCTAssertTrue(any(app, "solo-opt-opening").appears(within: 5))
     save("backyard-options")
     app.buttons["by-options-sheet-close"].tap()
   }
@@ -86,14 +86,14 @@ import XCTest
   func testTwoAsideWithBots() {
     let app = launch(scene: "day")
     app.buttons["seg-Sides-1"].tap()
-    XCTAssertTrue(any(app, "by-seat-A1").waitForExistence(timeout: 5), "2 v 2 seats a bot beside you")
+    XCTAssertTrue(any(app, "by-seat-A1").appears(within: 5), "2 v 2 seats a bot beside you")
     XCTAssertTrue(any(app, "by-seat-B2").exists)
     // ADD A BOT goes to Team A when even, and SIDES then checks none
     app.buttons["by-add"].tap()
-    XCTAssertTrue(app.buttons["by-add-pick-beginner"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["by-add-pick-beginner"].appears(within: 5))
     save("backyard-add")
     app.buttons["by-add-pick-beginner"].tap()
-    XCTAssertTrue(any(app, "by-seat-A2").waitForExistence(timeout: 5))
+    XCTAssertTrue(any(app, "by-seat-A2").appears(within: 5))
     for i in 0..<4 { XCTAssertFalse(app.buttons["seg-Sides-\(i)"].isSelected, "uneven teams check no side") }
     app.buttons["seg-Sides-1"].tap()
     XCTAssertFalse(any(app, "by-seat-A2").exists)
@@ -101,7 +101,7 @@ import XCTest
     app.buttons["by-level-beginner"].tap()
     app.buttons["by-level-B1"].tap()
     app.buttons["by-level-pro"].tap()
-    XCTAssertTrue(app.staticTexts["Beginner Bot"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Beginner Bot"].appears(within: 5))
     save("backyard-two")
     // PLAY starts the match
     app.buttons["start"].tap()

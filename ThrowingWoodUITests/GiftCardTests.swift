@@ -47,7 +47,7 @@ import XCTest
   func testAChipsGiftShowsItsWordsAndLaterClosesIt() {
     let app = launch("chips")
     let card = any(app, "gift-card")
-    XCTAssertTrue(card.waitForExistence(timeout: 15), "the gift card shows over the home")
+    XCTAssertTrue(card.appears(within: 15), "the gift card shows over the home")
     XCTAssertEqual(any(app, "gift-band").label, "A GIFT FROM THROWING WOOD")
     XCTAssertEqual(any(app, "gift-title").label, "A gift for you")
     XCTAssertEqual(any(app, "gift-chips").label, "+1,000 chips")
@@ -58,15 +58,15 @@ import XCTest
     save("gift-chips")
     app.buttons["gift-later"].tap()
     XCTAssertTrue(gone(card), "LATER closes the card")
-    XCTAssertTrue(app.buttons["Play the Backyard"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Play the Backyard"].appears(within: 5))
   }
 
   func testOpenTheShopOpensTheLockersShop() {
     let app = launch("chips")
-    XCTAssertTrue(any(app, "gift-card").waitForExistence(timeout: 15))
+    XCTAssertTrue(any(app, "gift-card").appears(within: 15))
     app.buttons["gift-go"].tap()
     // the Shop's title (PopTitle reads as its words, a heading)
-    XCTAssertTrue(app.staticTexts["Shop"].waitForExistence(timeout: 10), "the Locker opens on its Shop")
+    XCTAssertTrue(app.staticTexts["Shop"].appears(within: 10), "the Locker opens on its Shop")
     save("gift-shop")
     XCTAssertFalse(any(app, "gift-card").exists)
   }
@@ -74,7 +74,7 @@ import XCTest
   func testSeveralGiftsAreAListAndATapOnTheDimClosesIt() {
     let app = launch("several")
     let card = any(app, "gift-card")
-    XCTAssertTrue(card.waitForExistence(timeout: 15))
+    XCTAssertTrue(card.appears(within: 15))
     XCTAssertEqual(any(app, "gift-band").label, "GIFTS FROM THROWING WOOD")
     XCTAssertEqual(any(app, "gift-title").label, "While you were away")
     XCTAssertTrue(any(app, "gift-row-review-chips").exists && any(app, "gift-row-review-emote").exists)
@@ -86,7 +86,7 @@ import XCTest
 
   func testTheLargestTextKeepsTheButtonsWhole() {
     let app = launch("several", accessibilitySize: true)
-    XCTAssertTrue(any(app, "gift-card").waitForExistence(timeout: 15))
+    XCTAssertTrue(any(app, "gift-card").appears(within: 15))
     save("gift-several-ax")
     let later = app.buttons["gift-later"]
     let go = app.buttons["gift-go"]
@@ -98,7 +98,7 @@ import XCTest
 
   func testAGuestNeverSeesIt() {
     let app = launch("chips", signedIn: false)
-    XCTAssertTrue(app.buttons["home-signin"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["home-signin"].appears(within: 15))
     XCTAssertFalse(any(app, "gift-card").waitForExistence(timeout: 3), "no gift card for a guest")
   }
 }

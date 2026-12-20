@@ -59,8 +59,15 @@ review steps.
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`.
 - The pull request jobs verify the vendored engine, sync rollback and version
   arithmetic. Swift changes also exercise the affected targets in parallel: a sample of kit
-  tests and simulator builds of each affected app and its UI test bundle. Changed kit suites and the words and protocol contracts run with the kit. Changed iOS UI suites and mapped screens run on a phone, otherwise the job builds for testing. Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the
-  behaviour you changed.
+  tests and simulator builds of each affected app and its UI test bundle. Changed kit suites
+  and the words and protocol contracts run with the kit. Changed iOS UI suites and mapped
+  screens run on one iPhone 17, which boots while Xcode builds. A shared UI test helper
+  change runs the whole UI bundle. Without selected UI tests, CI only builds for testing.
+  Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the behaviour
+  you changed.
+- For a control expected to appear, `appears(within:)` checks the current screen first and
+  falls back to the full XCTest wait. To check that something stays absent, keep the
+  entire observation interval. Wait for transitions or asynchronous results explicitly.
 - The full suite runs once per clean release commit and toolchain: `scripts/testflight.sh` runs
   `scripts/local-check.sh <sha>` in a fresh worktree (vendors, every Debug and optimized kit
   test, both configurations' libm scan, the iPhone app and its scene picker UI tests; the

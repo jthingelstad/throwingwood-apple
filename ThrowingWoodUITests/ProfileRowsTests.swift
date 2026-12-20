@@ -34,23 +34,23 @@ import XCTest
     let app = launch("accounts,badges,pitches")
     let any = { (id: String) in app.descendants(matching: .any)[id] }
     let you = app.buttons["home-account"]
-    XCTAssertTrue(you.waitForExistence(timeout: 15), "signed in, the You tab")
+    XCTAssertTrue(you.appears(within: 15), "signed in, the You tab")
     you.tap()
-    XCTAssertTrue(any("profile-page").waitForExistence(timeout: 5), "the You tab opens")
+    XCTAssertTrue(any("profile-page").appears(within: 5), "the You tab opens")
     XCTAssertTrue(any("account-card").exists, "the face, the name and the tag")
-    XCTAssertTrue(any("you-stats").waitForExistence(timeout: 5), "the three numbers")
+    XCTAssertTrue(any("you-stats").appears(within: 5), "the three numbers")
     // the review badges: 9 played, 4 won
     XCTAssertEqual(any("you-games").label, "9 games")
     XCTAssertEqual(any("you-won").label, "44% won")
     XCTAssertTrue(any("you-badges").exists, "the badges' strip")
-    XCTAssertTrue(any("account-pitches").waitForExistence(timeout: 5), "Your pitches")
+    XCTAssertTrue(any("account-pitches").appears(within: 5), "Your pitches")
     XCTAssertTrue(any("you-games-row").exists && any("you-settings-row").exists, "the other rows")
     XCTAssertFalse(any("settings-device").exists, "Settings is not on You")
     save("you")
 
     // Your pitches: three groups, ten made then SHOW 3 MORE
     any("account-pitches").tap()
-    XCTAssertTrue(any("your-pitches").waitForExistence(timeout: 5), "the row opens Your pitches")
+    XCTAssertTrue(any("your-pitches").appears(within: 5), "the row opens Your pitches")
     XCTAssertTrue(any("your-pitches-group-made").exists, "Made by you")
     XCTAssertTrue(app.descendants(matching: .any)
       .matching(NSPredicate(format: "label CONTAINS 'Fades in 9 days'")).count > 0, "a made pitch near fading says so")
@@ -60,13 +60,13 @@ import XCTest
     app.navigationBars.buttons.element(boundBy: 0).tap()
 
     // Settings and account: the account's rows and buttons
-    XCTAssertTrue(any("you-settings-row").waitForExistence(timeout: 5))
+    XCTAssertTrue(any("you-settings-row").appears(within: 5))
     any("you-settings-row").tap()
-    XCTAssertTrue(any("settings-account").waitForExistence(timeout: 5), "the Account section")
+    XCTAssertTrue(any("settings-account").appears(within: 5), "the Account section")
     XCTAssertTrue(any("account-email").exists && any("account-newsletter").exists && any("account-download").exists)
     save("settings")
     app.buttons["account-newsletter"].tap()
-    XCTAssertTrue(any("account-newsletter-pick").waitForExistence(timeout: 5), "the newsletter's choices in a card")
+    XCTAssertTrue(any("account-newsletter-pick").appears(within: 5), "the newsletter's choices in a card")
     save("settings-newsletter")
     app.buttons["account-newsletter-pick-close"].tap()
     // SIGN OUT EVERYWHERE asks first; STAY SIGNED IN goes back to Settings
@@ -83,21 +83,21 @@ import XCTest
     XCTAssertTrue(clearOfBar(delete), "DELETE ACCOUNT is too")
     save("settings-foot")
     everywhere.tap()
-    XCTAssertTrue(app.buttons["signout-all-no"].waitForExistence(timeout: 5), "it asks first")
+    XCTAssertTrue(app.buttons["signout-all-no"].appears(within: 5), "it asks first")
     app.buttons["signout-all-no"].tap()
-    XCTAssertTrue(any("settings-account").waitForExistence(timeout: 5), "STAY SIGNED IN keeps Settings")
+    XCTAssertTrue(any("settings-account").appears(within: 5), "STAY SIGNED IN keeps Settings")
     XCTAssertFalse(any("profile-page").exists, "and opens nothing over it")
     app.buttons["settings-back"].tap()
 
     // the strip opens the Badges tab
-    XCTAssertTrue(any("you-badges").waitForExistence(timeout: 5))
+    XCTAssertTrue(any("you-badges").appears(within: 5))
     any("you-badges").tap()
-    XCTAssertTrue(any("badges-tab").waitForExistence(timeout: 5), "the strip opens Badges")
+    XCTAssertTrue(any("badges-tab").appears(within: 5), "the strip opens Badges")
     XCTAssertTrue(any("badges-summary").exists, "n of all beside the title")
     XCTAssertTrue(any("badges-next").exists, "the Next card")
     save("badges")
     app.buttons["badges-item-double"].tap()
-    XCTAssertTrue(any("badge-card").waitForExistence(timeout: 5), "a badge opens in a card")
+    XCTAssertTrue(any("badge-card").appears(within: 5), "a badge opens in a card")
     save("badge-card")
     app.buttons["badge-card-close"].tap()
     XCTAssertFalse(any("badge-card").waitForExistence(timeout: 1), "× closes it")
@@ -112,12 +112,12 @@ import XCTest
     ] {
       let app = launch(social, chips: review)
       let any = { (id: String) in app.descendants(matching: .any)[id] }
-      XCTAssertTrue(app.buttons["home-account"].waitForExistence(timeout: 15), "signed in")
+      XCTAssertTrue(app.buttons["home-account"].appears(within: 15), "signed in")
       let locker = app.buttons["tab-locker"]
       if shown {
-        XCTAssertTrue(locker.waitForExistence(timeout: 5), "the Locker (\(social), \(review))")
+        XCTAssertTrue(locker.appears(within: 5), "the Locker (\(social), \(review))")
         locker.tap()
-        XCTAssertTrue(any("account-chips").waitForExistence(timeout: 5), "chips show (\(social), \(review))")
+        XCTAssertTrue(any("account-chips").appears(within: 5), "chips show (\(social), \(review))")
         XCTAssertTrue(app.staticTexts["3 more matches earn chips today."].exists, "today's kubbs")
         XCTAssertEqual(any("chips-kubbs").label, "3 of 5 kubbs standing")
       } else {
@@ -190,13 +190,13 @@ import XCTest
     let app = launch("accounts,badges,chips", port: String(port), backyard: true)
     // With Throw for first enabled, a resignation waits for both opening throws.
     let options = app.buttons["by-options"]
-    XCTAssertTrue(options.waitForExistence(timeout: 15))
+    XCTAssertTrue(options.appears(within: 15))
     options.tap()
     app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'seg-Throw for first-' AND label ==[c] 'Off'")).firstMatch.tap()
     app.buttons["by-options-sheet-close"].tap()
     app.buttons["start"].tap()
     let menu = app.buttons["Menu"]
-    XCTAssertTrue(menu.waitForExistence(timeout: 12))
+    XCTAssertTrue(menu.appears(within: 12))
     menu.tap()
     app.buttons["RESIGN"].tap()
     wait(for: [posted], timeout: 15)
@@ -204,12 +204,12 @@ import XCTest
     // restore the original match's card with the late reward, without reposting.
     app.buttons["winner-replay"].tap()
     let done = app.buttons["replay-close"]
-    XCTAssertTrue(done.waitForExistence(timeout: 5))
+    XCTAssertTrue(done.appears(within: 5))
     receipt.signal()
     wait(for: [replied], timeout: 5)
     done.tap()
     let chips = app.descendants(matching: .any)["end-chips"]
-    XCTAssertTrue(chips.waitForExistence(timeout: 10))
+    XCTAssertTrue(chips.appears(within: 10))
     XCTAssertTrue(chips.label.contains("+42 chips"))
     XCTAssertFalse(app.buttons["end-signin"].exists)
   }
@@ -222,18 +222,18 @@ import XCTest
     let port = try XCTUnwrap(listener.port).rawValue
     let app = launch("accounts,pitches,badges,chips,emotes", chips: "1", port: String(port))
     let locker = app.buttons["tab-locker"]
-    XCTAssertTrue(locker.waitForExistence(timeout: 12))
+    XCTAssertTrue(locker.appears(within: 12))
     locker.tap()
     let favorite = app.buttons["emote-tile-crown-tip"]
-    guard favorite.waitForExistence(timeout: 8) else { return XCTFail("Missing emote collection") }
+    guard favorite.appears(within: 8) else { return XCTFail("Missing emote collection") }
     favorite.tap()
     wait(for: [saved], timeout: 5)
     let tile = app.buttons["emote-card-new-wave"]
-    XCTAssertTrue(tile.waitForExistence(timeout: 5))
+    XCTAssertTrue(tile.appears(within: 5))
     tile.tap()
     app.buttons["emote-buy-yes"].tap()
     wait(for: [bought], timeout: 5)
-    XCTAssertTrue(app.buttons["emote-tile-new-wave"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["emote-tile-new-wave"].appears(within: 8))
     XCTAssertTrue(favorite.isSelected)
   }
 }
