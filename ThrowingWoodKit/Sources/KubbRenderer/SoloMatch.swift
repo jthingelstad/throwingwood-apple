@@ -89,6 +89,8 @@ public struct SoloOptions {
       .merging(["scene": "day"]) { old, _ in old }
       .merging(c.MATCH_OPTIONS.contains { $0.id == "computer" } ? ["computer": "beginner"] : [:]) { _, new in new }
       .merging(c.MATCH_OPTIONS.contains { $0.id == "togo" } ? ["togo": "on"] : [:]) { _, new in new }
+      // Kubb Stacking (engine 3.3.0) is off unless the player turns it on, as on the web
+      .merging(c.MATCH_OPTIONS.contains { $0.id == "stacking" } ? ["stacking": "off"] : [:]) { _, new in new }
     throwLevels = c.THROW_LEVELS ?? []
     nameLimit = c.NAME_MAX
     var cards = [String: SceneCard]()
@@ -115,7 +117,10 @@ public struct SoloOptions {
   /// Throw to go (engine 1.4.0) beside Opening, both say how the match begins; under
   /// Computer, so picking Kid (which takes it away) never moves the row being touched. A
   /// shared pitch's Games row (engine 1.13.1) comes first after the Scene, as on the web.
-  public static let cardOrder = ["scene", "surface", "games", "computer", "opening", "togo", "raising", "wind", "set"]
+  /// Kubb Stacking (engine 3.3.0) right after Throw to go, as on the web's card.
+  public static let cardOrder = [
+    "scene", "surface", "games", "computer", "opening", "togo", "stacking", "raising", "wind", "set",
+  ]
   public static func ordered(_ rows: [MatchOption]) -> [MatchOption] {
     rows.sorted { (cardOrder.firstIndex(of: $0.id) ?? 99) < (cardOrder.firstIndex(of: $1.id) ?? 99) }
   }
