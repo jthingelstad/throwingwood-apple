@@ -132,6 +132,11 @@ extension PitchScene {
     }
     if let m = marker, m.shown != false {
       let p = point(m.x, m.y)
+      if landing == true {
+        // a drill's landing spot in its own warm colour (PitchRenderer.landingSpot)
+        ctx.setFillColor(color(Painter.land))
+        ctx.fillEllipse(in: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8))
+      }
       ctx.setStrokeColor(color(ink))
       ctx.strokeEllipse(in: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8))
     }
