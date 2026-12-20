@@ -186,35 +186,6 @@ struct AvatarPicture: View {
   }
 }
 
-/// A badge's icon at a level (2.1.2, the web's badgeImg), or nothing for a badge the art
-/// does not have.
-struct BadgeIcon: View {
-  let badge: String
-  let level: String
-  var size: CGFloat = 52
-  @Environment(\.displayScale) private var scale
-  /// The served icon, for a badge the app has no art for (3.0), with the path it was
-  /// fetched from: a new list, level or size asks again (Codex on #239).
-  @State private var served: (path: String, image: CGImage)?
-  var body: some View {
-    let bundled = Art.badge(badge, level: level, points: size, scale: scale)
-    let path = bundled == nil ? BadgeDefs.current?.iconPath(badge, level: level, px: Double(size * scale)) : nil
-    Group {
-      if let image = bundled ?? served.flatMap({ $0.path == path ? $0.image : nil }) {
-        Image(decorative: image, scale: 1).resizable().interpolation(.high)
-      } else {
-        Color.clear
-      }
-    }
-    .frame(width: size, height: size)
-    .accessibilityHidden(true)
-    .task(id: path) {
-      guard let path, served?.path != path else { return }
-      if let image = await ServedBadgeArt.image(path) { served = (path, image) }
-    }
-  }
-}
-
 // MARK: - The layer
 
 /// The account card shown, over everything (GameView's top layer).

@@ -141,15 +141,17 @@ public struct EmoteShowing: Equatable, Sendable {
   }
 
   /// Someone else's (`{ t: "emote", m, id }`): in a match, at their place. An id the
-  /// catalog does not know is dropped; with no catalog yet it plays once one comes.
+  /// catalog does not know may have been published since joining. The store
+  /// checks at most once per five minutes, including on a guest display.
   func heard(from: String, id: String, now: Int = OnlinePitch.now()) {
     guard on, let stage = owner?.stage, Self.sends(stage) else { return }
-    if let cat = store.catalog {
-      guard cat.knows(id) else { return }
+    if store.catalog?.knows(id) == true {
       play(from: from, id, now: now)
     } else {
+      let match = owner?.controller.head?.n
       Task { [weak self] in
-        guard let self, let cat = await store.load(), cat.knows(id), on, let stage = owner?.stage, Self.sends(stage)
+        guard let self, let cat = await store.load(), cat.knows(id), on, let stage = owner?.stage, Self.sends(stage),
+          owner?.controller.head?.n == match
         else { return }
         play(from: from, id, now: OnlinePitch.now())
       }

@@ -71,6 +71,7 @@ struct TVPlayHeader: View {
       if !play.title.isEmpty { Text(play.title).font(bigDisplay(30)) }
       if let counts = play.counts { Text(counts).font(bigText(20, .bold)) }
       if !play.line.isEmpty { Text(play.line).font(bigText(22, .semibold)) }
+      if let chips = play.chipsEarned { Text("+\(chips) chips").font(bigText(22, .semibold)) }
       if !play.help.isEmpty { Text(play.help).font(bigText(20)).opacity(0.85) }
     }
     .foregroundStyle(Color.displayInk)

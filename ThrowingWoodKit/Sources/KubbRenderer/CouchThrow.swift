@@ -138,12 +138,12 @@ public struct LatencyCheck: Equatable, Sendable {
 extension PitchSession {
   /// A match against the computer on the TV: the engine's own rules on `scene`'s card
   /// (as the headset's), the computer at `level`, and raising automatic, since the remote
-  /// has no ends to pick or ground to place a kubb on. Not kept: leaving ends it.
-  public func startCouchSolo(name: String, scene: String, level: String, throw choice: String?) throws {
+  /// has no ends to pick or ground to place a kubb on. Signed-in play can keep a temporary trail for the result.
+  public func startCouchSolo(name: String, scene: String, level: String, throw choice: String?, save: MatchSave? = nil) throws {
     var picks = options.choosing(scene: scene, options.defaults)
     picks["computer"] = level
     picks["raising"] = "auto"
-    try startSolo(name: name, selections: picks, throw: choice, save: nil)
+    try startSolo(name: name, selections: picks, throw: choice, save: save)
   }
 
   /// The remote's left and right: the aim moves to the next standing target across the
@@ -193,5 +193,32 @@ extension PitchSession {
     }
     let t = targets[next]
     try replan("setTarget", #"{"x":\#(t.x),"y":\#(t.y),"snap":true}"#)
+  }
+}
+
+/// A TV can be shared. Only the account present at both ends of a complete
+/// couch match may submit its recording. Nothing on this pitch is resumable.
+@MainActor public final class CouchRecording {
+  public let owner: String
+  public let save: MatchSave
+  private let folder: URL
+  private var closed = false
+
+  public init(owner: String) {
+    self.owner = owner
+    folder = FileManager.default.temporaryDirectory.appendingPathComponent("tv-solo-" + UUID().uuidString)
+    save = MatchSave(file: folder.appendingPathComponent("match.json"))
+  }
+
+  public func finish(current: String?) -> String? {
+    guard !closed else { return nil }
+    defer { discard() }
+    guard owner == current, let match = save.finishedMatch(), match.complete, match.finalHash != nil else { return nil }
+    return match.game(client: "tvos").ascii
+  }
+
+  public func discard() {
+    closed = true
+    try? FileManager.default.removeItem(at: folder)
   }
 }

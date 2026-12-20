@@ -545,7 +545,7 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   sound comes one at a time, only on Wi-Fi or a cable, never in Low Data or Low Power Mode
   (`GamePreload.mayFill`). Art is content-addressed, so a kept file is never fetched
   again; the catalog prunes what it no longer names. Only the iPhone and iPad app
-  preloads: the TV and Vision Pro have no emotes and their opening is as before.
+  preloads: the TV fetches reactions on demand and Vision Pro has no emotes.
 - **The site's small files are asked again only for a change**: `UpdateCheck.get` keeps
   each JSON file it reads (`/versions.json`, `/look.json`, the badges, the hollers, the
   names' words, the emotes' catalog and sound index) with its ETag (`KeptFetch`, in
