@@ -163,6 +163,9 @@ import Foundation
   var withholdsLog = false
   /// Every join is refused `bad-key` (a test of the second refusal being final).
   var refuseKeys = false
+  /// Server 42 (PROTOCOL.md section 5 "release"): a player's join is refused
+  /// `elsewhere`, as one with a card from before the account moved to another device is.
+  var refusesElsewhere = false
   /// Revision 3 (section 3b): how the pitch reads a card token. The fake's tokens are
   /// `tw1.<name>.<king>.<country>` (`tw1.expired...` is out of date); a real pitch checks
   /// a mac. Nil: taken; else the refusal's `why`.
@@ -463,6 +466,7 @@ import Foundation
         ]))
     }
     if refuseKeys { return error(link, "bad-key", re: "join", id: nil) }
+    if refusesElsewhere, role == "player" { return error(link, "elsewhere", re: "join", id: nil) }
     if let faded, rev >= 3 {
       return link.push(
         .object([

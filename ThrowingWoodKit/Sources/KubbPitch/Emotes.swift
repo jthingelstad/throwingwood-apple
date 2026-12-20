@@ -511,6 +511,7 @@ public enum EmoteWords {
     switch code {
     case "chips": return noChips
     case "chips-off": return shopShut
+    case "active-elsewhere": return ActiveWords.shop
     default: return failed
     }
   }

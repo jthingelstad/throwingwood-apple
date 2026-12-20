@@ -32,6 +32,7 @@ import Foundation
   /// revision than this build speaks; never joined again ("Update to play online").
   static let final: Set<String> = [
     "full", "no-pitch", "bad-member", "bad-role", "already-joined", "bad-message", "bad-key", "update", "faded",
+    "elsewhere",
   ]
   /// The protocol revision this client speaks (PROTOCOL.md section 3a): every `join` says it.
   public static let revision = 2
@@ -125,6 +126,10 @@ import Foundation
   /// The host took this member off the pitch (`error replaced` with `why: "kicked"`, or a
   /// close 4001 `kicked`): the client ends, and never joins again.
   public private(set) var kicked = false
+  /// Another device of the account is the one in use (server 42, PROTOCOL.md section 5
+  /// "release"): a player's join refused `elsewhere`, or a joined player told so and
+  /// stopped for good (the pitch closes it 4003). A watcher is never stopped for it.
+  public private(set) var elsewhere = false
   /// The pitch takes a newer protocol revision than this build (`error update` on the
   /// join, or a close 4003 `update`): the client ends, never reconnects, and the screen
   /// says "Update to play online" (PROTOCOL.md section 12 item 12).
@@ -635,6 +640,16 @@ import Foundation
       let error = PitchError(
         msg["code"]?.string ?? "bad-message", msg["message"]?.string ?? "", re: msg["re"]?.string)
       let id = msg["id"]?.string ?? msg["id"]?.int.map(String.init)
+      if error.code == "elsewhere" {
+        // one device in use (server 42): a joined watcher watches on without its card; a
+        // joined player stops here for good, as a replaced one does, never reconnecting
+        if joined && observing { return }
+        elsewhere = true
+        if joined {
+          close(as: .replaced, error: error)
+          return
+        }
+      }
       if error.code == "bad-key" && !joined && !renewed {
         // revision 2: the id this device kept is someone else's on this pitch now (the
         // pitch wiped and its code used again, or another took the id first): once, a

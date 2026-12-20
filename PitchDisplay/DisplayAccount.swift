@@ -20,6 +20,8 @@ import SwiftUI
 
   init(appVersion: String) {
     api = AccountAPI(base: PitchEndpoints.api, appVersion: appVersion, session: KeychainAccountSession.shared)
+    // the TV's session is apart from the one device in use (API.md "The device in use")
+    api.inUse = false
     // the session ended elsewhere (one sign-in at a time: another TV signed in): signed out
     api.onSignedOut = { [weak self] in
       self?.account = nil

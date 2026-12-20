@@ -259,6 +259,11 @@ public enum AccountCookie {
   /// The answers the tabs open on, kept (KeptAnswers; the web's read-cache.js): every
   /// write through this door forgets them, a signed-out answer forgets everything.
   public let kept: KeptAnswers
+  /// Whether this device's signed-in calls say it plays as the account
+  /// (`x-throwing-wood-active: 1`, API.md "The device in use", web 3.2.25): the iPhone,
+  /// iPad and Vision Pro do; the Apple TV's session is apart (DisplayAccount turns it off).
+  public var inUse = true
+  public static let inUseHeader = "x-throwing-wood-active"
 
   public init(
     base: URL, appVersion: String, session: any AccountSessionStore, kept: KeptAnswers? = nil, fetch: Fetch? = nil
@@ -304,6 +309,9 @@ public enum AccountCookie {
     if session.load() != nil, let zone = ChipsZone.name() {
       request.setValue(zone, forHTTPHeaderField: ChipsZone.header)
     }
+    // one device in use at a time (API.md "The device in use"): a call without it never
+    // holds the account and is never refused
+    if inUse, session.load() != nil { request.setValue("1", forHTTPHeaderField: Self.inUseHeader) }
     if let body {
       if method == "GET" { request.httpMethod = "POST" }
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -516,6 +524,13 @@ public enum AccountCookie {
     try await call(request("account/export")).raw
   }
 
+  /// `POST account/use-here`: this device becomes the one in use, whoever held it (USE
+  /// HERE; API.md "The device in use"). The other device's player is stopped by its pitch.
+  public func useHere() async throws {
+    let reply = try await call(request("account/use-here", method: "POST"))
+    guard reply["here"]?.bool == true else { throw PitchError("unexpected-reply") }
+  }
+
   /// `DELETE account`: the account and everything kept with it.
   public func remove() async throws {
     let original = sessionCookie
@@ -524,8 +539,12 @@ public enum AccountCookie {
   }
 
   /// `POST account/card-token`: the card signed for the pitch server, good for an hour.
-  public func cardToken() async throws -> (card: String, expires: Date) {
-    let reply = try await call(request("account/card-token", method: "POST"))
+  /// `pitch`: the pitch it is for, with `watch` when this device watches it (API.md "The
+  /// device in use": a player's card for a pitch keeps this device the one in use; off a
+  /// pitch, no body). Throws `active-elsewhere` while another device holds the account.
+  public func cardToken(pitch: String? = nil, watch: Bool = false) async throws -> (card: String, expires: Date) {
+    let body: JS? = pitch.map { code in .object([("pitch", .string(code))] + (watch ? [("watch", .bool(true))] : [])) }
+    let reply = try await call(request("account/card-token", method: "POST", body: body))
     guard let card = reply["card"]?.string, card.hasPrefix("tw1."), card.count <= 1600,
       let ms = reply["expires"]?.double
     else { throw PitchError("unexpected-reply") }
@@ -541,26 +560,48 @@ public enum AccountCookie {
 /// guest and the next one has it.
 @MainActor public final class CardKeeper {
   public static let renewBefore: TimeInterval = 5 * 60
-  private let ask: @MainActor () async throws -> (card: String, expires: Date)
+  private let ask: @MainActor (_ pitch: String?, _ watch: Bool) async throws -> (card: String, expires: Date)
   private let now: @MainActor () -> Date
   private var token: String?
   private var expires = Date.distantPast
   private var asking: Task<String?, Never>?
   /// The api said there is no card to have (signed out, no card, accounts off).
   private var none = false
+  /// The api's last answer was that another device of the account is the one in use
+  /// (`409 active-elsewhere`, API.md "The device in use"): no card until USE HERE. Not
+  /// `none`: the next join asks again.
+  public private(set) var elsewhere = false
+  /// The pitch the cards are asked for (`use(pitch:watch:)`), and whether it is watched.
+  public private(set) var pitch: String?
+  public private(set) var watch = false
   /// Moves on every forget and renew: an answer asked for before is dropped, so a sign-out
   /// while a card is on its way never brings the old account's card back (Codex on #204).
   private var epoch = 0
 
   public init(
-    ask: @escaping @MainActor () async throws -> (card: String, expires: Date),
+    ask: @escaping @MainActor (_ pitch: String?, _ watch: Bool) async throws -> (card: String, expires: Date),
     now: @escaping @MainActor () -> Date = { Date() }
   ) {
     self.ask = ask
     self.now = now
   }
   public convenience init(api: AccountAPI) {
-    self.init(ask: { [unowned api] in try await api.cardToken() })
+    self.init(ask: { [unowned api] pitch, watch in try await api.cardToken(pitch: pitch, watch: watch) })
+  }
+
+  /// The cards are for this pitch now (nil: off every pitch), as a player or a watcher
+  /// (the web's cardKeeper `{ pitch, watch }`). Another pitch than the one held drops the
+  /// card, so the next one is asked for it: a player's card asked for a pitch is what
+  /// keeps this device the one in use, and so is its renewal while it stays there.
+  public func use(pitch: String?, watch: Bool) {
+    guard pitch != self.pitch || watch != self.watch else { return }
+    self.pitch = pitch
+    self.watch = watch
+    epoch += 1
+    asking = nil
+    token = nil
+    expires = .distantPast
+    elsewhere = false
   }
 
   private var fresh: Bool { token != nil && expires.timeIntervalSince(now()) >= Self.renewBefore }
@@ -568,7 +609,7 @@ public enum AccountCookie {
   /// The card to show on a join now, or nil (and one is asked for, for the next join).
   public func current() -> String? {
     if fresh { return token }
-    if !none { Task { _ = await self.ensure() } }
+    if !none, !elsewhere { Task { _ = await self.ensure() } }
     return nil
   }
 
@@ -578,15 +619,21 @@ public enum AccountCookie {
     if none { return nil }
     if let asking { return await asking.value }
     let mine = epoch
+    let (pitch, watch) = (self.pitch, self.watch)
     let task = Task<String?, Never> { @MainActor in
       defer { if self.epoch == mine { self.asking = nil } }
       do {
-        let r = try await self.ask()
+        let r = try await self.ask(pitch, watch)
         guard self.epoch == mine else { return nil }
         self.token = r.card
         self.expires = r.expires
         self.none = false
+        self.elsewhere = false
         self.schedule()
+      } catch let error as PitchError where error.code == "active-elsewhere" {
+        guard self.epoch == mine else { return nil }
+        self.token = nil
+        self.elsewhere = true
       } catch let error as PitchError where ["signed-out", "no-card", "accounts-off"].contains(error.code) {
         guard self.epoch == mine else { return nil }
         self.token = nil
@@ -626,6 +673,7 @@ public enum AccountCookie {
     epoch += 1
     asking = nil
     token = nil
+    elsewhere = false
     expires = .distantPast
     none = true
     timer?.cancel()

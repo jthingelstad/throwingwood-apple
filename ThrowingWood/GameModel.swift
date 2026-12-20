@@ -825,6 +825,9 @@ import UIKit
       return
     }
     perform {
+      // the cards are asked for this pitch, as a player or a watcher: a player's keeps
+      // this device the account's one in use (API.md "The device in use")
+      account.cards.use(pitch: link.code, watch: link.observe)
       let pitch = try OnlinePitch(
         url: PitchConfiguration.server(from: settings), link: link, create: create,
         name: name, throw: throwLevel, appVersion: Self.version, api: PitchConfiguration.client,
@@ -1013,7 +1016,24 @@ import UIKit
     self.online = nil
     report = nil
     linkCard = nil
+    // off every pitch: a card renewed now is asked for none
+    account.cards.use(pitch: nil, watch: false)
     Task { await online.leave() }
+  }
+
+  /// USE HERE (web 3.2.25): this device becomes the account's one in use, then the pitch
+  /// is entered again with a card asked for it. False when the api did not take it.
+  func useHere(_ link: PitchLink) async -> Bool {
+    do {
+      try await account.api.useHere()
+    } catch {
+      return false
+    }
+    // the card renewed for this pitch, then the pitch joined again with it
+    _ = await account.cards.renew()
+    guard screen == .pitch, online?.link.code == link.code else { return true }
+    enter(link, create: false, counted: false)
+    return true
   }
   // MARK: - An iPad as the pitch display
 

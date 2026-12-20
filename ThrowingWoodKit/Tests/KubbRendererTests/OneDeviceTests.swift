@@ -1,0 +1,156 @@
+import Foundation
+import KubbPitch
+import Testing
+
+@testable import KubbRenderer
+
+@MainActor private final class TestID: MemberIDStore {
+  var id: String?
+  init(_ id: String) { self.id = id }
+  func load() -> String? { id }
+  func save(_ id: String) { self.id = id }
+}
+
+@MainActor private func soon(_ test: () -> Bool) async throws {
+  for _ in 0..<3000 {
+    if test() { return }
+    try await Task.sleep(for: .milliseconds(2))
+  }
+  throw PitchError("test-timeout")
+}
+
+private func quick() -> PitchClient.Timing {
+  var t = PitchClient.Timing()
+  t.firstRetry = .milliseconds(2)
+  t.retry = .milliseconds(2)
+  t.retryMax = .milliseconds(5)
+  t.answer = .seconds(600)
+  t.ping = .seconds(600)
+  return t
+}
+
+/// One device in use (web 3.2.25, API.md "The device in use", PROTOCOL.md section 5
+/// "release"): a player whose account is in use on another device is told so, never
+/// joined as a guest, and a player stopped by the pitch stays stopped; a watcher watches.
+@Suite @MainActor struct OneDeviceTests {
+  /// The keeper's answer as the app's `pitchCards` gives it: a card, or none with
+  /// `elsewhere` (409 active-elsewhere), after `delay`.
+  @MainActor final class Keeper {
+    var token: String?
+    var elsewhere = false
+    var delay: Duration = .zero
+    /// The api's answer, once it comes, says another device is in use.
+    var refusesLate = false
+    var asked = 0
+    var cards: PitchCards {
+      PitchCards(
+        current: { [self] in token }, renew: { [self] in token },
+        ready: { [self] in await ask() }, elsewhere: { [self] in elsewhere })
+    }
+    /// One ask in flight at a time, as `CardKeeper.ensure` shares its `asking`.
+    private var asking: Task<String?, Never>?
+    func ask() async -> String? {
+      if let asking { return await asking.value }
+      asked += 1
+      let task = Task { @MainActor [self] in
+        if delay > .zero { try? await Task.sleep(for: delay) }
+        if refusesLate { elsewhere = true }
+        return token
+      }
+      asking = task
+      defer { asking = nil }
+      return await task.value
+    }
+  }
+
+  private func online(
+    _ fake: FakePitch, _ keeper: Keeper, id: String = "Player_Member", watch: Bool = false, create: Bool = false
+  ) throws
+    -> OnlinePitch
+  {
+    let link = try #require(PitchLink(fake.code)).observing(watch)
+    return try OnlinePitch(
+      url: URL(string: "ws://127.0.0.1:1")!, link: link, create: create,
+      name: "Brave Birch", appVersion: "0.0-test", store: TestID(id), timing: quick(),
+      defaults: UserDefaults(suiteName: "one-device-\(UUID().uuidString)")!, factory: fake.factory,
+      cards: keeper.cards)
+  }
+
+  @Test func aPlayerInUseElsewhereIsToldAndNeverJoinsAsAGuest() async throws {
+    let fake = FakePitch()
+    let keeper = Keeper()
+    keeper.elsewhere = true
+    let pitch = try online(fake, keeper)
+    defer { pitch.close() }
+    pitch.connect()
+    try await soon { pitch.stage == .elsewhere }
+    #expect(fake.links.isEmpty, "no join at all")
+    #expect(keeper.asked == 1)
+  }
+
+  @Test func aWatcherInUseElsewhereWatchesAsAGuest() async throws {
+    let fake = FakePitch()
+    fake.fresh = false
+    let keeper = Keeper()
+    keeper.elsewhere = true
+    let pitch = try online(fake, keeper, id: "Watch_Member", watch: true)
+    defer { pitch.close() }
+    pitch.connect()
+    try await soon { !fake.links.isEmpty }
+    #expect(fake.links.first?.sent("join").first?["card"] == nil)
+    #expect(pitch.stage != .elsewhere)
+  }
+
+  /// A refusal slower than the wait (Codex on web #556): the guest joined meanwhile
+  /// leaves and the player is told.
+  @Test func aLateRefusalTakesTheGuestOff() async throws {
+    let fake = FakePitch()
+    let keeper = Keeper()
+    keeper.delay = .milliseconds(3300)
+    keeper.refusesLate = true
+    let pitch = try online(fake, keeper, create: true)
+    defer { pitch.close() }
+    pitch.connect()
+    // the wait ends first: joined as a guest meanwhile (the lobby may not show before the
+    // refusal on a loaded machine)
+    try await soon { fake.links.first?.sent("join").isEmpty == false }
+    #expect(fake.links.first?.sent("join").first?["card"] == nil, "joined as a guest meanwhile")
+    try await soon { pitch.stage == .elsewhere }
+    #expect(fake.links.first?.closed == true)
+  }
+
+  @Test func aJoinRefusedElsewhereIsFinal() async throws {
+    let fake = FakePitch()
+    fake.refusesElsewhere = true
+    let keeper = Keeper()
+    keeper.token = "tw1.Brave Birch.snow.US"
+    let pitch = try online(fake, keeper)
+    defer { pitch.close() }
+    pitch.connect()
+    try await soon { pitch.stage == .elsewhere }
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(fake.links.count == 1, "never tried again")
+  }
+
+  @Test func aPlayerToldElsewhereStopsAndAWatcherWatchesOn() async throws {
+    let fake = FakePitch()
+    let keeper = Keeper()
+    keeper.token = "tw1.Brave Birch.snow.US"
+    let player = try online(fake, keeper, create: true)
+    defer { player.close() }
+    player.connect()
+    try await soon { player.stage == .lobby }
+    let watcher = try online(fake, keeper, id: "Watch_Member", watch: true)
+    defer { watcher.close() }
+    watcher.connect()
+    try await soon { watcher.stage == .lobby || watcher.stage == .match }
+    let said = JS.object([("t", .string("error")), ("code", .string("elsewhere")), ("message", .string("in use"))])
+    fake.links(of: "Watch_Member").last?.push(said)
+    fake.links(of: "Player_Member").last?.push(said)
+    try await soon { player.stage == .elsewhere }
+    #expect(player.pitch.elsewhere)
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(fake.links(of: "Player_Member").count == 1, "never reconnected")
+    #expect(watcher.stage != .elsewhere && !watcher.pitch.elsewhere)
+  }
+}

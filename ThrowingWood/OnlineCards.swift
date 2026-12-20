@@ -193,6 +193,13 @@ struct OnlineCards: View {
     case .kicked:
       Text(TrustWords.kickedTitle).cardTitle()
       Text(TrustWords.kicked)
+    case .elsewhere:
+      // another device of the account is the one in use (web 3.2.25): this one stays
+      // signed in; USE HERE makes it the one, and joins again
+      if let online = model.online {
+        Text("PITCH \(online.link.code)").labelStyle()
+        ElsewhereCard(model: model, link: online.link)
+      }
     case .update:
       // the pitch takes a newer protocol than this build (PROTOCOL.md section 12 item 12):
       // the way to the App Store, and nothing that joins again
@@ -486,5 +493,32 @@ struct LobbyHollerTag: View {
       .transition(.scale(scale: 0.6).combined(with: .opacity))
       .accessibilityLabel("\(name): \(text.capitalized)")
       .accessibilityIdentifier("lobby-holler")
+  }
+}
+
+/// Another device of the account is the one in use (web 3.2.25, `ActiveWords`; API.md
+/// "The device in use"): this one stays signed in. USE HERE makes it the one and joins
+/// the pitch again; HOME goes home. Never shown to a watcher.
+struct ElsewhereCard: View {
+  let model: GameModel
+  let link: PitchLink
+  @State private var failed = false
+  @State private var busy = false
+
+  var body: some View {
+    Text(ActiveWords.title).cardTitle()
+    Text(failed ? ActiveWords.failed : ActiveWords.line).fixedSize(horizontal: false, vertical: true)
+      .accessibilityIdentifier("elsewhere-line")
+    Button(ActiveWords.useHere) {
+      busy = true
+      Task {
+        failed = !(await model.useHere(link))
+        busy = false
+      }
+    }
+    .buttonStyle(WoodButton(accent: true)).disabled(busy)
+    .accessibilityIdentifier("elsewhere-use-here")
+    QuietButton(ActiveWords.home, action: model.home)
+      .accessibilityIdentifier("elsewhere-home")
   }
 }

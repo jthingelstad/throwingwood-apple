@@ -721,7 +721,14 @@ extension GameModel {
   var pitchCards: PitchCards? {
     guard socialOn(.pitches) else { return nil }
     let cards = account.cards
-    if account.isOn, account.signedIn { Task { await cards.ensure() } }
-    return PitchCards(current: { cards.current() }, renew: { await cards.renew() })
+    let signedIn = account.isOn && account.signedIn
+    if signedIn { Task { await cards.ensure() } }
+    // signed in, the first join waits a moment for a card asked for its pitch, and hears
+    // when another device of the account is the one in use (web 3.2.25)
+    var ready: (@MainActor () async -> String?)?
+    if signedIn { ready = { @MainActor in await cards.ensure() } }
+    return PitchCards(
+      current: { cards.current() }, renew: { await cards.renew() }, ready: ready,
+      elsewhere: { cards.elsewhere })
   }
 }

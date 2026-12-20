@@ -366,6 +366,7 @@ import SwiftUI
   private func makeQuick(scene: String) async throws -> (PitchLink, PitchMade) {
     let making = PitchMaking(name: nil, scene: scene, quick: true)
     let api = AccountAPI(base: PitchEndpoints.api, appVersion: Self.version, session: MemoryAccountSession())
+    api.inUse = false
     let record = try await api.makePitch(making)
     guard let link = PitchLink(record.code) else { throw PitchError("make-failed") }
     return (link, PitchMade(record: record, making: making))

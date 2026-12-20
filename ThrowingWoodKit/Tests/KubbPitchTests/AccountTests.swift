@@ -290,7 +290,7 @@ let cardedJSON =
     var now = Date(timeIntervalSince1970: 1_000)
     var asks = 0
     let keeper = CardKeeper(
-      ask: {
+      ask: { _, _ in
         asks += 1
         return ("tw1.card\(asks)", now.addingTimeInterval(3600))
       }, now: { now })
@@ -308,7 +308,7 @@ let cardedJSON =
   /// shown on a join (Codex on #204).
   @Test func aCardAskedForBeforeASignOutIsDropped() async throws {
     var release: CheckedContinuation<Void, Never>?
-    let keeper = CardKeeper(ask: {
+    let keeper = CardKeeper(ask: { _, _ in
       await withCheckedContinuation { release = $0 }
       return ("tw1.old", Date().addingTimeInterval(3600))
     })
@@ -334,6 +334,51 @@ let cardedJSON =
     fake.answers["POST /api/account/card-token"] = .init(body: #"{"card":"tw1.Mighty Maple.snow.US","expires":4102444800000}"#)
     await store.refresh()
     #expect(store.cards.current() == "tw1.Mighty Maple.snow.US")
+  }
+
+  /// One device in use (web 3.2.25, API.md "The device in use"): every signed-in call
+  /// says it plays (`x-throwing-wood-active: 1`, never without a session nor from the
+  /// TV's), a card is asked for its pitch (`watch` for a watcher), and USE HERE.
+  @Test func theDeviceInUseIsSaidOnTheCalls() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["POST /api/account/card-token"] = .init(body: #"{"card":"tw1.Mighty Maple.snow.US","expires":4102444800000}"#)
+    fake.answers["POST /api/account/use-here"] = .init(body: #"{"here":true}"#)
+    let session = MemoryAccountSession()
+    let api = AccountAPI(base: base, appVersion: "3.2.0", session: session, fetch: fake.fetch)
+    #expect(api.request("account").value(forHTTPHeaderField: "x-throwing-wood-active") == nil, "signed out: not said")
+    session.save(name: "tw_session", value: "AAAAAAAAAAAAAAAA.tokentokentoken")
+    #expect(api.request("account").value(forHTTPHeaderField: "x-throwing-wood-active") == "1")
+    _ = try await api.cardToken(pitch: "k7m2q4rstwx3")
+    _ = try await api.cardToken(pitch: "k7m2q4rstwx3", watch: true)
+    _ = try await api.cardToken()
+    #expect(try fake.body(0)["pitch"]?.string == "k7m2q4rstwx3" && fake.body(0)["watch"] == nil)
+    #expect(try fake.body(1)["watch"]?.bool == true)
+    #expect(fake.requests[2].httpBody == nil, "off a pitch: no body")
+    try await api.useHere()
+    #expect(fake.requests[3].url?.path == "/api/account/use-here" && fake.requests[3].httpMethod == "POST")
+    api.inUse = false
+    #expect(api.request("account").value(forHTTPHeaderField: "x-throwing-wood-active") == nil, "the TV's is apart")
+  }
+
+  /// `409 active-elsewhere`: no card and `elsewhere`, not `none` (the next join asks
+  /// again); another pitch asks afresh for it; a card that comes clears it.
+  @Test func theCardKeeperHearsAnotherDeviceInUse() async throws {
+    var answer: Result<(card: String, expires: Date), PitchError> = .failure(PitchError("active-elsewhere"))
+    var asked: [String] = []
+    let keeper = CardKeeper(ask: { pitch, watch in
+      asked.append("\(pitch ?? "-") \(watch)")
+      return try answer.get()
+    })
+    keeper.use(pitch: "k7m2q4rstwx3", watch: false)
+    #expect(await keeper.ensure() == nil && keeper.elsewhere)
+    #expect(keeper.current() == nil)
+    answer = .success(("tw1.Mighty Maple.snow.US", Date().addingTimeInterval(3600)))
+    #expect(await keeper.ensure() == "tw1.Mighty Maple.snow.US" && !keeper.elsewhere, "asked again, not none")
+    keeper.use(pitch: "k7m2q4rstwx3", watch: false)
+    #expect(keeper.current() == "tw1.Mighty Maple.snow.US", "the same pitch keeps its card")
+    keeper.use(pitch: "m3n4p5q6r7s8", watch: true)
+    #expect(await keeper.ensure() == "tw1.Mighty Maple.snow.US")
+    #expect(asked == ["k7m2q4rstwx3 false", "k7m2q4rstwx3 false", "m3n4p5q6r7s8 true"])
   }
 
   @Test func theSocialSwitchesAreOnOnlyWhenExactlyTrue() throws {
