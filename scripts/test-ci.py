@@ -14,6 +14,14 @@ assert plan(["ThrowingWoodUITests/Deleted.swift"])["ui"] == ["*"]
 assert "WordsContractTests" in plan(["ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/words.json"])["suites"]
 assert "PitchGamesTests" in plan(["ThrowingWoodKit/Tests/KubbPitchTests/PitchGamesTests.swift"])["suites"]
 
+for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"),
+                      ("MatchCards", "SceneTiles"), ("YourPitches", "PitchCardPage"),
+                      ("HomeShell", "HomeAccountChip"), ("BackyardLobby", "Backyard"),
+                      ("YouTab", "ProfileRows")):
+    path = "ThrowingWood/" + screen + ".swift"
+    assert Path(path).is_file() and Path("ThrowingWoodUITests/" + suite + "Tests.swift").is_file()
+    assert plan([path])["ui"] == [suite + "Tests"]
+
 spec = importlib.util.spec_from_file_location("release", "scripts/check-release.py")
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
