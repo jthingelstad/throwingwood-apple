@@ -45,7 +45,7 @@ struct ScoreStrip: View {
           .frame(width: TW.touch, height: TW.touch)
           .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(HeaderWords.menuLabel)
         .accessibilityIdentifier("menu")
         Spacer(minLength: 0)
@@ -418,11 +418,11 @@ struct CornerRow: View {
 /// A small corner button (the web's .btn.small): `pressedOn` ink with paper words (the
 /// web's aria-pressed), `edge` the side it is joined on to its pair (nil: whole). Drawn
 /// 44 tall as the web's, pressed over `reach` more each way: 48 pt, a phone's least.
-struct CornerPlate: ButtonStyle {
+struct CornerPlate: GameButtonStyle {
   static let reach: CGFloat = 2
   let pressedOn: Bool
   let edge: HorizontalEdge?
-  func makeBody(configuration: Configuration) -> some View {
+  func makeBody(configuration: ButtonStyleConfiguration) -> some View {
     let r = TW.controlRadius
     let shape = UnevenRoundedRectangle(
       topLeadingRadius: edge == .trailing ? 0 : r, bottomLeadingRadius: edge == .trailing ? 0 : r,

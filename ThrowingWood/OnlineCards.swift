@@ -321,7 +321,7 @@ struct ChoiceList: View {
               .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
               .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.gamePlain)
           .accessibilityLabel(c.text)
           .accessibilityValue(SegmentWords.value(index: i, count: choices.count, selected: on))
         }

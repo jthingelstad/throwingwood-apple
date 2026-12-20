@@ -196,7 +196,7 @@ struct LobbyFollowToggle: View {
             .overlay(Capsule().strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain).disabled(busy)
+        .buttonStyle(.gamePlain).disabled(busy)
         .accessibilityAddTraits(following ? .isSelected : [])
         .accessibilityIdentifier("lobby-follow")
       }

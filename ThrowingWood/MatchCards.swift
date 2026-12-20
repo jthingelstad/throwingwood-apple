@@ -108,7 +108,7 @@ struct SceneTiles: View {
           .offset(x: TW.controlShadow, y: TW.controlShadow))
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityLabel(scene.name)
     .accessibilityValue(SegmentWords.value(index: i, count: count, selected: on))
     .accessibilityAddTraits(on ? .isSelected : [])
@@ -317,6 +317,9 @@ struct MenuRows: View {
       .accessibilityIdentifier("menu-back")
       VStack(spacing: 10) {
         SettingsButton(model: model)
+        #if targetEnvironment(macCatalyst)
+        Button("Controls & timing") { model.macCommand(.controls) }
+        #endif
         if sheet { Button(action: model.showSheet) { Text("Score sheet") } }
         Button(action: model.openHowTo) { Text("How to throw") }
         if feedback, !GameModel.offlineCandidate { ReportButton(model: model, title: "Feedback") }
@@ -328,12 +331,12 @@ struct MenuRows: View {
 
 /// A menu row (the web's `.card.menu .btn.menu-row`): plain words at the left in Inter
 /// bold 17, 52 pt tall, a 3 pt ink outline at radius 10 on paper, no shadow.
-struct MenuRowStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
+struct MenuRowStyle: GameButtonStyle {
+  func makeBody(configuration: ButtonStyleConfiguration) -> some View {
     Face(configuration: configuration)
   }
   private struct Face: View {
-    let configuration: Configuration
+    let configuration: ButtonStyleConfiguration
     @Environment(\.isEnabled) private var enabled
     var body: some View {
       configuration.label
@@ -862,7 +865,7 @@ struct MatchScreen: View {
           .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: 2))
           .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityLabel(HeaderWords.menuLabel)
     }
     .padding(.leading, 8)

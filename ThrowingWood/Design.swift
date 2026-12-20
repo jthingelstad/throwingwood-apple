@@ -95,9 +95,9 @@ struct QuietButton: View {
     }
     .buttonStyle(QuietPress())
   }
-  private struct QuietPress: ButtonStyle {
+  private struct QuietPress: GameButtonStyle {
     @Environment(\.isEnabled) private var enabled
-    func makeBody(configuration: Configuration) -> some View {
+    func makeBody(configuration: ButtonStyleConfiguration) -> some View {
       configuration.label.opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.45)
     }
   }
@@ -132,7 +132,7 @@ struct Segmented<Value: Hashable>: View {
             .background(on ? Color.woodInk : Color.woodField)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(c.text)
         .accessibilityValue(SegmentWords.value(index: i, count: choices.count, selected: on))
         .accessibilityIdentifier("seg-\(label)-\(i)")

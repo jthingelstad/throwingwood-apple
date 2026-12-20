@@ -210,7 +210,7 @@ struct PickAPitch: View {
               .frame(minHeight: TW.touch)
               .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.gamePlain)
           .accessibilityAddTraits(on ? .isSelected : [])
           .accessibilityIdentifier("pick-filter-\(f.rawValue)")
         }
@@ -243,7 +243,7 @@ struct PickAPitch: View {
             }
             .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.gamePlain)
           .accessibilityLabel(SceneID.entry(id).name)
           .accessibilityAddTraits(on ? .isSelected : [])
           .accessibilityIdentifier("pick-scene-\(id)")
@@ -404,7 +404,7 @@ struct BackyardPickRow: View {
         }
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityIdentifier("pick-backyard-open")
       PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", action: model.playBackyard)
         .accessibilityIdentifier("pick-backyard-play")
@@ -453,7 +453,7 @@ struct PickAct: View {
         .frame(minWidth: TW.touch, minHeight: TW.touch)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityLabel(label)
   }
 }
@@ -512,7 +512,7 @@ struct PitchListRow: View {
         }
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier("pick-row-open")
       switch act {
@@ -529,7 +529,7 @@ struct PitchListRow: View {
           Image(systemName: "chevron.right").font(.system(size: 18, weight: .heavy)).foregroundStyle(Color.woodInk)
             .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(t.text)
         .accessibilityIdentifier("pick-row-card")
       }

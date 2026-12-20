@@ -260,7 +260,7 @@ struct MakePitchCard: View {
             .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
       }
     }
     Text(PlaceWords.kept).helperText()

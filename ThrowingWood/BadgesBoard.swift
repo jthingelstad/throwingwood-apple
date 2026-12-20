@@ -160,7 +160,7 @@ struct BadgesList: View {
       .overlay(alignment: .bottom) { Rule() }
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(b.name), \(BadgeWords.level(b))")
     .accessibilityValue(p.toNext ?? (b.oneLevel ? (b.words ?? "") : BadgeWords.allThree))
@@ -304,7 +304,7 @@ struct BadgesRow: View {
               .frame(maxWidth: .infinity)
               .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.gamePlain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(b.name), \(BadgeWords.level(b))")
             .accessibilityAddTraits(.isButton)

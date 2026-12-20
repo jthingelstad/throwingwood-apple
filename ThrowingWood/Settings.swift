@@ -184,7 +184,7 @@ struct NamePickerView: View {
         .background(Color.woodInk, in: RoundedRectangle(cornerRadius: TW.controlRadius))
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityLabel(NamePickerModel.chooseWord(s.what, s.word))
       .accessibilityIdentifier("name-word-\(s.slot)")
     }
@@ -208,7 +208,7 @@ struct NamePickerView: View {
             .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(s.text)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("name-suggest-\(i)")
@@ -272,7 +272,7 @@ struct NameWordSheet: View {
         .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityLabel(w)
     .accessibilityAddTraits(on ? .isSelected : [])
   }
@@ -405,6 +405,9 @@ struct DeviceRows: View {
       .accessibilityAddTraits(.isHeader).accessibilityIdentifier("settings-heading")
       .padding(.top, 4)
     FeedbackSettings(feedback: model.feedback)
+    #if targetEnvironment(macCatalyst)
+    Button("Controls & timing") { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
+    #endif
     // Hollers on a shared pitch (the Hollers board; the web's settings.js): off, none
     // sent or shown on this device. Gone with emotes shown, which replace them (the
     // web's docs/EMOTES.md "No more Holler")
@@ -579,6 +582,9 @@ struct SettingsOver: View {
         }
       }
     }
+    #if targetEnvironment(macCatalyst)
+    Button("Controls & timing") { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
+    #endif
     section(SettingsTabWords.games, id: "settings-games") {
       // locked while a match this device plays on a pitch runs (OnlinePitch.throwLocked)
       let locked = model.online?.throwLocked == true
@@ -636,7 +642,7 @@ struct SettingsOver: View {
         .foregroundStyle(Self.red).underline(true, color: Self.red)
         .padding(.horizontal, 8).frame(minHeight: TW.touch).contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityIdentifier("account-delete")
   }
 
@@ -716,7 +722,7 @@ struct SettingsOver: View {
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(c.word)
         .accessibilityAddTraits(on ? [.isSelected] : [])
         .accessibilityIdentifier("\(p.id)-\(c.value)")
@@ -803,7 +809,7 @@ private struct SetRow: View {
     .contentShape(Rectangle())
     Group {
       if let action {
-        Button(action: action) { face }.buttonStyle(.plain)
+        Button(action: action) { face }.buttonStyle(.gamePlain)
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(label)
           .accessibilityValue(value)

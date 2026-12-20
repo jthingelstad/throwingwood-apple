@@ -100,6 +100,9 @@ struct GiftCardLayer: View {
       .accessibilityAddTraits(.isModal)
       .accessibilityAction(.escape) { choose(.later, view) }
       .accessibilityIdentifier("gift-layer")
+      #if targetEnvironment(macCatalyst)
+      .modifier(MacLayer { choose(.later, view) })
+      #endif
       .onAppear {
         if UIAccessibility.isVoiceOverRunning { AccessibilityNotification.ScreenChanged(nil).post() }
       }

@@ -149,7 +149,7 @@ struct PitchCardSheet: View {
                 .foregroundStyle(Color.woodInk)
                 .frame(minWidth: TW.touch, minHeight: TW.touch).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.gamePlain)
             .accessibilityIdentifier("pitch-card-share")
           }
         }
@@ -216,7 +216,7 @@ struct PitchCardSheet: View {
   ) -> some View {
     let row = PersonRow(name: name, king: king, line: line, note: note, chevron: chevron && !you && tag != nil)
     if !you, let tag {
-      Button { model.push(.tag(tag)) } label: { row }.buttonStyle(.plain).accessibilityIdentifier(id)
+      Button { model.push(.tag(tag)) } label: { row }.buttonStyle(.gamePlain).accessibilityIdentifier(id)
     } else {
       row.accessibilityIdentifier(id)
     }
@@ -499,7 +499,7 @@ struct PlayedHerePage: View {
               chevron: !r.you && r.tag != nil)
             Group {
               if !r.you, let tag = r.tag {
-                Button { model.push(.tag(tag)) } label: { row }.buttonStyle(.plain)
+                Button { model.push(.tag(tag)) } label: { row }.buttonStyle(.gamePlain)
               } else {
                 row
               }

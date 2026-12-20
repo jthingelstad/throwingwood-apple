@@ -42,7 +42,7 @@ struct LinkRow: View {
       .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: 2))
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(name)
     .accessibilityValue(line ?? "")
@@ -86,6 +86,9 @@ struct OverCard<Content: View>: View {
         .padding(.vertical, 16)
     }
     .transition(.opacity)
+    #if targetEnvironment(macCatalyst)
+    .modifier(MacLayer(close: close))
+    #endif
     .accessibilityAddTraits(.isModal)
   }
 
@@ -120,7 +123,7 @@ struct OverCard<Content: View>: View {
             .modifier(InkPlate(shape: Circle()))
             .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .offset(x: 16, y: -18)
         .accessibilityLabel("Close")
         .accessibilityIdentifier("\(id)-close")
@@ -306,7 +309,7 @@ struct YouTab: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: 2))
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(had > 0 ? YouTabWords.badges(had) : YouTabWords.noBadges)
       .accessibilityAddTraits(.isButton)
@@ -460,7 +463,7 @@ struct BadgesTab: View {
       }
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(b.name), \(BadgeWords.level(b))")
     .accessibilityValue(BadgeBoard.tileLine(b))

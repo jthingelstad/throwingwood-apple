@@ -38,6 +38,9 @@ import UIKit
       }
     }
   }
+  #if targetEnvironment(macCatalyst)
+  @ObservationIgnored let mac = MacInput()
+  #endif
   let feedback = GameFeedback()
   let meter = MeterPlace()
   let offline: PitchSession?

@@ -189,7 +189,7 @@ struct BackyardLobby: View {
         .frame(minHeight: TW.touch)
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityLabel("\(BackyardWords.addBot), \(lineup.addSide == "A" ? BackyardWords.teamA : BackyardWords.teamB)")
       .accessibilityIdentifier("by-add")
     }
@@ -414,7 +414,7 @@ struct SeatAct: View {
       Text(title).font(bodyFont(15, .bold, relativeTo: .subheadline)).underline().foregroundStyle(Color.woodInk)
         .lineLimit(1).padding(.horizontal, 4).frame(minWidth: TW.touch, minHeight: TW.touch).contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
   }
 }
 
@@ -485,7 +485,7 @@ struct ChoiceRows: View {
             RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: on ? TW.line : TW.chipLine))
           .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel([r.name, r.line].compactMap { $0 }.joined(separator: ", "))
         .accessibilityValue(SegmentWords.value(index: i, count: rows.count, selected: on))
         .accessibilityAddTraits(on ? .isSelected : [])

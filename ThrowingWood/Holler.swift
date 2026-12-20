@@ -107,8 +107,8 @@ struct HollerItemButton: View {
     .accessibilityLabel(piece.isEmoji ? Holler.emojiNames[piece.text] ?? piece.text : piece.text.capitalized)
     .accessibilityHint(hint)
   }
-  private struct HollerPress: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
+  private struct HollerPress: GameButtonStyle {
+    func makeBody(configuration: ButtonStyleConfiguration) -> some View {
       configuration.label.offset(x: configuration.isPressed ? 2 : 0, y: configuration.isPressed ? 2 : 0)
     }
   }
@@ -152,7 +152,7 @@ struct HollerSheet: View {
                     .frame(maxWidth: .infinity, minHeight: TW.touch)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.gamePlain)
                 .accessibilityLabel(Holler.emojiNames[e] ?? e)
                 .accessibilityHint("Emoji. Sends it to everyone.")
               }

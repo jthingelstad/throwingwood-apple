@@ -13,7 +13,6 @@ case "${1:-}" in
     test -x "$app/Contents/MacOS/ThrowingWood"
     scripts/vendor-engine.sh check-artifact "$app"
     if [[ "$1" == --smoke ]]; then
-      codesign --force --deep -s - "$app"
       python3 -B scripts/mac-smoke.py
     fi
     ;;

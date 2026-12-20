@@ -165,7 +165,7 @@ struct TagSheet: View {
             Text(name).font(bodyFont(16, .bold)).underline()
               .frame(minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
           }
-          .buttonStyle(.plain).foregroundStyle(Color.woodInk)
+          .buttonStyle(.gamePlain).foregroundStyle(Color.woodInk)
           .accessibilityIdentifier("tag-page-pitch")
         } else {
           Text(name).font(bodyFont(16, .bold))

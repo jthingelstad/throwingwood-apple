@@ -35,7 +35,9 @@ def plan(paths):
         stem = Path(path).stem
         if path in ("ThrowingWood/MacSmoke.swift", "Config/ThrowingWoodMac.entitlements",
                     "ThrowingWood.xcodeproj/xcshareddata/xcschemes/ThrowingWoodMac.xcscheme",
-                    "scripts/mac-build.sh", "scripts/mac-smoke.py"):
+                    "scripts/mac-build.sh", "scripts/mac-smoke.py", "scripts/mac-menu-check.swift",
+                    "ThrowingWood/MacCommands.swift", "ThrowingWood/MacControls.swift",
+                    "ThrowingWood/MacController.swift"):
             targets.add("macOS")
         elif path.startswith(("ThrowingWood/", "ThrowingWoodUITests/")):
             if path.startswith("ThrowingWood/"):

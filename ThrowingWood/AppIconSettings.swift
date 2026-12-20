@@ -155,7 +155,7 @@ struct AppIconSettings: View {
           .offset(x: TW.controlShadow, y: TW.controlShadow))
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityLabel(AppIconArt.spokenName(icon))
     .accessibilityValue(SegmentWords.value(index: index, count: count, selected: on))
     .accessibilityIdentifier("app-icon-\(icon.scene)")

@@ -54,7 +54,7 @@ struct SliderPlate<Body: View>: View {
       .padding(.top, TW.line).padding(.horizontal, 4)
       .frame(maxWidth: .infinity, minHeight: Tray.band + TW.line).background(Color.woodHeader)
     if let close {
-      Button(action: close) { words.contentShape(Rectangle()) }.buttonStyle(.plain)
+      Button(action: close) { words.contentShape(Rectangle()) }.buttonStyle(.gamePlain)
         .accessibilityLabel("Close")
     } else {
       words

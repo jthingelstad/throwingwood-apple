@@ -8,5 +8,8 @@ struct ThrowingWoodApp: App {
     WindowGroup {
       GameView()
     }
+    #if targetEnvironment(macCatalyst)
+    .commands { MacGameCommands() }
+    #endif
   }
 }

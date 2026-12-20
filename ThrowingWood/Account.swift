@@ -241,7 +241,7 @@ struct CheckRow: View {
       .frame(minHeight: TW.touch)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(label)
     .accessibilityValue(on ? "Ticked" : "Not ticked")
@@ -572,7 +572,7 @@ struct PlayerCardEditor: View {
             RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: on ? TW.line : TW.chipLine))
           .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(choice.name)
         .accessibilityValue(SegmentWords.value(index: i, count: all.count, selected: on))
         .accessibilityIdentifier("card-king-\(choice.id)")
@@ -627,7 +627,7 @@ struct PlayerCardEditor: View {
             .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
       }
       Color.clear.frame(height: 1).id("city-results")
     }

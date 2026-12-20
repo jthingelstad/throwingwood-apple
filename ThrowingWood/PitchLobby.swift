@@ -293,7 +293,7 @@ struct LobbyCard: View {
       }
       .modifier(SeatFace(dashed: true))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityLabel("\(words[side] ?? side): \(fill)")
     .accessibilityIdentifier("seat-open-\(side)")
   }
@@ -307,7 +307,7 @@ struct LobbyCard: View {
         }
         .modifier(SeatFace(dashed: false))
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityLabel(s.spoken)
       .accessibilityIdentifier("seat-bot")
     } else if let m = member(id) {
@@ -325,7 +325,7 @@ struct LobbyCard: View {
           if let said = online.lobbyHoller(m.id) { LobbyHollerTag(text: said, name: m.name).offset(x: 6, y: -10) }
         }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityLabel([m.name, line].filter { !$0.isEmpty }.joined(separator: ", "))
       .accessibilityIdentifier(m.you ? "lobby-you" : "seat-person")
     }
@@ -352,7 +352,7 @@ struct LobbyCard: View {
           .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityIdentifier("lobby-game-read")
       .overlay { Text(gameLine).hidden().accessibilityIdentifier("lobby-game-line") }
       if let watching {
@@ -362,7 +362,7 @@ struct LobbyCard: View {
             .lineLimit(1).minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityIdentifier("watchers")
         .overlay { Text(watching).hidden().accessibilityIdentifier("watchers-names") }
       }
@@ -456,7 +456,7 @@ struct LobbyCard: View {
                 FacePicture(face: face(m), size: 40)
               }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.gamePlain)
             .accessibilityIdentifier("watcher")
           }
         }
@@ -519,7 +519,7 @@ struct LobbyCard: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.gamePlain)
             .accessibilityLabel(SeatWords.addLabel(side) + ", " + word)
             .accessibilityIdentifier("add-computer-\(side)-\(level)")
           }
@@ -794,7 +794,7 @@ struct LobbyMenu: View {
       if a == .deal { model.runOnline { [online] in try await online.shuffleTeams() } }
       act(a)
     } label: { LobbyRowBody(title: title, line: line, go: go) { EmptyView() } }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityIdentifier(id)
   }
 }
@@ -915,7 +915,7 @@ private struct LobbyRound<Label: View>: View {
         .modifier(InkPlate(shape: Circle()))
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityLabel(label)
     .accessibilityIdentifier(id)
   }
@@ -938,10 +938,10 @@ private struct LobbyNote: View {
 
 /// PLAY (the web's `.lk-big-xl`): marigold, 68 pt tall, display at 32; while it cannot
 /// start, a flat tan with muted words and no shadow.
-private struct PlayStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration) }
+private struct PlayStyle: GameButtonStyle {
+  func makeBody(configuration: ButtonStyleConfiguration) -> some View { Face(configuration: configuration) }
   private struct Face: View {
-    let configuration: Configuration
+    let configuration: ButtonStyleConfiguration
     @Environment(\.isEnabled) private var enabled
     var body: some View {
       let shape = RoundedRectangle(cornerRadius: 10)

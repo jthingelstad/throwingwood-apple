@@ -6,9 +6,12 @@ true in the code. Agents keep this file true to the build; they do not write the
 Checked against TestFlight 3.1.0 build 836 (`cbed5c4`, engine 3.1.1), with what 3.2 changes
 below; TestFlight 3.2.0 is build 877 (`ea7d6eb`, engine 3.2.0).
 
-**Check:** The first Mac Catalyst candidate uses the same account, online pitches and
-Backyard game with mouse and keyboard controls. Mac distribution, purchases and
-provisioned services still need signed testing. No Mac version has been submitted.
+**Mac Catalyst** shares accounts, online pitches and Backyard. Internal Mac
+TestFlight build 927 confirmed sign-in and reopening a game in progress. The next
+build adds Game menu shortcuts, pointer feedback, window restoration, full screen
+and optional extended controller input (docs/DISTRIBUTION.md). Check a paired
+controller, purchases and provisioned services on a signed build. No Mac version
+has been submitted to App Review.
 
 **Since 2026-12-17 main is app 3.2.0 on engine 3.2.0 alone**, and the web carries 3.2 alone
 too (kubb-engine docs/CLIENTS.md "3.2.0"). A 3.1 or 2.0 app can no longer play online with

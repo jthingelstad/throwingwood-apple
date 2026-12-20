@@ -42,6 +42,23 @@ use arrows to aim. W A S D move stance, R and F adjust arc, Q and E adjust side.
 Page Up and Page Down step targets. Space skips playback. V switches the spectator
 camera and Esc opens the menu. Text fields use normal Mac editing.
 
+The Game menu shows shortcuts for the current window. Command-comma opens
+Settings, Command-P pauses or resumes and Command-K opens Controls & Timing.
+The window remembers its size and position. Use View > Enter Full Screen or
+the green window button. Leaving full screen restores the windowed frame.
+
+On an extended controller, aim with the left stick and move stance with the right.
+Bumpers step targets or switch home tabs. D-pad up selects arc, down selects
+tilt or spin, and left or right adjusts it. Use the bottom button or right trigger
+for all three throw presses. Start opens the menu. Move through buttons with the
+D-pad or left stick, select with the bottom button and go back with the right
+button. Controls & Timing offers an optional timing check for the current setup.
+
+The Mac smoke check uses two launches, a Debug-only menu probe, a simulated
+controller and loopback account fixtures. The full-screen transition needs an
+active desktop. On hardware, check pointer feedback, a paired controller and a
+round trip through full screen during a game.
+
 Before distribution, confirm the Mac platform record, sandbox, associated domains,
 push, provisioning and store products on the signing machine. Test a signed build for
 persisted sign-in, pitch links and alerts, sandbox purchases and restore, location and

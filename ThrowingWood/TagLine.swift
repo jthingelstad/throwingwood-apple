@@ -42,7 +42,7 @@ struct TagLine: View {
             .lineLimit(1).fixedSize()
             .padding(.horizontal, 4).frame(minWidth: TW.touch, minHeight: TW.touch).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(copied ? Tags.copied : Tags.copyLabel(shown))
         .accessibilityIdentifier("\(id)-copy")
       }

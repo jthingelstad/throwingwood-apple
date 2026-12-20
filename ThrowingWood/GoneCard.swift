@@ -169,7 +169,7 @@ private struct GoneRow: View {
         }
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .accessibilityElement(children: .combine)
       PickAct(words: words, label: "\(words), \(t.text)", action: go)
         .accessibilityIdentifier("gone-row-\(watch ? "watch" : "join")")
