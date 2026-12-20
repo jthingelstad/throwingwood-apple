@@ -1638,7 +1638,10 @@ public enum LobbyEntry: Identifiable, Equatable {
   private func drain() throws {
     while !board.playing && board.raiseWatch.appliesIncoming, let first = queue.first {
       let wait = first.2 - Self.now()
-      if wait > 0 {
+      // a throw waits for its aim to play out, but not for a watcher behind (more than this
+      // one waiting): it catches up (`catchingUp`, the web's pitch.js drain)
+      let behind = queue.count > 1 && stage == .match && board.watching
+      if wait > 0 && !behind {
         if holding == nil {
           holding = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(wait)) } catch { return }
@@ -1844,15 +1847,20 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// at full length again: players skip and move on, and a watcher who played every throw
   /// through fell turns behind (Jamie, 2026-12-19: "I was on turn 12 and the players were
   /// on turn 14"). The web's game.js `catchingUp`. A throw still being computed is skipped
-  /// once its recording is there, so its slices stay a frame each. Players are never
-  /// hurried. Raises, watched or the engine's own, run faster for each action waiting
-  /// (`actionsWaiting`, the web's lift.js `catchUp`), for everyone.
+  /// once its recording is there, so its slices stay a frame each. Behind, it skips the
+  /// rest after the throw (`skipPlayback` goes straight on) and the raises it would watch
+  /// too, another member's and the engine's own after a throw, and takes the next action
+  /// without waiting for its aim to play out (`drain`): a watcher who skipped only the
+  /// throws still fell behind players who skip everything (web 3.2.23, throwingwood-web
+  /// #552). The last action, with nothing behind it, plays at full length with its rest
+  /// and raises. Players are never hurried; their watched raises run faster for each
+  /// action waiting (`actionsWaiting`, the web's lift.js `catchUp`).
   var catchingUp: Bool { stage == .match && board.watching && !queue.isEmpty }
   private func catchUp() throws {
     if board.raiseShowing { board.actionsWaiting = queue.count }
-    guard catchingUp, board.playback != nil, !board.playbackLocal, !board.inFlight else { return }
-    try board.skipPlayback()
-    if board.raiseShowing { board.actionsWaiting = queue.count }
+    guard catchingUp else { return }
+    if board.playback != nil, !board.playbackLocal, !board.inFlight { try board.skipPlayback() }
+    if board.raiseShowing { try board.finishRaiseShows() }
   }
 
   /// The board is drawing something the queue waits behind: a throw's playback or a

@@ -244,6 +244,7 @@ extension GameModel {
     let store = account
     let owner = store.account?.id
     let before = badgeStart?.key == key ? badgeStart : nil
+    if let owner, chipsAsked { startPitchChips(code: code, n: n, key: key, owner: owner) }
     Task { @MainActor [weak self] in
       // the winner card can show before the pitch confirms the last action (a slow
       // connection): wait for it, up to 20 seconds, while this match is still on the screen
@@ -293,12 +294,41 @@ extension GameModel {
       }
       let cards = await Self.work(
         engine: engine, app: GameModel.version, inputs: inputs, where: "pitch", players: seats)
-      guard let self, store.account?.id == owner, self.momentFor == key, self.screen == .match, self.online?.link.code == code,
-        self.online?.controller.head?.n == n
+      // still this match's end card, MENU, Settings or a share over it included (the web's
+      // `mode === "match"`; the solo row's `keepsEndCard`)
+      guard let self, store.account?.id == owner, self.momentFor == key, self.pitchCardIs(code: code, n: n)
       else { return }
       self.show(cards, key: key)
     }
     return key
+  }
+
+  /// The end card on the screen is match `n` of pitch `code`'s.
+  private func pitchCardIs(code: String, n: Int) -> Bool {
+    screen.keepsEndCard && online?.link.code == code && online?.controller.head?.n == n
+  }
+
+  /// Still match `n` of pitch `code`'s end card, for the account that played it.
+  private func pitchChipsFor(_ key: String, code: String, n: Int, owner: String) -> Bool {
+    account.account?.id == owner && momentFor == key && pitchCardIs(code: code, n: n)
+  }
+
+  /// The chips match `n` of pitch `code` paid, on its end card once the api has verified it
+  /// (the web's pitch.js `pitchChips`, web 3.2.23; before, a pitch's end card never showed
+  /// them): `account/chips` asked a few times for the payment naming this match
+  /// (`PitchChips`). Signed in only; shown as a solo match's are, while `social.chips` is
+  /// on or for a preview account.
+  private func startPitchChips(code: String, n: Int, key: String, owner: String) {
+    let calls = ChipsCalls(send: account.api.sendCall)
+    Task { @MainActor [weak self] in
+      let paid = await PitchChips.paid(
+        pitch: code, n: n, still: { [weak self] in self?.pitchChipsFor(key, code: code, n: n, owner: owner) == true }
+      ) { try await calls.mine() }
+      guard let self, let paid, self.pitchChipsFor(key, code: code, n: n, owner: owner),
+        paid.chips.shown(switchOn: self.socialOn(.chips))
+      else { return }
+      self.endChips = EndChips(key: key, amount: paid.amount, balance: paid.balance)
+    }
   }
 
   /// Your own card of the facts on the end card: its row, or a guest's strip.

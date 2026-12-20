@@ -130,6 +130,38 @@ private func quick() -> PitchClient.Timing {
     #expect(p.watcher.board.need?.turn == (try JSONNode.parse(p.host.need)["turn"]?.int))
   }
 
+  /// Held back eight actions (a watcher's frames stalled, as on a busy phone), the watcher
+  /// is live again within the last throw's own length: every throw before it skipped with
+  /// no rest after it, every raise it would watch ended, no aim waited out (web 3.2.23's
+  /// tests/game/watch-catch-up.test.mjs: 5.96 s before, under 2 s after).
+  @Test func aWatcherHeldBackIsLiveWithinTheLastThrow() async throws {
+    let p = try await Pitch()
+    defer { p.close() }
+    p.watcher.connect()
+    try await soon { p.watcher.controller.state == .match }
+    for _ in 0..<600 where !p.settled { try await p.frames(1.0 / 60 * 10) }
+    try #require(p.settled)
+    var thrown = 0
+    for _ in 0..<12 where thrown < 8 {
+      guard try await p.throwOne() else { break }
+      thrown += 1
+    }
+    try #require(thrown == 8)
+    // the actions reach the watcher; its frames from here are counted
+    var t = 0.0, lastPlay = 0.0
+    while !p.settled, t < 30 {
+      _ = try p.watcher.tick(1.0 / 60)
+      await Task.yield()
+      t += 1.0 / 60
+      if p.watcher.board.playback != nil { lastPlay = t }
+    }
+    #expect(p.settled, "still \(p.behind) behind after \(t) s")
+    // the last throw's flight, its rest and any raise after it; the seven before took none
+    #expect(t < 6, "took \(t) s back to live")
+    #expect(lastPlay > Pacing.restAfterThrow, "the last throw played through")
+    #expect(try p.watcher.controller.engine.hash() == p.host.engine.hash())
+  }
+
   /// Nothing waiting: the watcher plays the throw through, at full length.
   @Test func aWatcherWithNothingWaitingPlaysTheThrowThrough() async throws {
     let p = try await Pitch()
