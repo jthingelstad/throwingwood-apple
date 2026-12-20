@@ -41,9 +41,11 @@ platform=iOS
 scheme=ThrowingWood
 archive_only=0
 external=0
-usage() { echo "Usage: scripts/testflight.sh [--visionos | --tvos] [--external | --archive-only]"; }
+all=0
+usage() { echo "Usage: scripts/testflight.sh [--all | --visionos | --tvos] [--external | --archive-only]"; }
 for arg in "$@"; do
   case $arg in
+    --all) all=1 ;;
     --visionos) platform=visionOS; scheme=ThrowingWoodVision ;;
     --tvos) platform=tvOS; scheme=ThrowingWoodTV ;;
     --external) external=1 ;;
@@ -53,6 +55,21 @@ for arg in "$@"; do
   esac
 done
 if (( archive_only && external )); then usage >&2; exit 64; fi
+
+if (( all )); then
+  [[ $platform == iOS ]] || { usage >&2; exit 64; }
+  TW_BATCH_COMMIT=$(git rev-parse HEAD)
+  export TW_BATCH_COMMIT
+  for target in iOS tvOS visionOS; do
+    args=()
+    if (( external )); then args+=(--external); fi
+    if (( archive_only )); then args+=(--archive-only); fi
+    if [[ $target == tvOS ]]; then args+=(--tvos); fi
+    if [[ $target == visionOS ]]; then args+=(--visionos); fi
+    scripts/testflight.sh ${args[@]+"${args[@]}"}
+  done
+  exit 0
+fi
 
 signing=${THROWINGWOOD_SIGNING_CONFIG:-$root/Config/Signing.local.xcconfig}
 if ! grep -qE '^[[:space:]]*DEVELOPMENT_TEAM[[:space:]]*=[[:space:]]*[A-Z0-9]{10}' "$signing" 2>/dev/null; then
@@ -70,6 +87,7 @@ if ! git merge-base --is-ancestor HEAD origin/main; then
 fi
 
 sha=$(git rev-parse HEAD)
+[[ ${TW_BATCH_COMMIT:-$sha} == "$sha" ]] || { echo "Release commit changed" >&2; exit 1; }
 build=$(git rev-list --count "$sha")
 version=$(scripts/version.sh)
 # Identify the destination before uploading so an unavailable GitHub client is
@@ -101,6 +119,7 @@ if (( ! archive_only )) && [[ -f Config/AppStoreConnect.local ]]; then
       python3 -c 'import json,sys; print(len(json.load(sys.stdin)["data"]))' 2>/dev/null || echo 0)
     if [[ $taken != 0 ]]; then
       echo "App Store Connect already has $platform build $build (this commit, $sha). Nothing to upload: it is in TestFlight." >&2
+      if [[ -n ${TW_BATCH_COMMIT:-} ]]; then exit 0; fi
       exit 1
     fi
   fi
@@ -110,7 +129,8 @@ build_dir=$root/build/testflight/$version-$build
 if [[ $platform != iOS ]]; then build_dir=$build_dir/$platform; fi
 mkdir -p "$build_dir"
 out=$(mktemp -d "$build_dir/run.XXXXXX")
-scripts/local-check.sh "$sha" 2>&1 | tee "$out/release-tests.log"
+python3 scripts/check-release.py "$sha"
+cp "build/testflight/shared/$sha/suite.log" "$out/release-tests.log"
 if [[ $(git rev-parse HEAD) != "$sha" || -n $(git status --porcelain) ]]; then
   echo "The checkout changed during the full suite. Start the release again." >&2
   exit 1
@@ -190,6 +210,8 @@ fi
 xcodebuild -exportArchive -archivePath "$archive" \
   -exportOptionsPlist "$options" -exportPath "$out/export" \
   -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
+printf '{"commit":"%s","version":"%s","build":%s,"platform":"%s","engine":"%s","upload":"accepted"}\n' \
+  "$sha" "$version" "$build" "$platform" "$(sed -n 's/^TAG=//p' scripts/vendor-engine.sh)" > "$out/manifest.json"
 echo "Uploaded. App Store Connect takes a few minutes to process it; then it is in TestFlight."
 # App Store promotion uses this same binary and commit. If GitHub is down
 # after upload, repeat only the command printed here.

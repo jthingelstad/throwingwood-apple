@@ -72,6 +72,8 @@ phase() { # <lane> <name> <command...>; a lane stops at its first failure
 
 phase checks "vendored engine" scripts/vendor-engine.sh check > "$lanes/checks.log" 2>&1
 phase checks "vendored words" scripts/vendor-words.sh check >> "$lanes/checks.log" 2>&1
+phase checks "vendored art" scripts/vendor-art.sh check >> "$lanes/checks.log" 2>&1
+phase checks "pitch fixtures" scripts/vendor-pitch-conformance.sh check >> "$lanes/checks.log" 2>&1
 phase checks "version arithmetic" scripts/version.sh test >> "$lanes/checks.log" 2>&1
 
 (

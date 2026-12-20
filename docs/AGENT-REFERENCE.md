@@ -57,11 +57,11 @@ review steps.
   -destination 'platform=iOS Simulator,name=iPhone 17'`.
 - The app: `xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`.
-- The five-minute pull request jobs verify the vendored engine, sync rollback and version
+- The pull request jobs verify the vendored engine, sync rollback and version
   arithmetic. Swift changes also exercise the affected targets in parallel: a sample of kit
-  tests and simulator builds of each affected app and its UI test bundle. Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the
+  tests and simulator builds of each affected app and its UI test bundle. Changed kit suites and the words and protocol contracts run with the kit. Changed iOS UI suites and mapped screens run on a phone, otherwise the job builds for testing. Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the
   behaviour you changed.
-- The full suite runs once per build uploaded to TestFlight: `scripts/testflight.sh` runs
+- The full suite runs once per clean release commit and toolchain: `scripts/testflight.sh` runs
   `scripts/local-check.sh <sha>` in a fresh worktree (vendors, every Debug and optimized kit
   test, both configurations' libm scan, the iPhone app and its scene picker UI tests; the
   Debug tests, the optimized build and tests, and the UI tests run side by side), keeps the

@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""The same plan for PRs and local checks. Unknown inputs compile every target."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ALL = {"kit", "iOS", "tvOS", "visionOS"}
+BASE = {"PieceSpecsTests", "ProtocolTests", "TimedThrowTests", "DesignTests", "ChipsTests",
+        "GuestBackyardGamesTests", "RewardRecoveryTests", "BadgeBoardTests", "ServedBadgesTests",
+        "WatchBadgesTests", "EmotesTests", "EmoteSoundsTests", "EmoteSoundTests", "ConformanceTests",
+        "WordsContractTests"}
+SCREENS = {"YourGames": "YourGamesTests", "ProfileRows": "ProfileRowsTests",
+           "GiftCard": "GiftCardTests", "PitchLobby": "LobbyTests", "HowToThrow": "HowToThrowTests",
+           "SceneTiles": "SceneTilesTests", "Backyard": "BackyardTests"}
+
+
+def plan(paths):
+    targets, suites, ui = set(), set(BASE), set()
+    docs = bool(paths)
+    if not paths:
+        targets.update(ALL)
+    for path in paths:
+        if re.fullmatch(r"([^/]+|docs/.+)\.md", path):
+            continue
+        docs = False
+        stem = Path(path).stem
+        if path.startswith(("ThrowingWood/", "ThrowingWoodUITests/")):
+            targets.add("iOS")
+            if path.startswith("ThrowingWoodUITests/"):
+                # Test helpers and deleted files can affect any suite.
+                ui.add(stem if re.fullmatch(r"\w+Tests", stem) and Path(path).is_file() else "*")
+            elif stem in SCREENS:
+                ui.add(SCREENS[stem])
+        elif path.startswith(("ThrowingWoodTV/", "ThrowingWoodTVUITests/")):
+            targets.add("tvOS")
+        elif path.startswith(("ThrowingWoodVision/", "ThrowingWoodVisionUITests/")):
+            targets.add("visionOS")
+        elif path.startswith("PitchDisplay/"):
+            targets.update(("iOS", "tvOS"))
+        elif path.startswith("ThrowingWoodKit/Tests/"):
+            targets.add("kit")
+            if path.endswith(".swift") and Path(path).is_file():
+                names = re.findall(r"\b(?:class|struct|enum|extension)\s+(\w+Tests)\b", Path(path).read_text())
+                suites.update(names or [path.split("/")[2]])
+            elif "/Fixtures/conformance/" not in path and not path.endswith("/Fixtures/words.json"):
+                suites.add(path.split("/")[2])
+        elif path.startswith(("docs/", "tools/")) or path in ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh"):
+            continue
+        else:
+            targets.update(ALL)
+            if path.startswith("ThrowingWoodKit/Sources/"):
+                if path.startswith(("ThrowingWoodKit/Sources/CLua/", "ThrowingWoodKit/Sources/CMusl/",
+                                    "ThrowingWoodKit/Sources/KubbEngine/")):
+                    suites.add("KubbEngineTests")
+                if re.fullmatch(r"\w+", stem):
+                    suites.add(stem + "Tests")
+                for name, suite in SCREENS.items():
+                    if name in stem:
+                        ui.add(suite)
+    return dict(docs=docs, targets=sorted(targets), suites="|".join(sorted(suites)),
+                ui=sorted(ui))
+
+
+if __name__ == "__main__":
+    files = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "-z",
+                                     *sys.argv[1:]]).decode().split("\0")
+    result = plan([p for p in files if p])
+    print(json.dumps(result))
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            for k, v in result.items():
+                print(k + "=" + (v if isinstance(v, str) else json.dumps(v)), file=out)

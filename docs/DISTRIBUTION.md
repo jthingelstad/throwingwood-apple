@@ -1,5 +1,17 @@
 # Distribution
 
+## A release across Apple platforms
+
+Run `scripts/testflight.sh --all --external` from one clean commit on main. The batch
+pins the commit and runs iOS, tvOS and visionOS in order. A repeat skips builds already
+reported by App Store Connect. Each archive must still carry the tested engine and commit.
+The full suite is locked and recorded in `build/testflight/shared/<commit>/` with its
+log digest, toolchain and SDKs. A failed or interrupted check leaves no passing record.
+To force a fresh suite run `python3 scripts/check-release.py "$(git rev-parse HEAD)" --fresh`.
+The platform flags still work alone. Check the upload records and processing state before
+promotion. Submissions, tester changes and releases remain separate decisions.
+
+
 ## Where it stands (2026-12-10)
 
 - **App Review: 2.0.0 for all three apps**, each to release on approval. iPhone and iPad
