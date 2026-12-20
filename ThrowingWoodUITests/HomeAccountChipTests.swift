@@ -117,6 +117,44 @@ import XCTest
     save("wide-pitches")
   }
 
+  /// Signed in on an iPad on its side (five tabs, your chips): the pill stands in the
+  /// middle of the window whatever each side holds (Jamie, 2026-12-20: "The bar should be
+  /// centered in the window"), and Pitches is a grid of cards with the facts a row leaves
+  /// out (the review's invented pitches, PICK_REVIEW).
+  func testAWideWindowCentresTheBarAndShowsPitchesAsCards() throws {
+    guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("an iPad's width") }
+    XCUIDevice.shared.orientation = .landscapeLeft
+    defer { XCUIDevice.shared.orientation = .portrait }
+    let app = XCUIApplication()
+    app.launchEnvironment["SOCIAL"] = "accounts,pitches,badges,chips,emotes"
+    app.launchEnvironment["REVIEW_ACCOUNT"] = "Birch Bandit"
+    app.launchEnvironment["CHIPS_REVIEW"] = "locker"
+    app.launchEnvironment["PICK_REVIEW"] = "list"
+    app.launchEnvironment["HOME_TAB"] = "play"
+    for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
+      app.launchEnvironment[service] = "1"
+    }
+    app.launch()
+    Self.pastTheOpening(app)
+    let any = { (id: String) in app.descendants(matching: .any)[id] }
+    let pill = any("look-pill")
+    XCTAssertTrue(pill.appears(within: 10), "the tabs' pill")
+    XCTAssertTrue(app.buttons["tab-locker"].exists && app.buttons["home-account"].exists, "signed in: five tabs")
+    let window = app.windows.firstMatch.frame
+    XCTAssertEqual(pill.frame.midX, window.midX, accuracy: 1.5, "the pill is centred on the window")
+    XCTAssertFalse(pill.frame.intersects(app.buttons["home-settings"].frame), "the gear clear of the pill")
+    save("wide-signed-in-play")
+    app.buttons["tab-pitches"].tap()
+    XCTAssertTrue(any("pick-title").appears(within: 5))
+    let cards = app.descendants(matching: .any).matching(identifier: "pick-row")
+    XCTAssertTrue(cards.firstMatch.appears(within: 10), "the pitches' cards")
+    let tops = (0..<cards.count).map { cards.element(boundBy: $0).frame.minY.rounded() }
+    XCTAssertGreaterThan(tops.filter { $0 == tops.first }.count, 1, "cards side by side: \(tops)")
+    XCTAssertTrue(any("pick-row-facts").exists, "a card says more than its row")
+    XCTAssertEqual(pill.frame.midX, window.midX, accuracy: 1.5, "still centred on Pitches")
+    save("wide-signed-in-pitches")
+  }
+
   func testSignInSitsInTheMastheadAndOpensTheCard() {
     checkMasthead(accessibilitySize: false, name: "default")
   }

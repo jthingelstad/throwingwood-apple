@@ -63,6 +63,10 @@ public enum PickWords {
   public static func games(_ n: Int) -> String { n == 1 ? "1 game" : "\(n) games" }
   public static func fadesIn(_ n: Int) -> String { n <= 1 ? "fades tomorrow" : "fades in \(n) days" }
   public static func km(_ n: Int) -> String { "\(n) km" }
+  /// A wide screen's card (PitchRow.card): the badge over its picture, the seats left.
+  public static let live = "Live"
+  public static let waiting = "Waiting"
+  public static func seatsFree(_ n: Int) -> String { n == 1 ? "1 seat free" : "\(n) seats free" }
   public static func noMatch(_ q: String) -> String { "No pitch called \"\(q)\"." }
   public static let noMatchMore = "A pitch with a PIN opens from its link or #tag. Ask its maker."
   public static let badTag = "That is not a tag. A tag is # and 8 letters and numbers."
@@ -95,6 +99,14 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
   public var seats: Int?
   public var free: Int?
   public var state: String?
+  /// The score so far of a game under way, the pitch server's `{ A, B }` (API.md "The
+  /// list of pitches"), nil when it has none.
+  public var score: (a: Int, b: Int)? {
+    get { scoreA.flatMap { a in scoreB.map { (a, $0) } } }
+    set { (scoreA, scoreB) = (newValue?.a, newValue?.b) }
+  }
+  var scoreA: Int?
+  var scoreB: Int?
   public var friends: [Friend] = []
   public var games = 0
   /// Epoch ms of the last game, when it was made, when it fades.
@@ -147,6 +159,11 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
     row.seats = int("seats")
     row.free = int("free")
     row.state = str("state")
+    if let s = r["score"], s.kind == .object, let a = s["A"]?.double, let b = s["B"]?.double,
+      [a, b].allSatisfy({ $0 == $0.rounded() && $0 >= 0 && $0 <= 999 })
+    {
+      row.score = (Int(a), Int(b))
+    }
     row.friends = (r["friends"]?.items ?? []).compactMap { f -> Friend? in
       guard f.kind == .object, let name = f["name"]?.string, !name.isEmpty else { return nil }
       return Friend(name: name, tag: Tags.read(f["tag"]?.string))
@@ -220,6 +237,49 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
     parts += why.map(Part.words)
     if filter == .near, let km { parts.append(.words(W.km(max(1, Int(km.rounded()))))) }
     return parts
+  }
+
+  /// A wide screen's card (the web's `rowCard`; Jamie, 2026-12-20: "a grid of cards with
+  /// more display per pitch"): the badge over the picture while someone is on (Live and
+  /// the score during a game, else Waiting), and the facts the line leaves out: who is on
+  /// (friends by name), watchers, seats free, games and the last game. Faces are not
+  /// here: the list's rows carry no kings.
+  public struct Card: Equatable, Sendable {
+    public struct Badge: Equatable, Sendable {
+      public let live: Bool
+      public let words: String
+      public let score: String?
+    }
+    public let badge: Badge?
+    public let facts: [String]
+  }
+
+  public func card(
+    sceneName: (String) -> String, now: Date = Date(), calendar: Calendar = .current, filter: PickFilter? = nil
+  ) -> Card {
+    typealias W = PickWords
+    let playing = players > 0
+    var badge: Card.Badge?
+    if playing {
+      badge =
+        state == "playing" || state == "match"
+        ? Card.Badge(live: true, words: W.live, score: score.map { "\($0.a)\u{2013}\($0.b)" })
+        : Card.Badge(live: false, words: W.waiting, score: nil)
+    }
+    let lastWhen = last.map { PickDates.when(ms: $0, now: now, calendar: calendar) }
+    let facts: [String?] = [
+      !friends.isEmpty ? W.playing(friends.map(\.name).joined(separator: ", ")) : playing ? W.playingCount(players) : nil,
+      watchers > 0 ? W.watching(watchers) : nil,
+      playing && (free ?? 0) > 0 ? W.seatsFree(free ?? 0) : nil,
+      games > 0 ? W.games(games) : playing ? nil : W.noGames,
+      !playing ? lastWhen.map(W.lastGame) : nil,
+    ]
+    let said = Set(
+      line(sceneName: sceneName, now: now, calendar: calendar, filter: filter).compactMap { p -> String? in
+        if case .words(let w) = p { return w }
+        return nil
+      })
+    return Card(badge: badge, facts: facts.compactMap { $0 }.filter { !said.contains($0) })
   }
 
   /// The line as one string, the lock as "🔒 PIN" (for VoiceOver and tests).

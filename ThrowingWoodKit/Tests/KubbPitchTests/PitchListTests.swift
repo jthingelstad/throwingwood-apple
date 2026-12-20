@@ -43,6 +43,32 @@ import Testing
     #expect(PickFilter.tv.contains(.near) == false && PickFilter.tv.count == 9)
   }
 
+  @Test func aWideScreensCardSaysWhatTheLineLeavesOut() throws {
+    func card(_ json: String) throws -> PitchRow.Card {
+      try row(json).card(sceneName: Self.sceneName, now: now, calendar: cal)
+    }
+    // a game under way with a score: LIVE 3–1, friends by name, the seats and the games;
+    // the line already says "2 watching" (why busy), so the facts do not
+    let live = try card(
+      #""why":"busy","scene":"beach","players":4,"watchers":2,"free":2,"state":"playing","score":{"A":3,"B":1},"friends":[{"name":"Birch Bandit"},{"name":"Maple Moth"}],"games":41"#
+    )
+    #expect(live.badge == .init(live: true, words: "Live", score: "3\u{2013}1"))
+    #expect(live.facts == ["Birch Bandit, Maple Moth playing", "2 seats free", "41 games"])
+    // someone waiting: no score, WAITING
+    #expect(
+      try card(#""players":1,"free":3,"state":"waiting","score":{"A":1,"B":0}"#).badge
+        == .init(live: false, words: "Waiting", score: nil))
+    // a score the pitch server would never send is left off
+    #expect(try card(#""players":2,"state":"playing","score":{"A":-1,"B":"x"}"#).badge?.score == nil)
+    // nobody on: no badge; the games and the last game the line has not said
+    let quiet = try card(#""why":"played","games":3,"last":\#(day(40)),"playedAt":\#(day(40))"#)
+    #expect(quiet.badge == nil)
+    #expect(quiet.facts == ["3 games", "last game November"])
+    // the open row's line has the games and the last game already
+    #expect(try card(#""games":12,"last":\#(day(2))"#).facts.isEmpty)
+    #expect(try card("").facts.isEmpty)
+  }
+
   @Test func anAnswerIsReadRowByRow() throws {
     let a = PitchListPage.read(
       try JSONNode.parse(
