@@ -23,29 +23,22 @@ SCREENS = {"YourGamesCard": "YourGamesTests", "HowToCard": "HowToThrowTests",
            "SceneTiles": "SceneTilesTests", "Backyard": "BackyardTests"}
 
 
+# Fixtures whose readers are known: the renderer's
+# snapshot scenes, loaded only through RendererTests' and SceneTests' own private
+# fixture() and url(). Any other fixture selects its whole test target, since a fixture
+# can be read through a helper or a path built at run time (drivingEngine()'s
+# drive.lua), which no text search finds for sure.
+SNAPSHOTS = {"grass", "sand", "snow", "mid-match", "plan"}
+FIXTURE_READERS = {f"ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/{name}{suffix}":
+                   {"RendererTests", "SceneTests"}
+                   for name in SNAPSHOTS for suffix in (".json", "-ios.png")}
+
+
 def readers(path):
-    """The suites in a fixture's test target that load it by name: a test file that
-    names "plan" reads Fixtures/plan.json and plan-ios.png. Whole target when none
-    does (a changed fixture once selected all of KubbRendererTests, past the kit
-    job's 10 minutes)."""
-    parts = Path(path).parts
-    target = Path(*parts[:3])
-    folder = "/".join(parts[3:-1])  # Fixtures, or Fixtures/solo
-    stem = Path(path).name.split(".")[0]
-    names = [stem]
-    while "-" in names[-1]:
-        names.append(names[-1].rsplit("-", 1)[0])
-    # by its bare name ("plan"), by its path ("Fixtures/solo/advantage"), or, for a
-    # fixture in a folder of its own, by that folder (a name passed in a variable)
-    marks = [f'"{name}"' for name in names] + [f"{folder}/{name}" for name in names]
-    if folder != "Fixtures":
-        marks.append(f'"{folder}"')
-    found = set()
-    for source in sorted(target.rglob("*.swift")):
-        text = source.read_text()
-        if any(mark in text for mark in marks):
-            found.update(re.findall(r"\b(?:class|struct|enum|extension)\s+(\w+Tests)\b", text))
-    return found
+    """The suites that read a changed fixture: its known readers, else (None) its whole
+    target. A changed snapshot once selected all of KubbRendererTests, past the kit
+    job's 10 minutes, and ConformanceTests stalled beside it."""
+    return FIXTURE_READERS.get(path)
 
 
 def plan(paths):
