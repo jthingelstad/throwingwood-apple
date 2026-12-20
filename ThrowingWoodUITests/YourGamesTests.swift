@@ -17,7 +17,9 @@ import XCTest
     app.launch()
     let games = app.buttons["home-games"]
     for _ in 0..<6 where !games.waitForExistence(timeout: 3) || !games.isHittable { app.swipeUp() }
-    games.tap()
+    // At the foot of a page scrolled to its end XCTest can call it not hittable with nothing
+    // over it (3.2's home): tap its middle, and the page opening below is the check.
+    if games.isHittable { games.tap() } else { games.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     XCTAssertTrue(any(app, "games-page").waitForExistence(timeout: 5), "YOUR GAMES opens the page")
     return app
   }
