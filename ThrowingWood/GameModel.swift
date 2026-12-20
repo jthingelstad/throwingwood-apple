@@ -1,4 +1,5 @@
 import Foundation
+import AuthenticationServices
 import KubbPitch
 import KubbRenderer
 import Observation
@@ -539,6 +540,12 @@ import UIKit
     defer {
       feedback.onPitch = screen.usesFeedback
       countScreen()
+    }
+    if Self.appleEnabled {
+      account.appleAuthorized = { user in
+        let state = try await ASAuthorizationAppleIDProvider().credentialState(forUserID: user)
+        return state == .authorized
+      }
     }
     _ = NetworkPath.shared  // a share asked for offline knows at once
     wireLocalEmotes()

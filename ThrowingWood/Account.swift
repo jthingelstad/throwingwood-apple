@@ -1,3 +1,4 @@
+import AuthenticationServices
 import KubbPitch
 import KubbRenderer
 import SwiftUI
@@ -75,6 +76,7 @@ enum AccountText {
 /// The account cards, one at a time, over whatever is on the screen.
 enum AccountSheet: Equatable {
   case signIn
+  case methods(String)
   /// The player card editor; `first` right after a first sign-in (LATER, not BACK).
   case card(first: Bool)
   case confirmDelete
@@ -83,6 +85,20 @@ enum AccountSheet: Equatable {
 }
 
 extension GameModel {
+  static var appleEnabled: Bool {
+    Bundle.main.object(forInfoDictionaryKey: "TWAppleSignIn") as? String == "YES"
+  }
+
+  var appleSignIn: Bool { Self.appleEnabled && socialOn(.appleSignIn) }
+  var appleLink: Bool { Self.appleEnabled && socialOn(.appleLink) }
+
+  func completeSignIn(_ player: Account, made: Bool) {
+    if made { AppCounter.shared.count(.action(.accountCreated)) }
+    account.signedIn(player)
+    if player.card == nil { accountSheet = .card(first: true) }
+    else { closeAccountSheet() }
+  }
+
   /// A social part's switch (/versions.json `social`): on only when the file says exactly
   /// true. A Debug build may force parts on with `SOCIAL=accounts,pitches` in its scheme
   /// (the web's `?social=` on 127.0.0.1).
@@ -195,6 +211,7 @@ struct AccountLayer: View {
   var body: some View {
     switch sheet {
     case .signIn: SignInCardView(model: model)
+    case .methods(let id): SignInMethodsCard(model: model, id: id).id(id)
     case .card(let first): PlayerCardEditor(model: model, first: first)
     case .confirmDelete: DeleteAccountCard(model: model)
     case .confirmSignOutAll: SignOutAllCard(model: model)
@@ -354,8 +371,11 @@ struct SignInCardView: View {
   @State private var stage = Stage.email
   @State private var said = ""
   @State private var busy = false
+  @State private var usingApple = false
+  @State private var choice: EmailChoice?
+  @State private var existing = false
   @FocusState private var focus: Field?
-  enum Stage { case email, code }
+  enum Stage { case email, code, create }
   enum Field { case email, code }
 
   var body: some View {
@@ -364,16 +384,26 @@ struct SignInCardView: View {
         switch stage {
         case .email:
           Text(AccountText.sheetTitle).cardTitle()
-          Text(AccountText.sheetLead).helperText()
-          Text(AccountText.email).labelStyle().accessibilityHidden(true)
-          TextField(AccountText.email, text: $email)
-            .textFieldStyle(.roundedBorder).font(bodyFont(17, relativeTo: .body))
-            .keyboardType(.emailAddress).textContentType(.emailAddress)
-            .textInputAutocapitalization(.never).autocorrectionDisabled()
-            .submitLabel(.send).onSubmit(send)
-            .focused($focus, equals: .email)
-            .accessibilityIdentifier("signin-email")
-          CheckRow(label: AccountText.newsletter, on: $newsletter, id: "signin-newsletter")
+          if model.appleSignIn {
+            AppleAccess(model: model, player: nil, active: $usingApple) { focus = .email }
+              .disabled(busy)
+          }
+          if !usingApple {
+            Text(AccountText.sheetLead).helperText()
+            Text(AccountText.email).labelStyle().accessibilityHidden(true)
+            TextField(AccountText.email, text: $email)
+              .textFieldStyle(.roundedBorder).font(bodyFont(17, relativeTo: .body))
+              .keyboardType(.emailAddress).textContentType(.emailAddress)
+              .textInputAutocapitalization(.never).autocorrectionDisabled()
+              .submitLabel(.send).onSubmit(send)
+              .focused($focus, equals: .email)
+              .accessibilityIdentifier("signin-email")
+            CheckRow(label: AccountText.newsletter, on: $newsletter, id: "signin-newsletter")
+          }
+        case .create:
+          Text("Create a player?").cardTitle()
+          Text("No player uses \(email).").helperText()
+          Text("Already play? Go back and try the email you used before.").helperText()
         case .code:
           Text(AccountText.codeTitle).cardTitle()
           Text(AccountText.codeLead(email.trimmingCharacters(in: .whitespaces))).helperText()
@@ -397,8 +427,9 @@ struct SignInCardView: View {
     } buttons: {
       ButtonRow {
         QuietButton(AccountText.back) {
-          if stage == .code {
+          if stage != .email {
             stage = .email
+            choice = nil
             said = ""
           } else {
             // back to whatever was under it: home, Settings or the badge moment
@@ -408,10 +439,15 @@ struct SignInCardView: View {
       } trailing: {
         switch stage {
         case .email:
-          Button(action: send) { Text(AccountText.send).frame(minWidth: 96) }
-            .buttonStyle(WoodButton(accent: true))
-            .disabled(busy || !AccountInput.canSend(email: email))
-            .accessibilityIdentifier("signin-send")
+          if !usingApple {
+            Button(action: send) { Text(AccountText.send).frame(minWidth: 96) }
+              .buttonStyle(WoodButton(accent: true))
+              .disabled(busy || !AccountInput.canSend(email: email))
+              .accessibilityIdentifier("signin-send")
+          }
+        case .create:
+          Button("CREATE PLAYER", action: create).buttonStyle(WoodButton(accent: true))
+            .disabled(busy || choice == nil).accessibilityIdentifier("player-create")
         case .code:
           Button(action: verify) { Text(AccountText.verify).frame(minWidth: 96) }
             .buttonStyle(WoodButton(accent: true))
@@ -420,17 +456,18 @@ struct SignInCardView: View {
         }
       }
     }
-    .onAppear { focus = .email }
+    .onAppear { if !model.appleSignIn { focus = .email } }
   }
 
   private func send() {
-    guard !busy, AccountInput.canSend(email: email) else { return }
+    guard !busy, !usingApple, AccountInput.canSend(email: email) else { return }
+    existing = model.appleSignIn || model.appleLink
     busy = true
     said = "Sending..."
     Task { @MainActor in
       defer { busy = false }
       do {
-        try await model.account.api.start(email: email, newsletter: newsletter)
+        try await model.account.api.start(email: email, newsletter: newsletter, existing: existing)
         said = ""
         code = ""
         stage = .code
@@ -448,16 +485,31 @@ struct SignInCardView: View {
     Task { @MainActor in
       defer { busy = false }
       do {
-        let (account, made) = try await model.account.api.verified(email: email, code: code)
-        if made { AppCounter.shared.count(.action(.accountCreated)) }
-        model.account.signedIn(account)
+        let (account, made) = try await model.account.api.verified(email: email, code: code, existing: existing)
+        model.completeSignIn(account, made: made)
+      } catch let proof as EmailChoice {
+        choice = proof
+        stage = .create
+        focus = nil
         said = ""
-        // a first sign-in makes the card at once (the web's onSignedIn)
-        model.accountSheet = account.card == nil ? .card(first: true) : nil
-        if model.accountSheet == nil { model.closeAccountSheet() }
       } catch {
         said = AccountWords.of(error)
         if (error as? PitchError)?.code == "expired" { code = "" }
+      }
+    }
+  }
+
+  private func create() {
+    guard let choice, !busy else { return }
+    busy = true
+    Task { @MainActor in
+      defer { busy = false }
+      do {
+        let player = try await model.account.api.create(email: email, choice: choice)
+        model.completeSignIn(player, made: true)
+      } catch {
+        self.choice = nil
+        said = AccountWords.of(error)
       }
     }
   }
@@ -701,5 +753,141 @@ extension GameModel {
     return PitchCards(
       current: { cards.current() }, renew: { await cards.renew() }, ready: ready,
       elsewhere: { cards.elsewhere })
+  }
+}
+
+/// Prepared before SwiftUI hands the request to Apple. The attempt is bound
+/// to the player and initiating session, including while the OS sheet is up.
+struct AppleAccess: View {
+  let model: GameModel
+  let player: Account?
+  @Binding var active: Bool
+  let done: () -> Void
+  @State private var attempt: AppleAttempt?
+  @State private var round = 0
+  @State private var stage = Stage.loading
+  @State private var message = ""
+  @State private var task: Task<Void, Never>?
+  enum Stage { case loading, ready, authorizing, checking, choice(Bool), link, failed }
+
+  var body: some View {
+    VStack(spacing: 10) {
+      switch stage {
+      case .loading:
+        Text("Preparing Apple sign-in…").helperText()
+      case .ready, .authorizing:
+        if let attempt {
+          SignInWithAppleButton(.continue) { request in
+            request.state = attempt.state
+            request.nonce = attempt.nonce
+            request.requestedScopes = [.email]
+            active = true
+            stage = .authorizing
+          } onCompletion: { result in
+            guard self.attempt === attempt else { return }
+            do {
+              guard let credential = try result.get().credential as? ASAuthorizationAppleIDCredential,
+                let identity = credential.identityToken, let token = String(data: identity, encoding: .utf8),
+                let data = credential.authorizationCode, let code = String(data: data, encoding: .utf8)
+              else { throw PitchError("apple-proof") }
+              verify(attempt, state: credential.state, token: token, code: code, user: credential.user)
+            } catch { fail(error) }
+          }
+          .signInWithAppleButtonStyle(.black)
+          .frame(maxWidth: 320).frame(height: 48)
+          .accessibilityIdentifier("apple-start")
+        }
+      case .checking:
+        Text("Please wait…").helperText()
+      case .choice(let canCreate):
+        Text("Already play? Sign in by email, then link Apple in Settings to keep your games.").helperText()
+        if !canCreate { Text("Use email to continue.").helperText() }
+        Button("I have a player") { reset(); done() }
+          .buttonStyle(WoodButton()).accessibilityIdentifier("apple-existing")
+        if canCreate && model.socialOn(.appleCreate) {
+          Button("Create a player") { confirm() }.buttonStyle(WoodButton()).accessibilityIdentifier("apple-create")
+        }
+      case .link:
+        if let player {
+          Text("Link Apple to \(player.card?.name ?? "your player") \(player.tag ?? "")? Apple will open this player on other devices.")
+            .helperText()
+          QuietButton("Cancel") { reset() }
+          Button("Link Apple") { confirm() }.buttonStyle(WoodButton(accent: true)).accessibilityIdentifier("apple-link")
+        }
+      case .failed:
+        AccountStatus(text: message)
+        QuietButton("Try Apple again") { reset() }
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .task(id: round) {
+      do {
+        let next = try await AppleAttempt(api: model.account.api, audience: Bundle.main.bundleIdentifier ?? "", accountID: player?.id)
+        if Task.isCancelled { Task { await next.cancel() }; return }
+        attempt = next
+        stage = .ready
+      } catch { if !Task.isCancelled { fail(error) } }
+    }
+    .onDisappear { discard() }
+  }
+
+  private func discard() {
+    task?.cancel()
+    if let attempt { Task { await attempt.cancel() } }
+    attempt = nil
+  }
+
+  private func reset() {
+    discard()
+    active = false
+    stage = .loading
+    round += 1
+  }
+
+  private func fail(_ error: Error) {
+    if (error as? ASAuthorizationError)?.code == .canceled { reset(); return }
+    discard()
+    active = false
+    switch (error as? PitchError)?.code {
+    case "email-required": message = "Sign in again by email, then return to Settings within ten minutes."
+    case "account-changed", "apple-linked", "email-linked":
+      message = "Check your player. Sign in with your existing email to keep your games."
+    case "expired": message = "That Apple request expired. Try again."
+    default: message = "Couldn’t continue with Apple. Try again or use email."
+    }
+    stage = .failed
+  }
+
+  private func verify(_ current: AppleAttempt, state: String?, token: String, code: String, user: String) {
+    stage = .checking
+    task = Task { @MainActor in
+      do {
+        let reply = try await current.verify(state: state, identityToken: token, code: code, user: user)
+        guard attempt === current, !Task.isCancelled else { return }
+        switch reply {
+        case .signedIn(let account): model.completeSignIn(account, made: false)
+        case .confirmLink: stage = .link
+        case .unlinked(let allowed): stage = .choice(allowed && model.socialOn(.appleCreate))
+        }
+      } catch { if !Task.isCancelled { fail(error) } }
+    }
+  }
+
+  private func confirm() {
+    guard let attempt else { return }
+    stage = .checking
+    task = Task { @MainActor in
+      do {
+        if let player {
+          guard model.appleLink else { throw PitchError("unavailable") }
+          try await model.account.linkApple(attempt, player: player.id)
+          if !Task.isCancelled { done() }
+        } else {
+          guard model.appleSignIn, model.socialOn(.appleCreate) else { throw PitchError("unavailable") }
+          let account = try await attempt.create()
+          if !Task.isCancelled { model.completeSignIn(account, made: true) }
+        }
+      } catch { if !Task.isCancelled { fail(error) } }
+    }
   }
 }

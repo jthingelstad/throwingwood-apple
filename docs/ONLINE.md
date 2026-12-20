@@ -833,3 +833,31 @@ Older servers omit that date and the row still works.
 The web owns tests/fixtures/social-contract.json. Run scripts/social-contract.sh
 sync from this checkout when that contract changes and check with the same
 script without arguments. SocialContractTests exercises the local copy offline.
+
+## Sign in with Apple
+
+iPhone, iPad and Mac Catalyst use the same account endpoints as the web.
+The native client asks for an app challenge without an Origin header.
+The system button in Account.swift sends state and nonce to Apple. Only the
+account API receives the verifier. An unrecognized subject needs a choice,
+with email first for a returning player. The code and identity token are
+never saved. Only a session opened through Apple keeps its credential
+identifier with the session cookie in this device’s Keychain. Refresh checks
+that credential at launch, on foregrounding and when Apple announces a
+credential change. A failed check can be retried. Losing authorization ends
+that session without deleting the player or signing out a separate email login.
+
+Settings → Sign-in methods shows the player before linking. Linking needs
+fresh email proof. The recovery switch allows a verified backup address
+and disconnect after proof of an independent method. See the reference
+[API contract](https://github.com/jthingelstad/throwingwood-web/blob/main/backend/api/API.md#sign-in-with-apple)
+and [web implementation](https://github.com/jthingelstad/throwingwood-web/pull/569).
+
+The signing build setting TW_APPLE_SIGN_IN defaults to NO. Keep it off for
+existing profiles. After approval and provisioning on the primary App ID,
+build with TW_APPLE_SIGN_IN=YES for the two Apple-enabled entitlement files.
+Check the signed app has com.apple.developer.applesignin with Default and
+TWAppleSignIn set to YES. The site’s appleSignIn, appleCreate, appleLink
+and accountRecovery switches start off independently. Test with isolated
+accounts before rollout. TV keeps its phone approval flow. Vision Pro uses
+the original entitlements.

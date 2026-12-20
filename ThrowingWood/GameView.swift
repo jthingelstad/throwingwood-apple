@@ -1,4 +1,5 @@
 import AVFAudio
+import AuthenticationServices
 import KubbPitch
 import KubbRenderer
 import SwiftUI
@@ -254,6 +255,9 @@ struct GameView: View {
       if let url = activity.webpageURL { model.join(url.absoluteString) }
     }
     #endif
+    .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
+      model.refreshAccount()
+    }
     .onChange(of: phase, initial: true) { _, phase in
       model.feedback.setActive(phase == .active)
       // a throw being computed lands before anything else (engine 1.7.0's sliced throws)
