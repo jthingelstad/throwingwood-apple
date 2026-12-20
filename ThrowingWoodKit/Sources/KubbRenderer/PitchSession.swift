@@ -1632,11 +1632,9 @@ extension PitchSession {
     case .cpuPlay:
       try cpuPlayed(text)
       try adopt(read("view"))
-      settled += 1
     case .resign:
       // the computer's turn made: the resignation goes on, or (none made) it ends here
       if try cpuPlayed(text) { try resignOn() } else { try adopt(read("view")) }
-      settled += 1
     case .apply(let done):
       try done(text)
     }
@@ -1679,6 +1677,8 @@ extension PitchSession {
     var made: [(action: JSONText, hash: String?)] = []
     for st in steps { if let a = st["a"] { made.append((a.raw, st["h"]?.string)) } }
     try committedSteps(made)
+    // the turn's actions settled at once, never landing here: the bots' emotes ask about them
+    if !made.isEmpty { settled += 1 }
     return !made.isEmpty
   }
 }
