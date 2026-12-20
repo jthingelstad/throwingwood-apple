@@ -39,6 +39,9 @@ def plan(paths):
                     "ThrowingWood/MacCommands.swift", "ThrowingWood/MacControls.swift",
                     "ThrowingWood/MacController.swift"):
             targets.add("macOS")
+        elif path == "scripts/iphone-ui.sh":
+            targets.add("iOS")
+            ui.add("*")
         elif path.startswith(("ThrowingWood/", "ThrowingWoodUITests/")):
             if path.startswith("ThrowingWood/"):
                 targets.add("macOS")
@@ -78,6 +81,29 @@ def plan(paths):
                 ui=sorted(ui))
 
 
+def iphone_groups(ui):
+    """Use one runner for small selections. Share one build for larger runs."""
+    def only(names):
+        return ["-only-testing:ThrowingWoodUITests/" + name for name in names]
+
+    if "*" in ui:
+        # Roughly half of the full suite by duration. The second runner takes
+        # the complement, so new and renamed tests are always included.
+        first = ["BackyardTests", "PitchCardPageTests", "ProfileRowsTests"]
+        return [only(first), ["-skip-testing:ThrowingWoodUITests/" + name for name in first]]
+    if len(ui) >= 5:
+        return [only(ui[::2]), only(ui[1::2])]
+    return [only(ui)] if ui else []
+
+
+def workflow(selection):
+    groups = iphone_groups(selection["ui"])
+    targets = selection["targets"]
+    return dict(other=[t for t in targets if t != "iOS"],
+                iphone="none" if "iOS" not in targets else ("build", "test", "split")[len(groups)],
+                groups=[dict(number=i, flags=g) for i, g in enumerate(groups, 1)])
+
+
 if __name__ == "__main__":
     files = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "-z",
                                      *sys.argv[1:]]).decode().split("\0")
@@ -85,5 +111,5 @@ if __name__ == "__main__":
     print(json.dumps(result))
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-            for k, v in result.items():
+            for k, v in {**result, **workflow(result)}.items():
                 print(k + "=" + (v if isinstance(v, str) else json.dumps(v)), file=out)
