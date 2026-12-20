@@ -14,8 +14,8 @@
 set -euo pipefail
 
 # the web commit whose contract/words.json is vendored, and that file's sha256
-REF=893f54184caf88cf88cfd68c105189fa3b9d58c9
-SHA256=09caf3f7d428b5e44764f20898b59f846b85796bfd744ab8fe9ace99dff4a842
+REF=fb9a28e0fcdf2370406afd240f5b03240a0da5b3
+SHA256=bb06a275e79055ae1c0bd0877d598baae83cb80c99c37ba9f63d5ca8afa6720e
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 dest=$root/ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/words.json
