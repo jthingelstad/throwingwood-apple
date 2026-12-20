@@ -226,7 +226,7 @@ public final class PitchSession {
   public internal(set) var coachSlow = false
   /// ... and this player's own last throw was a drive that fell SHORT (Coach.swift).
   public internal(set) var coachShort = false
-  private var playbackLocal = false
+  private(set) var playbackLocal = false
   /// The recording playing is the computer's, in a solo match (watched at `cpuSpeed`).
   private(set) var playbackCpu = false
   /// The engine's raises being watched are the computer's turn's (watched at `cpuSpeed`).
