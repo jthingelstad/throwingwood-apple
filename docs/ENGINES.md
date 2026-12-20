@@ -1,5 +1,8 @@
 # Engines the app carries
 
+Current policy from 3.2 onward is one approved engine. Keep OLDER empty. The overlap
+instructions below are historical unless the owner explicitly reopens overlap.
+
 ## Offline 3.2 candidate
 
 To build the isolated iPhone and iPad preview, run `node tools/development.mjs --field`

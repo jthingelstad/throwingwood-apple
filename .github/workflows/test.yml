@@ -1,8 +1,9 @@
 name: test
 
-# The iOS job also starts a simulator. The release upload runs and records the full suite.
+# The iOS job starts a simulator only for selected UI suites. The release upload runs and records the full suite.
 on:
   pull_request:
+  workflow_dispatch:
 
 permissions: {}
 
@@ -19,46 +20,28 @@ jobs:
       contents: read
     outputs:
       docs: ${{ steps.paths.outputs.docs }}
+      suites: ${{ steps.paths.outputs.suites }}
+      ui: ${{ steps.paths.outputs.ui }}
       targets: ${{ steps.paths.outputs.targets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request'
         with:
           fetch-depth: 2
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
       # Classify the merge commit against its first parent (the PR base).
       # A shared build input or an unknown path exercises all Swift targets.
       - id: paths
-        shell: python
         run: |
-          import json, os, re, subprocess
-          from pathlib import Path
-
-          all_targets = {"kit", "iOS", "tvOS", "visionOS"}
-          targets = set()
-          paths = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD"]).decode().split("\0")
-          paths = [path for path in paths if path]
-          docs = bool(paths) and all(re.fullmatch(r"([^/]+|docs/.+)\.md", path) for path in paths)
-          for path in paths:
-              if re.fullmatch(r"([^/]+|docs/.+)\.md", path):
-                  continue
-              if path.startswith(("ThrowingWood/", "ThrowingWoodUITests/")):
-                  targets.add("iOS")
-              elif path.startswith(("ThrowingWoodTV/", "ThrowingWoodTVUITests/")):
-                  targets.add("tvOS")
-              elif path.startswith(("ThrowingWoodVision/", "ThrowingWoodVisionUITests/")):
-                  targets.add("visionOS")
-              elif path.startswith("PitchDisplay/"):
-                  targets.update(("iOS", "tvOS"))
-              elif path.startswith("ThrowingWoodKit/Tests/"):
-                  targets.add("kit")
-              elif path.startswith(("docs/", "tools/")) or path in ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh"):
-                  continue
-              else:
-                  targets.update(all_targets)
-          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
-              print(f"docs={str(docs).lower()}", file=output)
-              print(f"targets={json.dumps(sorted(targets))}", file=output)
+          python3 -B scripts/test-ci.py
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            python3 -B scripts/ci.py HEAD^1 HEAD
+          else
+            python3 -B scripts/ci.py HEAD HEAD
+          fi
 
   # The vendor check uses BSD tools and runs on macOS.
   fast:
@@ -72,6 +55,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
       # The vendored engine must be the kubb-engine release scripts/vendor-engine.sh
       # names, every file as its engine.json says, byte for byte.
       - name: Vendored engine matches its manifest
@@ -105,15 +92,44 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+      - name: Identify Swift toolchain
+        if: matrix.target == 'kit'
+        id: swift
+        run: echo "version=$(xcodebuild -version | shasum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: matrix.target == 'kit'
+        with:
+          path: ThrowingWoodKit/.build
+          key: kit-pr-${{ runner.arch }}-${{ steps.swift.outputs.version }}-${{ hashFiles('ThrowingWoodKit/**') }}
+          restore-keys: |
+            kit-pr-${{ runner.arch }}-${{ steps.swift.outputs.version }}-
       - name: Compile and exercise the affected target
         env:
           TARGET: ${{ matrix.target }}
+          SUITES: ${{ needs.changes.outputs.suites }}
+          UI: ${{ needs.changes.outputs.ui }}
         run: |
           case "$TARGET" in
             kit)
-              swift test --package-path ThrowingWoodKit --filter 'PieceSpecsTests|ProtocolTests|TimedThrowTests|DesignTests|ChipsTests|GuestBackyardGamesTests|RewardRecoveryTests|BadgeBoardTests|ServedBadgesTests|WatchBadgesTests|EmotesTests|EmoteSoundsTests|EmoteSoundTests|ConformanceTests'
+              find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
+              swift test --package-path ThrowingWoodKit --filter "$SUITES"
               ;;
             iOS)
+              if [[ "$UI" == '[]' ]]; then
+                xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme ThrowingWood \
+                  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build-for-testing
+                exit
+              fi
+              tests=()
+              if [[ "$UI" == *'"*"'* ]]; then
+                tests+=("-only-testing:ThrowingWoodUITests")
+              else
+                while read -r suite; do tests+=("-only-testing:ThrowingWoodUITests/$suite"); done < <(jq -r '.[]' <<< "$UI")
+              fi
               # Boot one phone explicitly so a slow cold boot shows up separately in CI.
               phone=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
@@ -127,8 +143,7 @@ jobs:
               xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood \
                 -destination "platform=iOS Simulator,id=$phone" \
                 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
-                -only-testing:ThrowingWoodUITests/ProfileRowsTests/testLockerKeepsAFavoriteThroughAPurchase \
-                -only-testing:ThrowingWoodUITests/ProfileRowsTests/testSoloReceiptReachesTheWinnerCard test
+                "${tests[@]}" test
               ;;
             tvOS|visionOS)
               case "$TARGET" in

@@ -72,17 +72,10 @@ A match on a phone and one in a browser are the same match only if every hash ag
 - **The game's Lua** is a tagged kubb-engine release, `TAG` in `scripts/vendor-engine.sh`
   (`OLDER` empty since 3.2). Never edit the vendored files: fix kubb-engine, then move to
   its next tag.
-- **Two engines: this release's and the previous release's** (Jamie, 2026-12-08: "the
-  Apple apps carry their own release's engine and the previous release's"). App 3.2 is the
-  exception: it carries 3.2 alone (Jamie, 2026-12-17: "We are REMOVING SUPPORT FOR ALL
-  OTHER ENGINES"), so online play needs 3.2 on both ends. New solo,
-  practice and watch start on the newest; the older plays only a pitch whose engine is it
-  (`pitch.engineFor`) and a kept unfinished solo match made on it. A saved game, replay or
-  pitch from any other engine is never played: it says `VersionWords.oldMatch` and breaks
-  nothing; a pitch with a player on another build says who must update. docs/ENGINES.md
-  is the rule and the steps.
+- **Carry only the newest approved engine.** Keep OLDER empty until the owner explicitly
+  chooses overlap. Old saves and replays still need the unsupported-version message.
 - **Moving to a new engine release:** read its CHANGELOG and docs/CLIENTS.md section, set
-  `TAG` (a new release's minor moves the old `TAG` into `OLDER`; docs/ENGINES.md), run
+  `TAG` (leave `OLDER` empty), run
   `scripts/vendor-engine.sh sync`, then the focused adoption tests. Every golden
   action must match: a failing golden test is a determinism bug, never a fixture to
   regenerate (the corpus is made on the engine's reference platform).
