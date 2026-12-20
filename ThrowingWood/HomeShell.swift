@@ -725,6 +725,19 @@ struct CentredBar: Layout {
     var leadUp: Bool
   }
 
+  /// The pill at its ideal size, so no label is squeezed; only when that is wider than
+  /// the window (the largest text on a window near the threshold) is it offered the
+  /// window's width, where its labels shorten as they must, never past the edges.
+  private func fitCentre(_ width: CGFloat, _ subviews: Subviews, _ sizes: [CGSize])
+    -> (ProposedViewSize, [CGSize])
+  {
+    guard sizes[1].width > width else { return (.unspecified, sizes) }
+    let proposal = ProposedViewSize(width: width, height: nil)
+    var sized = sizes
+    sized[1] = subviews[1].sizeThatFits(proposal)
+    return (proposal, sized)
+  }
+
   private func plan(_ width: CGFloat, _ sizes: [CGSize]) -> Plan {
     let side = (width - sizes[1].width) / 2 - spacing
     let lead = sizes[0].width <= side
@@ -733,13 +746,15 @@ struct CentredBar: Layout {
   }
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    var sizes = subviews.map { $0.sizeThatFits(.unspecified) }
     guard sizes.count == 3 else {
       return CGSize(
         width: sizes.reduce(0) { $0 + $1.width }, height: sizes.map(\.height).max() ?? 0)
     }
     let natural = 2 * max(sizes[0].width, sizes[2].width) + sizes[1].width + 2 * spacing
     let width = proposal.width ?? natural
+    let (_, sized) = fitCentre(width, subviews, sizes)
+    sizes = sized
     let p = plan(width, sizes)
     let top = max(sizes[1].height, p.leadUp ? sizes[0].height : 0, p.oneRow ? sizes[2].height : 0)
     let under = p.oneRow ? 0 : max(sizes[2].height, p.leadUp ? 0 : sizes[0].height)
@@ -747,7 +762,7 @@ struct CentredBar: Layout {
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    var sizes = subviews.map { $0.sizeThatFits(.unspecified) }
     guard sizes.count == 3 else {
       var x = bounds.minX
       for (v, s) in zip(subviews, sizes) {
@@ -756,11 +771,13 @@ struct CentredBar: Layout {
       }
       return
     }
+    let (centre, sized) = fitCentre(bounds.width, subviews, sizes)
+    sizes = sized
     let p = plan(bounds.width, sizes)
     let top = max(sizes[1].height, p.leadUp ? sizes[0].height : 0, p.oneRow ? sizes[2].height : 0)
     let topMid = bounds.minY + top / 2
     let underMid = bounds.minY + top + rowGap + max(sizes[2].height, p.leadUp ? 0 : sizes[0].height) / 2
-    subviews[1].place(at: CGPoint(x: bounds.midX, y: topMid), anchor: .center, proposal: .unspecified)
+    subviews[1].place(at: CGPoint(x: bounds.midX, y: topMid), anchor: .center, proposal: centre)
     subviews[0].place(
       at: CGPoint(x: bounds.minX, y: p.leadUp ? topMid : underMid), anchor: .leading,
       proposal: .unspecified)
