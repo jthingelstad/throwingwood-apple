@@ -324,7 +324,7 @@ struct TabPage<Action: View, Content: View>: View {
             .modifier(InkPlate(shape: Circle()))
             .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(back.label)
         .accessibilityIdentifier(back.id)
       }
@@ -404,7 +404,7 @@ private struct ChipsPill: View {
   var body: some View {
     if let open {
       Button(action: open) { plate }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .fixedSize()
         .accessibilityLabel(BarWords.chips(chips))
         .accessibilityIdentifier("look-chips")
@@ -444,7 +444,7 @@ private struct SignInButton: View {
         .modifier(InkPlate(shape: RoundedRectangle(cornerRadius: TW.controlRadius)))
         .frame(minHeight: TW.touch).contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .fixedSize(horizontal: true, vertical: false)
     .accessibilityLabel(BarWords.signIn)
     .accessibilityHint("Optional. Keeps your profile.")
@@ -464,7 +464,7 @@ private struct GearButton: View {
         .modifier(InkPlate(shape: Circle()))
         .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityLabel(BarWords.settings)
     .accessibilityIdentifier("home-settings")
   }
@@ -589,7 +589,7 @@ private struct GameBar: View {
         } label: {
           plate(t, on: on).frame(maxWidth: .infinity, alignment: .bottom).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(tabLabel(t, model))
         .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
         .accessibilityIdentifier(tabID(t, model))
@@ -675,7 +675,7 @@ private struct WideBar: View {
             }
             .contentShape(Capsule())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.gamePlain)
           .accessibilityLabel(tabLabel(t, model))
           .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
           .accessibilityIdentifier(tabID(t, model))
@@ -869,7 +869,7 @@ private struct BackyardCard: View {
             .foregroundStyle(Color.woodInk).lineLimit(1).fixedSize()
             .frame(minWidth: TW.touch, minHeight: TW.touch).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(PlayWords.changeLabel)
         .accessibilityIdentifier("look-backyard-change")
       }
@@ -894,7 +894,7 @@ private struct BackyardCard: View {
               .multilineTextAlignment(.center)
               .frame(minHeight: TW.touch).contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.gamePlain)
           .accessibilityIdentifier("look-chipline")
         } else {
           HStack(spacing: 6) {
@@ -929,8 +929,8 @@ private struct BackyardCard: View {
 }
 
 /// A pressed plate moves down into its shadow.
-private struct PressDown: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
+private struct PressDown: GameButtonStyle {
+  func makeBody(configuration: ButtonStyleConfiguration) -> some View {
     configuration.label.offset(x: configuration.isPressed ? 2 : 0, y: configuration.isPressed ? 2 : 0)
   }
 }

@@ -63,7 +63,7 @@ struct WatchersRow: View {
     Button { open(w) } label: {
       content().frame(width: Self.touch, height: Self.touch).contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityLabel(label)
     .accessibilityIdentifier(id)
   }

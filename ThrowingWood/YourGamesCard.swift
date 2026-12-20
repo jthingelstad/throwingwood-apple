@@ -101,7 +101,7 @@ struct YourGamesPage: View {
       ForEach(Array(games.enumerated()), id: \.element.id) { n, g in
         Group {
           if g.tag != nil {
-            Button { model.push(.game(g)) } label: { GameRow(model: model, game: g) }.buttonStyle(.plain)
+            Button { model.push(.game(g)) } label: { GameRow(model: model, game: g) }.buttonStyle(.gamePlain)
           } else {
             GameRow(model: model, game: g)
           }
@@ -180,7 +180,7 @@ struct YourGamesPage: View {
           }
           .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         PickAct(words: GamesWords.play, label: "\(GamesWords.play), \(GamesWords.backyard)", action: model.playBackyard)
           .accessibilityIdentifier("games-backyard-play")
       }
@@ -208,7 +208,7 @@ struct YourGamesPage: View {
       ForEach(Array(rows.enumerated()), id: \.element.id) { n, r in
         Group {
           if let open = r.open {
-            Button(action: open) { GameRow(model: model, game: r.game) }.buttonStyle(.plain)
+            Button(action: open) { GameRow(model: model, game: r.game) }.buttonStyle(.gamePlain)
           } else {
             GameRow(model: model, game: r.game)
           }
@@ -365,7 +365,7 @@ struct OneGamePage: View {
     .contentShape(Rectangle())
     return HStack(spacing: 8) {
       if let code {
-        Button { model.push(.pitch(code)) } label: { top }.buttonStyle(.plain)
+        Button { model.push(.pitch(code)) } label: { top }.buttonStyle(.gamePlain)
           .accessibilityIdentifier("games-pitch")
       } else {
         top.accessibilityIdentifier("games-pitch")
@@ -404,7 +404,7 @@ struct OneGamePage: View {
             line: isMe ? GamesWords.you : p.withYou.map(GamesWords.withYou), chevron: link)
           Group {
             if link, let tag = p.tag {
-              Button { model.push(.tag(tag)) } label: { row }.buttonStyle(.plain)
+              Button { model.push(.tag(tag)) } label: { row }.buttonStyle(.gamePlain)
             } else {
               row
             }

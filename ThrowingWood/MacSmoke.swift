@@ -1,4 +1,5 @@
 #if DEBUG && targetEnvironment(macCatalyst)
+import GameController
 import KubbPitch
 import KubbRenderer
 import UIKit
@@ -29,9 +30,82 @@ import UIKit
         try data.write(to: URL(filePath: folder).appending(path: name + ".png"))
       }
       try capture("home")
+      guard let plugins = Bundle.main.builtInPlugInsURL,
+        let helper = Bundle(url: plugins.appending(path: "MacMenuCheck.bundle")),
+        let probe = helper.principalClass as? NSObject.Type else { throw Failure.window }
+      let tester = probe.init()
+      func probeFlag(_ name: String) -> Bool {
+        (tester.perform(NSSelectorFromString(name))?.takeUnretainedValue() as? NSNumber)?.boolValue == true
+      }
+      let input = model.mac
+      guard input.window === window, let scene = window.windowScene, scene.sizeRestrictions?.allowsFullScreen == true,
+        !scene.isFullScreen, MacWindow.usable(scene.effectiveGeometry.systemFrame),
+        probeFlag("checkShortcuts") else { throw Failure.window }
+      let original = scene.effectiveGeometry.systemFrame
+      let prefs = UserDefaults.standard
+      let defaultsKey = "mac-check.original"
+      if ProcessInfo.processInfo.environment["TW_MAC_MOVE"] == "1" {
+        prefs.set(NSCoder.string(for: original), forKey: defaultsKey)
+        let moved = original.insetBy(dx: 18, dy: 10)
+        scene.requestGeometryUpdate(.Mac(systemFrame: moved)) { _ in }
+        try await Task.sleep(for: .seconds(1))
+        let frame = scene.effectiveGeometry.systemFrame
+        guard frame.size != original.size, frame.origin != original.origin,
+          prefs.string(forKey: MacWindow.frameKey) == NSCoder.string(for: frame) else { throw Failure.window }
+        try NSCoder.string(for: frame).write(to: URL(filePath: folder).appending(path: "moved.txt"),
+                                             atomically: true, encoding: .utf8)
+        exit(0)
+      }
+      let saved = try String(contentsOf: URL(filePath: folder).appending(path: "moved.txt"), encoding: .utf8)
+      guard original == NSCoder.cgRect(for: saved), let before = prefs.string(forKey: defaultsKey) else {
+        throw Failure.restore
+      }
+      _ = tester.perform(NSSelectorFromString("activateGame"))
+      scene.requestGeometryUpdate(.Mac(systemFrame: NSCoder.cgRect(for: before))) { _ in }
+      try await Task.sleep(for: .seconds(1))
+      if probeFlag("toggleIfActive") {
+        try await Task.sleep(for: .seconds(2))
+        guard scene.isFullScreen, prefs.string(forKey: MacWindow.frameKey) == before else { throw Failure.fullScreen }
+        try capture("full")
+        guard probeFlag("toggleIfActive") else { throw Failure.fullScreen }
+        try await Task.sleep(for: .seconds(2))
+        guard !scene.isFullScreen, scene.effectiveGeometry.systemFrame == NSCoder.cgRect(for: before)
+        else { throw Failure.fullScreen }
+      } else { print("Mac full-screen Space transition skipped on inactive desktop") }
+      let gamepad = GCController.withExtendedGamepad()
+      guard let pad = gamepad.extendedGamepad else { throw Failure.controller }
+      input.controller.connect(model, devices: [gamepad])
+      defer { input.controller.disconnect() }
+      func press(_ button: GCControllerButtonInput) async throws {
+        button.setValue(1)
+        try await Task.sleep(for: .milliseconds(40))
+        button.setValue(0)
+        try await Task.sleep(for: .milliseconds(120))
+      }
+      guard input.targets.count >= 6 else { throw Failure.focus }
+      try await press(pad.rightShoulder)
+      guard model.shownTab == .pitches else { throw Failure.bumper }
+      try await press(pad.leftShoulder)
+      guard model.shownTab == .play else { throw Failure.bumper }
+      try await Task.sleep(for: .milliseconds(400))
+      _ = tester.perform(NSSelectorFromString("settings"))
+      try await Task.sleep(for: .milliseconds(400))
+      guard model.settingsOver else { throw Failure.settings }
+      try await Task.sleep(for: .milliseconds(350))
+      try await press(pad.buttonB)
+      guard model.screen == .home, !model.settingsOver else { throw Failure.settings }
+      model.macCommand(.controls)
+      guard input.showControls else { throw Failure.controls }
+      try await Task.sleep(for: .milliseconds(350))
+      try capture("controls")
+      try await press(pad.buttonA)
+      guard input.timing != nil else { throw Failure.calibration }
+      try await press(pad.buttonB)
+      guard !input.showControls, input.timing == nil else { throw Failure.calibration }
       model.openAccount()
       try await Task.sleep(for: .milliseconds(650))
       guard case .signIn = model.accountSheet else { throw Failure.signIn }
+      guard !model.canMacCommand(.practice), !model.canMacCommand(.settings) else { throw Failure.signIn }
       try capture("sign-in")
       let address = "player" + "@example.invalid"
       let api = model.account.api
@@ -50,10 +124,33 @@ import UIKit
       try capture("signed-in")
       try await model.account.signOut()
       guard model.homeWho == .out, !api.holdsSession else { throw Failure.signOut }
-      model.openPractice()
+      model.macCommand(.practice)
       try await Task.sleep(for: .milliseconds(700))
       guard let view = board(window), view.isFirstResponder, model.pitch?.canAim == true else { throw Failure.board }
       try capture("practice")
+      guard !model.canMacCommand(.play), model.canMacCommand(.settings) else { throw Failure.board }
+      try await press(pad.buttonMenu)
+      guard model.screen == .practiceMenu else { throw Failure.menu }
+      try await Task.sleep(for: .milliseconds(400))
+      pad.dpad.setValueForXAxis(0, yAxis: -1)
+      try await Task.sleep(for: .milliseconds(100))
+      pad.dpad.setValueForXAxis(0, yAxis: 0)
+      guard let focus = input.focused, focus.selected else { throw Failure.focus }
+      try capture("focus")
+      try await press(pad.buttonA)
+      guard model.screen == .practice else { throw Failure.resume }
+      try await Task.sleep(for: .milliseconds(200))
+      pad.dpad.setValueForXAxis(0, yAxis: -1)
+      try await Task.sleep(for: .milliseconds(100))
+      pad.dpad.setValueForXAxis(0, yAxis: 0)
+      guard !input.planArc else { throw Failure.controller }
+      try await press(pad.rightTrigger)
+      guard model.throwStep == "power" else { throw Failure.trigger }
+      try await press(pad.buttonMenu)
+      guard model.screen == .practiceMenu else { throw Failure.menu }
+      try await press(pad.buttonB)
+      guard model.screen == .practice, model.throwStep == nil else { throw Failure.resume }
+      try await Task.sleep(for: .milliseconds(700))
       let time = CACurrentMediaTime()
       let power = time + TimedThrow.descentAt(back: 70, descent: TimedThrow.descent(for: model.timedThrowLevel))
       let release = power + 105 / TimedThrow.sweep(for: model.timedThrowLevel)
@@ -64,8 +161,28 @@ import UIKit
         model.pitch?.playing == true, model.error == nil else { throw Failure.throwing }
       try await Task.sleep(for: .milliseconds(200))
       try capture("flight")
+      if model.pitch?.playing == true { input.controller.send(.select, at: CACurrentMediaTime()) }
+      try await Task.sleep(for: .milliseconds(300))
+      guard model.pitch?.canAim == true else { throw Failure.throwing }
+      pad.leftThumbstick.setValueForXAxis(1, yAxis: 0)
+      try await Task.sleep(for: .milliseconds(100))
+      pad.leftThumbstick.setValueForXAxis(0, yAxis: 0)
+      try capture("pad")
+      let start = CACurrentMediaTime()
+      input.controller.send(.trigger, at: start)
+      guard model.throwStep == "power" else { throw Failure.trigger }
+      input.controller.send(.select, at: start + (power - time))
+      guard model.throwStep == "release" else { throw Failure.trigger }
+      input.controller.send(.trigger, at: start + (release - time))
+      guard model.throwStep == nil, model.pitch?.playing == true, model.error == nil else { throw Failure.throwing }
+      input.controller.connect(model, devices: [])
+      guard !input.usingPad, pad.buttonA.pressedChangedHandler == nil else { throw Failure.controller }
       guard view.desktopKey(.keyboardEscape, at: CACurrentMediaTime()), model.screen == .practiceMenu
       else { throw Failure.menu }
+      model.macCommand(.settings)
+      guard model.screen == .settings else { throw Failure.settings }
+      model.macCommand(.back)
+      guard model.screen == .practiceMenu else { throw Failure.menu }
       exit(0)
     } catch {
       print("Mac check failed at \(error)")
@@ -73,6 +190,9 @@ import UIKit
     }
   }
 
-  private enum Failure: Error { case endpoints, home, signIn, account, signOut, board, throwing, menu }
+  private enum Failure: Error {
+    case endpoints, home, signIn, account, signOut, board, throwing, menu
+    case restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger
+  }
 }
 #endif

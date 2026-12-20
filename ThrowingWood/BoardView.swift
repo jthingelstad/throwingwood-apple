@@ -106,6 +106,10 @@ import UIKit
     if let window {
       contentScaleFactor = min(window.traitCollection.displayScale, 2)
       model.throwPress = { [weak self] t in self?.throwPress(at: t) }
+      #if targetEnvironment(macCatalyst)
+      model.mac.board = self
+      addInteractionIfNeeded()
+      #endif
       startIfActive()
     } else {
       stop()
@@ -159,6 +163,7 @@ import UIKit
   func stop() {
     #if targetEnvironment(macCatalyst)
       heldKeys.removeAll()
+      overThrow = false
       if isFirstResponder { resignFirstResponder() }
     #endif
     display?.invalidate()
@@ -394,7 +399,11 @@ import UIKit
         cancel()
       }
       // the swing past twelve o'clock, or the ring at the bottom, with no tap: let down
-      if let s = stroke, s.stroke.late(at: CACurrentMediaTime()) {
+      var judged = CACurrentMediaTime()
+      #if targetEnvironment(macCatalyst)
+      judged -= model.mac.correction
+      #endif
+      if let s = stroke, s.stroke.late(at: judged) {
         timedLast = (TimedThrow.words(.late, offMs: nil), s.stroke.back, nil, CACurrentMediaTime())
         dropTimed()
       }
@@ -886,6 +895,16 @@ import UIKit
   private func drawThrowButton(
     _ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool, look: Bool = false
   ) {
+    #if targetEnvironment(macCatalyst)
+    if overThrow && active {
+      ctx.saveGState()
+      ctx.setStrokeColor(UIColor.systemBlue.cgColor)
+      ctx.setLineWidth(3)
+      ctx.addPath(UIBezierPath(roundedRect: frame.insetBy(dx: -4, dy: -4), cornerRadius: frame.height / 2 + 4).cgPath)
+      ctx.strokePath()
+      ctx.restoreGState()
+    }
+    #endif
     if look { return drawLookHint(ctx, frame, words: words, gold: gold, pressed: pressed) }
     let radius = frame.height / 2
     let ink = UIColor(skin.ink), face = UIColor(gold ? skin.accent : skin.paper)
@@ -974,6 +993,57 @@ import UIKit
   }
 
   #if targetEnvironment(macCatalyst)
+    private var hover: UIHoverGestureRecognizer?
+    private var overThrow = false
+    private func addInteractionIfNeeded() {
+      guard hover == nil else { return }
+      let recognizer = UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:)))
+      addGestureRecognizer(recognizer)
+      hover = recognizer
+    }
+    @objc private func hovered(_ recognizer: UIHoverGestureRecognizer) {
+      let over = active && (recognizer.state == .began || recognizer.state == .changed)
+        && throwButtonFrame?.contains(recognizer.location(in: self)) == true
+      if over != overThrow { overThrow = over; setNeedsDisplay() }
+    }
+
+    func pad(_ action: MacController.Action, at time: TimeInterval) {
+      guard active, model.onPitch, model.macUnobstructed, tracking == nil, window?.isKeyWindow == true else { return }
+      switch action {
+      case .select:
+        desktopKey(.keyboardSpacebar, at: time)
+      case .trigger:
+        if (!pitch.playing && pitch.canAim) || stroke != nil { throwPress(at: time) }
+      case .view: desktopKey(.keyboardV, at: time)
+      case .next, .previous:
+        desktopKey(action == .next ? .keyboardPageDown : .keyboardPageUp, at: time)
+      case .move(let axis, let x, let y):
+        guard stroke == nil, !pitch.playing, pitch.acceptsInput else { return }
+        switch axis {
+        case .aim:
+          moveAim(CGVector(dx: x * 5, dy: y * 5))
+        case .stand:
+          moveStand(x: x, y: y)
+        case .plan:
+          if y != 0 { model.mac.planArc = y < 0 }
+          else if x != 0 { run { try pitch.adjustPlan(arc: model.mac.planArc, step: x) } }
+        }
+        wake()
+      default: break
+      }
+    }
+
+    private func moveStand(x: Int, y: Int) {
+      let step = StandPad.keyStep
+      run { try pitch.standStep(dx: Double(x) * step, dy: Double(y) * step) }
+    }
+
+    private func moveAim(_ delta: CGVector) {
+      run {
+        if pitch.need?.kind == "punish" { try pitch.nudgePunishment(by: delta) }
+        else { try pitch.nudgeAim(by: delta) }
+      }
+    }
     private var heldKeys = Set<UIKeyboardHIDUsage>()
     override var canBecomeFirstResponder: Bool { active }
 
@@ -983,6 +1053,7 @@ import UIKit
         guard let key = press.key,
           key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty else { continue }
         let code = key.keyCode
+        model.mac.usingPad = false
         if heldKeys.contains(code) || desktopKey(code, at: press.timestamp) {
           if [.keyboardSpacebar, .keyboardReturnOrEnter, .keyboardEscape, .keyboardV].contains(code) {
             heldKeys.insert(code)
@@ -1005,11 +1076,17 @@ import UIKit
 
     // Only an unobstructed board takes game keys. Text fields keep normal editing.
     @discardableResult func desktopKey(_ key: UIKeyboardHIDUsage, at time: TimeInterval) -> Bool {
-      guard active, window?.isKeyWindow == true, model.screen == .practice || model.screen == .match,
-        model.error == nil, model.accountSheet == nil, !model.emoteOpen, pitch.handoff == nil,
+      guard active, window?.isKeyWindow == true, model.onPitch, model.macUnobstructed,
         pitch.need?.winner == nil, tracking == nil else { return false }
+      if pitch.handoff != nil {
+        guard key == .keyboardReturnOrEnter || key == .keyboardSpacebar else { return false }
+        pitch.dismissHandoff()
+        model.refresh()
+        wake()
+        return true
+      }
       if key == .keyboardEscape {
-        model.screen = model.screen == .practice ? .practiceMenu : .menu
+        model.macCommand(.menu)
         return true
       }
       if key == .keyboardV, pitch.watching {
@@ -1040,14 +1117,10 @@ import UIKit
       case .keyboardLeftArrow, .keyboardRightArrow, .keyboardUpArrow, .keyboardDownArrow:
         let delta = CGVector(dx: key == .keyboardLeftArrow ? -5 : key == .keyboardRightArrow ? 5 : 0,
                              dy: key == .keyboardUpArrow ? -5 : key == .keyboardDownArrow ? 5 : 0)
-        run {
-          if pitch.need?.kind == "punish" { try pitch.nudgePunishment(by: delta) }
-          else { try pitch.nudgeAim(by: delta) }
-        }
+        moveAim(delta)
       case .keyboardW, .keyboardA, .keyboardS, .keyboardD:
-        let step = StandPad.keyStep
-        run { try pitch.standStep(dx: key == .keyboardA ? -step : key == .keyboardD ? step : 0,
-                                  dy: key == .keyboardS ? -step : key == .keyboardW ? step : 0) }
+        moveStand(x: key == .keyboardA ? -1 : key == .keyboardD ? 1 : 0,
+                  y: key == .keyboardS ? 1 : key == .keyboardW ? -1 : 0)
       case .keyboardR, .keyboardF, .keyboardQ, .keyboardE:
         run { try pitch.adjustPlan(arc: key == .keyboardR || key == .keyboardF,
                                    step: key == .keyboardR || key == .keyboardE ? 1 : -1) }
@@ -1061,6 +1134,9 @@ import UIKit
   #endif
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+    #if targetEnvironment(macCatalyst)
+    model.mac.usingPad = false
+    #endif
     // the ring is running: a press anywhere is the POWER or RELEASE tap, before anything
     // else; with nothing running, a press on the THROW button is THROW
     if let t = touches.first {
@@ -1180,6 +1256,9 @@ import UIKit
   /// contact until the release throws or the throw is let down.
   func throwPress(at time: TimeInterval) {
     if let s = stroke {
+      #if targetEnvironment(macCatalyst)
+      let time = time - model.mac.correction
+      #endif
       if s.stroke.phase == .descent {
         powerTap(s, at: time)
       } else {

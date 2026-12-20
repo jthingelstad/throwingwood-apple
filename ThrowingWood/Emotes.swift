@@ -212,7 +212,7 @@ struct EmoteButton: View {
           .contentShape(Rectangle())
       }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     // quiet while the ring runs, POWER and RELEASE (the web's .look-swing .emote-bar)
     .opacity(model.throwStep != nil ? EmoteTune.swingDim : 1)
     .accessibilityLabel(EmoteWords.button)
@@ -307,8 +307,8 @@ struct EmoteTileArt: View {
 }
 
 /// A tile pressed: pushed in a little (the web's `.emote-tile:active`).
-struct EmotePress: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
+struct EmotePress: GameButtonStyle {
+  func makeBody(configuration: ButtonStyleConfiguration) -> some View {
     configuration.label
       .scaleEffect(configuration.isPressed ? 0.96 : 1)
       .offset(x: configuration.isPressed ? 1 : 0, y: configuration.isPressed ? 2 : 0)
@@ -501,7 +501,7 @@ struct EmotePicker: View {
         .frame(width: 48, height: Self.navHeight)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .disabled(!enabled)
     .opacity(enabled ? 1 : 0.35)
     .accessibilityLabel(label)
@@ -546,7 +546,7 @@ struct EmoteShopRow: View {
       .frame(minHeight: TW.touch)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityIdentifier("account-emotes-open")
     .task { await EmoteStore.shared.load() }
   }

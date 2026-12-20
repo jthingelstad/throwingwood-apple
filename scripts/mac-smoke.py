@@ -3,6 +3,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import plistlib
 from pathlib import Path
 import subprocess
 import threading
@@ -11,6 +12,18 @@ root = Path(__file__).resolve().parents[1] / "build/mac"
 app = root / "Build/Products/Debug-maccatalyst/ThrowingWood.app"
 output = root / "screens"
 output.mkdir(parents=True, exist_ok=True)
+# This bundle exists only in the isolated Mac check app. A Release archive has
+# neither this helper nor the code to load it.
+bundle = app / "Contents/PlugIns/MacMenuCheck.bundle/Contents"
+(bundle / "MacOS").mkdir(parents=True, exist_ok=True)
+(bundle / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleExecutable="MacMenuCheck",
+    CFBundleIdentifier="com.throwingwood.app.mac-check.menu", CFBundlePackageType="BNDL",
+    NSPrincipalClass="MacMenuCheck")))
+subprocess.run(["xcrun", "swiftc", "-parse-as-library", "-module-name", "MacMenuCheck",
+                "-emit-object", "scripts/mac-menu-check.swift", "-o", root / "menu.o"], check=True)
+subprocess.run(["xcrun", "swiftc", "-Xlinker", "-bundle", root / "menu.o",
+                "-o", bundle / "MacOS/MacMenuCheck"], check=True)
+subprocess.run(["codesign", "--force", "--deep", "-s", "-", app], check=True)
 calls = []
 email = "player" + "@example.invalid"
 account = {"id": "fixture", "email": email, "card": {"name": "Tall Pine", "king": "snow"}}
@@ -63,8 +76,10 @@ with Loopback(("127.0.0.1", 0), Local) as server:
         env.pop(name, None)
     env.update(SOCIAL="accounts,pitches,badges,chips,emotes", TW_MAC_SMOKE=str(output),
                API_DEV_PORT=str(server.server_port), REELS_DEV_PORT=str(server.server_port))
-    subprocess.run([app / "Contents/MacOS/ThrowingWood"], env=env, timeout=40, check=True)
+    for move in ("1", "0"):
+        subprocess.run([app / "Contents/MacOS/ThrowingWood"], env=dict(env, TW_MAC_MOVE=move),
+                       timeout=55, check=True)
     server.shutdown()
 if calls != ["/api/account/" + path for path in ("start", "verify")] + ["/api/account", "/api/account/signout"]:
     raise SystemExit("Account round trip incomplete: " + str(calls))
-print("Mac home, email login, profile, sign-out, practice throw and menu passed.", output)
+print("Mac shortcuts, window restore, controller, email login, profile, sign-out, practice throw and menu passed.", output)

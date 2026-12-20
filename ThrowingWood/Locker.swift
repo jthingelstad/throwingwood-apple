@@ -680,6 +680,9 @@ struct LockerCardLayer: View {
         }
       }
       .transition(.opacity)
+      #if targetEnvironment(macCatalyst)
+      .modifier(MacLayer { locker.open = nil })
+      #endif
       .accessibilityAddTraits(.isModal)
     }
   }
@@ -916,8 +919,8 @@ private struct LockerStage: View {
 }
 
 /// A round plate pressed: pushed in, its shadow taken up.
-private struct PressDown: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
+private struct PressDown: GameButtonStyle {
+  func makeBody(configuration: ButtonStyleConfiguration) -> some View {
     configuration.label.offset(x: configuration.isPressed ? 2 : 0, y: configuration.isPressed ? 2 : 0)
   }
 }

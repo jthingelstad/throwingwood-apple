@@ -114,7 +114,7 @@ struct InkCheckbox: ToggleStyle {
       .frame(minHeight: TW.touch)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.gamePlain)
     .accessibilityAddTraits(configuration.isOn ? [.isSelected] : [])
   }
 }

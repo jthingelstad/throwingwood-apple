@@ -118,7 +118,7 @@ struct HomeAnnouncementLine: View {
           .frame(minWidth: 48, minHeight: 48)
           .contentShape(Rectangle())
       }
-      .buttonStyle(.plain).foregroundStyle(Color.woodMuted)
+      .buttonStyle(.gamePlain).foregroundStyle(Color.woodMuted)
       .accessibilityLabel(UpdateWords.closeAnnouncement)
     }
     .accessibilityElement(children: .contain)

@@ -39,6 +39,11 @@ case "${1:-}" in
     plutil -replace CFBundleShortVersionString -string "$version" "$plist"
     plutil -replace CFBundleVersion -string "$count" "$plist"
     plutil -replace ThrowingWoodCommit -string "$commit" "$plist"
+    # The Mac variant shares the phone target. Only that variant takes a gamepad.
+    if [[ ${EFFECTIVE_PLATFORM_NAME:-} == -maccatalyst ]]; then
+      plutil -replace GCSupportsControllerUserInteraction -bool YES "$plist"
+      plutil -replace GCSupportedGameControllers -json '[{"ProfileName":"ExtendedGamepad"}]' "$plist"
+    fi
     plutil -replace ThrowingWoodBuiltAt -string "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$plist"
     echo "Throwing Wood $version, build ${commit:0:7}"
     ;;

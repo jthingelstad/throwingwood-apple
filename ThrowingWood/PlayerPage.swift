@@ -154,7 +154,7 @@ struct PlayerPage: View {
     let row = YouPitchRow(
       model: model, scene: p.scene, name: p.name, tag: p.tag, line: line, chevron: opensPitches && p.code != nil)
     if opensPitches, let code = p.code {
-      Button { model.push(.pitch(code)) } label: { row }.buttonStyle(.plain)
+      Button { model.push(.pitch(code)) } label: { row }.buttonStyle(.gamePlain)
         .accessibilityIdentifier("player-page-pitch")
     } else {
       row.accessibilityIdentifier("player-page-pitch")

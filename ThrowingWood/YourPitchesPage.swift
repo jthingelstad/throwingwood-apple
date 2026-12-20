@@ -57,7 +57,7 @@ struct YourPitchesPage: View {
           } label: {
             YouPitchRow(model: model, scene: p.scene, name: p.name, tag: p.tag, line: line.text, fades: line.fades)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.gamePlain)
           .accessibilityIdentifier("your-pitches-row")
           .hairlineRow(last: n == shown.count - 1)
         }

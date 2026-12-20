@@ -59,7 +59,7 @@ struct PlayerNameButton<Label: View>: View {
         .frame(minHeight: TW.touch, alignment: .leading)
         .contentShape(Rectangle())
     }
-      .buttonStyle(.plain)
+      .buttonStyle(.gamePlain)
       .foregroundStyle(Color.woodInk)
       .accessibilityLabel(PlayerWords.openLabel(name))
       .accessibilityHint(PlayerWords.view)

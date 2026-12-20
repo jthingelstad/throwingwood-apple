@@ -38,17 +38,17 @@ struct Plate: ViewModifier {
 
 /// The plain button (paper) and, `accent`, the go button (marigold in the day, one per
 /// screen, last in its row): display capitals at 20, 48 pt tall.
-struct WoodButton: ButtonStyle {
+struct WoodButton: GameButtonStyle {
   var accent = false
   /// pt each side of the words (a button that must keep to a frame takes less)
   var side: CGFloat = 14
-  func makeBody(configuration: Configuration) -> some View {
+  func makeBody(configuration: ButtonStyleConfiguration) -> some View {
     Face(configuration: configuration, accent: accent, side: side)
   }
   /// A style cannot read the environment itself, and a button that will not act
   /// must not look as if it will (the web's .btn:disabled).
   private struct Face: View {
-    let configuration: Configuration
+    let configuration: ButtonStyleConfiguration
     let accent: Bool
     let side: CGFloat
     @Environment(\.isEnabled) private var enabled
@@ -88,7 +88,12 @@ struct GameView: View {
     GeometryReader { geometry in
       ZStack {
         if let pitch = model.pitch {
-          let live = model.screen == .practice || model.screen == .match || model.screen == .replay
+          let playing = model.screen == .practice || model.screen == .match || model.screen == .replay
+          #if targetEnvironment(macCatalyst)
+          let live = playing && !model.mac.showControls
+          #else
+          let live = playing
+          #endif
           PitchBoard(
             pitch: pitch, model: model, active: live && phase == .active && model.error == nil,
             // a replay's controls (PLAY, BACK, NEXT THROW, speed) wake the board too
@@ -177,6 +182,9 @@ struct GameView: View {
         // the account cards (Account.swift) over whatever is on the screen
         if let sheet = model.accountSheet, model.account.isOn {
           AccountLayer(model: model, sheet: sheet).environment(\.screenGeometry, screen(geometry))
+            #if targetEnvironment(macCatalyst)
+            .modifier(MacLayer(close: model.closeAccountSheet))
+            #endif
         }
       }
       .environment(\.reportViewport, geometry.size)
@@ -192,6 +200,17 @@ struct GameView: View {
         && model.notice == nil && model.update != .updateToKeepPlaying && model.webReplay == nil)
     // clear of an iPad window's controls (WindowControls.swift)
     .background(WindowControlsRoom().ignoresSafeArea())
+    #if targetEnvironment(macCatalyst)
+    .modifier(MacControls(model: model))
+    .environment(model.mac)
+    .background(MacSceneView(model: model))
+    .focusedSceneValue(model)
+    .onChange(of: model.screen) {
+      model.mac.resetFocus()
+      model.mac.controller.stopRepeats()
+    }
+    .onChange(of: phase) { if phase != .active { model.mac.placement.save() } }
+    #endif
     #if targetEnvironment(simulator) && !KUBB_FIELD_PREVIEW
       .modifier(OnlineReview(model: model))
       .modifier(ShareReview(model: model))

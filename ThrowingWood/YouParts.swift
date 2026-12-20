@@ -134,7 +134,7 @@ struct TagCopy: View {
             .foregroundStyle(Color.woodInk).lineLimit(1).fixedSize()
             .frame(minWidth: TW.touch, minHeight: TW.touch).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(copied ? Tags.copied : Tags.copyLabel(shown))
         .accessibilityIdentifier("\(id)-copy")
       }
@@ -177,7 +177,7 @@ struct BadgeShelf: View {
                 .frame(width: 84)
                 .contentShape(Rectangle())
               }
-              .buttonStyle(.plain)
+              .buttonStyle(.gamePlain)
               .accessibilityElement(children: .ignore)
               .accessibilityLabel("\(b.name), \(BadgeWords.level(b))")
               .accessibilityAddTraits(.isButton)
@@ -196,7 +196,7 @@ struct BadgeShelf: View {
               .frame(width: 84)
               .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.gamePlain)
             .accessibilityLabel(YouWords.all)
             .accessibilityIdentifier("you-badges-all")
           }

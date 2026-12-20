@@ -172,7 +172,7 @@ struct EndCard<Foot: View>: View {
             .frame(width: 48, height: 48)
             .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.gamePlain)
         .accessibilityLabel(PlayerWords.openLabel(p.who.name))
         .accessibilityIdentifier("end-player-\(p.side)\(p.i + 1)")
       }
@@ -236,7 +236,7 @@ struct EndCard<Foot: View>: View {
               .contentShape(Rectangle())
               .modifier(PopIn(delay: 0.5 + 0.16 * Double(min(i, 5))))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.gamePlain)
             .foregroundStyle(Color.onLightInk)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Badges.changeWords(c))
