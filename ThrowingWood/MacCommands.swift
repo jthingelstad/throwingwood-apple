@@ -50,7 +50,10 @@ extension GameModel {
   var atPitchMenu: Bool { screen == .menu || screen == .practiceMenu }
   var onPitch: Bool { screen == .match || screen == .practice }
   var macUnobstructed: Bool {
-    pitch != nil && error == nil && notice == nil && accountSheet == nil && display == nil &&
+    // PitchSession is not observable. Re-evaluate the menu and controller hints
+    // when a throw finishes or the server hands the turn to this player.
+    _ = (revision, onlineRevision, playing)
+    return pitch != nil && error == nil && notice == nil && accountSheet == nil && display == nil &&
       webReplay == nil && update != .updateToKeepPlaying && online?.versionCard == nil &&
       !emoteOpen && !hollerOpen && !mac.showControls && mac.layers.isEmpty && !mac.hasPresentation
   }

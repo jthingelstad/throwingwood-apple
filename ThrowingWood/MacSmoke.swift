@@ -128,6 +128,21 @@ import UIKit
       try await Task.sleep(for: .milliseconds(700))
       guard let view = board(window), view.isFirstResponder, model.pitch?.canAim == true else { throw Failure.board }
       try capture("practice")
+      let line = view.pitch.standPoint.y
+      let timeAtLine = CACurrentMediaTime()
+      guard view.desktopKey(.keyboardS, at: timeAtLine), view.pitch.standPoint.y < line,
+        view.desktopKey(.keyboardW, at: timeAtLine), abs(view.pitch.standPoint.y - line) < 0.001
+      else { throw Failure.stance }
+      func stick(_ y: Float) async throws {
+        pad.rightThumbstick.setValueForXAxis(0, yAxis: y)
+        try await Task.sleep(for: .milliseconds(60))
+        pad.rightThumbstick.setValueForXAxis(0, yAxis: 0)
+        try await Task.sleep(for: .milliseconds(60))
+      }
+      try await stick(-1)
+      guard view.pitch.standPoint.y < line else { throw Failure.stance }
+      try await stick(1)
+      guard abs(view.pitch.standPoint.y - line) < 0.001 else { throw Failure.stance }
       guard !model.canMacCommand(.play), model.canMacCommand(.settings) else { throw Failure.board }
       try await press(pad.buttonMenu)
       guard model.screen == .practiceMenu else { throw Failure.menu }
@@ -167,6 +182,8 @@ import UIKit
       pad.leftThumbstick.setValueForXAxis(1, yAxis: 0)
       try await Task.sleep(for: .milliseconds(100))
       pad.leftThumbstick.setValueForXAxis(0, yAxis: 0)
+      guard input.usingPad, model.macUnobstructed, model.throwStep == nil, model.pitch?.canAim == true
+      else { throw Failure.controller }
       try capture("pad")
       let start = CACurrentMediaTime()
       input.controller.send(.trigger, at: start)
@@ -192,7 +209,7 @@ import UIKit
 
   private enum Failure: Error {
     case endpoints, home, signIn, account, signOut, board, throwing, menu
-    case restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger
+    case stance, restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger
   }
 }
 #endif

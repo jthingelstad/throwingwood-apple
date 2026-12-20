@@ -1035,7 +1035,8 @@ import UIKit
 
     private func moveStand(x: Int, y: Int) {
       let step = StandPad.keyStep
-      run { try pitch.standStep(dx: Double(x) * step, dy: Double(y) * step) }
+      // Screen Y increases down. Ground Y increases toward the other team.
+      run { try pitch.standStep(dx: Double(x) * step, dy: -Double(y) * step) }
     }
 
     private func moveAim(_ delta: CGVector) {
