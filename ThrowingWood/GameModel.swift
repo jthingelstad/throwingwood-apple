@@ -825,15 +825,17 @@ import UIKit
       return
     }
     perform {
-      // the cards are asked for this pitch, as a player or a watcher: a player's keeps
-      // this device the account's one in use (API.md "The device in use")
-      account.cards.use(pitch: link.code, watch: link.observe)
       let pitch = try OnlinePitch(
         url: PitchConfiguration.server(from: settings), link: link, create: create,
         name: name, throw: throwLevel, appVersion: Self.version, api: PitchConfiguration.client,
         identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared,
         cards: pitchCards, made: made, madePin: madePin, linkPin: linkPin)
       if online != nil { leaveOnline() }
+      // the cards are asked for this pitch, as a player or a watcher: a player's keeps
+      // this device the account's one in use (API.md "The device in use"). After the
+      // pitch before is left, which takes the cards off it (Codex on #351); an answer
+      // asked meanwhile for the one before is dropped.
+      account.cards.use(pitch: link.code, watch: link.observe)
       sealed = nil
       pitch.pitchNames = socialOn(.accounts) && socialOn(.names)
       // faces beside names (3.0, web #403)
