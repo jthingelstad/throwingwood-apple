@@ -56,6 +56,10 @@ private func quick() -> PitchClient.Timing {
         name: "Brave Birch", appVersion: "0.0-test", store: CatchUpID("Phone_Member"),
         observerStore: CatchUpID("Watch_Member"), timing: quick(),
         defaults: UserDefaults(suiteName: "catch-up-\(UUID().uuidString)")!, factory: fake.factory)
+      // each throw computed within its first frame, however busy the machine: the test counts
+      // frames, and a slice budget is wall-clock milliseconds
+      watcher.controller.sliceBudgetMs = 60_000
+      watcher.board.sliceBudgetMs = 60_000
       try await host.pitch.ready()
       #expect(try await host.prepareLobby(options: [:]))
       try await host.joinTeam("A")
