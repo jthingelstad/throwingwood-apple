@@ -61,8 +61,9 @@ review steps.
   arithmetic. Swift changes also exercise the affected targets in parallel: a sample of kit
   tests and simulator builds of each affected app and its UI test bundle. Changed kit suites
   and the words and protocol contracts run with the kit. Changed iOS UI suites and mapped
-  screens run on one iPhone 17, which boots while Xcode builds. A shared UI test helper
-  change runs the whole UI bundle. Without selected UI tests, CI only builds for testing.
+  screens run on one iPhone 17. CI builds for the host CPU before booting the simulator,
+  then runs the resulting xctestrun without rebuilding. A shared UI test helper change
+  runs the whole UI bundle. Without selected UI tests, CI only builds for testing.
   Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the behaviour
   you changed.
 - For a control expected to appear, `appears(within:)` checks the current screen first and
