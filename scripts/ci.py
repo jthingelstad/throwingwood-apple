@@ -23,6 +23,24 @@ SCREENS = {"YourGamesCard": "YourGamesTests", "HowToCard": "HowToThrowTests",
            "SceneTiles": "SceneTilesTests", "Backyard": "BackyardTests"}
 
 
+def readers(path):
+    """The suites in a fixture's test target that load it by name: a test file that
+    names "plan" reads Fixtures/plan.json and plan-ios.png. Whole target when none
+    does (a changed fixture once selected all of KubbRendererTests, past the kit
+    job's 10 minutes)."""
+    target = Path(*Path(path).parts[:3])
+    stem = Path(path).name.split(".")[0]
+    names = [stem]
+    while "-" in names[-1]:
+        names.append(names[-1].rsplit("-", 1)[0])
+    found = set()
+    for source in sorted(target.rglob("*.swift")):
+        text = source.read_text()
+        if any(f'"{name}"' in text for name in names):
+            found.update(re.findall(r"\b(?:class|struct|enum|extension)\s+(\w+Tests)\b", text))
+    return found
+
+
 def plan(paths):
     targets, suites, ui = set(), set(BASE), set()
     docs = bool(paths)
@@ -63,7 +81,7 @@ def plan(paths):
                 names = re.findall(r"\b(?:class|struct|enum|extension)\s+(\w+Tests)\b", Path(path).read_text())
                 suites.update(names or [path.split("/")[2]])
             elif "/Fixtures/conformance/" not in path and not path.endswith("/Fixtures/words.json"):
-                suites.add(path.split("/")[2])
+                suites.update(readers(path) or [path.split("/")[2]])
         elif path.startswith(("docs/", "tools/")) or path in ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh"):
             continue
         else:

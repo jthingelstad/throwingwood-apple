@@ -18,6 +18,10 @@ assert plan(["ThrowingWoodUITests/YourGamesTests.swift"])["ui"] == ["YourGamesTe
 assert plan(["ThrowingWoodUITests/Deleted.swift"])["ui"] == ["*"]
 assert "WordsContractTests" in plan(["ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/words.json"])["suites"]
 assert "PitchGamesTests" in plan(["ThrowingWoodKit/Tests/KubbPitchTests/PitchGamesTests.swift"])["suites"]
+# a changed fixture selects the suites that load it by name, never its whole target
+fixture = plan(["ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/plan-ios.png"])["suites"].split("|")
+assert {"RendererTests", "SceneTests"} <= set(fixture) and "KubbRendererTests" not in fixture
+assert "WideLayoutTests" not in fixture
 
 for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"),
                       ("MatchCards", "SceneTiles"), ("YourPitches", "PitchCardPage"),
