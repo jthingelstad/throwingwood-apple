@@ -145,6 +145,42 @@ struct WordsContractTests {
     #expect(active == mine)
   }
 
+  /// Your games (`games`): every plain word and every sampled case, as the web's.
+  @Test func gamesWordsAreTheWebs() throws {
+    let url = try #require(Bundle.module.url(forResource: "words", withExtension: "json", subdirectory: "Fixtures"))
+    let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    let games = try #require(object["games"] as? [String: Any])
+    typealias G = GamesWords
+    let plain: [String: String] = [
+      "aPitch": G.aPitch, "again": G.again, "back": G.back, "backyard": G.backyard, "copied": G.copied,
+      "empty": G.empty, "failed": G.failed, "follow": G.follow, "following": G.following, "gone": G.gone,
+      "guestStrip": G.guestStrip, "lost": G.lost, "more": G.more, "over": G.over, "play": G.play,
+      "played": G.played, "replay": G.replay, "share": G.share, "signIn": G.signIn, "title": G.title,
+      "tryAgain": G.tryAgain, "watched": G.watched, "won": G.won, "you": G.you, "youLost": G.youLost,
+      "youWon": G.youWon,
+    ]
+    let made: [String: (Arg) -> String] = [
+      "guestCome": { G.guestCome($0.int) }, "madeBy": { G.madeBy($0.text ?? "") },
+      "sideWon": { G.sideWon($0.text ?? "") }, "team": { G.team($0.text ?? "") },
+      "withYou": { G.withYou($0.int) },
+    ]
+    let hows = ["king", "king toppled early", "king toppled by a thrown kubb", "resigned"]
+    #expect(Set(games.keys) == Set(plain.keys).union(made.keys).union(["how"]), "a games word the app lacks")
+    for (key, text) in plain { #expect(games[key] as? String == text, "games.\(key)") }
+    func cases(_ any: Any?) throws -> [Case] {
+      let data = try JSONSerialization.data(withJSONObject: try #require(any as? [String: Any])["cases"] as Any)
+      return try JSONDecoder().decode([Case].self, from: data)
+    }
+    for (key, word) in made {
+      for c in try cases(games[key]) { #expect(word(c.args[0]) == c.text, "games.\(key)") }
+    }
+    let how = try #require(games["how"] as? [String: Any])
+    #expect(Set(how.keys) == Set(hows))
+    for h in hows {
+      for c in try cases(how[h]) { #expect(G.how(h, turn: c.args[0].int) == c.text, "games.how.\(h)") }
+    }
+  }
+
   @Test func tablesAndSidesAreTheWebs() throws {
     let (lobby, sides) = try Self.contract()
     #expect(lobby["rows"] as? [String: String] == LobbyWords.rows)

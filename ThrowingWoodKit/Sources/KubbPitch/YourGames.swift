@@ -111,7 +111,8 @@ public struct PlayedGamesPage: Equatable, Sendable {
   }
 }
 
-/// Your games' words (the web's `GAMES_TEXT`); a button shows them as they are.
+/// Your games' words (the web's `GAMES_TEXT`, `games` in its words contract); a button shows
+/// them as they are.
 public enum GamesWords {
   public static let back = "BACK"
   public static let title = "Your games"
@@ -122,7 +123,7 @@ public enum GamesWords {
   public static let lost = "Lost"
   public static let played = "Played"
   public static let watched = "Watched"
-  public static let empty = "Games you play show here, with who you played and where."
+  public static let empty = "Games you play or watch show here, with who was in them and where."
   public static let play = "PLAY"
   public static let you = "You"
   public static func withYou(_ n: Int) -> String { n == 1 ? "1 game with you" : "\(n) games with you" }
