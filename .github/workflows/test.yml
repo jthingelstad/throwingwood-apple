@@ -79,6 +79,9 @@ jobs:
       # The avatars and badge icons must be the web's public/art/, byte for byte.
       - name: Vendored art matches its manifest
         run: scripts/vendor-art.sh check
+      # The web's words contract, at the web commit scripts/vendor-words.sh names.
+      - name: Vendored words contract is the web's
+        run: scripts/vendor-words.sh check
       - name: Vendor sync preserves the prior engine on failure
         run: scripts/test-vendor-engine.sh
       - name: Version arithmetic
