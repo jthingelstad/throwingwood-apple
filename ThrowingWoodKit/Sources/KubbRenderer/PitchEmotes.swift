@@ -285,7 +285,7 @@ public struct EmoteShowing: Equatable, Sendable {
         guard let mine = local, mine != .crowd else { return }
         place = e.withPerson == true ? .near : .far
       }
-      show(place, e.id, tag: EmoteWords.tag(e.name, place: place), now: OnlinePitch.now())
+      show(place, e.id, tag: EmoteWords.tag(e.shownName, place: place), now: OnlinePitch.now())
       sweepLater()
     }
   }

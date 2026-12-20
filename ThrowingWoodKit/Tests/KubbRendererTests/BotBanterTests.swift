@@ -27,6 +27,12 @@ import Testing
     for _ in 0..<5 { #expect(banter.after(app) == nil) }
   }
 
+  @Test func theBotIsNamedAsTheScreenNamesIt() {
+    // the match's "Computer" is its level's bot, as the header says; a seat's own name stays
+    #expect(BotEmote(side: "B", id: "ready", name: "Computer", level: "beginner", delay: 0).shownName == "Beginner Bot")
+    #expect(BotEmote(side: "B", id: "ready", name: "Oak Bot", level: "club", delay: 0).shownName == "Oak Bot")
+  }
+
   @Test func aBotAnswersWithinItsGap() throws {
     let app = try solo()
     let banter = BotBanter()
