@@ -22,6 +22,9 @@ assert "PitchGamesTests" in plan(["ThrowingWoodKit/Tests/KubbPitchTests/PitchGam
 fixture = plan(["ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/plan-ios.png"])["suites"].split("|")
 assert {"RendererTests", "SceneTests"} <= set(fixture) and "KubbRendererTests" not in fixture
 assert "WideLayoutTests" not in fixture
+# by its path too: TrustBoardTests loads "Fixtures/solo/advantage" (Codex on #370)
+solo = plan(["ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/solo/advantage.json"])["suites"].split("|")
+assert {"TrustBoardTests", "SliceTests", "TargetRingTests"} <= set(solo)
 
 for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"),
                       ("MatchCards", "SceneTiles"), ("YourPitches", "PitchCardPage"),

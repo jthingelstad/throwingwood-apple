@@ -28,15 +28,22 @@ def readers(path):
     names "plan" reads Fixtures/plan.json and plan-ios.png. Whole target when none
     does (a changed fixture once selected all of KubbRendererTests, past the kit
     job's 10 minutes)."""
-    target = Path(*Path(path).parts[:3])
+    parts = Path(path).parts
+    target = Path(*parts[:3])
+    folder = "/".join(parts[3:-1])  # Fixtures, or Fixtures/solo
     stem = Path(path).name.split(".")[0]
     names = [stem]
     while "-" in names[-1]:
         names.append(names[-1].rsplit("-", 1)[0])
+    # by its bare name ("plan"), by its path ("Fixtures/solo/advantage"), or, for a
+    # fixture in a folder of its own, by that folder (a name passed in a variable)
+    marks = [f'"{name}"' for name in names] + [f"{folder}/{name}" for name in names]
+    if folder != "Fixtures":
+        marks.append(f'"{folder}"')
     found = set()
     for source in sorted(target.rglob("*.swift")):
         text = source.read_text()
-        if any(f'"{name}"' in text for name in names):
+        if any(mark in text for mark in marks):
             found.update(re.findall(r"\b(?:class|struct|enum|extension)\s+(\w+Tests)\b", text))
     return found
 
