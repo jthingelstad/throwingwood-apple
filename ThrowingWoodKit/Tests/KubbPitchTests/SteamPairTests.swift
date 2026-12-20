@@ -36,7 +36,9 @@ import Testing
     fake.answers[path + "cancel"] = .init(body: #"{"cancelled":true}"#)
     let end = try await store.approveSteam(player: player.id, code: code)
     #expect(end.timeIntervalSince1970 == 4102444800)
+    #expect(store.pendingSteam?.code == code && store.pendingSteam?.expires == end)
     try await store.cancelSteam(player: player.id, code: code)
+    #expect(store.pendingSteam == nil)
     #expect(fake.requests.count == 2)
     for (i, request) in fake.requests.enumerated() {
       #expect(request.value(forHTTPHeaderField: AccountAPI.inUseHeader) == nil)
@@ -63,5 +65,8 @@ import Testing
       await #expect(throws: PitchError.self) { try await store.approveSteam(player: player.id, code: code) }
     }
     #expect(store.account == player)
+    #expect(store.pendingSteam?.code == code && store.pendingSteam?.expires == nil)
+    store.sessionEnded()
+    #expect(store.pendingSteam == nil)
   }
 }

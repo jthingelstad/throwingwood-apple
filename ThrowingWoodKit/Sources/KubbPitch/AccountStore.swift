@@ -10,6 +10,17 @@ import Observation
   @ObservationIgnored public let cards: CardKeeper
   /// The account, nil when signed out (or not yet checked: see `checked`).
   public private(set) var account: Account?
+  // Survives dismissing Settings, never a relaunch or a replacement session.
+  public struct SteamRequest {
+    public let code: SteamPairCode
+    public let expires: Date?
+    let deadline: Date
+  }
+  private var reservedSteam: SteamRequest?
+  public var pendingSteam: SteamRequest? {
+    guard let request = reservedSteam, request.deadline > Date() else { return nil }
+    return request
+  }
   /// The api has answered once since launch (or the device holds no session at all).
   public private(set) var checked = false
   /// The last call could not reach the api (the kept session stays; the next check asks again).
@@ -100,6 +111,7 @@ import Observation
 
   /// A sign-in the sheet finished: kept, the card asked for, the hooks told.
   public func signedIn(_ account: Account) {
+    reservedSteam = nil
     generation += 1
     endedElsewhere = false
     unreachable = false
@@ -156,15 +168,33 @@ import Observation
   /// Steam ticket, polling secret or new session.
   public func approveSteam(player: String, code: SteamPairCode) async throws -> Date {
     guard account?.linked.contains("steam") != true else { throw PitchError("steam-linked") }
-    let reply = try await methods("steam/pair/approve", player: player, fields: [("code", .string(code.value))])
-    guard reply["approved"]?.bool == true, let end = reply["expires"]?.double, end > 0
-    else { throw PitchError("unexpected-reply") }
-    return Date(timeIntervalSince1970: end / 1000)
+    let current = generation
+    let limit = Date().addingTimeInterval(600)
+    do {
+      let reply = try await methods("steam/pair/approve", player: player, fields: [("code", .string(code.value))])
+      guard reply["approved"]?.bool == true, let end = reply["expires"]?.double, end > 0
+      else { throw PitchError("unexpected-reply") }
+      let expiry = Date(timeIntervalSince1970: end / 1000)
+      reservedSteam = SteamRequest(code: code, expires: expiry, deadline: min(expiry, limit))
+      return expiry
+    } catch let error as PitchError where ["timeout", "closed", "failed", "unexpected-reply"].contains(error.code) {
+      if generation == current, account?.id == player {
+        reservedSteam = SteamRequest(code: code, expires: nil, deadline: limit)
+      }
+      throw error
+    }
   }
 
   public func cancelSteam(player: String, code: SteamPairCode) async throws {
-    let reply = try await methods("steam/pair/cancel", player: player, fields: [("code", .string(code.value))])
-    guard reply["cancelled"]?.bool == true else { throw PitchError("unexpected-reply") }
+    let current = generation
+    do {
+      let reply = try await methods("steam/pair/cancel", player: player, fields: [("code", .string(code.value))])
+      guard reply["cancelled"]?.bool == true else { throw PitchError("unexpected-reply") }
+    } catch let error as PitchError where error.code == "pair-expired" {
+      if generation == current, reservedSteam?.code == code { reservedSteam = nil }
+      throw error
+    }
+    if reservedSteam?.code == code { reservedSteam = nil }
   }
 
   public func recovery(player: String, email: String, code: String? = nil) async throws {
@@ -229,6 +259,7 @@ import Observation
   #endif
 
   private func set(_ next: Account?) {
+    if next?.id != account?.id || next?.linked.contains("steam") == true { reservedSteam = nil }
     let before = account?.card
     account = next
     if next == nil {

@@ -169,7 +169,12 @@ struct SignInMethodsCard: View {
     else { address("Sign-in email", account.email) }
     if let backup = account.recoveryEmail { address("Recovery email", backup) }
     if account.appleInactive { Text("Apple sign-in is paused.").helperText() }
-    if model.socialOn(.steamPair) && !account.linked.contains("steam") {
+    if let pending = model.account.pendingSteam {
+      Button("Review Steam request") {
+        message = ""
+        step = .steamPending(pending.code, pending.expires)
+      }.buttonStyle(WoodButton()).accessibilityIdentifier("review-steam")
+    } else if model.socialOn(.steamPair) && !account.linked.contains("steam") {
       Button("Link Steam") {
         message = ""
         steamInput = ""
