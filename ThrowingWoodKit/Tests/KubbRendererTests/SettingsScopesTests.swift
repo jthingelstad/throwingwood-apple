@@ -86,8 +86,10 @@ import Testing
   /// and the making card alone): the only other text fields are the
   /// pitch code to join, Send feedback's answers, which go privately to the developer, the
   /// sign-in's address and code, Find by tag's tag (3.0), the four-number PIN (the host's in 2.1.2, the making
-  /// card's in 3.0), and the town searches
-  /// (a city is picked from the api's list, never typed in as it is shown). Each field by its first argument, a literal or not.
+  /// card's in 3.0), the town searches
+  /// (a city is picked from the api's list, never typed in as it is shown), and Sign-in
+  /// methods' three (2026-12-20): the Steam code, the recovery email and its verification
+  /// code. Each field by its first argument, a literal or not.
   @Test func noNameIsTyped() throws {
     let files = try FileManager.default.contentsOfDirectory(atPath: app.path).filter { $0.hasSuffix(".swift") }
     var fields: [String] = []
@@ -101,10 +103,14 @@ import Testing
     #expect(
       fields.sorted()
         == [
+          // Sign-in methods (SignInMethods.swift): none of the three takes a name
+          #""Recovery email""#,  // an address to sign in without Apple, never shown to players
+          #""STEAM-K7QM-3RXT""#,  // the pairing code the Steam game shows, typed to link it
+          #""Verification code""#,  // the six digits mailed to the recovery address
           #""""#, "AccountText.cityPrompt", "AccountText.code", "AccountText.email", "JoinWords.label",
           "PickWords.field", "PinWords.none", "PlaceWords.townPrompt",
           "TagWords.findPlaceholder", "TypedWords.placeholder(model.kind)",
-        ])
+        ].sorted())
     #expect(try file("ThrowReport.swift").contains(#"TextField("", text: $value"#))
   }
 
