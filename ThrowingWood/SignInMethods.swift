@@ -17,7 +17,11 @@ extension Account {
 struct SignInMethodsCard: View {
   let model: GameModel
   let id: String
-  enum Step: Equatable { case methods, apple, email, code, disconnect(String) }
+  enum Step: Equatable {
+    case methods, apple, email, code, disconnect(String)
+    case steamEntry, steamReview(SteamPairCode), steamPending(SteamPairCode, Date?)
+  }
+  @State private var steamInput = ""
   @State private var step = Step.methods
   @State private var email = ""
   @State private var code = ""
@@ -33,6 +37,52 @@ struct SignInMethodsCard: View {
           Text([account.card?.name, account.tag].compactMap { $0 }.joined(separator: " ")).helperText()
           switch step {
           case .methods: methods(account)
+          case .steamEntry:
+            Text("Enter the code shown in the game on Steam.").helperText()
+            TextField("STEAM-K7QM-3RXT", text: $steamInput).textFieldStyle(.roundedBorder)
+              .keyboardType(.asciiCapable).textInputAutocapitalization(.characters)
+              .autocorrectionDisabled().accessibilityLabel("Steam code").accessibilityIdentifier("steam-code")
+            Button("Next") {
+              guard let code = SteamPairCode(steamInput) else {
+                message = "Use the Steam code with two groups of four letters or numbers."
+                return
+              }
+              message = ""
+              step = .steamReview(code)
+            }.buttonStyle(WoodButton(accent: true)).disabled(steamInput.isEmpty)
+          case .steamReview(let code):
+            Text(verbatim: code.value).font(.headline.monospaced())
+            Text("Check that the code matches the Steam game in front of you. Only approve a request you started.").helperText()
+            Text("Once linked, that Steam user can sign in as this player again.").helperText()
+            QuietButton("Switch player") {
+              run {
+                guard model.account.account?.id == id else { throw PitchError("account-changed") }
+                try? await model.account.signOut()
+                if !model.account.signedIn { model.accountSheet = .signIn }
+              }
+            }
+            if account.linked.contains("steam") || account.tag == nil {
+              Text("Check your player and Steam link in Settings before trying again.").helperText()
+            }
+            Button("Approve") { approve(code) }
+              .buttonStyle(WoodButton(accent: true)).accessibilityIdentifier("steam-approve")
+              .disabled(!model.socialOn(.steamPair) || account.linked.contains("steam") || account.tag == nil)
+          case .steamPending(let code, let expiry):
+            Text(verbatim: code.value).font(.headline.monospaced())
+            if let expiry {
+              Text("Approved on this device. Finish by \(expiry.formatted(date: .omitted, time: .shortened)).").helperText()
+            } else {
+              Text("We couldn’t verify approval. Check the game.").helperText()
+            }
+            Text("Check the player and Steam user on your game screen. Choose Link Steam there to finish.").helperText()
+            Button("Cancel request") {
+              run {
+                try await model.account.cancelSteam(player: id, code: code)
+                steamInput = ""
+                step = .methods
+                message = "Request cancelled. No link was made."
+              }
+            }.buttonStyle(WoodButton()).accessibilityIdentifier("steam-cancel")
           case .apple:
             AppleAccess(model: model, player: account, active: $active) {
               step = .methods
@@ -81,14 +131,36 @@ struct SignInMethodsCard: View {
         }
       }.disabled(busy)
     } buttons: {
-      QuietButton(step == .methods ? "Done" : "Back") {
+      QuietButton(backLabel) {
         if step == .methods || model.account.account?.id != id { model.closeAccountSheet() }
         else {
           step = step == .code ? .email : .methods
+          steamInput = ""
           active = false
           message = ""
         }
       }.disabled(busy)
+    }
+  }
+
+  private var backLabel: String {
+    switch step {
+    case .methods, .steamPending: "Done"
+    case .steamEntry, .steamReview: "Cancel"
+    default: "Back"
+    }
+  }
+
+  private func approve(_ code: SteamPairCode) {
+    run {
+      guard model.socialOn(.steamPair) else { throw PitchError("unavailable") }
+      do {
+        let expiry = try await model.account.approveSteam(player: id, code: code)
+        step = .steamPending(code, expiry)
+      } catch let error as PitchError where ["timeout", "closed", "failed", "unexpected-reply"].contains(error.code) {
+        // A lost response can still mean consent was recorded. Keep cancellation available.
+        step = .steamPending(code, nil)
+      }
     }
   }
 
@@ -97,6 +169,13 @@ struct SignInMethodsCard: View {
     else { address("Sign-in email", account.email) }
     if let backup = account.recoveryEmail { address("Recovery email", backup) }
     if account.appleInactive { Text("Apple sign-in is paused.").helperText() }
+    if model.socialOn(.steamPair) && !account.linked.contains("steam") {
+      Button("Link Steam") {
+        message = ""
+        steamInput = ""
+        step = .steamEntry
+      }.buttonStyle(WoodButton()).accessibilityIdentifier("link-steam")
+    }
     if model.appleLink && !account.linked.contains("apple") {
       Button("Link Apple") { message = ""; step = .apple }
         .buttonStyle(WoodButton()).accessibilityIdentifier("link-apple")
@@ -140,6 +219,16 @@ struct SignInMethodsCard: View {
       do { try await action() }
       catch {
         switch (error as? PitchError)?.code {
+        case "pair-expired":
+          steamInput = ""
+          step = .methods
+          message = "This request is no longer available. Check Steam or start again. To remove a completed link, use Sign-in methods."
+        case "steam-linked":
+          steamInput = ""
+          step = .methods
+          message = "This player already has a Steam account."
+        case "email-required" where step != .methods && !steamInput.isEmpty:
+          message = "Sign in again with Apple or an email code, then check the player before approving."
         case "email-required": message = "Sign in again by email, then return to Settings within ten minutes."
         case "independent-email": message = "Add a recovery email and sign in with it before disconnecting Apple."
         case "account-changed": message = "Check the player and email address. Each address can belong to one player."

@@ -461,7 +461,7 @@ struct SignInCardView: View {
 
   private func send() {
     guard !busy, !usingApple, AccountInput.canSend(email: email) else { return }
-    existing = model.appleSignIn || model.appleLink
+    existing = model.appleSignIn || model.appleLink || model.socialOn(.steamPair)
     busy = true
     said = "Sending..."
     Task { @MainActor in

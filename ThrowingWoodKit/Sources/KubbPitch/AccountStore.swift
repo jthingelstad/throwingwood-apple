@@ -152,6 +152,21 @@ import Observation
     return reply
   }
 
+  /// Reserve this player for desktop confirmation. The phone never receives a
+  /// Steam ticket, polling secret or new session.
+  public func approveSteam(player: String, code: SteamPairCode) async throws -> Date {
+    guard account?.linked.contains("steam") != true else { throw PitchError("steam-linked") }
+    let reply = try await methods("steam/pair/approve", player: player, fields: [("code", .string(code.value))])
+    guard reply["approved"]?.bool == true, let end = reply["expires"]?.double, end > 0
+    else { throw PitchError("unexpected-reply") }
+    return Date(timeIntervalSince1970: end / 1000)
+  }
+
+  public func cancelSteam(player: String, code: SteamPairCode) async throws {
+    let reply = try await methods("steam/pair/cancel", player: player, fields: [("code", .string(code.value))])
+    guard reply["cancelled"]?.bool == true else { throw PitchError("unexpected-reply") }
+  }
+
   public func recovery(player: String, email: String, code: String? = nil) async throws {
     var fields: [(String, JS)] = [("email", .string(email.trimmingCharacters(in: .whitespacesAndNewlines)))]
     if let code {
