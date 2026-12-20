@@ -137,7 +137,7 @@ private func quick() -> PitchClient.Timing {
     defer { online.close() }
     online.connect()
     try await soon { online.stage == .lobby && online.isHost && !online.optionRows.isEmpty }
-    #expect(online.optionRows.map(\.id) == ["scene", "computer", "opening", "togo", "raising", "wind"])
+    #expect(online.optionRows.map(\.id) == ["scene", "computer", "opening", "togo", "raising", "wind", "stacking"])
     // no Kid: it is its own offline game since engine 2.1
     #expect(online.optionRows.first { $0.id == "computer" }?.choices.map { $0[0] } == ["beginner", "club", "pro"])
     // the throw to go is on for a new pitch (engine 1.4.0; the engine's absent is off)

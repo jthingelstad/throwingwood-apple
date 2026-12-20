@@ -34,7 +34,13 @@ import Testing
     #expect(throws: EngineError.notCarried("0.9")) { try Engine(minor: "0.9", appVersion: testAppVersion, catalog: catalog) }
     // the bundle's own list is untouched
     #expect(Engine.carried == [Engine.newest] + Engine.supportedOlder)
-    #expect(throws: EngineError.notCarried(old)) { try Engine(minor: old, appVersion: testAppVersion) }
+    // the bundle plays the made-up minor only if it carries that minor itself (app 3.3
+    // carries 3.2, the minor the copy is made under); the test's copy is not the bundle's
+    if Engine.supportedOlder.contains(old) {
+      #expect(try Engine(minor: old, appVersion: testAppVersion).engineVersion != old + ".9")
+    } else {
+      #expect(throws: EngineError.notCarried(old)) { try Engine(minor: old, appVersion: testAppVersion) }
+    }
   }
 
   /// An older folder is carried only under its own major.minor, below the newest: a folder

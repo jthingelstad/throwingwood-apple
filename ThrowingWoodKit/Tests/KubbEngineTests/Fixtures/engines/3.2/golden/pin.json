@@ -1,0 +1,9 @@
+{
+  "tag": "v3.2.1",
+  "corpus": "3.2.0",
+  "matches": 32,
+  "sha256": {
+    "drive.lua": "a4f0bdb488d88ca1582fa50ca1e91062e3421b2e7094b7adb6ee1c0bc9623a27",
+    "hashes.json": "d003fccb6a9c0c750aee67f14a4a50e683d7ad7387df04eb2bcf7a26632225d6"
+  }
+}

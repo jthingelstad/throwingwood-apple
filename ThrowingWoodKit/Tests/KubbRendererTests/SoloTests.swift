@@ -263,7 +263,7 @@ import Testing
   @Test func optionsAndLocalStart() throws {
     let app = try PitchSession(appVersion: "test")
     #expect(
-      app.options.rows.map(\.id) == ["scene", "surface", "opening", "raising", "wind", "set", "togo", "computer"])
+      app.options.rows.map(\.id) == ["scene", "surface", "opening", "raising", "wind", "set", "togo", "stacking", "computer"])
     var choices = app.options.withoutTogo
     // a surface stands only where the scene allows it (engine 0.14), and from engine 1.10.0
     // a scene allows its own alone: Black & White is grass
