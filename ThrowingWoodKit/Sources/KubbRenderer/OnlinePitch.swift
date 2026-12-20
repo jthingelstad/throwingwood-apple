@@ -52,9 +52,43 @@ public struct PitchLink: Equatable, Sendable {
 public struct PitchCards {
   public let current: @MainActor () -> String?
   public let renew: @MainActor () async -> String?
-  public init(current: @escaping @MainActor () -> String?, renew: @escaping @MainActor () async -> String?) {
+  /// A fresh card, asked for when none is held (`CardKeeper.ensure`): the first join waits
+  /// for it at most `waitFor` (the web's cardWaitMs). Nil: never waited for.
+  public let ready: (@MainActor () async -> String?)?
+  /// The api's last answer was that another device of the account is in use (web 3.2.25).
+  public let elsewhere: @MainActor () -> Bool
+  public static let waitFor: Duration = .seconds(3)
+  public init(
+    current: @escaping @MainActor () -> String?, renew: @escaping @MainActor () async -> String?,
+    ready: (@MainActor () async -> String?)? = nil, elsewhere: @escaping @MainActor () -> Bool = { false }
+  ) {
     self.current = current
     self.renew = renew
+    self.ready = ready
+    self.elsewhere = elsewhere
+  }
+}
+
+/// The first of a card and the wait's end (no `withTaskGroup`, AGENTS.md).
+@MainActor private final class CardRace {
+  private var done = false
+  func first(_ work: @escaping @MainActor () async -> String?, within wait: Duration) async -> String? {
+    await withCheckedContinuation { (c: CheckedContinuation<String?, Never>) in
+      Task { @MainActor in
+        let token = await work()
+        if !self.done {
+          self.done = true
+          c.resume(returning: token)
+        }
+      }
+      Task { @MainActor in
+        try? await Task.sleep(for: wait)
+        if !self.done {
+          self.done = true
+          c.resume(returning: nil)
+        }
+      }
+    }
   }
 }
 
@@ -151,6 +185,10 @@ public enum LobbyEntry: Identifiable, Equatable {
     /// 3.0 (PROTOCOL.md 4d): the pitch has faded (pulled up, or long unplayed): its name
     /// and scene when the engine takes them, GoneWords, and no new game.
     case faded(name: String?, scene: String?)
+    /// Another device of the account is the one in use (web 3.2.25, API.md "The device in
+    /// use"): a player's join refused, or a joined player stopped. `ActiveWords`, USE HERE
+    /// (`AccountAPI.useHere`, then the pitch entered again) and HOME. Never a watcher's.
+    case elsewhere
   }
   public enum VersionCard: String { case newer, older }
   public let controller: PitchController
@@ -529,6 +567,10 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
 
   private var renewal: CardRenewal?
+  /// The cards, kept for the first join's wait (`connect`).
+  private var cards: PitchCards?
+  /// The first join has waited for its card.
+  private var cardWaited = false
   /// (3.0) Emotes on this pitch: the picker's, the button's and the three places'
   /// (`PitchEmotes`).
   public let emotes: PitchEmotes
@@ -577,6 +619,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       observing: link.observe, create: create, timing: timing, identities: identities,
       factory: factory ?? { WebSocketTransport(request: $0) })
     // revision 3 (2.1): the signed-in player's card on every join (PROTOCOL.md 3b)
+    self.cards = cards
     if let cards {
       client.speaksCards = true
       let last = CardRenewal()
@@ -646,7 +689,42 @@ public enum LobbyEntry: Identifiable, Equatable {
   public func connect() {
     guard !ended else { return }
     suspended = false
+    // the first join waits a moment for a card asked for this pitch (the web's
+    // cardWaitMs): a player whose account is in use on another device is told so and not
+    // joined as a guest (web 3.2.25, API.md "The device in use"); a watcher watches on
+    if let cards, let ready = cards.ready, !cardWaited {
+      cardWaited = true
+      Task { @MainActor [weak self] in
+        let token = await CardRace().first(ready, within: PitchCards.waitFor)
+        guard let self, !self.ended, !self.suspended else { return }
+        if token == nil, !self.link.observe, cards.elsewhere() {
+          self.finish(.elsewhere)
+          self.changed?()
+          return
+        }
+        self.controller.connect()
+        if token == nil {
+          let late = await ready()
+          self.cardCame(late, cards: cards)
+        }
+      }
+      return
+    }
     controller.connect()
+  }
+  /// The card asked for at the first join came after the wait (the web's `cardCame`):
+  /// refused because another device is in use, the guest joined meanwhile leaves and the
+  /// player is told (Codex on web #556); a card, and the pitch is joined again with it.
+  private func cardCame(_ token: String?, cards: PitchCards) {
+    guard !ended, houseCopy == nil, !link.observe else { return }
+    if token == nil {
+      guard cards.elsewhere() else { return }
+      finish(.elsewhere)
+      changed?()
+      return
+    }
+    guard token?.hasPrefix("tw1.") == true, stage != .match else { return }
+    pitch.rejoin()
   }
   /// (engine 1.7.0) Every throw in flight completes now, on the board and the pitch's
   /// engine: this device's own is applied and in the pitch client's outbox when this
@@ -752,7 +830,7 @@ public enum LobbyEntry: Identifiable, Equatable {
           everOpen = true
           changed?()
           return
-        case .replaced: finish(pitch.kicked ? .kicked : .replaced)
+        case .replaced: finish(pitch.elsewhere ? .elsewhere : pitch.kicked ? .kicked : .replaced)
         case .closed:
           if let go = pitch.houseGo, let next = PitchLink(go) {
             // a busy house copy sent this player on to the next (2.1, PROTOCOL.md 4b
@@ -763,6 +841,8 @@ public enum LobbyEntry: Identifiable, Equatable {
             houseCopy = next
           } else if pitch.needsUpdate {
             finish(.update)
+          } else if pitch.elsewhere {
+            finish(.elsewhere)
           } else if pitch.finalError != nil {
             // a second bad-key, bad-message or unreadable frames: final, never reconnected
             // on a return to the foreground (review finding 10)
@@ -827,7 +907,9 @@ public enum LobbyEntry: Identifiable, Equatable {
         switch m["t"]?.string {
         case "error" where m["re"]?.string == "join":
           // a join refused for good after the PIN: its card, not the gate
-          if ["full", "no-pitch", "bad-member", "bad-role", "already-joined", "update", "faded"].contains(m["code"]?.string ?? "") {
+          if ["full", "no-pitch", "bad-member", "bad-role", "already-joined", "update", "faded", "elsewhere"].contains(
+            m["code"]?.string ?? "")
+          {
             closePinGate()
           }
           switch m["code"]?.string {
@@ -837,6 +919,7 @@ public enum LobbyEntry: Identifiable, Equatable {
           case "bad-member", "bad-role", "already-joined": finish(.notFound)
           case "bad-message": stage = .unreachable
           case "update": finish(.update)
+          case "elsewhere": finish(.elsewhere)
           case "faded":
             // someone else's words: the name only where the engine takes it
             let said = pitch.faded

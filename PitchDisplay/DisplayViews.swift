@@ -63,6 +63,8 @@ import SwiftUI
     case .sealed: "This link holds a recorded match."
     case .namesRefused: "Cannot show this match."
     case .faded: GoneWords.title
+    // a display's pitch joins with no card, so this never comes; the words if it did
+    case .elsewhere: ActiveWords.title
     case .sceneUnavailable(let scene): "This pitch uses a scene this \(DisplayDevice.word) cannot draw (\(scene))."
     case .outOfStep: game.outOfStepLine
     case .lobby, .match: ""

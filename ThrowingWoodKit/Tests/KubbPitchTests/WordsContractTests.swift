@@ -133,6 +133,18 @@ struct WordsContractTests {
     }
   }
 
+  /// The device-in-use words (web 3.2.25), every one the app's.
+  @Test func activeWordsAreTheWebs() throws {
+    let url = try #require(Bundle.module.url(forResource: "words", withExtension: "json", subdirectory: "Fixtures"))
+    let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    let active = try #require(object["active"] as? [String: String])
+    let mine = [
+      "title": ActiveWords.title, "line": ActiveWords.line, "useHere": ActiveWords.useHere,
+      "home": ActiveWords.home, "failed": ActiveWords.failed, "shop": ActiveWords.shop,
+    ]
+    #expect(active == mine)
+  }
+
   @Test func tablesAndSidesAreTheWebs() throws {
     let (lobby, sides) = try Self.contract()
     #expect(lobby["rows"] as? [String: String] == LobbyWords.rows)

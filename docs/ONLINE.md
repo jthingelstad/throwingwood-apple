@@ -694,6 +694,29 @@ the attract match's board), and `DisplayPlatform.swift` holds what differs.
 Lock a patio iPad to the display with Guided Access (Settings, Accessibility): the app
 has no lock of its own. Keep it on power: Stay on as a kiosk keeps the screen lit.
 
+## One device in use (web 3.2.25, pitch server 42)
+
+Jamie, 2026-12-19: a player stays signed in on every device but plays on one at a time;
+the Apple TV is apart (the web's backend/api/API.md "The device in use", PROTOCOL.md
+section 5 "release"). Every signed-in call from the iPhone, iPad and Vision Pro says
+`x-throwing-wood-active: 1` (`AccountAPI.inUse`); the TV's and the iPad display's do not.
+The card keeper asks for its card for the pitch entered (`CardKeeper.use(pitch:watch:)`:
+`account/card-token { pitch, watch? }`, off a pitch no body), so playing there, and the
+hourly renewal while there, keeps this device the one in use. A `409 active-elsewhere`
+leaves no card and `elsewhere` (not signed out; the next join asks again). The first
+join waits up to 3 s for that card (`PitchCards.waitFor`, the web's cardWaitMs): a
+player whose account is in use elsewhere is not joined as a guest but shown
+`Stage.elsewhere` (`ElsewhereCard`, `ActiveWords`: "Playing on another device", USE HERE
+and HOME); a watcher watches as a guest. A refusal that comes after the wait takes the
+guest joined meanwhile off and says the same (Codex on web #556). The pitch's own
+`elsewhere`, refusing a join or told to a joined player, is final: the player stops for
+good, never reconnecting; a joined watcher watches on. USE HERE is `POST
+account/use-here`, then the card renewed for the pitch and the pitch entered again; on
+failure the line says "That did not work. Try again in a moment." An emote purchase
+refused `active-elsewhere` says "Playing on another device" in the Shop. Tests:
+`OneDeviceTests`, `AccountTests.theDeviceInUseIsSaidOnTheCalls` and
+`theCardKeeperHearsAnotherDeviceInUse`, `WordsContractTests.activeWordsAreTheWebs`.
+
 ## Leaving and reconnecting
 
 A dropped socket retries with the same device member ID: the first time at a random
