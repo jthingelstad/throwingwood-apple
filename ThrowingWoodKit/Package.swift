@@ -7,6 +7,12 @@ import PackageDescription
 // in for the library's sin, pow, floor and the rest.
 let exactFloatingPoint = ["-ffp-contract=off", "-fno-builtin"]
 
+// The engine's C is optimised in every build, debug too: a debug build's -O0 Lua plays the
+// golden corpus about three times slower, and two carried engines' corpora then outrun CI's
+// time. Optimisation keeps every result: exactFloatingPoint forbids contraction and builtins,
+// and the release build (kit-optimized) and the app have always played the corpus at -O.
+let optimisedC = ["-O2"]
+
 // Textual headers, not prebuilt modules: a module of Apple's math.h would be
 // built without the twm_ names (CMusl/include/twm_names.h) and declare the
 // system's sin in place of musl's.
@@ -40,7 +46,7 @@ let package = Package(
         .headerSearchPath("config"),
         .unsafeFlags(
           ["-nostdinc", "-std=c99", "-U__FP_FAST_FMA", "-include", "twm_musl.h", "-w"]
-            + exactFloatingPoint + textualHeaders),
+            + exactFloatingPoint + textualHeaders + optimisedC),
       ]
     ),
     // Lua 5.4 at the commit wasmoon 1.16 ships, unedited; config/twl_config.h
@@ -52,7 +58,7 @@ let package = Package(
       cSettings: [
         .define("LUA_USE_POSIX"),
         .headerSearchPath("config"),
-        .unsafeFlags(["-include", "twl_config.h", "-w"] + exactFloatingPoint + textualHeaders),
+        .unsafeFlags(["-include", "twl_config.h", "-w"] + exactFloatingPoint + textualHeaders + optimisedC),
       ]
     ),
     // The game engine: a kubb-engine release (Engine/, vendored byte for
