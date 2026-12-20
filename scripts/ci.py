@@ -12,7 +12,13 @@ BASE = {"PieceSpecsTests", "ProtocolTests", "TimedThrowTests", "DesignTests", "C
         "GuestBackyardGamesTests", "RewardRecoveryTests", "BadgeBoardTests", "ServedBadgesTests",
         "WatchBadgesTests", "EmotesTests", "EmoteSoundsTests", "EmoteSoundTests", "ConformanceTests",
         "WordsContractTests"}
-SCREENS = {"YourGames": "YourGamesTests", "ProfileRows": "ProfileRowsTests",
+SCREENS = {"YourGamesCard": "YourGamesTests", "HowToCard": "HowToThrowTests",
+           "MatchCards": "SceneTilesTests", "PickAScene": "SceneTilesTests",
+           "BackyardLobby": "BackyardTests", "HomeShell": "HomeAccountChipTests",
+           "YouTab": "ProfileRowsTests", "YouParts": "ProfileRowsTests",
+           "YourPitches": "PitchCardPageTests", "YourPitchesPage": "PitchCardPageTests",
+           "Locker": "ProfileRowsTests", "LobbySheets": "LobbyTests",
+           "YourGames": "YourGamesTests", "ProfileRows": "ProfileRowsTests",
            "GiftCard": "GiftCardTests", "PitchLobby": "LobbyTests", "HowToThrow": "HowToThrowTests",
            "SceneTiles": "SceneTilesTests", "Backyard": "BackyardTests"}
 
