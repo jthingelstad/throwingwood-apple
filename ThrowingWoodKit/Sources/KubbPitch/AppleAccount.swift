@@ -20,7 +20,7 @@ extension AccountAPI {
 /// An attempt lives only as long as its card. State and nonce go to Apple.
 /// The verifier never leaves the device except in calls to our own API.
 @MainActor public final class AppleAttempt {
-  public enum Outcome {
+  public enum Outcome: Sendable {
     case signedIn(Account)
     case unlinked(canCreate: Bool)
     case confirmLink
