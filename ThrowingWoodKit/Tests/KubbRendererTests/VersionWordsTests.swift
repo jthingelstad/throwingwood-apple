@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import KubbRenderer
@@ -85,5 +86,23 @@ struct VersionWordsTests {
     #expect(UpdateWords.keepTitle == "Update to keep playing")
     #expect(UpdateWords.keepText == "This version of Throwing Wood is too old to play. Update to keep playing.")
     #expect(UpdateWords.button == "UPDATE")
+  }
+
+  /// The card over a pitch match on an engine this app lacks is the web's contract word
+  /// `update.olderMatch` for an app that can watch it (contract/words.json, vendored in
+  /// KubbPitchTests/Fixtures by scripts/vendor-words.sh).
+  @Test func theOlderMatchCardIsTheContracts() throws {
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .appending(path: "../KubbPitchTests/Fixtures/words.json").standardized
+    let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    let update = try #require(object["update"] as? [String: Any])
+    let olderMatch = try #require(update["olderMatch"] as? [String: Any])
+    let cases = try #require(olderMatch["cases"] as? [[String: Any]])
+    let app = try #require(
+      cases.first {
+        let args = $0["args"] as? [Any] ?? []
+        return args.first as? String == "app" && args.last as? Bool == true
+      })
+    #expect(app["text"] as? String == VersionWords.cardText(newer: false))
   }
 }
