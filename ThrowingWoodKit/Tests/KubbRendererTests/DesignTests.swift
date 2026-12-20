@@ -129,14 +129,14 @@ import Testing
 
   /// Scene first (engine 0.14's `optionRows`), Surface right under it only where the
   /// scene leaves one (Black & White), then Computer, Opening, Throw to go, Raising and Wind; no
-  /// Kubbs row (the scene decides the set).
+  /// Kubbs row (the scene decides the set). Kubb Stacking (engine 3.3) comes last.
   @Test func theCardsRowsAreInTheDesignsOrder() throws {
     let app = try PitchSession(appVersion: "test")
     var chosen = app.options.defaults
-    #expect(app.options.cardRows(chosen).map(\.id) == ["scene", "computer", "opening", "togo", "raising", "wind"])
+    #expect(app.options.cardRows(chosen).map(\.id) == ["scene", "computer", "opening", "togo", "raising", "wind", "stacking"])
     // engine 1.10.0: a scene is its surface and set, so Black & White has no Surface row
     chosen = app.options.choosing(scene: "bw", chosen)
-    #expect(app.options.cardRows(chosen).map(\.id) == ["scene", "computer", "opening", "togo", "raising", "wind"])
+    #expect(app.options.cardRows(chosen).map(\.id) == ["scene", "computer", "opening", "togo", "raising", "wind", "stacking"])
     for scene in SceneID.catalogue.map(\.id) {
       #expect(!app.options.cardRows(app.options.choosing(scene: scene, chosen)).contains { $0.id == "set" })
     }

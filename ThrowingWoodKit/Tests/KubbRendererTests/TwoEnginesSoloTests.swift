@@ -44,10 +44,12 @@ import Testing
   }
 
   /// A build that carries the newest alone says it is an old match, changing nothing.
+  /// (The bundle itself carries 3.2 since app 3.3, so the build is the newest's folder alone.)
   @Test func aBuildWithoutThatEngineRefusesIt() throws {
     let (save, dir) = try keptOnTheOlderEngine()
     defer { try? FileManager.default.removeItem(at: dir) }
-    let app = try PitchSession(appVersion: "test")
+    let newestAlone = EngineCatalog(newest: Self.catalog.newestDirectory, older: [:])
+    let app = try PitchSession(appVersion: "test", catalog: newestAlone)
     #expect(throws: OldMatch(engine: Self.old)) { try app.restore(#require(try save.read()), save: save) }
     #expect(app.engine.minor == Engine.newest && app.need == nil)
   }

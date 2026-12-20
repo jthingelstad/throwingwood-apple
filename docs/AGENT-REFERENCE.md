@@ -31,8 +31,8 @@ review steps.
   `full.yml` run it). Update Lua or musl only with
   `scripts/vendor-c.sh`, recording the source and sha256 in the target's `NOTICE.md`.
 - **The game's Lua** is a tagged kubb-engine release, named once, `TAG` in
-  `scripts/vendor-engine.sh`, and the previous release's, `OLDER` (empty since 3.2: the
-  app carries 3.2 alone, docs/ENGINES.md).
+  `scripts/vendor-engine.sh`, and the previous release's, `OLDER` (`v3.2.1` since 3.3:
+  the app carries 3.3 and 3.2, docs/ENGINES.md).
   `sync` copies each tag's tree (never a working tree) from the kubb-engine checkout
   beside this one into `ThrowingWoodKit/Sources/KubbEngine/Engine/` (`OLDER`:
   `Engines/<major.minor>/`), with the golden driver and corpus into

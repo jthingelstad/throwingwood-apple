@@ -130,7 +130,7 @@ import Testing
     #expect(me["engine"]?.string?.hasSuffix("+engines") == true)
     #expect(me["features"]?.items.compactMap(\.string) == ["botNames"])
     #expect(me["engines"]?.items.compactMap(\.string) == Engine.carried)
-    #expect(Engine.carried == ["3.2"])  // app 3.2: 3.2 alone (docs/ENGINES.md)
+    #expect(Engine.carried == ["3.3", "3.2"])  // app 3.3: 3.3 and 3.2 (docs/ENGINES.md)
     #expect(me["level"] == nil)  // a person has no level to send (engine 0.13)
     #expect(Engine.majorMinor(me["engine"]?.string) == Engine.newest)
   }
