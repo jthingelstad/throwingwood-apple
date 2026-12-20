@@ -426,7 +426,9 @@ extension Painter {
         outlined(p, white, 2.5)
       }
     }
-    if let arc = scene.arc { trajectory(arc, ground: true, track: track) }
+    if let arc = scene.arc {
+      trajectory(arc, ground: true, spot: scene.landingSpot, track: track)
+    }
     if let t = scene.thrower {
       outlined(ring(t.point, 0.2), white, 2.5)
       let sign = t.facing == -1 ? -1.0 : 1.0
@@ -463,22 +465,29 @@ extension Painter {
   }
   static let land = 0xffc93c
 
-  /// spot: a drill's landing spot. The dots in the air stop at its rim and are clipped
-  /// out of it, so a high arc that climbs through it on the screen never covers it.
+  /// spot: a drill's landing spot (engine 3.3, the web's drawArc and drawArcTrack with a
+  /// spot). On the ground the trace is the flight's clear shadow, from the thrower to the
+  /// spot's rim. In the air the dots run all the way down, clipped out of the spot so they
+  /// meet its rim, and the climb to the top of the flight is smaller and fainter, so the
+  /// dots coming down into the spot read as the end of the path.
   func trajectory(
     _ arc: [V3], ground: Bool, spot: GroundMark? = nil,
     track: (rgb: Int, alpha: Double) = (ink, 0.28)
   ) {
     guard let end = arc.last else { return }
-    let stopShort = spot?.r ?? 0.45
+    let drill = spot?.r != nil
+    // where the line stops, along the ground from its last point: a drill's shadow at the
+    // spot's rim and its dots not at all (the clip ends them); otherwise the air stops short
+    let stopShort: Double? = drill ? (ground ? spot?.r : nil) : (ground ? nil : 0.45)
+    let top = drill && !ground ? (arc.indices.max { arc[$0].z < arc[$1].z } ?? 0) : 0
+    let climb = CGMutablePath()
     let p = CGMutablePath()
     var last: V3?
     var pen = false
-    for var v in arc {
+    for (i, original) in arc.enumerated() {
+      var v = original
       var stop = false
-      if ground {
-        v.z = projection.height(v.x, v.y)
-      } else if let last {
+      if let last, let stopShort {
         func distance(_ q: V3) -> Double { hypot(q.x - end.x, q.y - end.y) }
         let da = distance(last)
         let db = distance(v)
@@ -487,8 +496,14 @@ extension Painter {
           stop = true
         }
       }
+      if ground { v.z = projection.height(v.x, v.y) }
       if let q = projection.project(v) {
-        if pen { p.addLine(to: q) } else { p.move(to: q) }
+        if i <= top {
+          if i > 0, pen { climb.addLine(to: q) } else { climb.move(to: q) }
+        }
+        if i >= top {
+          if pen && i > top { p.addLine(to: q) } else { p.move(to: q) }
+        }
         pen = true
       } else {
         pen = false
@@ -497,8 +512,13 @@ extension Painter {
       if stop { break }
     }
     if ground {
-      ctx.setLineDash(phase: 0, lengths: [3, 5])
-      stroke(p, track.rgb, 2.5, alpha: track.alpha)
+      if drill {
+        ctx.setLineDash(phase: 0, lengths: [7, 6])
+        stroke(p, track.rgb, 3.5, alpha: min(1, track.alpha * 2.2))
+      } else {
+        ctx.setLineDash(phase: 0, lengths: [3, 5])
+        stroke(p, track.rgb, 2.5, alpha: track.alpha)
+      }
       ctx.setLineDash(phase: 0, lengths: [])
       return
     }
@@ -514,6 +534,10 @@ extension Painter {
     }
     ctx.setLineCap(.round)
     ctx.setLineDash(phase: 0, lengths: [0, 9])
+    if top > 0 {
+      stroke(climb, ink, 4.2, alpha: 0.4)
+      stroke(climb, white, 2.7, alpha: 0.4)
+    }
     stroke(p, ink, 7)
     stroke(p, white, 4.5)
     ctx.restoreGState()
