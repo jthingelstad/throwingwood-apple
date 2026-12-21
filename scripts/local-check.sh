@@ -79,6 +79,7 @@ phase checks "vendored words" scripts/vendor-words.sh check >> "$lanes/checks.lo
 phase checks "vendored art" scripts/vendor-art.sh check >> "$lanes/checks.log" 2>&1
 phase checks "pitch fixtures" scripts/vendor-pitch-conformance.sh check >> "$lanes/checks.log" 2>&1
 phase checks "version arithmetic" scripts/version.sh test >> "$lanes/checks.log" 2>&1
+phase checks "engine calls" python3 scripts/engine_calls.py >> "$lanes/checks.log" 2>&1
 
 (
   phase debug "kit tests, Debug" env WATCH_SECONDS=1200 scripts/kit-passes.sh --package-path ThrowingWoodKit
