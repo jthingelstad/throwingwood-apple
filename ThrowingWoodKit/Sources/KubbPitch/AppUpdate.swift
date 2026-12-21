@@ -102,8 +102,6 @@ public enum RemoteFeature: String, Sendable, CaseIterable {
   case openGames
   /// A host's best-of series in the lobby; a series under way plays on.
   case bestOf
-  /// HOLLER, neither sent nor shown.
-  case holler
   /// The app's error reports (the api's `report`, `kind: "error"`).
   case errorReports
 }
@@ -126,8 +124,7 @@ public enum SocialPart: String, Sendable, CaseIterable {
   /// only shows them, and the api's `preview` shows them first to the accounts it names.
   /// Ships off.
   case chips
-  /// (3.0) Emotes (the web's docs/EMOTES.md): the emote button in a match in place of
-  /// HOLLER, the shop and favorites from the profile, Most used on a profile and a pitch's
+  /// (3.0) Emotes (the web's docs/EMOTES.md): the emote button in a match, the shop and favorites from the profile, Most used on a profile and a pitch's
   /// card. The api's `preview` (the chips answer's) shows them first to the accounts it
   /// names. Needs `accounts`, `pitches` and `badges`. Ships off.
   case emotes

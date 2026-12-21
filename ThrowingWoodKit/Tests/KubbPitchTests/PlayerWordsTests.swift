@@ -5,13 +5,6 @@ import Testing
 // The web's tests/net/finding.test.mjs (`cardOf`) and tests/game/finding-client.test.mjs
 // "tap a name": a card's city and badges read strictly, the sheet's lines.
 @Suite struct PlayerWordsTests {
-  /// MUTE HOLLERS (the Hollers board; the web's player-sheet.js words).
-  @Test func theMuteWordsAreTheWebs() {
-    #expect(PlayerWords.mute == "MUTE HOLLERS")
-    #expect(PlayerWords.unmute == "UNMUTE HOLLERS")
-    #expect(PlayerWords.muted == "Muted: their hollers stop on your screen only. They are not told.")
-  }
-
   @Test func aCardWithoutCityOrBadgesIsAsBefore() throws {
     let m = try JSONNode.parse(#"{"card":{"signedIn":true,"name":"Salty Moss","king":"beach","country":"Sweden"}}"#)
     #expect(MemberCard.of(m) == MemberCard(name: "Salty Moss", king: "beach", country: "Sweden"))

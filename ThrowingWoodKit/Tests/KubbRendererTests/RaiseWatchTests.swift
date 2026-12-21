@@ -48,7 +48,7 @@ import simd
     // nothing watched: as before
     #expect(decide(.none) == Seat(caughtUp: true, acceptsInput: true, dropUnsentRaise: false, banner: false))
     #expect(decide(.none, mayAct: false).banner)
-    // Codex on PR #46: a shout or a member's coming and going during this device's own
+    // Codex on PR #46: a cast or a member's coming and going during this device's own
     // lead-in seats again; the raise it scheduled keeps its authority and is sent
     #expect(decide(.ownLeadIn) == Seat(caughtUp: true, acceptsInput: true, dropUnsentRaise: false, banner: false))
     // the authority truly lost (moved off the team, the seat changed, the pitch gone):

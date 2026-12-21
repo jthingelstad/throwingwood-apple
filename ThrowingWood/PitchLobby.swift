@@ -7,7 +7,7 @@ import SwiftUI
 /// name and one pill of facts ("Park · Invite only · PIN · #PK7MPQ2R"); a box of seats
 /// under Us and Them (your side first), each seat a card with a face, a name and one line,
 /// an open seat "Tap to fill"; the box's foot, "This game: …" and, while someone watches,
-/// "Watching: …"; the hollers; the one line over PLAY and the host's PLAY. Every seat, the
+/// "Watching: …"; the one line over PLAY and the host's PLAY. Every seat, the
 /// menu, the options and who is watching open a centred card (OverCard), never a sheet.
 /// READY and Sides are the web's alone (Jamie, 2026-12-15).
 struct LobbyCard: View {
@@ -40,10 +40,6 @@ struct LobbyCard: View {
             top
             head
             box
-            // hollers between games: never an observer's, nor with Hollers off
-            if !online.observing, online.hollersOn, model.holler != nil {
-              LobbyHollers(online: online).frame(maxWidth: tablet ? 760 : .infinity)
-            }
             Spacer(minLength: 0)
             foot
           }
@@ -321,9 +317,6 @@ struct LobbyCard: View {
         }
         .modifier(SeatFace(dashed: false))
         .opacity(m.connected ? 1 : 0.55)
-        .overlay(alignment: .topTrailing) {
-          if let said = online.lobbyHoller(m.id) { LobbyHollerTag(text: said, name: m.name).offset(x: 6, y: -10) }
-        }
       }
       .buttonStyle(.gamePlain)
       .accessibilityLabel([m.name, line].filter { !$0.isEmpty }.joined(separator: ", "))
@@ -541,7 +534,6 @@ struct LobbyCard: View {
       m.side.map { LobbyWords.withSide(words[$0] ?? $0) } ?? LobbyWords.watching,
     ].compactMap { $0 }.joined(separator: " · ")
     let host = online.isHost && house == nil
-    let mute = muteHollers(m.id)
     return OverCard(id: "lobby-person", width: 440, close: close) {
       WhoHead(face: face(m), name: m.name, line: line, ring: ring(m.side))
       if namesOpen, g {
@@ -562,17 +554,12 @@ struct LobbyCard: View {
           .buttonStyle(WoodButton())
           .accessibilityIdentifier("member-move")
       }
-      if mute != nil || host {
-        VStack(spacing: 0) {
-          if let mute { MuteButton(mute: mute) }
-          if host {
-            QuietButton(LobbyWords.remove) {
-              close()
-              kicking = m
-            }
-            .accessibilityIdentifier("member-kick")
-          }
+      if host {
+        QuietButton(LobbyWords.remove) {
+          close()
+          kicking = m
         }
+        .accessibilityIdentifier("member-kick")
         .frame(maxWidth: .infinity)
       }
     }
@@ -663,13 +650,6 @@ struct LobbyCard: View {
         .accessibilityIdentifier("seat-remove")
       }
     }
-  }
-
-  /// MUTE HOLLERS on a person's card: never this device's own, and only while hollers
-  /// show here (the web's pitch.js `mute`).
-  private func muteHollers(_ id: String) -> MuteHollers? {
-    guard id != online.pitch.you, online.hollerShown, model.holler != nil else { return nil }
-    return MuteHollers(on: online.isMuted(id)) { [online] on in online.mute(id, on) }
   }
 
   // MARK: the record and the scene
@@ -884,21 +864,6 @@ private struct WhoHead: View {
       Spacer(minLength: 0)
     }
     .padding(.trailing, 24)
-  }
-}
-
-/// MUTE HOLLERS / UNMUTE HOLLERS, the quiet button, kept as pressed on this card.
-private struct MuteButton: View {
-  let mute: MuteHollers
-  @State private var muted: Bool?
-  var body: some View {
-    let on = muted ?? mute.on
-    QuietButton(on ? LobbyWords.unmute : LobbyWords.mute) {
-      mute.set(!on)
-      muted = !on
-    }
-    .accessibilityAddTraits(on ? .isSelected : [])
-    .accessibilityIdentifier("player-mute")
   }
 }
 

@@ -2,9 +2,8 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
-// Pick a pitch at TV size, scene first, and the hollers at TV size (Throwing Wood 3.0
-// polish, the canvas's TV board; 2.1.2's Scenes and Hollers boards; docs/TVOS.md "The
-// screens"). Shared by the Apple TV and the iPad's pitch display, never forked per app.
+// Pick a pitch at TV size, scene first (Throwing Wood 3.0 polish, the canvas's TV board;
+// 2.1.2's Scenes board; docs/TVOS.md "The screens"). Shared by the Apple TV and the iPad's pitch display, never forked per app.
 
 /// The start screen over the attract match: Pick a pitch (the TV board). The head is the
 /// title, then the profile (or a plain Sign in) and the gear; down the left the filters,
@@ -943,79 +942,3 @@ struct KingShape: Shape {
     return p
   }
 }
-
-// MARK: - Hollers at TV size (the Hollers board; the iPhone's HollerPops and CrowdLineView)
-
-/// Where the TV's hollers come from: the pitch, or the review pictures' stand-in. The TV
-/// shows hollers and never sends one (it has no HOLLER).
-@MainActor protocol DisplayHollerFeed {
-  var pops: [ShownHoller] { get }
-  var crowd: CrowdLine { get }
-  var popsShown: Bool { get }
-}
-extension OnlinePitch: DisplayHollerFeed {}
-
-/// The hollers over the match, at the top under the score: the Crowd line (the watchers'),
-/// then each holler popped with its sender's name, an emoji drawn large. Never a control.
-struct DisplayHollers: View {
-  let feed: any DisplayHollerFeed
-  var paint = DisplayPaint.day
-  var body: some View {
-    let pops = feed.popsShown ? feed.pops : []
-    let crowd = feed.popsShown ? feed.crowd : CrowdLine()
-    VStack(spacing: 12) {
-      if !crowd.isEmpty {
-        (Text("👀 ") + Text(Holler.crowdWord.uppercased()).tracking(2).foregroundStyle(paint.muted)
-          + Text(" " + crowd.text))
-          .font(bigText(28, .bold)).foregroundStyle(paint.ink)
-          .multilineTextAlignment(.center).lineLimit(2)
-          .padding(.horizontal, 22).padding(.vertical, 8)
-          .background(paint.paper.opacity(0.92), in: RoundedRectangle(cornerRadius: 22))
-          .transition(.opacity)
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(crowd.spoken)
-          .accessibilityIdentifier("crowd-line")
-      }
-      ForEach(pops) { s in
-        HStack(alignment: .center, spacing: 18) {
-          if let face = s.face { FacePicture(face: face, size: 40) }
-          Text(s.name).font(bigText(30, .heavy)).foregroundStyle(paint.ink).lineLimit(1)
-          if s.piece.isEmoji {
-            Text(s.piece.text).font(.system(size: 64))
-          } else {
-            Text(s.piece.text).font(bigDisplay(46)).foregroundStyle(paint.ink).lineLimit(1).minimumScaleFactor(0.7)
-          }
-        }
-        .padding(.horizontal, 24).padding(.vertical, s.piece.isEmoji ? 2 : 8)
-        .background(RoundedRectangle(cornerRadius: 8).fill(paint.paper))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(paint.ink, lineWidth: 4))
-        .background(RoundedRectangle(cornerRadius: 8).fill(paint.ink).offset(x: 5, y: 5))
-        .transition(.scale(scale: 0.6).combined(with: .opacity))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(s.spoken)
-      }
-    }
-    .frame(maxWidth: 1000)
-    .animation(.easeOut(duration: 0.18), value: pops.map(\.id))
-    .animation(.easeOut(duration: 0.18), value: crowd.isEmpty)
-    .allowsHitTesting(false)
-    .accessibilityIdentifier("hollers")
-  }
-}
-
-#if targetEnvironment(simulator)
-  /// The review pictures' hollers (TV_REVIEW=hollers): two pops and the Crowd line, with
-  /// invented names, over the attract match.
-  struct ReviewHollers: DisplayHollerFeed {
-    let pops = [
-      ShownHoller(name: "Brave Birch", piece: .phrase("NICE STICK!"), id: 1),
-      ShownHoller(name: "Salty Moss", piece: .emoji("🔥"), id: 2),
-    ]
-    let crowd = CrowdLine(
-      said: [
-        CrowdLine.Said(name: "Jolly Pine", piece: .phrase("HOLY COW!"), from: nil, at: 0),
-        CrowdLine.Said(name: "Witty Elm", piece: .emoji("🎉"), from: nil, at: 0),
-      ], watching: 2)
-    let popsShown = true
-  }
-#endif

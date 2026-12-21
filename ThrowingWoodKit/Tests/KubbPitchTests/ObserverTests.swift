@@ -23,16 +23,15 @@ import Testing
     #expect(try JSONNode.parse(p.control)["sides"]?.items.isEmpty == true)
     #expect(try JSONNode.parse(p.control)["cpu"]?.bool == false)
     #expect(try hash(p) == hash(host))
-    // nothing it may write: no action, no frame, no lobby, no options, no start, no shout
+    // nothing it may write: no action, no frame, no lobby, no options, no start, no cast
     #expect(try await p.take(JSONText(#"{"type":"resign","side":"A"}"#)) == false)
     #expect(try await p.frame(JSONText(#"{"dt":0.016}"#)) == nil)
     #expect(try await p.prepareLobby(options: ["scene": "night"]) == false)
     await #expect(throws: PitchError.self) { try await p.joinTeam("A") }
     await #expect(throws: PitchError.self) { try await p.reduce("setOptions", fields: []) }
     #expect(try await p.start(seed: 1, at: startAt) == false)
-    #expect(p.shout(.phrase("NICE!")) == false && p.shout(.emoji("🔥")) == false)
     try p.castAim(now: 10_000)
-    #expect(!p.pitch.cast(JSONText("{}")))
+    #expect(!p.pitch.cast(JSONText("{}")) && !p.pitch.cast(JSONText(#"{"t":"shout","w":"NICE!"}"#), all: true))
     p.pitch.act(id: "never-1", n: 1, seq: 1, a: JSONText("{}"), h: "h", snap: "s", over: false)
     // the host away for a minute changes nothing: the pitch hands the host on, not it
     fake.links(of: "Host_0001").last!.swallow = true

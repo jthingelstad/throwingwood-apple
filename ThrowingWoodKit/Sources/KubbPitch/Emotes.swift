@@ -2,7 +2,7 @@ import Foundation
 
 // Emotes (Throwing Wood 3.0; Jamie, 2026-12-14), the web's src/net/emotes.js and
 // docs/EMOTES.md: short animated reactions a signed-in player or watcher sends from the
-// pitch, bought with chips in the shop on the profile. They replace the Holler. This file
+// pitch, bought with chips in the shop on the profile. This file
 // is the part with no drawing: the catalog as the app reads it, the account's calls, the
 // rules the picker, the Collection, the Shop and the pitch share, and the words. The catalog and its art
 // are the site's (`EmoteStore`), never bundled, so a new emote needs no App Store build.

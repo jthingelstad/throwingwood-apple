@@ -42,7 +42,6 @@
       case "newer", "older": return p?.versionCard?.rawValue == mode
       case "handoff": return p?.stage == .match && (p?.board.handoff != nil || p?.board.cue != nil)
       case "flight": return model.playing
-      case "shout": return p?.pops.isEmpty == false && p?.board.handoff == nil
       case "winner": return p?.board.need?.kind == "over"
       case "menu", "report", "feedback": return p?.stage == .match
       case "observe", "observemoved":
@@ -82,17 +81,6 @@
             do { try await online.addComputer("B", level: "club") } catch { print("review bot: \(error)") }
           }
           try? await Task.sleep(for: .milliseconds(600))
-          // a lobby holler on the host's own row (REVIEW_LOBBY_HOLLER, the Hollers board)
-          // (said again while the review looks: a lobby holler shows for 4 s)
-          if let w = ProcessInfo.processInfo.environment["REVIEW_LOBBY_HOLLER"] {
-            Task {
-              for _ in 0..<20 {
-                online.shout(.phrase(w))
-                try? await Task.sleep(for: .seconds(3))
-              }
-            }
-            try? await Task.sleep(for: .milliseconds(300))
-          }
         }
         if mode == "menu" { model.screen = .menu }
         if mode == "observemoved", let board = model.online?.board {

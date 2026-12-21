@@ -67,23 +67,13 @@ struct PlayerNameButton<Label: View>: View {
   }
 }
 
-/// MUTE HOLLERS on a person's sheet (the Hollers board; the web's player-sheet.js `mute`):
-/// whether they are muted now, and the switch. This device's alone, for this visit.
-struct MuteHollers {
-  let on: Bool
-  let set: (Bool) -> Void
-}
-
 struct PlayerSheet: View {
   /// For VIEW PROFILE: the player's page, asking their tag.
   let model: GameModel
   let who: PlayerWho
-  /// nil: no MUTE HOLLERS (a bot's, your own, or hollers off).
-  var mute: MuteHollers? = nil
   /// Open on the whole profile (a tag's page, 3.0).
   var opensFull = false
   let close: () -> Void
-  @State private var muted: Bool?
   @State private var full = false
   /// The short sheet's height, measured: it is as tall as what it holds.
   @State private var height: CGFloat = 220
@@ -201,32 +191,12 @@ struct PlayerSheet: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// CLOSE, MUTE HOLLERS (a person's) and VIEW PROFILE (a card's), the note under them
-  /// when muted; MUTE HOLLERS takes a row of its own where the three do not fit.
+  /// CLOSE and VIEW PROFILE (a card's).
   private func foot(more: Bool) -> some View {
-    let isMuted = muted ?? mute?.on ?? false
-    return VStack(alignment: .leading, spacing: 6) {
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 12) {
-          closeButton
-          Spacer(minLength: 0)
-          muteButton(isMuted)
-          if more { viewButton }
-        }
-        VStack(alignment: .leading, spacing: 6) {
-          HStack {
-            closeButton
-            Spacer(minLength: 0)
-            if more { viewButton }
-          }
-          muteButton(isMuted)
-        }
-      }
-      if mute != nil, isMuted {
-        Text(PlayerWords.muted).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
-          .fixedSize(horizontal: false, vertical: true)
-          .accessibilityIdentifier("player-muted")
-      }
+    HStack(spacing: 12) {
+      closeButton
+      Spacer(minLength: 0)
+      if more { viewButton }
     }
   }
   private var closeButton: some View {
@@ -236,16 +206,5 @@ struct PlayerSheet: View {
     Button(PlayerWords.view) { full = true }.buttonStyle(WoodButton())
       .fixedSize()
       .accessibilityIdentifier("player-view")
-  }
-  @ViewBuilder private func muteButton(_ on: Bool) -> some View {
-    if let mute {
-      QuietButton(on ? PlayerWords.unmute : PlayerWords.mute) {
-        mute.set(!on)
-        muted = !on
-      }
-      .fixedSize()
-      .accessibilityAddTraits(on ? .isSelected : [])
-      .accessibilityIdentifier("player-mute")
-    }
   }
 }

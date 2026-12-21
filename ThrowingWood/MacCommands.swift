@@ -55,7 +55,7 @@ extension GameModel {
     _ = (revision, onlineRevision, playing)
     return pitch != nil && error == nil && notice == nil && accountSheet == nil && display == nil &&
       webReplay == nil && update != .updateToKeepPlaying && online?.versionCard == nil &&
-      !emoteOpen && !hollerOpen && !mac.showControls && mac.layers.isEmpty && !mac.hasPresentation
+      !emoteOpen && !mac.showControls && mac.layers.isEmpty && !mac.hasPresentation
   }
 
   func canMacCommand(_ command: MacCommand) -> Bool {

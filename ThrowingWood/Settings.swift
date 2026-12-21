@@ -350,7 +350,7 @@ struct YouName: View {
 }
 
 /// Settings: the device's own choices in one place (the owner's scopes: name,
-/// sound, haptics, hollers; and the app's icon), reached from home, a set-up
+/// sound, haptics; and the app's icon), reached from home, a set-up
 /// screen's line, the match and pitch menus and the practice menu. Nothing about one game is here: those
 /// are the game's options (the solo options, the practice menu, the lobby). The 1.0
 /// design: the name picker (2.1.2, the Names board), Sound, Haptics, one muted line,
@@ -390,7 +390,7 @@ struct SettingsCard: View {
 
 /// Settings' rows (web 3.0.8, the Settings board; the web's settingsCard): the muted line,
 /// a guest's "Your name for now" with SHUFFLE (signed in, the name is the profile's), then
-/// "This device": Sound, Haptics, Hollers, Throw and the app icon.
+/// "This device": Sound, Haptics, Throw and the app icon.
 struct DeviceRows: View {
   @Bindable var model: GameModel
   @State private var icon = AppIconChoice()
@@ -408,14 +408,6 @@ struct DeviceRows: View {
     #if targetEnvironment(macCatalyst)
     Button("Controls & timing") { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
     #endif
-    // Hollers on a shared pitch (the Hollers board; the web's settings.js): off, none
-    // sent or shown on this device. Gone with emotes shown, which replace them (the
-    // web's docs/EMOTES.md "No more Holler")
-    if !model.emotesShown {
-      FormRow(HollerWords.setting) { full in
-        Segmented(onOff: HollerWords.setting, value: $model.hollers, full: full)
-      }
-    }
     // the throw a person starts each game with (the web's Throw row); a lobby changes it
     // for one game
     ThrowRow(model: model).disabled(model.online?.throwLocked == true)
@@ -505,7 +497,7 @@ struct SettingsButton: View {
     Button(action: model.openSettings) {
       Text("Settings")
     }
-    .accessibilityHint("Your name, sound, haptics, hollers and app icon")
+    .accessibilityHint("Your name, sound, haptics and app icon")
   }
 }
 
@@ -572,10 +564,6 @@ struct SettingsOver: View {
     section(SettingsTabWords.device, id: "settings-device") {
       row(onOff(SettingsTabWords.sound, id: "mute", model.feedback.sound) { model.feedback.sound = $0 }, first: true)
       row(onOff(SettingsTabWords.haptics, id: "haptics", model.feedback.haptics) { model.feedback.haptics = $0 })
-      // Hollers on a shared pitch, gone with emotes shown (the web's docs/EMOTES.md)
-      if !model.emotesShown {
-        row(onOff(HollerWords.setting, id: "hollers", model.hollers) { model.hollers = $0 })
-      }
       if icon.available {
         SetRow(label: SettingsTabWords.appIcon, value: SceneID.entry(icon.icon.scene).name, id: "settings-icon") {
           icons = true

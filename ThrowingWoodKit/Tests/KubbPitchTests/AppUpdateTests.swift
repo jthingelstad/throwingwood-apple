@@ -194,7 +194,7 @@ import Testing
     "tvos":{"appStore":null,"onlinePlay":null,"supported":null},\
     "visionos":{"appStore":"2.0.0","onlinePlay":null,"supported":null},\
     "pitch":{"servers":["wss://pitch.throwingwood.workers.dev","wss://kubb-pitch.throwingwood.workers.dev"]},\
-    "features":{"reels":true,"share":true,"openGames":true,"bestOf":true,"holler":true,"errorReports":true},\
+    "features":{"reels":true,"share":true,"openGames":true,"bestOf":true,"holler":false,"errorReports":true},\
     "announcement":null,\
     "web":{"version":"2.0.0","engines":["1.13.10"]}}
     """
@@ -261,12 +261,14 @@ import Testing
   @Test func aFeatureIsOffOnlyWhenExactlyFalse() throws {
     let s = try #require(
       Self.read(
-        #"{"schema":1,"features":{"share":false,"openGames":"false","bestOf":null,"holler":0,"later":false}}"#))
+        #"{"schema":1,"features":{"share":false,"openGames":"false","bestOf":null,"later":false}}"#))
     #expect(s.off == [.share])
     #expect(!s.isOn(.share))
-    for f in [RemoteFeature.openGames, .bestOf, .holler, .errorReports] { #expect(s.isOn(f), "\(f)") }
+    for f in [RemoteFeature.openGames, .bestOf, .errorReports] { #expect(s.isOn(f), "\(f)") }
     // `reels` is a name this build does not know (the reels went in web 3.0.24): ignored
     #expect(try #require(Self.read(#"{"schema":1,"features":{"reels":false}}"#)).off.isEmpty)
+    // so is `holler` (the Holler is gone, 2026-12-21; the web keeps it false for older apps)
+    #expect(try #require(Self.read(#"{"schema":1,"features":{"holler":false}}"#)).off.isEmpty)
     #expect(try #require(Self.read(#"{"schema":1,"features":{"errorReports":false}}"#)).off == [.errorReports])
     #expect(try #require(Self.read(#"{"schema":1,"features":[false]}"#)).off.isEmpty)
     // no file at all: everything on
@@ -313,20 +315,20 @@ import Testing
     var told: [RemoteSettings] = []
     c.onSettings = { told.append($0) }
     #expect(await c.ask())
-    #expect(c.isOn(.holler) && c.announcement == nil && told.count == 1)
+    #expect(c.isOn(.bestOf) && c.announcement == nil && told.count == 1)
     t += UpdateCheck.every
     answer.data = Self.json(
-      Self.whole.replacingOccurrences(of: #""holler":true"#, with: #""holler":false"#)
+      Self.whole.replacingOccurrences(of: #""bestOf":true"#, with: #""bestOf":false"#)
         .replacingOccurrences(of: #""announcement":null"#, with: #""announcement":"Hello""#))
     #expect(await c.ask())
-    #expect(!c.isOn(.holler) && c.announcement == "Hello" && told.count == 2)
+    #expect(!c.isOn(.bestOf) && c.announcement == "Hello" && told.count == 2)
     // the same file again tells nothing new
     t += UpdateCheck.every
     #expect(await c.ask())
     #expect(told.count == 2)
     // a later launch reads the kept file, with no ask
     let later = UpdateCheck(url: c.url, app: "2.0.0", store: store, fetch: { _ in throw URLError(.notConnectedToInternet) })
-    #expect(!later.isOn(.holler) && later.announcement == "Hello")
+    #expect(!later.isOn(.bestOf) && later.announcement == "Hello")
   }
 
   func freshStore() -> UserDefaults {

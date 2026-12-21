@@ -60,8 +60,6 @@ public enum PitchEndpoints {
   public static var namesWords: URL { site.appending(path: "names-words.json") }
   /// How the game looks, served (the web's docs/VERSIONS.md "/look.json").
   public static var look: URL { site.appending(path: "look.json") }
-  /// The hollers' list, served (the web's docs/VERSIONS.md "/hollers.json").
-  public static var hollers: URL { site.appending(path: "hollers.json") }
   /// Every badge, served (3.0; the web's docs/VERSIONS.md "/badges.json").
   public static var badges: URL { site.appending(path: "badges.json") }
   /// The emotes' catalog (3.0, the web's docs/EMOTES.md "The catalog"): every emote's

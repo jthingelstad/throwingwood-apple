@@ -213,17 +213,12 @@ public final class PitchSession {
   public internal(set) var scene: PitchScene, camera: Camera, dial: DialState
   public private(set) var result: ThrowResult?, bursts: [HitBurst] = []
   /// Throws that came to rest on this board, each counted once as it landed (or was
-  /// skipped to its end): the hollers' moment row follows it (OnlinePitch).
+  /// skipped to its end).
   public private(set) var landings = 0
   /// Actions that settled on this board: each landing, and each turn the computer played
   /// out at once (SKIP, `cpuPlay`), whose throws never land here. The bots' emotes ask the
   /// engine once each (BotBanter).
   public private(set) var settled = 0
-  /// What the last throw to land did beyond its verdict, for the moment row
-  /// (Holler.momentKind; the web's game.js result `king` and `inkast`): the king fell (a
-  /// burst of the engine's own not taken back), a kubb thrown in (the recording's
-  /// marker). Neither on a throw to go.
-  public private(set) var landedKing = false, landedIn = false
   /// Kings toppled on this board's playback, each counted as its burst is reached (a
   /// burst of the engine's own not taken back, never on a throw to go): a board on the
   /// screen plays KingMoment for each new one.
@@ -1442,9 +1437,6 @@ public final class PitchSession {
     result = shownResult(recording.result)
     resultAge = 0
     noteOwnResult()
-    let togo = result?.togo == true
-    landedKing = !togo && recording.timeline.bursts.contains { $0.kind == "king" && $0.takenBack != true }
-    landedIn = !togo && recording.marker != nil
     landings += 1
     settled += 1
   }

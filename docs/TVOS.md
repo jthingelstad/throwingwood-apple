@@ -110,17 +110,12 @@ open seat is dashed: the host's "Add a bot", else "Open seat" where a side has n
   its knocks heard again at the slower pace. A new throw always cuts a replay short. A
   throw seen in the wide view, a throw to go and any throw under Reduce Motion are never
   replayed.
-- **Hollers** (2.1.2, the Hollers board). On the pitch display the TV shows the players'
-  hollers large at the top: the Crowd line (watchers' hollers and how many watch) and each
-  player's pop, their name and the phrase in the title face or the emoji big, on paper
-  plates (`DisplayHollers`, fed by `OnlinePitch`'s `pops` and `crowd`). The TV sends no
-  hollers.
 - **Emotes** (3.0; docs/ONLINE.md "Emotes"). While emotes are shown (`social.pitches`,
   `social.accounts` and `social.emotes` on; the display joins without a player card)
-  they replace the hollers: each pitch the display holds, the live one and the
-  screensaver's, joins with `emotes: 1` and has no hollers (`DisplayModel.syncEmotes`).
+  each pitch the display holds, the live one and the screensaver's, joins with
+  `emotes: 1` (`DisplayModel.syncEmotes`).
   What players and watchers send plays over the broadcast at twice the phone's size
-  (`EmotePlacesView`, `EmoteSpots.tv`): far under the score bug where the hollers stood,
+  (`EmotePlacesView`, `EmoteSpots.tv`): far under the score bug,
   near above the lower third, the crowd at the right, over the winner card too (a
   member may send between games), each
   bubble in its emote's tier outline. The catalog and art are the site's, as on the phone. The TV sends none and has no shop.
@@ -538,7 +533,7 @@ nothing it would not send anyway: `home` (Pick a pitch with five invented
 pitches, the first row focused), `code` (Enter a code with "K7M" typed), `picker` (PLAY's
 scene picker), `lobby` (NEW PITCH on Snow with two people on Team A, a pitch name
 and PIN 4827; needs a local pitch server through `PITCH_DEV_PORT` and `SOCIAL=pitches`) and
-`hollers` (two pops and the Crowd line over the attract match) and `emotes` (one at each
+`emotes` (one at each
 place over the attract match, the art from the web's `public/` served on 127.0.0.1:4322). For example:
 
 ```sh

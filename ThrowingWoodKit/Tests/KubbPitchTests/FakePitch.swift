@@ -17,8 +17,6 @@ import Foundation
     var closed = false
     /// The revision its join spoke (2 or 3).
     var rev = 2
-    /// When this observer's last crowd shout went (ms), for `crowdShoutMs`.
-    var lastCrowdShout: Int?
     /// (server 36) Its join said `emotes: 1`: it is sent `emote` frames. When its last
     /// emote went (ms), for `emoteMs`.
     var emotes = false
@@ -181,13 +179,6 @@ import Foundation
   var pinTries = 0
   var pinWaitUntil = 0
   static let pinWaitMs = 600_000
-  /// The crowd's hollers (2.1.2, section 5 "cast", the Worker's `CROWD_HOLLERS`): on, a
-  /// revision 3 observer may cast a shout and nothing else, at most one every 2 s a
-  /// connection (past it dropped, `error rate`), relayed to every other revision 3
-  /// connection and to no revision 2 one. Off (the default, as deployed), every observer
-  /// cast is refused `observer`.
-  var crowdShout = false
-  static let crowdShoutMs = 2000
   /// (server 36, section 5 "emote") The pitch's copy of the catalog's ids, the free eight,
   /// and what a card token owns besides them (a real pitch reads the card's `e`).
   var emoteIds: Set<String> = Set(EmoteFixture.free + EmoteFixture.paid)
@@ -327,16 +318,6 @@ import Foundation
     }
     let role = members[id]!.role
     if t == "emote" { return emote(link, id, msg) }
-    if role == "observer", t == "cast", crowdShout, link.rev == 3, msg["d"]?["t"]?.string == "shout" {
-      let at = Int(Date().timeIntervalSince1970 * 1000)
-      if let last = link.lastCrowdShout, at - last < Self.crowdShoutMs {
-        return error(link, "rate", re: "cast", id: nil)
-      }
-      link.lastCrowdShout = at
-      let frame = JS.object([("t", .string("cast")), ("m", .string(id)), ("s", .int(s)), ("ts", .int(tick())), ("d", .raw(msg["d"]!.raw))])
-      for l in joinedLinks(except: link) where l.rev == 3 { l.push(frame) }
-      return
-    }
     if role == "observer", ["set", "start", "act", "cast"].contains(t) {
       return error(link, "observer", re: t, id: msg["id"])
     }

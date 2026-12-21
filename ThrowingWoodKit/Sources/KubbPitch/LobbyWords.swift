@@ -93,8 +93,6 @@ public enum LobbyWords {
   public static let followFailed = "Couldn't do that. Try again."
   public static let unfollowed = "Not following this pitch."
   public static let sitOut = "SIT OUT"
-  public static let mute = "MUTE HOLLERS"
-  public static let unmute = "UNMUTE HOLLERS"
   public static let noProfile = "No profile yet."
   /// The kick's question (the Confirms board).
   public static func removeQuestion(_ name: String) -> String { "Remove \(name)?" }

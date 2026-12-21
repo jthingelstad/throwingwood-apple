@@ -6,7 +6,7 @@ import Testing
 
 /// Badges from the server (3.0): the site's /badges.json read as the web's `readBadgeList`
 /// reads it (docs/VERSIONS.md "/badges.json", "What the Apple apps mirror"), one-level
-/// badges on the board, and the fetch kept as the hollers' is.
+/// badges on the board, and the fetch kept as the look's is.
 @Suite(.tags(.everyChange)) struct ServedBadgesTests {
   /// Two of the engine's badges and three of the over file's, as the site serves them.
   static let served = """
@@ -140,7 +140,7 @@ import Testing
     #expect(BadgeWords.reachedOn(nil) == "Reached")
   }
 
-  @MainActor @Test func theListIsFetchedAndKeptAsTheHollersAre() async throws {
+  @MainActor @Test func theListIsFetchedAndKept() async throws {
     let store = UserDefaults(suiteName: "served-badges-\(UUID())")!
     var now = Date(timeIntervalSince1970: 1_765_380_000)
     var took: [BadgeList] = []

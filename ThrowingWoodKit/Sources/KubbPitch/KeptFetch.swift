@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// The site's small files (`/versions.json`, `/look.json`, the badges, the hollers, the
+/// The site's small files (`/versions.json`, `/look.json`, the badges, the
 /// names' words, the emotes' catalog and sound index), each kept on the device with the
 /// ETag it came with. The next ask sends `If-None-Match`, and a 304 answers from the kept
 /// copy, so an unchanged file costs a few hundred bytes (the web's service worker and the

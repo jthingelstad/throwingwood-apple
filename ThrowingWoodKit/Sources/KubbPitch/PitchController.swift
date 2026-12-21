@@ -152,7 +152,6 @@ import KubbEngine
   private var lastAim: JSONText?
   private var lastAimAt = 0
   private var aimCount = 0
-  private var lastShoutAt: Int?
   /// An observer (`?observe=1`, the web's docs/OBSERVER.md): a member with no seat
   /// that never acts, never writes the document and is never host (the pitch decides).
   public let observing: Bool
@@ -672,8 +671,8 @@ import KubbEngine
 
   /// Send the name again when what the pitch may take changed (a member on 1.13 came or
   /// went, the next match's engine moved): only when it differs from what was last sent.
-  /// The web's sayName. A watcher's too: its hollers are shown by name in the Crowd line
-  /// (the crowd hollers, 2.1.2), as the web's watcher's are.
+  /// The web's sayName. A watcher's too: it is shown by name in the watchers' row, as the
+  /// web's watcher's is.
   private func sayName() {
     guard let own = cardName ?? deviceName else { return }
     let w = wireName(own)
@@ -2463,7 +2462,7 @@ import KubbEngine
   /// This member's aim, cast while it changes, at most 15 a second (the web's aim.js
   /// AimSender): `{ t: "aim", s: <aimState>, k: <a count of this member's samples>,
   /// c: <this device's clock, ms> }`. `final`, the aim just before a release, goes at
-  /// once and reaches every watcher past the thinning (`all`). A shout spends a slot.
+  /// once and reaches every watcher past the thinning (`all`).
   public func castAim(
     _ displayAim: JSONText? = nil, final: Bool = false,
     now: Int = Int(Date().timeIntervalSince1970 * 1000)
@@ -2478,33 +2477,6 @@ import KubbEngine
       lastAim = aim
       lastAimAt = now
     }
-  }
-  /// HOLLER: one of `Holler`'s phrases, lobby words or emoji (the list held; nothing
-  /// else is sent, never a retired word), at most one each 0.7 s. A watcher hollers too
-  /// on a revision 3 pitch (the crowd hollers, PROTOCOL.md section 5 "cast"), at most one
-  /// each 2 s (`crowdGapMs`, the pitch's `crowdShoutMs`).
-  /// A player's hollers at most this often, and a watcher's (the web's `shoutGapMs` and
-  /// `crowdGapMs`).
-  public static let shoutGapMs = 700, crowdGapMs = 2000
-  /// A watcher may holler: it joined a pitch that answered revision 3 (the 2.1 apps while
-  /// /versions.json's `social.pitches` is on). The pitch may still refuse it `observer`
-  /// (its `CROWD_HOLLERS` off), which the screen takes as "no hollers here".
-  public var mayCrowdHoller: Bool {
-    observing && pitch.speaksCards && pitch.joinedRevision >= PitchClient.revisionCards
-  }
-  @discardableResult public func shout(
-    _ piece: Holler.Piece, now: Int = Int(Date().timeIntervalSince1970 * 1000)
-  ) -> Bool {
-    let gap = observing ? Self.crowdGapMs : Self.shoutGapMs
-    guard !observing || mayCrowdHoller, Holler.offered(piece),
-      lastShoutAt == nil || now - lastShoutAt! >= gap
-    else { return false }
-    if pitch.cast(piece.payload.json, all: true) {
-      lastShoutAt = now
-      lastAimAt = now  // a shout spends an aim slot: the two stay under the cast limit
-      return true
-    }
-    return false
   }
 }
 
