@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The same plan for PRs and local checks. Unknown inputs compile every target."""
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -41,9 +42,49 @@ def readers(path):
     return FIXTURE_READERS.get(path)
 
 
-def plan(paths):
+# Source names alone miss suites testing several collaborators. A new
+# source without a known reader runs its module, including renamed suites.
+READERS = {
+    "PitchRenderer": {"RendererTests", "SceneTests"},
+    "PitchController": {"PitchTests", "PitchClientTests", "TwoEnginesTests", "SlicedPitchTests"},
+    "OnlinePitch": {"OnlineTests", "OnlineFlightTests", "WatcherCatchUpTests", "WatcherMidMatchTests"},
+    "PitchSession": {"OnlineGamesTests", "SoloTests", "SoloReplayTests", "TwoEnginesSoloTests"},
+    "AccountStore": {"AccountTests", "AppleAccountTests"},
+}
+MODULES = {"KubbEngineTests", "KubbPitchTests", "KubbRendererTests"}
+
+
+@lru_cache(maxsize=1)
+def declared():
+    found = {}
+    for target in MODULES:
+        folder = Path("ThrowingWoodKit/Tests") / target
+        found[target] = {name for file in folder.rglob("*.swift")
+                         for name in re.findall(r"\b(?:class|struct|enum)\s+(\w+Tests)\b", file.read_text())}
+    return found
+
+
+def source_suites(path):
+    module = path.split("/")[2] + "Tests"
+    if module not in MODULES:
+        return {"KubbEngineTests"} if module in ("CLuaTests", "CMuslTests") else MODULES
+    if module == "KubbEngineTests":
+        return {module}
+    stem = Path(path).stem
+    if stem in READERS:
+        return READERS[stem]
+    candidate = stem + "Tests"
+    return {candidate} if candidate in declared()[module] else {module}
+
+
+def plan(paths, broad=False):
     targets, suites, ui = set(), set(BASE), set()
     docs = bool(paths)
+    if broad:
+        docs = False
+        suites.update(MODULES)
+        ui.add("*")
+        targets.update(ALL)
     if not paths:
         targets.update(ALL)
     for path in paths:
@@ -87,15 +128,16 @@ def plan(paths):
         else:
             targets.update(ALL)
             if path.startswith("ThrowingWoodKit/Sources/"):
-                if path.startswith(("ThrowingWoodKit/Sources/CLua/", "ThrowingWoodKit/Sources/CMusl/",
-                                    "ThrowingWoodKit/Sources/KubbEngine/")):
-                    suites.add("KubbEngineTests")
-                if re.fullmatch(r"\w+", stem):
-                    suites.add(stem + "Tests")
+                suites.update(source_suites(path))
                 for name, suite in SCREENS.items():
                     if name in stem:
                         ui.add(suite)
-    return dict(docs=docs, targets=sorted(targets), suites="|".join(sorted(suites)),
+    unknown = suites - MODULES - set.union(*declared().values())
+    if unknown:
+        raise ValueError("No Swift suite declared for " + ", ".join(sorted(unknown)))
+    names = "|".join(sorted(suites))
+    return dict(docs=docs, targets=sorted(targets), suites=names,
+                swift_filter=rf"(^|\.)({names})(\.|/)",
                 ui=sorted(ui))
 
 
@@ -125,7 +167,7 @@ def workflow(selection):
 if __name__ == "__main__":
     files = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "-z",
                                      *sys.argv[1:]]).decode().split("\0")
-    result = plan([p for p in files if p])
+    result = plan([p for p in files if p], broad=os.environ.get("BROAD") == "true")
     print(json.dumps(result))
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:

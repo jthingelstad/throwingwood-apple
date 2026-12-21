@@ -66,6 +66,9 @@ review steps.
   UI run, two runners share the same compiled apps and xctestrun. Both must pass.
   Changes to a shared UI test helper run the whole bundle. For these, one runner takes
   three named suites and the other takes everything else, including new suites.
+  The kit planner uses explicit readers for shared sources, then declared test names,
+  then a whole test module. Use the manual test workflow with broad enabled for all kit
+  suites, all phone suites and one simulator smoke test each on TV and Vision.
   Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the behaviour
   you changed.
 - For a control expected to appear, `appears(within:)` checks the current screen first and

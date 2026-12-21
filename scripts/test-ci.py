@@ -32,8 +32,19 @@ assert "KubbEngineTests" in plan(["ThrowingWoodKit/Tests/KubbEngineTests/Fixture
 # SceneRendererTests and all of KubbRendererTests (#362's kit job ran past its 10 minutes)
 import re
 kit = Path(".github/workflows/test.yml").read_text()
-assert '--filter "(^|\\.)($SUITES)(\\.|/)"' in kit
-anchored = re.compile(r"(^|\.)(RendererTests|KubbEngineTests)(\.|/)")
+assert '--filter "$SWIFT_FILTER"' in kit
+from ci import BASE, MODULES, READERS, declared
+for module in ("KubbPitch", "KubbRenderer"):
+    for file in Path("ThrowingWoodKit/Sources", module).rglob("*.swift"):
+        names = set(plan([str(file)])["suites"].split("|"))
+        assert names & (MODULES | set.union(*declared().values()) - BASE) or file.stem+"Tests" in BASE, file
+        assert READERS.get(file.stem, set()) <= names
+assert "KubbRendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/Renamed.swift"])["suites"]
+assert "RendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/PitchRenderer.swift"])["suites"].split("|")
+assert MODULES <= set(plan([], broad=True)["suites"].split("|"))
+assert workflow(plan([], broad=True))["iphone"] == "split"
+anchored = re.compile(plan(["ThrowingWoodKit/Tests/KubbRendererTests/RendererTests.swift",
+                            "ThrowingWoodKit/Sources/KubbEngine/Engine.swift"])["swift_filter"])
 assert anchored.search("KubbRendererTests.RendererTests/plan()")
 assert anchored.search("KubbEngineTests.GoldenTests/replays()")
 assert not anchored.search("KubbRendererTests.SceneRendererTests/day()")
