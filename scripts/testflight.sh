@@ -170,6 +170,10 @@ fi
 destination="generic/platform=$platform"
 bundle="$scheme.app"
 contents=""
+apple_sign_in=NO
+case "$platform" in
+  iOS|macOS) apple_sign_in=YES ;;
+esac
 if [[ $platform == macOS ]]; then
   destination+=',variant=Mac Catalyst'
   bundle=ThrowingWood.app
@@ -178,6 +182,7 @@ if [[ $platform == macOS ]]; then
 fi
 xcodebuild -project ThrowingWood.xcodeproj -scheme "$scheme" -configuration Release \
   -destination "$destination" -archivePath "$archive" -xcconfig "$signing" \
+  TW_APPLE_SIGN_IN="$apple_sign_in" \
   ${provision[@]+"${provision[@]}"} ${auth[@]+"${auth[@]}"} ${unsigned[@]+"${unsigned[@]}"} -quiet archive
 app="$archive/Products/Applications/$bundle"
 scripts/vendor-engine.sh check-artifact "$app"
@@ -219,6 +224,9 @@ if [[ $platform == tvOS ]]; then
   if (( archive_only )); then exit 0; fi
 else
   codesign --verify --deep --strict "$app"
+fi
+if [[ $platform == iOS || $platform == macOS ]]; then
+  python3 -B scripts/check-apple-signin.py "$platform" "$app"
 fi
 if [[ $platform == macOS ]]; then
   test -f "$app/Contents/embedded.provisionprofile"

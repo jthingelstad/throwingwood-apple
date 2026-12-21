@@ -11,6 +11,18 @@ To force a fresh suite run `python3 scripts/check-release.py "$(git rev-parse HE
 The platform flags still work alone. Check the upload records and processing state before
 promotion. Submissions, tester changes and releases remain separate decisions.
 
+### Sign in with Apple for 3.3
+
+Build 962 lacks the capability. The next iOS and Mac Catalyst archives use
+the Apple-enabled entitlements. The release script stops before export if
+the signed app, profile or Info.plist is missing support. Check the installed
+beta and distribution signing when that build is available. TV and Vision
+keep their existing settings.
+
+Coordinate the API and site switches with the beta. Check that email still
+works, both Apple entry points reach the same player after sign-out, and
+an independent email can recover the player after disconnect. Keep web
+Apple authentication separate until the native app ships.
 
 ## Mac App Store
 
@@ -686,6 +698,15 @@ search, not kept) and a pitch's place (kept with the place, told only to its mak
 (`PrivacyManifestTests`). An account is deleted in the app (DELETE ACCOUNT on
 Your profile), as App Review requires of an app that makes one. The Apple TV and
 Vision Pro apps make no account.
+
+### Sign in with Apple privacy check
+
+Review the linked User ID and Email Address answers for App Functionality
+before submission. Apple can supply a relay address. The app requests email
+only. It keeps the Apple user identifier with the session in Keychain. The
+API keeps a digest for linking and an encrypted refresh token for revocation.
+Confirm the policy covers recovery addresses, forwarding changes, disconnect
+and deletion. Signing in with Apple does not subscribe a player to news.
 
 ### From 3.0: typed names, and the TV's sign-in (the owner's App Store Connect change)
 

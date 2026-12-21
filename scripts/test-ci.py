@@ -95,4 +95,45 @@ with tempfile.TemporaryDirectory() as temp, patch.object(release, "identity", re
         assert not (root / "passed.json").exists()
     else:
         raise AssertionError("failed suite was reused")
-print("CI plan and release reuse passed")
+
+# Verify the pre-export gate without creating an archive or using signing credentials.
+import plistlib
+spec = importlib.util.spec_from_file_location("signin", "scripts/check-apple-signin.py")
+signin = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(signin)
+
+def check_signin_inputs(platform):
+    with tempfile.TemporaryDirectory() as tmp:
+        app = Path(tmp) / "Game.app"
+        root = app / "Contents" if platform == "macOS" else app
+        root.mkdir(parents=True)
+        info = root / "Info.plist"
+        correct = {"CFBundleIdentifier": "com.throwingwood.app", "TWAppleSignIn": "YES"}
+        profile = "embedded.provisionprofile" if platform == "macOS" else "embedded.mobileprovision"
+        archs = ["arm64", "x86_64"] if platform == "macOS" else ["arm64"]
+        seen = []
+
+        def read(args, **kwargs):
+            if args[0] == "security":
+                assert args[-1] == str(root / profile)
+                seen.append("profile")
+                return plistlib.dumps({"Entitlements": {} if missing == "profile" else allowed})
+            assert args[0] == "codesign" and args[-1] == str(app)
+            arch = args[args.index("--arch") + 1]
+            seen.append(arch)
+            return plistlib.dumps({} if missing == arch else allowed)
+
+        allowed = {signin.KEY: ["Default"]}
+        for missing in [None, "info", "profile", *archs]:
+            seen.clear()
+            info.write_bytes(plistlib.dumps({**correct, "TWAppleSignIn": "NO"} if missing == "info" else correct))
+            try:
+                signin.check(platform, app, read)
+            except ValueError:
+                assert missing is not None
+            else:
+                assert missing is None and seen == ["profile", *archs]
+
+for platform in ["iOS", "macOS"]:
+    check_signin_inputs(platform)
+print("CI plan, release reuse and Apple sign-in checks passed")
