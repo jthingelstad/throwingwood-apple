@@ -59,6 +59,9 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 
 **Accounts (optional)**
 - Sign in with an email and a six-digit code. Accounts are for 13 and over; no age is asked.
+  **Check:** For the next 3.3 iOS and Mac Catalyst build, confirm which Apple
+  sign-in, linking, creation and recovery controls are available to reviewers.
+  Verify the review instructions and privacy answers against the installed build.
 - A profile: face, name, king, city, badges and a tag like #K7QM3RXT.
 - A pitch that lasts: its scene, who can join and an optional PIN are set when it is made,
   and it has a name, generated or typed. Its card shows its games and regulars; PULL UP

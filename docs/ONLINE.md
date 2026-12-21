@@ -864,11 +864,10 @@ and disconnect after proof of an independent method. See the reference
 [API contract](https://github.com/jthingelstad/throwingwood-web/blob/main/backend/api/API.md#sign-in-with-apple)
 and [web implementation](https://github.com/jthingelstad/throwingwood-web/pull/569).
 
-The signing build setting TW_APPLE_SIGN_IN defaults to NO. Keep it off for
-existing profiles. After approval and provisioning on the primary App ID,
-build with TW_APPLE_SIGN_IN=YES for the two Apple-enabled entitlement files.
-Check the signed app has com.apple.developer.applesignin with Default and
-TWAppleSignIn set to YES. The site’s appleSignIn, appleCreate, appleLink
+Local builds default to TW_APPLE_SIGN_IN=NO. For the next 3.3 build,
+scripts/testflight.sh selects TW_APPLE_SIGN_IN=YES for iOS and Mac
+Catalyst. Before export it checks the app, profile and signed entitlement
+on each architecture. The site’s appleSignIn, appleCreate, appleLink
 and accountRecovery switches start off independently. Test with isolated
 accounts before rollout. TV keeps its phone approval flow. Vision Pro uses
 the original entitlements.
