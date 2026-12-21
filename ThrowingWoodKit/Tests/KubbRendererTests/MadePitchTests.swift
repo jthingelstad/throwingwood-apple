@@ -11,14 +11,6 @@ import Testing
   func save(_ id: String) { self.id = id }
 }
 
-@MainActor private func soon(_ test: () -> Bool) async throws {
-  for _ in 0..<3000 {
-    if test() { return }
-    try await Task.sleep(for: .milliseconds(2))
-  }
-  throw PitchError("test-timeout")
-}
-
 private func quick() -> PitchClient.Timing {
   var t = PitchClient.Timing()
   t.firstRetry = .milliseconds(2)
@@ -33,12 +25,25 @@ private func quick() -> PitchClient.Timing {
 /// its maker writes the record's scene, who can join and name with the game's options,
 /// and the lobby then changes none of them, nor the PIN. A faded pitch is its own card.
 @Suite @MainActor struct MadePitchTests {
+  /// Each test's own time (a fresh suite per test): the client's retries and the
+  /// controller's tick run on it, and every wait moves it on. In one parallel run beside
+  /// the whole target, a wait of 3,000 real-time looks ran out before the pitch's turn on
+  /// the main actor came (aFadedPitchSaysSo, twice in three runs).
+  let clock = ManualClock()
+
+  /// Moves this test's time on until `test` holds (two minutes of it at most).
+  private func soon(_ test: @MainActor () -> Bool) async throws {
+    guard await clock.run(.seconds(120), step: .milliseconds(50), until: test) else {
+      throw PitchError("test-timeout")
+    }
+  }
+
   private func maker(_ fake: FakePitch, made: PitchMade?, pin: String? = nil) throws -> OnlinePitch {
     try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: true,
       name: "Brave Birch", appVersion: "0.0-test", store: TestID("Host_Member"), timing: quick(),
       defaults: UserDefaults(suiteName: "made-\(UUID().uuidString)")!, factory: fake.factory,
-      cards: PitchCards(current: { nil }, renew: { nil }), made: made, madePin: pin)
+      cards: PitchCards(current: { nil }, renew: { nil }), made: made, madePin: pin, clock: clock)
   }
 
   @Test func theMakerWritesTheRecordsFields() async throws {
@@ -126,7 +131,7 @@ private func quick() -> PitchClient.Timing {
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: true,
       name: "Brave Birch", appVersion: "0.0-test", store: TestID("Host_Member"), timing: quick(),
       defaults: UserDefaults(suiteName: "typed-\(UUID().uuidString)")!, factory: fake.factory,
-      cards: PitchCards(current: { card }, renew: { nil }))
+      cards: PitchCards(current: { card }, renew: { nil }), clock: clock)
     defer { online.close() }
     online.connect()
     // the last name this member sent, in its join or a `me` frame: a join goes in the
