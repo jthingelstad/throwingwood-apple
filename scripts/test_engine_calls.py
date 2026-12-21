@@ -25,7 +25,9 @@ class EngineCallsTests(unittest.TestCase):
         self.assertEqual(computed, [])
         # every form reached: the session, the pitch, names, wood, kubbCall itself
         for name in ["advance", "pitch.optionRows", "names.check", "wood.geometry", "engineVersion",
-                     "setTarget", "stepArc", "stepSide", "setSpin", "setTilt", "restore", "look.check"]:
+                     "setTarget", "stepArc", "stepSide", "setSpin", "setTilt", "restore", "look.check",
+                     "pitch.houseNames", "pitch.checkName", "pitch.name", "pitch.setAccess",
+                     "pitch.moveComputer", "pitch.pruneTeams", "pitch.backToLobby"]:
             self.assertIn(name, used)
         self.assertGreaterEqual(len(used), 100)
 
@@ -57,13 +59,24 @@ class EngineCallsTests(unittest.TestCase):
             try replan("setTarget", "{}")
             '''),
             (ec.NAMES, 'try call("check", [("x", .null)])'),
+            (ec.NAMING, 'static func call(_ e: Engine, _ name: String) {}\ntry call(engine, "houseNames", [])'),
             (ec.ENGINE, 'Self.callGlobal(state, "kubbCall", "wood.geometry", "{}")'),
         )
         self.assertEqual(computed, [])
         self.assertEqual(
             set(calls),
             {"stepArc", "stepSide", "pitch.lineup", "pitch.carried", "view", "setTarget", "names.check",
-             "wood.geometry"})
+             "wood.geometry", "pitch.houseNames"})
+
+    def test_reducers_are_pitch_calls(self):
+        calls, computed = found(
+            (KIT, 'try await controller.reduce("setAccess", fields: [])\nlet n = xs.reduce(0) { $0 + $1 }'),
+            (ec.CONTROLLER, 'static let seatReducers = ["addComputer", "moveComputer"]\n'
+                            'let hostOnly = Self.seatReducers + ["setOptions"]\nguard (hostOnly + ["joinTeam"]).contains(n)'),
+        )
+        self.assertEqual(computed, [])
+        self.assertEqual(set(calls), {"pitch.setAccess", "pitch.addComputer", "pitch.moveComputer",
+                                      "pitch.setOptions", "pitch.joinTeam"})
 
     def test_a_computed_name_must_be_a_known_forwarder(self):
         _, computed = found((KIT, 'let name = pick()\ntry engine.call(name, json: "{}")'))
