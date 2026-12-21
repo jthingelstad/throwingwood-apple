@@ -150,11 +150,13 @@ future Apple libm could round these arguments musl's way.
 
 Read the doc before changing the part it covers. Keep the web's numbers and words.
 
-- **The throw** (since app 1.10; the timed backswing since 3.1): the timed throw is the
-  one throw. Tap THROW and the ring drops on its own; tap in the stripes for POWER, and the
-  swing starts; tap on the solid mark to RELEASE (`TimedThrow`, the web's
-  `src/game/timed.js` number for number, speeds by the device's throw, judged on
-  `UITouch.timestamp`). It is drawn as a light heads-up bar above the THROW button
+- **The throw**: the timed throw is the one throw. Tap THROW and the ring drops on its
+  own; tap in the stripes for POWER, and the swing starts; tap on the solid mark to
+  RELEASE (`TimedThrow`, the web's `src/game/timed.js` number for number, speeds by the
+  device's throw, judged on `UITouch.timestamp`). The button's steps, the late let-down,
+  the half second before the next THROW and what the meter and button show after a tap
+  are `TimedThrowInput` (tested in TimedThrowInputTests); BoardView feeds it touches and
+  frames and makes the pitch calls it asks for. It is drawn as a light heads-up bar above the THROW button
   (`ThrowHud`, the web's `throw-hud.js`), with an idle ghost of the gesture
   (`ThrowGhost`). ARC and TILT slide from their closed plates. STAND has no plate: two
   fingers walk the stance; VoiceOver keeps an adjustable Stand element. Clock, Linear and
