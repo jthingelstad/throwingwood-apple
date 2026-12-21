@@ -12,7 +12,8 @@ Select `ThrowingWoodMac` and My Mac (Mac Catalyst) in Xcode, or run
 
 Two more apps share this package, each with its own Xcode scheme: the Apple Vision Pro
 app (`ThrowingWoodVision`), a full solo game against the computer with practice and a set
-and position inspector, and no online play ([Throwing Wood on Apple Vision Pro](docs/VISIONOS.md));
+and position inspector, and no online play, frozen since 2026-12-21 with no further builds
+([Throwing Wood on Apple Vision Pro](docs/VISIONOS.md));
 and the Apple TV app (`ThrowingWoodTV`), which shows a pitch while the players throw on
 their phones, and plays practice and matches against the computer with the Siri Remote or
 a game controller ([Throwing Wood on Apple TV](docs/TVOS.md)).

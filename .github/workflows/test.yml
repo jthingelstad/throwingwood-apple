@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       broad:
-        description: Run all kit and phone suites and the TV and Vision smoke tests
+        description: Run all kit and phone suites and the TV smoke test
         type: boolean
         default: false
 
@@ -120,7 +120,7 @@ jobs:
       # A smoke test's simulator boots while the app builds (boot was about 45% of a
       # UI run); the smoke step only waits for it.
       - name: Start the smoke test's simulator
-        if: needs.changes.outputs.smoke == 'true' && (matrix.target == 'tvOS' || matrix.target == 'visionOS')
+        if: needs.changes.outputs.smoke == 'true' && matrix.target == 'tvOS'
         env:
           TARGET: ${{ matrix.target }}
         run: |
@@ -160,32 +160,23 @@ jobs:
             macOS)
               scripts/mac-build.sh --check
               ;;
-            tvOS|visionOS)
-              case "$part" in
-                tvOS) scheme=ThrowingWoodTV ;;
-                visionOS) scheme=ThrowingWoodVision ;;
-              esac
+            tvOS)
               # Its own derived data: the smoke test runs this very build.
-              xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
+              # (visionOS is frozen, 2026-12-21: scripts/ci.py never selects it.)
+              xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme ThrowingWoodTV \
                 -destination "generic/platform=$part Simulator" -derivedDataPath "$RUNNER_TEMP/$part" \
                 CODE_SIGNING_ALLOWED=NO build-for-testing
               ;;
           esac
           done
 
-      - name: TV and Vision simulator smoke tests
-        if: needs.changes.outputs.smoke == 'true' && (matrix.target == 'tvOS' || matrix.target == 'visionOS')
+      - name: TV simulator smoke test
+        if: needs.changes.outputs.smoke == 'true' && matrix.target == 'tvOS'
         env:
           TARGET: ${{ matrix.target }}
         run: |
-          case "$TARGET" in
-            tvOS)
-              scheme=ThrowingWoodTV
-              test=StartTests/testStartScreen ;;
-            visionOS)
-              scheme=ThrowingWoodVision
-              test=VisionTests/testInspectASet ;;
-          esac
+          scheme=ThrowingWoodTV
+          test=StartTests/testStartScreen
           set -euo pipefail
           trap 'xcrun simctl shutdown "$SMOKE_DEVICE" || true' EXIT
           xcrun simctl bootstatus "$SMOKE_DEVICE" -b

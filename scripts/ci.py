@@ -8,7 +8,8 @@ import re
 import subprocess
 import sys
 
-ALL = {"kit", "iOS", "tvOS", "visionOS", "macOS"}
+# visionOS is frozen (Jamie, 2026-12-21): CI builds no ThrowingWoodVision target.
+ALL = {"kit", "iOS", "tvOS", "macOS"}
 TESTS = Path("ThrowingWoodKit/Tests")
 # A suite's tags, read from its @Suite(.tags(...)) (each test target's CITags.swift):
 # everyChange runs on every kit change, clocked runs first in the broad run, and
@@ -154,7 +155,7 @@ def plan(paths, broad=False):
         elif path.startswith(("ThrowingWoodTV/", "ThrowingWoodTVUITests/")):
             targets.add("tvOS")
         elif path.startswith(("ThrowingWoodVision/", "ThrowingWoodVisionUITests/")):
-            targets.add("visionOS")
+            continue  # frozen: the headset app is kept, not built
         elif path.startswith("PitchDisplay/"):
             targets.update(("iOS", "tvOS", "macOS"))
         elif path.startswith("ThrowingWoodKit/Tests/"):

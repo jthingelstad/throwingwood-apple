@@ -28,6 +28,10 @@ assert not plan(["ThrowingWood/GameView.swift"])["smoke"]
 
 assert plan(["docs/test.md"])["targets"] == []
 assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["tvOS"]
+# visionOS is frozen: nothing builds the headset app, whatever changes
+assert "visionOS" not in ALL
+assert plan(["ThrowingWoodVision/X.swift", "ThrowingWoodVisionUITests/VisionTests.swift"])["targets"] == []
+assert "visionOS" not in plan([], broad=True)["targets"]
 assert set(plan(["PitchDisplay/view.swift"])["targets"]) == {"iOS", "tvOS", "macOS"}
 assert plan(["ThrowingWood/GameView.swift"])["targets"] == ["iOS", "macOS"]
 assert plan(["ThrowingWoodUITests/YourGamesTests.swift"])["targets"] == ["iOS"]
@@ -113,7 +117,7 @@ for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"
 assert workflow(plan(["README.md"]))["iphone"] == "none"
 assert workflow(plan(["ThrowingWood/GameView.swift"]))["iphone"] == "build"
 # The Mac build rides with the kit tests; alone it keeps its own runner.
-assert workflow(plan([]))["other"] == ["kit+macOS", "tvOS", "visionOS"]
+assert workflow(plan([]))["other"] == ["kit+macOS", "tvOS"]
 assert workflow(plan(["scripts/mac-build.sh"]))["other"] == ["macOS"]
 assert workflow(plan(["ThrowingWood/GameView.swift"]))["other"] == ["macOS"]
 assert workflow(plan(["ThrowingWoodTV/X.swift"]))["other"] == ["tvOS"]

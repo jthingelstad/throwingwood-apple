@@ -8,8 +8,10 @@
 #   scripts/testflight.sh --external    a build outside testers can get too,
 #                                       once Apple's Beta App Review passes it
 #
-#   scripts/testflight.sh --visionos --archive-only    signed local headset candidate
-#   scripts/testflight.sh --visionos                   internal visionOS upload
+#   scripts/testflight.sh --all          iOS, then tvOS, from one pinned commit
+#
+# visionOS is frozen (Jamie, 2026-12-21): no visionOS builds. --visionos refuses
+# and --all leaves it out. The ThrowingWoodVision code stays; see docs/VISIONOS.md.
 #
 #   scripts/testflight.sh --tvos --archive-only        signed local Apple TV candidate
 #   scripts/testflight.sh --tvos                       internal tvOS upload
@@ -45,7 +47,7 @@ scheme=ThrowingWood
 archive_only=0
 external=0
 all=0
-usage() { echo "Usage: scripts/testflight.sh [--all | --visionos | --tvos] [--external | --archive-only] or --mac [--archive-only]"; }
+usage() { echo "Usage: scripts/testflight.sh [--all | --tvos] [--external | --archive-only] or --mac [--archive-only]"; }
 for arg in "$@"; do
   case $arg in
     --mac|--tvos|--visionos|--all)
@@ -54,7 +56,9 @@ for arg in "$@"; do
   case $arg in
     --mac) platform=macOS; scheme=ThrowingWoodMac ;;
     --all) all=1 ;;
-    --visionos) platform=visionOS; scheme=ThrowingWoodVision ;;
+    --visionos)
+      echo "visionOS is frozen (Jamie, 2026-12-21): no visionOS builds or uploads. See docs/VISIONOS.md." >&2
+      exit 1 ;;
     --tvos) platform=tvOS; scheme=ThrowingWoodTV ;;
     --external) external=1 ;;
     --archive-only) archive_only=1 ;;
@@ -68,12 +72,12 @@ if (( all )); then
   [[ $platform == iOS ]] || { usage >&2; exit 64; }
   TW_BATCH_COMMIT=$(git rev-parse HEAD)
   export TW_BATCH_COMMIT
-  for target in iOS tvOS visionOS; do
+  # visionOS is frozen (2026-12-21): the batch is iOS and tvOS.
+  for target in iOS tvOS; do
     args=()
     if (( external )); then args+=(--external); fi
     if (( archive_only )); then args+=(--archive-only); fi
     if [[ $target == tvOS ]]; then args+=(--tvos); fi
-    if [[ $target == visionOS ]]; then args+=(--visionos); fi
     scripts/testflight.sh ${args[@]+"${args[@]}"}
   done
   exit 0
