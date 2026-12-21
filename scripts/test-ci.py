@@ -64,6 +64,12 @@ for module in ("KubbPitch", "KubbRenderer"):
 assert "KubbRendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/Renamed.swift"])["suites"]
 assert "RendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/PitchRenderer.swift"])["suites"].split("|")
 assert MODULES <= set(plan([], broad=True)["suites"].split("|"))
+assert not plan([])["clock_filter"]
+clocked = re.compile(plan([], broad=True)["clock_filter"])
+actual = {name for module, names in declared().items() for name in names
+          if clocked.search(f"{module}.{name}/example()")}
+assert actual == {"OneDeviceTests", "PitchEmotesTests", "ConformanceTests"}
+assert '--filter "$CLOCK_FILTER"' in kit and '--skip "$CLOCK_FILTER"' in kit
 assert workflow(plan([], broad=True))["iphone"] == "split"
 anchored = re.compile(plan(["ThrowingWoodKit/Tests/KubbRendererTests/RendererTests.swift",
                             "ThrowingWoodKit/Sources/KubbEngine/Engine.swift"])["swift_filter"])

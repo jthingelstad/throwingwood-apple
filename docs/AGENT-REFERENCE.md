@@ -69,6 +69,9 @@ review steps.
   The kit planner uses explicit readers for shared sources, then declared test names,
   then a whole test module. Use the manual test workflow with broad enabled for all kit
   suites, all phone suites and one simulator smoke test each on TV and Vision.
+  In the broad kit run, the protocol, one-device and pitch emote tests run first.
+  Their clocks can expire while simulations occupy the main actor. A second
+  pass reuses the build and runs every remaining suite.
   Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the behaviour
   you changed.
 - For a control expected to appear, `appears(within:)` checks the current screen first and
