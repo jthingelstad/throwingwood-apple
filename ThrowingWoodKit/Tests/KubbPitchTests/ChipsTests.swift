@@ -248,3 +248,28 @@ import Testing
     #expect(asked == 0)
   }
 }
+
+extension ChipsTests {
+  @Test func exactPitchReceiptChecksTheOwnerAndStopsAtTheFirstFinalReply() async {
+    for status in ["unpaid", "paid"] {
+      var checks = 0
+      let calls = ChipsCalls { path, method, body in
+        #expect(path == "account/chips/match" && method == "POST")
+        #expect(body == .object([
+          ("forAccount", .string("self")), ("pitch", .string("nkuduy7c26yy")), ("made", .int(42)), ("n", .int(2)),
+        ]))
+        return try JSONNode.parse(#"{"status":"\#(status)","amount":14,"balance":42,"preview":true}"#)
+      }
+      let answer = await PitchChips.receipt(
+        calls: calls, owner: "self", pitch: "nkuduy7c26yy", made: 42, n: 2, waits: [0, 0],
+        still: { checks += 1; return true })
+      #expect(checks == 2)
+      #expect(answer?.amount == (status == "paid" ? 14 : nil))
+      checks = 0
+      let stale = await PitchChips.receipt(
+        calls: calls, owner: "self", pitch: "nkuduy7c26yy", made: 42, n: 2, waits: [0, 0],
+        still: { checks += 1; return checks == 1 })
+      #expect(stale == nil && checks == 2)
+    }
+  }
+}

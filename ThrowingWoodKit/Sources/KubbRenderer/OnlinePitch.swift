@@ -696,6 +696,14 @@ public enum LobbyEntry: Identifiable, Equatable {
     changed?()
   }
 
+  /// Foreground on handheld, Mac and the two display clients. An open
+  /// socket is pinged, a disconnected one reconnects with its outbox.
+  public func foreground() {
+    guard !ended else { return }
+    connect()
+    pitch.retryNow()
+  }
+
   public func connect() {
     guard !ended else { return }
     suspended = false

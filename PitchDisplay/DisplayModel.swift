@@ -780,8 +780,7 @@ import SwiftUI
     }
     if phase == .active {
       prepareSound()
-      online?.connect()
-      online?.pitch.retryNow()
+      online?.foreground()
       startKiosk()
     }
     syncIdle()

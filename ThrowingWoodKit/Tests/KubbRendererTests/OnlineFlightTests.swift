@@ -129,7 +129,7 @@ private func quick() -> PitchClient.Timing {
     #expect(online.pitch.status == .closed)
 
     // back: the reconnect sends it, and the pitch and the other member have it
-    online.connect()
+    online.foreground()
     try await soon { host.sequence == before + 1 && online.controller.outstanding.isEmpty }
     #expect(fake.match?.acts.count == before + 1)
     #expect(try host.engine.hash() == online.controller.engine.hash())

@@ -35,6 +35,9 @@ FIXTURE_READERS = {f"ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/{name}{suf
                    for name in SNAPSHOTS for suffix in (".json", "-ios.png")}
 
 
+FIXTURE_READERS["ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/pitch-transition.json"] = {"TwoEnginesTests"}
+
+
 def readers(path):
     """The suites that read a changed fixture: its known readers, else (None) its whole
     target. A changed snapshot once selected all of KubbRendererTests, past the kit

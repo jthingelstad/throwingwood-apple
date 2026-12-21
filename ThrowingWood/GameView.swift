@@ -276,8 +276,7 @@ struct GameView: View {
         Task { await model.retryRecordings() }
         model.checkForUpdate()  // at launch and on return; a few asks a day at most
         model.refreshAccount()  // who this device is signed in as (2.1, while accounts are on)
-        model.online?.connect()
-        model.online?.pitch.retryNow()  // the web's visibilitychange: retry or ping at once
+        model.online?.foreground()
       }
     }
     .onReceive(

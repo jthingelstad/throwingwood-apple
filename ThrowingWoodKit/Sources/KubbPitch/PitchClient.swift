@@ -53,6 +53,8 @@ import Foundation
   public var onCard: (@MainActor (_ taken: Bool, _ why: String?) -> Void)?
   /// The revision the pitch answered on the last `joined` (2 or 3).
   public private(set) var joinedRevision = 2
+  /// Immutable pitch creation time for exact payment lookup. Older servers omit it.
+  public private(set) var paymentMade: Int?
   /// (3.0) Emotes are shown on this device (the switch, or the account's preview): a
   /// revision 3 join says `emotes: 1`, and only then is the connection sent `emote` frames
   /// (PROTOCOL.md section 5 "emote"). Read on every join; nil is off.
@@ -368,6 +370,7 @@ import Foundation
     if let token, token.hasPrefix("tw1."), token.count <= 1600 {
       fields.append(("card", .string(token)))
     }
+    if speaksCards && !observing { fields.append(("matchPay", .int(1))) }
     if speaksCards, emotes?() == true { fields.append(("emotes", .int(1))) }
     if let key { fields.append(("key", .string(key))) }
     // revision 3 (PROTOCOL.md 4c): the PIN typed at the gate, on every join while held
@@ -533,6 +536,7 @@ import Foundation
         joinTimer?.cancel()
         attempt = 0
         limits = msg["limits"]
+        paymentMade = msg["made"]?.int.flatMap { $0 > 0 ? $0 : nil }
         // revision 2, the only one the pitch takes (2026-12-01): every `joined` carries
         // `rev: 2` and the member's key, kept for this pitch and shown on every later join.
         // One without a string key is not from this pitch server (PROTOCOL.md section 12
