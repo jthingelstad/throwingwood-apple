@@ -28,8 +28,6 @@ jobs:
       smoke: ${{ steps.paths.outputs.smoke }}
       vendor: ${{ steps.paths.outputs.vendor }}
       swift_filter: ${{ steps.paths.outputs.swift_filter }}
-      clock_filter: ${{ steps.paths.outputs.clock_filter }}
-      full_filter: ${{ steps.paths.outputs.full_filter }}
       iphone: ${{ steps.paths.outputs.iphone }}
       groups: ${{ steps.paths.outputs.groups }}
       targets: ${{ steps.paths.outputs.other }}
@@ -136,8 +134,6 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           SWIFT_FILTER: ${{ needs.changes.outputs.swift_filter }}
-          CLOCK_FILTER: ${{ needs.changes.outputs.clock_filter }}
-          FULL_FILTER: ${{ needs.changes.outputs.full_filter }}
           VENDOR: ${{ needs.changes.outputs.vendor }}
         run: |
           set -euo pipefail
@@ -150,23 +146,8 @@ jobs:
               find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
               # Anchored: a bare "RendererTests" would also match SceneRendererTests,
               # PitchRendererTests and the whole KubbRendererTests target (701 tests).
-              if [[ -n "$CLOCK_FILTER" ]]; then
-                # Keep the live timers away from long main-actor simulations: the
-                # selection's clocked suites first, then the rest of the selection
-                # (a whole module takes in new suites too), then its whole matches
-                # (tag fullMatch), apart, so their main-actor work holds up neither
-                # the clocks nor the other suites.
-                swift test --package-path ThrowingWoodKit --filter "$CLOCK_FILTER"
-                if [[ -n "$FULL_FILTER" ]]; then
-                  swift test --skip-build --package-path ThrowingWoodKit --filter "$SWIFT_FILTER" \
-                    --skip "$CLOCK_FILTER" --skip "$FULL_FILTER"
-                  swift test --skip-build --package-path ThrowingWoodKit --filter "$FULL_FILTER"
-                else
-                  swift test --skip-build --package-path ThrowingWoodKit --filter "$SWIFT_FILTER" --skip "$CLOCK_FILTER"
-                fi
-              else
-                swift test --package-path ThrowingWoodKit --filter "$SWIFT_FILTER"
-              fi
+              # One pass: nothing in the kit waits on the host's time (KitClock).
+              swift test --package-path ThrowingWoodKit --filter "$SWIFT_FILTER"
               ;;
             macOS)
               scripts/mac-build.sh --check

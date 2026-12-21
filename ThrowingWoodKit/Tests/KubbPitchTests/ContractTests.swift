@@ -102,8 +102,6 @@ enum Contract {
 @MainActor @Suite(.tags(.everyChange)) struct NumbersContractTests {
   /// Contract numbers the app has no counterpart for, each with why.
   static let notHere: [String: String] = [
-    "pitch.retryJitter":
-      "inline in PitchClient's backoff (Double.random(in: 0.75...1.25), the same ±25%); it moves to Timing with the injectable clock",
     "pitch.actWindow": "gap: the app does not pace its own actions; the pitch server's limit is the only one",
     "pitch.actBurst": "gap: as actWindow",
     "pitch.actRate": "gap: as actWindow",
@@ -129,6 +127,7 @@ enum Contract {
       "pitch.retryMaxMs": Double(ms(t.retryMax)),
       "pitch.answerMs": Double(ms(t.answer)),
       "pitch.logRetryMs": Double(ms(t.logRetry)),
+      "pitch.retryJitter": t.retryJitter,
       "emotes.playMs": Double(EmoteTune.playMs),
       "emotes.cooldownMs": Double(EmoteTune.cooldownMs),
       "emotes.quick": Double(EmoteTune.quick),
@@ -149,7 +148,6 @@ enum Contract {
     let gone = Set(Self.mine.keys).union(Self.notHere.keys).subtracting(web.keys).sorted()
     #expect(gone.isEmpty, "numbers listed here that the contract no longer has: \(gone)")
     for (key, n) in Self.mine { #expect(web[key] == n, "\(key): app \(n), web \(web[key] ?? .nan)") }
-    #expect(web["pitch.retryJitter"] == 0.25)
   }
 
   /// The aim goes at most hz times a second: one cast every 1000/hz ms, rounded down (the

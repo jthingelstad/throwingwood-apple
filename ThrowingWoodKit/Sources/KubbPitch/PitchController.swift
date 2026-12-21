@@ -309,9 +309,9 @@ import KubbEngine
   public func connect() {
     pitch.connect()
     guard clock == nil else { return }
-    clock = Task { [weak self] in
+    clock = Task { [weak self, time = pitch.clock] in
       while !Task.isCancelled {
-        do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+        do { try await time.sleep(for: .milliseconds(200)) } catch { return }
         self?.tick()
       }
     }
@@ -2373,7 +2373,8 @@ import KubbEngine
 
   /// The clock: the seat kept fresh while nothing is on its way. The pitch decides the
   /// host itself (PROTOCOL.md section 4): there is no claim.
-  public func tick(now: Int = Int(Date().timeIntervalSince1970 * 1000)) {
+  public func tick(now: Int? = nil) {
+    let now = now ?? pitch.clock.ms
     // a job in flight with no frames to pump it (a headless controller): a slice now
     if job != nil { pump() }
     guard pitch.status == .open else { return }
@@ -2388,9 +2389,9 @@ import KubbEngine
   /// c: <this device's clock, ms> }`. `final`, the aim just before a release, goes at
   /// once and reaches every watcher past the thinning (`all`).
   public func castAim(
-    _ displayAim: JSONText? = nil, final: Bool = false,
-    now: Int = Int(Date().timeIntervalSince1970 * 1000)
+    _ displayAim: JSONText? = nil, final: Bool = false, now: Int? = nil
   ) throws {
+    let now = now ?? pitch.clock.ms
     guard !observing, state == .match, mayAct, !starting else { return }
     guard final || now - lastAimAt >= Self.aimEvery - 1 else { return }
     let aim = try displayAim ?? engine.call("aimState").asJSON

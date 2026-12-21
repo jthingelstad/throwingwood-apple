@@ -32,7 +32,7 @@ private func quick() -> PitchClient.Timing {
 /// One device in use (web 3.2.25, API.md "The device in use", PROTOCOL.md section 5
 /// "release"): a player whose account is in use on another device is told so, never
 /// joined as a guest, and a player stopped by the pitch stays stopped; a watcher watches.
-@Suite(.tags(.clocked)) @MainActor struct OneDeviceTests {
+@Suite @MainActor struct OneDeviceTests {
   /// The keeper's answer as the app's `pitchCards` gives it: a card, or none with
   /// `elsewhere` (409 active-elsewhere). A test can hold the answer until the guest joins.
   @MainActor final class Keeper {
@@ -68,7 +68,8 @@ private func quick() -> PitchClient.Timing {
   }
 
   private func online(
-    _ fake: FakePitch, _ cards: PitchCards, watch: Bool = false, create: Bool = false
+    _ fake: FakePitch, _ cards: PitchCards, watch: Bool = false, create: Bool = false,
+    clock: any KitClock = SystemClock()
   ) throws
     -> OnlinePitch
   {
@@ -78,7 +79,7 @@ private func quick() -> PitchClient.Timing {
       name: "Brave Birch", appVersion: "0.0-test",
       store: TestID("Player_Member"), observerStore: TestID("Watch_Member"), timing: quick(),
       defaults: UserDefaults(suiteName: "one-device-\(UUID().uuidString)")!, factory: fake.factory,
-      cards: cards)
+      cards: cards, clock: clock)
   }
 
   @Test func aPlayerInUseElsewhereIsToldAndNeverJoinsAsAGuest() async throws {
@@ -129,11 +130,13 @@ private func quick() -> PitchClient.Timing {
     fake.refusesElsewhere = true
     let keeper = Keeper()
     keeper.token = "tw1.Brave Birch.snow.US"
-    let pitch = try online(fake, keeper.cards)
+    let clock = ManualClock()
+    let pitch = try online(fake, keeper.cards, clock: clock)
     defer { pitch.close() }
     pitch.connect()
-    try await soon { pitch.stage == .elsewhere }
-    try await Task.sleep(for: .milliseconds(50))
+    #expect(await clock.run(.seconds(5), until: { pitch.stage == .elsewhere }))
+    // a minute on, well past every retry wait (retryMax): still the one socket
+    await clock.run(.seconds(60))
     #expect(fake.links.count == 1, "never tried again")
   }
 
@@ -143,10 +146,11 @@ private func quick() -> PitchClient.Timing {
     // rejoin, replacing the very connection this test sends the server error to.
     let token = "tw1.Brave Birch.snow.US"
     let cards = PitchCards(current: { token }, renew: { token })
-    let player = try online(fake, cards, create: true)
+    let clock = ManualClock()
+    let player = try online(fake, cards, create: true, clock: clock)
     defer { player.close() }
     player.connect()
-    try await soon { player.stage == .lobby }
+    #expect(await clock.run(.seconds(5), until: { player.stage == .lobby }))
     let watcher = try online(fake, cards, watch: true)
     defer { watcher.close() }
     watcher.connect()
@@ -156,9 +160,10 @@ private func quick() -> PitchClient.Timing {
     let playerLink = try #require(fake.links(of: player.pitch.you).last)
     watchLink.push(said)
     playerLink.push(said)
-    try await soon { player.stage == .elsewhere }
+    #expect(await clock.run(.seconds(5), until: { player.stage == .elsewhere }))
     #expect(player.pitch.elsewhere)
-    try await Task.sleep(for: .milliseconds(50))
+    // a minute on, well past every retry wait (retryMax)
+    await clock.run(.seconds(60))
     #expect(fake.links(of: "Player_Member").count == 1, "never reconnected")
     #expect(watcher.pitch.isJoined && watcher.stage != .elsewhere && !watcher.pitch.elsewhere)
   }

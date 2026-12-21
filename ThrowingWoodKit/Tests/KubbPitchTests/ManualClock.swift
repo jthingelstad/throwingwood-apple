@@ -110,6 +110,29 @@ final class ManualClock: KitClock {
     return test()
   }
 
+  /// Moves time on by `total` in steps of `step`, letting what each step wakes run (and
+  /// work on other threads answer), and stops as soon as `test` holds: true if it did.
+  /// For a whole conversation on a fake pitch, where timers come and go as frames arrive.
+  @MainActor @discardableResult func run(
+    _ total: Duration, step: Duration = .milliseconds(250), until test: @MainActor () -> Bool = { false }
+  ) async -> Bool {
+    var left = total
+    while left > .zero {
+      for _ in 0..<5 {
+        if test() { return true }
+        await look()
+      }
+      let by = min(step, left)
+      await advance(by: by)
+      left -= by
+    }
+    for _ in 0..<5 {
+      if test() { return true }
+      await look()
+    }
+    return test()
+  }
+
   @MainActor private func look() async {
     await settle()
     try? await Task.sleep(for: .milliseconds(1))

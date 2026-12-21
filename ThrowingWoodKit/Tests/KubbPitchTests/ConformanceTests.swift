@@ -11,7 +11,7 @@ import Testing
 /// The test stands in for what the fixtures mark `app` (the player: start, act, a lobby
 /// write) and `game` (`PitchController`: the resync after a refusal, the cursor a join
 /// resumes from); what they mark `client` the client must send on its own.
-@Suite(.tags(.everyChange, .clocked)) @MainActor struct ConformanceTests {
+@Suite(.tags(.everyChange)) @MainActor struct ConformanceTests {
   nonisolated static let folder = Bundle.module.url(forResource: "Fixtures/conformance", withExtension: nil)!
   nonisolated static let names: [String] = {
     let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
@@ -95,6 +95,9 @@ import Testing
   var actHashes: [String: String] = [:]
   /// The player's calls still waiting for their answer (a start, a lobby write).
   var driven = 0
+  /// The client's time: the replay moves it on a few ms each look, so a reconnect's
+  /// backoff fires when the script expects one, and nothing waits on the host's load.
+  let clock = ManualClock()
 
   init(_ scenario: JSONNode) throws {
     name = scenario["name"]?.string ?? "?"
@@ -114,7 +117,8 @@ import Testing
     let factory: PitchClient.Factory = { _ in weakSelf?.newLink() ?? ScriptLink() }
     pitch = try PitchClient(
       url: URL(string: "ws://127.0.0.1:1")!, pitch: scenario["pitch"]?.string ?? "", appVersion: "0.0-test",
-      store: MemoryID(nil), observing: observing, timing: fastTiming(), identities: kept, factory: factory)
+      store: MemoryID(nil), observing: observing, timing: fastTiming(), identities: kept, clock: clock,
+      factory: factory)
     weakSelf = self
     pitch.speaksCards = join?["rev"]?.int == 3
     pitch.cursor = { [weak self] in self?.cursor }
@@ -142,14 +146,15 @@ import Testing
     while !(i >= frames.count && (current?.drained ?? true) && !driving && driven == 0) {
       if i != at.0 { at = (i, Date()) }
       if Date().timeIntervalSince(at.1) > 60 { break }
-      try? await Task.sleep(for: .milliseconds(2))
+      await clock.run(.milliseconds(5), step: .milliseconds(5))
     }
     if !(i >= frames.count && (current?.drained ?? true) && !driving && driven == 0) {
       let next = i < frames.count ? frames[i].raw.text : "the end"
       problems.append("stopped at frame \(i) of \(frames.count): waiting for \(next.prefix(160))")
     }
-    // a client that ended must stay ended; one that should reconnect may
-    try? await Task.sleep(for: .milliseconds(40))
+    // a client that ended must stay ended; one that should reconnect may (a second on,
+    // well past every retry wait, retryMax)
+    await clock.run(.seconds(1), step: .milliseconds(50))
     check()
     pitch.close()
     return problems
@@ -159,7 +164,7 @@ import Testing
     let end = Date().addingTimeInterval(seconds)
     while Date() < end {
       if test() { return true }
-      try? await Task.sleep(for: .milliseconds(2))
+      await clock.run(.milliseconds(5), step: .milliseconds(5))
     }
     return test()
   }

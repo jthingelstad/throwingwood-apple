@@ -12,8 +12,8 @@ import sys
 ALL = {"kit", "iOS", "tvOS", "macOS"}
 TESTS = Path("ThrowingWoodKit/Tests")
 # A suite's tags, read from its @Suite(.tags(...)) (each test target's CITags.swift):
-# everyChange runs on every kit change, clocked runs first in the broad run, and
-# fullMatch (whole matches through the pitch layers) gets a broad pass of its own.
+# everyChange runs on every kit change; fullMatch marks the whole matches through the
+# pitch layers, the slowest part of the kit.
 SUITE_TAGS = re.compile(r"@Suite\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)"
                         r"(?:\s+@\w+(?:\([^()]*\))?)*\s+(?:final\s+)?(?:struct|class|enum)\s+(\w+Tests)\b")
 
@@ -179,27 +179,16 @@ def plan(paths, broad=False):
                         ui.update(covering)
     if vendor(paths, broad):
         targets.add("kit")  # the sync rollback test runs in the kit job
-    unknown = (suites | tag("clocked") | tag("fullMatch")) - MODULES - set.union(*declared().values())
+    unknown = (suites | tag("fullMatch")) - MODULES - set.union(*declared().values())
     if unknown:
         raise ValueError("No Swift suite declared for " + ", ".join(sorted(unknown)))
     names = "|".join(sorted(suites))
-    # A selection that holds a clocked suite (by name, or through its whole test module)
-    # runs in passes: in one parallel run the clocked suites starve behind the long
-    # simulations and fail. The full matches it holds get a pass of their own.
-    module = {name: target for target, names in declared().items() for name in names}
-    chosen = {name for name in module if name in suites or module[name] in suites}
-    clocked = tag("clocked") & chosen
-    full = (tag("fullMatch") - tag("clocked")) & chosen
     # A TV app change runs its smoke test: the TV app has no other UI test
     # on a pull request (the release suite runs all of them).
     smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py")
                          or p.startswith(DISPLAY_APPS) for p in paths)
     return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke, vendor=vendor(paths, broad),
-                swift_filter=rf"(^|\.)({names})(\.|/)",
-                # The selection's clocked suites first, then the rest of it but whole
-                # matches, then its whole matches, each pass on the same build.
-                clock_filter=anchored(clocked) if clocked else "",
-                full_filter=anchored(full) if clocked and full else "",
+                swift_filter=anchored(suites),
                 ui=sorted(ui))
 
 

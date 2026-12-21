@@ -82,12 +82,12 @@ phase checks "version arithmetic" scripts/version.sh test >> "$lanes/checks.log"
 phase checks "engine calls" python3 scripts/engine_calls.py >> "$lanes/checks.log" 2>&1
 
 (
-  phase debug "kit tests, Debug" env WATCH_SECONDS=1200 scripts/kit-passes.sh --package-path ThrowingWoodKit
+  phase debug "kit tests, Debug" env WATCH_SECONDS=1200 scripts/test-watch.sh swift test --package-path ThrowingWoodKit
 ) > "$lanes/debug.log" 2>&1 &
 (
   phase optimized "kit build, optimized" swift build --build-tests -c release -Xswiftc -enable-testing \
     --package-path ThrowingWoodKit --scratch-path "$release"
-  phase optimized "kit tests, optimized" env WATCH_SECONDS=900 scripts/kit-passes.sh --skip-build -c release \
+  phase optimized "kit tests, optimized" env WATCH_SECONDS=900 scripts/test-watch.sh swift test --skip-build -c release \
     -Xswiftc -enable-testing --package-path ThrowingWoodKit --scratch-path "$release"
 ) > "$lanes/optimized.log" 2>&1 &
 # The UI lanes take one simulator at a time each, chosen by UDID and shut down when the
