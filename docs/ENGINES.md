@@ -192,6 +192,22 @@ could go too: `GroundMesh`'s heights and slope tone, and the `!flat` branches in
 `PitchRenderer`, `PitchScene`, `GroundMaterial` and `Wood` (their tests draw the older
 sloped fixtures in `Fixtures/ground/`).
 
+## The engine's calls
+
+From kubb-engine 3.3.1, `engine.json` lists every method `kubbCall` answers (`calls`, each
+with the release it arrived in; kubb-engine docs/CLIENTS.md "diff your wrappers").
+`scripts/engine_calls.py` reads every call the app's Swift makes (an engine's `.call`,
+`kubbCall` through `callGlobal`, and the wrappers that pass a name on with the namespace
+they add: `pitchCall` and `newestCall` are `pitch.*`, Names' `call` is `names.*`, the
+session's `read`, `replan`, `practiceDo` and `openMatch` are the session's) and checks each
+against every carried engine's `calls`. An engine with no `calls` (3.3.0, 3.2.1) is skipped
+with a note. A name that is not a literal or a choice of two must be one of the known
+forwarders, so a new computed name fails until the script reads its callers.
+`scripts/fixtures/engine-main.json` is kubb-engine's engine.json at a commit of its main
+(3.3.1 at 2d16fab), so the check holds before the app takes that tag; copy it again when
+the engine adds calls. It runs in CI's checks job and in `scripts/local-check.sh`; its
+tests are `python3 scripts/test_engine_calls.py`.
+
 ## The neighbours' engine
 
 The Tournament's and the Court's live neighbouring pitches run on a second Lua state of the newest

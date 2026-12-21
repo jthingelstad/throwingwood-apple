@@ -87,6 +87,11 @@ jobs:
         run: scripts/vendor-pitch-conformance.sh check
       - name: Version arithmetic
         run: scripts/version.sh test
+      # Every engine call the Swift makes is in each carried engine's engine.json
+      # `calls` (from 3.3.1; older engines are skipped with a note) and in the copy of
+      # kubb-engine's main in scripts/fixtures (scripts/engine_calls.py).
+      - name: Engine calls are the engine's
+        run: python3 scripts/test_engine_calls.py && python3 scripts/engine_calls.py
 
   swift:
     needs: changes
