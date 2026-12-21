@@ -172,13 +172,13 @@ import UIKit
 
     // the aim: a ring on the ground where it is, a plate where the thrower stands
     marker.isEnabled = shown.marker != nil && inspection == nil
-    if marker.isEnabled, let m = shown.marker {{
+    if marker.isEnabled, let m = shown.marker {
       let r = Float(shown.markerRadius)
       marker.model = ModelComponent(mesh: ring(.marker, inner: r - (tabletop ? 0.11 : 0.035), outer: r + (tabletop ? 0.04 : 0)), materials: [UnlitMaterial(color: accent)])
       marker.position = m + [0, 0.012, 0]
     }
     stancePlate.isEnabled = shown.stance != nil && inspection == nil
-    if stancePlate.isEnabled, let s = shown.stance {{
+    if stancePlate.isEnabled, let s = shown.stance {
       stancePlate.model = ModelComponent(mesh: ring(.stance, inner: 0.20, outer: 0.24), materials: [UnlitMaterial(color: accent.withAlphaComponent(0.8))])
       stancePlate.position = s + [0, 0.01, 0]
     }
@@ -204,7 +204,7 @@ import UIKit
       pad.position = e.point + [0, 0.012, 0]
     }
     cursor.isEnabled = shown.punish != nil && inspection == nil
-    if cursor.isEnabled, let p = shown.punish {{
+    if cursor.isEnabled, let p = shown.punish {
       let tint: UIColor = p.ok ? accent : .systemRed
       cursor.model = ModelComponent(mesh: ring(.cursor, inner: 0.09, outer: 0.13), materials: [UnlitMaterial(color: tint)])
       cursor.position = p.point + [0, 0.012, 0]
