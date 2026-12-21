@@ -19,10 +19,13 @@ import Testing
   func save(_ id: String) { self.id = id }
 }
 
-@MainActor private func soon(_ test: () -> Bool) async throws {
+/// Waits for `test`; with a match's clock, moves it 1 ms a look (5 s at most, inside every
+/// emote window the tests rely on), so its retries run without the host's time.
+@MainActor private func soon(_ clock: ManualClock? = nil, _ test: () -> Bool) async throws {
   for _ in 0..<5000 {
     if test() { return }
-    try await Task.sleep(for: .milliseconds(2))
+    if let clock { await clock.advance(by: .milliseconds(1)) }
+    try await Task.sleep(for: .milliseconds(clock == nil ? 2 : 1))
   }
   throw PitchError("test-timeout")
 }
@@ -58,6 +61,9 @@ private func quick() -> PitchClient.Timing {
     let host: PitchController
     let player: OnlinePitch
     let watcher: OnlinePitch
+    /// The player's and watcher's time (the 10 s card guard, the emote windows): it moves
+    /// only as the match's waits move it, so the main actor's load cannot stretch it.
+    let clock = ManualClock()
     let store = fixtureStore()
     /// Cards renewed, and the account's emotes read.
     @MainActor final class Counts {
@@ -93,13 +99,13 @@ private func quick() -> PitchClient.Timing {
           renew: {
             counts.renewed += 1
             return "tw1.Happy Hazel.night.US"
-          }))
+          }), clock: clock)
       watcher = try OnlinePitch(
         url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)).observing(true),
         create: false, name: "Lively Linden", appVersion: "0.0-test", store: EmoteID("Phone_Member"),
         observerStore: EmoteID("Watch_Member"), timing: quick(),
         defaults: UserDefaults(suiteName: "emotes-w-\(UUID().uuidString)")!, factory: fake.factory,
-        cards: PitchCards(current: { "tw1.Lively Linden.day.NO" }, renew: { nil }))
+        cards: PitchCards(current: { "tw1.Lively Linden.day.NO" }, renew: { nil }), clock: clock)
       for p in [player, watcher] {
         p.emotes.store = store
         p.emotes.loadMine = {
@@ -109,19 +115,19 @@ private func quick() -> PitchClient.Timing {
         p.emotes.turn(true)
       }
       player.connect()
-      try await soon { [player] in player.stage == .lobby }
+      try await soon(clock) { [player] in player.stage == .lobby }
       try await player.team("B")
-      try await soon { [host] in host.pitch.members.count == 2 }
+      try await soon(clock) { [host] in host.pitch.members.count == 2 }
       let start = JSONText(#"{"year":2026,"month":12,"day":14,"hour":12,"min":0,"utcOffset":-360}"#)
       #expect(try await host.start(seed: 1414, at: start))
-      try await soon { [host, player] in host.state == .match && player.stage == .match }
+      try await soon(clock) { [host, player] in host.state == .match && player.stage == .match }
       watcher.connect()
       for _ in 0..<20_000 where watcher.stage != .match || watcher.controller.state != .match {
         _ = try watcher.tick(1.0 / 60)
         await Task.yield()
       }
       try #require(watcher.stage == .match)
-      try await soon { [player, watcher] in
+      try await soon(clock) { [player, watcher] in
         player.pitch.members.count == 3 && player.pitch.cardStatus?.taken == true
           && watcher.pitch.cardStatus?.taken == true
       }
@@ -143,17 +149,17 @@ private func quick() -> PitchClient.Timing {
     #expect(m.joins("Player_Member").last?["emotes"]?.int == 1)
     #expect(m.joins("Watch_Member").last?["emotes"]?.int == 1)
     #expect(player.emotes.may && watcher.emotes.may, "a signed-in player and watcher, in a match")
-    try await soon { player.emotes.mine != nil }
+    try await soon(m.clock) { player.emotes.mine != nil }
     #expect(player.emotes.picker == ["ready", "my-bad"])
 
     // this device's own plays at once, near, with no name; the next waits 2 s
-    let now = OnlinePitch.now()
+    let now = m.clock.ms
     #expect(player.emotes.send("ready", now: now))
     #expect(player.emotes.places[.near]?.id == "ready" && player.emotes.places[.near]?.tag == nil)
     #expect(player.emotes.resting(now + 1999) && !player.emotes.resting(now + 2000))
     #expect(!player.emotes.send("my-bad", now: now + 500))
     // the watcher sees it on Team B's place, by name
-    try await soon { watcher.emotes.places.values.contains { $0.id == "ready" } }
+    try await soon(m.clock) { watcher.emotes.places.values.contains { $0.id == "ready" } }
     let place = EmotePlace.of("B", near: watcher.emotes.nearSide)
     #expect(watcher.emotes.places[place]?.id == "ready")
     let name = watcher.controller.nameOf("Player_Member")
@@ -161,11 +167,11 @@ private func quick() -> PitchClient.Timing {
 
     // the host's (Team A) plays far on the player's screen
     #expect(m.host.pitch.sendEmote("heartwood"))
-    try await soon { player.emotes.places[.far]?.id == "heartwood" }
+    try await soon(m.clock) { player.emotes.places[.far]?.id == "heartwood" }
     #expect(player.emotes.places[.far]?.tag == m.host.nameOf("Host_Member").uppercased())
     // the watcher's in the crowd
     #expect(watcher.emotes.send("my-bad"))
-    try await soon { player.emotes.places[.crowd]?.id == "my-bad" }
+    try await soon(m.clock) { player.emotes.places[.crowd]?.id == "my-bad" }
     #expect(player.emotes.places[.crowd]?.tag?.hasPrefix("CROWD · ") == true)
     #expect(watcher.emotes.places[.crowd]?.tag == nil, "its own, with no name")
     // it enters from the screen's side the watcher's id gives (the web's crowdSide)
@@ -187,10 +193,10 @@ private func quick() -> PitchClient.Timing {
     #expect(player.emotes.places[.far]?.id == "crown-tip" && player.emotes.places[.far]!.serial > old)
     // each goes when its time is up, from when its animation started
     let shown = try #require(player.emotes.places[.far])
-    player.emotes.animated(.far, serial: shown.serial, now: OnlinePitch.now() + 1000)
+    player.emotes.animated(.far, serial: shown.serial, now: m.clock.ms + 1000)
     player.emotes.frame(now: shown.until + 1)
     #expect(player.emotes.places[.far] != nil, "it began late, so it plays its whole time")
-    player.emotes.frame(now: OnlinePitch.now() + 60_000)
+    player.emotes.frame(now: m.clock.ms + 60_000)
     #expect(player.emotes.places.isEmpty)
   }
 
@@ -203,13 +209,13 @@ private func quick() -> PitchClient.Timing {
     #expect(!player.emotes.places.isEmpty)
     player.emotes.turn(false)
     #expect(player.emotes.places.isEmpty && !player.emotes.may && !player.emotes.buttonShown)
-    try await soon { m.joins("Player_Member").count > joins && player.pitch.isJoined }
+    try await soon(m.clock) { m.joins("Player_Member").count > joins && player.pitch.isJoined }
     #expect(m.joins("Player_Member").last?["emotes"] == nil)
-    #expect(!player.emotes.send("ready", now: OnlinePitch.now() + 10_000))
+    #expect(!player.emotes.send("ready", now: m.clock.ms + 10_000))
     // the pitch sends it none
     #expect(m.host.pitch.sendEmote("heartwood"))
     #expect(m.watcher.emotes.send("my-bad"))
-    try await soon { m.watcher.emotes.places[.crowd] != nil }
+    try await soon(m.clock) { m.watcher.emotes.places[.crowd] != nil }
     try await Task.sleep(for: .milliseconds(60))
     #expect(player.emotes.places.isEmpty)
   }
@@ -219,25 +225,25 @@ private func quick() -> PitchClient.Timing {
     defer { m.close() }
     let player = m.player
     let joins = m.joins("Player_Member").count
-    try await soon { m.asked >= 2 }
+    try await soon(m.clock) { m.asked >= 2 }
     let asked = m.asked
     // the pitch refuses it: a new card, joined again, the account's emotes read again
     #expect(player.emotes.send("on-fire"))
-    try await soon { m.renewed == 1 && m.joins("Player_Member").count > joins && player.pitch.isJoined }
-    try await soon { m.asked > asked }
+    try await soon(m.clock) { m.renewed == 1 && m.joins("Player_Member").count > joins && player.pitch.isJoined }
+    try await soon(m.clock) { m.asked > asked }
     #expect(m.joins("Player_Member").last?["emotes"]?.int == 1)
     // bought since: the new card owns it, and it goes
     m.fake.emoteOwns = { _, id in id == "on-fire" }
-    #expect(player.emotes.send("on-fire", now: OnlinePitch.now() + 3000))
-    try await soon { m.watcher.emotes.places.values.contains { $0.id == "on-fire" } }
+    #expect(player.emotes.send("on-fire", now: m.clock.ms + 3000))
+    try await soon(m.clock) { m.watcher.emotes.places.values.contains { $0.id == "on-fire" } }
     // a second refusal within 10 s asks for no card
     m.fake.emoteOwns = { _, _ in false }
-    #expect(player.emotes.send("on-fire", now: OnlinePitch.now() + 6000))
+    #expect(player.emotes.send("on-fire", now: m.clock.ms + 6000))
     try await Task.sleep(for: .milliseconds(80))
     #expect(m.renewed == 1)
     // a purchase always does
     player.emotes.bought()
-    try await soon { m.renewed == 2 }
+    try await soon(m.clock) { m.renewed == 2 }
   }
 
   @Test func onlyTheNewestAnswerCountsAndSavedFavoritesReachThePicker() async throws {
@@ -296,7 +302,7 @@ private func quick() -> PitchClient.Timing {
     for _ in 0..<6 where !player.controller.mayAct {
       if host.mayAct, let a = try honestThrow(host) {
         #expect(try await host.take(a))
-        try await soon { host.outstanding.isEmpty && player.controller.sequence == host.sequence }
+        try await soon(m.clock) { host.outstanding.isEmpty && player.controller.sequence == host.sequence }
       }
       for _ in 0..<600 where player.board.playing || player.board.raiseShowing { try player.tick(1.0 / 20) }
       try player.tick(1.0 / 60)
@@ -321,7 +327,7 @@ private func quick() -> PitchClient.Timing {
     #expect(player.board.isMeterContact(contact), "the pull is still the player's")
     #expect(player.board.need?.kind == need && player.board.canAim && player.controller.sequence == sequence && player.aiming)
     #expect(host.sequence == sequence, "nothing of the match went to the pitch")
-    try await soon { m.watcher.emotes.places.values.contains { $0.id == "ready" } }
+    try await soon(m.clock) { m.watcher.emotes.places.values.contains { $0.id == "ready" } }
 
     // the throw goes as it would have
     let dial = player.board.dial
@@ -346,7 +352,7 @@ private func quick() -> PitchClient.Timing {
     #expect(player.emotes.places[.far]?.id == "ready")
     // back to the lobby: what plays goes, nothing heard plays, nothing may be sent
     player.stage = .lobby
-    player.emotes.frame(now: OnlinePitch.now())
+    player.emotes.frame(now: m.clock.ms)
     #expect(player.emotes.places.isEmpty)
     player.emotes.heard(from: "Host_Member", id: "my-bad")
     #expect(player.emotes.places.isEmpty && !player.emotes.may)
