@@ -242,17 +242,16 @@ def iphone_groups(ui):
 def workflow(selection):
     groups = iphone_groups(selection["ui"])
     targets = selection["targets"]
-    # The Mac build rides with the kit tests when both run: one macOS runner fewer.
-    other = [t for t in targets if t not in ("iOS", "macOS") or (t == "macOS" and "kit" not in targets)]
-    if "kit" in targets and "macOS" in targets:
-        other[other.index("kit")] = "kit+macOS"
+    # The Mac build has a runner of its own: on the kit's runner its two to three minutes
+    # came after the kit's, and a KubbPitch change's job ran six minutes, not three.
+    other = [t for t in targets if t != "iOS"]
     # Each kit runner's suites, by its part of the target ("kit", or "kit:1" and on).
     kit = {"kit": selection.get("swift_filter", "")}
     shards = selection.get("kit_shards") or []
     if shards and any(t.startswith("kit") for t in other):
         i = next(i for i, t in enumerate(other) if t.startswith("kit"))
         names = [f"kit:{n}" for n in range(1, len(shards) + 1)]
-        other[i:i + 1] = [other[i].replace("kit", names[0])] + names[1:]
+        other[i:i + 1] = names
         kit = dict(zip(names, shards))
     return dict(other=other, kit_filters=kit,
                 iphone="none" if "iOS" not in targets else ("build", "test", "split")[len(groups)],

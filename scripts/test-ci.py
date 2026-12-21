@@ -109,8 +109,8 @@ for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"
 # covers every test, even a suite the grouping policy has never heard of.
 assert workflow(plan(["README.md"]))["iphone"] == "none"
 assert workflow(plan(["ThrowingWood/GameView.swift"]))["iphone"] == "build"
-# The Mac build rides with the kit tests; alone it keeps its own runner.
-assert workflow(plan([]))["other"] == ["kit+macOS", "tvOS"]
+# The Mac build keeps a runner of its own, beside the kit's.
+assert workflow(plan([]))["other"] == ["kit", "macOS", "tvOS"]
 assert workflow(plan(["scripts/mac-build.sh"]))["other"] == ["macOS"]
 assert workflow(plan(["ThrowingWood/GameView.swift"]))["other"] == ["macOS"]
 assert workflow(plan(["ThrowingWoodTV/X.swift"]))["other"] == ["tvOS"]
@@ -118,7 +118,7 @@ assert workflow(plan(["ThrowingWoodTV/X.swift"]))["other"] == ["tvOS"]
 # list of suites, together the whole selection; a smaller one keeps one runner.
 from ci import kit_shards
 broad = workflow(plan([], broad=True))
-assert broad["other"] == ["kit:1+macOS", "kit:2", "kit:3", "tvOS"], broad["other"]
+assert broad["other"] == ["kit:1", "kit:2", "kit:3", "macOS", "tvOS"], broad["other"]
 every_suite = set.union(*declared().values())
 def runs(filter_):
     rx = re.compile(filter_)
