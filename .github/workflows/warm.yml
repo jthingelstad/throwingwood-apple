@@ -1,0 +1,56 @@
+name: warm
+
+# Saves the kit's Debug build from main. A pull request can read caches saved on
+# its base branch but not another pull request's, so without this every pull
+# request built the kit, Lua and musl from nothing (170-270 s against about 25 s).
+# The test workflow only restores; scripts/kit-cache.sh decides what recompiles.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ThrowingWoodKit/**
+      - scripts/kit-cache.sh
+      - .github/workflows/warm.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: warm
+  # Only the newest main needs saving.
+  cancel-in-progress: true
+
+jobs:
+  kit-cache:
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+      - name: Identify Swift toolchain
+        id: swift
+        run: echo "version=$(xcodebuild -version | shasum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      # The same key the test workflow reads; restoring the last main's build first
+      # keeps this job short too.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with:
+          path: ThrowingWoodKit/.build
+          key: kit-${{ runner.arch }}-${{ steps.swift.outputs.version }}-${{ hashFiles('ThrowingWoodKit/Package.swift', 'ThrowingWoodKit/Sources/**', 'ThrowingWoodKit/Tests/**') }}
+          restore-keys: |
+            kit-${{ runner.arch }}-${{ steps.swift.outputs.version }}-
+      - name: Build the kit and its tests
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          scripts/kit-cache.sh pin
+          find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
+          swift build --build-tests --package-path ThrowingWoodKit
+          scripts/kit-cache.sh mark
+          swift build --build-tests --package-path ThrowingWoodKit

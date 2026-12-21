@@ -26,6 +26,7 @@ jobs:
     outputs:
       docs: ${{ steps.paths.outputs.docs }}
       smoke: ${{ steps.paths.outputs.smoke }}
+      vendor: ${{ steps.paths.outputs.vendor }}
       swift_filter: ${{ steps.paths.outputs.swift_filter }}
       clock_filter: ${{ steps.paths.outputs.clock_filter }}
       iphone: ${{ steps.paths.outputs.iphone }}
@@ -51,11 +52,12 @@ jobs:
             BROAD=${{ inputs.broad }} python3 -B scripts/ci.py HEAD HEAD
           fi
 
-  # The vendor check uses BSD tools and runs on macOS.
-  fast:
+  # The vendored files and the version arithmetic need no Mac: a Linux runner
+  # leaves the macOS runners (five at a time for the account) to the builds.
+  checks:
     needs: [changes]
     if: needs.changes.outputs.docs != 'true'
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
@@ -81,10 +83,12 @@ jobs:
       # The pitch protocol's conformance fixtures must be the web's, at the pinned commit.
       - name: Vendored pitch conformance fixtures match the web's
         run: scripts/vendor-pitch-conformance.sh check
-      - name: Vendor sync preserves the prior engine on failure
-        run: scripts/test-vendor-engine.sh
       - name: Version arithmetic
         run: scripts/version.sh test
+      # Only when the sync script, the vendored engine or the golden corpus changes.
+      - name: Vendor sync preserves the prior engine on failure
+        if: needs.changes.outputs.vendor == 'true'
+        run: scripts/test-vendor-engine.sh
 
   swift:
     needs: changes
@@ -100,23 +104,30 @@ jobs:
     steps:
       - *checkout
       - name: Identify Swift toolchain
-        if: matrix.target == 'kit'
+        if: startsWith(matrix.target, 'kit')
         id: swift
         run: echo "version=$(xcodebuild -version | shasum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        if: matrix.target == 'kit'
+      # Read only: the warm workflow saves the kit build on main, where every pull
+      # request can read it (a pull request's own cache is invisible to the others).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: startsWith(matrix.target, 'kit')
         with:
           path: ThrowingWoodKit/.build
-          key: kit-pr-${{ runner.arch }}-${{ steps.swift.outputs.version }}-${{ hashFiles('ThrowingWoodKit/**') }}
+          key: kit-${{ runner.arch }}-${{ steps.swift.outputs.version }}-${{ hashFiles('ThrowingWoodKit/Package.swift', 'ThrowingWoodKit/Sources/**', 'ThrowingWoodKit/Tests/**') }}
           restore-keys: |
-            kit-pr-${{ runner.arch }}-${{ steps.swift.outputs.version }}-
+            kit-${{ runner.arch }}-${{ steps.swift.outputs.version }}-
+      - name: Reuse the restored build for unchanged files
+        if: startsWith(matrix.target, 'kit')
+        run: scripts/kit-cache.sh pin
       - name: Compile and exercise the affected target
         env:
           TARGET: ${{ matrix.target }}
           SWIFT_FILTER: ${{ needs.changes.outputs.swift_filter }}
           CLOCK_FILTER: ${{ needs.changes.outputs.clock_filter }}
         run: |
-          case "$TARGET" in
+          set -euo pipefail
+          for part in ${TARGET//+/ }; do
+          case "$part" in
             kit)
               find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
               # Anchored: a bare "RendererTests" would also match SceneRendererTests,
@@ -134,14 +145,15 @@ jobs:
               scripts/mac-build.sh --check
               ;;
             tvOS|visionOS)
-              case "$TARGET" in
+              case "$part" in
                 tvOS) scheme=ThrowingWoodTV ;;
                 visionOS) scheme=ThrowingWoodVision ;;
               esac
               xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
-                -destination "generic/platform=$TARGET Simulator" CODE_SIGNING_ALLOWED=NO build-for-testing
+                -destination "generic/platform=$part Simulator" CODE_SIGNING_ALLOWED=NO build-for-testing
               ;;
           esac
+          done
 
       - name: TV and Vision simulator smoke tests
         if: needs.changes.outputs.smoke == 'true' && (matrix.target == 'tvOS' || matrix.target == 'visionOS')
@@ -231,7 +243,7 @@ jobs:
 
   # The required check: every part passed, or the pull request is docs only.
   test:
-    needs: [changes, fast, swift, iphone, iphone-ui]
+    needs: [changes, checks, swift, iphone, iphone-ui]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -240,16 +252,16 @@ jobs:
       - env:
           CHANGES: ${{ needs.changes.result }}
           DOCS: ${{ needs.changes.outputs.docs }}
-          FAST: ${{ needs.fast.result }}
+          CHECKS: ${{ needs.checks.result }}
           TARGETS: ${{ needs.changes.outputs.targets }}
           SWIFT: ${{ needs.swift.result }}
           MODE: ${{ needs.changes.outputs.iphone }}
           PHONE: ${{ needs.iphone.result }}
           UI: ${{ needs.iphone-ui.result }}
         run: |
-          echo "changes=$CHANGES docs=$DOCS fast=$FAST targets=$TARGETS swift=$SWIFT"
+          echo "changes=$CHANGES docs=$DOCS checks=$CHECKS targets=$TARGETS swift=$SWIFT"
           [[ $CHANGES == success ]]
-          if [[ $DOCS == true ]]; then [[ $FAST == skipped ]]; else [[ $FAST == success ]]; fi
+          if [[ $DOCS == true ]]; then [[ $CHECKS == skipped ]]; else [[ $CHECKS == success ]]; fi
           if [[ $TARGETS == '[]' ]]; then [[ $SWIFT == skipped ]]; else [[ $SWIFT == success ]]; fi
           echo "mode=$MODE iphone=$PHONE ui=$UI"
           case "$MODE" in

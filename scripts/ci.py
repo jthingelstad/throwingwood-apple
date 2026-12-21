@@ -143,10 +143,21 @@ def plan(paths, broad=False):
         raise ValueError("No Swift suite declared for " + ", ".join(sorted(unknown)))
     names = "|".join(sorted(suites))
     smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py") for p in paths)
-    return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke,
+    return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke, vendor=vendor(paths, broad),
                 swift_filter=rf"(^|\.)({names})(\.|/)",
                 clock_filter=rf"(^|\.)({'|'.join(sorted(CLOCKED))})(\.|/)" if broad else "",
                 ui=sorted(ui))
+
+
+# The sync rollback test (about 100 s) runs only when what it exercises changes.
+VENDOR = ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh", ".github/workflows/test.yml",
+          "ThrowingWoodKit/Package.swift", "ThrowingWoodKit/Sources/KubbEngine/Engine/",
+          "ThrowingWoodKit/Sources/KubbEngine/Engines/", "ThrowingWoodKit/Sources/KubbEngine/Supported.swift",
+          "ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/")
+
+
+def vendor(paths, broad=False):
+    return broad or not paths or any(p.startswith(VENDOR) for p in paths)
 
 
 def iphone_groups(ui):
@@ -167,7 +178,11 @@ def iphone_groups(ui):
 def workflow(selection):
     groups = iphone_groups(selection["ui"])
     targets = selection["targets"]
-    return dict(other=[t for t in targets if t != "iOS"],
+    # The Mac build rides with the kit tests when both run: one macOS runner fewer.
+    other = [t for t in targets if t not in ("iOS", "macOS") or (t == "macOS" and "kit" not in targets)]
+    if "kit" in targets and "macOS" in targets:
+        other[other.index("kit")] = "kit+macOS"
+    return dict(other=other,
                 iphone="none" if "iOS" not in targets else ("build", "test", "split")[len(groups)],
                 groups=[dict(number=i, flags=g) for i, g in enumerate(groups, 1)])
 
