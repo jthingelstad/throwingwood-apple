@@ -57,10 +57,9 @@ public enum ServedNames {
     if let text { extend(engine, with: text) }
   }
 
-  /// `names.extend { words }` on one engine, if it has the feature. The answer's `ok`, or
-  /// nil where the engine has no such call; a failure changes nothing.
+  /// `names.extend { words }` on one engine (every carried engine has it). The answer's
+  /// `ok`, or nil where the call fails; a failure changes nothing.
   @discardableResult public static func extend(_ engine: Engine, with text: String) -> Bool? {
-    guard engine.features.contains("servedNames") else { return nil }
     guard let args = try? JSONSerialization.data(withJSONObject: ["words": text]),
       let answer = try? engine.call("names.extend", json: String(decoding: args, as: UTF8.self)),
       let node = try? JSONSerialization.jsonObject(with: Data(answer.utf8)) as? [String: Any]

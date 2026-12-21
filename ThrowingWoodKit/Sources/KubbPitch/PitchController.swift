@@ -64,11 +64,9 @@ import KubbEngine
   public private(set) var starting = false
   /// A START on its way or actions not yet answered.
   public var pending: Bool { starting || !outstanding.isEmpty }
-  /// Peer actions played on this engine and matching their hash; corrections (the
-  /// engine put back to the pitch's state); whole matches taken from a join or resync;
-  /// conflicts lost (own actions dropped for a peer's).
+  /// Peer actions played on this engine and matching their hash; whole matches taken from
+  /// a join or resync; conflicts lost (own actions dropped for a peer's).
   public private(set) var applied = 0
-  public private(set) var corrections = 0
   public private(set) var adoptions = 0
   public private(set) var conflicts = 0
   public private(set) var mayAct = false
@@ -84,10 +82,6 @@ import KubbEngine
   /// its start, so the head the pitch offered was taken through the strict door to be
   /// watched, never played on (kubb-engine docs/CLIENTS.md "1.5 on top", item 2).
   public private(set) var partWay = false
-  /// The match's engine checks it (`applyFrom`, `rebuild`): engine 1.5.0 on. On a match
-  /// played on a carried older engine (1.4, 1.0) the sender is still checked before an
-  /// action is applied (`senderRefusal`), with what those engines have.
-  public var checksMatch: Bool { engine.checksSharedMatches }
   /// Every action of this match from its start, in order, each with who sent it and the
   /// hash after it: what `rebuild` makes the match again from. Whole only from a start
   /// this member saw (`startSnap`).
@@ -204,7 +198,7 @@ import KubbEngine
   private func sliced(
     _ method: String, _ args: JS, failed: ((Error) throws -> Void)? = nil, then: @escaping (JSONNode) throws -> Void
   ) throws {
-    if slicing, engine.slices {
+    if slicing {
       let out = try JSONNode.parse(engine.call(method, json: Engine.slicing(args.ascii, ms: sliceBudgetMs)))
       if out["inFlight"]?.bool == true {
         job = Job(then: then, failed: failed)
@@ -1047,7 +1041,7 @@ import KubbEngine
       ).ascii)
     // engine 1.5.0: with the throw to go on, a pitch's match throws it blind, by commitment
     // and reveal (`togoBlind`, in the start, so every member's engine plays the same form)
-    if engine.features.contains("togoBlind"), opts["togo"]?.string == "on" || opts["togo"]?.bool == true {
+    if opts["togo"]?.string == "on" || opts["togo"]?.bool == true {
       opts = try JSONNode.parse(Self.with(opts, [("togoBlind", .bool(true))]).json)
     }
     let args = JS.object(opts.members.map { ($0.key, JS.raw($0.value.raw)) } + [("mode", .string("match"))])
@@ -1710,76 +1704,62 @@ import KubbEngine
     // header's players, which the pitch server checked (`typedFrom`).
     let names = Names(engine: on).check(snap: snap)
     guard names.allowed, names.typedFrom(players: m["players"]) else { return refuse() }
-    if on.checksSharedMatches {
-      // engine 1.5.0: the start is made again from its own options (`rebuild`'s start,
-      // `checkStart`: never a match part way or finished, whatever its hash) and its hash
-      // must be the pitch's; a match joined part way is watched from the strict door
-      engine = on
-      mismatch = nil
-      match = probe
-      if seq == 0 || matchLog != nil {
-        // the start, and (revision 2) the pitch's log of the match: made again from the
-        // start and every action in order under the same checks, and the head taken only
-        // when it is the rebuilt one
-        let start = matchLog.map { $0.start } ?? snap
-        let setup = start == nil ? m["setup"]?.raw : nil
-        let entries = (matchLog?.acts ?? []).map { (a: $0.a, from: $0.m, h: $0.h) }
-        for host in matchLog?.hosts ?? [] { noteHost(host) }
-        // (engine 1.7.0) the rebuild computed a slice a frame: the rest once it is complete
-        let rebuilt: (JSONNode) throws -> Void = { [weak self] r in
-          guard let self else { return }
-          guard r["verified"]?.bool == true, r["outOfStep"]?.bool != true else {
-            return try self.goOutOfStep(
-              OutOfStep(
-                kind: entries.isEmpty ? .start : .unverified, why: r["why"]?.string, refused: r["refused"]?.string,
-                seq: r["refusedAt"]?.int.map { $0 + 1 }))
-          }
-          self.startSnap = start
-          self.startSetup = setup
-          self.log = entries
-          self.state = .match
-          try self.refreshSeat()
-          if show, let probe { try self.present?(.restore(probe)) }
-        }
-        // not a match's first snapshot (a forged match handed as its start): the engine's
-        // refusal, from the call or from any later slice of it alike
-        let forged: (Error) throws -> Void = { [weak self] error in
-          guard case EngineError.call(_, let message) = error else { throw error }
-          try self?.goOutOfStep(OutOfStep(kind: .start, why: message))
-        }
-        do {
-          try rebuild(
-            start: start, setup: setup, h0: matchLog?.h0 ?? first ?? h, log: entries, head: (h, snap), failed: forged,
-            then: rebuilt)
-        } catch {
-          return try forged(error)
-        }
-        return
-      } else {
-        do {
-          _ = try on.call("restore", json: Names.checkedRestore(snap, strict: true))
-        } catch EngineError.call {
-          return refuse()
-        }
-        state = .match
-        partWay = true
-        // a player of the match cannot play it unchecked: out of step until the next
-        // match, which it sees from its start; a watcher watches
-        if playingSide != nil, !observing { return try goOutOfStep(OutOfStep(kind: .partWay)) }
-      }
-      try refreshSeat()
-      if show, let probe { try present?(.restore(probe)) }
-      return
-    }
-    do {
-      _ = try on.call("restore", json: Names.checkedRestore(snap))
-    } catch EngineError.call(_, let message) where message.contains("names not allowed") {
-      return refuse()
-    }
+    // engine 1.5.0: the start is made again from its own options (`rebuild`'s start,
+    // `checkStart`: never a match part way or finished, whatever its hash) and its hash
+    // must be the pitch's; a match joined part way is watched from the strict door
     engine = on
-    state = .match
     mismatch = nil
     match = probe
+    if seq == 0 || matchLog != nil {
+      // the start, and (revision 2) the pitch's log of the match: made again from the
+      // start and every action in order under the same checks, and the head taken only
+      // when it is the rebuilt one
+      let start = matchLog.map { $0.start } ?? snap
+      let setup = start == nil ? m["setup"]?.raw : nil
+      let entries = (matchLog?.acts ?? []).map { (a: $0.a, from: $0.m, h: $0.h) }
+      for host in matchLog?.hosts ?? [] { noteHost(host) }
+      // (engine 1.7.0) the rebuild computed a slice a frame: the rest once it is complete
+      let rebuilt: (JSONNode) throws -> Void = { [weak self] r in
+        guard let self else { return }
+        guard r["verified"]?.bool == true, r["outOfStep"]?.bool != true else {
+          return try self.goOutOfStep(
+            OutOfStep(
+              kind: entries.isEmpty ? .start : .unverified, why: r["why"]?.string, refused: r["refused"]?.string,
+              seq: r["refusedAt"]?.int.map { $0 + 1 }))
+        }
+        self.startSnap = start
+        self.startSetup = setup
+        self.log = entries
+        self.state = .match
+        try self.refreshSeat()
+        if show, let probe { try self.present?(.restore(probe)) }
+      }
+      // not a match's first snapshot (a forged match handed as its start): the engine's
+      // refusal, from the call or from any later slice of it alike
+      let forged: (Error) throws -> Void = { [weak self] error in
+        guard case EngineError.call(_, let message) = error else { throw error }
+        try self?.goOutOfStep(OutOfStep(kind: .start, why: message))
+      }
+      do {
+        try rebuild(
+          start: start, setup: setup, h0: matchLog?.h0 ?? first ?? h, log: entries, head: (h, snap), failed: forged,
+          then: rebuilt)
+      } catch {
+        return try forged(error)
+      }
+      return
+    } else {
+      do {
+        _ = try on.call("restore", json: Names.checkedRestore(snap, strict: true))
+      } catch EngineError.call {
+        return refuse()
+      }
+      state = .match
+      partWay = true
+      // a player of the match cannot play it unchecked: out of step until the next
+      // match, which it sees from its start; a watcher watches
+      if playingSide != nil, !observing { return try goOutOfStep(OutOfStep(kind: .partWay)) }
+    }
     try refreshSeat()
     if show, let probe { try present?(.restore(probe)) }
   }
@@ -1876,45 +1856,26 @@ import KubbEngine
       return
     }
     let from = f["m"]?.string ?? ""
-    if checksMatch {
-      // engine 1.5.0: who sent it, and the throw itself, checked before anything changes
-      // (`applyFrom`, kubb-engine docs/SESSION.md "The checked apply"); a refusal is not a
-      // resync but the match out of step, and so is a hash that differs after it. Engine
-      // 1.7.0: computed a slice a frame, the rest once it is complete (a resume's actions
-      // too, one after another)
-      let args = checkedApply(a.raw, from: from)
-      let checked: (JSONNode) throws -> Void = { [weak self] out in
-        guard let self else { return }
-        guard out["ok"]?.bool != false else {
-          return try self.goOutOfStep(
-            OutOfStep(kind: .refused, from: from, why: out["why"]?.string, refused: out["refused"]?.string, seq: seq))
-        }
-        guard try self.engine.hash() == h else {
-          if let headSnap = self.headSnap { _ = try self.engine.call("restore", json: headSnap) }
-          return try self.goOutOfStep(OutOfStep(kind: .differs, from: from, seq: seq))
-        }
-        self.log.append((a.raw, from, h))
-        try self.played(a.raw, n: n, seq: seq, h: h, over: over)
+    // engine 1.5.0: who sent it, and the throw itself, checked before anything changes
+    // (`applyFrom`, kubb-engine docs/SESSION.md "The checked apply"); a refusal is not a
+    // resync but the match out of step, and so is a hash that differs after it. Engine
+    // 1.7.0: computed a slice a frame, the rest once it is complete (a resume's actions
+    // too, one after another)
+    let args = checkedApply(a.raw, from: from)
+    let checked: (JSONNode) throws -> Void = { [weak self] out in
+      guard let self else { return }
+      guard out["ok"]?.bool != false else {
+        return try self.goOutOfStep(
+          OutOfStep(kind: .refused, from: from, why: out["why"]?.string, refused: out["refused"]?.string, seq: seq))
       }
-      return try sliced("applyFrom", args, then: checked)
-    } else if let why = try senderRefusal(a, from: from) {
-      // an older engine (1.4, 1.0) has no applyFrom: the sender is checked here first, by
-      // the engine's own seat calls (`teamIds`), the rule 1.5.0's applyFrom applies
-      return try goOutOfStep(OutOfStep(kind: .refused, from: from, why: why, refused: "sender", seq: seq))
+      guard try self.engine.hash() == h else {
+        if let headSnap = self.headSnap { _ = try self.engine.call("restore", json: headSnap) }
+        return try self.goOutOfStep(OutOfStep(kind: .differs, from: from, seq: seq))
+      }
+      self.log.append((a.raw, from, h))
+      try self.played(a.raw, n: n, seq: seq, h: h, over: over)
     }
-    let agrees: Bool
-    do {
-      let out = try engine.call("apply", json: a.raw.text)
-      agrees = try JSONNode.parse(out)["ok"]?.bool != false && engine.hash() == h
-    } catch { agrees = false }
-    guard agrees else {
-      // This engine and the pitch disagree: ask for the whole pitch, and play nothing
-      // until it comes.
-      corrections += 1
-      resync()
-      return
-    }
-    try played(a.raw, n: n, seq: seq, h: h, over: over)
+    return try sliced("applyFrom", args, then: checked)
   }
 
   /// A peer's action played here and in step with the pitch: the head moves to it and the
@@ -1941,64 +1902,10 @@ import KubbEngine
     return .object([("a", .raw(a)), ("from", .string(from)), ("ctx", .object([("host", host)])), ("check", .bool(check))])
   }
 
-  /// This member's own action applied here: through `applyFrom` with its own id on an
-  /// engine that checks (which also stops it sending what every other member's engine
-  /// would refuse), else `apply`.
+  /// This member's own action applied here: through `applyFrom` with its own id (which
+  /// also stops it sending what every other member's engine would refuse).
   private func applyOwn(_ a: JSONText) throws -> JSONNode {
-    if checksMatch {
-      return try JSONNode.parse(engine.call("applyFrom", json: checkedApply(a, from: pitch.you, check: false).ascii))
-    }
-    return try call("apply", .raw(a))
-  }
-
-  /// May member `from` send action `a` now, on an engine before 1.5.0 (which has no
-  /// `applyFrom`)? Nil when it may, else why, in 1.5.0's words. The rule is 1.5.0's
-  /// (kubb-engine session/trust.lua `trust.sender`), made from the older engine's own
-  /// calls: the side's people from `pitch.teamIds` of the match's players, and the host
-  /// as this member last heard it. It never reads presence, so every member decides the
-  /// same: a person of the side that acts, or a host (who stands in for players who have
-  /// gone); the computer's throw the host's; a resignation only a person of the side
-  /// resigning; an observer or a stranger nothing.
-  func senderRefusal(_ action: JSONNode, from: String) throws -> String? {
-    guard !from.isEmpty else { return "no sender" }
-    guard action.kind == .object, let type = action["type"]?.string else { return nil }
-    let ctx = context()
-    func mine(_ side: String?) throws -> Bool {
-      guard let side, side == "A" || side == "B" else { return false }
-      return try pitchCall("teamIds", [("ctx", ctx), ("side", .string(side))]).items.contains { $0.string == from }
-    }
-    let host = replaying || pitch.host == nil ? hosts.contains(from) : pitch.host == from
-    let need = try call("need")
-    if type == "resign" {
-      // absent, the side throwing (the engine's attacker); a client always names it (the
-      // web's and this app's resignations do), and one that does not outside a throw is
-      // refused rather than guessed
-      let side = action["side"]?.string ?? (need["kind"]?.string == "throw" ? need["side"]?.string : nil)
-      if let s = action["side"]?.string, s != "A" && s != "B" { return nil }  // the engine refuses it
-      return try mine(side) ? nil : "a resignation for a side the sender is not on"
-    }
-    guard try mine("A") || mine("B") || host else { return "not a player of this match" }
-    let kind = need["kind"]?.string
-    let side = need["side"]?.string
-    switch type {
-    case "throw", "thrower":
-      guard kind == "throw" else { return "no throw now" }
-      let cpuSide = match?["cpu"]?.string
-      if need["cpu"]?.bool == true || (cpuSide != nil && side == cpuSide) {
-        if type == "thrower" { return "the computer's throw has no thrower to change" }
-        return host ? nil : "the computer's throw is the host's"
-      }
-      return try mine(side) || host ? nil : "a throw for the other side"
-    case "raise", "punish":
-      guard kind == type else { return type == "raise" ? "no raise now" : "no punishment kubb now" }
-      return try mine(side) || host ? nil : (type == "raise" ? "a raise for the other side" : "a punishment kubb for the other side")
-    case "togo":
-      guard kind == "togo" else { return "no throw to go now" }
-      guard let s = action["side"]?.string, s == "A" || s == "B", need["computer"]?[s]?.bool != true else { return nil }
-      return try mine(s) || host ? nil : "a baton to go for the other side"
-    default:
-      return nil  // an action the engine does not know: it refuses it
-    }
+    try JSONNode.parse(engine.call("applyFrom", json: checkedApply(a, from: pitch.you, check: false).ascii))
   }
 
   /// A baton to go, open or (engine 1.5.0) a blind one's commitment: it has no place in
@@ -2014,7 +1921,7 @@ import KubbEngine
   /// only the commitment), then sent. Both sides may reveal at once; a reveal the pitch
   /// refused for its place is put back by the rollback and sent again on the new head.
   private func sendReveals() throws {
-    guard checksMatch, state == .match, !partWay, !awaitingState, !observing, let n = head?.n, revealsMatch == n,
+    guard state == .match, !partWay, !awaitingState, !observing, let n = head?.n, revealsMatch == n,
       !reveals.isEmpty || !heldReveals.isEmpty
     else { return }
     let need = try call("need")
@@ -2191,9 +2098,7 @@ import KubbEngine
     guard let meta = m["meta"], let snap = m["snap"]?.string else { return }
     // revision 2: the pitch could not send the log now; the client asks again shortly, and
     // a match on an engine that checks is never taken without it
-    if pitch.logWaiting, let mm = Engine.majorMinor(meta["engine"]?.string), engines.carries(mm),
-      (try? engines.engine(mm))?.checksSharedMatches == true
-    {
+    if pitch.logWaiting, let mm = Engine.majorMinor(meta["engine"]?.string), engines.carries(mm) {
       awaitingState = true
       return
     }
@@ -2211,7 +2116,7 @@ import KubbEngine
         try sendReveals()
         return
       }
-      if checksMatch, !partWay {
+      if !partWay {
         // engine 1.5.0: a head this member did not make is never taken as it comes. Made
         // again from the start and the actions this member holds, it is taken only when
         // its hash (and snapshot) are the rebuilt ones; one past the actions held (missed
@@ -2271,9 +2176,7 @@ import KubbEngine
   private func resume(_ acts: ArraySlice<JSONNode>, n: Int, seq: Int, h: String) throws {
     guard let act = acts.first else {
       if let current = head, current.n == n, current.seq == seq, current.h != h {
-        if checksMatch { return try goOutOfStep(OutOfStep(kind: .differs, seq: seq)) }
-        corrections += 1
-        resync()
+        return try goOutOfStep(OutOfStep(kind: .differs, seq: seq))
       }
       try retakeTogo()
       try sendReveals()
@@ -2369,13 +2272,9 @@ import KubbEngine
         guard let self else { return done(.success(false)) }
         do { done(.success(try self.took(action, out, reveal: reveal))) } catch { done(.failure(error)) }
       }
-      if checksMatch {
-        // an engine error in a later slice is the caller's, as from the whole call
-        try sliced(
-          "applyFrom", checkedApply(action, from: pitch.you, check: false), failed: { done(.failure($0)) }, then: took)
-      } else {
-        try took(applyOwn(action))
-      }
+      // an engine error in a later slice is the caller's, as from the whole call
+      try sliced(
+        "applyFrom", checkedApply(action, from: pitch.you, check: false), failed: { done(.failure($0)) }, then: took)
     } catch {
       done(.failure(error))
     }
@@ -2425,7 +2324,7 @@ import KubbEngine
   /// Keep the engine's canonical snapshot for rollback and presentation. The server
   /// stores the optional smaller representation and compatible engines restore it.
   static func transferHead(_ snap: String, on engine: Engine, limit: Int) -> String {
-    guard snap.utf8.count > limit, engine.features.contains("snapshotTransfer"),
+    guard snap.utf8.count > limit, 
       let reply = try? JSONNode.parse(engine.call("snapshotTransfer", json: JS.object([("snap", .string(snap))]).ascii)),
       let transfer = reply["snap"]?.string, transfer.utf8.count < snap.utf8.count
     else { return snap }

@@ -91,7 +91,7 @@ struct LocalPitchServerTests {
     }
     #expect(awayAt != nil)
     #expect(made >= 6)
-    #expect(a.corrections + b.corrections == 0 && a.adoptions + b.adoptions == 0)
+    #expect(a.adoptions + b.adoptions == 0)
     let w = try #require(watcher)
     try await patiently { w.state == .match && w.sequence == made }
     #expect(try hash(w) == hash(a) && !w.mayAct && !w.pitch.isHost)

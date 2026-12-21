@@ -88,7 +88,7 @@ import Testing
   /// wait for a whole throw.
   @Test func aSlicedMatchIsTheWholeOne() throws {
     let start = try PitchSession(appVersion: "test")
-    #expect(start.engine.slices)
+    #expect(start.engine.features.contains("slices"))
     try start.startSolo(name: "Mighty Maple", selections: ["raising": "auto"], save: nil)
     let snapshot = try start.engine.call("snapshot")
     let now = Date()

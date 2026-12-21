@@ -132,9 +132,8 @@ extension PitchSession {
 
   /// The engine a snapshot nothing else names was made on (engine 1.5.0: a snapshot names
   /// its own, `engine.match`). One that names none was made by engine 1.4 or older, which
-  /// 1.5 refuses to restore: it plays on the newest carried engine before 1.5, as it played
-  /// on the build that made it (that build's newest), and is an old match (`OldMatch`) when
-  /// none is carried. Nil when the snapshot is not JSON.
+  /// no carried engine restores: "1.4", an old match (`OldMatch`). Nil when the snapshot is
+  /// not JSON.
   /// Whether a kept snapshot is a Kid match (the session keeps `opts.rules = "kid"` in it
   /// only then). Kid mode is gone from the apps (Jamie, 2026-12-09: "remove kid mode from
   /// throwing wood entirely"), so the device's own kept Kid match, one a 2.0 app made on
@@ -148,8 +147,8 @@ extension PitchSession {
   nonisolated static func engineOf(_ snapshot: String) -> String? {
     guard let snap = try? JSONNode.parse(snapshot), snap.kind == .object else { return nil }
     if let mm = snap["engine"]?["match"]?.string { return mm }
-    // made by 1.4 or older: refused as an old match when no carried engine is before 1.5
-    return Engine.carried.first { $0.compare("1.5", options: .numeric) == .orderedAscending } ?? "1.4"
+    // made by 1.4 or older: an old match
+    return "1.4"
   }
 
   /// A match someone else sent (a sealed pitch's kept replay) put on the pitch, on its own
@@ -168,7 +167,7 @@ extension PitchSession {
     guard matchNames.check(snap: snapshot).allowed else { throw BadNamesMatch() }
     try useEngine(minor: mm)
     do {
-      try openMatch("restore", json: Names.checkedRestore(snapshot, strict: self.engine.checksSharedMatches), save: nil)
+      try openMatch("restore", json: Names.checkedRestore(snapshot, strict: true), save: nil)
     } catch EngineError.call(_, let message) where message.contains("names not allowed") {
       throw BadNamesMatch()
     }

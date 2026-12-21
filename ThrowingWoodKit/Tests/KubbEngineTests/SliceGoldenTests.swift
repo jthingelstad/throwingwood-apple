@@ -72,7 +72,7 @@ import Testing
 
   @Test(arguments: cases) func slicedPlaysAsOnTheReference(_ c: Case) throws {
     let engine = try drivingEngine()
-    #expect(engine.slices)
+    #expect(engine.features.contains("slices"))
     try engine.run(Self.shim, name: "=slices")
     let want = Corpus.shared.matches[c.index]
     let text = try engine.callGlobal("slicedGolden", String(c.index + 1), c.mode)

@@ -1528,7 +1528,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     // on an engine this build lacks comes here unchecked by the controller)
     guard
       let view: ViewOutput = try? board.read(
-        "restore", Names.checkedRestore(snap, strict: board.engine.checksSharedMatches))
+        "restore", Names.checkedRestore(snap, strict: true))
     else {
       let refusal = SceneUnavailable.inSnapshot(snap, on: board.engine)
       stage = refusal.map { .sceneUnavailable($0.message) } ?? .namesRefused

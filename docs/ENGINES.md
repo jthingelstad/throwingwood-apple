@@ -182,10 +182,21 @@ The per-engine loader is the two-engine rule's: `EngineCatalog` (`bundled`, the 
 `Engine(minor:catalog:)`, `Engine.bundledOlder`, `EngineShelf(appVersion:catalog:)` and
 the per-minor engines in `PitchController` and `PitchSession.useEngine` (a session's
 `catalog`), the online engine negotiation (`pitch.announce` with both engines,
-`pitch.engineFor`, the version cards), and `VersionLabel`'s "Also plays" line. What could
-still go in a follow-up: the session's
-fallbacks for engines before 1.5 (no `applyFrom`, `rebuild` or `slices`; the 1.0 raise
-camera; no throw levels), the Minnesota scene's drawing, and the practice `setSurface`
+`pitch.engineFor`, the version cards), and `VersionLabel`'s "Also plays" line.
+
+Every carried engine (3.2 on) offers the shared match's checks (`applyFrom`, `rebuild`, the
+strict `restore`), sliced throws, the ground, `snapshotTransfer`, `snapshotWithHash` and
+the served look and names, so the wrapper and the controller call them without asking
+`features` first (as the web's engine wrapper does since 2026-12-21): the paths for an
+engine without them went on 2026-12-21, with the controller's own sender check for an
+engine before 1.5 (`senderRefusal`), its unchecked `apply` and resync, and the 1.0 and 1.4
+branches of the side view and the computer's speed. Still asked: `pieceGeometry` (a
+carried engine has it only with a rounded tune) and `banter` (3.2.1 on). A snapshot that
+names no engine (made by 1.4 or older) is still read only to refuse it as an old match
+(`PitchSession.engineOf`, below). The names safety for a pitch with an older member (the
+classic and typed stand-ins, the web's pitch-names.js) stays as the web keeps it. What
+could still go in a follow-up: the lobby's `try?` fallbacks for engines before 0.14 and
+3.0 (`optionRows`, `optionsOf`), the Minnesota scene's drawing, and the practice `setSurface`
 call (`PitchSession.surface`), which no screen offers now. From engine 1.11.0 every pitch
 is flat (`ground` answers `flat = true` with every height and slope 0), so the relief paths
 could go too: `GroundMesh`'s heights and slope tone, and the `!flat` branches in

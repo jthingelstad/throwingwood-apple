@@ -224,7 +224,6 @@ import Testing
     #expect(made >= 20 && cpuThrows >= 4 && personThrows >= 4)
     // all four throw: both people and both partners
     #expect(throwers.isSuperset(of: ["Member_H1", "Member_G1", partnerA, partnerB]))
-    #expect(host.corrections + guest.corrections == 0)
     // every computer throw went from the host, every action carries the stamp
     let acts = try #require(fake.match?.acts)
     #expect(acts.count == made)

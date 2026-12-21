@@ -199,8 +199,8 @@ public final class PitchSession {
   /// The engine computes each throw a slice a frame where it can (engine 1.7.0's `slices`).
   /// Off, every throw is computed whole at its call, as before (tests compare the two).
   public var slicing = true
-  /// This session's calls are sliced now: slicing on, on an engine that slices.
-  public var slices: Bool { slicing && engine.slices }
+  /// This session's calls are sliced now (every carried engine slices).
+  public var slices: Bool { slicing }
   /// The engine's milliseconds a frame for a throw in flight (`Engine.sliceBudgetMs`; a
   /// test may make it smaller, so a throw is surely in flight on a fast machine).
   public var sliceBudgetMs = Engine.sliceBudgetMs
@@ -644,8 +644,8 @@ public final class PitchSession {
   /// its own end (kind "end"), fitted to the box `SideView.box` gives, clear of the header
   /// and the meter. With `watchCamera` (engine 1.13.2, not under Reduce Motion) the other
   /// side's recordings come from the watch camera instead (kind "watch"). Off in practice and for a watcher (who keeps the wide view, which wins
-  /// over it in the engine too). An engine before 1.4 has no side view: its match is drawn
-  /// as it always was. Sent again only when the side or the box changes, never mid-throw.
+  /// over it in the engine too). Sent again only when the side or the box changes, never
+  /// mid-throw.
   public func sideView(size: CGSize, safe: ScreenInsets) {
     sideScreen = (size, safe)
     guard size.width > 0, size.height > 0, !playing, stoodShow == nil, raiseShow == nil else { return }
@@ -675,7 +675,6 @@ public final class PitchSession {
       args = "{}"
     }
     guard args != sideArgs[engine.minor] else { return }
-    guard Engine.majorMinor(engine.engineVersion) != "1.0" else { return }
     guard (try? engine.call("setView", json: args)) != nil else { return }
     sideArgs[engine.minor] = args
     // only the camera moved: the card already put away stays away, and a punishment

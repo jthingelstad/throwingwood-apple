@@ -17,10 +17,9 @@ import KubbPitch
 /// either way. Paint only: no physics, rule, golden hash or replay reads it.
 public enum ServedLook {
   /// The kept look, given to a wood engine just made (`look.apply`). Its hash, or nil when
-  /// there is none, the engine has no such call, or it refused it (then it is dropped).
+  /// there is none or the engine refused it (then it is dropped).
   @discardableResult static func adopt(_ engine: Engine, store: UserDefaults) -> String? {
     guard let text = store.string(forKey: LookCheck.keptKey) else { return nil }
-    guard engine.features.contains("servedLook") else { return nil }
     guard let answer = ask(engine, "look.apply", text), answer["ok"] as? Bool == true else {
       store.removeObject(forKey: LookCheck.keptKey)
       return nil

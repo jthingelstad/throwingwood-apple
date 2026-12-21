@@ -146,10 +146,9 @@ import Testing
     }
   }
 
-  /// A resync that would bring the whole match back as that forgery: on an engine before
-  /// 1.5.0 refused the same way (the strict door); on 1.5.0 a head is never taken as it
-  /// comes, so the forgery never reaches a restore: the hash that differs is the match out
-  /// of step, on the last good state.
+  /// A resync that would bring the whole match back as that forgery: a head is never taken
+  /// as it comes, so the forgery never reaches a restore: the hash that differs is the
+  /// match out of step, on the last good state.
   @Test func aResyncToAForgedMatchIsRefused() async throws {
     for minor in [Engine.newest] {  // the newest engine only (docs/ENGINES.md)
       let fake = FakePitch()
@@ -169,14 +168,9 @@ import Testing
       // a hash this watcher cannot agree with, and the pitch's head a forgery
       fake.store(from: "Native_Member", id: "peer-act-1", seq: 1, a: resign,
         h: "00000000", snap: try Self.forged(peer.snap), over: true, except: fake.links(of: "Native_Member").last)
-      if minor == Engine.newest {
-        try await eventually { w.state == .outOfStep }
-        #expect(w.outOfStep?.kind == .differs && w.outOfStep?.seq == 1)
-        #expect(try hash(w) == before && fake.links(of: "Member_W1").last!.sent("resync").isEmpty)
-      } else {
-        try await eventually { w.corrections == 1 && w.state == .namesRefused }
-        #expect(fake.links(of: "Member_W1").last!.sent("resync").count == 1)
-      }
+      try await eventually { w.state == .outOfStep }
+      #expect(w.outOfStep?.kind == .differs && w.outOfStep?.seq == 1)
+      #expect(try hash(w) == before && fake.links(of: "Member_W1").last!.sent("resync").isEmpty)
       #expect(!w.mayAct)
     }
   }
