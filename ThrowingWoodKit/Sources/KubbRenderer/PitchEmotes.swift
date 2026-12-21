@@ -78,8 +78,10 @@ public struct EmoteShowing: Equatable, Sendable {
   @ObservationIgnored public var signedIn: @MainActor () -> Bool = { false }
   /// Expires what plays where no pitch's frames do (`local`).
   @ObservationIgnored private var sweep: Task<Void, Never>?
+  /// The time it reads and waits on: the system's, or a test's (`KitClock`).
+  @ObservationIgnored private let clock: any KitClock
 
-  public init() {}
+  public init(clock: any KitClock = SystemClock()) { self.clock = clock }
 
   /// Emotes shown or not (the switch or the preview changed): the pitch joined again, so
   /// it sends this connection emotes or stops; off, nothing plays; on, the catalog and the
@@ -115,7 +117,7 @@ public struct EmoteShowing: Equatable, Sendable {
   /// A pitch's stages where emotes are sent and shown: the match, its end card with it
   /// (the match stays until the next starts or the host goes back to the lobby).
   public static func sends(_ stage: OnlinePitch.Stage) -> Bool { stage == .match }
-  public func resting(_ now: Int = OnlinePitch.now()) -> Bool { now < restUntil }
+  public func resting(_ now: Int? = nil) -> Bool { (now ?? clock.ms) < restUntil }
 
   /// The picker's first page: the favorites (the free eight until any are chosen or the
   /// account answers), 4 by 2.
@@ -125,7 +127,8 @@ public struct EmoteShowing: Equatable, Sendable {
 
   /// One emote out, at most one each 2 s; this device's own plays here at once (the pitch
   /// sends it no echo). False when nothing went.
-  @discardableResult public func send(_ id: String, now: Int = OnlinePitch.now()) -> Bool {
+  @discardableResult public func send(_ id: String, now: Int? = nil) -> Bool {
+    let now = now ?? clock.ms
     if owner == nil {
       // this device's match alone: shown here, never sent
       guard may, !resting(now), let place = local, store.catalog?.knows(id) != false else { return false }
@@ -145,7 +148,8 @@ public struct EmoteShowing: Equatable, Sendable {
   /// Someone else's (`{ t: "emote", m, id }`): in a match, at their place. An id the
   /// catalog does not know may have been published since joining. The store
   /// checks at most once per five minutes, including on a guest display.
-  func heard(from: String, id: String, now: Int = OnlinePitch.now()) {
+  func heard(from: String, id: String, now: Int? = nil) {
+    let now = now ?? clock.ms
     guard on, let stage = owner?.stage, Self.sends(stage) else { return }
     if let owner, !owner.isWatcher(from) { onPersonEmote?(id, owner.controller.playingSide(of: from)) }
     if store.catalog?.knows(id) == true {
@@ -156,7 +160,7 @@ public struct EmoteShowing: Equatable, Sendable {
         guard let self, let cat = await store.load(), cat.knows(id), on, let stage = owner?.stage, Self.sends(stage),
           owner?.controller.head?.n == match
         else { return }
-        play(from: from, id, now: OnlinePitch.now())
+        play(from: from, id, now: clock.ms)
       }
     }
   }
@@ -223,24 +227,25 @@ public struct EmoteShowing: Equatable, Sendable {
   /// its animation starts): woken at the soonest end until nothing plays.
   private func sweepLater() {
     guard owner == nil, !quiet, sweep == nil else { return }
-    sweep = Task { [weak self] in
+    sweep = Task { [weak self, clock] in
       while true {
         guard let self, !Task.isCancelled else { return }
         guard let next = places.values.map(\.until).min() else {
           sweep = nil
           return
         }
-        let wait = max(16, min(next - OnlinePitch.now(), 60_000))
-        try? await Task.sleep(for: .milliseconds(wait))
+        let wait = max(16, min(next - clock.ms, 60_000))
+        try? await clock.sleep(for: .milliseconds(wait))
         guard !Task.isCancelled else { return }
-        frame(now: OnlinePitch.now())
+        frame(now: clock.ms)
       }
     }
   }
 
   /// The emote at a place began to animate: it plays its whole time from now, and its
   /// sound from frame zero.
-  public func animated(_ place: EmotePlace, serial: Int, now: Int = OnlinePitch.now()) {
+  public func animated(_ place: EmotePlace, serial: Int, now: Int? = nil) {
+    let now = now ?? clock.ms
     guard var p = places[place], p.serial == serial else { return }
     p.until = now + p.ms
     places[place] = p
@@ -249,7 +254,8 @@ public struct EmoteShowing: Equatable, Sendable {
 
   /// Under Reduce Motion the still is the emote's whole picture: its sound starts as it
   /// shows.
-  public func stillShown(_ place: EmotePlace, serial: Int, now: Int = OnlinePitch.now()) {
+  public func stillShown(_ place: EmotePlace, serial: Int, now: Int? = nil) {
+    let now = now ?? clock.ms
     guard let p = places[place], p.serial == serial else { return }
     startSound(place, p, now: now)
   }
@@ -273,8 +279,8 @@ public struct EmoteShowing: Equatable, Sendable {
     botSerial += 1
     let n = botSerial
     botTask?.cancel()
-    botTask = Task { [weak self] in
-      try? await Task.sleep(for: .milliseconds(max(0, e.delay)))
+    botTask = Task { [weak self, clock] in
+      try? await clock.sleep(for: .milliseconds(max(0, e.delay)))
       guard let self, !Task.isCancelled, n == botSerial, on, !botQuiet() else { return }
       guard store.catalog?.knows(e.id) != false else { return }
       let place: EmotePlace
@@ -285,7 +291,7 @@ public struct EmoteShowing: Equatable, Sendable {
         guard let mine = local, mine != .crowd else { return }
         place = e.withPerson == true ? .near : .far
       }
-      show(place, e.id, tag: EmoteWords.tag(e.shownName, place: place), now: OnlinePitch.now())
+      show(place, e.id, tag: EmoteWords.tag(e.shownName, place: place), now: clock.ms)
       sweepLater()
     }
   }
@@ -354,7 +360,8 @@ public struct EmoteShowing: Equatable, Sendable {
 
   /// A card that knows what this player owns: after a purchase, or when the pitch said it
   /// does not own one or there is no card; for a refusal at most once in 10 s.
-  private func cardAgain(bought: Bool, now: Int = OnlinePitch.now()) {
+  private func cardAgain(bought: Bool, now: Int? = nil) {
+    let now = now ?? clock.ms
     guard let cards else { return }
     if !bought, let at = cardAt, now - at < EmoteTune.cardGapMs, now >= at { return }
     cardAt = now

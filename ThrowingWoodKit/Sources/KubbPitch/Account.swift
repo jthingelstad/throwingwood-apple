@@ -626,7 +626,8 @@ public enum AccountCookie {
 @MainActor public final class CardKeeper {
   public static let renewBefore: TimeInterval = 5 * 60
   private let ask: @MainActor (_ pitch: String?, _ watch: Bool) async throws -> (card: String, expires: Date)
-  private let now: @MainActor () -> Date
+  /// The time it reads and waits on: the system's, or a test's (`KitClock`).
+  private let clock: any KitClock
   private var token: String?
   private var expires = Date.distantPast
   private var asking: Task<String?, Never>?
@@ -645,10 +646,10 @@ public enum AccountCookie {
 
   public init(
     ask: @escaping @MainActor (_ pitch: String?, _ watch: Bool) async throws -> (card: String, expires: Date),
-    now: @escaping @MainActor () -> Date = { Date() }
+    clock: any KitClock = SystemClock()
   ) {
     self.ask = ask
-    self.now = now
+    self.clock = clock
   }
   public convenience init(api: AccountAPI) {
     self.init(ask: { [unowned api] pitch, watch in try await api.cardToken(pitch: pitch, watch: watch) })
@@ -669,7 +670,7 @@ public enum AccountCookie {
     elsewhere = false
   }
 
-  private var fresh: Bool { token != nil && expires.timeIntervalSince(now()) >= Self.renewBefore }
+  private var fresh: Bool { token != nil && expires.timeIntervalSince(clock.date) >= Self.renewBefore }
 
   /// The card to show on a join now, or nil (and one is asked for, for the next join).
   public func current() -> String? {
@@ -716,9 +717,9 @@ public enum AccountCookie {
   private func schedule() {
     timer?.cancel()
     guard token != nil else { return }
-    let wait = max(1, expires.timeIntervalSince(now()) - Self.renewBefore - 60)
-    timer = Task { @MainActor [weak self] in
-      do { try await Task.sleep(for: .seconds(wait)) } catch { return }
+    let wait = max(1, expires.timeIntervalSince(clock.date) - Self.renewBefore - 60)
+    timer = Task { @MainActor [weak self, clock] in
+      do { try await clock.sleep(for: .seconds(wait)) } catch { return }
       guard let self, !self.none else { return }
       await self.renew()
     }

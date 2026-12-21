@@ -136,6 +136,23 @@ private func quick() -> PitchClient.Timing {
     #expect(gate.canJoin())
   }
 
+  /// "Wait": JOIN stays off for the pitch's retry, then comes back with the digits typed,
+  /// on its own, without a key (here ten minutes on a test clock, at once).
+  @Test func aWaitTurnsJoinOffUntilTheRetryHasPassed() async {
+    let clock = ManualClock()
+    let gate = PinGate(PinAsk(why: .needed, name: nil, scene: "snow", host: nil), clock: clock)
+    type(gate, "1234")
+    #expect(gate.canJoin())
+    gate.ask(PinAsk(why: .wait, retry: 600_000))
+    #expect(gate.said != nil && gate.waitUntil != nil && !gate.canJoin())
+    await clock.sleepers()
+    await clock.advance(by: .seconds(599))
+    #expect(!gate.canJoin() && gate.waitUntil != nil)
+    await clock.advance(by: .seconds(2))
+    #expect(gate.waitUntil == nil && gate.canJoin() && gate.digits == "1234")
+    gate.close()
+  }
+
   /// The refusal's names are someone else's words: a name the engine does not take is
   /// never shown on the gate, which says "the host" instead (Codex on #229).
   @Test func aNameTheEngineDoesNotTakeIsNotShown() async throws {

@@ -53,20 +53,26 @@ import Testing
   }
 
   @Test func playedAcrossThePitch() async throws {
-    let emotes = PitchEmotes()
+    let clock = ManualClock()
+    let emotes = PitchEmotes(clock: clock)
     emotes.review(mine: nil, playing: [])
     emotes.local = .near
-    emotes.bot(BotEmote(side: "B", withPerson: false, id: "pitch-wave", name: "Oak Bot", delay: 0))
-    for _ in 0..<50 where emotes.places[.far] == nil { try await Task.sleep(for: .milliseconds(10)) }
+    // a bot's emote waits its delay, on the clock
+    emotes.bot(BotEmote(side: "B", withPerson: false, id: "pitch-wave", name: "Oak Bot", delay: 1200))
+    await clock.sleepers()
+    await clock.advance(by: .milliseconds(1199))
+    #expect(emotes.places[.far] == nil)
+    await clock.advance(by: .milliseconds(1))
     #expect(emotes.places[.far]?.id == "pitch-wave")
     #expect(emotes.places[.far]?.tag == "OAK BOT")
     // a bot on the person's side plays at the near place; a throw in flight drops it
     emotes.bot(BotEmote(side: "A", withPerson: true, id: "ready", name: "Elm Bot", delay: 0))
-    for _ in 0..<50 where emotes.places[.near] == nil { try await Task.sleep(for: .milliseconds(10)) }
+    await clock.until { emotes.places[.near] != nil }
     #expect(emotes.places[.near]?.id == "ready")
     emotes.botQuiet = { true }
-    emotes.bot(BotEmote(side: "B", withPerson: false, id: "crown-tip", name: "Oak Bot", delay: 0))
-    try await Task.sleep(for: .milliseconds(100))
+    emotes.bot(BotEmote(side: "B", withPerson: false, id: "crown-tip", name: "Oak Bot", delay: 500))
+    await clock.sleepers()
+    await clock.advance(by: .milliseconds(500))
     #expect(emotes.places[.far]?.id == "pitch-wave")
   }
 }

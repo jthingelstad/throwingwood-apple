@@ -288,21 +288,35 @@ let cardedJSON =
   }
 
   @Test func theCardKeeperRenewsAnOldCard() async throws {
-    var now = Date(timeIntervalSince1970: 1_000)
+    let clock = ManualClock()
     var asks = 0
     let keeper = CardKeeper(
       ask: { _, _ in
         asks += 1
-        return ("tw1.card\(asks)", now.addingTimeInterval(3600))
-      }, now: { now })
+        return ("tw1.card\(asks)", clock.date.addingTimeInterval(3600))
+      }, clock: clock)
     #expect(keeper.current() == nil, "nothing held: this join goes without, one is asked for")
     #expect(await keeper.ensure() == "tw1.card1")
     #expect(keeper.current() == "tw1.card1")
-    now = now.addingTimeInterval(3600 - 4 * 60)  // four minutes left
-    #expect(await keeper.ensure() == "tw1.card2")
+    // a card held an hour is renewed on its own a minute before it gets old
+    await clock.sleepers()
+    await clock.advance(by: .seconds(3600 - CardKeeper.renewBefore - 61))
+    #expect(asks == 1)
+    await clock.advance(by: .seconds(2))
+    #expect(await clock.until { asks == 2 && keeper.current() == "tw1.card2" })
     keeper.forget()
     #expect(keeper.current() == nil)
     #expect(await keeper.ensure() == nil)
+    // a card with four minutes left is too old to show: the next join asks again
+    var short = 0
+    let old = CardKeeper(
+      ask: { _, _ in
+        short += 1
+        return ("tw1.short\(short)", clock.date.addingTimeInterval(4 * 60))
+      }, clock: clock)
+    _ = await old.ensure()
+    #expect(old.current() == nil)
+    #expect(await clock.until { short == 2 })
   }
 
   /// A sign-out while a card is on its way: the answer that comes after is dropped, never

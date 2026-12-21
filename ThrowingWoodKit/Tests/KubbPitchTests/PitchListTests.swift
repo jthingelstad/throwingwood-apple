@@ -283,15 +283,46 @@ private actor PageCounter {
     let n = await counter.next()
     return (Data("{\"pitches\":[],\"total\":\(n)}".utf8), HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
   }
-  let list = PickList(api: { api }, online: { true }, locate: { throw CancellationError() })
-  list.refreshInterval = .milliseconds(10)
+  let clock = ManualClock()
+  let list = PickList(api: { api }, online: { true }, locate: { throw CancellationError() }, clock: clock)
   list.start()
   defer { list.stop() }
-  for _ in 0..<200 where (list.total ?? 0) < 2 { try await Task.sleep(for: .milliseconds(10)) }
-  #expect((list.total ?? 0) >= 2)
+  #expect(await clock.until { list.total == 1 })
+  // every 30 s, on the clock: the timer's own ask schedules the next
+  for n in 2...3 {
+    await clock.sleepers()
+    await clock.advance(by: PickTiming.every)
+    #expect(await clock.until { list.total == n })
+  }
   list.stop()
   let n = await counter.count
   list.resumed()
-  try await Task.sleep(for: .milliseconds(30))
+  await clock.advance(by: .seconds(120))
   #expect(await counter.count == n)
+}
+
+/// Typing searches 300 ms after the last letter: letters closer than that ask once.
+@MainActor @Test func typingAsksOnceAfterTheLastLetter() async throws {
+  let counter = PageCounter()
+  let api = AccountAPI(base: URL(string: "http://127.0.0.1/api")!, appVersion: "test", session: MemoryAccountSession()) { req in
+    let n = await counter.next()
+    return (Data("{\"pitches\":[],\"total\":\(n)}".utf8), HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+  }
+  let clock = ManualClock()
+  let list = PickList(api: { api }, online: { true }, locate: { throw CancellationError() }, clock: clock)
+  list.start()
+  defer { list.stop() }
+  #expect(await clock.until { list.total == 1 })
+  await clock.sleepers()  // the 30 s refresh
+  for text in ["m", "ma", "map"] {
+    list.typed(text)
+    await clock.sleepers(2)  // and this letter's wait
+    await clock.advance(by: .milliseconds(200))
+  }
+  let first = await counter.count
+  #expect(first == 1 && list.q.isEmpty)
+  await clock.advance(by: .milliseconds(100))
+  #expect(await clock.until { list.total == 2 })
+  let asked = await counter.count
+  #expect(list.q == "map" && asked == 2)
 }
