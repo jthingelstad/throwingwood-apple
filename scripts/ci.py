@@ -55,6 +55,9 @@ READERS = {
     "AccountStore": {"AccountTests", "AppleAccountTests"},
 }
 MODULES = {"KubbEngineTests", "KubbPitchTests", "KubbRendererTests"}
+# Full simulation runs can occupy the main actor beyond these suites' real
+# deadlines. Run them once first, then run the complement on the same build.
+CLOCKED = {"ConformanceTests", "PitchEmotesTests", "OneDeviceTests"}
 
 
 @lru_cache(maxsize=1)
@@ -135,13 +138,14 @@ def plan(paths, broad=False):
                 for name, suite in SCREENS.items():
                     if name in stem:
                         ui.add(suite)
-    unknown = suites - MODULES - set.union(*declared().values())
+    unknown = (suites | CLOCKED) - MODULES - set.union(*declared().values())
     if unknown:
         raise ValueError("No Swift suite declared for " + ", ".join(sorted(unknown)))
     names = "|".join(sorted(suites))
     smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py") for p in paths)
     return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke,
                 swift_filter=rf"(^|\.)({names})(\.|/)",
+                clock_filter=rf"(^|\.)({'|'.join(sorted(CLOCKED))})(\.|/)" if broad else "",
                 ui=sorted(ui))
 
 
