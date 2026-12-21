@@ -926,6 +926,16 @@ struct DisplayBroadcast: View {
             .padding(.top, 20)
             .accessibilityIdentifier("kiosk-back")
         }
+        // the member whose turn it is has gone (the web's awayLine): who plays for them,
+        // or that everyone waits
+        if s.winner == nil, !game.awayLine.isEmpty {
+          Text(game.awayLine).font(bigText(28, .bold)).foregroundStyle(paint.ink)
+            .padding(.horizontal, 24).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 8).fill(paint.paper))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(paint.ink, lineWidth: 3))
+            .padding(.top, 20)
+            .accessibilityIdentifier("away-line")
+        }
         if let stale = s.stale {
           Text(stale).font(bigDisplay(44)).foregroundStyle(paint.onGo)
             .padding(.horizontal, 26).padding(.vertical, 10)

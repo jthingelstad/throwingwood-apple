@@ -749,6 +749,16 @@ after joining stays RECONNECTING. `replaced`, and a join refused as full, no-pit
 bad-member, bad-role, already-joined or bad-message, end the client for good. Every
 such state offers Home.
 
+When the member whose turn it is has gone, the others are told (the web's pitch.js
+`awayLine`, its words the contract's `away` table, `AwayWords`): "NAME IS AWAY." and who
+plays for them, as the engine's seats decide it (`pitch.shownActor`: a throw goes to its
+owner, else the first connected teammate, else the host; a raise or punishment kubb to any
+connected member of the side, else the host): "YOU THROW FOR THEM.", "HOST THROWS FOR
+THEM." (RAISE, PLACE), or, with the host away too, "WAITING FOR THEM TO COME BACK."
+(`PitchController.awayLine`, `OnlinePitch.awayLine`). Nothing for a computer's turn,
+outside a match, or for the one away. iPhone, iPad and Mac show it as a plate under the
+header above the Watching row (`AwayLine`); the Apple TV under its score bug.
+
 ## A watcher keeps up (the web's game.js `catchingUp`)
 
 Players skip their playbacks and throw again at once, so a watcher who played every

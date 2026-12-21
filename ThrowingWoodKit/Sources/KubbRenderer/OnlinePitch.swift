@@ -444,6 +444,10 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// This member was ever joined on this pitch (a later `open` is a reconnect).
   private var everOpen = false
   public private(set) var turnLabel = ""
+  /// The line under the header when the member whose turn it is has gone (the web's
+  /// `awayLine`, under its status pill; `PitchController.awayLine`): empty otherwise, and
+  /// while the match is not the current one (reconnecting, out of step).
+  public private(set) var awayLine = ""
   /// Someone else's turn starting, while this device watches: the handoff card's words
   /// as a banner for `HandoffBanner.seconds`, so the remote dial shows under it instead
   /// of behind a card. The thrower's own card stays the modal THROW card.
@@ -1578,6 +1582,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     board.runsComputer = caughtUp && (try? JSONNode.parse(control)["cpu"]?.bool) == true
     // with no side in the match this board watches (the watcher's view and free camera)
     board.watching = stage == .match && (observing || controller.playingSide == nil)
+    awayLine = current ? controller.awayLine : ""
     if current {
       turnLabel = controller.actorDescription
       // (3.0, web #403) the face of whoever the turn line names, and the throw owner's
