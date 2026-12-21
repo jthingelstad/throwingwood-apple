@@ -109,11 +109,34 @@ for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"
 # covers every test, even a suite the grouping policy has never heard of.
 assert workflow(plan(["README.md"]))["iphone"] == "none"
 assert workflow(plan(["ThrowingWood/GameView.swift"]))["iphone"] == "build"
-# The Mac build rides with the kit tests; alone it keeps its own runner.
-assert workflow(plan([]))["other"] == ["kit+macOS", "tvOS"]
+# The Mac build keeps a runner of its own, beside the kit's.
+assert workflow(plan([]))["other"] == ["kit", "macOS", "tvOS"]
 assert workflow(plan(["scripts/mac-build.sh"]))["other"] == ["macOS"]
 assert workflow(plan(["ThrowingWood/GameView.swift"]))["other"] == ["macOS"]
 assert workflow(plan(["ThrowingWoodTV/X.swift"]))["other"] == ["tvOS"]
+# A selection that takes in a whole test module and costs more than a runner's share runs
+# on up to four kit runners, each a disjoint list of suites, together the whole selection,
+# packed by cost; a smaller one keeps one runner.
+from ci import kit_shards, costs, SHARD_SECONDS
+broad = workflow(plan([], broad=True))
+kits = [t for t in broad["other"] if t.startswith("kit")]
+assert kits == ["kit:1", "kit:2", "kit:3", "kit:4"] and broad["other"][4:] == ["macOS", "tvOS"], broad["other"]
+assert broad["vendor_part"] in kits and workflow(plan([]))["vendor_part"] == "kit"
+every_suite = set.union(*declared().values())
+def runs(filter_):
+    rx = re.compile(filter_)
+    return {n for m, names in declared().items() for n in names if rx.search(f"{m}.{n}/x()")}
+parts = [runs(broad["kit_filters"][k]) for k in kits]
+assert set.union(*parts) == every_suite and sum(map(len, parts)) == len(every_suite)
+from ci import VENDOR_SECONDS
+loads = sorted(sum(costs().get(n, 1) for n in p) + VENDOR_SECONDS * (k == broad["vendor_part"])
+               for k, p in zip(kits, parts))
+assert loads[-1] - loads[0] < 60, loads  # balanced: GoldenTests alone is about 120
+assert set(costs()) <= every_suite, set(costs()) - every_suite  # no cost for a suite that is gone
+assert workflow(plan([]))["kit_filters"] == {"kit": plan([])["swift_filter"]} and not kit_shards(BASE)
+pitch_module = plan(["ThrowingWoodKit/Tests/KubbPitchTests/CITags.swift"])
+assert workflow(pitch_module)["kit_filters"] == {"kit": pitch_module["swift_filter"]}
+assert "$KIT_FILTERS" in kit and "kit*)" in kit
 # The sync rollback test runs only for what it exercises.
 assert plan([], broad=True)["vendor"] and plan([])["vendor"]
 for path in ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh", "ThrowingWoodKit/Package.swift",

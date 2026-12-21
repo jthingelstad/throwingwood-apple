@@ -27,7 +27,8 @@ jobs:
       docs: ${{ steps.paths.outputs.docs }}
       smoke: ${{ steps.paths.outputs.smoke }}
       vendor: ${{ steps.paths.outputs.vendor }}
-      swift_filter: ${{ steps.paths.outputs.swift_filter }}
+      kit_filters: ${{ steps.paths.outputs.kit_filters }}
+      vendor_part: ${{ steps.paths.outputs.vendor_part }}
       iphone: ${{ steps.paths.outputs.iphone }}
       groups: ${{ steps.paths.outputs.groups }}
       targets: ${{ steps.paths.outputs.other }}
@@ -133,20 +134,26 @@ jobs:
       - name: Compile and exercise the affected target
         env:
           TARGET: ${{ matrix.target }}
-          SWIFT_FILTER: ${{ needs.changes.outputs.swift_filter }}
+          KIT_FILTERS: ${{ needs.changes.outputs.kit_filters }}
+          VENDOR_PART: ${{ needs.changes.outputs.vendor_part }}
           VENDOR: ${{ needs.changes.outputs.vendor }}
         run: |
           set -euo pipefail
           for part in ${TARGET//+/ }; do
           case "$part" in
-            kit)
+            kit*)
               # BSD sed: on macOS, and only when the sync script, the vendored
-              # engines or the golden corpus change (ci.py then selects the kit).
-              if [[ $VENDOR == true ]]; then scripts/test-vendor-engine.sh; fi
+              # engines or the golden corpus change (ci.py then selects the kit);
+              # on the one kit runner the planner packed it onto.
+              if [[ $VENDOR == true && $part == "$VENDOR_PART" ]]; then scripts/test-vendor-engine.sh; fi
               find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
               # Anchored: a bare "RendererTests" would also match SceneRendererTests,
               # PitchRendererTests and the whole KubbRendererTests target (701 tests).
-              # One pass: nothing in the kit waits on the host's time (KitClock).
+              # One pass: nothing in the kit waits on the host's time (KitClock). A
+              # large selection is split across runners ("kit:1" and on, scripts/ci.py
+              # kit_shards), each its own disjoint list of suites.
+              SWIFT_FILTER=$(jq -r --arg part "$part" '.[$part]' <<< "$KIT_FILTERS")
+              [[ -n $SWIFT_FILTER && $SWIFT_FILTER != null ]]
               swift test --package-path ThrowingWoodKit --filter "$SWIFT_FILTER"
               ;;
             macOS)
