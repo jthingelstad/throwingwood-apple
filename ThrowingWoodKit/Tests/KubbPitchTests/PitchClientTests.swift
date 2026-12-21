@@ -69,11 +69,11 @@ func fastTiming() -> PitchClient.Timing {
 @MainActor func makeClient(
   _ factory: @escaping PitchClient.Factory, store: any MemberIDStore = MemoryID(),
   observing: Bool = false, timing: PitchClient.Timing = fastTiming(), code: String = "abcdefghjk",
-  identities: (any PitchIdentityStore)? = nil
+  identities: (any PitchIdentityStore)? = nil, device: AppleDevice = .ios
 ) throws -> PitchClient {
   try PitchClient(
     url: URL(string: "ws://127.0.0.1:1")!, pitch: code, appVersion: "0.0-test", store: store,
-    observing: observing, timing: timing, identities: identities, factory: factory)
+    observing: observing, timing: timing, identities: identities, device: device, factory: factory)
 }
 
 // ci-reads: PitchController

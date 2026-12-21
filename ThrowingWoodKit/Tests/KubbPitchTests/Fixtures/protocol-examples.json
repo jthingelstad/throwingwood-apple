@@ -1,7 +1,7 @@
 {
   "source": "The web's backend/pitch-server/PROTOCOL.md (sections 5 and 6): its client examples as written, and pitch frames with exactly the fields its table lists. Synthetic names only.",
   "client": {
-    "join": { "t": "join", "member": "<id>", "role": "player", "me": { "name": "Anna" }, "v": 3, "n": 2, "seq": 41, "create": true, "rev": 2, "key": "<the member's key, when this client holds one>" },
+    "join": { "t": "join", "member": "<id>", "role": "player", "me": { "name": "Anna" }, "v": 3, "n": 2, "seq": 41, "create": true, "rev": 2, "key": "<the member's key, when this client holds one>", "c": "web" },
     "me": { "t": "me", "me": { "level": "club" } },
     "set": { "t": "set", "id": "w7", "base": 3, "doc": { "teams": {}, "options": {} } },
     "start": { "t": "start", "id": "go", "base": 4, "doc": { "started": true }, "n": 3, "h": "<hash at the start>", "snap": "<the engine's first snapshot>", "meta": { "engine": "0.9.0", "setup": {}, "players": {}, "cpu": null } },

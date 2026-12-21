@@ -24,11 +24,11 @@ import Testing
   }
   func reporter(
     _ sent: Sent, store: UserDefaults? = nil, allowed: Bool = true, client: ApplePlatform = .ios,
-    now: @escaping () -> Date = { Date(timeIntervalSince1970: 1_800_000_000) }
+    os: AppleDevice? = nil, now: @escaping () -> Date = { Date(timeIntervalSince1970: 1_800_000_000) }
   ) -> ErrorReporter {
     ErrorReporter(
       allowed: allowed, url: URL(string: "http://127.0.0.1:9/api/report")!, version: "2.1.0", build: "570",
-      client: client, store: store ?? freshStore(), send: { sent.add($0) }, now: now)
+      client: client, os: os, store: store ?? freshStore(), send: { sent.add($0) }, now: now)
   }
   func settle(_ sent: Sent, _ n: Int) async {
     for _ in 0..<500 where sent.requests.count < n { try? await Task.sleep(for: .milliseconds(2)) }
@@ -36,7 +36,7 @@ import Testing
 
   @Test func theReportIsTheAPIsFieldsAndNothingElse() async throws {
     let sent = Sent()
-    let r = reporter(sent, client: .tvos)
+    let r = reporter(sent, client: .tvos, os: .tvos)
     #expect(r.report(Boom(), engine: "1.13.11", mode: .pitch, fileID: "KubbRenderer/OnlinePitch.swift", line: 88))
     await settle(sent, 1)
     let request = try #require(sent.requests.first)

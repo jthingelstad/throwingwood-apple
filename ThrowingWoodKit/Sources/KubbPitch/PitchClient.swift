@@ -216,18 +216,22 @@ import Foundation
   /// Actions sent and not yet answered, in order, by id. Each is sent again, as it was,
   /// after a reconnect: the pitch answers one it already has `ok` with `dup: true`.
   public private(set) var outbox: [(id: String, frame: JS)] = []
+  /// The device this member plays from, its `c` on the join and every action (web
+  /// f6aaa1c7, PROTOCOL.md: kept for the pitch's counts, never in a frame).
+  public let device: AppleDevice
 
   public init(
     url: URL, pitch: String, appVersion: String, me: [(String, JS)] = [],
     store: any MemberIDStore = DeviceMemberIDStore(), observing: Bool = false,
     create: Bool = false, timing: Timing = Timing(), identities: (any PitchIdentityStore)? = nil,
-    factory: @escaping Factory = { WebSocketTransport(request: $0) }
+    device: AppleDevice = .current, factory: @escaping Factory = { WebSocketTransport(request: $0) }
   ) throws {
     guard pitch.range(of: "^[2-9a-hjkmnp-z]{8,24}$", options: .regularExpression) != nil else {
       throw PitchError("bad-pitch")
     }
     self.url = url
     code = pitch
+    self.device = device
     self.appVersion = appVersion
     self.factory = factory
     self.timing = timing
@@ -373,6 +377,7 @@ import Foundation
     if speaksCards && !observing { fields.append(("matchPay", .int(1))) }
     if speaksCards, emotes?() == true { fields.append(("emotes", .int(1))) }
     if let key { fields.append(("key", .string(key))) }
+    fields.append(("c", .string(device.wire)))
     // revision 3 (PROTOCOL.md 4c): the PIN typed at the gate, on every join while held
     if speaksCards, let pin { fields.append(("pin", .string(pin))) }
     return .object(fields)
@@ -813,7 +818,8 @@ import Foundation
       ("a", .raw(a)), ("h", .string(h)), ("snap", .string(snap)),
     ]
     if over { fields.append(("over", .bool(true))) }
-    fields.append(("c", .string("ios")))
+    // the device (web f6aaa1c7, PROTOCOL.md `c`)
+    fields.append(("c", .string(device.wire)))
     let frame = JS.object(fields)
     outbox.append((id, frame))
     if joined { enqueue(frame) }

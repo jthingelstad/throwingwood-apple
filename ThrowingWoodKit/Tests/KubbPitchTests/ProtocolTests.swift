@@ -40,7 +40,7 @@ import Testing
     let join = sockets[1].sent[0]
     #expect(keys(join) == example("join"))
     // the first join holds no key yet; every later one shows the key the pitch gave
-    #expect(keys(sockets[0].sent[0]) == ["t", "member", "role", "me", "create", "rev"])
+    #expect(keys(sockets[0].sent[0]) == ["t", "member", "role", "me", "create", "rev", "c"])
     #expect(join["key"]?.string == "KeyOfMemberA1KeyOfMemberA1KeyOfMe" && join["rev"]?.int == 2)
 
     let t = sockets[1]
