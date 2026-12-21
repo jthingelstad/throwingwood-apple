@@ -229,6 +229,20 @@ public struct BadgeBoard: Sendable, Equatable {
     }
   }
 
+  /// Another player's badges as their card gives them (a tag lookup's `player`: each
+  /// `id: [count, level]` and the api's one time it reached its level, `earned`, in ms),
+  /// the web's `mineShape`: the time goes under the level reached ("club", or "one" for a
+  /// badge of one level), so the shelf orders by it (`newest`) and the detail shows it.
+  public init(card: MemberCard, list: BadgeList) {
+    let earned = Dictionary(uniqueKeysWithValues: card.earned.map { id, ms -> (String, [String: Double]) in
+      let at = Double(ms) / 1000
+      var e = ["one": at]
+      if let level = card.badges?[id]?.level, (1...3).contains(level) { e[Badges.levels[level - 1]] = at }
+      return (id, e)
+    })
+    self.init(list: list, known: card.badges ?? [:], earned: earned)
+  }
+
   public func badge(_ id: String) -> BoardBadge? { badges.first { $0.id == id } }
 
   /// The badges whose newest level came last, newest first.
