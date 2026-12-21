@@ -4,7 +4,13 @@
 
 Run `scripts/testflight.sh --all --external` from one clean commit on main. The batch
 pins the commit and runs iOS, tvOS and visionOS in order. A repeat skips builds already
-reported by App Store Connect. Each archive must still carry the tested engine and commit.
+reported by App Store Connect, and posts the `release-tests` status on the commit if a
+failed post left it missing (`scripts/release-status.sh`, which posts only when it is not
+already success), so `full.yml` accepts the commit. Each archive must still carry the
+tested engine and commit. The script checks the release checkout three times (before the
+suite, after it and after the archive), so do not touch that checkout while it runs: no
+pull, checkout, edit or new file there. Merging pull requests to main meanwhile is fine;
+the commit is pinned.
 The full suite is locked and recorded in `build/testflight/shared/<commit>/` with its
 log digest, toolchain and SDKs. A failed or interrupted check leaves no passing record.
 To force a fresh suite run `python3 scripts/check-release.py "$(git rev-parse HEAD)" --fresh`.
