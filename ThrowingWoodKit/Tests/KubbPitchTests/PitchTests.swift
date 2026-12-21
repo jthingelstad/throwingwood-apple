@@ -257,7 +257,7 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
   }
 
   /// Aim goes at most 15 times a second and only when it changes; the aim at a release
-  /// and a shout reach every watcher (`all`).
+  /// reaches every watcher (`all`).
   @Test func aimIsCastWhileItChangesAndTheLastAimReachesEveryone() async throws {
     let fake = FakePitch()
     let p = try await player(fake, "Native_Member")
@@ -270,24 +270,13 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
     try p.castAim(JSONText(#"{"seq":0,"x":0}"#), now: 1_100)  // unchanged
     try p.castAim(JSONText(#"{"seq":0,"x":2}"#), now: 1_166)
     try p.castAim(JSONText(#"{"seq":0,"x":2}"#), final: true, now: 1_170)
-    #expect(p.shout(.phrase("TOK!"), now: 1_200) && !p.shout(.phrase("TOK!"), now: 1_500))
-    // only the list goes out: not a word of the player's, not an emoji sent as a phrase
-    #expect(!p.shout(.phrase("HELLO"), now: 3_000) && !p.shout(.phrase("🔥"), now: 3_000))
-    #expect(!p.shout(.emoji("NICE!"), now: 3_000) && !p.shout(.emoji("🐐"), now: 3_000))
-    // a shout spent the slot: an aim 40 ms after it waits
-    try p.castAim(JSONText(#"{"seq":0,"x":3}"#), now: 1_240)
-    #expect(p.shout(.emoji("🔥"), now: 3_000))
-    try await eventually { link.sent("cast").count == 5 }
+    try await eventually { link.sent("cast").count == 3 }
     let casts = link.sent("cast")
-    #expect(casts.map { $0["d"]?["s"]?["x"]?.int } == [0, 2, 2, nil, nil])
-    #expect(casts.map { $0["d"]?["k"]?.int } == [1, 2, 3, nil, nil])
-    #expect(casts.map { $0["d"]?["c"]?.int } == [1_000, 1_166, 1_170, nil, nil])
+    #expect(casts.map { $0["d"]?["s"]?["x"]?.int } == [0, 2, 2])
+    #expect(casts.map { $0["d"]?["k"]?.int } == [1, 2, 3])
+    #expect(casts.map { $0["d"]?["c"]?.int } == [1_000, 1_166, 1_170])
     #expect(casts[0]["d"]?.members.map(\.key) == ["t", "s", "k", "c"])
-    #expect(casts.map { $0["all"]?.bool } == [nil, nil, true, true, true])
-    // a phrase is { t: "shout", w }, an emoji { t: "shout", e } with no w
-    #expect(casts[3]["d"]?.raw.text == #"{"t":"shout","w":"TOK!"}"#)
-    #expect(casts[4]["d"]?.members.map(\.key) == ["t", "e"])
-    #expect(casts[4]["d"]?["e"]?.string == "🔥")
+    #expect(casts.map { $0["all"]?.bool } == [nil, nil, true])
     #expect(PitchController.aimEvery == 66)
   }
 

@@ -118,7 +118,6 @@ import SwiftUI
     }
     if action == .back || action == .menu {
       if model.emoteOpen { model.emoteOpen = false; return }
-      if model.hollerOpen { model.hollerOpen = false; return }
       model.macCommand(action == .menu && model.canMacCommand(.menu) ? .menu : .back)
       return
     }

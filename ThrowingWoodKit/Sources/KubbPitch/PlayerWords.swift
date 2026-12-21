@@ -10,10 +10,6 @@ public enum PlayerWords {
   public static let done = "DONE"
   public static let kicker = "PLAYER"
   public static let badges = "BADGES"
-  /// MUTE HOLLERS (the Hollers board): a person's sheet, this device's alone.
-  public static let mute = "MUTE HOLLERS"
-  public static let unmute = "UNMUTE HOLLERS"
-  public static let muted = "Muted: their hollers stop on your screen only. They are not told."
   public static func team(_ side: String) -> String { "Team \(side)" }
   /// "31 levels of badges", or "No badges yet" (the web's #409).
   public static func levels(_ n: Int) -> String { n > 0 ? "\(n) \(n == 1 ? "level" : "levels") of badges" : "No badges yet" }

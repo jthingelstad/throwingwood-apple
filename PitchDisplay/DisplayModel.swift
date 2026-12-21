@@ -23,8 +23,8 @@ import SwiftUI
   /// lists invented pitches on Pick a pitch; code opens Enter a code with "K7M" typed;
   /// picker opens PLAY A BOT's scene picker;
   /// lobby hosts a pitch on the local server on Snow and shows invented players with
-  /// kings and the PIN 4827 under the code; hollers shows the pops and the Crowd line over
-  /// the attract match. Nothing invented is ever sent.
+  /// kings and the PIN 4827 under the code; emotes shows one emote at each place over the
+  /// attract match. Nothing invented is ever sent.
   static let review: String? = {
     #if targetEnvironment(simulator)
       ProcessInfo.processInfo.environment["TV_REVIEW"]
@@ -118,12 +118,10 @@ import SwiftUI
   /// `social.emotes` on. The display never signs in, so it has no preview of its own.
   var emotesShown: Bool { socialOn(.pitches) && socialOn(.accounts) && socialOn(.emotes) }
   /// Each pitch this display holds joins with `emotes: 1` while emotes are shown, and plays
-  /// what the players and watchers send; then there are no hollers (emotes replace them).
-  /// It sends none and has no shop.
+  /// what the players and watchers send. It sends none and has no shop.
   private func syncEmotes() {
     let on = emotesShown
     for game in [online, kioskPitch].compactMap({ $0 }) {
-      game.hollersOn = !on
       // their sounds, as on the phone, on this display's audio: the mix's level applies
       // (the start screen's kiosk pitch at the screensaver's level, or none)
       game.emotes.soundOn = { [weak self] in self?.emoteSound == true }

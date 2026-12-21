@@ -1,7 +1,7 @@
 import Foundation
 
 /// The site's served badge list (3.0; the web's docs/VERSIONS.md "/badges.json" and its
-/// "What the Apple apps mirror"), fetched as the hollers are (BadgeCheck): a plain GET in an
+/// "What the Apple apps mirror"), fetched as the look is (LookCheck): a plain GET in an
 /// ephemeral session, no cookies, 10 s, 200 only, at most 64 KB, at launch and on coming
 /// back to the front once the list last read is 5 minutes old (30 seconds after a failed
 /// ask). The last good text is kept on the device and held at launch, before the fetch

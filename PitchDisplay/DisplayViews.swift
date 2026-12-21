@@ -669,15 +669,6 @@ struct DisplayLobby: View {
               you: false, host: m.host, away: !m.connected, throwLevel: m.throwLevel, guest: false)
             TVSeatCard(face: m.card.map { .card($0.king) } ?? .guest, name: m.name, line: line, ring: a, height: height)
               .opacity(m.connected ? 1 : 0.55)
-              .overlay(alignment: .topTrailing) {
-                if let said = game.lobbyHoller(m.id) {
-                  Text(said).font(bigDisplay(24)).foregroundStyle(Color.displayInk)
-                    .padding(.horizontal, 10).padding(.vertical, 2)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.displayGo))
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.displayInk, lineWidth: 3))
-                    .offset(x: 6, y: -10)
-                }
-              }
               .accessibilityElement(children: .combine)
           } else if let s = entry.seat {
             let card = TVSeatCard(
@@ -956,18 +947,8 @@ struct DisplayBroadcast: View {
         }
       }
       .padding(.horizontal, 80).padding(.vertical, 54)
-      // the hollers at TV size, at the top under the score (the Hollers board), never over
-      // the winner card
-      if s.winner == nil {
-        VStack {
-          DisplayHollers(feed: game, paint: paint).padding(.top, 150)
-          Spacer()
-        }
-        .frame(maxWidth: .infinity)
-      }
       if let w = s.winner { winnerCard(s, w) }
-      // emotes (3.0) at twice the phone's size: far under the score where the hollers
-      // stood, near above the lower third, the crowd at the right; over the winner card
+      // emotes (3.0) at twice the phone's size: far under the score, near above the lower third, the crowd at the right; over the winner card
       // too, as the players send them between games (Jamie, 2026-12-14: "pretty much
       // anytime")
       if game.emotes.on {

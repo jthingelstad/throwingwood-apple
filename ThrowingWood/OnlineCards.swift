@@ -462,40 +462,6 @@ struct WatchCard: View {
   }
 }
 
-/// The lobby's four hollers between games (the Hollers board's frame 6; the web's
-/// lobby.js .lobby-hollers): one tap sends it, and it shows on this player's row.
-struct LobbyHollers: View {
-  let online: OnlinePitch
-  var body: some View {
-    // the four in one row, as the board draws them, where each keeps its words on one
-    // line; two by two where narrow (a 16e upright), never a word broken over two lines
-    LazyVGrid(columns: [GridItem(.adaptive(minimum: 124), spacing: 8)], spacing: 8) {
-      ForEach(Holler.lobby, id: \.self) { w in
-        HollerItemButton(piece: .phrase(w), fill: true) { online.shout(.phrase(w)) }
-      }
-    }
-    .padding(.vertical, 4)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(HollerWords.buttonLabel)
-    .accessibilityIdentifier("lobby-hollers")
-  }
-}
-
-/// A lobby holler on its sender's row: display capitals on marigold, an ink line.
-struct LobbyHollerTag: View {
-  let text: String, name: String
-  var body: some View {
-    Text(text).font(displayFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodOnGold)
-      .lineLimit(1).fixedSize()
-      .padding(.horizontal, 6).padding(.vertical, 1)
-      .background(Color.woodGold, in: RoundedRectangle(cornerRadius: 4))
-      .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
-      .transition(.scale(scale: 0.6).combined(with: .opacity))
-      .accessibilityLabel("\(name): \(text.capitalized)")
-      .accessibilityIdentifier("lobby-holler")
-  }
-}
-
 /// Another device of the account is the one in use (web 3.2.25, `ActiveWords`; API.md
 /// "The device in use"): this one stays signed in. USE HERE makes it the one and joins
 /// the pitch again; HOME goes home. Never shown to a watcher.

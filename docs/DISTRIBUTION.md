@@ -596,7 +596,7 @@ other name it is sent and refuses a document or a start that names one.
   actions, scores, snapshots and game history travel in the shared document and
   actions. The pitch server keeps the match record, generated names included, and an
   eligible finished replay for people with the pitch link.
-- Current aim and HOLLER's preset phrases and emoji are relayed to the other members. An open
+- Current aim and the emotes players send (ids from the site's fixed catalog) are relayed to the other members. An open
   pitch publishes its code and an aggregate listing (seats and state, never a name).
 - Choosing Send in practice, solo or online play transmits the answers, any paint
   over the picture of the pitch, timing, build, viewport, engine version and replayable game state.
@@ -649,8 +649,8 @@ other name it is sent and refuses a document or a start that names one.
 **What a player authors that others see**: from 3.0, a signed-in player's typed name and a
 lasting pitch's typed name, each checked before it is kept (below, "From 3.0"); nothing
 else free-form. Others see the player's name and team name (generated from the game's
-word lists unless typed), HOLLER's fixed
-set of 24 phrases (NICE!, OOH!, TOK!, ...) and 12 emoji, which a receiver shows only when they are exactly on the list, match options from fixed lists, and the play
+word lists unless typed), emotes (pictures from the site's fixed catalog; a receiver
+ignores an id the catalog does not have), match options from fixed lists, and the play
 itself (aim, throws, raises). The only free text in the app is Send feedback's answers,
 which go privately to the developer and are never shown to anyone else.
 
@@ -688,7 +688,7 @@ generated names. Mark **Product Interaction not linked**: its requests carry no 
 device or player id, no name and no code, only fixed names and how many, and the daily key
 is random, made fresh each UTC day and on each launch, and kept nowhere (Apple's own
 example of protection is stripping identifiers before collection; nothing ties the counts
-back to anyone). Even a report with substituted member IDs can be joined back to the game by pitch and document version. Mark tracking **No** for each type. Ordinary aim and HOLLER's preset phrases and emoji are transient. The app requests no contacts, location, photos, microphone, advertising identifier or payments. From 3.0 it has no `NSPhotoLibraryAddUsageDescription`: that was for the share sheet's Save Video on a highlight reel, and reels are gone. Review the public privacy-policy URL and these answers against the submitted build. [Apple's privacy definitions](https://developer.apple.com/app-store/app-privacy-details/)
+back to anyone). Even a report with substituted member IDs can be joined back to the game by pitch and document version. Mark tracking **No** for each type. Ordinary aim is transient (the Holler's preset phrases, which were too, are gone after 3.3.0 build 962). The app requests no contacts, location, photos, microphone, advertising identifier or payments. From 3.0 it has no `NSPhotoLibraryAddUsageDescription`: that was for the share sheet's Save Video on a highlight reel, and reels are gone. Review the public privacy-policy URL and these answers against the submitted build. [Apple's privacy definitions](https://developer.apple.com/app-store/app-privacy-details/)
 
 ### From 2.1: accounts (the owner's App Store Connect change)
 
@@ -874,8 +874,8 @@ frame's offset (`ThrowingWood +0x1a2b3c`). A system library's frames (`libswiftC
 
 | Question group | Proposed response and basis |
 | --- | --- |
-| User-generated content | No (from 0.9). A player authors nothing free-form that others see: names and team names are generated from the game's own word lists and picked from them (the pitch server refuses any other), hollers are a fixed set of phrases and emoji (a receiver drops anything else), options come from fixed lists. Free-text feedback goes privately to the developer. Apple has not ruled on picked-from-list names that we know of (kubb-engine docs/NAMES.md section 6), so this is defensible, not certain. |
-| Messaging and chat | No. Players cannot write to each other: the only thing sent between them beyond play is a HOLLER, one of a fixed set of 25 phrases and 12 emoji (NICE!, OOH!, TOK!, READY!, ...), and a receiver shows only an exact member of that set. Answer Yes instead if Apple counts preset emotes as chat. Feedback goes privately to the developer. |
+| User-generated content | No (from 0.9). A player authors nothing free-form that others see: names and team names are generated from the game's own word lists and picked from them (the pitch server refuses any other), reactions are a fixed set (the Holler's phrases up to 3.3.0 build 962, emotes since 3.0; a receiver drops anything else), options come from fixed lists. Free-text feedback goes privately to the developer. Apple has not ruled on picked-from-list names that we know of (kubb-engine docs/NAMES.md section 6), so this is defensible, not certain. |
+| Messaging and chat | No. Players cannot write to each other: the only thing sent between them beyond play is an emote, one of the site's fixed catalog of pictures (up to 3.3.0 build 962 also a HOLLER, one of a fixed set of phrases and emoji), and a receiver shows only an exact member of that set. Answer Yes instead if Apple counts preset emotes as chat. Feedback goes privately to the developer. |
 | Contests | None. Apple's contests are events where users compete for rankings, rewards or personal goals, and the game has none: a match is a game between players, with no stakes, prizes or standings. (The first draft said Frequent, which would have rated the app 13+.) |
 | In-app controls | No parental controls or age assurance. |
 | Other capabilities | No social media feed, unrestricted web access or advertising. Sharing uses the system share sheet. |

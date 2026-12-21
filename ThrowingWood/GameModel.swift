@@ -50,25 +50,7 @@ import UIKit
   var replay: SoloReplay?
   var online: OnlinePitch? { didSet { syncLocalEmotes() } }
   var onlineRevision = 0
-  /// HOLLER on a shared pitch (Holler.swift: the sheet, the moment row, the pops), and
-  /// whether its sheet is open. Nil with Settings' Hollers off or the pitch's switch off.
-  var holler: (any HollerSource)? {
-    #if targetEnvironment(simulator)
-      if let reviewHoller { return reviewHoller }
-    #endif
-    return hollerOn && hollers && !emotesShown ? online : nil
-  }
-  /// Settings' Hollers (device scope, the web's prefs "hollers"; on unless turned off):
-  /// off, no HOLLER, no moment row, no lobby hollers and nothing shown on this device.
-  var hollers = UserDefaults.standard.object(forKey: "pitch.hollers") as? Bool ?? true {
-    didSet {
-      UserDefaults.standard.set(hollers, forKey: "pitch.hollers")
-      online?.hollersOn = hollerOn && hollers && !emotesShown
-      if !hollers { hollerOpen = false }
-    }
-  }
-  var hollerOpen = false
-  /// The Emotes picker open over a match (Emotes.swift; 3.0, they replace HOLLER).
+  /// The Emotes picker open over a match (Emotes.swift; 3.0).
   var emoteOpen = false
   /// The emotes of a match on this device alone, with no pitch (solo against bots, a
   /// Backyard game, practice): played here only (`PitchEmotes.local`, Emotes.swift).
@@ -95,11 +77,6 @@ import UIKit
   @ObservationIgnored var momentFor: String?
   /// A guest's Backyard games going to the account (BadgeMoment.swift `sendGuestGames`).
   @ObservationIgnored var guestSending: [String: Task<Int, Never>] = [:]
-  #if targetEnvironment(simulator)
-    /// The review pictures' hollers over a solo match (MATCH_REVIEW holler, hollered,
-    /// hollermoment, hollerquiet, crowdaim, crowdwatch).
-    var reviewHoller: ReviewHoller?
-  #endif
   /// One game's replay, the web's, in a Safari sheet (OnlineGamesKeep.swift).
   var webReplay: WebReplay?
   var report: PitchReport?
@@ -224,14 +201,10 @@ import UIKit
   /// A feature's switch: on unless the file says exactly false. Off hides its way in, never
   /// what is under way.
   func isOn(_ feature: RemoteFeature) -> Bool { settings?.isOn(feature) ?? true }
-  /// HOLLER on the pitch joined: the switch as it stood when it was joined, so a holler
-  /// on the screen is never taken away mid-match.
-  var hollerOn = true
 
   var screen = Screen.home {
     didSet {
       if screen != .match {
-        hollerOpen = false
         // practice has the Emotes button too
         if screen != .practice { emoteOpen = false }
       }
@@ -504,8 +477,6 @@ import UIKit
     // the site's served name words kept from the last launch, before any engine is asked
     // to check a name (NamesWordsCheck, ServedNames)
     NamesWordsCheck.shared.giveKept()
-    // and the served holler list kept from the last launch (HollerCheck)
-    HollerCheck.shared.giveKept()
     // and the served badge list (BadgeCheck, BadgeDefs)
     BadgeDefs.check.giveKept()
     defer {
@@ -716,10 +687,6 @@ import UIKit
           // SOCIAL=accounts,pitches,emotes, REVIEW_ACCOUNT and EMOTES_REVIEW): through the
           // player's aim (aim), or on the end card (winner)
           if ProcessInfo.processInfo.environment["EMOTE_OPEN"] != nil { emoteOpen = true }
-          if ["holler", "hollered", "hollermoment", "hollerquiet", "crowdaim", "crowdwatch"].contains(mode) {
-            reviewHoller = ReviewHoller(mode: mode)
-            hollerOpen = mode == "holler"
-          }
           if mode == "report" || mode == "feedback" || mode == "painted" {
             // the feedback card over the match, as FEEDBACK in its menu opens it (the
             // review's kind: ReportCard's own default where it has a last throw)
@@ -878,8 +845,6 @@ import UIKit
               })
         }
       #endif
-      hollerOn = isOn(.holler)
-      pitch.hollersOn = hollerOn && hollers && !emotesShown
       wireEmotes(pitch)
       pitch.board.handoffCues = true
       feedback.silence()

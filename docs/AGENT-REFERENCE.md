@@ -207,11 +207,11 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
 - Addresses are `PitchConfiguration` (pitch server, api, site), with Debug overrides and
   127.0.0.1 on the simulator. The pace between actions is `Pacing`, the web's
   `pacing.js`.
-- HOLLER phrases are one list, `Holler`, the web's, bundled and replaced only by the
-  site's `/hollers.json` (`HollerCheck`, read as `/look.json` is); a receiver shows only
-  exact members, and nothing sends a retired word (docs/ONLINE.md "HOLLER").
-- Emotes (3.0) replace HOLLER while `emotesShown` (`social.emotes` or the chips answer's
-  `preview`): then no HOLLER anywhere. Their catalog and art are the site's
+- The Holler is gone (after 3.3.0 build 962; Jamie, 2026-12-21: "Holler should be removed entirely.
+  Emotes replaced it."): the apps send no shout and draw none, and ignore `/versions.json`'s
+  `features.holler` and `/hollers.json`, which the web keeps for older builds.
+- Emotes (3.0) are shown while `emotesShown` (`social.emotes` or the chips answer's
+  `preview`). Their catalog and art are the site's
   (`/art/emotes/catalog.json`, `EmoteStore`), never bundled; an unknown id is ignored
   (docs/ONLINE.md "Emotes"). So are their sounds (`sound-index.json`, checked against the
   catalog and animation revisions and the SHA-256, else silent; docs/FEEL.md "Emotes").
@@ -274,7 +274,7 @@ names, and never show a refusal's text. Every name is measured in the app's font
 
 ## Where a setting lives
 
-Device settings (a guest's name, sound, haptics, Hollers while emotes are off, the throw, app icon) are
+Device settings (a guest's name, sound, haptics, the throw, app icon) are
 Settings: a page over the tabs (the bars still showing) from the round gear in the home's top bar and from You's "Settings
 and account" row (3.1, the web's settings.jsx: rows that open a centred card of choices), for
 every player, and a card from every match menu. Signed in, the account's rows end that page

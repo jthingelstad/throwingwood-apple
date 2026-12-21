@@ -24,7 +24,7 @@ import SwiftUI
   }
   /// A good served list, for every screen from now (BadgeCheck).
   static func hold(_ list: BadgeList) { if served.list != list { served.list = list } }
-  /// The app's fetch of `/badges.json`, as the hollers' (HollerCheck).
+  /// The app's fetch of `/badges.json`, as the look's (LookCheck).
   static let check = BadgeCheck(take: { BadgeDefs.hold($0) })
 }
 

@@ -464,27 +464,6 @@ struct MatchScreen: View {
         if pitch.freeOn && pitch.handoff == nil && n.winner == nil {
           FreeViewControls(model: model, pitch: pitch, revision: revision)
         }
-        // the hollers (the Hollers board): popped at the top with the Crowd line at their
-        // head, a watcher's screen too (Codex on #230); the moment row after a throw lands,
-        // and the sheet, for a player or a watcher who may holler; none while this device
-        // aims but the pops
-        if let holler = model.holler, holler.popsShown, pitch.handoff == nil, n.winner == nil {
-          hollerPops(holler)
-        }
-        if let holler = model.holler, holler.hollerShown, pitch.handoff == nil, n.winner == nil {
-          if let offer = holler.moment, !holler.aiming, !model.hollerOpen {
-            MomentRowView(model: model, source: holler, offer: offer)
-              .padding(.horizontal, 12)
-              .padding(.bottom, screen.safe.bottom + 16)
-              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-              .ignoresSafeArea()
-              .transition(.move(edge: .bottom).combined(with: .opacity))
-              .accessibilitySortPriority(25)
-          }
-          if model.hollerOpen, !holler.aiming {
-            HollerSheet(model: model, source: holler).accessibilitySortPriority(30)
-          }
-        }
         // who watches (web 3.2.22): their faces under the header, a tap their player card;
         // on every screen, while nothing covers the pitch
         if let online = model.online, !online.matchWatchers.isEmpty, n.winner == nil, pitch.handoff == nil,
@@ -506,7 +485,7 @@ struct MatchScreen: View {
         } else if let c = pitch.cue {
           handoffCue(c).accessibilitySortPriority(20)
         }
-        // emotes (3.0, they replace HOLLER): each at its place over the pitch, and the
+        // emotes (3.0): each at its place over the pitch, and the
         // picker for a signed-in player, through their own aim and on the end card (over
         // it, so drawn after it)
         if let emotes = model.emotes, emotes.on {
@@ -545,12 +524,7 @@ struct MatchScreen: View {
         .padding(.top, band.minY - whole.minY)
         .clipShape(Rectangle().inset(by: -4))
         .padding(.trailing, WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 8)
-        // HOLLER stands at the left under the header (the web's place); the hollers pop
-        // at the top (hollerPops). The emote button is in the throw tray (lookParts).
-        .padding(.leading, model.holler.map { $0.hollerShown ? 118 : 0 } ?? 0)
-        .overlay(alignment: .topLeading) {
-          if let holler = model.holler { hollerButton(holler) }
-        }
+        // the emote button is in the throw tray (lookParts)
       Spacer()
       // SKIP and the bot's speed stand over the throw tray (the web's .look-bar .skip-btn)
       bottom(n).padding(.bottom, trayShown(n) ? MatchLook.tune.barH + 12 : 0)
@@ -599,7 +573,7 @@ struct MatchScreen: View {
           .frame(width: screen.wide ? steps.width : nil, alignment: .topLeading)
           .offset(x: steps.minX, y: steps.minY)
       }
-      if model.holler == nil, trayShown(n), let emotes = model.emotes, model.emoteMay {
+      if trayShown(n), let emotes = model.emotes, model.emoteMay {
         EmoteButton(model: model, emotes: emotes, round: true)
           .frame(width: parts.emote.width, height: parts.emote.height)
           .offset(x: parts.emote.minX, y: parts.emote.minY)
@@ -703,7 +677,7 @@ struct MatchScreen: View {
         .clipShape(Rectangle().inset(by: -4))  // the plates' shadows
         .offset(x: room.minX, y: room.minY)
       heldCaption(n, look: look, size: size, safe: safe)
-      if model.holler == nil, !trayShown(n), let emotes = model.emotes, model.emoteMay {
+      if !trayShown(n), let emotes = model.emotes, model.emoteMay {
         // the rail's parts hidden (a watcher's wide view, a raise): the emote button under
         // the minimap's place, clear of the raise bar at the foot (the web's emote bar at
         // the top left past the minimap; Codex on #295)
@@ -713,14 +687,6 @@ struct MatchScreen: View {
           .offset(
             x: look.minimap.minX,
             y: (look.stacked ? look.header.maxY : look.minimap.maxY) + MatchLook.tune.mapGap)
-      }
-      if let holler = model.holler {
-        // HOLLER (emotes off) at the pitch's foot, away from the rail
-        hollerButton(holler, wide: true)
-          .frame(width: WideLayout.shoutSize.width, alignment: side == .left ? .trailing : .leading)
-          .offset(
-            x: side == .left ? look.pitchX1 - 12 - WideLayout.shoutSize.width : look.pitchX0 + 12,
-            y: look.pitchY1 - 12 - WideLayout.shoutSize.height)
       }
       if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput && WideLayout.isShort(size) {
         // a bar along the bottom (WideLayout.bar); its measured height keeps the
@@ -1000,51 +966,6 @@ struct MatchScreen: View {
     }
   }
 
-  /// A watcher has HOLLER only where the pitch takes the crowd's hollers (revision 3, not
-  /// refused). There is none while this device aims (the Hollers board: quiet while you
-  /// throw).
-  @ViewBuilder private func hollerButton(_ holler: any HollerSource, wide: Bool = false) -> some View {
-    if holler.hollerShown && !holler.aiming {
-      HollerButton(model: model, wide: wide)
-        .simultaneousGesture(TapGesture().onEnded {
-          // an open plate closes first, so the sheet is the one thing open
-          if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } }
-        })
-    }
-  }
-
-  /// The hollers popped at the top (the web's .holler-pops), the Crowd line at their head,
-  /// and an emoji's float over the pitch: upright under the header, between HOLLER (at the
-  /// left) and the minimap (under the header's right end); on a wide screen under the
-  /// strip, beside the minimap and short of the rail.
-  private func hollerPops(_ holler: any HollerSource) -> some View {
-    let size = screen.size, safe = screen.safe
-    #if targetEnvironment(simulator)
-      let still = model.reviewHoller != nil
-    #else
-      let still = false
-    #endif
-    var lead: CGFloat, trail: CGFloat, top: CGFloat
-    if screen.wide {
-      // under the strip, beside the minimap, short of the rail
-      let look = model.wideLook(size: size, safe: safe)
-      (lead, trail, top) = (look.minimap.maxX + 8, size.width - look.pitchX1 + 12, look.header.maxY + 8)
-    } else {
-      let map = WideLayout.uprightMinimap(size: size, safe: safe, headerBottom: model.headerBottom)
-      lead = safe.left + (holler.hollerShown && !holler.aiming ? 118 : 12)
-      trail = size.width - map.minX + 8
-      top = (model.headerBottom ?? (safe.top + 66)) + 8
-    }
-    // the Crowd line, upright, starts at the strip's left (it keeps left of the minimap)
-    return HollerPops(source: holler, still: still, crowdLeading: !screen.wide)
-      .padding(.leading, lead)
-      .padding(.trailing, trail)
-      .padding(.top, top)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-      .ignoresSafeArea()
-      .accessibilitySortPriority(26)
-  }
-
   @ViewBuilder private func bottom(_ n: MatchNeed) -> some View {
     if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput {
       // the web's .panel, min(520px, 100% - 24px), centred: an iPad's is not a strip
@@ -1321,7 +1242,7 @@ struct MatchScreen: View {
     let meter = model.meter.layout(
       bounds: CGRect(origin: .zero, size: size),
       safe: UIEdgeInsets(top: safe.top, left: safe.left, bottom: safe.bottom, right: safe.right))
-    let tray: CGFloat = model.holler == nil && !model.emoteMay ? 0 : WideLayout.trayWidth
+    let tray: CGFloat = model.emoteMay ? WideLayout.trayWidth : 0
     return WideLayout.captionRoom(size: size, safe: safe, trayWidth: tray, meter: meter, side: model.meter.side)
   }
 

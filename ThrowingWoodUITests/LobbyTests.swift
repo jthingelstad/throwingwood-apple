@@ -131,7 +131,7 @@ import XCTest
     XCTAssertTrue(app.buttons["member-move"].exists && app.buttons["member-kick"].exists, "the host's buttons")
     save("card-player")
     close(app, "lobby-person")
-    // a guest: no profile (MUTE only while hollers show, never with emotes on)
+    // a guest: no profile
     let guest = seat(app, "Lucky Birch")
     XCTAssertTrue(guest.waitForExistence(timeout: 5))
     guest.tap()

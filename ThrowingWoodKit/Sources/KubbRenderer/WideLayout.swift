@@ -7,11 +7,11 @@ import Foundation
 // left by Meter side, the set-up tray (ARC and TILT, `TrayPlate.column`, in a
 // column, the 1.0 design) at the other edge, the minimap under the header's right
 // end (`plan`; on an iPad on its side at the tray's edge, `edgeMap`), the header (the turn rail) top left with MENU inside
-// its plate (the 1.0 design: "MENU never leaves it"), and online HOLLER top right. The
+// its plate (the 1.0 design: "MENU never leaves it"), and online the emote room top right. The
 // player's choice of meter holds on a phone on its side: the linear meter goes
 // at its edge with the whole safe height (`LinearMeter.layout`, its track at
 // least `LinearMeter.Tune.wideMinTravel`, which every iPhone on its side has),
-// and what is at that top corner, the header or HOLLER, moves inward beside it.
+// and what is at that top corner, the header or the emote room, moves inward beside it.
 // The camera is the thrower's view as ever: the projection's wide rule (the
 // 400 x 240 frame fitted whole).
 //
@@ -114,27 +114,26 @@ public enum WideLayout {
   /// meter's body where the meter is at the right and would meet the top row there.
   static func topRight(size: CGSize, safe: ScreenInsets, meter: MeterLayout?) -> CGFloat {
     let x = size.width - safe.right - edge
-    let corner = CGRect(x: x - shoutSize.width, y: safe.top + edge, width: shoutSize.width, height: railSize.height)
+    let corner = CGRect(x: x - cornerSize.width, y: safe.top + edge, width: cornerSize.width, height: railSize.height)
     if let m = meter?.linear, m.side == .right, corner.intersects(m.cover.insetBy(dx: -edge, dy: -edge)) {
       return m.cover.minX - edge
     }
     return x
   }
 
-  /// Online, HOLLER at the top right: the button's plate (the app's WoodButton, about
-  /// 88 x 50 with its shadow) and the gap the captions keep from it. The shouts hang
-  /// under it.
-  public static let shoutSize = CGSize(width: 88, height: 50)
-  public static let shoutGap: CGFloat = 8
+  /// Online, the room kept at the top right for the emote button: a WoodButton's plate
+  /// (about 88 x 50 with its shadow) and the gap the captions keep from it.
+  public static let cornerSize = CGSize(width: 88, height: 50)
+  public static let cornerGap: CGFloat = 8
   /// The width the caption gives up for it.
-  public static var trayWidth: CGFloat { shoutSize.width + shoutGap }
+  public static var trayWidth: CGFloat { cornerSize.width + cornerGap }
 
-  /// HOLLER, top right, level with the header's top (moved in beside a linear meter at
+  /// The online corner, top right, level with the header's top (moved in beside a linear meter at
   /// the right, `edge` off its body).
-  public static func shout(size: CGSize, safe: ScreenInsets, meter: MeterLayout? = nil) -> CGRect {
+  public static func corner(size: CGSize, safe: ScreenInsets, meter: MeterLayout? = nil) -> CGRect {
     let x = topRight(size: size, safe: safe, meter: meter)
     return CGRect(
-      x: x - shoutSize.width, y: safe.top + edge, width: shoutSize.width, height: shoutSize.height)
+      x: x - cornerSize.width, y: safe.top + edge, width: cornerSize.width, height: cornerSize.height)
   }
 
   /// The caption strip's narrowest: a slider's caption plate, the wind words or
@@ -143,7 +142,7 @@ public enum WideLayout {
   public static let captionMin: CGFloat = 112
 
   /// Where a slider's or STAND's caption, the verdict and SLOW MOTION go: the
-  /// top between the header and the screen's right (and HOLLER there online), its top
+  /// top between the header and the screen's right (and the online corner), its top
   /// level with theirs. Where that strip is narrower than `captionMin` (a narrow iPad
   /// window, Codex on PR #25: 0.4 pt online at 480 x 400 beside a linear meter)
   /// the captions take a line of their own `edge` under the header row, as
@@ -195,7 +194,7 @@ public enum WideLayout {
   }
 
   /// The caption strip in the header row: between the header and the screen's right (and
-  /// HOLLER there online), short of a linear meter whose top comes up beside it.
+  /// the online corner), short of a linear meter whose top comes up beside it.
   static func topStrip(size: CGSize, safe: ScreenInsets, trayWidth: CGFloat, meter: MeterLayout?) -> CGRect {
     let r = rail(size: size, safe: safe, meter: meter)
     let left = r.maxX + edge
@@ -336,7 +335,7 @@ public enum WideLayout {
     let over = [r, m, map]
     func across(_ f: CGRect, _ x0: CGFloat, _ w: CGFloat) -> Bool { f.minX < x0 + w && x0 < f.maxX }
     // under the header row across the screen (the header, the captions' strip,
-    // HOLLER), and under the minimap where it stands over the column
+    // the online corner), and under the minimap where it stands over the column
     var ceiling = max(r.maxY, m.maxY) + Tray.ceilingGap
     for f in over where across(f, x, plate.width + Tray.shadow) { ceiling = max(ceiling, f.maxY + Tray.ceilingGap) }
     if foot - colH < ceiling { foot = min(size.height - safe.bottom - 6, ceiling + colH) }
@@ -379,7 +378,7 @@ public enum WideLayout {
   /// side: "The map of the pitch should be all the way to the left and under the other
   /// control. It is in the way in landscape on iPad."): at the edge away from the meter,
   /// its outer side in line with the tray column's, `mapGap` under the header row (the
-  /// header where it is over it, else the captions' strip and HOLLER), above the tray.
+  /// header where it is over it, else the captions' strip and the online corner), above the tray.
   /// Only where that leaves the tray its full plates on its own foot, ARC its whole open
   /// height with the other two showing, and the captions' strip `captionMin` beside it,
   /// and where it meets nothing: an iPad on its side and big windows. Elsewhere nil, and
@@ -392,9 +391,9 @@ public enum WideLayout {
     let trayEdge: MeterSide = side == .right ? .left : .right
     let x = trayEdge == .left ? safe.left + Tray.wideEdge : size.width - safe.right - Tray.wideEdge - s.width
     let r = rail(size: size, safe: safe, meter: meter), m = menu(size: size, safe: safe, meter: meter)
-    let holler = shout(size: size, safe: safe, meter: meter)
+    let button = corner(size: size, safe: safe, meter: meter)
     let map = CGRect(
-      x: x, y: max(r.maxY, m.maxY, trayWidth > 0 ? holler.maxY : 0) + mapGap, width: s.width, height: s.height)
+      x: x, y: max(r.maxY, m.maxY, trayWidth > 0 ? button.maxY : 0) + mapGap, width: s.width, height: s.height)
     // the captions keep their line in the header row, beside it
     let strip = topStrip(size: size, safe: safe, trayWidth: trayWidth, meter: meter)
     guard strip.width >= captionMin, cut(strip, by: map, size: size).width >= captionMin else { return nil }
@@ -408,7 +407,7 @@ public enum WideLayout {
     let inside = CGRect(
       x: safe.left, y: safe.top, width: size.width - safe.left - safe.right, height: size.height - safe.top - safe.bottom)
     var keepOut = [r, box, t.reach]
-    if trayWidth > 0 { keepOut.append(holler) }
+    if trayWidth > 0 { keepOut.append(button) }
     if let lm = meter.linear { keepOut += [lm.tab, coachBand(lm, size: size)] }
     guard inside.contains(map), !keepOut.contains(where: { $0.intersects(map) }) else { return nil }
     return map
@@ -419,7 +418,7 @@ public enum WideLayout {
   /// away from the meter, the header top left, the minimap under the header's right
   /// end).
   ///
-  /// `trayWidth`: HOLLER's online, which can push the captions to a line of their own
+  /// `trayWidth`: the online corner's, which can push the captions to a line of their own
   /// under the header row: the minimap goes under that line.
   public static func plan(
     meter: MeterLayout, size: CGSize, safe: ScreenInsets, side: MeterSide, trayWidth: CGFloat = 0

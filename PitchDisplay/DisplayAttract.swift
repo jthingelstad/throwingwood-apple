@@ -49,22 +49,11 @@ struct DisplayAttract: View {
         .accessibilityHidden(model.menuShown)
       DisplayStart(model: model)
         .displayScaled()
-        .opacity(model.menuShown && DisplayModel.review != "hollers" && DisplayModel.review != "emotes" ? 1 : 0)
+        .opacity(model.menuShown && DisplayModel.review != "emotes" ? 1 : 0)
         .disabled(!model.menuShown)
         .accessibilityHidden(!model.menuShown)
       if !model.menuShown { DisplayWakeCover(model: model) }
       #if targetEnvironment(simulator)
-        if DisplayModel.review == "hollers" {
-          // the hollers at TV size over a pitch (TV_REVIEW=hollers), the menu put away
-          ZStack {
-            Color(SceneSkin.day.field).opacity(0.001)
-            VStack {
-              DisplayHollers(feed: ReviewHollers()).padding(.top, 150)
-              Spacer()
-            }
-          }
-          .displayScaled()
-        }
         if DisplayModel.review == "emotes" {
           // one emote at each place at TV size over a pitch (TV_REVIEW=emotes; invented
           // names, the art from the site's stand-in on 127.0.0.1), the menu put away

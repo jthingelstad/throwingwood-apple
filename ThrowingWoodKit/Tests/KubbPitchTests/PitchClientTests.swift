@@ -391,7 +391,7 @@ func fastTiming() -> PitchClient.Timing {
     pitch.connect()
     try await pitch.ready()
     #expect(pitch.cast(JSONText(#"{"t":"aim"}"#)))
-    #expect(pitch.cast(JSONText(#"{"t":"shout","w":"TOK!"}"#), all: true))
+    #expect(pitch.cast(JSONText(#"{"t":"aim","final":1}"#), all: true))
     #expect(pitch.list(JSONText(#"{"seats":2,"state":"waiting"}"#)))
     try await eventually { fake.links[0].sent("cast").count == 2 && fake.open != nil }
     let casts = fake.links[0].sent("cast")

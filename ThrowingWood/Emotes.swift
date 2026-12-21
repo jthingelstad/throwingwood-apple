@@ -2,9 +2,9 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
-// Emotes (3.0; Jamie, 2026-12-14: they replace HOLLER): the web's src/ui/emotes.js and
+// Emotes (3.0; Jamie, 2026-12-14): the web's src/ui/emotes.js and
 // src/net/pitch.js "emotes", docs/EMOTES.md. A signed-in player has the Emotes button
-// where HOLLER stood, nearly anytime (Jamie, 2026-12-14: "I should be able to send emotes
+// nearly anytime (Jamie, 2026-12-14: "I should be able to send emotes
 // pretty much anytime in the game"): through their own aim and throw, on a pitch through
 // the match and its end card, and in a match on this device alone (solo against bots, a
 // Backyard game, practice), where an emote plays here only. It opens the picker (the eight
@@ -15,8 +15,7 @@ import SwiftUI
 // a list sits on the catalog's tail-free bubble in its tier's outline (`EmoteTileArt`),
 // never bare. The catalog and its art are the site's, read at run time (`EmoteStore`):
 // nothing is bundled, so a new emote needs no App Store build. Shown while
-// `social.emotes` is on, or for an account the chips answer marks `preview`; with them
-// shown HOLLER is gone everywhere.
+// `social.emotes` is on, or for an account the chips answer marks `preview`.
 
 extension GameModel {
   /// Emotes are shown (the web's `emotesOn`): pitches and accounts on, and emotes'
@@ -110,14 +109,11 @@ extension GameModel {
     }
   }
 
-  /// The switch, the preview or the pitch changed: the pitch's emotes on or off, HOLLER
-  /// the other way round.
+  /// The switch, the preview or the pitch changed: the pitch's emotes on or off.
   func syncEmotes() {
     let on = emotesShown
     online?.emotes.turn(on)
     localEmotes.turn(on)
-    online?.hollersOn = hollerOn && hollers && !on
-    if on { hollerOpen = false }
     if emotes?.on != true { emoteOpen = false }
   }
 

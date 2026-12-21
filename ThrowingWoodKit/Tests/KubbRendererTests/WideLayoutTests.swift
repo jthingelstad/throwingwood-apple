@@ -98,23 +98,23 @@ import Testing
   }
 
   /// What is at the meter's top corner moves in beside it, `edge` off its body: the
-  /// header (MENU inside it) with the meter at the left, HOLLER online with it at the
+  /// header (MENU inside it) with the meter at the left, the online corner with it at the
   /// right; the other stays where it was. MENU never leaves the header (the 1.0
   /// design's header: "MENU never leaves it").
-  @Test func theHeaderOrShoutMovesInBesideTheLinearMeter() throws {
+  @Test func theHeaderOrCornerMovesInBesideTheLinearMeter() throws {
     for p in Self.iPhones + Self.phones {
       let s = p.safe
       let right = try #require(make(.linear, .right, p.size, s).linear)
-      let shout = WideLayout.shout(size: p.size, safe: s, meter: .linear(right))
-      #expect(abs(shout.maxX - (right.cover.minX - WideLayout.edge)) < 0.001, "\(p.name)")
+      let corner = WideLayout.corner(size: p.size, safe: s, meter: .linear(right))
+      #expect(abs(corner.maxX - (right.cover.minX - WideLayout.edge)) < 0.001, "\(p.name)")
       #expect(WideLayout.rail(size: p.size, safe: s, meter: .linear(right)) == WideLayout.rail(size: p.size, safe: s))
       let left = try #require(make(.linear, .left, p.size, s).linear)
       let rail = WideLayout.rail(size: p.size, safe: s, meter: .linear(left))
       #expect(abs(rail.minX - (left.cover.maxX + WideLayout.edge)) < 0.001, "\(p.name)")
-      #expect(WideLayout.shout(size: p.size, safe: s, meter: .linear(left)) == WideLayout.shout(size: p.size, safe: s))
+      #expect(WideLayout.corner(size: p.size, safe: s, meter: .linear(left)) == WideLayout.corner(size: p.size, safe: s))
       // the clock moves nothing
       let clock = make(.clock, .right, p.size, s)
-      #expect(WideLayout.shout(size: p.size, safe: s, meter: clock) == WideLayout.shout(size: p.size, safe: s))
+      #expect(WideLayout.corner(size: p.size, safe: s, meter: clock) == WideLayout.corner(size: p.size, safe: s))
       for meter in [MeterLayout.linear(right), .linear(left), clock] {
         let r = WideLayout.rail(size: p.size, safe: s, meter: meter)
         #expect(r.contains(WideLayout.menu(size: p.size, safe: s, meter: meter)), "\(p.name): MENU inside the header")
@@ -204,8 +204,8 @@ import Testing
           // all an open plate may take, beside and over the column, meets nothing else
           frames[4] = ("tray", plan.reach)
           if let m = meter.linear { frames.append(("tab", m.tab)) }
-          // online, HOLLER top right (beside a linear meter at the right)
-          if online { frames.append(("shout", WideLayout.shout(size: p.size, safe: s, meter: meter))) }
+          // online, the corner top right (beside a linear meter at the right)
+          if online { frames.append(("corner", WideLayout.corner(size: p.size, safe: s, meter: meter))) }
           let what = "\(p.name) \(kind) \(side)\(online ? " online" : "")"
           #expect(!plan.minimap.isNull, "\(what): no minimap")
           for (name, f) in frames {
@@ -317,7 +317,7 @@ import Testing
         // the column and all an open plate may take
         ("tray", plan.reach),
       ]
-      if online { frames.append(("shout", WideLayout.shout(size: size, safe: s, meter: meter))) }
+      if online { frames.append(("corner", WideLayout.corner(size: size, safe: s, meter: meter))) }
       // a minimap with no room over the block in a narrow window is not drawn
       if !plan.minimap.isNull { frames.append(("minimap", plan.minimap)) }
       // the prompt tab and the coach line hanging under it, in every window
@@ -631,7 +631,7 @@ import Testing
   /// way to the left and under the other control. It is in the way in landscape on
   /// iPad."): the minimap at the tray's edge, in line with the column's outer side,
   /// `mapGap` under the header row, above the tray, whose plates, foot and ARC's whole
-  /// open height are as they were; clear of every frame, HOLLER's too, inside the safe
+  /// open height are as they were; clear of every frame, the online corner's too, inside the safe
   /// area; both meters, both sides, solo and online. The iPad mini on its side has no
   /// room for it under the header row with ARC's whole height (400 of 456 pt) and keeps
   /// the map under the header's right end.
@@ -657,10 +657,10 @@ import Testing
             let box = WideLayout.meterBox(meter, size: p.size, safe: p.safe, side: side)
             #expect(plan.block.size == Tray.column(wide: true) && plan.block.maxY == box.maxY - WideLayout.planLift)
             #expect(plan.tray.open(.arc) == (CGSize(width: 104, height: 300), false), "\(what)")
-            // clear of the header, the captions' room, the meter, HOLLER and an open plate
+            // clear of the header, the captions' room, the meter, the online corner and an open plate
             let room = WideLayout.captionRoom(size: p.size, safe: p.safe, trayWidth: tray, meter: meter, side: side)
             var others = [rail, room, box, plan.reach]
-            if online { others.append(WideLayout.shout(size: p.size, safe: p.safe, meter: meter)) }
+            if online { others.append(WideLayout.corner(size: p.size, safe: p.safe, meter: meter)) }
             if let m = meter.linear { others += [m.tab, WideLayout.coachBand(m, size: p.size)] }
             for f in others { #expect(!map.intersects(f), "\(what): \(map) meets \(f)") }
             // the captions keep their line beside it, and room for the stack under it

@@ -75,7 +75,7 @@ watcher sees the team names), each seat a card (face ringed in its side's colour
 "you · host", "Hard throw", "guest", "bot · Club"), an open seat dashed, "+" and "Tap to
 fill" ("Tap to sit" while you have no seat). Under the seats "This game: …" and, while
 anyone watches, "Watching: …" ("Watching: You" when only you do; hidden when nobody
-does). The lobby's hollers, the engine line, the note, then the host's PLAY across the
+does). The engine line, the note, then the host's PLAY across the
 foot (UPDATE when this app is the one behind) or the hint over it ("Waiting for <host>
 to start."). The web's READY and Sides are the web's alone.
 
@@ -84,7 +84,7 @@ where the name changes; your throw, which is locked with "Locked until this game
 while a match this device has a seat in runs, as Settings' Throw row is
 (`OnlinePitch.throwLocked`, the web's 3.2.24 `throwLock`; the pitch keeps the seat's level
 whatever a `me` says, conformance `throw-locked`); MOVE TO THEM; SIT OUT), another player's (face, card
-line, VIEW PROFILE or "No profile yet.", MUTE while hollers show; the host's MOVE TO and
+line, VIEW PROFILE or "No profile yet."; the host's MOVE TO and
 REMOVE FROM PITCH after a question), a bot's (how it plays; the host's level and REMOVE
 BOT), an open seat's (SIT HERE, invite, tell the tag, and the host's Add a bot at each
 level). The pitch menu (`LobbyMenu`) holds the rest: Share, Options (the host's bars, a
@@ -121,7 +121,7 @@ The web's 1.77.0 (`src/ui/playing-now.js`, `src/ui/pitch-card.js`; docs/MULTIPLA
   (`SettingsOver`, the web's `settings.jsx`), from the gear or the You row, open over the
   tab's page with the top bar and tab bar still showing (`GameModel.settingsOver`, the
   web's shell; a tab picked closes it, its back returns to the tab): white
-  sections of rows, This device (Sound, Haptics, Hollers while emotes are off, App
+  sections of rows, This device (Sound, Haptics, App
   icon), Your games (Throw), and signed in Account (Signed in as, Newsletter, Download my
   data), SIGN OUT and EVERYWHERE (asks first), DELETE ACCOUNT, the version. A row with
   choices opens a centred card of them, never a sheet. The web's Throw side has no
@@ -442,8 +442,8 @@ are the web's tests/ui/badges-board.test.mjs; `BADGES_REVIEW=sheet` or `detail` 
 
 **Badges from the server** (3.0; the web's docs/VERSIONS.md "/badges.json" and its "What
 the Apple apps mirror"; Jamie, 2026-12-10: new badges with no App Store release). Every
-badge comes from the site's `/badges.json` (`BadgeCheck`, fetched and kept as the hollers'
-list is; `BadgeList(json:)` checks it as the web's `readBadgeList`), held by `BadgeDefs`;
+badge comes from the site's `/badges.json` (`BadgeCheck`, fetched and kept as the look
+is; `BadgeList(json:)` checks it as the web's `readBadgeList`), held by `BadgeDefs`;
 the newest engine's `badges.list` only while none is held. Any badge it names is drawn,
 whatever its `kind`: its name, words, family and its own levels, three or one. A one-level
 badge (`one`, "Got it") has one pip, no bar and no counts: "Got it" and the day it came,
@@ -525,10 +525,11 @@ serves a gift file to the local api.
 
 **Emotes** (3.0; the web's docs/EMOTES.md, docs/CLIENT.md "Emotes", PROTOCOL.md section 5
 "emote", backend/api/API.md "Emotes"; Jamie, 2026-12-14): little wooden faces a signed-in
-player or watcher sends during a match, and after it on the end card. They replace HOLLER: while they are shown
-(`emotesShown`: pitches and accounts on, and `social.emotes` or the chips answer's
-`preview`, `EmotePreview`) there is no HOLLER anywhere, Settings has no Hollers row and
-the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
+player or watcher sends during a match, and after it on the end card. They replaced the
+Holler, which is gone after 3.3.0 build 962 (Jamie, 2026-12-21). While they are shown (`emotesShown`:
+pitches and accounts on, and `social.emotes` or the chips answer's `preview`,
+`EmotePreview`) the pitch is joined with `emotes: 1`; with them off a shared pitch has no
+reactions.
 - **The catalog and art are served**, never bundled (Jamie: "I do want to be able to add
   new ones without an App Store build"): `EmoteStore` reads `/art/emotes/catalog.json` on
   `PitchEndpoints.site` at most once in five minutes, keeps the last good one on disk, and
@@ -547,7 +548,7 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   again; the catalog prunes what it no longer names. Only the iPhone and iPad app
   preloads: the TV fetches reactions on demand and Vision Pro has no emotes.
 - **The site's small files are asked again only for a change**: `UpdateCheck.get` keeps
-  each JSON file it reads (`/versions.json`, `/look.json`, the badges, the hollers, the
+  each JSON file it reads (`/versions.json`, `/look.json`, the badges, the
   names' words, the emotes' catalog and sound index) with its ETag (`KeptFetch`, in
   Application Support) and sends `If-None-Match`; a 304 answers from the kept copy, which
   the caller reads and checks as it would a fresh one.
@@ -570,8 +571,7 @@ the pitch is joined with `emotes: 1`; with them off HOLLER is as before.
   side), dropped if a throw plays by then. Shown whenever emotes are on, signed in or
   not; never sent, counted or kept. The draws are the engine's from the match seed, so
   every device on a pitch shows the same. The TV and Vision Pro have no bot emotes.
-- **On a pitch** (`PitchEmotes`, the web's pitch.js): the Emotes button stands where HOLLER
-  stood, to a signed-in member holding a card, at revision 3 (`emoteMay`), nearly anytime
+- **On a pitch** (`PitchEmotes`, the web's pitch.js): the Emotes button stands, to a signed-in member holding a card, at revision 3 (`emoteMay`), nearly anytime
   (Jamie, 2026-12-14: "I should be able to send emotes pretty much anytime in the game";
   the web's 3.0.27): through the whole match, the player's own aim and throw included, and
   on the end card after it. It rests 2 s after a send (a dimmed ring runs down). The
@@ -792,8 +792,7 @@ Review images and baselines are in docs/review/online.
 The two phone sizes use the same scenarios and the existing tile comparator.
 With --landscape left or right the same scenarios run on a phone on its side,
 named `<phone>-landscape-<mode>.png` (the 16e turned right, the Pro Max left).
-The match takes the web's wide arrangement, HOLLER at the top right (SHOUT in these
-pictures, which are older than its new name), and the lobby
+The match takes the web's wide arrangement, and the lobby
 and menu cards scroll from their titles (docs/RENDER.md "A phone on its side").
 The plan block at the far edge and the raise and punishment bar are the solo
 screen's own views, shown online only to the player who acts; the online review
@@ -819,7 +818,6 @@ web's widths and centred, e.g. [the lobby](review/online/ipad-mini-host.png),
 | Lobby, host | [16e](review/online/iphone-16e-landscape-host.png) | [17 Pro Max](review/online/iphone-17-pro-max-landscape-host.png) |
 | Lobby, guest | [16e](review/online/iphone-16e-landscape-guest.png) | [17 Pro Max](review/online/iphone-17-pro-max-landscape-guest.png) |
 | A match, watching | [16e](review/online/iphone-16e-landscape-flight.png) | [17 Pro Max](review/online/iphone-17-pro-max-landscape-flight.png) |
-| HOLLER (then SHOUT) | [16e](review/online/iphone-16e-landscape-shout.png) | [17 Pro Max](review/online/iphone-17-pro-max-landscape-shout.png) |
 | Handoff | [16e](review/online/iphone-16e-landscape-handoff.png) | [17 Pro Max](review/online/iphone-17-pro-max-landscape-handoff.png) |
 | Winner | [16e](review/online/iphone-16e-landscape-winner.png) | [17 Pro Max](review/online/iphone-17-pro-max-landscape-winner.png) |
 | Menu | [16e](review/online/iphone-16e-landscape-menu.png) | [17 Pro Max](review/online/iphone-17-pro-max-landscape-menu.png) |
