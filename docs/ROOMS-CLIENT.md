@@ -9,8 +9,7 @@ The references, read-only, are the web repository's `backend/pitch-server/PROTOC
 whose section "What the iPhone app mirrors" lists what the two clients must keep the
 same. The web's own client is `src/net/pitch-client.js`, `src/net/aim.js` and
 `src/net/pitch.js`; where this doc gives a number, it is theirs. New code says "pitch",
-and so does the bridge: the engine's `pitch.*` calls (`room.` was their old spelling,
-which only engines before 0.13 needed).
+and so does the bridge: the engine's `pitch.*` calls.
 
 ## Ownership and lifetime
 
@@ -271,9 +270,7 @@ first one's recording; the board checks each action's hash and drains its queue 
   `over`: every hash the same, nothing corrected or adopted, the same finished replay.
   Passed 2026-11-21 against the web's pitch-client branch. The HTTPS API has no local
   stand-in run from Swift yet.
-- The old cross-play script (`tools/rooms-test.mjs`) and its probe went with the rooms
-  server, and the online review harness (`tools/online-snapshots.py`,
-  `online-review.mjs`) with it on 2026-11-21. `tools/room-vectors.mjs` stays: it made
-  the JSON codec vectors `VectorTests` still pins (the pitch client sizes a document
-  with `ASCIIJSON`), from the web's old client, `src/net/room.js`, which the web's main
-  no longer has; to remake them, point it at a web checkout from before the cutover.
+- `tools/room-vectors.mjs` made the JSON codec vectors `VectorTests` pins (the pitch
+  client sizes a document with `ASCIIJSON`), from the web's former client,
+  `src/net/room.js`, which is not on the web's main; to remake them, point it at a web
+  checkout from before the pitch server.

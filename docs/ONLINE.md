@@ -418,7 +418,7 @@ To check the first online win locally, build the web game with its default
 local settings and install its Playwright Chromium. From this repo run
 `node tools/ios-pitch-rewards.mjs <web-checkout> <booted-iPhone-simulator-UDID>`.
 The browser hosts on loopback, waits for the phone's badge request and resigns.
-The local fixture now counts the win. The phone must still show Winner,
+The local fixture counts the win. The phone shows Winner,
 Beginner, with no guest prompt or solo chip row. The test uses an invented
 account. It checks the client's timing, not the production verification service.
 For coverage set `TEST_OUTPUT` to an absolute directory with room for a new
@@ -782,11 +782,9 @@ simulator build defaults to 127.0.0.1 (the pitch server's `wrangler dev` on 8797
 API stand-in on 8798). The Kit's tests run against `FakePitch`, an in-process pitch
 server written from PROTOCOL.md, and `LocalPitchServerTests` plays a short match over
 real sockets against the pitch server's own `wrangler dev` on 127.0.0.1 when
-`PITCH_LOCAL_URL` names it. The review harness that made the pictures below
-(`tools/online-snapshots.py` and `online-review.mjs`) seated its invented players
-through the web's old Room client and its local rooms server, and was removed with
-them on 2026-11-21. A harness on the pitch server's `wrangler dev` is open; the app's
-simulator checkpoints (`ONLINE_REVIEW`, `OnlineReview.swift`) stay for it, and the
+`PITCH_LOCAL_URL` names it. No review harness retakes the pictures below: the one that made them needed the web's
+retired rooms server. One on the pitch server's `wrangler dev` is open work; the app's
+simulator checkpoints (`ONLINE_REVIEW`, `OnlineReview.swift`) are ready for it, and the
 modes below are its scenarios.
 Review images and baselines are in docs/review/online.
 The two phone sizes use the same scenarios and the existing tile comparator.
