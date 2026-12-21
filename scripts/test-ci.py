@@ -59,7 +59,7 @@ from ci import MODULES, declared, readers_of, screens, tag
 BASE = tag("everyChange")
 # The lists live in the test files now: tags on the suites, ci-reads and ci-screens comments.
 assert {"ProtocolTests", "ConformanceTests", "WordsContractTests", "PieceSpecsTests"} <= BASE
-assert tag("clocked") == {"ConformanceTests", "PitchEmotesTests", "OneDeviceTests"}
+assert tag("clocked") == {"ConformanceTests", "PitchEmotesTests", "OneDeviceTests", "PitchClientTests", "MadePitchTests"}
 assert {"SlicedPitchTests", "BestOfTests", "OnlineTests", "WatcherCatchUpTests"} <= tag("fullMatch")
 assert readers_of()["PitchRenderer"] == {"RendererTests", "SceneTests"}  # the suite below the comment, not its file
 assert screens()["HomeShell"] == {"HomeAccountChipTests"}
@@ -85,7 +85,7 @@ assert not plan(every[:2])["clock_filter"]
 clocked = re.compile(plan([], broad=True)["clock_filter"])
 actual = {name for module, names in declared().items() for name in names
           if clocked.search(f"{module}.{name}/example()")}
-assert actual == {"OneDeviceTests", "PitchEmotesTests", "ConformanceTests"}
+assert actual == tag("clocked")
 assert '--filter "$CLOCK_FILTER"' in kit and '--skip "$CLOCK_FILTER"' in kit
 # The broad run's three passes: clocked, the rest but whole matches, whole matches.
 full = re.compile(plan([], broad=True)["full_filter"])

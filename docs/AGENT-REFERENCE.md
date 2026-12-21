@@ -82,8 +82,9 @@ review steps.
   a `// ci-screens: HomeShell` line in a UI test file runs that file's suites when that
   app file changes. Otherwise a source runs its declared `<stem>Tests`, then its whole
   test module. Use the manual test workflow with broad enabled for all kit suites, all
-  phone suites and one simulator smoke test each on TV and Vision. The broad kit run is
-  three passes on one build: the `clocked` suites first, whose deadlines can expire while
+  phone suites and one simulator smoke test each on TV and Vision. A run of the whole kit
+  (broad, or a pull request that touches every test module) is three passes on one build:
+  the `clocked` suites first, whose deadlines can expire while
   simulations occupy the main actor; then everything else but whole matches; then the
   `fullMatch` suites.
   Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the behaviour
@@ -93,7 +94,8 @@ review steps.
   timed tests in 189 suites, 518 s of test time, 520 s wall clock, against 620 s for the
   parallel broad run in CI, where 1,102 tests reported 100 s or more because they waited
   for the main actor. By target: KubbEngineTests 206 s, KubbRendererTests 246 s,
-  KubbPitchTests 66 s. By tag: `fullMatch` 36 s, `clocked` 12 s, the rest 471 s. The
+  KubbPitchTests 66 s. By tag: `fullMatch` 36 s, `clocked` 12 s, the rest 471 s (measured before PitchClientTests
+  and MadePitchTests joined `clocked`, after their deadlines expired in a 640 s parallel run). The
   costly suites: GoldenTests 161 s (6 tests), ControlsTests 60 s (33), SliceGoldenTests
   42 s (1), SoloTrailTests 33 s (14), SoloTests 21 s (13), SlicedPitchTests 18 s (5),
   WatchBadgesTests 13 s (11), SliceTests 13 s (4), SnapshotTransferTests 9 s (1),
