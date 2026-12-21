@@ -16,9 +16,9 @@
 set -euo pipefail
 
 # the web commit whose contract files are vendored, and each file's sha256
-REF=f6aaa1c79b4b1ed3d46a16389f1900bb4680b881
-SHA256=519ec929af711285bcad7f4beb068a96e839cb1dc40616ae4cd0d8bb19dd13da
-EXCHANGES_SHA256=b3a5a5ac06f6a29375d8677c33b37b376250249668ff5986d410ea28870c8937
+REF=65a0c96e2bbafd4b69628eac5deeffe8cadc514c
+SHA256=7097365a7616f4b69f9ea1d7af68d542f9f757d4ba49dfb245d18ef7e64c76b9
+EXCHANGES_SHA256=433d3e3234b10e1dd32cf1c100ccecc4ba948055dc627fb84f32ba9af17a31d0
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 fixtures=$root/ThrowingWoodKit/Tests/KubbPitchTests/Fixtures

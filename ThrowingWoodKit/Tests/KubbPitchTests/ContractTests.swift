@@ -86,10 +86,13 @@ enum Contract {
     let fronts = try #require(api["fronts"] as? [String])
     #expect(platforms.contains(ApiNames.pushPlatform))
     #expect(fronts.contains(ApiNames.client))
-    // an error report names its app (`client`) and its device (`os`, web f6aaa1c7), and a
-    // pitch member's `c` the device: each is a front the api counts
+    // an error report names its app (`client`, a front) and its device (`os`, one of the
+    // api's accepted OSes, `api.errorOses`, web 65a0c96e); a pitch member's `c` names the
+    // device too, and the api counts it by front
+    let oses = try #require(api["errorOses"] as? [String])
     for p in ApplePlatform.allCases { #expect(fronts.contains(p.rawValue), "\(p.rawValue)") }
     for d in AppleDevice.allCases {
+      #expect(oses.contains(d.rawValue), "os \(d.rawValue)")
       #expect(fronts.contains(d.rawValue), "\(d.rawValue)")
       #expect(fronts.contains(d.wire), "\(d.wire)")
     }
