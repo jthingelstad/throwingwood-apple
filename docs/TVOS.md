@@ -45,7 +45,7 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   tiles. There is no search field on the TV. Focus lifts a row: a white fill, a thick ink
   line, a hard shadow and a slight scale. The remote moves the focus; SELECT presses.
   After 20 s with no press the menu fades to the screensaver (and an open scene picker
-  closes with it). The older Playing now plate and WATCH WITH A CODE are gone.
+  closes with it).
   versions.json's `openGames` switch off hides the filters and the list and stops its
   requests (the web's docs/VERSIONS.md): the Backyard, NEW PITCH, Enter a code and
   PRACTICE stay, and a code still watches.
@@ -167,7 +167,7 @@ Between throws the pitch is drawn on at the iPhone board's calm 30 a second, so 
 scene lives (its scenery, the stars, the fire); under Reduce Motion it is drawn only when
 something changes.
 
-**The throw is the timed throw** (`TimedThrow`, the web's timed backswing since 3.1, its
+**The throw is the timed throw** (`TimedThrow`, the web's timed backswing, its
 numbers and words: "Apple TV throws the same way", Jamie, 2026-12-14), drawn with the
 iPhone's light bar (`ThrowHud` through `DialState.timed`) at 1.5 times its size on the
 right of the screen, its words beside it. A faint idle bar stands there on the player's
@@ -177,7 +177,7 @@ two throws of a turn, as on the iPhone's THROW button). The TV's match takes no 
 - **Siri Remote.** Click to THROW: the ring drops on its own. Click in the stripes for
   POWER, and the swing starts from where the ring was. Click as the knob crosses the solid
   mark to RELEASE. Too soon is TOO EARLY, nothing in time is TOO LATE, as on the web. The
-  clickpad's touches are not read for the throw (the swipe-down pull of 3.0 is gone).
+  clickpad's touches are not read for the throw.
 - **Game controller.** A, or the right trigger, is the click. Its time is the controller's
   own event time where that is on the system clock, else the time it arrived.
 - **The set-up list** (the owner, 2026-12-05: "You cannot change your aim ... No way to set
