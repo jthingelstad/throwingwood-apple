@@ -114,6 +114,24 @@ assert workflow(plan([]))["other"] == ["kit+macOS", "tvOS"]
 assert workflow(plan(["scripts/mac-build.sh"]))["other"] == ["macOS"]
 assert workflow(plan(["ThrowingWood/GameView.swift"]))["other"] == ["macOS"]
 assert workflow(plan(["ThrowingWoodTV/X.swift"]))["other"] == ["tvOS"]
+# A selection that takes in a whole test module runs on three kit runners, each a disjoint
+# list of suites, together the whole selection; a smaller one keeps one runner.
+from ci import kit_shards
+broad = workflow(plan([], broad=True))
+assert broad["other"] == ["kit:1+macOS", "kit:2", "kit:3", "tvOS"], broad["other"]
+every_suite = set.union(*declared().values())
+def runs(filter_):
+    rx = re.compile(filter_)
+    return {n for m, names in declared().items() for n in names if rx.search(f"{m}.{n}/x()")}
+parts = [runs(broad["kit_filters"][k]) for k in ("kit:1", "kit:2", "kit:3")]
+assert set.union(*parts) == every_suite and sum(map(len, parts)) == len(every_suite)
+assert parts[0] == declared()["KubbEngineTests"] and tag("fullMatch") <= parts[1]
+assert workflow(plan([]))["kit_filters"] == {"kit": plan([])["swift_filter"]} and not kit_shards(BASE)
+one_module = workflow(plan(["ThrowingWoodKit/Tests/KubbPitchTests/CITags.swift"]))
+assert "kit" in one_module["other"] and one_module["kit_filters"] == {"kit": plan(["ThrowingWoodKit/Tests/KubbPitchTests/CITags.swift"])["swift_filter"]}
+two = workflow(plan([f"ThrowingWoodKit/Tests/{m}/CITags.swift" for m in ("KubbPitchTests", "KubbRendererTests")]))
+assert [t for t in two["other"] if t.startswith("kit")] == ["kit:1", "kit:2"]
+assert "$KIT_FILTERS" in kit and "kit*)" in kit
 # The sync rollback test runs only for what it exercises.
 assert plan([], broad=True)["vendor"] and plan([])["vendor"]
 for path in ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh", "ThrowingWoodKit/Package.swift",

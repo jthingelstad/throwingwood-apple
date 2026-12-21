@@ -121,6 +121,27 @@ def anchored(names):
     return rf"(^|\.)({'|'.join(sorted(names))})(\.|/)"
 
 
+def kit_shards(suites):
+    """A selection that takes in a whole test module (the broad run, a shared source) runs
+    on several runners at once, each a disjoint list of suites: the engine's (the golden
+    corpus), the pitch's with the whole matches, and the rest of the renderer's. A smaller
+    selection, or one with a single heavy part, stays on one runner (an empty list)."""
+    if not suites & MODULES:
+        return []
+    module = {name: target for target, names in declared().items() for name in names}
+    chosen = {name for name in module if name in suites or module[name] in suites}
+    full = tag("fullMatch")
+    parts = [{n for n in chosen if module[n] == "KubbEngineTests"},
+             {n for n in chosen if module[n] == "KubbPitchTests" or n in full},
+             {n for n in chosen if module[n] == "KubbRendererTests" and n not in full}]
+    # a part of every-change suites alone (seconds) rides with the next heavy one
+    base = tag("everyChange")
+    heavy = [p for p in parts if p - base]
+    for light in (p for p in parts if p and not p - base):
+        (heavy or [set()])[0].update(light)
+    return [anchored(p) for p in heavy] if len(heavy) > 1 else []
+
+
 def plan(paths, broad=False):
     targets, suites, ui = set(), set(tag("everyChange")), set()
     docs = bool(paths)
@@ -188,7 +209,7 @@ def plan(paths, broad=False):
     smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py")
                          or p.startswith(DISPLAY_APPS) for p in paths)
     return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke, vendor=vendor(paths, broad),
-                swift_filter=anchored(suites),
+                swift_filter=anchored(suites), kit_shards=kit_shards(suites),
                 ui=sorted(ui))
 
 
@@ -225,7 +246,15 @@ def workflow(selection):
     other = [t for t in targets if t not in ("iOS", "macOS") or (t == "macOS" and "kit" not in targets)]
     if "kit" in targets and "macOS" in targets:
         other[other.index("kit")] = "kit+macOS"
-    return dict(other=other,
+    # Each kit runner's suites, by its part of the target ("kit", or "kit:1" and on).
+    kit = {"kit": selection.get("swift_filter", "")}
+    shards = selection.get("kit_shards") or []
+    if shards and any(t.startswith("kit") for t in other):
+        i = next(i for i, t in enumerate(other) if t.startswith("kit"))
+        names = [f"kit:{n}" for n in range(1, len(shards) + 1)]
+        other[i:i + 1] = [other[i].replace("kit", names[0])] + names[1:]
+        kit = dict(zip(names, shards))
+    return dict(other=other, kit_filters=kit,
                 iphone="none" if "iOS" not in targets else ("build", "test", "split")[len(groups)],
                 groups=[dict(number=i, flags=g) for i, g in enumerate(groups, 1)])
 
