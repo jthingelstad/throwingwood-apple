@@ -54,6 +54,7 @@ FORMS = [
     # wrappers that take a method's name, each in its own file
     (re.compile(r"(?<![.\w])call\("), {ENGINE, CONTROLLER, BADGES, WOOD}, ""),
     (re.compile(r"(?<![.\w])call\("), {NAMES}, "names."),
+    (re.compile(r"(?<![.\w])call\("), {NAMING}, "pitch."),
     (re.compile(r"(?<![.\w])sliced\("), {CONTROLLER}, ""),
     (re.compile(r"(?<![\w])(?:Self\.|\.)?(?:pitchCall|newestCall)\("), None, "pitch."),
     (re.compile(r"(?<![\w])PitchNaming\.call\("), None, "pitch."),
@@ -73,6 +74,11 @@ FORWARDERS = {
 # Calls by a wrapper's name that are not the engine's: PitchField's own `read(arg, from:)`
 # reads the wood engine's `wood.field`, which its body calls by name.
 NOT_CALLS = {(FIELD, "arg")}
+# The controller's document reducers (`reduce("joinTeam")`, the lists that allow them):
+# each is `pitch.<name>` through `pitchCall(on, name, ...)`. Only string literals count;
+# a collection's own `reduce` takes none.
+REDUCER = re.compile(r"(?<![\w])reduce\(\s*\"([A-Za-z]\w*)\"")
+REDUCER_LISTS = re.compile(r"(?:seatReducers\s*=|seatReducers\s*\+|hostOnly\s*\+)\s*\[([^\]]*)\]")
 LITERAL = re.compile(r'"([A-Za-z][A-Za-z0-9_.]*)"')
 CHOICE = re.compile(r'^[^"?]*\?\s*"([A-Za-z][\w.]*)"\s*:\s*"([A-Za-z][\w.]*)"$')
 
@@ -199,6 +205,12 @@ def called(files):
                 for name in names:
                     full = name if namespace and name.startswith(namespace) else namespace + name
                     found.setdefault(full, set()).add(rel)
+        reducers = [m.group(1) for m in REDUCER.finditer(text)]
+        if rel == CONTROLLER:
+            for m in REDUCER_LISTS.finditer(text):
+                reducers += LITERAL.findall(m.group(1))
+        for name in reducers:
+            found.setdefault("pitch." + name, set()).add(rel)
     return found, computed
 
 
