@@ -4,9 +4,8 @@
 Since kubb-engine 3.3.1, `engine.json` lists every method `kubbCall` answers, with the
 release it arrived in (kubb-engine docs/CLIENTS.md, "diff your wrappers"). Every call the
 app makes must be in each carried engine's list. An engine whose engine.json has no
-`calls` (before 3.3.1) is skipped with a note. scripts/fixtures/engine-main.json, a copy
-of the engine's engine.json at a commit of its main, keeps the check live before the app
-takes such a tag.
+`calls` (before 3.3.1, so 3.2.1 today) is skipped with a note; at least one carried
+engine must list them, so the check never passes with nothing read.
 
 The calls are read from every Swift source outside the tests (FORMS): an engine's
 `.call("x", ...)`, `kubbCall` through `callGlobal`, and the wrappers that take a method's
@@ -16,8 +15,7 @@ name and pass it on (each with the namespace it adds: `pitchCall` and `newestCal
 known forwarders (FORWARDERS: the wrappers' own bodies), so a new computed name fails
 until this script reads its callers.
 
-Usage: python3 scripts/engine_calls.py [engine.json ...]   (default: every carried engine
-and the fixture)
+Usage: python3 scripts/engine_calls.py [engine.json ...]   (default: every carried engine)
 """
 import json
 from pathlib import Path
@@ -28,7 +26,6 @@ ROOT = Path(__file__).resolve().parents[1]
 # the app's own Swift: the kit's sources and each app's folder, never the tests
 SOURCE_DIRS = ("ThrowingWoodKit/Sources", "ThrowingWood", "ThrowingWoodTV", "ThrowingWoodVision", "PitchDisplay")
 ENGINES = ROOT / "ThrowingWoodKit/Sources/KubbEngine"
-FIXTURE = ROOT / "scripts/fixtures/engine-main.json"
 
 ENGINE = "ThrowingWoodKit/Sources/KubbEngine/Engine.swift"
 NAMES = "ThrowingWoodKit/Sources/KubbPitch/Names.swift"
@@ -226,7 +223,7 @@ def carried():
 
 def check(paths, files=None):
     used, computed = called(files if files is not None else sources())
-    problems, notes = list(computed), []
+    problems, notes, read = list(computed), [], 0
     for path in paths:
         manifest = json.loads(Path(path).read_text())
         calls = listed(manifest)
@@ -234,17 +231,20 @@ def check(paths, files=None):
         if calls is None:
             notes.append(f"note: engine {manifest['version']} ({where}) lists no calls (before 3.3.1): skipped")
             continue
+        read += 1
         missing = sorted(set(used) - calls)
         for name in missing:
             problems.append(
                 f"engine {manifest['version']} ({where}) has no call {name}, made in {', '.join(sorted(used[name]))}")
         if not missing:
             notes.append(f"engine {manifest['version']} ({where}): all {len(used)} calls listed")
+    if paths and not read:
+        problems.append("no engine checked lists its calls: nothing was held to an engine")
     return problems, notes
 
 
 if __name__ == "__main__":
-    targets = sys.argv[1:] or [*carried(), FIXTURE]
+    targets = sys.argv[1:] or list(carried())
     problems, notes = check(targets)
     print("\n".join(notes))
     if problems:
