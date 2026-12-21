@@ -151,13 +151,19 @@ jobs:
               # Anchored: a bare "RendererTests" would also match SceneRendererTests,
               # PitchRendererTests and the whole KubbRendererTests target (701 tests).
               if [[ -n "$CLOCK_FILTER" ]]; then
-                # Keep the live timers away from long main-actor simulations.
-                # The second pass includes every other suite, even new ones.
-                # Whole matches (tag fullMatch) last, apart, so their main-actor
-                # work holds up neither the clocks nor the other suites.
+                # Keep the live timers away from long main-actor simulations: the
+                # selection's clocked suites first, then the rest of the selection
+                # (a whole module takes in new suites too), then its whole matches
+                # (tag fullMatch), apart, so their main-actor work holds up neither
+                # the clocks nor the other suites.
                 swift test --package-path ThrowingWoodKit --filter "$CLOCK_FILTER"
-                swift test --skip-build --package-path ThrowingWoodKit --skip "$CLOCK_FILTER" --skip "$FULL_FILTER"
-                swift test --skip-build --package-path ThrowingWoodKit --filter "$FULL_FILTER"
+                if [[ -n "$FULL_FILTER" ]]; then
+                  swift test --skip-build --package-path ThrowingWoodKit --filter "$SWIFT_FILTER" \
+                    --skip "$CLOCK_FILTER" --skip "$FULL_FILTER"
+                  swift test --skip-build --package-path ThrowingWoodKit --filter "$FULL_FILTER"
+                else
+                  swift test --skip-build --package-path ThrowingWoodKit --filter "$SWIFT_FILTER" --skip "$CLOCK_FILTER"
+                fi
               else
                 swift test --package-path ThrowingWoodKit --filter "$SWIFT_FILTER"
               fi

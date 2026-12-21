@@ -183,19 +183,23 @@ def plan(paths, broad=False):
     if unknown:
         raise ValueError("No Swift suite declared for " + ", ".join(sorted(unknown)))
     names = "|".join(sorted(suites))
-    # The whole kit (a broad run, or a change to a shared input) runs in passes: in one
-    # parallel run the clocked suites starve behind the long simulations and fail.
-    whole = broad or MODULES <= suites
+    # A selection that holds a clocked suite (by name, or through its whole test module)
+    # runs in passes: in one parallel run the clocked suites starve behind the long
+    # simulations and fail. The full matches it holds get a pass of their own.
+    module = {name: target for target, names in declared().items() for name in names}
+    chosen = {name for name in module if name in suites or module[name] in suites}
+    clocked = tag("clocked") & chosen
+    full = (tag("fullMatch") - tag("clocked")) & chosen
     # A TV app change runs its smoke test: the TV app has no other UI test
     # on a pull request (the release suite runs all of them).
     smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py")
                          or p.startswith(DISPLAY_APPS) for p in paths)
     return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke, vendor=vendor(paths, broad),
                 swift_filter=rf"(^|\.)({names})(\.|/)",
-                # The whole kit: the clocked suites first, then the rest but whole
-                # matches, then the whole matches, each pass on the same build.
-                clock_filter=anchored(tag("clocked")) if whole else "",
-                full_filter=anchored(tag("fullMatch") - tag("clocked")) if whole else "",
+                # The selection's clocked suites first, then the rest of it but whole
+                # matches, then its whole matches, each pass on the same build.
+                clock_filter=anchored(clocked) if clocked else "",
+                full_filter=anchored(full) if clocked and full else "",
                 ui=sorted(ui))
 
 
