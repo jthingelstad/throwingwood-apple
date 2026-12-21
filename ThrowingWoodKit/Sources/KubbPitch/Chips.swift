@@ -175,6 +175,39 @@ public enum PitchChips {
     return (hit.amount, chips.balance)
   }
 
+  /// Use the immutable room key when supplied. Earlier servers use the
+  /// original list of payments. A zero receipt is final, even on the first try.
+  @MainActor public static func receipt(
+    calls: ChipsCalls, owner: String, pitch: String, made: Int?, n: Int,
+    waits: [Double] = waits, still: @MainActor () -> Bool
+  ) async -> MatchReceipt? {
+    guard let made else {
+      guard let p = await paid(pitch: pitch, n: n, waits: waits, still: still, mine: { try await calls.mine() })
+      else { return nil }
+      return MatchReceipt(amount: p.amount, balance: p.balance, preview: p.chips.preview)
+    }
+    for wait in waits {
+      do {
+        try await Task.sleep(for: .seconds(wait))
+        guard !Task.isCancelled, still() else { return nil }
+        let answer = try await calls.match(owner: owner, pitch: pitch, made: made, n: n)
+        guard !Task.isCancelled, still() else { return nil }
+        switch answer["status"]?.string {
+        case "pending", "unavailable": continue
+        case "paid":
+          guard let amount = answer["amount"]?.int, amount > 0,
+            let balance = answer["balance"]?.int, balance >= 0 else { return nil }
+          return MatchReceipt(amount: amount, balance: balance, preview: answer["preview"]?.bool == true)
+        default: return nil
+        }
+      } catch is CancellationError { return nil }
+      catch let error as PitchError where ["signed-out", "account-changed", "badges-off"].contains(error.code) {
+        return nil
+      } catch { continue }
+    }
+    return nil
+  }
+
   /// Asks `mine` after each wait until it names the match's payment (the web's
   /// `pitchPayment`): nil signed out, nothing paid (the sixth match of the day), or not
   /// paid within the asks, or once `still` says the end card is no longer this match's.
@@ -187,11 +220,11 @@ public enum PitchChips {
   ) async -> (amount: Int, balance: Int, chips: MyChips)? {
     for wait in waits {
       await sleep(wait)
-      guard await still() else { return nil }
+      guard !Task.isCancelled, await still() else { return nil }
       let chips: MyChips?
       do { chips = try await mine() } catch { continue }
       // signed out (or badges off): nothing is paid
-      guard let chips else { return nil }
+      guard let chips, !Task.isCancelled, await still() else { return nil }
       if let p = payment(in: chips, pitch: pitch, n: n) { return (p.amount, p.balance, chips) }
     }
     return nil
@@ -203,6 +236,12 @@ public struct ChipsCalls: Sendable {
   public typealias Send = WatchCalls.Send
   private let send: Send
   public init(send: @escaping Send) { self.send = send }
+
+  func match(owner: String, pitch: String, made: Int, n: Int) async throws -> JSONNode {
+    try await send("account/chips/match", "POST", .object([
+      ("forAccount", .string(owner)), ("pitch", .string(pitch)), ("made", .int(made)), ("n", .int(n)),
+    ]))
+  }
 
   /// `GET account/chips`; nil signed out, or while badges (and so chips) are off on the
   /// server.

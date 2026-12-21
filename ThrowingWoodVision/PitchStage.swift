@@ -14,6 +14,16 @@ import UIKit
   private let piecesRoot = Entity()
   private var pieces: [String: ModelEntity] = [:]
   private var pieceKeys: [String: String] = [:]
+  private var rings = AimRingCache<MeshResource>()
+  #if DEBUG
+    private(set) var lastAimMeshBuilds = 0
+    private(set) var lastUpdateSeconds: TimeInterval = 0
+  #endif
+
+  private func ring(_ kind: AimRingCache<MeshResource>.Kind, inner: Float, outer: Float) -> MeshResource {
+    rings.mesh(kind, inner: inner, outer: outer) { Self.annulus(inner: $0, outer: $1) }
+  }
+
   private let marker = ModelEntity()
   private let stancePlate = ModelEntity()
   private let cursor = ModelEntity()
@@ -139,6 +149,14 @@ import UIKit
 
   func update(look newLook: String, surface: Surface, set: String, ground terrain: PitchGround?,
               shown: Shown, inspection: Inspection?, dt: Double) {
+    #if DEBUG
+      let started = ProcessInfo.processInfo.systemUptime
+      let before = rings.builds
+      defer {
+        lastAimMeshBuilds = rings.builds - before
+        lastUpdateSeconds = ProcessInfo.processInfo.systemUptime - started
+      }
+    #endif
     let looksChanged = newLook != look
     look = newLook
     let key = "\(look)|\(surface.rawValue)|\(terrain.map { ObjectIdentifier($0).hashValue } ?? 0)"
@@ -154,14 +172,14 @@ import UIKit
 
     // the aim: a ring on the ground where it is, a plate where the thrower stands
     marker.isEnabled = shown.marker != nil && inspection == nil
-    if let m = shown.marker {
+    if marker.isEnabled, let m = shown.marker {{
       let r = Float(shown.markerRadius)
-      marker.model = ModelComponent(mesh: Self.annulus(inner: r - (tabletop ? 0.11 : 0.035), outer: r + (tabletop ? 0.04 : 0)), materials: [UnlitMaterial(color: accent)])
+      marker.model = ModelComponent(mesh: ring(.marker, inner: r - (tabletop ? 0.11 : 0.035), outer: r + (tabletop ? 0.04 : 0)), materials: [UnlitMaterial(color: accent)])
       marker.position = m + [0, 0.012, 0]
     }
     stancePlate.isEnabled = shown.stance != nil && inspection == nil
-    if let s = shown.stance {
-      stancePlate.model = ModelComponent(mesh: Self.annulus(inner: 0.20, outer: 0.24), materials: [UnlitMaterial(color: accent.withAlphaComponent(0.8))])
+    if stancePlate.isEnabled, let s = shown.stance {{
+      stancePlate.model = ModelComponent(mesh: ring(.stance, inner: 0.20, outer: 0.24), materials: [UnlitMaterial(color: accent.withAlphaComponent(0.8))])
       stancePlate.position = s + [0, 0.01, 0]
     }
     // the predicted flight while the wood is drawn back
@@ -172,7 +190,7 @@ import UIKit
       if d.isEnabled { d.position = shown.guide[k] }
     }
     // the ends a lying kubb may be raised on
-    while endPads.count < shown.ends.count {
+    while inspection == nil && endPads.count < shown.ends.count {
       let pad = ModelEntity()
       root.addChild(pad)
       endPads.append(pad)
@@ -182,13 +200,13 @@ import UIKit
       guard pad.isEnabled else { continue }
       let e = shown.ends[i]
       let tint: UIColor = e.ok ? accent : UIColor(white: 0.55, alpha: 0.9)
-      pad.model = ModelComponent(mesh: Self.annulus(inner: 0.045, outer: 0.075), materials: [UnlitMaterial(color: tint)])
+      pad.model = ModelComponent(mesh: ring(.pad, inner: 0.045, outer: 0.075), materials: [UnlitMaterial(color: tint)])
       pad.position = e.point + [0, 0.012, 0]
     }
     cursor.isEnabled = shown.punish != nil && inspection == nil
-    if let p = shown.punish {
+    if cursor.isEnabled, let p = shown.punish {{
       let tint: UIColor = p.ok ? accent : .systemRed
-      cursor.model = ModelComponent(mesh: Self.annulus(inner: 0.09, outer: 0.13), materials: [UnlitMaterial(color: tint)])
+      cursor.model = ModelComponent(mesh: ring(.cursor, inner: 0.09, outer: 0.13), materials: [UnlitMaterial(color: tint)])
       cursor.position = p.point + [0, 0.012, 0]
     }
     drawCrossLines(inspection == nil ? shown.crossLines : [], terrain: terrain, accent: accent)

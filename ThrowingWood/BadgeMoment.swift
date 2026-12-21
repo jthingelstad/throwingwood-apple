@@ -320,13 +320,16 @@ extension GameModel {
   /// on or for a preview account.
   private func startPitchChips(code: String, n: Int, key: String, owner: String) {
     let calls = ChipsCalls(send: account.api.sendCall)
-    Task { @MainActor [weak self] in
-      let paid = await PitchChips.paid(
-        pitch: code, n: n, still: { [weak self] in self?.pitchChipsFor(key, code: code, n: n, owner: owner) == true }
-      ) { try await calls.mine() }
-      guard let self, let paid, self.pitchChipsFor(key, code: code, n: n, owner: owner),
-        paid.chips.shown(switchOn: self.socialOn(.chips))
-      else { return }
+    guard let room = online else { return }
+    let made = room.pitch.paymentMade
+    Task { @MainActor [weak self, weak room] in
+      let current: @MainActor () -> Bool = { [weak self, weak room] in
+        guard let self, let room, self.online === room, room.pitch.paymentMade == made else { return false }
+        return self.pitchChipsFor(key, code: code, n: n, owner: owner)
+      }
+      let paid = await PitchChips.receipt(
+        calls: calls, owner: owner, pitch: code, made: made, n: n, still: current)
+      guard let self, let paid, current(), paid.preview || self.socialOn(.chips) else { return }
       self.endChips = EndChips(key: key, amount: paid.amount, balance: paid.balance)
     }
   }
