@@ -138,6 +138,8 @@ def plan(paths, broad=False):
                 for name, suite in SCREENS.items():
                     if name in stem:
                         ui.add(suite)
+    if vendor(paths, broad):
+        targets.add("kit")  # the sync rollback test runs in the kit job
     unknown = (suites | CLOCKED) - MODULES - set.union(*declared().values())
     if unknown:
         raise ValueError("No Swift suite declared for " + ", ".join(sorted(unknown)))

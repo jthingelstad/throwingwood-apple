@@ -58,8 +58,8 @@ review steps.
 - The app: `xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`.
 - The pull request jobs verify the vendored files and version arithmetic on a Linux
-  runner, and the sync rollback when the sync script, the vendored engines, the golden
-  corpus or Package.swift change. Swift changes also exercise the affected targets in
+  runner. The sync rollback test (BSD sed) runs in the kit job when the sync script, the
+  vendored engines, the golden corpus or Package.swift change. Swift changes also exercise the affected targets in
   parallel: a sample of kit tests and simulator builds of each affected app and its UI
   test bundle. The Mac build runs after the kit tests on their runner when both are
   affected. The kit job restores the Debug build the `warm` workflow saves from each push
