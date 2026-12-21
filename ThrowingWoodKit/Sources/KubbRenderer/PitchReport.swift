@@ -251,7 +251,7 @@ extension PitchSession {
         : (acceptsInput || self.need?.kind == "over" ? self.need?.kind ?? "wait" : "wait"))
     var fields: [(String, JS)] = [
       ("mode", .string(online != nil ? "pitch" : (trail.now == nil ? "practice" : "solo"))),
-      ("client", .string("ios")),
+      ("client", .string(ApiNames.client)),
       ("engine", .string(engine.engineVersion)),
       ("at", .int(Int(Date().timeIntervalSince1970 * 1000))),
       (

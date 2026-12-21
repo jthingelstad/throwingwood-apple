@@ -84,7 +84,7 @@ menu, a sheet or a card over a match and back is the same screen.
 | action | `pitch_watched` | Joining a pitch to watch. |
 | action | `share_card_made` | GET THE LINK is answered with a link. |
 | action | `reel_shared` | Retired: SHARE on a ready reel, sent until 3.0 removed reels. |
-| action | `replay_opened` | A shared match's link is opened. |
+| action | `replay_opened` | Retired: a shared match's link opened, sent up to 3.3.0 build 962; the `/replay` screen counts it (the web's contract has no such action, 2026-12-21). |
 | action | `old_data_refused` | A kept match or a shared one from an engine this build does not carry is refused. |
 | action | `update_required_shown` | A card that says to update: in place of online play, on launch, or from a pitch. |
 | action | `feedback_sent` | Send feedback is answered as sent. |
@@ -138,11 +138,11 @@ and `/look.json`, and sends its error reports (docs/ONLINE.md, `ErrorReporter`).
 | screen | `/vision/position-inspector` | A position frozen in the inspector. |
 | action | `match_started_solo`, `match_finished_solo` | A match against the computer starts, and ends. |
 | action | `practice_started` | A practice starts. |
-| action | `replay_opened` | The last throw's replay. |
+| action | `replay_opened` | Retired from the kit's list (not in the web's contract, 2026-12-21): the last throw's replay. `ThrowingWoodVision/Game.swift` still names it and is left as it is under the visionOS freeze, so the Vision target does not compile against the kit until the freeze lifts. |
 | action | `old_data_refused` | A kept match from an engine this build does not carry is refused (said once). |
 | action | `scene_day` ... `scene_mars` | The scene a match or practice starts in (as above). |
 | action | `opponent_beginner`, `opponent_club`, `opponent_pro` | The computer's level when a match starts. |
-| action | `throw_by_holding_on` | Throw by holding turned on. No longer sent: Throw by holding is gone from Vision Pro (2026-12-04). |
+| action | `throw_by_holding_on` | Retired: Throw by holding turned on, gone from Vision Pro (2026-12-04). |
 
 ## Changing the list
 

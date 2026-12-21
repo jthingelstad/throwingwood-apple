@@ -77,7 +77,7 @@ public struct PitchAPI: Sendable {
     return .object(
       node.members.filter { $0.key != "client" && $0.key != "engine" }.map {
         ($0.key, JS.raw($0.value.raw))
-      } + [("client", .string("ios"))] + (named.map { [("engine", JS.string($0))] } ?? []))
+      } + [("client", .string(ApiNames.client))] + (named.map { [("engine", JS.string($0))] } ?? []))
   }
 
   /// A throw report or feedback (`POST report { r }`), at most 64 KB.
