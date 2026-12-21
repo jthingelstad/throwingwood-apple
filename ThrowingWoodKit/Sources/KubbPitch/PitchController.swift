@@ -1464,6 +1464,31 @@ import KubbEngine
     return .member(actor, level: nil)
   }
 
+  /// The words for the others when the member whose turn it is has gone (the web's
+  /// pitch.js `awayLine`, QA 2026-11-22: a dropped player's turn just waited, with nobody
+  /// told). The engine's seats say who may act (`pitch.shownActor`): a throw goes to its
+  /// owner, else the first connected teammate, else the host; a raise or punishment kubb
+  /// to any connected member of the side, else the host. So the line says who acts now,
+  /// or that everyone waits. Empty outside a match, for a computer's turn, when nobody
+  /// is away, and for the one who is.
+  public var awayLine: String {
+    guard state == .match, let n = try? JSONNode.parse(need), let kind = n["kind"]?.string,
+      kind != "over", n["cpu"]?.bool != true
+    else { return "" }
+    let ctx = context()
+    let connected = Set(pitch.members.filter { $0["connected"]?.bool == true }.compactMap { $0["id"]?.string })
+    let owner = kind == "throw" ? n["setup"]?["thrower"]?["key"]?.string : nil
+    guard let actor = try? pitchCall("shownActor", [("need", .raw(need)), ("ctx", ctx)]).string, actor != "cpu"
+    else { return "" }
+    let gone: String? =
+      if let owner, !connected.contains(owner) { owner } else if !connected.contains(actor) { actor } else { nil }
+    guard let gone, gone != pitch.you else { return "" }
+    let away = AwayWords.away(nameOf(gone).uppercased())
+    if !connected.contains(actor) { return "\(away) \(AwayWords.waiting)" }
+    if actor == pitch.you { return "\(away) \(AwayWords.you(kind))" }
+    return "\(away) \(AwayWords.other(nameOf(actor).uppercased(), kind))"
+  }
+
   public var actorDescription: String {
     guard let n = try? JSONNode.parse(need),
       let actor = try? pitchCall("shownActor", [("need", .raw(need)), ("ctx", context())]).string

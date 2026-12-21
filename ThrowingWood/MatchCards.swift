@@ -464,12 +464,19 @@ struct MatchScreen: View {
         if pitch.freeOn && pitch.handoff == nil && n.winner == nil {
           FreeViewControls(model: model, pitch: pitch, revision: revision)
         }
-        // who watches (web 3.2.22): their faces under the header, a tap their player card;
-        // on every screen, while nothing covers the pitch
-        if let online = model.online, !online.matchWatchers.isEmpty, n.winner == nil, pitch.handoff == nil,
-          !model.emoteOpen
+        // the member whose turn it is has gone (the web's awayLine, under its status
+        // pill): who plays for them, or that everyone waits; then who watches (web
+        // 3.2.22): their faces under the header, a tap their player card; on every
+        // screen, while nothing covers the pitch
+        if let online = model.online, !online.awayLine.isEmpty || !online.matchWatchers.isEmpty,
+          n.winner == nil, pitch.handoff == nil, !model.emoteOpen
         {
-          WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
+          VStack(alignment: .leading, spacing: 6) {
+            if !online.awayLine.isEmpty { AwayLine(text: online.awayLine) }
+            if !online.matchWatchers.isEmpty {
+              WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
+            }
+          }
             .padding(.leading, screen.safe.left + 8)
             .padding(.top, (model.headerBottom ?? screen.safe.top + 66) + 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1613,5 +1620,20 @@ final class RosterCache {
     value = EndSides.solo(start: start, name: name, face: face)
     key = (start, name, face)
     return value
+  }
+}
+
+/// The away line (the web's `awayLine` in its `.net` line under the status pill): a
+/// plate under the header, read by VoiceOver as it changes.
+struct AwayLine: View {
+  let text: String
+  var body: some View {
+    Text(text).font(bodyFont(13, .bold)).foregroundStyle(Color.woodInk)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.horizontal, 10).padding(.vertical, 6)
+      .background(RoundedRectangle(cornerRadius: 6).fill(Color.woodPaper))
+      .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.woodInk, lineWidth: 2))
+      .accessibilityIdentifier("away-line")
+      .accessibilityAddTraits(.updatesFrequently)
   }
 }

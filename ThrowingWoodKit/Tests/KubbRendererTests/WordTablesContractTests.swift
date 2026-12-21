@@ -6,7 +6,7 @@ import Testing
 
 /// The word tables of the web's contract/words.json beyond the lobby, sides, active and
 /// games (WordsContractTests in KubbPitchTests checks those): pin, chips, pitchCard, you,
-/// end, outOfStep, scene, update and away. Every key of each table is the app's own word,
+/// end, outOfStep, scene, update and away (AwayWords). Every key of each table is the app's own word,
 /// equal to the web's (plain, or case for case for a function word), or listed in
 /// `notHere` with the reason. A new web word fails here when scripts/vendor-words.sh
 /// moves REF, until the app follows or lists it.
@@ -197,11 +197,11 @@ import Testing
           "VersionWords.cardText(newer: false) is the app's case; theOlderMatchCasesAreTheApps checks it"
       ]),
     "away": Table(
-      notHere: [
-        "away": "gap: the app's match shows no line when the member whose turn it is has gone (found by this contract, 2026-12-21)",
-        "waiting": "gap: as away",
-        "you": "gap: as away",
-        "other": "gap: as away",
+      plain: ["waiting": AwayWords.waiting],
+      made: [
+        "away": { AwayWords.away($0[0].string) },
+        "you": { AwayWords.you($0[0].string) },
+        "other": { AwayWords.other($0[0].string, $0[1].string) },
       ]),
   ]
 
