@@ -25,6 +25,7 @@ jobs:
       contents: read
     outputs:
       docs: ${{ steps.paths.outputs.docs }}
+      smoke: ${{ steps.paths.outputs.smoke }}
       swift_filter: ${{ steps.paths.outputs.swift_filter }}
       iphone: ${{ steps.paths.outputs.iphone }}
       groups: ${{ steps.paths.outputs.groups }}
@@ -134,24 +135,27 @@ jobs:
           esac
 
       - name: TV and Vision simulator smoke tests
-        if: inputs.broad && (matrix.target == 'tvOS' || matrix.target == 'visionOS')
+        if: needs.changes.outputs.smoke == 'true' && (matrix.target == 'tvOS' || matrix.target == 'visionOS')
         env:
           TARGET: ${{ matrix.target }}
         run: |
           case "$TARGET" in
             tvOS)
-              device='Apple TV 4K (4th generation)'
               scheme=ThrowingWoodTV
               test=StartTests/testStartScreen ;;
             visionOS)
-              device='Apple Vision Pro'
               scheme=ThrowingWoodVision
               test=VisionTests/testInspectASet ;;
           esac
-          trap 'xcrun simctl shutdown all' EXIT
+          set -euo pipefail
+          device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py "$TARGET")
+          trap 'xcrun simctl shutdown "$device" || true' EXIT
+          xcrun simctl bootstatus "$device" -b
+          result="$RUNNER_TEMP/$TARGET.xcresult"
           xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
-            -destination "platform=$TARGET Simulator,name=$device" -parallel-testing-enabled NO \
+            -destination "platform=$TARGET Simulator,id=$device" -resultBundlePath "$result" -parallel-testing-enabled NO \
             -only-testing:"${scheme}UITests/$test" CODE_SIGNING_ALLOWED=NO test
+          xcrun xcresulttool get test-results summary --path "$result" | jq -e '.passedTests > 0 and .failedTests == 0'
 
   # iOS is independent so the two UI runners can start as soon as the
   # shared build is ready, even when the kit tests are still running.
