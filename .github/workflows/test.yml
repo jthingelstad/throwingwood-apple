@@ -148,6 +148,7 @@ jobs:
               scheme=ThrowingWoodVision
               test=VisionTests/testInspectASet ;;
           esac
+          trap 'xcrun simctl shutdown all' EXIT
           xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
             -destination "platform=$TARGET Simulator,name=$device" -parallel-testing-enabled NO \
             -only-testing:"${scheme}UITests/$test" CODE_SIGNING_ALLOWED=NO test
