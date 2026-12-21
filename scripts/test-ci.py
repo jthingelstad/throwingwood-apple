@@ -77,6 +77,11 @@ assert "KubbRendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/Rename
 assert "RendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/PitchRenderer.swift"])["suites"].split("|")
 assert MODULES <= set(plan([], broad=True)["suites"].split("|"))
 assert not plan([])["clock_filter"]
+# A change in every test module runs the whole kit, so it gets the passes too.
+every = [f"ThrowingWoodKit/Tests/{m}/CITags.swift" for m in ("KubbEngineTests", "KubbPitchTests", "KubbRendererTests")]
+assert plan(every)["clock_filter"] == plan([], broad=True)["clock_filter"]
+assert plan(every)["full_filter"] == plan([], broad=True)["full_filter"]
+assert not plan(every[:2])["clock_filter"]
 clocked = re.compile(plan([], broad=True)["clock_filter"])
 actual = {name for module, names in declared().items() for name in names
           if clocked.search(f"{module}.{name}/example()")}

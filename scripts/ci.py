@@ -179,13 +179,16 @@ def plan(paths, broad=False):
     if unknown:
         raise ValueError("No Swift suite declared for " + ", ".join(sorted(unknown)))
     names = "|".join(sorted(suites))
+    # The whole kit (a broad run, or a change to a shared input) runs in passes: in one
+    # parallel run the clocked suites starve behind the long simulations and fail.
+    whole = broad or MODULES <= suites
     smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py") for p in paths)
     return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke, vendor=vendor(paths, broad),
                 swift_filter=rf"(^|\.)({names})(\.|/)",
-                # The broad run: the clocked suites first, then the rest but whole
+                # The whole kit: the clocked suites first, then the rest but whole
                 # matches, then the whole matches, each pass on the same build.
-                clock_filter=anchored(tag("clocked")) if broad else "",
-                full_filter=anchored(tag("fullMatch") - tag("clocked")) if broad else "",
+                clock_filter=anchored(tag("clocked")) if whole else "",
+                full_filter=anchored(tag("fullMatch") - tag("clocked")) if whole else "",
                 ui=sorted(ui))
 
 
