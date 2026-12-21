@@ -3,6 +3,28 @@ from pathlib import Path
 import tempfile
 from unittest.mock import patch
 from ci import plan, workflow, ALL, FIXTURE_READERS
+from smoke_device import destination
+
+available = {
+    "com.apple.CoreSimulator.SimRuntime.tvOS-26-2": [{"name": "Apple TV 4K", "udid": "old"}],
+    "com.apple.CoreSimulator.SimRuntime.tvOS-26-10": [
+        {"name": "Apple TV 4K (3rd generation)", "udid": "tv"},
+        {"name": "Apple TV 4K (3rd generation) (at 1080p)", "udid": "hd"},
+        {"name": "Apple TV 4K (4th generation)", "udid": "missing", "isAvailable": False}],
+    "com.apple.CoreSimulator.SimRuntime.xrOS-26-5": [{"name": "Apple Vision Pro", "udid": "vision"}],
+}
+assert destination("tvOS", available) == "tv"
+assert destination("visionOS", available) == "vision"
+try:
+    destination("tvOS", {})
+except ValueError:
+    pass
+else:
+    raise AssertionError("missing simulators must not silently skip the smoke test")
+assert plan([], broad=True)["smoke"]
+assert plan([".github/workflows/test.yml"])["smoke"]
+assert plan(["scripts/smoke_device.py"])["smoke"]
+assert not plan(["ThrowingWood/GameView.swift"])["smoke"]
 
 assert plan(["docs/test.md"])["targets"] == []
 assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["tvOS"]
