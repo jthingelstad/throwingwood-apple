@@ -224,6 +224,7 @@ import Foundation
   /// f6aaa1c7, PROTOCOL.md: kept for the pitch's counts, never in a frame).
   public let device: AppleDevice
 
+  // (CI measurement: a KubbPitch-only change; this branch is never merged)
   public init(
     url: URL, pitch: String, appVersion: String, me: [(String, JS)] = [],
     store: any MemberIDStore = DeviceMemberIDStore(), observing: Bool = false,
