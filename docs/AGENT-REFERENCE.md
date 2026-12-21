@@ -61,8 +61,14 @@ review steps.
   runner. The sync rollback test (BSD sed) runs in the kit job when the sync script, the
   vendored engines, the golden corpus or Package.swift change. Swift changes also exercise the affected targets in
   parallel: a sample of kit tests and simulator builds of each affected app and its UI
-  test bundle. The Mac build runs after the kit tests on their runner when both are
-  affected. The kit job restores the Debug build the `warm` workflow saves from each push
+  test bundle. The Mac build has a runner of its own. A kit selection that takes in a
+  whole test module (the broad run, a change to a test helper) and costs more than one
+  runner's share (240 s) runs on up to four runners, each a disjoint list of suites packed
+  by cost with the sync rollback test (`scripts/ci.py` `kit_shards`); a smaller one stays on one. The costs,
+  `scripts/kit-costs.json`, are each suite's serial seconds on a Mac (`swift test
+  --no-parallel --xunit-output`) times its module's measured CI factor (engine 0.74, pitch
+  1.5, renderer 2.0); a suite not listed costs 1 s. Measure again when a suite grows past
+  a few seconds. The kit job restores the Debug build the `warm` workflow saves from each push
   to main (a pull request cannot read another's cache), and `scripts/kit-cache.sh pin`
   sets mtimes so that only the files changed since that commit recompile. Changed kit suites
   and the words and protocol contracts run with the kit. Changed iOS UI suites and mapped

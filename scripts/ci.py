@@ -121,6 +121,46 @@ def anchored(names):
     return rf"(^|\.)({'|'.join(sorted(names))})(\.|/)"
 
 
+# Each suite's seconds on a CI runner: its serial time on a Mac (`swift test --no-parallel
+# --xunit-output`, 2026-12-21) times its module's CI factor (engine 0.74, pitch 1.5,
+# renderer 2.0, measured from the kit runners' own times). A suite not listed costs 1.
+COSTS = Path(__file__).with_name("kit-costs.json")
+SHARD_SECONDS = 240  # a runner's share: with its ~2 minutes of set-up and build, under five
+SHARDS_MAX = 4  # kit runners at most: the account has five macOS runners for every job
+VENDOR_SECONDS = 120  # the sync rollback test, packed like a suite onto one kit runner
+
+
+@lru_cache(maxsize=1)
+def costs():
+    return json.loads(COSTS.read_text())
+
+
+def kit_shards(suites, vendor=False):
+    """A selection that takes in a whole test module (the broad run, a test helper's change)
+    and costs more than one runner's share runs on up to four runners at once: its suites
+    (and the sync rollback test, when it runs) packed heaviest first into the runner with
+    the least so far, each runner its own disjoint list. Anything else stays on one runner
+    (an empty list). Each part is (filter, runs the rollback test)."""
+    if not suites & MODULES:
+        return []
+    module = {name: target for target, names in declared().items() for name in names}
+    chosen = sorted((n for n in module if n in suites or module[n] in suites),
+                    key=lambda n: (-costs().get(n, 1), n))
+    cost = {n: costs().get(n, 1) for n in chosen}
+    if vendor:
+        cost[None] = VENDOR_SECONDS
+    total = sum(cost.values())
+    count = min(SHARDS_MAX, -(-total // SHARD_SECONDS))
+    if count < 2:
+        return []
+    bins = [[0, set()] for _ in range(count)]
+    for name in sorted(cost, key=lambda n: (-cost[n], n or "")):
+        least = min(bins, key=lambda b: b[0])
+        least[0] += cost[name]
+        least[1].add(name)
+    return [(anchored(names - {None}), None in names) for _, names in bins]
+
+
 def plan(paths, broad=False):
     targets, suites, ui = set(), set(tag("everyChange")), set()
     docs = bool(paths)
@@ -188,7 +228,7 @@ def plan(paths, broad=False):
     smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py")
                          or p.startswith(DISPLAY_APPS) for p in paths)
     return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke, vendor=vendor(paths, broad),
-                swift_filter=anchored(suites),
+                swift_filter=anchored(suites), kit_shards=kit_shards(suites, vendor(paths, broad)),
                 ui=sorted(ui))
 
 
@@ -221,11 +261,20 @@ def iphone_groups(ui):
 def workflow(selection):
     groups = iphone_groups(selection["ui"])
     targets = selection["targets"]
-    # The Mac build rides with the kit tests when both run: one macOS runner fewer.
-    other = [t for t in targets if t not in ("iOS", "macOS") or (t == "macOS" and "kit" not in targets)]
-    if "kit" in targets and "macOS" in targets:
-        other[other.index("kit")] = "kit+macOS"
-    return dict(other=other,
+    # The Mac build has a runner of its own: on the kit's runner its two to three minutes
+    # came after the kit's, and a KubbPitch change's job ran six minutes, not three.
+    other = [t for t in targets if t != "iOS"]
+    # Each kit runner's suites, by its part of the target ("kit", or "kit:1" and on).
+    kit = {"kit": selection.get("swift_filter", "")}
+    vendor_part = "kit"
+    shards = selection.get("kit_shards") or []
+    if shards and "kit" in other:
+        i = other.index("kit")
+        names = [f"kit:{n}" for n in range(1, len(shards) + 1)]
+        other[i:i + 1] = names
+        kit = {name: f for name, (f, _) in zip(names, shards)}
+        vendor_part = next((name for name, (_, v) in zip(names, shards) if v), names[0])
+    return dict(other=other, kit_filters=kit, vendor_part=vendor_part,
                 iphone="none" if "iOS" not in targets else ("build", "test", "split")[len(groups)],
                 groups=[dict(number=i, flags=g) for i, g in enumerate(groups, 1)])
 
