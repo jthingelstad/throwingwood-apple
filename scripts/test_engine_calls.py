@@ -18,8 +18,8 @@ def found(*files):
 
 
 class EngineCallsTests(unittest.TestCase):
-    def test_the_apps_calls_are_all_in_the_fixture(self):
-        problems, notes = ec.check([ec.FIXTURE])
+    def test_the_apps_calls_are_all_in_the_newest_carried_engine(self):
+        problems, notes = ec.check([ec.ENGINES / "Engine/engine.json"])
         self.assertEqual(problems, [])
         used, computed = ec.called(ec.sources())
         self.assertEqual(computed, [])
@@ -33,11 +33,20 @@ class EngineCallsTests(unittest.TestCase):
 
     def test_an_engine_without_calls_is_skipped_with_a_note(self):
         with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / "engine.json"
-            path.write_text(json.dumps({"version": "3.2.1"}))
-            problems, notes = ec.check([path], files=[(KIT, 'engine.call("advance")')])
+            older, newer = Path(d) / "older.json", Path(d) / "newer.json"
+            older.write_text(json.dumps({"version": "3.2.1"}))
+            newer.write_text(json.dumps({"version": "3.3.2", "calls": [{"name": "advance"}]}))
+            problems, notes = ec.check([older, newer], files=[(KIT, 'engine.call("advance")')])
         self.assertEqual(problems, [])
         self.assertIn("lists no calls", notes[0])
+
+    def test_no_engine_listing_calls_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "engine.json"
+            path.write_text(json.dumps({"version": "3.2.1"}))
+            problems, _ = ec.check([path], files=[(KIT, 'engine.call("advance")')])
+        self.assertEqual(len(problems), 1)
+        self.assertIn("nothing was held", problems[0])
 
     def test_a_call_the_engine_lacks_fails(self):
         with tempfile.TemporaryDirectory() as d:

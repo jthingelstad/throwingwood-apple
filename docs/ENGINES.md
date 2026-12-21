@@ -3,7 +3,7 @@
 **From 3.3 on every app carries two engines, 3.3 and 3.2** (Jamie, 2026-12-20: "we need
 to go back to supporting multiple versions of the engine at the same time. So bundle the
 3.2 engine as well as the 3.3 engine in all these releases."). "The rule" below is in
-force again: `TAG=v3.3.0`, `OLDER=(v3.2.1)` (3.2 rides at 3.2.1, which adds the bots'
+force again: `TAG=v3.3.2`, `OLDER=(v3.2.1)` (3.2 rides at 3.2.1, which adds the bots'
 emotes and moves no hash, so it plays every 3.2.0 match). The policy for every client (which builds
 carry which engines, a setting only the newer engine has, a 3.2 player arriving during
 a 3.3 game) is the web's docs/ENGINES.md "Engines 3.2 and 3.3 together". Dropping 3.2
@@ -103,7 +103,7 @@ holds), which adds best of N on a pitch (1.13.1, not yet offered by the app), th
 
 | Engine | Reference corpus | Why the app carries it |
 | --- | --- | --- |
-| 3.3.0 | 34 matches / 1,233 actions (two with Kubb Stacking on) | Every new match since app 3.3: solo, practice, watch and a pitch whose players all carry 3.3. Kubb Stacking, a match option, off by default (`newMatch { stacking }`, the pitch document's top-level `stacking`; the app offers no switch yet); a drill's circle is where the kubb lands (`aim.landing`), so drills throw differently and their hashes moved; batons throw as on 3.2. kubb-engine CHANGELOG and docs/CLIENTS.md 3.3.0. |
+| 3.3.2 | 3.3.0's, 34 matches / 1,233 actions (two with Kubb Stacking on; 3.3.1 and 3.3.2 are hash-neutral patches and keep 3.3.0's corpus) | Every new match since app 3.3: solo, practice, watch and a pitch whose players all carry 3.3. Kubb Stacking, a match option, off by default (`newMatch { stacking }`, the pitch document's top-level `stacking`; the app offers no switch yet); a drill's circle is where the kubb lands (`aim.landing`), so drills throw differently and their hashes moved; batons throw as on 3.2. kubb-engine CHANGELOG and docs/CLIENTS.md 3.3.0. |
 | 3.2.1 | 3.2.0's, 32 matches / 1,150 actions (a hash-neutral patch keeps 3.2.0's corpus) | The older engine since app 3.3 (`OLDER`): a pitch with a 3.2-only player (the App Store's 3.2.0, Android Preview 3), and a kept solo match, replay or watched pitch made on 3.2. 3.2.1: the bots' emotes (`banter`). App 3.2 carried 3.2 alone, at 3.2.0 and then 3.2.1. 3.2.0: ARC sets the launch angle; a person's release is EARLY, ON TIME or LATE; the stance steps in by half a metre when a piece blocks; rounded pieces (`pieceGeometry`); the close drive is 1 m short, level in the hand. kubb-engine CHANGELOG and docs/CLIENTS.md 3.2.0. |
 | 3.1.0 | 32 matches / 1,159 actions | Retired in app 3.2. TestFlight 3.1's new matches; the close drive used the existing timed swing. |
 | 2.1.1 | 2.1.0's, less its two Kid matches (retired: 2.1.1 shares every match with 2.1.0; every hash moved at 2.1.0's start only because a match carries its engine's major.minor; the play is 1.13.13's) | Earlier TestFlight builds. 2.1.1: Kid mode is gone (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely"): `new { mode = "kid" }` and a kept `opts.rules: "kid"` are refused (the app never sends either: docs/MATCH.md), `need.kid` and the Kid line are never sent; a 2.0 host's Kid pitch still plays on 1.13. 2.1.0: the Computer row is Beginner, Club, Pro; badge facts, the name builder's reels and scene pitch names (not yet used by the app). kubb-engine CHANGELOG 2.1.1 and 2.1.0. |
@@ -212,12 +212,10 @@ with the release it arrived in; kubb-engine docs/CLIENTS.md "diff your wrappers"
 they add: `pitchCall`, `newestCall`, PitchNaming's `call` and the controller's `reduce` (and its
 lists of reducers) are `pitch.*`, Names' `call` is `names.*`, the
 session's `read`, `replan`, `practiceDo` and `openMatch` are the session's) and checks each
-against every carried engine's `calls`. An engine with no `calls` (3.3.0, 3.2.1) is skipped
-with a note. A name that is not a literal or a choice of two must be one of the known
+against every carried engine's `calls`. An engine with no `calls` (3.2.1) is skipped
+with a note, and at least one carried engine must list them (3.3.2 does). A name that is not a literal or a choice of two must be one of the known
 forwarders, so a new computed name fails until the script reads its callers.
-`scripts/fixtures/engine-main.json` is kubb-engine's engine.json at a commit of its main
-(3.3.1 at 2d16fab), so the check holds before the app takes that tag; copy it again when
-the engine adds calls. It runs in CI's checks job and in `scripts/local-check.sh`; its
+It runs in CI's checks job and in `scripts/local-check.sh`; its
 tests are `python3 scripts/test_engine_calls.py`.
 
 ## The neighbours' engine
