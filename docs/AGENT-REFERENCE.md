@@ -70,8 +70,8 @@ review steps.
   For up to four suites the same runner builds and tests. For five or more, or a full
   UI run, two runners share the same compiled apps and xctestrun. Both must pass. Every
   simulator boots while its app builds: the two UI runners start beside the build and
-  wait for its artifact (`scripts/wait-for-job.sh`), and the TV and Vision smoke tests
-  run the build their job made with `test-without-building`. `scripts/smoke_device.py`
+  wait for its artifact (`scripts/wait-for-job.sh`), and the TV smoke test
+  runs the build its job made with `test-without-building`. `scripts/smoke_device.py`
   picks each device by UDID.
   Changes to a shared UI test helper run the whole bundle. For these, one runner takes
   three named suites and the other takes everything else, including new suites.
@@ -82,7 +82,7 @@ review steps.
   a `// ci-screens: HomeShell` line in a UI test file runs that file's suites when that
   app file changes. Otherwise a source runs its declared `<stem>Tests`, then its whole
   test module. Use the manual test workflow with broad enabled for all kit suites, all
-  phone suites and one simulator smoke test each on TV and Vision. A run of the whole kit
+  phone suites and the TV's simulator smoke test. A run of the whole kit
   (broad, or a pull request that touches every test module) is three passes on one build:
   the `clocked` suites first, whose deadlines can expire while
   simulations occupy the main actor; then everything else but whole matches; then the
@@ -107,9 +107,18 @@ review steps.
   falls back to the full XCTest wait. To check that something stays absent, keep the
   entire observation interval. Wait for transitions or asynchronous results explicitly.
 - The full suite runs once per clean release commit and toolchain: `scripts/testflight.sh` runs
-  `scripts/local-check.sh <sha>` in a fresh worktree (vendors, every Debug and optimized kit
-  test, both configurations' libm scan, the iPhone app and its scene picker UI tests; the
-  Debug tests, the optimized build and tests, and the UI tests run side by side), keeps the
+  `scripts/local-check.sh <sha>` in a fresh worktree (vendors, every Debug and optimized
+  kit test in the planner's three passes through `scripts/kit-passes.sh`, as CI runs the
+  whole kit, both configurations' libm scan, every iPhone UI test, the iPad-only tests, and
+  every Apple TV UI test (visionOS is frozen: no Vision lane); the Debug tests, the
+  optimized build and tests, the phone and iPad, and the TV lane run side by side, each UI lane one
+  simulator at a time by UDID through `scripts/ui-lane.sh`, shut down when it ends;
+  `LOCAL_CHECK_DISPLAYS=after` runs the TV after the phone instead). The TV's
+  cross-play, kiosk, remote, lobby-computer and scene-picker suites each start `tools/tv-crossplay.mjs` from a
+  built throwingwood-web checkout beside this one (`WEB_CHECKOUT`), read only; without one
+  the run lists them as skipped. The TV lane is advisory: its failures are
+  printed as ADVISORY and do not stop the release, because the TV's focus tests failed when
+  first run here (2026-12-21); `LOCAL_CHECK_DISPLAYS=required` makes them count. The run keeps the
   log under `build/testflight/` and posts `release-tests` on the SHA. A failed phase stops
   the release. A build number App Store Connect already has stops it before the suite.
 - Online tests run the real client against `FakePitch`, an in-process pitch server written

@@ -2,6 +2,9 @@
 # Run the full suite on a fresh worktree of one pushed commit.
 #   scripts/local-check.sh [commit]     default HEAD
 #   LOCAL_CHECK_SECONDS                whole-run timeout, default 3600
+#   LOCAL_CHECK_DISPLAYS               after: the TV after the phone; required: its
+#                                      failures fail the suite (else advisory)
+#   WEB_CHECKOUT                       built throwingwood-web for the TV's cross-play suites
 # A developer run reports to the terminal. The upload script retains the
 # release log and records success on GitHub after Apple accepts the upload.
 set -uo pipefail
@@ -46,10 +49,11 @@ trap interrupted INT TERM HUP
 git -C "$here" worktree add --quiet --detach "$work" "$sha" || { cleanup; die "could not make a worktree of $sha"; }
 say "local-check: testing $sha, $xcode, in $work"
 
-# Three lanes run side by side, each with its own log, shown in turn when all
+# Four lanes run side by side, each with its own log, shown in turn when all
 # are done: the Debug kit tests; the optimized kit build, its tests and the
-# libm scan (its own scratch path, as SwiftPM locks one per run); and the
-# iPhone app with its UI tests (its own derived data). The release build
+# libm scan (its own scratch path, as SwiftPM locks one per run); the iPhone
+# app with its UI tests and the iPad's (its own derived data); and the Apple TV
+# app with its own (visionOS is frozen, 2026-12-21: no lane). The release build
 # being apart costs nothing: the libm scan is told where it is.
 release=$work/ThrowingWoodKit/.build-release
 lanes=$tmp/lanes
@@ -77,33 +81,55 @@ phase checks "pitch fixtures" scripts/vendor-pitch-conformance.sh check >> "$lan
 phase checks "version arithmetic" scripts/version.sh test >> "$lanes/checks.log" 2>&1
 
 (
-  phase debug "kit tests, Debug" env WATCH_SECONDS=1200 scripts/test-watch.sh swift test --package-path ThrowingWoodKit
+  phase debug "kit tests, Debug" env WATCH_SECONDS=1200 scripts/kit-passes.sh --package-path ThrowingWoodKit
 ) > "$lanes/debug.log" 2>&1 &
 (
   phase optimized "kit build, optimized" swift build --build-tests -c release -Xswiftc -enable-testing \
     --package-path ThrowingWoodKit --scratch-path "$release"
-  phase optimized "kit tests, optimized" env WATCH_SECONDS=900 scripts/test-watch.sh swift test --skip-build -c release \
+  phase optimized "kit tests, optimized" env WATCH_SECONDS=900 scripts/kit-passes.sh --skip-build -c release \
     -Xswiftc -enable-testing --package-path ThrowingWoodKit --scratch-path "$release"
 ) > "$lanes/optimized.log" 2>&1 &
+# The UI lanes take one simulator at a time each, chosen by UDID and shut down when the
+# lane ends (scripts/ui-lane.sh). The phone lane runs the iPhone UI tests, then the iPad's
+# own tests on the same build. The TV lane runs beside it unless
+# LOCAL_CHECK_DISPLAYS=after, which waits for the phone lane: one simulator at a time.
+# The TV lane is advisory: its failures are reported but do not fail the suite (the
+# TV's focus tests failed on 2026-12-21 and nothing ran them before), unless
+# LOCAL_CHECK_DISPLAYS=required.
+# The TV's cross-play suites need a built throwingwood-web checkout (WEB_CHECKOUT,
+# default the one beside this repository); without one they are skipped and logged.
+export WEB_CHECKOUT=${WEB_CHECKOUT:-$(cd "$here/.." && pwd)/throwingwood-web}
+displays() {
+  phase tv "Apple TV UI tests" scripts/ui-lane.sh tvOS build/tv > "$lanes/tv.log" 2>&1
+}
+: > "$lanes/tv.times"; : > "$lanes/tv.log"
 (
-  phase app "iPhone app and scene picker UI tests" xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood \
-    -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -derivedDataPath build/dd \
-    -parallel-testing-enabled NO -only-testing:ThrowingWoodUITests CODE_SIGNING_ALLOWED=NO test
+  phase app "iPhone UI tests" scripts/ui-lane.sh iOS build/dd
   phase app "app engine bundle" scripts/vendor-engine.sh check-artifact build/dd/Build/Products/Debug-iphonesimulator/ThrowingWood.app
+  phase app "iPad UI tests" scripts/ui-lane.sh iPadOS build/dd
+  if [[ ${LOCAL_CHECK_DISPLAYS:-} == after ]]; then displays; fi
 ) > "$lanes/app.log" 2>&1 &
+if [[ ${LOCAL_CHECK_DISPLAYS:-} != after ]]; then displays & fi
 wait
 # The scan reads both builds, so it waits for both lanes.
 phase checks "no Apple libm" env LIBM_RELEASE_SCRATCH="$release" scripts/check-libm.sh --no-build >> "$lanes/checks.log" 2>&1
 
 result=success
 failed=""
+advisory=""
 timings=()
-for lane in checks debug optimized app; do
+for lane in checks debug optimized app tv; do
   cat "$lanes/$lane.log" >&2
   while IFS= read -r t; do timings+=("$t"); done < "$lanes/$lane.times"
-  if [[ -e $lanes/$lane.failed ]]; then result=failure; failed=${failed:-$(cat "$lanes/$lane.failed")}; fi
+  [[ -e $lanes/$lane.failed ]] || continue
+  if [[ $lane == tv && ${LOCAL_CHECK_DISPLAYS:-} != required ]]; then
+    advisory="${advisory:+$advisory, }$(cat "$lanes/$lane.failed")"; continue
+  fi
+  result=failure; failed=${failed:-$(cat "$lanes/$lane.failed")}
 done
 
+# Suites a lane could not run (the TV's cross-play suites without a web checkout).
+skipped=$(grep -h "SKIPPED" "$lanes"/app.log "$lanes"/tv.log 2>/dev/null | sed 's/^/  /' || true)
 trap - INT TERM HUP
 cleanup
 took=$(( SECONDS - started ))
@@ -111,6 +137,8 @@ say ""
 say "== timings"
 for t in "${timings[@]}"; do say "  $t"; done
 say "  total: ${took}s"
+[[ -z $skipped ]] || say "$skipped"
+[[ -z $advisory ]] || say "local-check: ADVISORY: $advisory failed (the TV lane does not fail the suite; LOCAL_CHECK_DISPLAYS=required makes it)"
 if [[ $result == success ]]; then
   say "local-check: full suite passed for $sha"
   exit 0

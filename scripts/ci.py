@@ -114,6 +114,9 @@ def source_suites(path):
     return {candidate} if candidate in declared()[module] else {module}
 
 
+DISPLAY_APPS = ("ThrowingWoodTV/", "ThrowingWoodTVUITests/", "PitchDisplay/")
+
+
 def anchored(names):
     return rf"(^|\.)({'|'.join(sorted(names))})(\.|/)"
 
@@ -183,7 +186,10 @@ def plan(paths, broad=False):
     # The whole kit (a broad run, or a change to a shared input) runs in passes: in one
     # parallel run the clocked suites starve behind the long simulations and fail.
     whole = broad or MODULES <= suites
-    smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py") for p in paths)
+    # A TV app change runs its smoke test: the TV app has no other UI test
+    # on a pull request (the release suite runs all of them).
+    smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py")
+                         or p.startswith(DISPLAY_APPS) for p in paths)
     return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke, vendor=vendor(paths, broad),
                 swift_filter=rf"(^|\.)({names})(\.|/)",
                 # The whole kit: the clocked suites first, then the rest but whole

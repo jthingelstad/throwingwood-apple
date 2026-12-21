@@ -145,7 +145,7 @@ jobs:
       # Neither build of the engine's C calls Apple's libm.
       - name: No Apple libm in CLua or CMusl
         run: scripts/check-libm.sh
-      - name: Build the app and run the scene picker UI tests
+      - name: Build the app and run the iPhone UI tests
         run: >
           xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood
           -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest'

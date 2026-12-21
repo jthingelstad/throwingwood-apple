@@ -25,6 +25,12 @@ assert plan([], broad=True)["smoke"]
 assert plan([".github/workflows/test.yml"])["smoke"]
 assert plan(["scripts/smoke_device.py"])["smoke"]
 assert not plan(["ThrowingWood/GameView.swift"])["smoke"]
+for path in ("ThrowingWoodTV/X.swift", "ThrowingWoodTVUITests/StartTests.swift",
+             "PitchDisplay/DisplayHome.swift"):
+    assert plan([path])["smoke"], path
+for path in ("ThrowingWoodVision/Game.swift", "ThrowingWoodVisionUITests/VisionTests.swift"):
+    assert not plan([path])["smoke"], path  # frozen
+assert not plan(["ThrowingWoodKit/Sources/KubbPitch/Emotes.swift"])["smoke"]
 
 assert plan(["docs/test.md"])["targets"] == []
 assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["tvOS"]
@@ -260,4 +266,10 @@ flight = Path("scripts/testflight.sh").read_text()
 taken = flight.index("already has $platform build")
 assert flight.index("scripts/release-status.sh", taken) < flight.index("exit 0", taken)
 assert flight.rstrip().endswith('scripts/release-status.sh "$repo" "$sha" "$version" "$build"')
+# The release suite runs the whole kit in the same passes as CI.
+check = Path("scripts/local-check.sh").read_text()
+assert check.count("scripts/kit-passes.sh") == 2 and "test-watch.sh swift test" not in check
+assert "ui-lane.sh visionOS" not in check  # frozen: the release suite runs no Vision lane
+passes = Path("scripts/kit-passes.sh").read_text()
+assert 'clock_filter' in passes and 'full_filter' in passes and passes.count("test-watch.sh swift test") == 3
 print("CI plan, release reuse, release status and Apple sign-in checks passed")
