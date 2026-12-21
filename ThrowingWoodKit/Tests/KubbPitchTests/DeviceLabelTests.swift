@@ -6,7 +6,6 @@ import Testing
 /// The device a member plays from (web f6aaa1c7, PROTOCOL.md `c`): an iPhone `ios`, an
 /// iPad `ipados`, the Mac app `mac`, an Apple TV `tvos`, on the join and every action.
 /// The Vision Pro keeps the `ios` it has always sent (frozen).
-// ci-reads: PitchClient
 @Suite(.tags(.everyChange)) @MainActor struct DeviceLabelTests {
   @Test(arguments: AppleDevice.allCases)
   func theJoinAndEveryActionNameTheDevice(_ device: AppleDevice) async throws {
