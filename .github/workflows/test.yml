@@ -116,6 +116,16 @@ jobs:
       - name: Reuse the restored build for unchanged files
         if: startsWith(matrix.target, 'kit')
         run: scripts/kit-cache.sh pin
+      # A smoke test's simulator boots while the app builds (boot was about 45% of a
+      # UI run); the smoke step only waits for it.
+      - name: Start the smoke test's simulator
+        if: needs.changes.outputs.smoke == 'true' && (matrix.target == 'tvOS' || matrix.target == 'visionOS')
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py "$TARGET")
+          echo "SMOKE_DEVICE=$device" >> "$GITHUB_ENV"
+          nohup xcrun simctl boot "$device" > "$RUNNER_TEMP/boot.log" 2>&1 &
       - name: Compile and exercise the affected target
         env:
           TARGET: ${{ matrix.target }}
@@ -150,8 +160,10 @@ jobs:
                 tvOS) scheme=ThrowingWoodTV ;;
                 visionOS) scheme=ThrowingWoodVision ;;
               esac
+              # Its own derived data: the smoke test runs this very build.
               xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
-                -destination "generic/platform=$part Simulator" CODE_SIGNING_ALLOWED=NO build-for-testing
+                -destination "generic/platform=$part Simulator" -derivedDataPath "$RUNNER_TEMP/$part" \
+                CODE_SIGNING_ALLOWED=NO build-for-testing
               ;;
           esac
           done
@@ -170,13 +182,13 @@ jobs:
               test=VisionTests/testInspectASet ;;
           esac
           set -euo pipefail
-          device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py "$TARGET")
-          trap 'xcrun simctl shutdown "$device" || true' EXIT
-          xcrun simctl bootstatus "$device" -b
+          trap 'xcrun simctl shutdown "$SMOKE_DEVICE" || true' EXIT
+          xcrun simctl bootstatus "$SMOKE_DEVICE" -b
+          runs=("$RUNNER_TEMP/$TARGET"/Build/Products/"$scheme"_*.xctestrun)
           result="$RUNNER_TEMP/$TARGET.xcresult"
-          xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
-            -destination "platform=$TARGET Simulator,id=$device" -resultBundlePath "$result" -parallel-testing-enabled NO \
-            -only-testing:"${scheme}UITests/$test" CODE_SIGNING_ALLOWED=NO test
+          xcodebuild -quiet test-without-building -xctestrun "${runs[0]}" \
+            -destination "platform=$TARGET Simulator,id=$SMOKE_DEVICE" -resultBundlePath "$result" \
+            -parallel-testing-enabled NO -only-testing:"${scheme}UITests/$test"
           xcrun xcresulttool get test-results summary --path "$result" | jq -e '.passedTests > 0 and .failedTests == 0'
 
   # iOS is independent so the two UI runners can start as soon as the
@@ -190,6 +202,12 @@ jobs:
       contents: read
     steps:
       - *checkout
+      - name: Start the iPhone simulator
+        if: needs.changes.outputs.iphone == 'test'
+        run: |
+          device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py iOS)
+          echo "PHONE=$device" >> "$GITHUB_ENV"
+          nohup xcrun simctl boot "$device" > "$RUNNER_TEMP/boot.log" 2>&1 &
       - name: Build for testing
         env:
           MODE: ${{ needs.changes.outputs.iphone }}
@@ -210,8 +228,7 @@ jobs:
         if: needs.changes.outputs.iphone == 'split'
         run: |
           cd "$RUNNER_TEMP/iphone/Build/Products"
-          tar -czf "$RUNNER_TEMP/iphone.tar.gz" ./*.xctestrun Debug-iphonesimulator/*.app \
-            -C "$GITHUB_WORKSPACE" scripts/iphone-ui.sh
+          tar -czf "$RUNNER_TEMP/iphone.tar.gz" ./*.xctestrun Debug-iphonesimulator/*.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: needs.changes.outputs.iphone == 'split'
         with:
@@ -221,8 +238,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The UI runners start beside the build, not after it, so their simulators boot
+  # while the shared build is made; each then waits for the build's artifact.
   iphone-ui:
-    needs: [changes, iphone]
+    needs: changes
     if: needs.changes.outputs.iphone == 'split'
     strategy:
       fail-fast: false
@@ -230,17 +249,32 @@ jobs:
         include: ${{ fromJSON(needs.changes.outputs.groups) }}
     name: iPhone UI ${{ matrix.number }}
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
     steps:
+      - *checkout
+      - name: Start the iPhone simulator
+        run: |
+          device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py iOS)
+          echo "PHONE=$device" >> "$GITHUB_ENV"
+          nohup xcrun simctl boot "$device" > "$RUNNER_TEMP/boot.log" 2>&1 &
+      - name: Wait for the shared build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: scripts/wait-for-job.sh "$GITHUB_REPOSITORY" "$RUN" iphone 1200
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: iphone-ui
+          path: ${{ runner.temp }}/products
       - name: Test the shared build
         env:
           FLAGS: ${{ toJSON(matrix.flags) }}
         run: |
-          tar -xzf iphone.tar.gz
-          bash scripts/iphone-ui.sh "$PWD"
+          tar -xzf "$RUNNER_TEMP/products/iphone.tar.gz" -C "$RUNNER_TEMP/products"
+          bash scripts/iphone-ui.sh "$RUNNER_TEMP/products"
 
   # The required check: every part passed, or the pull request is docs only.
   test:
