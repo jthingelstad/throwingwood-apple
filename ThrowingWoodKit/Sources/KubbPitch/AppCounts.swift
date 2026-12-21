@@ -96,7 +96,6 @@ public enum CountedAction: String, CaseIterable, Sendable {
   case pitchJoined = "pitch_joined"
   case pitchWatched = "pitch_watched"
   case shareCardMade = "share_card_made"
-  case replayOpened = "replay_opened"
   case oldDataRefused = "old_data_refused"
   case updateRequiredShown = "update_required_shown"
   case feedbackSent = "feedback_sent"
@@ -113,8 +112,6 @@ public enum CountedAction: String, CaseIterable, Sendable {
   case kioskJoined = "kiosk_joined"
   // an iPad as the pitch display (with the Apple TV's actions above, told apart by platform)
   case displayOpened = "display_opened"
-  // Apple Vision Pro
-  case throwByHoldingOn = "throw_by_holding_on"
 
   /// The action for a scene id of the engine's catalogue; nil for any other id (an
   /// unknown id is never sent, as text or otherwise).

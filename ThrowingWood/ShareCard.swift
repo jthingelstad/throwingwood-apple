@@ -107,7 +107,6 @@ extension GameModel {
     let pitch = SealedPitch(code: link.code)
     sealed = pitch
     screen = .sealed
-    count(.replayOpened)
     loadSealed(pitch)
   }
 

@@ -122,6 +122,14 @@ review steps.
   first run here (2026-12-21); `LOCAL_CHECK_DISPLAYS=required` makes them count. The run keeps the
   log under `build/testflight/` and posts `release-tests` on the SHA. A failed phase stops
   the release. A build number App Store Connect already has stops it before the suite.
+- The web's contract (`contract/words.json`, vendored by `scripts/vendor-words.sh` at a
+  web commit) holds the app to the web: `WordsContractTests` (lobby, sides, active,
+  games) and `WordTablesContractTests` (pin, chips, pitchCard, you, end, outOfStep, scene,
+  update, away) for words; `AnalyticsContractTests` for every counted name and platform
+  spelling; `ApiContractTests` for `ApiNames` and `ApplePlatform`; `NumbersContractTests`
+  for the shared timings. Each lists, with its reason, every contract entry the app has no
+  counterpart for and every name it counts beyond the contract, so moving REF fails until
+  each new entry is followed or listed. All are `everyChange`.
 - Online tests run the real client against `FakePitch`, an in-process pitch server written
   from the web's PROTOCOL.md. Against the web's own `wrangler dev` (port 8797, local only):
   `PITCH_LOCAL_URL=ws://127.0.0.1:8797 swift test --package-path ThrowingWoodKit --filter

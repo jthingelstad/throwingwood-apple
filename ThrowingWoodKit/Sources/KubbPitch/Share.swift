@@ -224,7 +224,7 @@ public enum ShareMessage {
     guard checked["allowed"]?.bool == true else { return .refused(.doesNotReplay) }
     let throwCount = log.filter { $0["a"]?["type"]?.string == "throw" }.count
     let g = JS.object([
-      ("client", .string("ios")),
+      ("client", .string(ApiNames.client)),
       ("engine", .string(source.engine)),
       ("start", .string(start)),
       ("log", .array(log.map(js))),

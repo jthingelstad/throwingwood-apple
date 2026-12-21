@@ -70,7 +70,7 @@ public struct WatchCalls: Sendable {
   /// token for the signed-in account (a token belongs to one account: signed in to
   /// another, it moves). `sandbox` for a build Xcode signed for development.
   public func register(token: String, sandbox: Bool) async throws {
-    var fields: [(String, JS)] = [("token", .string(token)), ("platform", .string("ios"))]
+    var fields: [(String, JS)] = [("token", .string(token)), ("platform", .string(ApiNames.pushPlatform))]
     if sandbox { fields.append(("sandbox", .bool(true))) }
     _ = try await send("account/device", "PUT", .object(fields))
   }
