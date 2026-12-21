@@ -34,13 +34,18 @@ private func quick() -> PitchClient.Timing {
 /// joined as a guest, and a player stopped by the pitch stays stopped; a watcher watches.
 @Suite @MainActor struct OneDeviceTests {
   /// The keeper's answer as the app's `pitchCards` gives it: a card, or none with
-  /// `elsewhere` (409 active-elsewhere), after `delay`.
+  /// `elsewhere` (409 active-elsewhere). A test can hold the answer until the guest joins.
   @MainActor final class Keeper {
     var token: String?
     var elsewhere = false
-    var delay: Duration = .zero
-    /// The api's answer, once it comes, says another device is in use.
-    var refusesLate = false
+    var holdAnswer = false
+    private var waiting: CheckedContinuation<Void, Never>?
+    func refuse() {
+      elsewhere = true
+      holdAnswer = false
+      waiting?.resume()
+      waiting = nil
+    }
     var asked = 0
     var cards: PitchCards {
       PitchCards(
@@ -53,8 +58,7 @@ private func quick() -> PitchClient.Timing {
       if let asking { return await asking.value }
       asked += 1
       let task = Task { @MainActor [self] in
-        if delay > .zero { try? await Task.sleep(for: delay) }
-        if refusesLate { elsewhere = true }
+        if holdAnswer { await withCheckedContinuation { waiting = $0 } }
         return token
       }
       asking = task
@@ -107,15 +111,15 @@ private func quick() -> PitchClient.Timing {
   @Test func aLateRefusalTakesTheGuestOff() async throws {
     let fake = FakePitch()
     let keeper = Keeper()
-    keeper.delay = .milliseconds(3300)
-    keeper.refusesLate = true
+    keeper.holdAnswer = true
     let pitch = try online(fake, keeper.cards, create: true)
-    defer { pitch.close() }
+    defer { pitch.close(); keeper.refuse() }
     pitch.connect()
-    // the wait ends first: joined as a guest meanwhile (the lobby may not show before the
-    // refusal on a loaded machine)
+    // Keep the answer pending through the real card timeout. Under load both
+    // timers could previously fire before the guest sent its join.
     try await soon { fake.links.first?.sent("join").isEmpty == false }
     #expect(fake.links.first?.sent("join").first?["card"] == nil, "joined as a guest meanwhile")
+    keeper.refuse()
     try await soon { pitch.stage == .elsewhere }
     #expect(fake.links.first?.closed == true)
   }
