@@ -1,7 +1,9 @@
 #!/bin/bash
 # Run an already compiled iPhone UI bundle. The compiled app and test runner
-# travel together with their xctestrun. No signing keys or source are needed.
+# travel together with their xctestrun; this script and smoke_device.py come from
+# the checkout. No signing keys are needed.
 set -euo pipefail
+scripts=$(cd "$(dirname "$0")" && pwd)
 cd "$1"
 runs=(*.xctestrun)
 [[ ${#runs[@]} == 1 && -f "${runs[0]}" ]] || { echo "Expected one iPhone test run"; exit 1; }
@@ -9,13 +11,8 @@ tests=()
 args=$(jq -er '.[]' <<< "$FLAGS")
 while read -r flag; do tests+=("$flag"); done <<< "$args"
 
-phone=$(xcrun simctl list devices available --json | python3 -c '
-import json, sys
-devices = json.load(sys.stdin)["devices"]
-versions = [(tuple(map(int, runtime.split("iOS-")[-1].split("-"))), d["udid"])
-            for runtime, group in devices.items() if ".iOS-" in runtime
-            for d in group if d["name"] == "iPhone 17"]
-print(max(versions)[1])')
+# The workflow boots the phone while the build is made and names it in PHONE.
+phone=${PHONE:-$(xcrun simctl list devices available --json | python3 "$scripts/smoke_device.py" iOS)}
 trap 'xcrun simctl shutdown "$phone" || true' EXIT
 xcrun simctl bootstatus "$phone" -b
 xcodebuild test-without-building -xctestrun "${runs[0]}" \

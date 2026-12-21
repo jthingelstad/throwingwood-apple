@@ -108,6 +108,18 @@ assert Path("ThrowingWoodKit/Sources/KubbEngine/Engine/version.lua").is_file()
 assert Path("ThrowingWoodKit/Sources/KubbEngine/Engines/3.2").is_dir()
 assert "VENDOR: ${{ needs.changes.outputs.vendor }}" in kit and "\n  fast:" not in kit
 assert workflow(plan(["scripts/iphone-ui.sh"]))["iphone"] == "split"
+assert workflow(plan(["scripts/wait-for-job.sh"]))["iphone"] == "split"
+device_change = plan(["scripts/smoke_device.py"])
+assert set(device_change["targets"]) == ALL and device_change["smoke"] and workflow(device_change)["iphone"] == "split"
+# The simulators boot while the apps build; the smoke tests run the build they made.
+assert "nohup xcrun simctl boot" in kit and "test-without-building -xctestrun" in kit
+assert "scripts/wait-for-job.sh" in kit and "actions: read" in kit
+phones = {"com.apple.CoreSimulator.SimRuntime.iOS-27-2": [
+    {"name": "iPhone 17 Pro", "udid": "pro"}, {"name": "iPhone 17", "udid": "phone"},
+    {"name": "iPad Pro 13-inch (M5)", "udid": "ipad"}],
+    "com.apple.CoreSimulator.SimRuntime.iOS-26-2": [{"name": "iPhone 17", "udid": "older"}]}
+assert destination("iOS", phones) == "phone"  # the exact name, not iPhone 17 Pro
+assert destination("iPadOS", phones) == "ipad"
 assert workflow(plan(["ThrowingWoodUITests/ElementWait.swift"]))["iphone"] == "split"
 
 names = sorted(p.stem for p in Path("ThrowingWoodUITests").glob("*Tests.swift"))

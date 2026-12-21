@@ -104,8 +104,9 @@ def plan(paths, broad=False):
                     "ThrowingWood/MacCommands.swift", "ThrowingWood/MacControls.swift",
                     "ThrowingWood/MacController.swift"):
             targets.add("macOS")
-        elif path == "scripts/iphone-ui.sh":
-            targets.add("iOS")
+        elif path in ("scripts/iphone-ui.sh", "scripts/wait-for-job.sh", "scripts/smoke_device.py"):
+            # The two-runner UI path, and the device choice every simulator job uses.
+            targets.update(ALL if path == "scripts/smoke_device.py" else {"iOS"})
             ui.add("*")
         elif path.startswith(("ThrowingWood/", "ThrowingWoodUITests/")):
             if path.startswith("ThrowingWood/"):

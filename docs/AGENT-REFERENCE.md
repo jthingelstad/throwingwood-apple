@@ -68,7 +68,11 @@ review steps.
   and the words and protocol contracts run with the kit. Changed iOS UI suites and mapped
   screens run on iPhone 17 simulators. With no selected tests CI only builds for testing.
   For up to four suites the same runner builds and tests. For five or more, or a full
-  UI run, two runners share the same compiled apps and xctestrun. Both must pass.
+  UI run, two runners share the same compiled apps and xctestrun. Both must pass. Every
+  simulator boots while its app builds: the two UI runners start beside the build and
+  wait for its artifact (`scripts/wait-for-job.sh`), and the TV and Vision smoke tests
+  run the build their job made with `test-without-building`. `scripts/smoke_device.py`
+  picks each device by UDID.
   Changes to a shared UI test helper run the whole bundle. For these, one runner takes
   three named suites and the other takes everything else, including new suites.
   The kit planner uses explicit readers for shared sources, then declared test names,
