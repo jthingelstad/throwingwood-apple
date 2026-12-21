@@ -87,6 +87,18 @@ App Store Connect processing separately. Submitting for review is a separate ste
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 3.3.0 build 962 (2026-12-20)**: iPhone and iPad, Apple TV and Vision Pro,
+  from `671d9f7f` (engine 3.3.0 with 3.2 beside it), uploaded with
+  `scripts/testflight.sh --all --external`, and the Mac with `--mac` (internal only), at the
+  owner's word ("Approved: upload throwingwood-apple 3.3.0 from main to TestFlight Beta
+  (iPhone, iPad, Apple TV, Vision Pro, Mac) on Otto"). The full suite passed once for all
+  four. The first archives over plain SSH stopped at CodeSign with `errSecInternalComponent`
+  (Otto's keychain is locked outside a login session); the rerun in a new window of a tmux
+  session started from the desktop signed and uploaded each. The December 20 work: bot
+  emotes, Kubb Stacking, the drill's landing spot and flight, sideways scroll and smooth
+  throws on the Mac, the centred bar and Pitches as cards. What to Test set, added to the
+  Beta group and submitted to Beta App Review with `scripts/asc.swift` at 8:24 PM Central
+  (all three); the Mac build is VALID for the Internal group with its own What to Test.
 - **TestFlight 3.2.0 build 908 (2026-12-18)**: iPhone and iPad, Apple TV and Vision Pro,
   from `4ac7ead7` (engine 3.2.0 alone), each uploaded with `scripts/testflight.sh --external`
   (`--tvos`, `--visionos`), the QA candidate from the 3.2 release pass (#327 to #341: the gift
