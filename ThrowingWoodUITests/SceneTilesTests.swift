@@ -1,4 +1,5 @@
 import XCTest
+// ci-screens: MatchCards PickAScene SceneTiles
 
 @MainActor final class SceneTilesTests: XCTestCase {
   private func options(accessibilitySize: Bool = false) -> XCUIApplication {

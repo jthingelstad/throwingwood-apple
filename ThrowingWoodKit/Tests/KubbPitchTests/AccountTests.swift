@@ -41,6 +41,7 @@ let accountJSON =
 let cardedJSON =
   #"{"account":{"id":"AAAAAAAAAAAAAAAA","email":"player@example.com","newsletter":true,"card":{"name":"Mighty Maple","king":"snow","city":{"name":"Saint Paul","region":"Minnesota","country":"United States","lat":44.9,"lon":-93.1}},"created":1}}"#
 
+// ci-reads: AccountStore
 @Suite @MainActor struct AccountTests {
   let base = URL(string: "http://127.0.0.1:8798/api/")!
 

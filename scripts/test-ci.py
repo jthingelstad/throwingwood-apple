@@ -55,12 +55,24 @@ assert "KubbEngineTests" in plan(["ThrowingWoodKit/Tests/KubbEngineTests/Fixture
 import re
 kit = Path(".github/workflows/test.yml").read_text()
 assert '--filter "$SWIFT_FILTER"' in kit
-from ci import BASE, MODULES, READERS, declared
+from ci import MODULES, declared, readers_of, screens, tag
+BASE = tag("everyChange")
+# The lists live in the test files now: tags on the suites, ci-reads and ci-screens comments.
+assert {"ProtocolTests", "ConformanceTests", "WordsContractTests", "PieceSpecsTests"} <= BASE
+assert tag("clocked") == {"ConformanceTests", "PitchEmotesTests", "OneDeviceTests"}
+assert {"SlicedPitchTests", "BestOfTests", "OnlineTests", "WatcherCatchUpTests"} <= tag("fullMatch")
+assert readers_of()["PitchRenderer"] == {"RendererTests", "SceneTests"}  # the suite below the comment, not its file
+assert screens()["HomeShell"] == {"HomeAccountChipTests"}
+for module in MODULES:
+    used = {t for t in ("everyChange", "clocked", "fullMatch")
+            if any(f"(.tags(" in x.read_text() and f".{t}" in x.read_text() for x in Path("ThrowingWoodKit/Tests", module).rglob("*Tests.swift"))}
+    declared_tags = Path("ThrowingWoodKit/Tests", module, "CITags.swift").read_text()
+    assert all(f"static var {t}: Self" in declared_tags for t in used), module
 for module in ("KubbPitch", "KubbRenderer"):
     for file in Path("ThrowingWoodKit/Sources", module).rglob("*.swift"):
         names = set(plan([str(file)])["suites"].split("|"))
         assert names & (MODULES | set.union(*declared().values()) - BASE) or file.stem+"Tests" in BASE, file
-        assert READERS.get(file.stem, set()) <= names
+        assert readers_of().get(file.stem, set()) <= names
 assert "KubbRendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/Renamed.swift"])["suites"]
 assert "RendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/PitchRenderer.swift"])["suites"].split("|")
 assert MODULES <= set(plan([], broad=True)["suites"].split("|"))
@@ -70,6 +82,11 @@ actual = {name for module, names in declared().items() for name in names
           if clocked.search(f"{module}.{name}/example()")}
 assert actual == {"OneDeviceTests", "PitchEmotesTests", "ConformanceTests"}
 assert '--filter "$CLOCK_FILTER"' in kit and '--skip "$CLOCK_FILTER"' in kit
+# The broad run's three passes: clocked, the rest but whole matches, whole matches.
+full = re.compile(plan([], broad=True)["full_filter"])
+whole = {name for module, names in declared().items() for name in names if full.search(f"{module}.{name}/x()")}
+assert whole == tag("fullMatch") - tag("clocked") and not whole & actual
+assert '--skip "$FULL_FILTER"' in kit and '--filter "$FULL_FILTER"' in kit and not plan([])["full_filter"]
 assert workflow(plan([], broad=True))["iphone"] == "split"
 anchored = re.compile(plan(["ThrowingWoodKit/Tests/KubbRendererTests/RendererTests.swift",
                             "ThrowingWoodKit/Sources/KubbEngine/Engine.swift"])["swift_filter"])

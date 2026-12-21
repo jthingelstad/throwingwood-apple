@@ -6,7 +6,7 @@ import Testing
 
 /// The Badges board and the moment's words (Throwing Wood 2.1.2), the web's
 /// tests/ui/badges-board.test.mjs case for case.
-@Suite struct BadgeBoardTests {
+@Suite(.tags(.everyChange)) struct BadgeBoardTests {
   static let list: BadgeList = {
     let engine = try! Engine(appVersion: "0.0-test")
     return BadgeList.of(engine)!

@@ -3,7 +3,7 @@ import Testing
 
 @testable import KubbPitch
 
-@Suite @MainActor struct RewardRecoveryTests {
+@Suite(.tags(.everyChange)) @MainActor struct RewardRecoveryTests {
   @Test func failedRecordingSurvivesRelaunchForOnlyItsOwner() async throws {
     let name = UUID().uuidString
     let defaults = try #require(UserDefaults(suiteName: name))

@@ -6,7 +6,7 @@ import Testing
 /// The wire against PROTOCOL.md's own examples (`Fixtures/protocol-examples.json`): each
 /// message this client sends has the example's fields in the example's order, and each
 /// pitch frame in the table is read as the protocol says.
-@Suite @MainActor struct ProtocolTests {
+@Suite(.tags(.everyChange)) @MainActor struct ProtocolTests {
   let examples: JSONNode = {
     let url = Bundle.module.url(forResource: "Fixtures/protocol-examples", withExtension: "json")!
     return try! JSONNode.parse(String(contentsOf: url, encoding: .utf8))

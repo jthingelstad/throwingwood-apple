@@ -5,12 +5,13 @@ import Testing
 
 @testable import KubbPitch
 
+// ci-reads: PitchController
 /// The pitch's engine computing throws a slice a frame (engine 1.7.0, `PitchController.slicing`;
 /// kubb-engine docs/CLIENTS.md "1.7.0: sliced throws"): another member's checked throw
 /// (`applyFrom`), this member's own as the pitch takes it, and the rebuild of a match from
 /// the pitch's log, each pumped a slice at a time, play exactly the match the whole calls
 /// play, and nothing of the pitch is handled while one is in flight.
-@Suite @MainActor struct SlicedPitchTests {
+@Suite(.tags(.fullMatch)) @MainActor struct SlicedPitchTests {
   /// Two people, A the host and B, raised by the engine, started on seed 7; `sliced` on both.
   func pair(_ fake: FakePitch, sliced: Bool, keptB: ObserverPitchIdentities) async throws -> (PitchController, PitchController) {
     let a = try await player(fake, "Member_A1", identities: ObserverPitchIdentities())

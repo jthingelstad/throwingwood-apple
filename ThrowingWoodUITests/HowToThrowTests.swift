@@ -1,4 +1,5 @@
 import XCTest
+// ci-screens: HowToCard HowToThrow
 
 /// HOW TO THROW (the web's src/ui/howto.js): four steps, each with its moving picture,
 /// opened from the practice menu and closed back to it. `TEST_RUNNER_TW_SHOTS_DIR=<folder>`

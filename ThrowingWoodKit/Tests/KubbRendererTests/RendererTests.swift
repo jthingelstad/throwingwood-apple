@@ -26,6 +26,7 @@ private func fixture(_ name: String) throws -> Fixture {
   try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url(name, "json")))
 }
 
+// ci-reads: PitchRenderer
 struct RendererTests {
   @Test(arguments: ["grass", "sand", "snow", "mid-match", "plan"])
   func snapshot(name: String) throws {

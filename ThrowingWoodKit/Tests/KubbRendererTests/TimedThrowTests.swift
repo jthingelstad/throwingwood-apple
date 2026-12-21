@@ -7,7 +7,7 @@ import Testing
 @testable import KubbRenderer
 
 /// The timed throw (TimedThrow.swift), the web's src/game/timed.js: pull, let go, tap.
-@MainActor struct TimedThrowTests {
+@Suite(.tags(.everyChange)) @MainActor struct TimedThrowTests {
   private let unit = 390.0
 
   /// A stroke pulled to `back` degrees and let go at `swingAt`.

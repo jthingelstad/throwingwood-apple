@@ -6,7 +6,7 @@ import Testing
 /// A guest's Backyard games of today (the web's src/net/guest-games.js, its `device`
 /// kind): kept on this device, at most eight, today's only, the same game once, a big
 /// game shown but not kept to send, and reserved for the first player to sign in.
-@MainActor @Suite struct GuestBackyardGamesTests {
+@MainActor @Suite(.tags(.everyChange)) struct GuestBackyardGamesTests {
   let defaults: UserDefaults
   let store: GuestBackyardGames
   // 2026-12-11 15:00 Central

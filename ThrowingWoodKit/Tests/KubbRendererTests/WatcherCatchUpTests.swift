@@ -30,6 +30,7 @@ private func quick() -> PitchClient.Timing {
   return t
 }
 
+// ci-reads: OnlinePitch
 /// A watcher keeps up with the players (Jamie, 2026-12-19, watching Magic Pines from his
 /// iPhone: "I ended up multiple turns behind their play... I was on turn 12 and the players
 /// were on turn 14"). The players skip their playbacks and throw again at once; a watcher
@@ -37,7 +38,7 @@ private func quick() -> PitchClient.Timing {
 /// behind with each one. Now a watcher with actions waiting skips the throw playing until
 /// it is within one throw of live (the web's game.js `catchingUp`), and the engine's own
 /// raises run faster for each action waiting (the web's lift.js `catchUp`).
-@Suite @MainActor struct WatcherCatchUpTests {
+@Suite(.tags(.fullMatch)) @MainActor struct WatcherCatchUpTests {
   @MainActor private final class Pitch {
     let fake = FakePitch()
     let host: PitchController

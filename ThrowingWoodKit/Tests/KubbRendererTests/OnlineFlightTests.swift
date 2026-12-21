@@ -31,11 +31,12 @@ private func quick() -> PitchClient.Timing {
   return t
 }
 
+// ci-reads: OnlinePitch
 /// Sliced throws online (engine 1.7.0, docs/ONLINE.md "Sliced throws on a pitch"): this
 /// device's own throw still being computed when the app leaves the screen is completed and
 /// handed to the pitch before it closes, never left to a restore from the pitch, which
 /// never got it.
-@Suite @MainActor struct OnlineFlightTests {
+@Suite(.tags(.fullMatch)) @MainActor struct OnlineFlightTests {
   /// The timed throw's tap on the bands' middles (TimedThrow.swift).
   private func releaseMeter(on online: OnlinePitch) throws -> Bool {
     let dial = online.board.dial

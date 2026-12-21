@@ -5,7 +5,8 @@ import Testing
 
 // Your online games (OnlineGames.swift; the web's src/net/history.js): kept on the
 // device, one line a game, newest first, each with its own link.
-@MainActor @Suite struct OnlineGamesTests {
+// ci-reads: PitchSession
+@MainActor @Suite(.tags(.fullMatch)) struct OnlineGamesTests {
   private func store() -> UserDefaults {
     let name = "OnlineGamesTests.\(UUID().uuidString)"
     let d = UserDefaults(suiteName: name)!

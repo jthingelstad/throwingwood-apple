@@ -50,7 +50,7 @@ private func quick() -> PitchClient.Timing {
     })
 }
 
-@Suite @MainActor struct PitchEmotesTests {
+@Suite(.tags(.clocked)) @MainActor struct PitchEmotesTests {
   /// A match under way: the host (Team A, a bare client with a card), a signed-in player
   /// on Team B and a signed-in watcher, both screens with emotes shown.
   @MainActor private final class Match {

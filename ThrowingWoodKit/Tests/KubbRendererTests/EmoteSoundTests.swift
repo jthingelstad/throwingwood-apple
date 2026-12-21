@@ -28,7 +28,7 @@ import Testing
   var stops: Int { all.filter { if case .stopAll = $0 { true } else { false } }.count }
 }
 
-@Suite @MainActor struct EmoteSoundTests {
+@Suite(.tags(.everyChange)) @MainActor struct EmoteSoundTests {
   static let samples: [Int16] = (0..<4800).map { Int16(($0 % 100) * 100) }  // 0.1 s
 
   /// Emotes on (no pitch: places are shown directly), the fixture catalog and an index

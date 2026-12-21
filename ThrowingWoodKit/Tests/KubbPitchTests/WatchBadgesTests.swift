@@ -7,7 +7,7 @@ import Testing
 /// Watch a pitch and badges (Throwing Wood 2.1; the web's backend/api/API.md "Watch a
 /// pitch" and "Badges", src/net/badges.js): the calls as the api takes them, the seat
 /// proof, and the badge moment worked out on the engine.
-@Suite struct WatchBadgesTests {
+@Suite(.tags(.everyChange)) struct WatchBadgesTests {
   /// A fake account door: what was sent, and a canned answer (or refusal) by path.
   final class Door: @unchecked Sendable {
     var sent: [(path: String, method: String, body: String?)] = []

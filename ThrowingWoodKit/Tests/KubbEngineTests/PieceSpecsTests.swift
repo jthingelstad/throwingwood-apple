@@ -8,7 +8,7 @@ import Testing
 /// Since engine 3.2 that is the rounded pieces (kubb-engine docs/PIECES.md): the nominal
 /// masses of core/piece.lua (kubb 400 g, king 1,200 g, baton 250 g), the baton's flat
 /// rimmed end, and rounded long edges in place of the 7 mm planar chamfer.
-@Suite struct PieceSpecsTests {
+@Suite(.tags(.everyChange)) struct PieceSpecsTests {
   private func near(_ a: Double, _ b: Double, _ tolerance: Double = 1e-12) -> Bool { abs(a - b) <= tolerance }
 
   @Test func theKubbAndTheKingAreTheEnginesBoxes() throws {

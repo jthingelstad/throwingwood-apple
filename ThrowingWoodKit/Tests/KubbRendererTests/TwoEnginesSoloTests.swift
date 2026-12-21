@@ -5,6 +5,7 @@ import Testing
 @_spi(Testing) import KubbEngine
 @testable import KubbRenderer
 
+// ci-reads: PitchSession
 /// The two-engine rule off a pitch (docs/ENGINES.md): a kept unfinished match against the
 /// computer made on the previous release's engine is carried on on it (Jamie agreed: carry
 /// it on with its own engine), and every new solo match and practice starts on the newest.

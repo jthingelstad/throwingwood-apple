@@ -7,7 +7,7 @@ import Testing
 /// scripts/vendor-words.sh at a web commit) is either one of `LobbyWords`' own, equal to the
 /// web's, or listed below with the reason the app leaves it out or says it differently.
 /// A new web word, or a changed one, fails here when REF moves, until the app follows.
-struct WordsContractTests {
+@Suite(.tags(.everyChange)) struct WordsContractTests {
   /// One argument of a sampled function word: a number, a string or JSON null.
   enum Arg: Decodable, Sendable {
     case int(Int), text(String), list([String]), none

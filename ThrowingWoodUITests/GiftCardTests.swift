@@ -1,4 +1,5 @@
 import XCTest
+// ci-screens: GiftCard
 
 /// The gift card (3.2, the web's gift.jsx; backend/api/API.md "The gift screen"): shown
 /// once over the home after the opening, for a signed-in player only; LATER, a tap on the

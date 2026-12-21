@@ -15,7 +15,7 @@ import Testing
 /// Another member's raises watched online, and the actions waiting behind them (Codex on
 /// PR #46): however a watched raise ends (its own time, a tap's skip, a resync), the
 /// queue behind it drains and the seat is updated, so no action is left unapplied.
-@Suite @MainActor struct OnlineRaiseTests {
+@Suite(.tags(.fullMatch)) @MainActor struct OnlineRaiseTests {
   private func fixture(_ name: String) throws -> String {
     let file = try #require(
       Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures/solo"))
