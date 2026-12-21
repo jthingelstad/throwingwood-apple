@@ -1,4 +1,5 @@
 import XCTest
+// ci-screens: YourPitches YourPitchesPage
 
 /// The pitch card, who played here and another player's page as pages (3.0 polish, the
 /// PitchCard and Player boards), from invented pitches and players: nothing is asked of

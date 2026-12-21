@@ -1,5 +1,6 @@
 import Network
 import XCTest
+// ci-screens: Locker ProfileRows YouParts YouTab
 
 /// The You and Badges tabs and Settings' account rows (3.1, the web's you.jsx, badges.jsx
 /// and settings.jsx). The review stand-ins answer the loads (REVIEW_ACCOUNT, BADGES_REVIEW,

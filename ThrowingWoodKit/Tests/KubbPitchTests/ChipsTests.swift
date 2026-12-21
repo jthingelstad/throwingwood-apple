@@ -5,7 +5,7 @@ import Testing
 
 /// Chips (3.0): `account/chips` read as the web's src/ui/chips.js reads it, the words of
 /// its CHIPS_TEXT, the switch, and the time zone on every signed-in call.
-@Suite @MainActor struct ChipsTests {
+@Suite(.tags(.everyChange)) @MainActor struct ChipsTests {
   let base = URL(string: "http://127.0.0.1:8798/api/")!
 
   nonisolated static let answer = #"""

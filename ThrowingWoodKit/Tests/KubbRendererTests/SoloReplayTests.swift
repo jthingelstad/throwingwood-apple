@@ -6,6 +6,7 @@ import Testing
 
 @testable import KubbRenderer
 
+// ci-reads: PitchSession
 /// REPLAY at the end of a match against the bots (3.1, the web's src/replay/player.js): the
 /// kept match set out again on a board of its own and played through to the same end, with
 /// NEXT THROW and BACK.

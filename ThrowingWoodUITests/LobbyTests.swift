@@ -1,4 +1,5 @@
 import XCTest
+// ci-screens: LobbySheets PitchLobby
 
 /// The pitch lobby as the web's 3.1 draws it (lobby.jsx): seats as cards under Us and
 /// Them, one pill of facts, one pitch menu, a centred card for every seat, PLAY for the

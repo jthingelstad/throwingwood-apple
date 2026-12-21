@@ -33,7 +33,7 @@ private func quick() -> PitchClient.Timing {
   return t
 }
 
-@Suite @MainActor struct OnlineNamesTests {
+@Suite(.tags(.fullMatch)) @MainActor struct OnlineNamesTests {
   @Test func retiredSharedSceneRefusesTheBoardWithTheEnginesExplanation() async throws {
     let fake = FakePitch()
     let online = try OnlinePitch(

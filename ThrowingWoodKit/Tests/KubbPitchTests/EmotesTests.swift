@@ -8,7 +8,7 @@ import Testing
 /// `readCatalog` reads it, the account's calls, the rules the picker, the shop and the
 /// pitch share (the web's src/net/emotes.js), the words, the catalog and art kept on the
 /// device (`EmoteStore`), and the wire (PROTOCOL.md section 5 "emote").
-@Suite @MainActor struct EmotesTests {
+@Suite(.tags(.everyChange)) @MainActor struct EmotesTests {
   nonisolated static let site = URL(string: "http://127.0.0.1:4322/art/emotes/catalog.json")!
 
   // MARK: The catalog

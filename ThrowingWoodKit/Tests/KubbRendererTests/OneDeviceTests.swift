@@ -32,7 +32,7 @@ private func quick() -> PitchClient.Timing {
 /// One device in use (web 3.2.25, API.md "The device in use", PROTOCOL.md section 5
 /// "release"): a player whose account is in use on another device is told so, never
 /// joined as a guest, and a player stopped by the pitch stays stopped; a watcher watches.
-@Suite @MainActor struct OneDeviceTests {
+@Suite(.tags(.clocked)) @MainActor struct OneDeviceTests {
   /// The keeper's answer as the app's `pitchCards` gives it: a card, or none with
   /// `elsewhere` (409 active-elsewhere). A test can hold the answer until the guest joins.
   @MainActor final class Keeper {

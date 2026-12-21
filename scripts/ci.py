@@ -9,19 +9,53 @@ import subprocess
 import sys
 
 ALL = {"kit", "iOS", "tvOS", "visionOS", "macOS"}
-BASE = {"PieceSpecsTests", "ProtocolTests", "TimedThrowTests", "DesignTests", "ChipsTests",
-        "GuestBackyardGamesTests", "RewardRecoveryTests", "BadgeBoardTests", "ServedBadgesTests",
-        "WatchBadgesTests", "EmotesTests", "EmoteSoundsTests", "EmoteSoundTests", "ConformanceTests",
-        "WordsContractTests"}
-SCREENS = {"YourGamesCard": "YourGamesTests", "HowToCard": "HowToThrowTests",
-           "MatchCards": "SceneTilesTests", "PickAScene": "SceneTilesTests",
-           "BackyardLobby": "BackyardTests", "HomeShell": "HomeAccountChipTests",
-           "YouTab": "ProfileRowsTests", "YouParts": "ProfileRowsTests",
-           "YourPitches": "PitchCardPageTests", "YourPitchesPage": "PitchCardPageTests",
-           "Locker": "ProfileRowsTests", "LobbySheets": "LobbyTests",
-           "YourGames": "YourGamesTests", "ProfileRows": "ProfileRowsTests",
-           "GiftCard": "GiftCardTests", "PitchLobby": "LobbyTests", "HowToThrow": "HowToThrowTests",
-           "SceneTiles": "SceneTilesTests", "Backyard": "BackyardTests"}
+TESTS = Path("ThrowingWoodKit/Tests")
+# A suite's tags, read from its @Suite(.tags(...)) (each test target's CITags.swift):
+# everyChange runs on every kit change, clocked runs first in the broad run, and
+# fullMatch (whole matches through the pitch layers) gets a broad pass of its own.
+SUITE_TAGS = re.compile(r"@Suite\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)"
+                        r"(?:\s+@\w+(?:\([^()]*\))?)*\s+(?:final\s+)?(?:struct|class|enum)\s+(\w+Tests)\b")
+
+
+@lru_cache(maxsize=1)
+def tagged():
+    found = {}
+    for file in TESTS.rglob("*.swift"):
+        for args, name in SUITE_TAGS.findall(file.read_text()):
+            for group in re.findall(r"\.tags\(([^)]*)\)", args):
+                for tag in re.findall(r"\.(\w+)", group):
+                    found.setdefault(tag, set()).add(name)
+    return found
+
+
+def tag(name):
+    return tagged().get(name, set())
+
+
+def annotated(folder, key, whole_file):
+    """`// ci-<key>: A B` in a test file: changes to the app or kit files A and B run the
+    suites the file declares (whole_file), or else the first suite declared below it."""
+    found = {}
+    for file in Path(folder).rglob("*.swift"):
+        text = file.read_text()
+        declared_here = r"\b(?:class|struct|enum)\s+(\w+Tests)\b"
+        for line in re.finditer(rf"(?m)^// ci-{key}: (.+)$", text):
+            if whole_file:
+                suites = set(re.findall(declared_here, text))
+            else:
+                after = re.search(declared_here, text[line.end():])
+                if not after:
+                    raise ValueError(f"{file}: no suite after // ci-{key}")
+                suites = {after[1]}
+            for name in line[1].split():
+                found.setdefault(name, set()).update(suites)
+    return found
+
+
+@lru_cache(maxsize=1)
+def screens():
+    """App files (by stem) and the UI suites that cover them."""
+    return annotated("ThrowingWoodUITests", "screens", whole_file=True)
 
 
 # Fixtures whose readers are known: the renderer's
@@ -45,19 +79,15 @@ def readers(path):
     return FIXTURE_READERS.get(path)
 
 
-# Source names alone miss suites testing several collaborators. A new
-# source without a known reader runs its module, including renamed suites.
-READERS = {
-    "PitchRenderer": {"RendererTests", "SceneTests"},
-    "PitchController": {"PitchTests", "PitchClientTests", "TwoEnginesTests", "SlicedPitchTests"},
-    "OnlinePitch": {"OnlineTests", "OnlineFlightTests", "WatcherCatchUpTests", "WatcherMidMatchTests"},
-    "PitchSession": {"OnlineGamesTests", "SoloTests", "SoloReplayTests", "TwoEnginesSoloTests"},
-    "AccountStore": {"AccountTests", "AppleAccountTests"},
-}
+# Source names alone miss suites testing several collaborators: a reader's file names
+# the sources it covers with `// ci-reads:`. A new source without a known reader runs
+# its module, including renamed suites.
+@lru_cache(maxsize=1)
+def readers_of():
+    return annotated(TESTS, "reads", whole_file=False)
+
+
 MODULES = {"KubbEngineTests", "KubbPitchTests", "KubbRendererTests"}
-# Full simulation runs can occupy the main actor beyond these suites' real
-# deadlines. Run them once first, then run the complement on the same build.
-CLOCKED = {"ConformanceTests", "PitchEmotesTests", "OneDeviceTests"}
 
 
 @lru_cache(maxsize=1)
@@ -77,14 +107,18 @@ def source_suites(path):
     if module == "KubbEngineTests":
         return {module}
     stem = Path(path).stem
-    if stem in READERS:
-        return READERS[stem]
+    if stem in readers_of():
+        return readers_of()[stem]
     candidate = stem + "Tests"
     return {candidate} if candidate in declared()[module] else {module}
 
 
+def anchored(names):
+    return rf"(^|\.)({'|'.join(sorted(names))})(\.|/)"
+
+
 def plan(paths, broad=False):
-    targets, suites, ui = set(), set(BASE), set()
+    targets, suites, ui = set(), set(tag("everyChange")), set()
     docs = bool(paths)
     if broad:
         docs = False
@@ -115,8 +149,8 @@ def plan(paths, broad=False):
             if path.startswith("ThrowingWoodUITests/"):
                 # Test helpers and deleted files can affect any suite.
                 ui.add(stem if re.fullmatch(r"\w+Tests", stem) and Path(path).is_file() else "*")
-            elif stem in SCREENS:
-                ui.add(SCREENS[stem])
+            elif stem in screens():
+                ui.update(screens()[stem])
         elif path.startswith(("ThrowingWoodTV/", "ThrowingWoodTVUITests/")):
             targets.add("tvOS")
         elif path.startswith(("ThrowingWoodVision/", "ThrowingWoodVisionUITests/")):
@@ -136,19 +170,22 @@ def plan(paths, broad=False):
             targets.update(ALL)
             if path.startswith("ThrowingWoodKit/Sources/"):
                 suites.update(source_suites(path))
-                for name, suite in SCREENS.items():
+                for name, covering in screens().items():
                     if name in stem:
-                        ui.add(suite)
+                        ui.update(covering)
     if vendor(paths, broad):
         targets.add("kit")  # the sync rollback test runs in the kit job
-    unknown = (suites | CLOCKED) - MODULES - set.union(*declared().values())
+    unknown = (suites | tag("clocked") | tag("fullMatch")) - MODULES - set.union(*declared().values())
     if unknown:
         raise ValueError("No Swift suite declared for " + ", ".join(sorted(unknown)))
     names = "|".join(sorted(suites))
     smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py") for p in paths)
     return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke, vendor=vendor(paths, broad),
                 swift_filter=rf"(^|\.)({names})(\.|/)",
-                clock_filter=rf"(^|\.)({'|'.join(sorted(CLOCKED))})(\.|/)" if broad else "",
+                # The broad run: the clocked suites first, then the rest but whole
+                # matches, then the whole matches, each pass on the same build.
+                clock_filter=anchored(tag("clocked")) if broad else "",
+                full_filter=anchored(tag("fullMatch") - tag("clocked")) if broad else "",
                 ui=sorted(ui))
 
 

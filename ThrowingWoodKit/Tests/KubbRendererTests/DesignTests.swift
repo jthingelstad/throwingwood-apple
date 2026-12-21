@@ -8,7 +8,7 @@ import Testing
 /// The 1.0 design's shared pieces (kubb-sources design, the build list's "Shared by
 /// every client" and "iPhone and iPad"): the tokens, the segmented bar's VoiceOver
 /// words, the header's words, the Play the computer card's order and the scene table.
-@MainActor struct DesignTests {
+@Suite(.tags(.everyChange)) @MainActor struct DesignTests {
   // MARK: the tokens
 
   /// The day's skin is the system's tokens (design/system/tokens.json).

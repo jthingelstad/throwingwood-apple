@@ -5,6 +5,7 @@ import Testing
 
 @testable import KubbRenderer
 
+// ci-reads: PitchSession
 @MainActor struct SoloTests {
   // CPU on both sides exercises the same on-screen clock, release and playback as a solo CPU turn.
   // The reference advances independently. It never receives an action or snapshot from the app.

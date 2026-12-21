@@ -17,7 +17,7 @@ import Testing
 /// 2026-11-27: "when the other player was throwing I was watching from their POV, not mine
 /// from the other baseline"): the paced board keeps its side view through the throw that
 /// arrives as an action, the resync after it, and a move to another engine's Lua state.
-@Suite @MainActor struct OnlineSideViewTests {
+@Suite(.tags(.fullMatch)) @MainActor struct OnlineSideViewTests {
   private let size = CGSize(width: 402, height: 874), safe = ScreenInsets(top: 62, bottom: 34)
 
   private func fixture(_ name: String) throws -> String {

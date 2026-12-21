@@ -30,6 +30,7 @@ private func quick() -> PitchClient.Timing {
   return t
 }
 
+// ci-reads: OnlinePitch
 /// Someone arriving at a pitch whose match is under way (a watcher, or a player opening the
 /// app again) is given the match from the pitch's log, and the pitch's engine rebuilds it a
 /// slice at a time (engine 1.7.0). The app's frames run only while `OnlinePitch.tick` says
@@ -39,7 +40,7 @@ private func quick() -> PitchClient.Timing {
 /// pitch. Before, the first frame after the log said nothing was happening, the frames
 /// stopped, and the rebuild crept on at one slice per 200 ms presence tick: an empty pitch
 /// with no controls for a minute and more (QA, 2026-12-02).
-@Suite @MainActor struct WatcherMidMatchTests {
+@Suite(.tags(.fullMatch)) @MainActor struct WatcherMidMatchTests {
   /// A host's match six actions in, and a watcher not yet connected to it, its `changed`
   /// noting whether the screen was told at a moment the match was on the board.
   @MainActor private final class MidMatch {

@@ -1,4 +1,5 @@
 import XCTest
+// ci-screens: HomeShell
 
 /// The home's top bar signed out (3.1, the web's TopBar): SIGN IN sits between the logo
 /// and the gear, clear of both at the default and the largest text sizes, and opens the

@@ -7,7 +7,7 @@ import Testing
 /// Badges from the server (3.0): the site's /badges.json read as the web's `readBadgeList`
 /// reads it (docs/VERSIONS.md "/badges.json", "What the Apple apps mirror"), one-level
 /// badges on the board, and the fetch kept as the hollers' is.
-@Suite struct ServedBadgesTests {
+@Suite(.tags(.everyChange)) struct ServedBadgesTests {
   /// Two of the engine's badges and three of the over file's, as the site serves them.
   static let served = """
     {"v":1,"families":["throws","matches","together","rhythm","special"],

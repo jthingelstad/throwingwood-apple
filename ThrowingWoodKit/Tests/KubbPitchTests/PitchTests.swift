@@ -38,6 +38,7 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
 
 @MainActor func hash(_ p: PitchController) throws -> String { try p.engine.hash() }
 
+// ci-reads: PitchController
 @Suite @MainActor struct PitchTests {
   let resign = JSONText(#"{"type":"resign","side":"A"}"#)
 

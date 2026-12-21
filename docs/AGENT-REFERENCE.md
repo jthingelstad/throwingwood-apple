@@ -75,14 +75,32 @@ review steps.
   picks each device by UDID.
   Changes to a shared UI test helper run the whole bundle. For these, one runner takes
   three named suites and the other takes everything else, including new suites.
-  The kit planner uses explicit readers for shared sources, then declared test names,
-  then a whole test module. Use the manual test workflow with broad enabled for all kit
-  suites, all phone suites and one simulator smoke test each on TV and Vision.
-  In the broad kit run, the protocol, one-device and pitch emote tests run first.
-  Their clocks can expire while simulations occupy the main actor. A second
-  pass reuses the build and runs every remaining suite.
+  The kit planner (`scripts/ci.py`) reads its lists from the test files. A suite's
+  `@Suite(.tags(...))` (each test target's `CITags.swift`): `everyChange` runs on every
+  kit change, `clocked` holds live deadlines, `fullMatch` plays whole matches. A
+  `// ci-reads: PitchController` line above a suite runs it when that kit source changes;
+  a `// ci-screens: HomeShell` line in a UI test file runs that file's suites when that
+  app file changes. Otherwise a source runs its declared `<stem>Tests`, then its whole
+  test module. Use the manual test workflow with broad enabled for all kit suites, all
+  phone suites and one simulator smoke test each on TV and Vision. The broad kit run is
+  three passes on one build: the `clocked` suites first, whose deadlines can expire while
+  simulations occupy the main actor; then everything else but whole matches; then the
+  `fullMatch` suites.
   Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the behaviour
   you changed.
+- What the kit's suites really cost, measured serially (`swift test --no-parallel
+  --xunit-output`, Debug, MacBook Pro, 2026-12-21, other sessions' load 4 to 10): 1,206
+  timed tests in 189 suites, 518 s of test time, 520 s wall clock, against 620 s for the
+  parallel broad run in CI, where 1,102 tests reported 100 s or more because they waited
+  for the main actor. By target: KubbEngineTests 206 s, KubbRendererTests 246 s,
+  KubbPitchTests 66 s. By tag: `fullMatch` 36 s, `clocked` 12 s, the rest 471 s. The
+  costly suites: GoldenTests 161 s (6 tests), ControlsTests 60 s (33), SliceGoldenTests
+  42 s (1), SoloTrailTests 33 s (14), SoloTests 21 s (13), SlicedPitchTests 18 s (5),
+  WatchBadgesTests 13 s (11), SliceTests 13 s (4), SnapshotTransferTests 9 s (1),
+  NeighbourTests 8 s (9), AttractMatchTests 8 s (2), NeighbourFrameTests 8 s (3),
+  PitchEmotesTests 7 s (8), TrustTests 7 s (16); every other suite under 6 s. So the
+  golden corpus, not the main actor's queue, sets a full run's floor, and a timing in a
+  parallel run says how long a test waited, not what it cost.
 - For a control expected to appear, `appears(within:)` checks the current screen first and
   falls back to the full XCTest wait. To check that something stays absent, keep the
   entire observation interval. Wait for transitions or asynchronous results explicitly.

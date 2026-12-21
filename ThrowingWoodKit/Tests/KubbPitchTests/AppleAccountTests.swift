@@ -3,6 +3,7 @@ import Testing
 
 @testable import KubbPitch
 
+// ci-reads: AccountStore
 @Suite @MainActor struct AppleAccountTests {
   let fake = FakeAccountAPI()
   let session = MemoryAccountSession()

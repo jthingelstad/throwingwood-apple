@@ -2,7 +2,8 @@ import Foundation
 import KubbRenderer
 import Testing
 
-@Suite struct OnlineTests {
+// ci-reads: OnlinePitch
+@Suite(.tags(.fullMatch)) struct OnlineTests {
   @Test func pitchLinksHaveOneEntryPoint() {
     let link = PitchLink("  MAPKUBB2\n")
     #expect(link?.code == "mapkubb2")

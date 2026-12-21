@@ -50,6 +50,7 @@ private func render(_ f: Fixture, look: String?, effects: SceneEffects? = nil, t
   return ctx
 }
 
+// ci-reads: PitchRenderer
 struct SceneTests {
   // Ground and initial wood from engine 9247990, pointer match, scene night, seed 77. A buried root lifts the ground at (1.25, 7).
   /// The fire is decoration (Jamie, 2026-12-04): its light never moves and casts no

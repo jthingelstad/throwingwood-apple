@@ -76,6 +76,7 @@ func fastTiming() -> PitchClient.Timing {
     observing: observing, timing: timing, identities: identities, factory: factory)
 }
 
+// ci-reads: PitchController
 @Suite @MainActor struct PitchClientTests {
   @Test func theSocketIsThePitchsAddressWithNoOrigin() async throws {
     let fake = FakePitch()

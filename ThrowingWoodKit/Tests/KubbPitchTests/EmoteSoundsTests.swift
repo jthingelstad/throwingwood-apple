@@ -8,7 +8,7 @@ import Testing
 /// read strictly (the art's README "Emote sound standard"), the checks that decide a sound
 /// may play (the catalog's revision, the animation's, the SHA-256), the WAV read, the
 /// store's fetch and cache, and how sounds share the pitch (`EmoteSoundMix`).
-@Suite @MainActor struct EmoteSoundsTests {
+@Suite(.tags(.everyChange)) @MainActor struct EmoteSoundsTests {
   nonisolated static let site = EmoteFixture.url
 
   private func fixture(_ name: String, _ ext: String) throws -> Data {

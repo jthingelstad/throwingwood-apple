@@ -1,4 +1,5 @@
 import XCTest
+// ci-screens: Backyard BackyardLobby
 
 /// The Backyard lobby (3.0 polish, the Backyard board): you and a bot, then 2 v 2 with
 /// bots, ADD A BOT, LEVEL, your throw for this game, OPTIONS and PLAY. Nothing is asked of

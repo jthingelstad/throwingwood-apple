@@ -4,6 +4,7 @@ import Testing
 @_spi(Testing) import KubbEngine
 @testable import KubbPitch
 
+// ci-reads: PitchController
 /// The two-engine rule (Jamie, 2026-12-08: "the Apple apps carry their own release's
 /// engine and the previous release's"; docs/ENGINES.md), on a pitch: this build announces
 /// both, a pitch whose players carry only the older plays on it (`pitch.engineFor`), and

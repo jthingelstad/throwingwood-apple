@@ -11,7 +11,7 @@ import Testing
 /// The test stands in for what the fixtures mark `app` (the player: start, act, a lobby
 /// write) and `game` (`PitchController`: the resync after a refusal, the cursor a join
 /// resumes from); what they mark `client` the client must send on its own.
-@Suite @MainActor struct ConformanceTests {
+@Suite(.tags(.everyChange, .clocked)) @MainActor struct ConformanceTests {
   nonisolated static let folder = Bundle.module.url(forResource: "Fixtures/conformance", withExtension: nil)!
   nonisolated static let names: [String] = {
     let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []

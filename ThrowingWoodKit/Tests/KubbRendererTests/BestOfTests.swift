@@ -36,7 +36,7 @@ private func quick() -> PitchClient.Timing {
   return t
 }
 
-@Suite @MainActor struct BestOfTests {
+@Suite(.tags(.fullMatch)) @MainActor struct BestOfTests {
   private let at = JSONText(#"{"year":2026,"month":12,"day":4,"hour":12,"min":0,"utcOffset":-360}"#)
 
   private func phone(_ fake: FakePitch, _ id: String, _ name: String, create: Bool) throws -> OnlinePitch {

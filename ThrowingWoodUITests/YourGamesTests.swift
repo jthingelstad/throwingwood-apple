@@ -1,4 +1,5 @@
 import XCTest
+// ci-screens: YourGames YourGamesCard
 
 /// Your games (3.0 polish, the Games board) from invented games and people: the log, one
 /// game, no games yet and a guest's today. Nothing is asked of any service (every one
