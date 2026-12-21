@@ -127,6 +127,12 @@ if (( ! archive_only )) && [[ -f Config/AppStoreConnect.local ]]; then
       python3 -c 'import json,sys; print(len(json.load(sys.stdin)["data"]))' 2>/dev/null || echo 0)
     if [[ $taken != 0 ]]; then
       echo "App Store Connect already has $platform build $build (this commit, $sha). Nothing to upload: it is in TestFlight." >&2
+      # Only this script uploads, after the full suite passed for this commit, so the
+      # build being there is the release record. A run that uploaded and then failed to
+      # post the status is completed here.
+      # A failed post does not stop the batch: the next platform posts it again.
+      scripts/release-status.sh "$repo" "$sha" "$version" "$build" ||
+        echo "release-tests is still missing on $sha; run the script again once GitHub answers." >&2
       if [[ -n ${TW_BATCH_COMMIT:-} ]]; then exit 0; fi
       exit 1
     fi
@@ -259,12 +265,6 @@ printf '{"commit":"%s","version":"%s","build":%s,"platform":"%s","engine":"%s","
   "$sha" "$version" "$build" "$platform" "$(sed -n 's/^TAG=//p' scripts/vendor-engine.sh)" > "$out/manifest.json"
 echo "Uploaded. App Store Connect takes a few minutes to process it; then it is in TestFlight."
 # App Store promotion uses this same binary and commit. If GitHub is down
-# after upload, repeat only the command printed here.
-status=(gh api --silent -X POST "repos/$repo/statuses/$sha"
-  -f state=success -f context=release-tests -f description="Full Mac suite passed for Throwing Wood $version build $build")
-if ! "${status[@]}"; then
-  echo "Build $build uploaded. Restore the release record without uploading again:" >&2
-  printf ' %q' "${status[@]}" >&2
-  printf '\n' >&2
-  exit 1
-fi
+# after upload, run the script again: it finds the build at App Store Connect and
+# posts the missing status without uploading (or repeat the command printed here).
+scripts/release-status.sh "$repo" "$sha" "$version" "$build"

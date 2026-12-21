@@ -175,4 +175,35 @@ def check_signin_inputs(platform):
 
 for platform in ["iOS", "macOS"]:
     check_signin_inputs(platform)
-print("CI plan, release reuse and Apple sign-in checks passed")
+# The release status is posted once, and a rerun restores one a failed post left missing.
+import os, stat, subprocess
+def release_status(existing, post_fails=False):
+    with tempfile.TemporaryDirectory() as tmp:
+        log = Path(tmp) / "calls"
+        gh = Path(tmp) / "gh"
+        gh.write_text(f"""#!/bin/bash
+echo "$*" >> {log}
+case "$*" in
+  *"/commits/"*"/status"*) [[ -n "{existing}" ]] && echo "{existing}"; exit 0 ;;
+  *"-X POST"*) exit {1 if post_fails else 0} ;;
+esac
+exit 3
+""")
+        gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
+        done = subprocess.run(["scripts/release-status.sh", "o/r", "a" * 40, "3.3.0", "962"],
+                              env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}"},
+                              capture_output=True, text=True)
+        calls = log.read_text().splitlines()
+        return done.returncode, [c for c in calls if "-X POST" in c], done.stderr
+code, posts, _ = release_status("success")
+assert code == 0 and posts == []
+for existing in ("", "failure", "pending"):
+    code, posts, _ = release_status(existing)
+    assert code == 0 and len(posts) == 1 and "context=release-tests" in posts[0], existing
+code, posts, err = release_status("", post_fails=True)
+assert code == 1 and len(posts) == 1 and "Restore the release record" in err
+flight = Path("scripts/testflight.sh").read_text()
+taken = flight.index("already has $platform build")
+assert flight.index("scripts/release-status.sh", taken) < flight.index("exit 0", taken)
+assert flight.rstrip().endswith('scripts/release-status.sh "$repo" "$sha" "$version" "$build"')
+print("CI plan, release reuse, release status and Apple sign-in checks passed")
