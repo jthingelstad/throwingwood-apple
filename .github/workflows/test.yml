@@ -4,6 +4,11 @@ name: test
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      broad:
+        description: Run all kit and phone suites and the TV and Vision smoke tests
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -20,7 +25,7 @@ jobs:
       contents: read
     outputs:
       docs: ${{ steps.paths.outputs.docs }}
-      suites: ${{ steps.paths.outputs.suites }}
+      swift_filter: ${{ steps.paths.outputs.swift_filter }}
       iphone: ${{ steps.paths.outputs.iphone }}
       groups: ${{ steps.paths.outputs.groups }}
       targets: ${{ steps.paths.outputs.other }}
@@ -41,7 +46,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             python3 -B scripts/ci.py HEAD^1 HEAD
           else
-            python3 -B scripts/ci.py HEAD HEAD
+            BROAD=${{ inputs.broad }} python3 -B scripts/ci.py HEAD HEAD
           fi
 
   # The vendor check uses BSD tools and runs on macOS.
@@ -87,7 +92,7 @@ jobs:
       matrix:
         target: ${{ fromJSON(needs.changes.outputs.targets) }}
     runs-on: macos-26
-    timeout-minutes: 10
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
@@ -106,14 +111,14 @@ jobs:
       - name: Compile and exercise the affected target
         env:
           TARGET: ${{ matrix.target }}
-          SUITES: ${{ needs.changes.outputs.suites }}
+          SWIFT_FILTER: ${{ needs.changes.outputs.swift_filter }}
         run: |
           case "$TARGET" in
             kit)
               find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
               # Anchored: a bare "RendererTests" would also match SceneRendererTests,
               # PitchRendererTests and the whole KubbRendererTests target (701 tests).
-              swift test --package-path ThrowingWoodKit --filter "(^|\.)($SUITES)(\.|/)"
+              swift test --package-path ThrowingWoodKit --filter "$SWIFT_FILTER"
               ;;
             macOS)
               scripts/mac-build.sh --check
@@ -127,6 +132,25 @@ jobs:
                 -destination "generic/platform=$TARGET Simulator" CODE_SIGNING_ALLOWED=NO build-for-testing
               ;;
           esac
+
+      - name: TV and Vision simulator smoke tests
+        if: inputs.broad && (matrix.target == 'tvOS' || matrix.target == 'visionOS')
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          case "$TARGET" in
+            tvOS)
+              device='Apple TV 4K (4th generation)'
+              scheme=ThrowingWoodTV
+              test=StartTests/testStartScreen ;;
+            visionOS)
+              device='Apple Vision Pro'
+              scheme=ThrowingWoodVision
+              test=VisionTests/testInspectASet ;;
+          esac
+          xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
+            -destination "platform=$TARGET Simulator,name=$device" -parallel-testing-enabled NO \
+            -only-testing:"${scheme}UITests/$test" CODE_SIGNING_ALLOWED=NO test
 
   # iOS is independent so the two UI runners can start as soon as the
   # shared build is ready, even when the kit tests are still running.
