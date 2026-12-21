@@ -23,6 +23,8 @@ import Observation
   @ObservationIgnored private var asking = 0
   @ObservationIgnored private var paged = false
   @ObservationIgnored var refreshInterval = PickTiming.every
+  /// The time it waits on: the system's, or a test's (`KitClock`).
+  @ObservationIgnored private let clock: any KitClock
   @ObservationIgnored private var timer: Task<Void, Never>?
   @ObservationIgnored private var searching: Task<Void, Never>?
   @ObservationIgnored private var stopped = true
@@ -38,8 +40,9 @@ import Observation
   /// Near me (a TV, which never offers Near me, may throw).
   public init(
     api: @escaping () -> AccountAPI?, online: @escaping () -> Bool,
-    locate: @escaping () async throws -> PitchPoint
+    locate: @escaping () async throws -> PitchPoint, clock: any KitClock = SystemClock()
   ) {
+    self.clock = clock
     self.api = api
     self.online = online
     self.locate = locate
@@ -107,8 +110,8 @@ import Observation
   /// Typing searches the filter that is on, 300 ms after the last letter.
   public func typed(_ text: String) {
     searching?.cancel()
-    searching = Task {
-      try? await Task.sleep(for: PickTiming.search)
+    searching = Task { [clock] in
+      try? await clock.sleep(for: PickTiming.search)
       guard !Task.isCancelled else { return }
       let t = FieldIntent.searchText(text)
       guard t != q else { return }
@@ -156,8 +159,8 @@ import Observation
     timer?.cancel()
     guard !stopped else { return }
     let interval = refreshInterval
-    timer = Task { [weak self] in
-      try? await Task.sleep(for: interval)
+    timer = Task { [weak self, clock] in
+      try? await clock.sleep(for: interval)
       guard let self, !Task.isCancelled, !self.stopped else { return }
       // ask cancels a pending timer. This task has already fired and now owns the request.
       self.timer = nil

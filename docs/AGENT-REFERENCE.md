@@ -104,6 +104,17 @@ review steps.
   PitchEmotesTests 7 s (8), TrustTests 7 s (16); every other suite under 6 s. So the
   golden corpus, not the main actor's queue, sets a full run's floor, and a timing in a
   parallel run says how long a test waited, not what it cost.
+- Time in the kit is a `KitClock` (KubbPitch/KitClock.swift): wall-clock milliseconds and
+  a sleep. The apps take the default, `SystemClock`. A test hands a `ManualClock`
+  (Tests/KubbPitchTests/ManualClock.swift, linked into KubbRendererTests/Pitch) and moves
+  it with `advance(by:)`, which wakes each sleeper at its deadline: a ten-minute PIN wait
+  or a thirty-second refresh runs in milliseconds and cannot expire under load. Before
+  moving time past a timer, wait for it to sleep (`sleepers()`); `until { }` waits for
+  work on other threads without moving time. On the clock so far: PinGate, PickList,
+  PitchEmotes (bots and the sweep), CardKeeper and `previewSound`. Chips, Badges and
+  TVSignIn keep their own injected waits. The pitch client, OnlinePitch and
+  PitchController still read the system's time, which is why the `clocked` tag and its
+  pass remain.
 - For a control expected to appear, `appears(within:)` checks the current screen first and
   falls back to the full XCTest wait. To check that something stays absent, keep the
   entire observation interval. Wait for transitions or asynchronous results explicitly.

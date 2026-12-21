@@ -35,7 +35,8 @@ public struct LockerEdits {
 /// A late download may warm the cache for replay but cannot start a voice
 /// after the animation has begun.
 @MainActor public func previewSound(
-  wait: Duration = .milliseconds(1500), load: @escaping @MainActor @Sendable () async -> Data?
+  wait: Duration = .milliseconds(1500), clock: any KitClock = SystemClock(),
+  load: @escaping @MainActor @Sendable () async -> Data?
 ) async -> Data? {
   let (stream, result) = AsyncStream<Data>.makeStream()
   let fetch = Task {
@@ -43,7 +44,7 @@ public struct LockerEdits {
     result.finish()
   }
   let timeout = Task {
-    try? await Task.sleep(for: wait)
+    try? await clock.sleep(for: wait)
     result.finish()
   }
   defer { fetch.cancel(); timeout.cancel() }

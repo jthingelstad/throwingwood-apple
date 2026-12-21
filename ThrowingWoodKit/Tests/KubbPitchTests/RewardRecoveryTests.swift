@@ -81,10 +81,16 @@ import Testing
   @Test func aLateSoundCannotHoldThePreview() async {
     let early = await previewSound { Data([1]) }
     #expect(early == Data([1]))
-    let late = await previewSound(wait: .milliseconds(5)) {
-      try? await Task.sleep(for: .seconds(2))
-      return Data([2])
+    // a sound that never comes: the preview goes on without it once the wait is over
+    let clock = ManualClock()
+    let hold = Task { @MainActor in
+      await previewSound(clock: clock) {
+        try? await clock.sleep(for: .seconds(3600))
+        return Data([2])
+      }
     }
-    #expect(late == nil)
+    await clock.sleepers(2)
+    await clock.advance(by: .milliseconds(1500))
+    #expect(await hold.value == nil)
   }
 }

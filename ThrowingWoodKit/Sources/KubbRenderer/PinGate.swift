@@ -24,10 +24,13 @@ import Observation
   /// `wait`: JOIN stays off until then.
   public private(set) var waitUntil: Date?
   private var waitTimer: Task<Void, Never>?
+  /// The time it reads and waits on: the system's, or a test's (`KitClock`).
+  @ObservationIgnored private let clock: any KitClock
   /// Told the digits when JOIN is pressed (OnlinePitch: `PitchClient.joinWithPin`).
   var onJoin: ((String) -> Void)?
 
-  public init(_ ask: PinAsk, now: Date = Date()) {
+  public init(_ ask: PinAsk, now: Date? = nil, clock: any KitClock = SystemClock()) {
+    self.clock = clock
     name = ask.name
     scene = ask.scene.flatMap { SceneID.entry($0).id == $0 ? $0 : nil } ?? "day"
     host = ask.host
@@ -43,8 +46,9 @@ import Observation
   public var title: String { name ?? PinWords.title }
   public var has: String { PinWords.has(host) }
   /// JOIN can be pressed: four digits, no answer awaited, no wait to sit out.
-  public func canJoin(now: Date = Date()) -> Bool {
-    digits.count == 4 && !waiting && (waitUntil.map { now >= $0 } ?? true)
+  public func canJoin(now: Date? = nil) -> Bool {
+    let now = now ?? clock.date
+    return digits.count == 4 && !waiting && (waitUntil.map { now >= $0 } ?? true)
   }
   /// The boxes to VoiceOver: "PIN, four numbers", and how many are typed.
   public var spokenValue: String {
@@ -61,7 +65,7 @@ import Observation
   }
 
   /// JOIN: the digits to the pitch, once, while it can be pressed.
-  public func join(now: Date = Date()) {
+  public func join(now: Date? = nil) {
     guard canJoin(now: now) else { return }
     waiting = true
     onJoin?(digits)
@@ -69,7 +73,8 @@ import Observation
 
   /// The pitch's answer to a join: needed (the first), wrong (the digits stay), or wait
   /// (JOIN off until the retry has passed).
-  public func ask(_ ask: PinAsk, now: Date = Date()) {
+  public func ask(_ ask: PinAsk, now: Date? = nil) {
+    let now = now ?? clock.date
     waiting = false
     switch ask.why {
     case .needed: break
@@ -82,8 +87,8 @@ import Observation
       waitUntil = until
       said = PinWords.wait(PinWords.waitMinutes(ask.retry))
       waitTimer?.cancel()
-      waitTimer = Task { [weak self] in
-        do { try await Task.sleep(for: .milliseconds(ms + 50)) } catch { return }
+      waitTimer = Task { [weak self, clock] in
+        do { try await clock.sleep(for: .milliseconds(ms + 50)) } catch { return }
         // the wait is over: JOIN comes back with the digits typed
         if self?.waitUntil == until { self?.waitUntil = nil }
       }
