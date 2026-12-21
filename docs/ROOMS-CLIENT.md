@@ -54,7 +54,10 @@ before any socket.
 Client messages, in these key orders (`ProtocolTests` checks them against the
 protocol's examples):
 
-- `join {member, role, me, v?, n?, seq?, create?, rev, key?}`: `rev` is 2 (revision 2), `key`
+- `join {member, role, me, v?, n?, seq?, create?, rev, key?, c}`: `c` names the device
+  (`AppleDevice`, web f6aaa1c7): `ios` an iPhone, `ipados` an iPad, `mac` the Mac app, `tvos`
+  an Apple TV, as on every `act` (the Vision Pro keeps `ios`; builds before said `ios` on
+  iPhone, iPad and Mac). `rev` is 2 (revision 2), `key`
   the member's key once the pitch has given one; `role` is `player` or `observer`;
   `v` the document version held (the pitch leaves the document out when it is the
   same); `n` and `seq` the match and last action held, own actions in flight not
@@ -70,7 +73,7 @@ protocol's examples):
   `rate`); `not-owned` and `no-card` renew the card and join again, at most once in 10 s
   (`PitchEmotes`, the web's pitch.js). Neither moves `s`.
 - `me {me}`; `set {id, base, doc}`, compare-and-set on `base`; `start {id, base, doc,
-  n, h, snap, meta}`; `act {id, n, seq, a, h, snap, over?, c: "ios"}`; `cast {d, all?}`;
+  n, h, snap, meta}`; `act {id, n, seq, a, h, snap, over?, c}`; `cast {d, all?}`;
   `open {open}`; `pin {pin}` (revision 3, the host only: four digits or null, `setPin`);
   `resync`; `leave`; and the literal text `ping`, answered `pong`.
 

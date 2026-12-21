@@ -86,11 +86,16 @@ enum Contract {
     let fronts = try #require(api["fronts"] as? [String])
     #expect(platforms.contains(ApiNames.pushPlatform))
     #expect(fronts.contains(ApiNames.client))
-    // an error report names its app
-    for p in [ApplePlatform.ios, .tvos, .visionos] { #expect(fronts.contains(p.rawValue), "\(p.rawValue)") }
+    // an error report names its app (`client`) and its device (`os`, web f6aaa1c7), and a
+    // pitch member's `c` the device: each is a front the api counts
+    for p in ApplePlatform.allCases { #expect(fronts.contains(p.rawValue), "\(p.rawValue)") }
+    for d in AppleDevice.allCases {
+      #expect(fronts.contains(d.rawValue), "\(d.rawValue)")
+      #expect(fronts.contains(d.wire), "\(d.wire)")
+    }
     // the rest are other clients': android and web push, and the web's, Android's and Steam's fronts
     #expect(Set(platforms).subtracting([ApiNames.pushPlatform]) == ["android", "web"])
-    #expect(Set(fronts).subtracting(["ios", "tvos", "visionos"]) == ["web", "android", "steam"])
+    #expect(Set(fronts).subtracting(AppleDevice.allCases.map(\.rawValue)) == ["web", "android", "steam"])
   }
 }
 

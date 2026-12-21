@@ -33,6 +33,8 @@ public struct ErrorReport: Equatable, Sendable {
   public let build: String?
   public let engine: String?
   public let client: ApplePlatform
+  /// The device (`AppleDevice`): an iPhone, an iPad, the Mac app or an Apple TV.
+  public let os: AppleDevice
   public let mode: ErrorMode?
   /// Version 2's parts (ErrorDetail.swift): `context`, an object; `crumbs`, a list; `game`.
   public var context: JS?
@@ -42,7 +44,7 @@ public struct ErrorReport: Equatable, Sendable {
   /// The report, or nil for a message that is blank once scrubbed.
   public init?(
     message: String, stack: [String], version: String?, build: String?, engine: String?,
-    client: ApplePlatform, mode: ErrorMode?
+    client: ApplePlatform, os: AppleDevice = .current, mode: ErrorMode?
   ) {
     // the api counts code points (`[...message].length`), so the cut is by scalars, never
     // by Characters (an emoji with a skin tone is one Character and two code points)
@@ -63,6 +65,7 @@ public struct ErrorReport: Equatable, Sendable {
     self.build = build.flatMap { $0.wholeMatch(of: /[0-9]{1,6}/) != nil ? $0 : nil }
     self.engine = engine.flatMap { $0.wholeMatch(of: /[0-9]+\.[0-9]+\.[0-9]+/) != nil ? $0 : nil }
     self.client = client
+    self.os = os
     self.mode = mode
   }
 
@@ -87,7 +90,8 @@ public struct ErrorReport: Equatable, Sendable {
     if let engine { r.append(("engine", .string(engine))) }
     r.append(("client", .string(client.rawValue)))
     if let mode { r.append(("mode", .string(mode.rawValue))) }
-    r.append(("os", .string(client.rawValue)))
+    // the device (web f6aaa1c7): ios, ipados, mac or tvos; the app stays `client`
+    r.append(("os", .string(os.rawValue)))
     if context != nil || crumbs != nil || game != nil {
       r.append(("v", .int(2)))
       if let context { r.append(("context", context)) }
@@ -168,6 +172,8 @@ public enum ErrorScrub {
   let version: String?
   let build: String?
   let client: ApplePlatform
+  /// The device, else `AppleDevice.current` at each report (the app says it at launch).
+  let os: AppleDevice?
   private let store: UserDefaults
   private let send: Send
   private let now: () -> Date
@@ -181,13 +187,14 @@ public enum ErrorScrub {
 
   public init(
     allowed: Bool, url: URL, version: String?, build: String?, client: ApplePlatform = .current,
-    store: UserDefaults = .standard, send: Send? = nil, now: @escaping () -> Date = Date.init
+    os: AppleDevice? = nil, store: UserDefaults = .standard, send: Send? = nil, now: @escaping () -> Date = Date.init
   ) {
     self.allowed = allowed
     self.url = url
     self.version = version
     self.build = build
     self.client = client
+    self.os = os
     self.store = store
     self.send = send ?? ErrorReporter.plainPost
     self.now = now
@@ -221,7 +228,7 @@ public enum ErrorScrub {
   ) -> Bool {
     guard allowed, isOn(),
       var report = ErrorReport(
-        message: message, stack: stack, version: version, build: build, engine: engine, client: client, mode: mode),
+        message: message, stack: stack, version: version, build: build, engine: engine, client: client, os: os ?? .current, mode: mode),
       !sent.contains(report.key), launchCount < Self.perLaunch
     else { return false }
     let day = Self.utcDay(now())
