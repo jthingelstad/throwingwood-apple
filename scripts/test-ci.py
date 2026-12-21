@@ -101,12 +101,12 @@ for path in ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh", "Throw
              "ThrowingWoodKit/Sources/KubbEngine/Engine/version.lua",
              "ThrowingWoodKit/Sources/KubbEngine/Engines/3.2/version.lua",
              "ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/hashes.json"):
-    assert plan([path])["vendor"], path
+    assert plan([path])["vendor"] and "kit" in plan([path])["targets"], path
 for path in ("ThrowingWood/GameView.swift", "ThrowingWoodKit/Sources/KubbPitch/Emotes.swift", "docs/x.md"):
     assert not plan([path])["vendor"], path
 assert Path("ThrowingWoodKit/Sources/KubbEngine/Engine/version.lua").is_file()
 assert Path("ThrowingWoodKit/Sources/KubbEngine/Engines/3.2").is_dir()
-assert "needs.changes.outputs.vendor == 'true'" in kit and "\n  fast:" not in kit
+assert "VENDOR: ${{ needs.changes.outputs.vendor }}" in kit and "\n  fast:" not in kit
 assert workflow(plan(["scripts/iphone-ui.sh"]))["iphone"] == "split"
 assert workflow(plan(["ThrowingWoodUITests/ElementWait.swift"]))["iphone"] == "split"
 

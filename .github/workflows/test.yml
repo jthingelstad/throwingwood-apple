@@ -54,6 +54,7 @@ jobs:
 
   # The vendored files and the version arithmetic need no Mac: a Linux runner
   # leaves the macOS runners (five at a time for the account) to the builds.
+  # The sync rollback test needs BSD sed and runs in the kit job.
   checks:
     needs: [changes]
     if: needs.changes.outputs.docs != 'true'
@@ -85,10 +86,6 @@ jobs:
         run: scripts/vendor-pitch-conformance.sh check
       - name: Version arithmetic
         run: scripts/version.sh test
-      # Only when the sync script, the vendored engine or the golden corpus changes.
-      - name: Vendor sync preserves the prior engine on failure
-        if: needs.changes.outputs.vendor == 'true'
-        run: scripts/test-vendor-engine.sh
 
   swift:
     needs: changes
@@ -124,11 +121,15 @@ jobs:
           TARGET: ${{ matrix.target }}
           SWIFT_FILTER: ${{ needs.changes.outputs.swift_filter }}
           CLOCK_FILTER: ${{ needs.changes.outputs.clock_filter }}
+          VENDOR: ${{ needs.changes.outputs.vendor }}
         run: |
           set -euo pipefail
           for part in ${TARGET//+/ }; do
           case "$part" in
             kit)
+              # BSD sed: on macOS, and only when the sync script, the vendored
+              # engines or the golden corpus change (ci.py then selects the kit).
+              if [[ $VENDOR == true ]]; then scripts/test-vendor-engine.sh; fi
               find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
               # Anchored: a bare "RendererTests" would also match SceneRendererTests,
               # PitchRendererTests and the whole KubbRendererTests target (701 tests).
