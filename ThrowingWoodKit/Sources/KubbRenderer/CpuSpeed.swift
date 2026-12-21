@@ -30,10 +30,9 @@ public enum CpuSpeed {
 }
 
 extension PitchSession {
-  /// A solo match against the computer on an engine that plays its turn fast (1.4 on): no
-  /// pitch, no practice, no watcher.
+  /// A solo match against the computer: no pitch, no practice, no watcher.
   var soloComputer: Bool {
-    onlineAction == nil && !watching && need != nil && Engine.majorMinor(engine.engineVersion) != "1.0"
+    onlineAction == nil && !watching && need != nil
   }
 
   /// The factor the computer's turn runs at now (1 unless `soloComputer`).

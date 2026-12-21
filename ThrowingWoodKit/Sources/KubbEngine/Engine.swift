@@ -135,26 +135,22 @@ public final class Engine {
   /// This engine's major.minor.
   public var minor: String { Self.majorMinor(engineVersion) ?? engineVersion }
 
-  /// What this engine offers a shared match (engine 1.5.0, `engineVersion().features`:
-  /// "applyFrom", "rebuild", "togoBlind", "reasons", "snapshotEngine"); empty on an engine
-  /// before it. A client feature-detects by these, never by comparing versions
-  /// (kubb-engine docs/CLIENTS.md "1.5 on top").
+  /// What this engine offers (`engineVersion().features`). Every carried engine (3.2 on)
+  /// has the shared match's features, sliced throws, the ground, snapshotTransfer,
+  /// snapshotWithHash and the served look and names, so those are called without asking;
+  /// only a feature a carried engine may lack is asked (`pieceGeometry`, with a rounded
+  /// tune; `banter`, from 3.2.1). Feature-detect, never compare versions (kubb-engine
+  /// docs/CLIENTS.md "1.5 on top").
   public private(set) lazy var features: Set<String> = {
     struct Version: Decodable { let features: [String]? }
     let text = (try? call("engineVersion")) ?? "{}"
     return Set((try? JSONDecoder().decode(Version.self, from: Data(text.utf8)))?.features ?? [])
   }()
 
-  /// The engine checks a shared match (engine 1.5.0): `applyFrom`, `rebuild` and the
-  /// strict, shape-checked `restore` (docs/ONLINE.md "A match you do not have to trust").
-  public var checksSharedMatches: Bool { features.isSuperset(of: ["applyFrom", "rebuild", "snapshotEngine"]) }
-
   // MARK: - Sliced throws (engine 1.7.0, kubb-engine docs/SESSION.md "Sliced throws")
 
-  /// The engine computes a throw a slice at a time when a call asks (`slice`), and
-  /// `advance` and `finish` run the rest (feature `slices`). An engine without it (one
-  /// before 1.7.0, none of which this build carries) computes every throw whole.
-  public var slices: Bool { features.contains("slices") }
+  // The engine computes a throw a slice at a time when a call asks (`slice`), and
+  // `advance` and `finish` run the rest (feature `slices`, every carried engine).
 
   /// The engine's milliseconds a frame for a throw in flight: one budget for the whole
   /// frame, a quarter of a 60 Hz frame (docs/RENDER.md "Sliced throws"). Change it here.
@@ -362,7 +358,6 @@ public final class Engine {
   /// installed (the calls above clear it) and drawn until the next: from engine 1.10.0
   /// the ground does not change during a match (kubb-engine docs/CLIENTS.md "1.10.0").
   public func pitchGround() throws -> PitchGround? {
-    guard features.contains("ground") else { return nil }
     if let cachedGround { return cachedGround }
     let reply = try JSONDecoder().decode(GroundReply.self, from: Data(call("ground").utf8))
     if reply.on {
@@ -379,7 +374,6 @@ public final class Engine {
 
   /// Keep the exact snapshot text, including the original number spellings.
   public func snapshotWithHash() throws -> (snap: String, hash: String) {
-    guard features.contains("snapshotWithHash") else { return (try call("snapshot"), try hash()) }
     struct Head: Decodable { let snap, hash: String }
     let head = try JSONDecoder().decode(Head.self, from: Data(call("snapshotWithHash").utf8))
     return (head.snap, head.hash)

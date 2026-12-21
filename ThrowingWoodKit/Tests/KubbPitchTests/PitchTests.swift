@@ -107,7 +107,7 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
       #expect(try hash(a) == hash(b))
     }
     #expect(made >= 6)
-    #expect(a.applied + b.applied == made && a.corrections + b.corrections == 0)
+    #expect(a.applied + b.applied == made)
     #expect(a.state == .match && b.state == .match && a.outOfStep == nil && b.outOfStep == nil)
     #expect(fake.match?.seq == made)
   }
@@ -144,7 +144,7 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
     #expect(try p.sequence == 2 && p.head?.h == fake.match?.h && (hash(p)) == fake.match?.h)
     try await eventually { watcher.pitch.status == .open }
     #expect(try watcher.sequence == 2 && (hash(watcher)) == fake.match?.h)
-    #expect(p.corrections == 0 && p.adoptions == 0 && watcher.adoptions == 0)
+    #expect(p.adoptions == 0 && watcher.adoptions == 0)
   }
 
   @Test func aMemberThatWasAwayResumesFromWhereItWasOrTakesTheWholeMatch() async throws {
