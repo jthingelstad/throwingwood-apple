@@ -77,17 +77,14 @@ review steps.
   three named suites and the other takes everything else, including new suites.
   The kit planner (`scripts/ci.py`) reads its lists from the test files. A suite's
   `@Suite(.tags(...))` (each test target's `CITags.swift`): `everyChange` runs on every
-  kit change, `clocked` holds live deadlines, `fullMatch` plays whole matches. A
+  kit change, `fullMatch` plays whole matches. A
   `// ci-reads: PitchController` line above a suite runs it when that kit source changes;
   a `// ci-screens: HomeShell` line in a UI test file runs that file's suites when that
   app file changes. Otherwise a source runs its declared `<stem>Tests`, then its whole
   test module. Use the manual test workflow with broad enabled for all kit suites, all
-  phone suites and the TV's simulator smoke test. A kit run whose
-  selection holds a `clocked` suite (by name, or through its whole test module) is up to
-  three passes on one build: the selection's `clocked` suites first, whose deadlines can
-  expire while simulations occupy the main actor; then the rest of the selection but whole
-  matches; then its `fullMatch` suites. Every change runs ConformanceTests, so in practice
-  every kit run starts with a clocked pass of a few seconds.
+  phone suites and the TV's simulator smoke test. A kit run is one parallel pass over its
+  selection: no suite waits on the host's time (`KitClock`, below), so none
+  needs a pass of its own.
   Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the behaviour
   you changed.
 - What the kit's suites really cost, measured serially (`swift test --no-parallel
@@ -95,8 +92,7 @@ review steps.
   timed tests in 189 suites, 518 s of test time, 520 s wall clock, against 620 s for the
   parallel broad run in CI, where 1,102 tests reported 100 s or more because they waited
   for the main actor. By target: KubbEngineTests 206 s, KubbRendererTests 246 s,
-  KubbPitchTests 66 s. By tag: `fullMatch` 36 s, `clocked` 12 s, the rest 471 s (measured before PitchClientTests
-  and MadePitchTests joined `clocked`, after their deadlines expired in a 640 s parallel run). The
+  KubbPitchTests 66 s. By tag: `fullMatch` 36 s, the rest 482 s. The
   costly suites: GoldenTests 161 s (6 tests), ControlsTests 60 s (33), SliceGoldenTests
   42 s (1), SoloTrailTests 33 s (14), SoloTests 21 s (13), SlicedPitchTests 18 s (5),
   WatchBadgesTests 13 s (11), SliceTests 13 s (4), SnapshotTransferTests 9 s (1),
@@ -110,17 +106,20 @@ review steps.
   it with `advance(by:)`, which wakes each sleeper at its deadline: a ten-minute PIN wait
   or a thirty-second refresh runs in milliseconds and cannot expire under load. Before
   moving time past a timer, wait for it to sleep (`sleepers()`); `until { }` waits for
-  work on other threads without moving time. On the clock so far: PinGate, PickList,
-  PitchEmotes (bots and the sweep), CardKeeper and `previewSound`. Chips, Badges and
-  TVSignIn keep their own injected waits. The pitch client, OnlinePitch and
-  PitchController still read the system's time, which is why the `clocked` tag and its
-  pass remain.
+  work on other threads without moving time; `run(_:until:)` moves it on in steps while a
+  whole conversation with a fake pitch plays out. On the clock: PitchClient (its backoff,
+  answer, keep-alive and log waits), OnlinePitch (its `now`, the card wait, the
+  unreachable timeout, the throw hold and the games look), PitchController (its presence
+  tick and aim stamps, through its client's clock), PinGate, PickList, PitchEmotes (bots
+  and the sweep), CardKeeper and `previewSound`. Chips, Badges and TVSignIn keep their own
+  injected waits. A test's remaining real-time sleeps wait for a message that must not
+  arrive or stand in for a fake's latency; none waits on a kit timer.
 - For a control expected to appear, `appears(within:)` checks the current screen first and
   falls back to the full XCTest wait. To check that something stays absent, keep the
   entire observation interval. Wait for transitions or asynchronous results explicitly.
 - The full suite runs once per clean release commit and toolchain: `scripts/testflight.sh` runs
   `scripts/local-check.sh <sha>` in a fresh worktree (vendors, every Debug and optimized
-  kit test in the planner's three passes through `scripts/kit-passes.sh`, as CI runs the
+  kit test, each configuration in one pass under `scripts/test-watch.sh`, as CI runs the
   whole kit, both configurations' libm scan, every iPhone UI test, the iPad-only tests, and
   every Apple TV UI test (visionOS is frozen: no Vision lane); the Debug tests, the
   optimized build and tests, the phone and iPad, and the TV lane run side by side, each UI lane one

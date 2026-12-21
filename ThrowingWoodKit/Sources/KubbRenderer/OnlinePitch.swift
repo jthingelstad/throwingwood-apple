@@ -72,7 +72,9 @@ public struct PitchCards {
 /// The first of a card and the wait's end (no `withTaskGroup`, AGENTS.md).
 @MainActor private final class CardRace {
   private var done = false
-  func first(_ work: @escaping @MainActor () async -> String?, within wait: Duration) async -> String? {
+  func first(
+    _ work: @escaping @MainActor () async -> String?, within wait: Duration, clock: any KitClock = SystemClock()
+  ) async -> String? {
     await withCheckedContinuation { (c: CheckedContinuation<String?, Never>) in
       Task { @MainActor in
         let token = await work()
@@ -82,7 +84,7 @@ public struct PitchCards {
         }
       }
       Task { @MainActor in
-        try? await Task.sleep(for: wait)
+        try? await clock.sleep(for: wait)
         if !self.done {
           self.done = true
           c.resume(returning: nil)
@@ -395,8 +397,9 @@ public enum LobbyEntry: Identifiable, Equatable {
   private var gamesLatest = 0
   private var gamesLooks = 0
   /// "Tonight: Team A 2 · Team B 1" under the lobby's and the watch card's title, or nil.
-  public func tonight(now: Date = Date()) -> String? {
-    PitchGames.tonight(games, now: Int(now.timeIntervalSince1970 * 1000)).map(PitchGames.tonightWords)
+  public func tonight(now: Date? = nil) -> String? {
+    let now = now ?? clock.date
+    return PitchGames.tonight(games, now: Int(now.timeIntervalSince1970 * 1000)).map(PitchGames.tonightWords)
   }
   /// The scene's name for THIS PITCH'S GAMES' head.
   public var lobbySceneName: String { SceneID.catalogue.first { $0.id == lobbyScene }?.name ?? "Park" }
@@ -562,8 +565,10 @@ public enum LobbyEntry: Identifiable, Equatable {
     timing: PitchClient.Timing = .init(), defaults: UserDefaults = .standard,
     api: PitchAPI? = nil, identities: (any PitchIdentityStore)? = nil, reveals: (any PitchRevealStore)? = nil,
     factory: PitchClient.Factory? = nil, catalog: EngineCatalog = .bundled,
-    cards: PitchCards? = nil, made: PitchMade? = nil, madePin: String? = nil, linkPin: String? = nil
+    cards: PitchCards? = nil, made: PitchMade? = nil, madePin: String? = nil, linkPin: String? = nil,
+    clock: any KitClock = SystemClock()
   ) throws {
+    self.clock = clock
     self.link = link
     self.linkPin = linkPin.flatMap { PinWords.isPin($0) ? $0 : nil }
     self.made = made
@@ -573,7 +578,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     self.defaults = defaults
     self.create = create
     self.appVersion = appVersion
-    let emotes = PitchEmotes()
+    let emotes = PitchEmotes(clock: clock)
     emotes.cards = cards
     self.emotes = emotes
     board = try PitchSession(appVersion: appVersion, catalog: catalog)
@@ -589,7 +594,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       // a watcher joins with an id of its own, never the player's: a member's role is
       // fixed while it is on the pitch
       store: store.joining(observing: link.observe, observer: observerStore),
-      observing: link.observe, create: create, timing: timing, identities: identities,
+      observing: link.observe, create: create, timing: timing, identities: identities, clock: clock,
       factory: factory ?? { WebSocketTransport(request: $0) })
     // revision 3 (2.1): the signed-in player's card on every join (PROTOCOL.md 3b)
     self.cards = cards
@@ -610,8 +615,8 @@ public enum LobbyEntry: Identifiable, Equatable {
         // minute (a device clock far off would otherwise rejoin for ever)
         // a watcher's too (web #404): it joins with its card
         guard !taken, why == "expired" else { return }
-        if let at = last.at, Date().timeIntervalSince(at) < 60 { return }
-        last.at = Date()
+        if let at = last.at, clock.date.timeIntervalSince(at) < 60 { return }
+        last.at = clock.date
         Task { @MainActor [weak client] in
           guard let token = await cards.renew(), token.hasPrefix("tw1."), let client else { return }
           last.pitch?.followCardName(token)
@@ -675,8 +680,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     // joined as a guest (web 3.2.25, API.md "The device in use"); a watcher watches on
     if let cards, let ready = cards.ready, !cardWaited {
       cardWaited = true
-      Task { @MainActor [weak self] in
-        let token = await CardRace().first(ready, within: PitchCards.waitFor)
+      Task { @MainActor [weak self, clock] in
+        let token = await CardRace().first(ready, within: PitchCards.waitFor, clock: clock)
         guard let self, !self.ended, !self.suspended else { return }
         if token == nil, !self.link.observe, cards.elsewhere() {
           self.finish(.elsewhere)
@@ -835,8 +840,8 @@ public enum LobbyEntry: Identifiable, Equatable {
         case .connecting:
           stage = .connecting
           // never connected yet: after a while say so (the client keeps trying)
-          timeout = Task { [weak self] in
-            do { try await Task.sleep(for: Self.reconnectingFor) } catch { return }
+          timeout = Task { [weak self, clock] in
+            do { try await clock.sleep(for: Self.reconnectingFor) } catch { return }
             self?.stage = .unreachable
             self?.changed?()
           }
@@ -922,7 +927,7 @@ public enum LobbyEntry: Identifiable, Equatable {
           guard let d = m["d"] else { return }
           // a player's aim; any other cast is dropped without a word
           if d["t"]?.string == "aim", let aim = d["s"], let ts = m["ts"]?.int {
-            aims.add(aim, from: m["m"]?.string, ts: ts, k: d["k"]?.int, now: Self.now())
+            aims.add(aim, from: m["m"]?.string, ts: ts, k: d["k"]?.int, now: clock.ms)
           }
           return
         case "start", "act", "ok", "refused":
@@ -1436,7 +1441,10 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// engine's names, never the "Club Bot" shown on screen, which history's name check
   /// would refuse.
   public func sideName(_ side: String) -> String { matchSideName(side, shown: false) }
+  /// The wall clock in ms, for callers with no pitch at hand; a pitch reads its own `clock`.
   public static func now() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
+  /// The time it reads and waits on: the system's, or a test's (`KitClock`).
+  public let clock: any KitClock
   private func clock(_ now: Int) {
     do {
       if pitch.isHost, !observing, isOpen || openKey != nil {
@@ -1511,7 +1519,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     switch event {
     case .restore(let m): try restore(m)
     case .apply(let action, let m):
-      let now = Self.now()
+      let now = clock.ms
       let isThrow = (try? JSONNode.parse(action))?["type"]?.string == "throw"
       let hold = isThrow ? aims.holdFor(ts: controller.remoteTs, now: now) : 0
       queue.append((action, m, now + hold))
@@ -1591,20 +1599,20 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     // Someone else's turn: its card becomes a banner, so the dial shows under it.
     if seat.banner, let c = board.handoff ?? board.cue {
-      watchHandoff = HandoffBanner(handoff: c, until: Self.now() + HandoffBanner.ms)
+      watchHandoff = HandoffBanner(handoff: c, until: clock.ms + HandoffBanner.ms)
       board.dismissHandoff()
     }
   }
   private func drain() throws {
     while !board.playing && board.raiseWatch.appliesIncoming, let first = queue.first {
-      let wait = first.2 - Self.now()
+      let wait = first.2 - clock.ms
       // a throw waits for its aim to play out, but not for a watcher behind (more than this
       // one waiting): it catches up (`catchingUp`, the web's pitch.js drain)
       let behind = queue.count > 1 && stage == .match && board.watching
       if wait > 0 && !behind {
         if holding == nil {
-          holding = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(wait)) } catch { return }
+          holding = Task { [weak self, clock] in
+            do { try await clock.sleep(for: .milliseconds(wait)) } catch { return }
             guard let self, !self.ended else { return }
             self.holding = nil
             do { try self.drain() } catch { self.fail(error) }
@@ -1798,7 +1806,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     let aim = stage == .match && !writing && board.need?.kind != "togo"
       ? JSONText(try board.engine.call("aimState")) : nil
     let thrown = try apply()
-    if thrown, let aim { try controller.castAim(aim, final: true, now: Self.now()) }
+    if thrown, let aim { try controller.castAim(aim, final: true, now: clock.ms) }
     return thrown
   }
 
@@ -1847,7 +1855,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       try seat()
     }
     wasBusy = boardBusy
-    let now = Self.now()
+    let now = clock.ms
     watchersFrame()
     emotes.frame(now: now)
     if let aim {
@@ -1972,7 +1980,7 @@ public enum LobbyEntry: Identifiable, Equatable {
         return
       }
       self.gamesLooks += 1
-      try? await Task.sleep(for: PitchGames.resultLook)
+      try? await self.clock.sleep(for: PitchGames.resultLook)
       guard !Task.isCancelled, self.stage == .lobby else { return }
       self.lookForGames()
     }

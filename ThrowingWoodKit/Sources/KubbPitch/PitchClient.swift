@@ -104,6 +104,8 @@ import Foundation
     /// comes back within `pong`.
     public var ping: Duration = .seconds(20)
     public var pong: Duration = .seconds(10)
+    /// Each backoff wait after the first, ± this share at random (the web's retryJitter).
+    public var retryJitter = 0.25
     public init() {}
   }
   public typealias Reducer = @MainActor (JSONText) throws -> JSONText?
@@ -185,6 +187,8 @@ import Foundation
   /// Each timer takes the value as it starts. Settable inside the module so a test can
   /// shorten one.
   var timing: Timing
+  /// The time it waits on: the system's, or a test's (`KitClock`).
+  let clock: any KitClock
   private var me: [(String, JS)]
   private var observers: [UUID: @MainActor (Event) -> Void] = [:]
   private var observerOrder: [UUID] = []
@@ -224,7 +228,8 @@ import Foundation
     url: URL, pitch: String, appVersion: String, me: [(String, JS)] = [],
     store: any MemberIDStore = DeviceMemberIDStore(), observing: Bool = false,
     create: Bool = false, timing: Timing = Timing(), identities: (any PitchIdentityStore)? = nil,
-    device: AppleDevice = .current, factory: @escaping Factory = { WebSocketTransport(request: $0) }
+    device: AppleDevice = .current, clock: any KitClock = SystemClock(),
+    factory: @escaping Factory = { WebSocketTransport(request: $0) }
   ) throws {
     guard pitch.range(of: "^[2-9a-hjkmnp-z]{8,24}$", options: .regularExpression) != nil else {
       throw PitchError("bad-pitch")
@@ -235,6 +240,7 @@ import Foundation
     self.appVersion = appVersion
     self.factory = factory
     self.timing = timing
+    self.clock = clock
     self.observing = observing
     self.create = create && !observing
     self.me = me
@@ -350,8 +356,8 @@ import Foundation
   private func armJoinTimer() {
     let gen = generation
     joinTimer?.cancel()
-    joinTimer = Task { [weak self, timing] in
-      do { try await Task.sleep(for: timing.answer) } catch { return }
+    joinTimer = Task { [weak self, timing, clock] in
+      do { try await clock.sleep(for: timing.answer) } catch { return }
       self?.disconnected(gen)
     }
   }
@@ -446,11 +452,11 @@ import Foundation
       ? Duration.zero
       : attempt == 0
       ? timing.firstRetry * Double.random(in: 0..<1)
-      : min(timing.retry * pow(2, Double(min(attempt - 1, 8))), timing.retryMax) * Double.random(in: 0.75...1.25)
+      : min(timing.retry * pow(2, Double(min(attempt - 1, 8))), timing.retryMax) * Double.random(in: (1 - timing.retryJitter)...(1 + timing.retryJitter))
     attempt += 1
     retry?.cancel()
-    retry = Task { [weak self] in
-      do { try await Task.sleep(for: delay) } catch { return }
+    retry = Task { [weak self, clock] in
+      do { try await clock.sleep(for: delay) } catch { return }
       self?.open()
     }
   }
@@ -469,8 +475,8 @@ import Foundation
       enqueueText("ping")
       pinger?.cancel()
       let gen = generation
-      pinger = Task { [weak self, timing] in
-        do { try await Task.sleep(for: timing.pong) } catch { return }
+      pinger = Task { [weak self, timing, clock] in
+        do { try await clock.sleep(for: timing.pong) } catch { return }
         self?.disconnected(gen)
       }
     }
@@ -730,11 +736,11 @@ import Foundation
     guard !stopped else { return }
     pinger?.cancel()
     let gen = generation
-    pinger = Task { [weak self, timing] in
-      do { try await Task.sleep(for: timing.ping) } catch { return }
+    pinger = Task { [weak self, timing, clock] in
+      do { try await clock.sleep(for: timing.ping) } catch { return }
       guard let self, self.generation == gen, !self.stopped else { return }
       self.enqueueText("ping")
-      do { try await Task.sleep(for: timing.pong) } catch { return }
+      do { try await clock.sleep(for: timing.pong) } catch { return }
       self.disconnected(gen)
     }
   }
@@ -782,8 +788,8 @@ import Foundation
 
   private func deadline(_ id: String) -> Task<Void, Never> {
     let gen = generation
-    return Task { [weak self, timing] in
-      do { try await Task.sleep(for: timing.answer) } catch { return }
+    return Task { [weak self, timing, clock] in
+      do { try await clock.sleep(for: timing.answer) } catch { return }
       guard let self, self.sets[id] != nil || self.starts[id] != nil else { return }
       self.disconnected(gen)
     }
@@ -865,8 +871,8 @@ import Foundation
     if field.isNull, match["over"]?.bool != true {
       logWaiting = true
       let gen = generation
-      logTimer = Task { [weak self, timing] in
-        do { try await Task.sleep(for: timing.logRetry) } catch { return }
+      logTimer = Task { [weak self, timing, clock] in
+        do { try await clock.sleep(for: timing.logRetry) } catch { return }
         guard let self, self.generation == gen, self.joined else { return }
         self.resync()
       }

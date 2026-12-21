@@ -65,16 +65,15 @@ assert "KubbEngineTests" in plan(["ThrowingWoodKit/Tests/KubbEngineTests/Fixture
 import re
 kit = Path(".github/workflows/test.yml").read_text()
 assert '--filter "$SWIFT_FILTER"' in kit
-from ci import MODULES, declared, readers_of, screens, tag
+from ci import MODULES, declared, readers_of, screens, tag, tagged
 BASE = tag("everyChange")
 # The lists live in the test files now: tags on the suites, ci-reads and ci-screens comments.
 assert {"ProtocolTests", "ConformanceTests", "WordsContractTests", "PieceSpecsTests"} <= BASE
-assert tag("clocked") == {"ConformanceTests", "PitchEmotesTests", "OneDeviceTests", "PitchClientTests", "MadePitchTests"}
 assert {"SlicedPitchTests", "BestOfTests", "OnlineTests", "WatcherCatchUpTests"} <= tag("fullMatch")
 assert readers_of()["PitchRenderer"] == {"RendererTests", "SceneTests"}  # the suite below the comment, not its file
 assert screens()["HomeShell"] == {"HomeAccountChipTests"}
 for module in MODULES:
-    used = {t for t in ("everyChange", "clocked", "fullMatch")
+    used = {t for t in ("everyChange", "fullMatch")
             if any(f"(.tags(" in x.read_text() and f".{t}" in x.read_text() for x in Path("ThrowingWoodKit/Tests", module).rglob("*Tests.swift"))}
     declared_tags = Path("ThrowingWoodKit/Tests", module, "CITags.swift").read_text()
     assert all(f"static var {t}: Self" in declared_tags for t in used), module
@@ -86,33 +85,10 @@ for module in ("KubbPitch", "KubbRenderer"):
 assert "KubbRendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/Renamed.swift"])["suites"]
 assert "RendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/PitchRenderer.swift"])["suites"].split("|")
 assert MODULES <= set(plan([], broad=True)["suites"].split("|"))
-# Any selection that holds a clocked suite runs in passes; its clocked and full-match
-# suites are those it names or reaches through a whole test module.
-def reached(filter_):
-    rx = re.compile(filter_) if filter_ else None
-    return {n for m, names in declared().items() for n in names if rx and rx.search(f"{m}.{n}/x()")}
-assert reached(plan([])["clock_filter"]) == {"ConformanceTests"}  # everyChange holds one
-assert not plan([])["full_filter"]
-every = [f"ThrowingWoodKit/Tests/{m}/CITags.swift" for m in ("KubbEngineTests", "KubbPitchTests", "KubbRendererTests")]
-assert plan(every)["clock_filter"] == plan([], broad=True)["clock_filter"]
-assert plan(every)["full_filter"] == plan([], broad=True)["full_filter"]
-# Most of the kit but not every module (tw-apple-2's #384, #386): the passes still apply.
-partial = plan(every[1:])
-assert reached(partial["clock_filter"]) == tag("clocked")
-assert reached(partial["full_filter"]) == tag("fullMatch") - tag("clocked")
-engine_only = plan(every[:1])
-assert reached(engine_only["clock_filter"]) == {"ConformanceTests"} and not engine_only["full_filter"]
-clocked = re.compile(plan([], broad=True)["clock_filter"])
-actual = {name for module, names in declared().items() for name in names
-          if clocked.search(f"{module}.{name}/example()")}
-assert actual == tag("clocked")
-assert '--filter "$CLOCK_FILTER"' in kit and '--skip "$CLOCK_FILTER"' in kit
-assert kit.count('--filter "$SWIFT_FILTER"') == 3  # the rest of the selection, never beyond it
-# The broad run's three passes: clocked, the rest but whole matches, whole matches.
-full = re.compile(plan([], broad=True)["full_filter"])
-whole = {name for module, names in declared().items() for name in names if full.search(f"{module}.{name}/x()")}
-assert whole == tag("fullMatch") - tag("clocked") and not whole & actual
-assert '--skip "$FULL_FILTER"' in kit and '--filter "$FULL_FILTER"' in kit
+# One pass: nothing in the kit waits on the host's time any more (KitClock), so no suite
+# needs a pass of its own.
+assert "clocked" not in tagged() and not {"clock_filter", "full_filter"} & set(plan([], broad=True))
+assert kit.count('--filter "$SWIFT_FILTER"') == 1 and "CLOCK_FILTER" not in kit and "FULL_FILTER" not in kit
 assert workflow(plan([], broad=True))["iphone"] == "split"
 anchored = re.compile(plan(["ThrowingWoodKit/Tests/KubbRendererTests/RendererTests.swift",
                             "ThrowingWoodKit/Sources/KubbEngine/Engine.swift"])["swift_filter"])
@@ -277,10 +253,8 @@ flight = Path("scripts/testflight.sh").read_text()
 taken = flight.index("already has $platform build")
 assert flight.index("scripts/release-status.sh", taken) < flight.index("exit 0", taken)
 assert flight.rstrip().endswith('scripts/release-status.sh "$repo" "$sha" "$version" "$build"')
-# The release suite runs the whole kit in the same passes as CI.
+# The release suite runs the whole kit, Debug and optimized, each in one watched pass.
 check = Path("scripts/local-check.sh").read_text()
-assert check.count("scripts/kit-passes.sh") == 2 and "test-watch.sh swift test" not in check
+assert check.count("scripts/test-watch.sh swift test") == 2 and "--filter" not in check
 assert "ui-lane.sh visionOS" not in check  # frozen: the release suite runs no Vision lane
-passes = Path("scripts/kit-passes.sh").read_text()
-assert 'clock_filter' in passes and 'full_filter' in passes and passes.count("test-watch.sh swift test") == 3
 print("CI plan, release reuse, release status and Apple sign-in checks passed")

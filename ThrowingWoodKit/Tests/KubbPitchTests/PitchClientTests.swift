@@ -69,15 +69,16 @@ func fastTiming() -> PitchClient.Timing {
 @MainActor func makeClient(
   _ factory: @escaping PitchClient.Factory, store: any MemberIDStore = MemoryID(),
   observing: Bool = false, timing: PitchClient.Timing = fastTiming(), code: String = "abcdefghjk",
-  identities: (any PitchIdentityStore)? = nil, device: AppleDevice = .ios
+  identities: (any PitchIdentityStore)? = nil, device: AppleDevice = .ios, clock: any KitClock = SystemClock()
 ) throws -> PitchClient {
   try PitchClient(
     url: URL(string: "ws://127.0.0.1:1")!, pitch: code, appVersion: "0.0-test", store: store,
-    observing: observing, timing: timing, identities: identities, device: device, factory: factory)
+    observing: observing, timing: timing, identities: identities, device: device, clock: clock,
+    factory: factory)
 }
 
 // ci-reads: PitchController
-@Suite(.tags(.clocked)) @MainActor struct PitchClientTests {
+@Suite @MainActor struct PitchClientTests {
   @Test func theSocketIsThePitchsAddressWithNoOrigin() async throws {
     let fake = FakePitch()
     let store = MemoryID(nil)
@@ -230,7 +231,8 @@ func fastTiming() -> PitchClient.Timing {
   /// a loop (security review, 2026-12-02).
   @Test func unreadableFramesAreDroppedThenEndTheClient() async throws {
     let t = MockTransport()
-    let pitch = try makeClient { _ in t }
+    let clock = ManualClock()
+    let pitch = try makeClient({ _ in t }, clock: clock)
     defer { pitch.close() }
     pitch.connect()
     try await eventually { t.sent.count == 1 }
@@ -247,7 +249,8 @@ func fastTiming() -> PitchClient.Timing {
     try await eventually { pitch.status == .closed }
     #expect(pitch.unreadable == 3 && pitch.finalError?.code == "unreadable")
     pitch.connect()
-    try await Task.sleep(for: .milliseconds(100))
+    // a minute on, well past every retry wait (retryMax)
+    await clock.run(.seconds(60))
     #expect(pitch.status == .closed && t.sent.filter { $0["t"]?.string == "join" }.count == 1, "never joined again")
   }
 
@@ -325,30 +328,24 @@ func fastTiming() -> PitchClient.Timing {
     }
   }
 
+  /// The web's own keep-alive (ping after 20 s of quiet, pong within 10 s), on a test
+  /// clock: nothing here waits in real time, so a busy host cannot drop the live socket.
   @Test func theKeepAliveIsTheLiteralPingAndASilentSocketIsDropped() async throws {
     let fake = FakePitch()
-    var timing = fastTiming()
-    timing.ping = .milliseconds(30)
-    timing.pong = .seconds(2)  // roomy: a busy CI host must not drop a live socket
-    let pitch = try makeClient(fake.factory, timing: timing)
+    let clock = ManualClock()
+    let timing = PitchClient.Timing()
+    let pitch = try makeClient(fake.factory, timing: timing, clock: clock)
     defer { pitch.close() }
     pitch.connect()
     try await pitch.ready()
-    // answered: the socket stays
-    try await patiently { fake.links.last!.sent("ping").count >= 2 }
-    #expect(fake.links.count == 1)
-    // not answered: gone, and the client joins again on a new socket
+    // answered: a ping each 20 s of quiet, never sooner, and the socket stays
+    #expect(!(await clock.run(timing.ping - .seconds(1), until: { !fake.links.last!.sent("ping").isEmpty })))
+    #expect(await clock.run(.seconds(60), until: { fake.links.last!.sent("ping").count >= 2 }))
+    #expect(fake.links.count == 1 && pitch.status == .open)
+    // not answered within the pong wait: gone, and the client joins again on a new socket
     let count = fake.links.count
     fake.links.last!.noPong = true
-    try await patiently { fake.links.count > count && pitch.status == .open }
-  }
-  /// `eventually` with room for the pong wait on a slow host (up to 20 s).
-  func patiently(_ test: () -> Bool) async throws {
-    for _ in 0..<2000 {
-      if test() { return }
-      try await Task.sleep(for: .milliseconds(10))
-    }
-    throw PitchError("test-timeout")
+    #expect(await clock.run(timing.ping + timing.pong + .seconds(5), until: { fake.links.count > count && pitch.status == .open }))
   }
 
   /// The same member (its id and, revision 2, its key, kept on the device) on a second

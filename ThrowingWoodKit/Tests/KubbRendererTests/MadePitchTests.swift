@@ -32,7 +32,7 @@ private func quick() -> PitchClient.Timing {
 /// A pitch made through the api (3.0, the pitch record; the web's pitch.js `madeWith`):
 /// its maker writes the record's scene, who can join and name with the game's options,
 /// and the lobby then changes none of them, nor the PIN. A faded pitch is its own card.
-@Suite(.tags(.clocked)) @MainActor struct MadePitchTests {
+@Suite @MainActor struct MadePitchTests {
   private func maker(_ fake: FakePitch, made: PitchMade?, pin: String? = nil) throws -> OnlinePitch {
     try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: true,
