@@ -14,14 +14,14 @@ import UIKit
   private let piecesRoot = Entity()
   private var pieces: [String: ModelEntity] = [:]
   private var pieceKeys: [String: String] = [:]
-  private var rings = AimRingCache<MeshResource>()
+  private var aimMeshes = AimRingCache<MeshResource>()
   #if DEBUG
     private(set) var lastAimMeshBuilds = 0
     private(set) var lastUpdateSeconds: TimeInterval = 0
   #endif
 
   private func ring(_ kind: AimRingCache<MeshResource>.Kind, inner: Float, outer: Float) -> MeshResource {
-    rings.mesh(kind, inner: inner, outer: outer) { Self.annulus(inner: $0, outer: $1) }
+    aimMeshes.mesh(kind, inner: inner, outer: outer) { Self.annulus(inner: $0, outer: $1) }
   }
 
   private let marker = ModelEntity()
@@ -151,9 +151,9 @@ import UIKit
               shown: Shown, inspection: Inspection?, dt: Double) {
     #if DEBUG
       let started = ProcessInfo.processInfo.systemUptime
-      let before = rings.builds
+      let before = aimMeshes.builds
       defer {
-        lastAimMeshBuilds = rings.builds - before
+        lastAimMeshBuilds = aimMeshes.builds - before
         lastUpdateSeconds = ProcessInfo.processInfo.systemUptime - started
       }
     #endif
