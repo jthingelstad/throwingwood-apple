@@ -145,7 +145,14 @@ import Testing
       switch await e.api.lookUpTag("#\(e.last)") {
       case .found(let answer):
         switch answer {
-        case .player: decoded(e.answer["kind"]?.string == "player")
+        case .player(let card):
+          // each badge `id: [count, level]`, read by position (Kotlin read the array as the
+          // level, 2026-12-21)
+          decoded(
+            e.answer["kind"]?.string == "player"
+              && (e.answer["player"]?["badges"]?.members ?? []).allSatisfy { id, v in
+                card.badges?[id] == BadgeCount(v.items[0].int ?? -1, v.items[1].int ?? -1)
+              })
         case .pitch: decoded(e.answer["kind"]?.string == "pitch")
         case .game: decoded(e.answer["kind"]?.string == "game")
         }
@@ -315,6 +322,31 @@ import Testing
     #expect(gone.isEmpty, "routes listed here that the api no longer answers: \(gone)")
     #expect(Set(exchanges.map(\.route)) == Set(routes), "every route has an exchange")
     #expect(Set(Self.expected.keys).isSubset(of: exchanges.map(\.id)), "an expected outcome for no exchange")
+  }
+
+  /// A tag lookup's player badges on their page as the web's tag page shows them: level 0
+  /// left out, newest first by `earned` (the recording: pitchHopper is [1, 0]; played was
+  /// earned a minute after the rest).
+  @Test func aPlayersBadgesAreShownNewestFirstWithoutLevelZero() async throws {
+    let (_, exchanges) = try Self.contract()
+    let x = try #require(exchanges.first { $0.id == "tag-player" })
+    guard case .found(.player(let card)) = await Env(x).api.lookUpTag("#\(x.path.split(separator: "/").last!)") else {
+      Issue.record("tag-player is not a player")
+      return
+    }
+    #expect(card.badges?["pitchHopper"] == BadgeCount(1, 0) && card.badges?["pitchMaker"] == BadgeCount(2, 1))
+    // the served list (`/badges.json`) holds the api's badges; the engine's list does not.
+    // Each first level as the api judged it: pitchHopper's count of 1 is short of its first
+    // (the board takes the higher of the api's level and the count's, as the web's does)
+    let ids = ["firstHundred": 1, "firstMakers": 1, "pitchHopper": 2, "pitchMaker": 1, "played": 1]
+    let served = ids.sorted { $0.key < $1.key }.map {
+      #"{"id":"\#($0.key)","name":"\#($0.key)","family":"play","levels":{"one":\#($0.value)}}"#
+    }
+    let list = try #require(BadgeList(json: #"{"v":1,"badges":[\#(served.joined(separator: ","))]}"#))
+    let shelf = BadgeBoard(card: card, list: list).newest(10).map(\.id)
+    #expect(!shelf.contains("pitchHopper"))
+    #expect(shelf.first == "played")
+    #expect(Set(shelf) == ["played", "firstHundred", "firstMakers", "pitchMaker"])
   }
 
   @Test func everyAnswerIsReadAsTheAppReadsIt() async throws {
