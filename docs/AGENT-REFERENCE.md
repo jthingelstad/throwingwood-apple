@@ -82,11 +82,12 @@ review steps.
   a `// ci-screens: HomeShell` line in a UI test file runs that file's suites when that
   app file changes. Otherwise a source runs its declared `<stem>Tests`, then its whole
   test module. Use the manual test workflow with broad enabled for all kit suites, all
-  phone suites and the TV's simulator smoke test. A run of the whole kit
-  (broad, or a pull request that touches every test module) is three passes on one build:
-  the `clocked` suites first, whose deadlines can expire while
-  simulations occupy the main actor; then everything else but whole matches; then the
-  `fullMatch` suites.
+  phone suites and the TV's simulator smoke test. A kit run whose
+  selection holds a `clocked` suite (by name, or through its whole test module) is up to
+  three passes on one build: the selection's `clocked` suites first, whose deadlines can
+  expire while simulations occupy the main actor; then the rest of the selection but whole
+  matches; then its `fullMatch` suites. Every change runs ConformanceTests, so in practice
+  every kit run starts with a clocked pass of a few seconds.
   Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the behaviour
   you changed.
 - What the kit's suites really cost, measured serially (`swift test --no-parallel

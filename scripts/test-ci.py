@@ -86,22 +86,33 @@ for module in ("KubbPitch", "KubbRenderer"):
 assert "KubbRendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/Renamed.swift"])["suites"]
 assert "RendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/PitchRenderer.swift"])["suites"].split("|")
 assert MODULES <= set(plan([], broad=True)["suites"].split("|"))
-assert not plan([])["clock_filter"]
-# A change in every test module runs the whole kit, so it gets the passes too.
+# Any selection that holds a clocked suite runs in passes; its clocked and full-match
+# suites are those it names or reaches through a whole test module.
+def reached(filter_):
+    rx = re.compile(filter_) if filter_ else None
+    return {n for m, names in declared().items() for n in names if rx and rx.search(f"{m}.{n}/x()")}
+assert reached(plan([])["clock_filter"]) == {"ConformanceTests"}  # everyChange holds one
+assert not plan([])["full_filter"]
 every = [f"ThrowingWoodKit/Tests/{m}/CITags.swift" for m in ("KubbEngineTests", "KubbPitchTests", "KubbRendererTests")]
 assert plan(every)["clock_filter"] == plan([], broad=True)["clock_filter"]
 assert plan(every)["full_filter"] == plan([], broad=True)["full_filter"]
-assert not plan(every[:2])["clock_filter"]
+# Most of the kit but not every module (tw-apple-2's #384, #386): the passes still apply.
+partial = plan(every[1:])
+assert reached(partial["clock_filter"]) == tag("clocked")
+assert reached(partial["full_filter"]) == tag("fullMatch") - tag("clocked")
+engine_only = plan(every[:1])
+assert reached(engine_only["clock_filter"]) == {"ConformanceTests"} and not engine_only["full_filter"]
 clocked = re.compile(plan([], broad=True)["clock_filter"])
 actual = {name for module, names in declared().items() for name in names
           if clocked.search(f"{module}.{name}/example()")}
 assert actual == tag("clocked")
 assert '--filter "$CLOCK_FILTER"' in kit and '--skip "$CLOCK_FILTER"' in kit
+assert kit.count('--filter "$SWIFT_FILTER"') == 3  # the rest of the selection, never beyond it
 # The broad run's three passes: clocked, the rest but whole matches, whole matches.
 full = re.compile(plan([], broad=True)["full_filter"])
 whole = {name for module, names in declared().items() for name in names if full.search(f"{module}.{name}/x()")}
 assert whole == tag("fullMatch") - tag("clocked") and not whole & actual
-assert '--skip "$FULL_FILTER"' in kit and '--filter "$FULL_FILTER"' in kit and not plan([])["full_filter"]
+assert '--skip "$FULL_FILTER"' in kit and '--filter "$FULL_FILTER"' in kit
 assert workflow(plan([], broad=True))["iphone"] == "split"
 anchored = re.compile(plan(["ThrowingWoodKit/Tests/KubbRendererTests/RendererTests.swift",
                             "ThrowingWoodKit/Sources/KubbEngine/Engine.swift"])["swift_filter"])
