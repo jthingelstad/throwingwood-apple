@@ -11,14 +11,11 @@ import UIKit
   private enum Gesture { case aim, stance, raise, punishment, two }
   private var gesture: Gesture?
   private var tracking: UITouch?
-  /// The timed backswing (TimedThrow.swift; the web's 3.1): from the THROW press the ring
+  /// The timed throw (TimedThrowInput.swift; the web's 3.1): from the THROW press the ring
   /// drops on its own, waiting for the POWER tap, then sweeps forward, waiting for the
   /// RELEASE tap. It holds its meter contact until the release throws or the throw is let
-  /// down. Judged only on `UITouch.timestamp`, never a frame's time.
-  private var stroke: (stroke: TimedThrow, contact: UInt64)?
-  /// The last tap's or let-down's words, the arm it stopped at, and when (the web's
-  /// timedLast): the words stay 3 s, the arm 1.2 s.
-  private var timedLast: (words: String?, back: Double, stop: Double?, at: CFTimeInterval)?
+  /// down. Taps are judged only on `UITouch.timestamp`, never a frame's time.
+  private var input = TimedThrowInput()
   /// Two fingers walking the stance: each finger's last place.
   private var twoAt: [ObjectIdentifier: CGPoint] = [:]
   /// Fingers on the watcher's free camera, at their last place (one turns and tilts,
@@ -193,8 +190,11 @@ import UIKit
   }
   /// Let the running throw go, throwing nothing.
   private func dropTimed() {
-    guard let c = stroke?.contact else { return }
-    stroke = nil
+    guard let c = input.drop() else { return }
+    letGo(c)
+  }
+  /// The pitch's meter let go of, if `c` is still its contact: nothing is thrown.
+  private func letGo(_ c: UInt64) {
     if pitch.isMeterContact(c) { run { try pitch.cancelInput() } }
     nudge.pressEnded(thrown: false)
     publishStep()
@@ -398,7 +398,7 @@ import UIKit
       let sceneryMoving = !UIAccessibility.isReduceMotionEnabled && PitchRenderer.sceneryMoves(model.shownScene)
       let neighboursLive = model.neighbours.running || sceneryMoving
       // the turn moved on, the side view or a plate opened: the throw is let go
-      if let c = stroke?.contact, !pitch.isMeterContact(c) || pitch.openPlate != nil {
+      if let c = input.contact, !pitch.isMeterContact(c) || pitch.openPlate != nil {
         cancel()
       }
       // the swing past twelve o'clock, or the ring at the bottom, with no tap: let down
@@ -406,10 +406,7 @@ import UIKit
       #if targetEnvironment(macCatalyst)
       judged -= model.mac.correction
       #endif
-      if let s = stroke, s.stroke.late(at: judged) {
-        timedLast = (TimedThrow.words(.late, offMs: nil), s.stroke.back, nil, CACurrentMediaTime())
-        dropTimed()
-      }
+      if let c = input.late(at: judged, now: CACurrentMediaTime()) { letGo(c) }
       publishStep()
       stepNudge()
       let kingLive = stepKing()
@@ -460,7 +457,7 @@ import UIKit
 
   /// The timed throw is drawn moving: the ring running, or the last words still up.
   private var timedLive: Bool {
-    stroke != nil || timedLast.map { CACurrentMediaTime() - $0.at < 3 } == true
+    input.live(now: CACurrentMediaTime())
   }
 
   /// Is the player's own throw waiting, with nothing between them and the meter?
@@ -471,7 +468,7 @@ import UIKit
   /// or two fumbles) shows the ghost of the one throw (ThrowGhost.swift, the web's
   /// drawGhostOn since PR 240 at bd93041) while the player's throw waits untouched.
   private var nudgeEligible: Bool {
-    stroke == nil && nudgeAimWanted && !pitch.showsSide && tracking == nil
+    !input.running && nudgeAimWanted && !pitch.showsSide && tracking == nil
       && pitch.held == nil && !pitch.standHeld && pitch.dial.phase == "idle"
   }
   /// Time passing for the nudge, on the wall clock (the display link sleeps).
@@ -742,7 +739,7 @@ import UIKit
         hud.leaningBaton(at: circle, tiltDegrees: tilt)
       }
     }
-    if let lens, pitch.canAim, !pitch.wideOn, !pitch.playing, stroke == nil, !backdrop {
+    if let lens, pitch.canAim, !pitch.wideOn, !pitch.playing, !input.running, !backdrop {
       lens.draw(in: ctx, scene: pitch.scene, alpha: min(1, (lensUntil - now) / 0.18))
     }
     // the bursts are on the pitch: they shake with it
@@ -832,7 +829,7 @@ import UIKit
         }
       }
       if let b = throwButtonFrame, let words = buttonWords {
-        drawThrowButton(ctx, b, words: words, gold: stroke != nil, pressed: press, look: lookBand != nil)
+        drawThrowButton(ctx, b, words: words, gold: input.running, pressed: press, look: lookBand != nil)
       } else if watching, lookBand != nil {
         // another's throw: the hint says WATCH, and is no button (the web's hintFor)
         drawThrowButton(ctx, lookHint, words: ThrowHud.watchWords, gold: false, pressed: false, look: true)
@@ -891,10 +888,7 @@ import UIKit
   /// last stroke's own words (TOO LATE, TOO EARLY, the timing) while they show; NEXT
   /// BATON or NEXT KUBB while the last throw's flag shows between two of a turn.
   var buttonWords: String? {
-    if let s = stroke?.stroke { return s.phase == .descent ? "POWER" : "RELEASE" }
-    if let last = timedLast, let words = last.words, CACurrentMediaTime() - last.at < ThrowHud.tune.words {
-      return words
-    }
+    if let words = input.buttonWords(now: CACurrentMediaTime()) { return words }
     if let next = TimedThrow.nextWords(flag: pitch.result?.flag, railN: pitch.railN, projectile: pitch.projectile) {
       return next
     }
@@ -904,7 +898,7 @@ import UIKit
   /// The throw's step now, for the emotes to dim (the web's look-swing): "power" or
   /// "release" while the ring runs, nil otherwise. Written to the model only on a change.
   private func publishStep() {
-    let step: String? = stroke.map { $0.stroke.phase == .descent ? "power" : "release" }
+    let step = input.step
     if model.throwStep != step { model.throwStep = step }
   }
 
@@ -1032,12 +1026,12 @@ import UIKit
       case .select:
         desktopKey(.keyboardSpacebar, at: time)
       case .trigger:
-        if (!pitch.playing && pitch.canAim) || stroke != nil { throwPress(at: time) }
+        if (!pitch.playing && pitch.canAim) || input.running { throwPress(at: time) }
       case .view: desktopKey(.keyboardV, at: time)
       case .next, .previous:
         desktopKey(action == .next ? .keyboardPageDown : .keyboardPageUp, at: time)
       case .move(let axis, let x, let y):
-        guard stroke == nil, !pitch.playing, pitch.acceptsInput else { return }
+        guard !input.running, !pitch.playing, pitch.acceptsInput else { return }
         switch axis {
         case .aim:
           moveAim(CGVector(dx: x * 5, dy: y * 5))
@@ -1132,7 +1126,7 @@ import UIKit
         wake()
         return true
       }
-      guard stroke == nil, !pitch.playing, pitch.acceptsInput else { return false }
+      guard !input.running, !pitch.playing, pitch.acceptsInput else { return false }
       switch key {
       case .keyboardLeftArrow, .keyboardRightArrow, .keyboardUpArrow, .keyboardDownArrow:
         let delta = CGVector(dx: key == .keyboardLeftArrow ? -5 : key == .keyboardRightArrow ? 5 : 0,
@@ -1160,7 +1154,7 @@ import UIKit
     // the ring is running: a press anywhere is the POWER or RELEASE tap, before anything
     // else; with nothing running, a press on the THROW button is THROW
     if let t = touches.first {
-      if stroke != nil {
+      if input.running {
         throwPress(at: t.timestamp)
         return
       }
@@ -1275,23 +1269,25 @@ import UIKit
   /// backswing, then RELEASE throws. THROW closes an open plate first, and holds a meter
   /// contact until the release throws or the throw is let down.
   func throwPress(at time: TimeInterval) {
-    if let s = stroke {
+    if input.running {
       #if targetEnvironment(macCatalyst)
       let time = time - model.mac.correction
       #endif
-      if s.stroke.phase == .descent {
-        powerTap(s, at: time)
-      } else {
-        stroke = nil
-        tap(s, at: time)
+      switch input.tap(at: time, dial: pitch.dial, now: CACurrentMediaTime()) {
+      case .thrown(let back, let stop, let contact):
+        release(back: back, stop: stop, contact: contact)
+      case .letDown(let contact):
+        letGo(contact)
+        wake()
+      case .swing, nil:
+        wake()
       }
       publishStep()
       return
     }
-    guard pitch.acceptsInput, pitch.canAim, !pitch.playing, pitch.held == nil, tracking == nil, gesture == nil else { return }
-    // a let-down's half second: the fumbled swing's next tap starts nothing
-    let downAt = timedLast.flatMap { $0.stop == nil ? $0.at : nil }
-    guard TimedThrow.rearmed(letDownAt: downAt, now: CACurrentMediaTime()) else { return }
+    guard pitch.acceptsInput, pitch.canAim, !pitch.playing, pitch.held == nil, tracking == nil, gesture == nil,
+      input.mayStart(now: CACurrentMediaTime())
+    else { return }
     if pitch.result != nil {
       pitch.verdictAway()
       model.refresh()
@@ -1300,26 +1296,9 @@ import UIKit
     stepNudge()
     nudge.input()
     guard let contact = pitch.beginMeterInput() else { return }
-    stroke = (TimedThrow(descentAt: time, level: model.timedThrowLevel), contact)
-    timedLast = nil
+    input.start(at: time, level: model.timedThrowLevel, contact: contact)
     nudge.meterPressed()
     publishStep()
-    wake()
-  }
-
-  /// POWER: the ring's depth at the tap is the backswing and the swing starts from it; a
-  /// tap too soon lets the throw down (TOO EARLY).
-  private func powerTap(_ s: (stroke: TimedThrow, contact: UInt64), at time: TimeInterval) {
-    var next = s
-    switch next.stroke.powerTap(at: time, dial: pitch.dial) {
-    case .swing:
-      stroke = next
-    case .early, .pull:
-      stroke = nil
-      timedLast = (TimedThrow.words(.early, offMs: nil), 0, nil, CACurrentMediaTime())
-      if pitch.isMeterContact(s.contact) { run { try pitch.cancelInput() } }
-      nudge.pressEnded(thrown: false)
-    }
     wake()
   }
 
@@ -1347,7 +1326,7 @@ import UIKit
       // event arrives still upright)
       if recognizer.modifierFlags.contains(.shift), abs(dy) > abs(dx) { (dx, dy) = (dy, 0) }
       guard let step = StandPad.scrollStep(dx: dx, dy: dy, width: bounds.width, span: pitch.standSpan),
-        active, standWanted, gesture == nil, stroke == nil
+        active, standWanted, gesture == nil, !input.running
       else { return }
       nudge.input()
       run { try pitch.standStep(dx: step, dy: 0) }
@@ -1371,7 +1350,7 @@ import UIKit
     if gesture == .aim, moved { run { try pitch.settleAim() } }
     lens = nil
     dropTimed()
-    timedLast = nil
+    input.forget()
     gesture = .two
     twoAt = [
       ObjectIdentifier(first): first.location(in: self), ObjectIdentifier(second): second.location(in: self),
@@ -1401,30 +1380,18 @@ import UIKit
     }
   }
 
-  /// The tap on the sweeping swing, judged on the touch's own time: on the swing it throws
-  /// at the arm the sweep had reached, too early or too late it lets the throw down.
-  private func tap(_ s: (stroke: TimedThrow, contact: UInt64), at time: TimeInterval) {
-    let r = s.stroke.release(at: time)
-    var off: Double?
-    var stop: Double?
-    if case .thrown(_, let at) = r {
-      stop = at
-      off = s.stroke.offMs(stop: at, releaseLo: pitch.dial.releaseLo, releaseHi: pitch.dial.releaseHi)
-    }
-    timedLast = (TimedThrow.words(r, offMs: off), s.stroke.back, stop, CACurrentMediaTime())
-    guard case .thrown(let back, let at) = r, pitch.acceptsInput, !pitch.playing,
-      pitch.isMeterContact(s.contact)
-    else {
-      if pitch.isMeterContact(s.contact) { run { try pitch.cancelInput() } }
-      nudge.pressEnded(thrown: false)
+  /// RELEASE on the sweep (TimedThrowInput judged it on the touch's own time): thrown at
+  /// that arm while the pitch still takes it on this contact, else let down.
+  private func release(back: Double, stop: Double, contact: UInt64) {
+    guard pitch.acceptsInput, !pitch.playing, pitch.isMeterContact(contact) else {
+      letGo(contact)
       wake()
       return
     }
     run {
-      let sampledStop = pitch.dial.timedSampleStop(at)
       let thrown =
-        try model.online?.applyTimedThrow(back: back, stop: sampledStop, contact: s.contact)
-        ?? pitch.applyTimedThrow(back: back, stop: sampledStop, contact: s.contact)
+        try model.online?.applyTimedThrow(back: back, stop: stop, contact: contact)
+        ?? pitch.applyTimedThrow(back: back, stop: stop, contact: contact)
       nudge.pressEnded(thrown: thrown)
       if thrown { UserDefaults.standard.set(nudge.thrown, forKey: "pitch.throwsMade") }
     }
@@ -1455,13 +1422,10 @@ import UIKit
   /// The heads-up display's bar at its home and its alpha: while the ring runs (or a
   /// review still holds it), and while the tap's arm is held and fading.
   private func hudShown() -> (g: LinearMeter, alpha: CGFloat)? {
-    if stroke != nil { return (homeBar, 1) }
     #if targetEnvironment(simulator)
       if reviewHeld { return (homeBar, 1) }
     #endif
-    guard let last = timedLast, last.stop != nil else { return nil }
-    let alpha = ThrowHud.fade(since: CACurrentMediaTime() - last.at)
-    return alpha > 0 ? (homeBar, alpha) : nil
+    return input.hudAlpha(now: CACurrentMediaTime()).map { (homeBar, $0) }
   }
 
   /// The dial and prompt the meter draws: from the running ring while it runs, the
@@ -1471,18 +1435,9 @@ import UIKit
     #if targetEnvironment(simulator)
       if let t = reviewNow { now = t }
     #endif
-    let dial = pitch.dial
-    if let s = stroke?.stroke {
-      let d = dial.timed(s, arm: s.arm(at: now))
-      return (d, d.prompt)
-    }
-    let since = timedLast.map { now - $0.at } ?? .infinity
-    var shown = dial
-    if let last = timedLast, let stop = last.stop, since < 1.2 {
-      shown = dial.drawn(phase: "swinging", arm: stop, back: last.back, prompt: dial.prompt)
-    }
-    if let words = timedLast?.words, since < 3 { return (shown, words) }
-    return (shown, timedWords(dial.prompt, linear: linear))
+    let (shown, words) = input.dial(pitch.dial, now: now)
+    if input.running { return (shown, words) }
+    return (shown, words ?? timedWords(pitch.dial.prompt, linear: linear))
   }
 
   override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
