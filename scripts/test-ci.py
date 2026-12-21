@@ -90,7 +90,23 @@ for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"
 # covers every test, even a suite the grouping policy has never heard of.
 assert workflow(plan(["README.md"]))["iphone"] == "none"
 assert workflow(plan(["ThrowingWood/GameView.swift"]))["iphone"] == "build"
-assert set(workflow(plan([]))["other"]) == ALL - {"iOS"}
+# The Mac build rides with the kit tests; alone it keeps its own runner.
+assert workflow(plan([]))["other"] == ["kit+macOS", "tvOS", "visionOS"]
+assert workflow(plan(["scripts/mac-build.sh"]))["other"] == ["macOS"]
+assert workflow(plan(["ThrowingWood/GameView.swift"]))["other"] == ["macOS"]
+assert workflow(plan(["ThrowingWoodTV/X.swift"]))["other"] == ["tvOS"]
+# The sync rollback test runs only for what it exercises.
+assert plan([], broad=True)["vendor"] and plan([])["vendor"]
+for path in ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh", "ThrowingWoodKit/Package.swift",
+             "ThrowingWoodKit/Sources/KubbEngine/Engine/version.lua",
+             "ThrowingWoodKit/Sources/KubbEngine/Engines/3.2/version.lua",
+             "ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/hashes.json"):
+    assert plan([path])["vendor"], path
+for path in ("ThrowingWood/GameView.swift", "ThrowingWoodKit/Sources/KubbPitch/Emotes.swift", "docs/x.md"):
+    assert not plan([path])["vendor"], path
+assert Path("ThrowingWoodKit/Sources/KubbEngine/Engine/version.lua").is_file()
+assert Path("ThrowingWoodKit/Sources/KubbEngine/Engines/3.2").is_dir()
+assert "needs.changes.outputs.vendor == 'true'" in kit and "\n  fast:" not in kit
 assert workflow(plan(["scripts/iphone-ui.sh"]))["iphone"] == "split"
 assert workflow(plan(["ThrowingWoodUITests/ElementWait.swift"]))["iphone"] == "split"
 

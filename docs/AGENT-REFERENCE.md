@@ -57,9 +57,14 @@ review steps.
   -destination 'platform=iOS Simulator,name=iPhone 17'`.
 - The app: `xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`.
-- The pull request jobs verify the vendored engine, sync rollback and version
-  arithmetic. Swift changes also exercise the affected targets in parallel: a sample of kit
-  tests and simulator builds of each affected app and its UI test bundle. Changed kit suites
+- The pull request jobs verify the vendored files and version arithmetic on a Linux
+  runner, and the sync rollback when the sync script, the vendored engines, the golden
+  corpus or Package.swift change. Swift changes also exercise the affected targets in
+  parallel: a sample of kit tests and simulator builds of each affected app and its UI
+  test bundle. The Mac build runs after the kit tests on their runner when both are
+  affected. The kit job restores the Debug build the `warm` workflow saves from each push
+  to main (a pull request cannot read another's cache), and `scripts/kit-cache.sh pin`
+  sets mtimes so that only the files changed since that commit recompile. Changed kit suites
   and the words and protocol contracts run with the kit. Changed iOS UI suites and mapped
   screens run on iPhone 17 simulators. With no selected tests CI only builds for testing.
   For up to four suites the same runner builds and tests. For five or more, or a full
