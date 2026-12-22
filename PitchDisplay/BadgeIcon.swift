@@ -40,6 +40,11 @@ struct BadgeIcon: View {
   let level: String
   var size: CGFloat = 52
   @Environment(\.displayScale) private var scale
+  @Environment(\.scenePhase) private var phase
+  private struct Ask: Equatable {
+    let path: String?
+    let active: Bool
+  }
   var body: some View {
     // no path before a served list is held: the app's own then
     let path = BadgeDefs.iconPath(badge, level: level, px: Double(size * scale))
@@ -53,8 +58,10 @@ struct BadgeIcon: View {
     }
     .frame(width: size, height: size)
     .accessibilityHidden(true)
-    .task(id: path) {
-      if let path { await BadgeArt.shared.ask(path) }
+    // and again each time the app comes to the front: Home's stays on screen for days, and
+    // an ask may have found no network (`BadgeArt` keeps to once a day)
+    .task(id: Ask(path: path, active: phase == .active)) {
+      if let path, phase == .active { await BadgeArt.shared.ask(path) }
     }
   }
 }
