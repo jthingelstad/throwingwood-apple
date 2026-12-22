@@ -419,6 +419,8 @@ struct MatchScreen: View {
   @State private var endPlayer: PlayerWho?
   /// A watcher's player card, opened from the Watching row (WatchersRow.swift).
   @State private var watcherCard: PlayerWho?
+  /// The foot of the away line and the watchers' faces under the strip, while either shows.
+  @State private var underFoot: CGFloat?
   /// The bot's speed and skip row's width, for its place beside the rail.
   @State private var cpuRowWidth: CGFloat?
   @Environment(\.screenGeometry) private var screen
@@ -477,7 +479,11 @@ struct MatchScreen: View {
               WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
             }
           }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { underFoot = $0 }
+            .onDisappear { underFoot = nil }
             .padding(.leading, screen.safe.left + 8)
+            // upright, short of the minimap at the right
+            .padding(.trailing, screen.wide ? 8 : WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 24)
             .padding(.top, (model.headerBottom ?? screen.safe.top + 66) + 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
@@ -524,8 +530,10 @@ struct MatchScreen: View {
       let whole = WideLayout.verdictBand(
         size: screen.size, safe: screen.safe, headerBottom: model.headerBottom ?? (screen.safe.top + 66),
         aimTop: playing ? nil : pitch.aimTop(in: screen.size), tall: screen.size.height)
-      // under the throw's steps while they show at its left (lookParts)
-      let band = WideLayout.verdictBand(whole, under: stepsShown(n) ? tallSteps : nil)
+      // under the throw's steps while they show at its left (lookParts), and under the
+      // away line and the watchers' faces
+      let lines = underFoot.map { CGRect(x: whole.minX, y: whole.minY, width: whole.width, height: max(1, $0 - whole.minY)) }
+      let band = WideLayout.verdictBand(whole, under: stepsShown(n) ? tallSteps : lines)
       captions(n, room: band.size)
         .frame(maxWidth: .infinity, maxHeight: band.height, alignment: .top)
         .padding(.top, band.minY - whole.minY)
@@ -552,9 +560,11 @@ struct MatchScreen: View {
   }
 
   /// The steps' column upright (MatchLook.tall), nil where it is too narrow to show.
+  /// They go under the away line and the watchers' faces while those stand under the strip.
   private var tallSteps: CGRect? {
     let t = MatchLook.tall(
-      size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom)
+      size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom,
+      cornerFoot: underFoot)
     return t.steps.width >= 100 ? t.steps : nil
   }
 
