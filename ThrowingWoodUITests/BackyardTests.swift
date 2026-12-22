@@ -51,6 +51,44 @@ import XCTest
     XCTAssertTrue(app.buttons["Menu"].appears(within: 10))
   }
 
+  /// A match that is over is no unfinished one: PLAY AGAIN on its card, then PLAY, starts.
+  func testPlayAgainAfterAFinishedMatchDoesNotAsk() {
+    let app = launch()
+    // no throw to go: a resignation there waits for the side's turn
+    app.buttons["by-options"].tap()
+    let off = app.buttons["seg-Throw for first-1"]
+    XCTAssertTrue(off.appears(within: 5))
+    app.swipeUp()
+    off.tap()
+    app.buttons["by-options-sheet-close"].tap()
+    app.buttons["start"].tap()
+    let menu = app.buttons["Menu"]
+    XCTAssertTrue(menu.appears(within: 10))
+    menu.tap()
+    app.buttons["RESIGN"].tap()
+    let again = app.buttons["rematch"]
+    XCTAssertTrue(again.appears(within: 15), "the end card")
+    again.tap()
+    XCTAssertTrue(app.buttons["start"].appears(within: 5))
+    app.buttons["start"].tap()
+    XCTAssertTrue(app.buttons["throw-button"].appears(within: 10), "a new match, nothing asked")
+    XCTAssertFalse(app.alerts.firstMatch.exists)
+  }
+
+  /// VoiceOver's THROW button is where the button is drawn: a touch at either end of its
+  /// frame starts the throw.
+  func testTheThrowButtonIsReadWhereItIsDrawn() {
+    for x in [0.08, 0.92] {
+      let app = launch()
+      app.buttons["start"].tap()
+      let button = app.buttons["throw-button"]
+      XCTAssertTrue(button.appears(within: 10))
+      button.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
+      let power = app.buttons.matching(NSPredicate(format: "identifier == 'throw-button' AND label == 'Power'")).firstMatch
+      XCTAssertTrue(power.appears(within: 3), "the ring runs from a touch at \(x)")
+    }
+  }
+
   func testYouAndABot() {
     let app = launch()
     XCTAssertTrue(app.staticTexts["Backyard"].exists)

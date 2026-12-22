@@ -321,8 +321,12 @@ import Testing
     let save = MatchSave(file: dir.appending(path: "solo-match.json"))
     let app = try startSolo(save, name: "Mighty Maple")
     #expect(VersionWords.oldKept(try #require(try save.read())) == VersionWords.oldSave)
+    // the lobby asks before replacing it only while it can be gone on with (PLAY AGAIN on a
+    // winner card used to say "You have an unfinished match")
+    #expect(try save.holdsUnfinished())
     try computerOrResign(app)
     #expect(app.need?.kind == "over")
+    #expect(try save.read() != nil && !save.holdsUnfinished())
     #expect(VersionWords.oldKept(try #require(try save.read())) == VersionWords.oldMatch)
     #expect(VersionWords.oldSave.hasSuffix("can no longer be continued."))
     #expect(VersionWords.oldMatch.hasSuffix("can no longer be replayed."))

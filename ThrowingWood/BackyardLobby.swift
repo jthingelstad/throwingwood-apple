@@ -297,7 +297,7 @@ struct BackyardLobby: View {
 
   private func play() {
     model.perform {
-      if let saved = try model.save.read(), !PitchSession.isKidMatch(saved) {
+      if try model.save.holdsUnfinished() {
         confirmNewMatch = true
       } else {
         model.start(throw: throwNow)

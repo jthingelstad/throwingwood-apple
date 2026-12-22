@@ -38,11 +38,10 @@ struct MeterReader: View {
           .accessibilitySortPriority(1)
         if !watching {
           // the THROW button BoardView draws (web 3.1.15): THROW, then POWER, then RELEASE
-          let b = ThrowHud.throwButton(
+          let b = model.throwButton(
             size: screen.size,
             safe: ScreenInsets(
-              top: screen.safe.top, left: screen.safe.left, bottom: screen.safe.bottom, right: screen.safe.right),
-            side: model.meter.side)
+              top: screen.safe.top, left: screen.safe.left, bottom: screen.safe.bottom, right: screen.safe.right))
           Color.clear.frame(width: b.width, height: b.height)
             .offset(x: b.minX, y: b.minY)
             .accessibilityElement()
