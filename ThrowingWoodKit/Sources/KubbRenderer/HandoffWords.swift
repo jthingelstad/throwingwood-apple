@@ -30,9 +30,10 @@ public enum HandoffWords {
 
   /// The hand-off card's title: "Your turn" for this device's own turn, else the
   /// team's, the web's words (its handoff-words.js handoffTitle): "Lucky Larch’s
-  /// turn", "Golden Kubblets’ turn", "Their turn" with no name.
+  /// turn", "Golden Kubblets’ turn", "Their turn" with no name. The match's "Computer"
+  /// is its level's bot ("Club Bot’s turn", `SeatWords.shown`).
   public static func title(_ c: MatchNeed.Handoff, own: Bool) -> String {
-    title(name: c.toName, own: own)
+    title(name: SeatWords.shown(c.toName, level: c.throwerLevel), own: own)
   }
   public static func title(name: String, own: Bool) -> String {
     if own { return "Your turn" }
