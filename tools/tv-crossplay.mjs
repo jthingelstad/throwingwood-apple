@@ -104,8 +104,9 @@ const http = createServer(async (req, res) => {
     await page.waitForURL(/\/p\/[2-9a-hjkmnp-z]{8,24}/, { timeout: 30000 });
     const code = new URL(page.url()).pathname.split("/")[2];
     // a new pitch opens on the web's Make your pitch card: START A QUICK PITCH
-    const first = await page.waitForSelector("[data-test=make-pitch-go], [data-test=seat-open-A]", { timeout: 60000 });
-    if ((await first.getAttribute("data-test")) === "make-pitch-go") await first.click();
+    // (its lobby may show for a moment before the card covers it, so the seats prove nothing)
+    const go = await page.waitForSelector("[data-test=make-pitch-go]", { timeout: 15000 }).catch(() => null);
+    await go?.click();
     // the web's own seat taking (its 3.1.4 lobby: tap an open seat, then SIT HERE)
     await page.waitForSelector("[data-test=seat-open-A]", { timeout: 60000 });
     await sit(page, "A");
