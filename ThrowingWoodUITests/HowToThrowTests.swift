@@ -5,9 +5,9 @@ import XCTest
 /// opened from the practice menu and closed back to it. `TEST_RUNNER_TW_SHOTS_DIR=<folder>`
 /// in the xcodebuild environment also saves the pictures.
 @MainActor final class HowToThrowTests: XCTestCase {
-  private func launch() -> XCUIApplication {
+  private func launch(_ review: String = "practicemenu") -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchEnvironment["MATCH_REVIEW"] = "practicemenu"
+    app.launchEnvironment["MATCH_REVIEW"] = review
     app.launchEnvironment["REVIEW_SCENE"] = "day"
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
@@ -22,6 +22,17 @@ import XCTest
     let file = "\(dir)/\(device.replacingOccurrences(of: " ", with: "-"))-\(name).png"
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file))
+  }
+
+  /// The practice pitch has VoiceOver's THROW button too, where the button is drawn.
+  func testPracticeHasTheThrowButton() {
+    let app = launch("practice")
+    let button = app.buttons["throw-button"]
+    XCTAssertTrue(button.appears(within: 15))
+    XCTAssertEqual(button.label, "Throw")
+    button.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    let power = app.buttons.matching(NSPredicate(format: "identifier == 'throw-button' AND label == 'Power'")).firstMatch
+    XCTAssertTrue(power.appears(within: 3), "the ring runs")
   }
 
   func testTheFourStepsThenDone() {

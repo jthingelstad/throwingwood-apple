@@ -136,7 +136,9 @@ public struct EndSides: Equatable, Sendable {
     }
     for side in ["A", "B"] where out.names[side] == SeatWords.team(side) {
       let ps = out.people[side] ?? []
-      if ps.count > 1 { out.names[side] = ps.map(\.name).joined(separator: " & ") }
+      if ps.count > 1, let last = ps.last {
+        out.names[side] = ps.dropLast().map(\.name).joined(separator: ", ") + " & " + last.name
+      }
     }
     return out
   }

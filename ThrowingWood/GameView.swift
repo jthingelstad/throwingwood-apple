@@ -364,6 +364,11 @@ struct GameView: View {
   @ViewBuilder private func practice(wide: Bool, room: MeterRoom) -> some View {
     if let pitch = model.pitch {
       PracticeLook(model: model, pitch: pitch, revision: model.revision)
+        // the THROW button and the meter for VoiceOver, as in a match: without them the
+        // practice pitch had nothing to throw with
+        .overlay {
+          MeterReader(model: model, pitch: pitch, need: nil, playing: pitch.playing, revision: model.revision)
+        }
     }
   }
 }

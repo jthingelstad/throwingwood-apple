@@ -61,6 +61,17 @@ import Testing
     #expect(s.names["B"] == "Pro Bot")
   }
 
+  /// A side of three or more is named as the web names it (sideNamesOf).
+  @Test func aSideOfThreeHasCommas() {
+    let start = #"""
+      {"opts":{"teams":{"A":{"name":"Team A","players":[{"name":"Brave Birch"}]},
+      "B":{"name":"Team B","players":[{"name":"Pro Bot","cpu":true,"level":"pro"},{"name":"Club Bot","cpu":true,"level":"club"},
+      {"name":"Club Bot 2","cpu":true,"level":"club"}]}}}}
+      """#
+    let s = EndSides.solo(start: start, name: "Marta", face: .guest)
+    #expect(s.names["B"] == "Pro Bot, Club Bot & Club Bot 2")
+  }
+
   @Test func aSharedMatchHasNoYou() {
     let sides = EndSides.watched(teams: ["A": "Mossy Fern", "B": "Pro Bot"])
     #expect(sides.me == nil)

@@ -117,27 +117,9 @@ struct Segmented<Value: Hashable>: View {
   @Binding var value: Value
   var full = false
   @Environment(\.isEnabled) private var enabled
+  @Environment(\.dynamicTypeSize) private var type
   var body: some View {
-    HStack(spacing: 2) {
-      ForEach(Array(choices.enumerated()), id: \.offset) { i, c in
-        let on = c.value == value
-        Button {
-          if !on { value = c.value }
-        } label: {
-          Text(c.text).font(bodyFont(15, .bold, relativeTo: .subheadline))
-            .lineLimit(1).minimumScaleFactor(0.75)
-            .foregroundStyle(on ? Color.woodPaper : Color.woodInk)
-            .padding(.horizontal, 12)
-            .frame(minWidth: 52, maxWidth: full ? .infinity : nil, minHeight: TW.touch)
-            .background(on ? Color.woodInk : Color.woodField)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.gamePlain)
-        .accessibilityLabel(c.text)
-        .accessibilityValue(SegmentWords.value(index: i, count: choices.count, selected: on))
-        .accessibilityIdentifier("seg-\(label)-\(i)")
-      }
-    }
+    bar
     // each part is the whole 48 pt tall (its touch); the bar's 3 pt ink line is drawn
     // over their outer edges, the 2 pt rules between them are the ink showing through
     .padding(.horizontal, TW.line - 1)
@@ -148,6 +130,40 @@ struct Segmented<Value: Hashable>: View {
     .opacity(enabled ? 1 : 0.55)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
+  }
+
+  /// The parts side by side; at the largest text sizes one over another where a row would
+  /// cut their words short ("1…", "Six bat…").
+  @ViewBuilder private var bar: some View {
+    if full && type.isAccessibilitySize {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 2) { parts }
+        VStack(spacing: 2) { parts }
+      }
+    } else {
+      HStack(spacing: 2) { parts }
+    }
+  }
+
+  private var parts: some View {
+    ForEach(Array(choices.enumerated()), id: \.offset) { i, c in
+      let on = c.value == value
+      Button {
+        if !on { value = c.value }
+      } label: {
+        Text(c.text).font(bodyFont(15, .bold, relativeTo: .subheadline))
+          .lineLimit(1).minimumScaleFactor(0.75)
+          .foregroundStyle(on ? Color.woodPaper : Color.woodInk)
+          .padding(.horizontal, 12)
+          .frame(minWidth: 52, maxWidth: full ? .infinity : nil, minHeight: TW.touch)
+          .background(on ? Color.woodInk : Color.woodField)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.gamePlain)
+      .accessibilityLabel(c.text)
+      .accessibilityValue(SegmentWords.value(index: i, count: choices.count, selected: on))
+      .accessibilityIdentifier("seg-\(label)-\(i)")
+    }
   }
 }
 

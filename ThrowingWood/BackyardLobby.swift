@@ -382,22 +382,46 @@ struct BackyardSeat<Act: View>: View {
   var you: String? = nil
   var first = false
   @ViewBuilder let act: () -> Act
+  @Environment(\.dynamicTypeSize) private var type
   var body: some View {
     VStack(spacing: 0) {
       if !first { Rectangle().fill(Color.woodHairline).frame(height: TW.hairline) }
-      HStack(spacing: 10) {
-        FacePicture(face: face, size: 32)
-        Text(name).font(bodyFont(16, .semibold)).foregroundStyle(Color.woodInk)
-          .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-        Spacer(minLength: 4)
-        if let you {
-          Text(you).font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
+      // at the largest text sizes the name keeps the line and the rest goes under it
+      if type.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: 0) {
+          who
+          HStack(spacing: 10) {
+            tag
+            Spacer(minLength: 4)
+            act()
+          }
         }
-        act()
+        .padding(.vertical, 6)
+      } else {
+        HStack(spacing: 10) {
+          who
+          Spacer(minLength: 4)
+          tag
+          act()
+        }
+        .frame(minHeight: TW.touch)
       }
-      .frame(minHeight: TW.touch)
     }
     .accessibilityElement(children: .contain)
+  }
+
+  private var who: some View {
+    HStack(spacing: 10) {
+      FacePicture(face: face, size: 32)
+      Text(name).font(bodyFont(16, .semibold)).foregroundStyle(Color.woodInk)
+        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  @ViewBuilder private var tag: some View {
+    if let you {
+      Text(you).font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
+    }
   }
 }
 
