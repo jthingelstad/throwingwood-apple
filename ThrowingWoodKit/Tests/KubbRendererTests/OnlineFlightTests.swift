@@ -125,6 +125,47 @@ private func quick() -> PitchClient.Timing {
     #expect(online.board.canAim)
   }
 
+  /// Another player's throw still being computed as the line drops: the drop waits for it
+  /// (`heldEvents`), and its end leaves the screen on "Reconnecting", not on the match.
+  @Test func aThrowComputedWhileReconnectingKeepsTheCard() async throws {
+    let fake = FakePitch()
+    let (host, online) = try await phonesTurn(on: fake)
+    defer {
+      host.close()
+      online.close()
+    }
+    // the phone's throws until it is the host's turn, each computed at once
+    online.controller.sliceBudgetMs = 10_000
+    for _ in 0..<12 where !host.mayAct {
+      let at = host.sequence
+      if let a = try honestThrow(online.controller) { _ = try await online.controller.take(a) }
+      try await soon { host.sequence > at || host.mayAct }
+      for _ in 0..<600 where online.board.playing || online.board.raiseShowing {
+        try online.tick(1.0 / 20)
+      }
+      try online.tick(1.0 / 60)
+    }
+    online.controller.sliceBudgetMs = 0.2
+    let act = try #require(try honestThrow(host))
+    let at = online.controller.sequence
+    #expect(try await host.take(act))
+    try await soon { fake.match?.seq == host.sequence }
+    try await soon { online.controller.inFlight }
+    try #require(online.controller.sequence == at, "the host's throw is still being computed")
+    var shown: OnlinePitch.Stage?
+    online.changed = { [weak online] in
+      guard let online, shown == nil, online.pitch.status == .reconnecting else { return }
+      shown = online.stage
+    }
+    fake.links(of: online.pitch.you).last?.drop()
+    try await soon { online.pitch.status == .reconnecting }
+    online.controller.finishFlight()
+    try #require(online.pitch.status == .reconnecting, "back before the throw was complete")
+    #expect(online.stage == .reconnecting && shown == .reconnecting)
+    try await soon { online.stage == .match }
+    #expect(online.controller.sequence == host.sequence)
+  }
+
   @Test(arguments: [false, true], [false, true])
   func backgroundingMidThrowStillSendsIt(leaving: Bool, spatial: Bool) async throws {
     let fake = FakePitch()

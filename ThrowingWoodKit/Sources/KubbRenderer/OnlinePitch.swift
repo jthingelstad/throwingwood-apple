@@ -660,7 +660,9 @@ public enum LobbyEntry: Identifiable, Equatable {
   private func jobEnded() {
     guard !ended, !suspended else { return }
     do {
-      try refreshPitch()
+      // a drop that waited for the job is on the screen already ("Reconnecting"): the
+      // join's answer brings the match back, not this
+      if pitch.status == .open { try refreshPitch() }
       try seat()
     } catch { fail(error) }
     changed?()
