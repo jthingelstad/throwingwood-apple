@@ -137,27 +137,32 @@ struct Segmented<Value: Hashable>: View {
   @ViewBuilder private var bar: some View {
     if full && type.isAccessibilitySize {
       ViewThatFits(in: .horizontal) {
-        HStack(spacing: 2) { parts }
-        VStack(spacing: 2) { parts }
+        // the row is measured with each part as wide as the longest: they share it evenly
+        HStack(spacing: 2) { parts(even: true) }
+        VStack(spacing: 2) { parts() }
       }
     } else {
-      HStack(spacing: 2) { parts }
+      HStack(spacing: 2) { parts() }
     }
   }
 
-  private var parts: some View {
+  private func parts(even: Bool = false) -> some View {
     ForEach(Array(choices.enumerated()), id: \.offset) { i, c in
       let on = c.value == value
       Button {
         if !on { value = c.value }
       } label: {
-        Text(c.text).font(bodyFont(15, .bold, relativeTo: .subheadline))
-          .lineLimit(1).minimumScaleFactor(0.75)
-          .foregroundStyle(on ? Color.woodPaper : Color.woodInk)
-          .padding(.horizontal, 12)
-          .frame(minWidth: 52, maxWidth: full ? .infinity : nil, minHeight: TW.touch)
-          .background(on ? Color.woodInk : Color.woodField)
-          .contentShape(Rectangle())
+        ZStack {
+          if even { ForEach(Array(choices.enumerated()), id: \.offset) { Text($0.element.text).hidden() } }
+          Text(c.text)
+        }
+        .font(bodyFont(15, .bold, relativeTo: .subheadline))
+        .lineLimit(1).minimumScaleFactor(0.75)
+        .foregroundStyle(on ? Color.woodPaper : Color.woodInk)
+        .padding(.horizontal, 12)
+        .frame(minWidth: 52, maxWidth: full ? .infinity : nil, minHeight: TW.touch)
+        .background(on ? Color.woodInk : Color.woodField)
+        .contentShape(Rectangle())
       }
       .buttonStyle(.gamePlain)
       .accessibilityLabel(c.text)
