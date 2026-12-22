@@ -349,7 +349,7 @@ struct PracticeLook: View {
       if let corner {
         // the drawn row at `corner`, its 48 pt targets reaching 2 past it
         let r = corner.insetBy(dx: -CornerPlate.reach, dy: -CornerPlate.reach)
-        CornerRow(model: model, pitch: pitch)
+        CornerRow(model: model, pitch: pitch, revision: revision)
           .frame(width: r.width, height: r.height, alignment: .topLeading)
           .offset(x: r.minX, y: r.minY)
       }
@@ -385,6 +385,9 @@ struct PracticeLook: View {
 /// is made (PitchSession.practiceDrill, practiceReset).
 struct CornerRow: View {
   let model: GameModel, pitch: PitchSession
+  /// The session's revision: a press changes nothing else this view stores, so without it
+  /// the switch stayed on the half it was made with.
+  let revision: Int
 
   var body: some View {
     let on = pitch.drilling

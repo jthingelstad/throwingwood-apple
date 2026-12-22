@@ -35,6 +35,18 @@ import XCTest
     XCTAssertTrue(power.appears(within: 3), "the ring runs")
   }
 
+  /// BATONS and KUBBS: the half pressed is the one shown chosen.
+  func testPracticeShowsWhatIsThrown() {
+    let app = launch("practice")
+    let batons = app.buttons["batons"], kubbs = app.buttons["drill"]
+    XCTAssertTrue(kubbs.appears(within: 15))
+    XCTAssertTrue(batons.isSelected && !kubbs.isSelected)
+    kubbs.tap()
+    XCTAssertTrue(kubbs.isSelected && !batons.isSelected)
+    batons.tap()
+    XCTAssertTrue(batons.isSelected && !kubbs.isSelected)
+  }
+
   func testTheFourStepsThenDone() {
     let app = launch()
     let open = app.buttons["How to throw"]
