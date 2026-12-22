@@ -456,7 +456,8 @@ api calls, for the Tester badge. `ServedBadgesTests`; `BADGES_REVIEW=served` or
 **Badge pictures from the site** (2026-12-22). Every badge is drawn by `BadgeIcon`: the kept copy of the site's picture
 (`BadgeArt`), else the app's own (`Art.badge`), else nothing. The picture is the served
 list's `icon`, filled in at the smallest size that covers it, so none is asked for until a
-served list is held. One being shown is asked for at most once a day, with its copy's ETag
+served list is held. One being shown is asked for, then and whenever the app comes to the
+front, at most once a day, with its copy's ETag
 (half an hour after an ask no answer came to). A good answer (200, a whole square PNG, at
 most 1 MB) is kept and swapped in; anything else leaves what is drawn, and says nothing.
 Copies are kept in Application Support (Caches on the Apple TV), 16 MB at most, and a new
