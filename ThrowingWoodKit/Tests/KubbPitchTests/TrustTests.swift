@@ -18,10 +18,10 @@ import Testing
 
   /// Two people, A the host and B, on `minor` (nil: every engine this build carries, so
   /// the newest), raised by the engine so every action is a throw; started.
-  func pair(_ fake: FakePitch, minor: String? = nil, togo: Bool = false) async throws -> (PitchController, PitchController) {
+  func pair(_ fake: FakePitch, minor: String? = nil, togo: Bool = false, timing: PitchClient.Timing = fastTiming()) async throws -> (PitchController, PitchController) {
     let shelf = { try minor.map { try EngineShelf(engine: Engine(minor: $0, appVersion: "0.0-test")) } ?? EngineShelf(appVersion: "0.0-test") }
-    let a = try await player(fake, "Member_A1", engines: shelf())
-    let b = try await player(fake, "Member_B1", engines: shelf())
+    let a = try await player(fake, "Member_A1", engines: shelf(), timing: timing)
+    let b = try await player(fake, "Member_B1", engines: shelf(), timing: timing)
     if togo { #expect(try await a.prepareLobby(options: [:])) }
     try await a.joinTeam("A")
     try await b.joinTeam("B")
@@ -85,6 +85,35 @@ import Testing
   }
 
   // MARK: the engine's hostile cases
+
+  /// While a player is away the host throws for them. The one away comes back and hosts
+  /// again, and a throw made just before that reaches the pitch just after: the pitch keeps
+  /// it, so it counts here too. Later, the same throw is refused as any other.
+  @Test(arguments: [true, false]) func aStandInsThrowCountsJustAfterTheHostChanges(soon: Bool) async throws {
+    let fake = FakePitch()
+    var timing = fastTiming()
+    if !soon { timing.hostLate = .zero }
+    let (a, b) = try await pair(fake, timing: timing)
+    defer {
+      a.close()
+      b.close()
+    }
+    fake.passHost(to: "Member_B1")
+    try await eventually { a.pitch.host == "Member_B1" }
+    let made = try #require(try honestThrow(a))  // A's throw, made by the one standing in
+    let peer = try peerAction(fake, made)
+    let before = try hash(a)
+    fake.passHost(to: "Member_A1")
+    try await eventually { a.pitch.isHost }
+    fake.store(from: "Member_B1", id: "late-1", seq: 1, a: made, h: peer.h, snap: peer.snap, over: false)
+    guard soon else {
+      return try await isOutOfStep(
+        a, fake, kind: .refused, why: "a throw for the other side", refused: "sender", hash: before)
+    }
+    try await eventually { a.sequence == 1 || a.state == .outOfStep }
+    #expect(a.state == .match && a.outOfStep == nil)
+    #expect(try hash(a) == peer.h)
+  }
 
   /// A throw for the other side (B's player throws A's baton): refused before anything
   /// changes, the match out of step on the last good state.

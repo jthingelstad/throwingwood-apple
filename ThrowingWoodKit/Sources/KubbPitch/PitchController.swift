@@ -1920,10 +1920,13 @@ import KubbEngine
 
   /// `applyFrom`'s argument for action `a` from member `from`: the host as of the action
   /// (the last `host` this member heard; for actions replayed on a resume, or with no host
-  /// now, every member who has been host during the match), and the live check.
+  /// now, every member who has been host during the match), and the live check. Another
+  /// member's action just after the host changed is judged by every host of the match too:
+  /// a throw made for a player who was away can reach the pitch after they came back, and
+  /// the pitch keeps it (the web's `hostsNow`).
   private func checkedApply(_ a: JSONText, from: String, check: Bool = true) -> JS {
-    let host: JS =
-      replaying || pitch.host == nil ? .array(hosts.map(JS.string)) : .string(pitch.host!)
+    let any = replaying || pitch.host == nil || (from != pitch.you && pitch.hostIsNew)
+    let host: JS = any ? .array(hosts.map(JS.string)) : .string(pitch.host!)
     return .object([("a", .raw(a)), ("from", .string(from)), ("ctx", .object([("host", host)])), ("check", .bool(check))])
   }
 

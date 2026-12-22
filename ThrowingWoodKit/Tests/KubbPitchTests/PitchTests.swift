@@ -7,9 +7,10 @@ import Testing
 /// A member of a fake pitch with a real engine: the controller as the app runs it.
 @MainActor func player(
   _ fake: FakePitch, _ id: String, engines: EngineShelf? = nil, observing: Bool = false,
-  identities: (any PitchIdentityStore)? = nil, reveals: (any PitchRevealStore)? = nil
+  identities: (any PitchIdentityStore)? = nil, reveals: (any PitchRevealStore)? = nil,
+  timing: PitchClient.Timing = fastTiming()
 ) async throws -> PitchController {
-  let pitch = try makeClient(fake.factory, store: MemoryID(id), observing: observing, identities: identities)
+  let pitch = try makeClient(fake.factory, store: MemoryID(id), observing: observing, timing: timing, identities: identities)
   let p = try PitchController(pitch: pitch, engines: engines ?? EngineShelf(appVersion: "0.0-test"))
   p.revealStore = reveals
   p.connect()
