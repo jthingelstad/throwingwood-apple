@@ -58,9 +58,8 @@ private func quick() -> PitchClient.Timing {
     return early || lifted
   }
 
-  @Test(arguments: [false, true], [false, true])
-  func backgroundingMidThrowStillSendsIt(leaving: Bool, spatial: Bool) async throws {
-    let fake = FakePitch()
+  /// A match on `fake` at the phone's turn to throw.
+  private func phonesTurn(on fake: FakePitch) async throws -> (host: PitchController, online: OnlinePitch) {
     let host = try PitchController(
       pitch: PitchClient(
         url: URL(string: "ws://127.0.0.1:1")!, pitch: fake.code, appVersion: "0.0-test",
@@ -68,7 +67,6 @@ private func quick() -> PitchClient.Timing {
       engines: EngineShelf(appVersion: "0.0-test"))
     host.connect()
     try await host.pitch.ready()
-    defer { host.close() }
     try await host.joinTeam("B")
     _ = try await host.reduce("setOptions", fields: [("options", .object([("raising", .string("auto"))]))])
 
@@ -76,7 +74,6 @@ private func quick() -> PitchClient.Timing {
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: false,
       name: "Brave Birch", appVersion: "0.0-test", store: FlightID("Phone_Member"), timing: quick(),
       defaults: UserDefaults(suiteName: "flight-\(UUID().uuidString)")!, factory: fake.factory)
-    defer { online.close() }
     // a small budget: the phone's throw is surely still being computed a frame after it
     online.board.sliceBudgetMs = 0.2
     online.controller.sliceBudgetMs = 0.2
@@ -105,6 +102,37 @@ private func quick() -> PitchClient.Timing {
       await Task.yield()
     }
     try #require(online.board.canAim && online.controller.mayAct, "the phone's turn")
+    return (host, online)
+  }
+
+  /// The line drops and comes back while the phone may throw: the board is as it was, and
+  /// only the right to act went and came. The screen draws again for each (`revision`), or
+  /// ARC, TILT, the steps and VoiceOver's THROW button stay away until a touch.
+  @Test func theRightToActComingBackIsDrawn() async throws {
+    let fake = FakePitch()
+    let (host, online) = try await phonesTurn(on: fake)
+    defer {
+      host.close()
+      online.close()
+    }
+    let before = online.board.revision
+    fake.links(of: online.pitch.you).last?.drop()
+    try await soon { !online.board.acceptsInput }
+    let away = online.board.revision
+    #expect(away > before)
+    try await soon { online.board.acceptsInput }
+    #expect(online.board.revision > away)
+    #expect(online.board.canAim)
+  }
+
+  @Test(arguments: [false, true], [false, true])
+  func backgroundingMidThrowStillSendsIt(leaving: Bool, spatial: Bool) async throws {
+    let fake = FakePitch()
+    let (host, online) = try await phonesTurn(on: fake)
+    defer {
+      host.close()
+      online.close()
+    }
     let before = host.sequence
 
     // the phone's swing, released; its throw then in flight on the board
