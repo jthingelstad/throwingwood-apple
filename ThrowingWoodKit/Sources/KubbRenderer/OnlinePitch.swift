@@ -1168,12 +1168,14 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   // MARK: - The PIN (PROTOCOL.md 4c; the web's src/ui/pin.js)
 
+  /// The host may set or clear the PIN from the lobby: never on a 3.0 pitch, whose PIN is
+  /// the record's, fixed when it was made (PROTOCOL.md 4d). A screen offers it only then.
+  public var canSetPin: Bool { isHost && !observing && houseLevel == nil && !pitchFixed }
+
   /// The host sets the pitch's PIN (four digits) or clears it (nil): sent to the pitch,
   /// the digits kept in memory to show here. Never on a house pitch or revision 2.
   @discardableResult public func setPin(_ digits: String?) -> Bool {
-    guard isHost, !observing, houseLevel == nil else { return false }
-    // 3.0: the PIN is the record's, fixed when the pitch was made (PROTOCOL.md 4d)
-    guard !pitchFixed else { return false }
+    guard canSetPin else { return false }
     guard pitch.setPin(digits) else { return false }
     pinDigits = digits
     changed?()
