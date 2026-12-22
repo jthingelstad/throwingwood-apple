@@ -146,6 +146,8 @@ import Foundation
   var resumeMax = 64
   /// The next `act` is refused with this reason whatever it is.
   var refuseNext: String?
+  /// This many more document writes are lost on the way (a line that drops as they go).
+  var losesWrites = 0
   /// Revision 2 (PROTOCOL.md section 3a): ids bound to a key after their member went, and
   /// the members the host took off.
   var retired: [String: String] = [:]
@@ -327,6 +329,10 @@ import Foundation
       let (s, ts) = stamp()
       broadcast(.object([("t", .string("member")), ("member", view(id, members[id]!)), ("host", host.map(JS.string) ?? .null), ("s", .int(s)), ("ts", .int(ts))]))
     case "set":
+      if losesWrites > 0 {
+        losesWrites -= 1
+        return
+      }
       // every client (section 3a): while a match runs only the host writes the lobby
       if let M = match, !M.over, id != host, (try? JSONNode.parse(doc))?["started"]?.bool == true {
         return error(link, "not-host", re: "set", id: msg["id"])

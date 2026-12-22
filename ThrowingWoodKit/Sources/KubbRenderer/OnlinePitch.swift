@@ -462,6 +462,8 @@ public enum LobbyEntry: Identifiable, Equatable {
   public var changed: (() -> Void)?
   private let create: Bool
   private var firstJoin = true
+  /// This pitch has had a lobby since it was opened here: with none now, it is gone.
+  private var hadLobby = false
   private var suspended = false
   private var ended = false
   private var timeout: Task<Void, Never>?
@@ -867,7 +869,9 @@ public enum LobbyEntry: Identifiable, Equatable {
             changed?()
             return
           }
-          if !create || !firstJoin {
+          // made here with no record: laid out now, again on a later join that finds it
+          // still empty (a drop, or the emotes coming on, before the first write landed)
+          if !create || hadLobby {
             gone()
             changed?()
             return
@@ -946,6 +950,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     isHost = pitch.isHost
     if hostChanged { openKey = nil }
     let doc = try JSONNode.parse(pitch.document)
+    if pitch.document != .null { hadLobby = true }
     isOpen = doc["open"]?.bool == true
     houseLevel = PitchNaming.houseLevel(doc)
     if controller.state == .namesRefused, doc["started"]?.bool == true {

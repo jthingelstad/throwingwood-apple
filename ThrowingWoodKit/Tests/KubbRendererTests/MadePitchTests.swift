@@ -67,6 +67,36 @@ private func quick() -> PitchClient.Timing {
     #expect(online.isOpen && online.options["scene"] == "beach")
   }
 
+  /// A pitch made with no record (the Apple TV's own, and a phone's where the api makes
+  /// none) that joins again before its first lobby landed, a drop or the emotes coming on:
+  /// it is still this device's to lay out, never "This pitch is gone."
+  @Test func aNewPitchJoinedAgainBeforeItsLobbyLandedIsNotGone() async throws {
+    let fake = FakePitch()
+    fake.losesWrites = 1
+    let online = try maker(fake, made: nil)
+    defer { online.close() }
+    online.connect()
+    try await soon { fake.losesWrites == 0 }
+    online.pitch.rejoin()
+    try await soon { online.stage == .lobby || online.stage == .notFound }
+    #expect(online.stage == .lobby)
+    #expect(fake.v > 0 && fake.links.count == 2)
+  }
+
+  /// A lobby that was here and is not any more is a pitch that is gone, its maker's too.
+  @Test func aMadePitchWhoseLobbyWentIsGone() async throws {
+    let fake = FakePitch()
+    let online = try maker(fake, made: nil)
+    defer { online.close() }
+    online.connect()
+    try await soon { online.stage == .lobby }
+    fake.doc = JSONText.null
+    fake.v = 0
+    online.pitch.rejoin()
+    try await soon { online.stage == .notFound }
+    #expect(online.stage == .notFound)
+  }
+
   /// (web #408) The maker writes the record's tag with its fields, so the lobby shows it at
   /// once; a pitch with no name goes by it.
   /// A Quick Pitch stays one in what the maker keeps (the Apple TV's pill says "today only").
