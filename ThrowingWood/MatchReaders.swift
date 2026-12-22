@@ -8,7 +8,8 @@ import SwiftUI
 /// the minimap are drawn by BoardView (Core Graphics); these are invisible elements on
 /// their frames, so the order is the screen's and nothing drawn is left unread.
 struct MeterReader: View {
-  let model: GameModel, pitch: PitchSession, need: MatchNeed, playing: Bool
+  /// `need`: the match's; nil on the practice pitch, where every throw is yours.
+  let model: GameModel, pitch: PitchSession, need: MatchNeed?, playing: Bool
   /// The session's revision: SwiftUI compares a view's stored values to decide whether to
   /// run its body again, and the hand-off going (or a raise show ending) changes nothing
   /// else here (the same need, the same session), so without it the meter stayed out of
@@ -17,7 +18,7 @@ struct MeterReader: View {
   @Environment(\.screenGeometry) private var screen
 
   var body: some View {
-    let shown = !playing && !pitch.raiseShowing && need.aims && pitch.handoff == nil && !pitch.wideOn && need.winner == nil
+    let shown = !playing && !pitch.raiseShowing && need?.aims != false && pitch.handoff == nil && !pitch.wideOn && need?.winner == nil
     ZStack(alignment: .topLeading) {
       Color.clear
       if shown {

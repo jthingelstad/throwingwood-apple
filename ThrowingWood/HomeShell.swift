@@ -287,6 +287,7 @@ struct TabPage<Action: View, Content: View>: View {
   var head: AnyView? = nil
   @ViewBuilder let action: () -> Action
   @ViewBuilder let content: () -> Content
+  @Environment(\.dynamicTypeSize) private var type
 
   var body: some View {
     let shape = UnevenRoundedRectangle(topLeadingRadius: HomeLook.paperRadius, topTrailingRadius: HomeLook.paperRadius)
@@ -315,7 +316,23 @@ struct TabPage<Action: View, Content: View>: View {
     }
   }
 
-  private var top: some View {
+  /// The head, its action beside it; at the largest text sizes under it, so a title with
+  /// a button is not cut short ("Pitch…").
+  @ViewBuilder private var top: some View {
+    if type.isAccessibilitySize && !wide {
+      VStack(alignment: .leading, spacing: 8) {
+        titleRow
+        action()
+      }
+    } else {
+      HStack(alignment: head == nil ? .center : .top, spacing: 12) {
+        titleRow
+        action()
+      }
+    }
+  }
+
+  private var titleRow: some View {
     HStack(alignment: head == nil ? .center : .top, spacing: 12) {
       if let back {
         Button(action: back.action) {
@@ -335,7 +352,6 @@ struct TabPage<Action: View, Content: View>: View {
           .accessibilityIdentifier(titleID ?? "page-title")
       }
       Spacer(minLength: 0)
-      action()
     }
   }
 }
