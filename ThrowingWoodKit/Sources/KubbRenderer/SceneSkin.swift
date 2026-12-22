@@ -89,9 +89,9 @@ public struct SceneSkin: Equatable, Sendable {
     default: SkinPaint(0xf7f0de)
     }
   }
-  /// A 2 pt line round the THROW button where its face is as dark as the ground under it
-  /// (the web's `--look-hint-edge`): Night and Neon; nil elsewhere.
-  public var lookHintEdge: SkinPaint? { id == "night" || id == "neon" ? ink : nil }
+  /// A 2 pt line round the THROW button where its face is the ground's own colour (the
+  /// web's `--look-hint-edge`): Night, Neon and Black & White; nil elsewhere.
+  public var lookHintEdge: SkinPaint? { id == "day" ? nil : ink }
 
   /// The throw's step now (THROW, POWER, RELEASE) and its type (the web's `.look-step.is-now`:
   /// `var(--marigold)` with #16130f): marigold in every scene, white in Black & White (its

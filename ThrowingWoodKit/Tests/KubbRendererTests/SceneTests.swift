@@ -444,7 +444,8 @@ struct SceneSkinTests {
       let ratio = SkinPaint.contrast(skin.lookPlateInk, shown)
       #expect(ratio >= 7, "\(id) over \(under): \(ratio)")
     }
-    #expect((skin.lookHintEdge != nil) == (id == "night" || id == "neon"))
+    // THROW has an edge where its face is the ground's own colour
+    #expect((skin.lookHintEdge != nil) == (id != "day"))
   }
 
   /// The status bar reads over every scene's sky (the 2026-11-22 review pictures: Black
