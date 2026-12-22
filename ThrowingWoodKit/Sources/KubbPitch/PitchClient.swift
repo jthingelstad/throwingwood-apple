@@ -106,6 +106,9 @@ import Foundation
     public var pong: Duration = .seconds(10)
     /// Each backoff wait after the first, ± this share at random (the web's retryJitter).
     public var retryJitter = 0.25
+    /// So long after a change of host, or after joining, the host before may still have
+    /// acted as host (the web's hostLateMs).
+    public var hostLate: Duration = .seconds(10)
     public init() {}
   }
   public typealias Reducer = @MainActor (JSONText) throws -> JSONText?
@@ -155,7 +158,13 @@ import Foundation
   /// Joined as an observer: never writes, acts, hosts or casts.
   public let observing: Bool
   public private(set) var status: Status = .closed
-  public private(set) var host: String?
+  public private(set) var host: String? {
+    didSet { if host != oldValue { hostAt = clock.ms } }
+  }
+  /// When the host last changed, or this member last joined (`clock.ms`).
+  private var hostAt = 0
+  /// Whether the host before this one may still have acted as host (`Timing.hostLate`).
+  var hostIsNew: Bool { .milliseconds(clock.ms - hostAt) < timing.hostLate }
   public private(set) var members: [JSONNode] = []
   public private(set) var version = 0
   public private(set) var document = JSONText.null
@@ -571,6 +580,7 @@ import Foundation
       pinAsked = nil
       s = msg["s"]?.int ?? s
       host = msg["host"]?.string
+      hostAt = clock.ms
       members = msg["members"]?.items ?? []
       if let doc = msg["doc"] {
         version = msg["v"]?.int ?? 0
