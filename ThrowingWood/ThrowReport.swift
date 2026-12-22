@@ -115,17 +115,24 @@ struct ReportCard: View {
             PaintPicture(pieces: report.candidates, paint: $paint, disabled: sending)
           }
           Text(kind == .throw ? Self.throwNote : Self.feedbackNote).font(bodyFont(14, relativeTo: .footnote))
-          if !status.isEmpty { Text(status) }
         }
       }
     } buttons: {
       if sent {
         Button("BACK TO THE PITCH", action: close).buttonStyle(WoodButton())
       } else {
-        HStack {
-          Button(sending ? "SENDING…" : "SEND", action: send).disabled(sending || !ready)
-          Button("CANCEL", action: close).disabled(sending)
-        }.buttonStyle(WoodButton())
+        VStack(alignment: .leading, spacing: 10) {
+          // over the buttons, where it is seen: the card scrolls, and its foot is under
+          // the painted pitch
+          if !status.isEmpty {
+            Text(status).font(bodyFont(15, .bold)).fixedSize(horizontal: false, vertical: true)
+              .accessibilityIdentifier("report-status")
+          }
+          HStack {
+            Button(sending ? "SENDING…" : "SEND", action: send).disabled(sending || !ready)
+            Button("CANCEL", action: close).disabled(sending)
+          }.buttonStyle(WoodButton())
+        }
       }
     }
     // the keyboard goes with a drag down the rows, or DONE over it

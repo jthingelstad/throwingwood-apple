@@ -888,6 +888,7 @@ import UIKit
           if screen == .settings, settingsReturn == .pitch { settingsReturn = .match }
           // so does HOW TO THROW opened from the welcome: its DONE goes to the match
           if screen == .howTo, howToReturn == .pitch { howToReturn = .match }
+          if screen == .report, reportReturn == .pitch { reportReturn = .match }
         } else if screen == .settings {
           // and back to the lobby when the match it would return to is over
           if settingsReturn == .match { settingsReturn = .pitch }
@@ -895,6 +896,10 @@ import UIKit
           // HOW TO THROW from the welcome stays open while the lobby changes, and goes
           // back to the lobby once the match it would return to is over
           howToReturn = .pitch
+        } else if screen == .report, reportReturn == .pitch || reportReturn == .match {
+          // feedback being written stays through a reconnect (a look at another app is one)
+          // and the match's end: what was typed is only in the card
+          reportReturn = .pitch
         } else {
           screen = .pitch
         }
