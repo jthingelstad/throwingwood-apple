@@ -102,6 +102,13 @@ import UIKit
   func wideLook(size: CGSize, safe: ScreenInsets, corner: Bool = false) -> MatchLook.Wide {
     MatchLook.wide(size: size, safe: safe, side: meter.side, stripHeight: stripHeight, corner: corner)
   }
+  /// The THROW button's frame (window points): in the throw tray upright, in the rail on
+  /// its side. The board draws it and VoiceOver reads it here.
+  func throwButton(size: CGSize, safe: ScreenInsets) -> CGRect {
+    WideLayout.isWide(size)
+      ? wideLook(size: size, safe: safe).hint
+      : MatchLook.tall(size: size, safe: safe, side: meter.side, headerBottom: headerBottom).hint
+  }
   /// The Emotes button's frame (window points): the picker opens under it.
   var emoteButtonFrame: CGRect?
   var joinInput = ""

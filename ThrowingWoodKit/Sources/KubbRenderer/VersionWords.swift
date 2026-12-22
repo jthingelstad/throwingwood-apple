@@ -23,10 +23,7 @@ public enum VersionWords {
   /// snapshot's text alone (`save.game.phase`, which every engine has written), since no
   /// carried engine can open it; anything unreadable counts as in progress.
   public static func oldKept(_ snapshot: String) -> String {
-    guard let snap = try? JSONNode.parse(snapshot), snap.kind == .object else { return oldSave }
-    let game = snap["save"]?["game"]
-    let over = game?["phase"]?.string == "over" || game?["winner"]?.string != nil
-    return over ? oldMatch : oldSave
+    MatchSave.isOver(snapshot) ? oldMatch : oldSave
   }
 
   /// The one sentence a player hears when it is this app that is behind (the owner,

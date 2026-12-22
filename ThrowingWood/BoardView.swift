@@ -862,16 +862,11 @@ import UIKit
     return MatchLook.bar(size: bounds.size, safe: insets)
   }
 
-  /// The upright parts of the new look on this screen (MatchLook.tall).
-  private var lookParts: MatchLook.Tall {
-    MatchLook.tall(size: bounds.size, safe: insets, side: model.meter.side, headerBottom: model.headerBottom)
-  }
-
   /// The wide parts of the new look on this screen (MatchLook.wide).
   private var wideLook: MatchLook.Wide { model.wideLook(size: bounds.size, safe: insets) }
 
   /// The hint's frame: in the throw tray upright, in the rail on its side.
-  private var lookHint: CGRect { WideLayout.isWide(bounds.size) ? wideLook.hint : lookParts.hint }
+  private var lookHint: CGRect { model.throwButton(size: bounds.size, safe: insets) }
 
   /// The THROW button's frame while the player's own throw waits or runs (the web's
   /// hintFor: shown while this player may act and aims, nothing playing); nil otherwise.

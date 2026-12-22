@@ -365,6 +365,21 @@ public struct MatchSave {
       where e.code == .fileReadNoSuchFile
     { return nil }
   }
+  /// Whether a kept snapshot's match is over: its winner card stays kept until HOME or the
+  /// next match. Read from the text alone (`save.game.phase`, which every engine has
+  /// written); anything unreadable counts as in progress.
+  public static func isOver(_ snapshot: String) -> Bool {
+    guard let snap = try? JSONNode.parse(snapshot), snap.kind == .object else { return false }
+    let game = snap["save"]?["game"]
+    return game?["phase"]?.string == "over" || game?["winner"]?.string != nil
+  }
+  /// Whether PLAY in the Backyard lobby would replace a match the player can still go on
+  /// with: not one that is over (PLAY AGAIN on its winner card), nor a Kid match, which is
+  /// never carried on.
+  public func holdsUnfinished() throws -> Bool {
+    guard let kept = try read() else { return false }
+    return !Self.isOver(kept) && !PitchSession.isKidMatch(kept)
+  }
   public func write(_ snapshot: String) throws {
     try FileManager.default.createDirectory(
       at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
