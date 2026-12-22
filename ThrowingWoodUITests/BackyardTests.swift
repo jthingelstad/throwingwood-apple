@@ -6,8 +6,9 @@ import XCTest
 /// any service (every one points at port 1). `TEST_RUNNER_TW_SHOTS_DIR=<folder>` on the
 /// xcodebuild line also saves the pictures.
 @MainActor final class BackyardTests: XCTestCase {
-  private func launch(scene: String = "beach") -> XCUIApplication {
+  private func launch(scene: String = "beach", text size: String? = nil) -> XCUIApplication {
     let app = XCUIApplication()
+    if let size { app.launchArguments = ["-UIPreferredContentSizeCategoryName", size] }
     app.launchEnvironment["MATCH_REVIEW"] = "options"
     app.launchEnvironment["REVIEW_SCENE"] = scene
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
@@ -87,6 +88,20 @@ import XCTest
       let power = app.buttons.matching(NSPredicate(format: "identifier == 'throw-button' AND label == 'Power'")).firstMatch
       XCTAssertTrue(power.appears(within: 3), "the ring runs from a touch at \(x)")
     }
+  }
+
+  /// The largest text: SIDES one over another, each choice the bar's whole width, and your
+  /// own row's act under your name, so no words are cut short.
+  func testTheLargestTextKeepsItsWords() {
+    let app = launch(text: "UICTContentSizeCategoryAccessibilityXXXL")
+    let first = app.buttons["seg-Sides-0"], second = app.buttons["seg-Sides-1"]
+    XCTAssertTrue(first.appears(within: 5))
+    XCTAssertGreaterThanOrEqual(second.frame.minY, first.frame.maxY)
+    XCTAssertEqual(second.frame.width, first.frame.width, accuracy: 1)
+    let act = app.buttons["by-throw"], row = any(app, "by-you").frame
+    XCTAssertGreaterThan(act.frame.minY, row.minY + 40)
+    XCTAssertTrue(row.insetBy(dx: -1, dy: -1).contains(act.frame))
+    save("backyard-largest-text")
   }
 
   func testYouAndABot() {
