@@ -729,7 +729,8 @@ struct MatchScreen: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side == .left ? .bottomLeading : .bottomTrailing)
       }
       // SKIP, or the bot's speed and skip in its place, in the pitch's top right corner
-      // beside the rail (the web's skipPlace)
+      // beside the rail (the web's skipPlace); a watcher's wide view has no rail, so there
+      // it stands in the screen's own corner (the web's `placeRoom`)
       Group {
         if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput {
         } else if pitch.computerTurn {
@@ -743,8 +744,8 @@ struct MatchScreen: View {
           }
         }
       }
-      .padding(.trailing, size.width - look.pitchX1 + MatchLook.tune.plateEdge)
-      .padding(.top, skip.top)
+      .padding(.trailing, (pitch.wideOn ? safe.right : size.width - look.pitchX1) + MatchLook.tune.plateEdge)
+      .padding(.top, pitch.wideOn ? safe.top + MatchLook.tune.railTop : skip.top)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
     }
     // flexible, so the screen it fills is the whole screen without growing the
