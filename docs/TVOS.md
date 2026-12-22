@@ -82,7 +82,9 @@ open seat is dashed: the host's "Add a bot", else "Open seat" where a side has n
   HIDE PIN for the host (this TV's alone, never sent; hidden it reads "PIN · · · ·" and
   "Scan the code, then ask for the PIN."). The TV has no keyboard worth typing on, so ADD A
   PIN and NEW PIN pick four numbers on the TV (`TVPinState.fresh`: never the last PIN, never
-  all one digit or a run), sent as the host's `pin`; CLEAR PIN takes it off. All three are
+  all one digit or a run), sent as the host's `pin`; CLEAR PIN takes it off. They show only where the lobby may
+  change the PIN (`OnlinePitch.canSetPin`), so never on a 3.0 pitch, whose PIN is fixed when
+  it is made: every pitch NEW PITCH makes now. All three are
   revision 3 only (`OnlinePitch.setPin` sends nothing on revision 2). The TV never asks for a
   PIN: a pitch with one that it is asked to watch says "This pitch has a PIN. Watch it from
   a phone." and goes back.

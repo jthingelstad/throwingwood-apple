@@ -520,13 +520,13 @@ struct DisplayLobby: View {
   }
 
   /// The Pin board's frame 5: "FROSTY LANTERN · JOIN ON YOUR PHONE", "PIN 4827", "Scan the
-  /// code, then type the PIN."; the host's SHOW PIN / HIDE PIN, NEW PIN and CLEAR PIN, or
-  /// ADD A PIN on a pitch that may have one (revision 3, never a house pitch).
+  /// code, then type the PIN."; the host's SHOW PIN / HIDE PIN; NEW PIN and CLEAR PIN, or
+  /// ADD A PIN, only where the lobby may change it (`canSetPin`: never a 3.0 pitch).
   @ViewBuilder private var pinBlock: some View {
     let digits = game.shownPinDigits
     switch model.pinState.block(on: game.pinOn, digits: digits) {
     case .none:
-      if hosting, game.pinRowNote != nil {
+      if game.canSetPin, game.pinRowNote != nil {
         DisplayLink(title: TVPinWords.add, size: 26) { model.newPin() }
           .accessibilityIdentifier("pin-add")
           .padding(.top, 6)
@@ -545,8 +545,10 @@ struct DisplayLobby: View {
               DisplayLink(title: toggle, size: 24) { model.pinState.toggle() }
                 .accessibilityIdentifier("pin-toggle")
             }
-            DisplayLink(title: TVPinWords.fresh, size: 24) { model.newPin() }
-            DisplayLink(title: TVPinWords.clear, size: 24) { model.clearPin() }
+            if game.canSetPin {
+              DisplayLink(title: TVPinWords.fresh, size: 24) { model.newPin() }
+              DisplayLink(title: TVPinWords.clear, size: 24) { model.clearPin() }
+            }
           }
           .remoteSection()
         }
@@ -554,7 +556,7 @@ struct DisplayLobby: View {
     case .unknown(let text):
       VStack(spacing: 8) {
         Text(text).font(bigText(24, .bold)).foregroundStyle(Color.displayInk).multilineTextAlignment(.center)
-        if hosting {
+        if game.canSetPin {
           HStack(spacing: 14) {
             DisplayLink(title: TVPinWords.fresh, size: 24) { model.newPin() }
             DisplayLink(title: TVPinWords.clear, size: 24) { model.clearPin() }

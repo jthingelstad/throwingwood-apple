@@ -59,6 +59,7 @@ private func quick() -> PitchClient.Timing {
     #expect(online.pinOn && online.shownPinDigits == "4071")
     #expect(online.pinRowNote == "Anyone new needs the link and this PIN.")
     #expect(!online.setPin("1234") && fake.pin == "4071")
+    #expect(online.isHost && !online.canSetPin, "no screen offers a PIN it cannot set")
     // who can join and the scene stay; the game's options change
     try await online.access(open: false)
     try await online.option("scene", "night")
