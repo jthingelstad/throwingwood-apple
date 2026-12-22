@@ -957,7 +957,7 @@ import UIKit
   }
 
   /// The hint in the throw tray (the web's .look-hint): paper, marigold while POWER and
-  /// RELEASE run, round 22, a 2 pt ink line in Night and Neon (SceneSkin.lookHintEdge),
+  /// RELEASE run, round 22, a 2 pt ink line in Night, Neon and Black & White (SceneSkin.lookHintEdge),
   /// Londrina 18. Pressed: in a
   /// little, with a light ring (the idle ghost's tap, the web's ghost-press).
   private func drawLookHint(_ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool) {
