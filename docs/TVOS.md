@@ -73,8 +73,7 @@ signed-in player's avatar from their card, a guest an outline), name, "host", "a
 their throw; a bot as "Club Bot" with its level's king and "bot"; an empty side's "<Level>
 Bot" with "plays if nobody joins" (the bot that will play it; SELECT picks its level). An
 open seat is dashed: the host's "Add a bot", else "Open seat" where a side has no people.
-"Watching: …" names who watches, and is not there when nobody does. The host's open seat on each team adds a bot ("Computer players", below); the links, SCENE:
-  SNOW · CHANGE (the picker again, go DONE) and LEAVE PITCH, with START (the go button)
+"Watching: …" names who watches, and is not there when nobody does. The host's open seat on each team adds a bot ("Computer players", below); the link LEAVE PITCH, with START (the go button)
   bottom right, which takes the focus as soon as a match can start; the line above it says
   what START will do. The right plate is the join card: the QR code, the code in fours and
   "Scan to join with your phone", then the PIN (below).

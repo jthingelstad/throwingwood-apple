@@ -46,8 +46,6 @@ public enum TVLobbyBoardWords {
   /// Under the bot that plays a side nobody has taken.
   public static let playsUnlessJoined = "plays if nobody joins"
   public static let scan = "Scan to join with your phone"
-  public static let scene = "SCENE"
-  public static let change = "CHANGE"
   public static let leave = "LEAVE PITCH"
   /// The bot that plays a side nobody has taken: "Club Bot" (the engine's empty-side
   /// computer, at the pitch's level), shown before the match as that side's player.

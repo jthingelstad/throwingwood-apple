@@ -573,7 +573,7 @@ import SwiftUI
     }
   }
 
-  /// A side's scene for the next match (the lobby's Scene row, the engine's choices).
+  /// A lobby option for the next match, by its key (the bot's level).
   func pick(_ key: String, _ value: String) {
     guard let game = online, game.isHost else { return }
     Task { try? await game.option(key, value) }
