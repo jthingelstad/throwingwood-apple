@@ -344,10 +344,8 @@ public enum UpdateState: Equatable, Sendable {
   /// cookies, no cache, no credentials), a GET, 10 s, 200 only, 16 KB at most.
   public static let plainGet: Fetch = { url in try await get(url, maxBytes: AppVersions.maxBytes) }
 
-  /// A plain GET of one of the site's files: an ephemeral session, no cookies, no URL
-  /// cache, 10 s, 200 only, at most `maxBytes`. A file is kept with its ETag (`kept`) and
-  /// asked again with `If-None-Match`; a 304 answers from the kept copy (`KeptFetch`).
-  public static func get(_ url: URL, maxBytes: Int, kept: KeptFetch? = .shared) async throws -> Data {
+  /// How the site's files are asked for: no cookies, no URL cache, 10 s.
+  nonisolated static var plain: URLSessionConfiguration {
     let config = URLSessionConfiguration.ephemeral
     config.requestCachePolicy = .reloadIgnoringLocalCacheData
     config.httpShouldSetCookies = false
@@ -355,7 +353,14 @@ public enum UpdateState: Equatable, Sendable {
     config.urlCache = nil
     config.timeoutIntervalForRequest = 10
     config.timeoutIntervalForResource = 15
-    let session = URLSession(configuration: config)
+    return config
+  }
+
+  /// A plain GET of one of the site's files: an ephemeral session, no cookies, no URL
+  /// cache, 10 s, 200 only, at most `maxBytes`. A file is kept with its ETag (`kept`) and
+  /// asked again with `If-None-Match`; a 304 answers from the kept copy (`KeptFetch`).
+  public static func get(_ url: URL, maxBytes: Int, kept: KeptFetch? = .shared) async throws -> Data {
+    let session = URLSession(configuration: plain)
     defer { session.finishTasksAndInvalidate() }
     var request = URLRequest(url: url)
     request.httpMethod = "GET"
