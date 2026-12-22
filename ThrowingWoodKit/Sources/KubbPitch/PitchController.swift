@@ -2310,8 +2310,20 @@ import KubbEngine
 
   /// This member's own action, applied (`out`): kept, sent and shown.
   private func took(_ action: JSONText, _ out: JSONNode, reveal: JSONText?) throws -> Bool {
-    guard state == .match, pitch.status == .open else { return false }
+    guard state == .match else { return false }
     if out["ok"]?.bool == false { return false }
+    // the connection may have dropped while the throw was computed: it waits in the pitch
+    // client's outbox for the reconnect, as one sent just before the drop does. On a pitch
+    // that has closed the engine, which has played it, goes back to the match: left a throw
+    // ahead, it refuses every throw after it
+    guard pitch.status == .open || pitch.status == .reconnecting else {
+      if let snap = match?["snap"]?.string {
+        _ = try engine.call("restore", json: snap)
+        control = .null
+        try refreshSeat()
+      }
+      return false
+    }
     // the reveal is kept on the device before its commitment goes
     if let reveal, let side = (try? JSONNode.parse(reveal))?["side"]?.string {
       if revealsMatch != matchNumber { heldReveals = [:] }

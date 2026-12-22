@@ -145,6 +145,41 @@ import Testing
     #expect(try hash(peer) == hash(actor))
   }
 
+  /// The connection drops while this member's own throw is being computed: the throw is
+  /// kept and sent on the reconnect, as one already in the outbox is, and the match goes on.
+  /// (It was refused after the engine had played it, so the engine stayed a throw ahead of
+  /// the match and every throw after it was refused.)
+  @Test func aThrowReleasedAsTheConnectionDropsIsSentOnTheReconnect() async throws {
+    let fake = FakePitch()
+    let (a, b) = try await pair(fake, sliced: true, keptB: ObserverPitchIdentities())
+    defer {
+      a.close()
+      b.close()
+    }
+    for made in 1...3 {
+      let actor = a.mayAct ? a : b
+      let action = try #require(try honestThrow(actor))
+      let taken = Seen()
+      actor.submit(action) { taken.landed = try? $0.get() }
+      #expect(actor.inFlight)
+      if made == 1 {
+        for link in fake.links(of: actor.pitch.you) { link.drop() }
+        try await eventually { actor.pitch.status != .open }
+        #expect(actor.inFlight && taken.landed == nil)
+        // the last slice, with the line still down
+        actor.finishFlight()
+        #expect(taken.landed == true && actor.outstanding.count == 1)
+      }
+      try await pumping([a, b]) {
+        taken.landed != nil && a.sequence == made && b.sequence == made && a.outstanding.isEmpty
+          && b.outstanding.isEmpty && !a.inFlight && !b.inFlight && actor.pitch.status == .open
+      }
+      #expect(taken.landed == true)
+      #expect(try hash(a) == hash(b))
+    }
+    #expect(a.state == .match && b.state == .match)
+  }
+
   /// An engine refusal from a rebuild's later slice (a log the engine cannot take, met only
   /// part way through) is what the same refusal from the whole call is: the match out of
   /// step as a start that is not one (`.start`, with the engine's words), never a failed
