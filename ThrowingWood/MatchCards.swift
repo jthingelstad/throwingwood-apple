@@ -1271,8 +1271,8 @@ struct MatchScreen: View {
     VStack(alignment: .leading, spacing: 4) {
       Text("TURN \(c.turn)").font(.caption.bold()).tracking(1.5)
       if let kid = HandoffWords.kid(pitch.need) { Text(kid).font(.subheadline.bold()) }
-      Text(c.toName).font(displayFont(30))
-      if let took = c.took, let from = c.fromName {
+      Text(SeatWords.shown(c.toName, level: c.throwerLevel ?? model.botLevel)).font(displayFont(30))
+      if let took = c.took, let from = c.fromName.map({ SeatWords.shown($0, level: model.botLevel) }) {
         Text("\(from) took \(took.field) field and \(took.base) base kubbs.").font(.subheadline)
       }
       Text(HandoffWords.throwLine(c, watcher: true)).font(.subheadline)

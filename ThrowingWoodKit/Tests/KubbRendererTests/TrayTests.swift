@@ -324,6 +324,16 @@ import Testing
     #expect(HandoffWords.line(batons: 6, kubbs: 0, at: "FIELD 2", raise: true) == "Stand your kubbs up.")
   }
 
+  /// Watched, the side the match calls "Computer" is its level's bot, as in the score.
+  @Test func aWatchedBotsTurnSaysItsName() throws {
+    func card(_ level: String) throws -> MatchNeed.Handoff {
+      try JSONDecoder().decode(MatchNeed.Handoff.self, from: Data(
+        #"{"toName":"Computer","turn":2,"kubbs":0,"batons":4,"baseText":[]\#(level)}"#.utf8))
+    }
+    #expect(HandoffWords.title(try card(#","thrower":"Computer","throwerCpu":true,"throwerLevel":"club""#), own: false) == "Club Bot’s turn")
+    #expect(HandoffWords.title(try card(""), own: false) == "Bot’s turn")
+  }
+
   /// The solo match's first hand-off is the player's own ("Your turn"), its line from
   /// the engine's rail; the computer's turn shows no card at all.
   @Test func theComputersTurnShowsNoCard() throws {

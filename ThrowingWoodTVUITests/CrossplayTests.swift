@@ -113,6 +113,9 @@ final class CrossplayTests: XCTestCase {
         shot("5-winner")
         break
       }
+      // the side the match calls "Computer" is its level's bot in every word shown
+      let raw = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Computer'")).firstMatch
+      if raw.exists { XCTFail("the bot's name while it plays: \(raw.label)"); break }
       frames += 1
       if frames % 4 == 0 { shot(String(format: "3-match-%03d", frames / 4)) }
       if matched.count >= actions && env["TV_UNTIL_OVER"] != "1" { break }

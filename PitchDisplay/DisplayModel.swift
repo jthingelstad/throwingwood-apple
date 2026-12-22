@@ -1274,7 +1274,7 @@ struct Broadcast: Equatable {
     if let t = need.teams { teams = SeatWords.shownTeams(t, level: level) ?? t }
     standing = need.standing ?? [:]
     throwing = need.side
-    thrower = need.setup?.thrower?.name ?? need.team
+    thrower = (need.setup?.thrower?.name ?? need.team).map { SeatWords.shown($0, level: need.setup?.thrower?.level ?? level) }
     line = HeaderWords.line(
       turn: need.turn ?? 1, n: need.setup?.n, of: need.setup?.of, projectile: need.setup?.projectile,
       watching: false, thrower: need.setup?.thrower)
