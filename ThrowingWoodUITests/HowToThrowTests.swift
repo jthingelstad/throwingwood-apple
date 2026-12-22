@@ -40,11 +40,20 @@ import XCTest
     let app = launch("practice")
     let batons = app.buttons["batons"], kubbs = app.buttons["drill"]
     XCTAssertTrue(kubbs.appears(within: 15))
-    XCTAssertTrue(batons.isSelected && !kubbs.isSelected)
+    /// The switch as it stands once the press is drawn (a slow machine takes a moment).
+    func shows(_ on: XCUIElement, not off: XCUIElement) -> Bool {
+      let end = Date().addingTimeInterval(10)
+      while Date() < end {
+        if on.isSelected && !off.isSelected { return true }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+      }
+      return false
+    }
+    XCTAssertTrue(shows(batons, not: kubbs))
     kubbs.tap()
-    XCTAssertTrue(kubbs.isSelected && !batons.isSelected)
+    XCTAssertTrue(shows(kubbs, not: batons))
     batons.tap()
-    XCTAssertTrue(batons.isSelected && !kubbs.isSelected)
+    XCTAssertTrue(shows(batons, not: kubbs))
   }
 
   func testTheFourStepsThenDone() {
