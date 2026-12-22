@@ -359,7 +359,12 @@ public final class PitchSession {
   /// side has committed (kubb-engine docs/SESSION.md "The blind throw to go").
   var onlineSealed: ((_ commit: JSONText, _ reveal: JSONText) throws -> Void)?
   public internal(set) var acceptsInput = true {
-    didSet { if !acceptsInput { invalidateMeterContact() } }
+    didSet {
+      if !acceptsInput { invalidateMeterContact() }
+      // the tray, the steps and the readers show while this device may act: drawn again
+      // when only that changes (a connection back mid-turn)
+      if acceptsInput != oldValue { revision += 1 }
+    }
   }
   var runsComputer = true
   /// A replay (SoloReplay): the computer's think and swing run in the engine's frame, which
