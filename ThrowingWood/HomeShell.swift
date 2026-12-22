@@ -532,7 +532,6 @@ private struct TabArt: View {
   let tab: HomeTab
   let model: GameModel
   let px: CGFloat
-  @Environment(\.displayScale) private var scale
   var body: some View {
     switch tab {
     case .play:
@@ -542,9 +541,7 @@ private struct TabArt: View {
     case .locker:
       ChipArt(size: px)
     case .badges:
-      if let image = Art.badge("winner", level: "club", points: px, scale: scale) {
-        Image(decorative: image, scale: 1).resizable().frame(width: px, height: px)
-      }
+      BadgeIcon(badge: "winner", level: "club", size: px)
     case .you:
       AvatarPicture(king: model.homeWho == .signedIn ? model.account.account?.card?.king : nil, size: px)
         .clipShape(Circle())

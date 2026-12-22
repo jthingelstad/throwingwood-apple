@@ -1,4 +1,3 @@
-import ImageIO
 import KubbEngine
 import KubbPitch
 import KubbRenderer
@@ -16,6 +15,11 @@ import SwiftUI
   private static var read: BadgeList??
   private static let served = Served()
   static var current: BadgeList? { served.list ?? engine }
+  /// A served badge's picture at the site, nil while no list is held. The engine's list
+  /// names no pictures, so none is started to ask it.
+  static func iconPath(_ badge: String, level: String, px: Double) -> String? {
+    served.list?.iconPath(badge, level: level, px: px)
+  }
   static var engine: BadgeList? {
     if let read { return read }
     let list = (try? Engine(appVersion: DisplayModel.version)).flatMap { BadgeList.of($0) }
@@ -28,37 +32,20 @@ import SwiftUI
   static let check = BadgeCheck(take: { BadgeDefs.hold($0) })
 }
 
-/// A served badge icon (`icon` of `/badges.json`, filled in), for a badge the app has no
-/// art for: a plain GET of the site, 200 only, at most 1 MB, kept for the launch.
-@MainActor enum ServedBadgeArt {
-  private static var kept: [String: CGImage] = [:]
-  static func image(_ path: String) async -> CGImage? {
-    if let hit = kept[path] { return hit }
-    guard let url = URL(string: path, relativeTo: PitchEndpoints.site),
-      let data = try? await UpdateCheck.get(url, maxBytes: 1 << 20),
-      let source = CGImageSourceCreateWithData(data as CFData, nil),
-      let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-    else { return nil }
-    kept[path] = image
-    return image
-  }
-}
-
-/// A badge's icon at a level (2.1.2, the web's badgeImg), or nothing for a badge the art
-/// does not have.
+/// A badge's icon at a level (2.1.2, the web's badgeImg): the site's picture once a copy is
+/// kept (`BadgeArt`), else the app's own; nothing for a badge neither has. The site is asked
+/// while it is shown, and a new picture takes the old one's place in the same frame.
 struct BadgeIcon: View {
   let badge: String
   let level: String
   var size: CGFloat = 52
   @Environment(\.displayScale) private var scale
-  /// The served icon, for a badge the app has no art for (3.0), with the path it was
-  /// fetched from: a new list, level or size asks again (Codex on #239).
-  @State private var served: (path: String, image: CGImage)?
   var body: some View {
-    let bundled = Art.badge(badge, level: level, points: size, scale: scale)
-    let path = bundled == nil ? BadgeDefs.current?.iconPath(badge, level: level, px: Double(size * scale)) : nil
+    // no path before a served list is held: the app's own then
+    let path = BadgeDefs.iconPath(badge, level: level, px: Double(size * scale))
+    let kept = path.flatMap { BadgeArt.shared.picture($0).image }
     Group {
-      if let image = bundled ?? served.flatMap({ $0.path == path ? $0.image : nil }) {
+      if let image = kept ?? Art.badge(badge, level: level, points: size, scale: scale) {
         Image(decorative: image, scale: 1).resizable().interpolation(.high)
       } else {
         Color.clear
@@ -67,8 +54,7 @@ struct BadgeIcon: View {
     .frame(width: size, height: size)
     .accessibilityHidden(true)
     .task(id: path) {
-      guard let path, served?.path != path else { return }
-      if let image = await ServedBadgeArt.image(path) { served = (path, image) }
+      if let path { await BadgeArt.shared.ask(path) }
     }
   }
 }

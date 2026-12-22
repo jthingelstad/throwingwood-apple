@@ -447,13 +447,21 @@ is; `BadgeList(json:)` checks it as the web's `readBadgeList`), held by `BadgeDe
 the newest engine's `badges.list` only while none is held. Any badge it names is drawn,
 whatever its `kind`: its name, words, family and its own levels, three or one. A one-level
 badge (`one`, "Got it") has one pip, no bar and no counts: "Got it" and the day it came,
-or "Not yet"; "N of M levels" sums each badge's own levels. A badge the app bundles no art
-for draws the list's `icon`, filled in at the smallest size that covers it
-(`ServedBadgeArt`). The api's `level` `"one"` is rank 1 (`Badges.rank`). The badge moment
+or "Not yet"; "N of M levels" sums each badge's own levels. The api's `level` `"one"` is rank 1 (`Badges.rank`). The badge moment
 stays the engine's. A TestFlight build (`BuildChannel`, its receipt the sandbox's; never a
 Debug build or the simulator) sends `x-throwing-wood-channel: testflight` on its signed-in
 api calls, for the Tester badge. `ServedBadgesTests`; `BADGES_REVIEW=served` or
 `served-detail` (Tester) shows the served list on the simulator.
+
+**Badge pictures from the site** (2026-12-22). Every badge is drawn by `BadgeIcon`: the kept copy of the site's picture
+(`BadgeArt`), else the app's own (`Art.badge`), else nothing. The picture is the served
+list's `icon`, filled in at the smallest size that covers it, so none is asked for until a
+served list is held. One being shown is asked for at most once a day, with its copy's ETag
+(half an hour after an ask no answer came to). A good answer (200, a whole square PNG, at
+most 1 MB) is kept and swapped in; anything else leaves what is drawn, and says nothing.
+Copies are kept in Application Support (Caches on the Apple TV), 16 MB at most, and a new
+build drops them all, so an old copy never hides newer art of the app's own.
+`BadgeArtTests`.
 
 **A signed-in player's solo matches are sent** (the plan's "How a badge is kept": games on
 a device earn Throws and Matches, Jamie, 2026-12-08): at the winner card of a finished,
