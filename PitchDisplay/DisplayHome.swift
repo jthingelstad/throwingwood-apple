@@ -56,20 +56,20 @@ struct DisplayStart: View {
           }
         ) {
           settingsOpen = false
-          focus = .host
+          hostFocus()
         }
       }
       if profileOpen {
         TVProfileCard(model: model) {
           profileOpen = false
-          focus = .host
+          hostFocus()
         }
       }
       if signingIn {
         TVSignInCard(account: model.account) {
           model.account.endSignIn()
           signingIn = false
-          focus = .host
+          hostFocus()
         }
       }
     }
@@ -168,19 +168,24 @@ struct DisplayStart: View {
     .onChange(of: model.menuShown, initial: true) { _, shown in
       listShown(shown)
       guard shown, !covered else { return }
-      focus = .host
-      // Woken over a live kiosk pitch the menu cannot take the focus at once: for about
-      // three seconds nothing had it, then the first filter did. So NEW PITCH is asked
-      // again for a few seconds, until the viewer presses something (`presses` counts the
-      // wake's own press) or moves the focus (`moved`).
-      let pressed = model.presses
-      moved = false
-      Task { @MainActor in
-        for ms in [80, 300, 700, 1200, 2000, 3000, 4500] {
-          try? await Task.sleep(for: .milliseconds(ms))
-          guard model.menuShown, !covered, model.presses == pressed, !moved else { return }
-          if focus != .host { focus = .host }
-        }
+      hostFocus()
+    }
+  }
+
+  /// NEW PITCH takes the focus, once the menu can give it. Under a card just closed, or
+  /// woken over a live kiosk pitch, the menu cannot at once: nothing had it for a moment
+  /// (about three seconds after a wake), then the first filter did. So NEW PITCH is asked
+  /// again for a few seconds, until the viewer presses something (`presses` counts the
+  /// wake's own press) or moves the focus (`moved`).
+  private func hostFocus() {
+    focus = .host
+    let pressed = model.presses
+    moved = false
+    Task { @MainActor in
+      for ms in [80, 300, 700, 1200, 2000, 3000, 4500] {
+        try? await Task.sleep(for: .milliseconds(ms))
+        guard model.menuShown, !covered, model.presses == pressed, !moved else { return }
+        if focus != .host { focus = .host }
       }
     }
   }
@@ -514,7 +519,7 @@ struct DisplayStart: View {
       scenery: scenery, row: .catalogueScenes, value: model.lastScene, go: go, level: level
     ) { picked in
       model.picked(picked)
-      if picked == nil { focus = .host }
+      if picked == nil { hostFocus() }
     }
   }
 }

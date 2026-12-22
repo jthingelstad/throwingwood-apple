@@ -400,10 +400,6 @@ struct DisplayLobby: View {
   @State private var picked: LobbySeat?
   /// The bot on an empty side, pressed: its level.
   @State private var levelOpen = false
-  /// The scene picker is open (SCENE's CHANGE: every scene as a picture).
-  @State private var choosingScene = false
-  /// SCENE's CHANGE, to have the focus back when the picker closes.
-  @FocusState private var sceneFocused: Bool
   private var hosting: Bool { game.isHost && !game.observing }
   /// START may be pressed: the kit's `canStart`, and a lineup the engine would take (not
   /// computers alone).
@@ -413,18 +409,9 @@ struct DisplayLobby: View {
     game.optionRows.first { $0.id == "scene" }?.choices.first { $0[0] == scene }?.last ?? SceneID.entry(scene).name
   }
   var body: some View {
-    // the picker over the lobby, in the same view tree: its Menu is the picker's, never the
-    // pitch's leave (a full-screen cover sent Menu on to the pitch)
     ZStack {
       ScenePicture(id: scene, scenery: game.board.scene.scenery).equatable().ignoresSafeArea()
-      lobby.disabled(choosingScene).opacity(choosingScene ? 0 : 1)
-      if choosingScene, let row = game.optionRows.first(where: { $0.id == "scene" }) {
-        ScenePicker(scenery: game.board.scene.scenery, row: row, value: scene, go: { _ in SceneWords.done }) { id in
-          choosingScene = false
-          sceneFocused = true
-          if let id, id != scene { model.pick("scene", id) }
-        }
-      }
+      lobby
     }
     .onAppear { model.lobbySeen(game) }
     .onChange(of: lobbyKey) { model.lobbySeen(game) }
@@ -458,15 +445,8 @@ struct DisplayLobby: View {
           Spacer(minLength: 0)
           lines
           HStack(alignment: .bottom, spacing: 30) {
-            if hosting, game.optionRows.contains(where: { $0.id == "scene" }) {
-              DisplayLink(title: "\(TVLobbyBoardWords.scene): \(sceneName.uppercased()) · \(TVLobbyBoardWords.change)", size: 28) {
-                choosingScene = true
-              }
-              .focused($sceneFocused)
-              .accessibilityLabel("Scene, " + sceneName)
-              .accessibilityHint("Choose the scene")
-              .accessibilityIdentifier("scene-choose")
-            }
+            // no SCENE here: a pitch keeps the scene it was made with (engine 3.0), picked
+            // before it on NEW PITCH's screen; the ink pill above says it
             DisplayLink(title: TVLobbyBoardWords.leave, size: 28) { model.leave() }
               .accessibilityIdentifier("lobby-leave")
             Spacer(minLength: 0)
