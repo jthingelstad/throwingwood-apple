@@ -54,7 +54,7 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
     let count = String(source.prefix { $0.isNumber || $0 == "." })
     if !count.isEmpty {
       switch source.dropFirst(count.count) {
-      case " DOWN": return gameText("\(count) DOWN")
+      case " DOWN": return count == "1" ? gameText("1 DOWN") : gameText("\(count) DOWN")
       case " CM AWAY": return gameText("\(ScreenWords.shared.decimal(count)) CM AWAY")
       case " M AWAY": return gameText("\(ScreenWords.shared.decimal(count)) M AWAY")
       case " OUT: THROW AGAIN": return gameText("\(count) OUT: THROW AGAIN")

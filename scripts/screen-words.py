@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "ThrowingWoodKit/Sources"
 TABLE = SOURCES / "KubbPitch/Screens"
-LANGUAGES = ("sv", "de")
+LANGUAGES = ("sv", "de", "es")
 
 
 def literal(source, start):
@@ -68,12 +68,16 @@ def check(rows):
     missing = screen_keys() - rows.keys()
     if missing:
         raise ValueError(f"Missing translations: {sorted(missing)}")
+    tokens = r"\{\w+\}"
+    # A space at either end joins fragments on the score strip and handoff.
+    edges = r"^\s*|\s*$"
     for source, locales in rows.items():
         for tag in LANGUAGES:
             text = locales[tag]
-            tokens = r"\{\w+\}"
             if not text or sorted(re.findall(tokens, source)) != sorted(re.findall(tokens, text)):
                 raise ValueError(f"Bad translation for {source!r} ({tag}): {text!r}")
+            if re.findall(edges, text) != re.findall(edges, source):
+                raise ValueError(f"Changed outer whitespace for {source!r} ({tag}): {text!r}")
 
 
 def native():
@@ -137,4 +141,4 @@ if __name__ == "__main__":
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(output)
-    print(f"{len(screen_keys())} Swift templates, {len(rows)} phrases in en/sv/de")
+    print(f"{len(screen_keys())} Swift templates, {len(rows)} phrases in en/{'/'.join(LANGUAGES)}")

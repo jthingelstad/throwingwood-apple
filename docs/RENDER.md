@@ -20,7 +20,7 @@ bundle’s localized `InfoPlist.strings`, independent of the account.
 
 The app uses native tables generated from the [4.x web phrases](https://github.com/jthingelstad/throwingwood-web/pull/801)
 and `scripts/apple-phrases.json` for Apple copy and context. A standalone
-check verifies all three bundled tables, source templates and arguments.
+check verifies all four bundled tables, source templates and arguments.
 With a 4.x web checkout, compare against the shared dictionary as well.
 
 ```sh
@@ -42,7 +42,7 @@ on iPhone, iPad or Mac. An observer never advances a turn. For a test run:
 
 - Launch the normal scheme against the local services. Finish or resign an
   ordinary game, then return Home. Try the guided hand, automatic language
-  and explicit English, German or Swedish. Resume a previous 3.2 or 3.3
+  and explicit English, Swedish, German or Spanish. Resume a previous 3.2 or 3.3
   save before starting a new game to verify the older input is preserved.
 - In Speed Kubb race to the king locally or with a friend, or play Kubb 99
   with seven bots. In Power Kubb (Beta), buy a move on your turn. Close

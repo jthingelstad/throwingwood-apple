@@ -17,6 +17,12 @@
             "value": "That did not work. Try again in a moment."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No funcionó. Vuelve a intentarlo en un momento."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -39,6 +45,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Final, %1$lld to %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultado final, %1$lld a %2$lld"
           }
         },
         "sv": {
@@ -89,6 +101,24 @@
             }
           }
         },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld carrera"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld carreras"
+                }
+              }
+            }
+          }
+        },
         "sv": {
           "variations": {
             "plural": {
@@ -125,6 +155,12 @@
             "value": "Saved to your account."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guardó en tu cuenta."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -149,6 +185,12 @@
             "value": "Automatic"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -168,6 +210,12 @@
           }
         },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deutsch"
+          }
+        },
+        "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Deutsch"
@@ -197,10 +245,46 @@
             "value": "English"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "English"
+          }
+        }
+      }
+    },
+    "language.es": {
+      "comment": "Language name in its own language",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Español"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Español"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Español"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Español"
           }
         }
       }
@@ -219,6 +303,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t save the language. Try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar el idioma. Inténtalo de nuevo."
           }
         },
         "sv": {
@@ -245,6 +335,12 @@
             "value": "Saved on this device."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guardó en este dispositivo."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -269,6 +365,12 @@
             "value": "Saving…"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardando…"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -288,6 +390,12 @@
           }
         },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svenska"
+          }
+        },
+        "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Svenska"
@@ -317,6 +425,12 @@
             "value": "Language"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioma"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -339,6 +453,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "They will need the PIN from %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendrán que pedirle el PIN a %@."
           }
         },
         "sv": {
@@ -365,6 +485,12 @@
             "value": "They will need the PIN from the pitch's owner."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendrán que pedirle el PIN a quien creó el campo."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -387,6 +513,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "CLOSE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CERRAR"
           }
         },
         "sv": {
@@ -413,6 +545,12 @@
             "value": "Copied. Paste it to a friend."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlace copiado. Pégalo en un mensaje para un amigo."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -435,6 +573,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "INVITE BY LINK"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "INVITAR POR ENLACE"
           }
         },
         "sv": {
@@ -461,6 +605,12 @@
             "value": "Come throw some wood on %@."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ven a jugar al kubb conmigo en %@."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -483,6 +633,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Come throw some wood with me."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Ven a jugar al kubb conmigo!"
           }
         },
         "sv": {
@@ -509,6 +665,12 @@
             "value": "Come play %@ with me."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Juega a %@ conmigo!"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -531,6 +693,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SHARE THE LINK"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "COMPARTIR ENLACE"
           }
         },
         "sv": {
@@ -557,6 +725,12 @@
             "value": "Ask a friend to play"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invita a un amigo a jugar"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -579,6 +753,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "SHARE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "COMPARTIR"
           }
         },
         "sv": {
@@ -605,6 +785,12 @@
             "value": "Let the link skip the PIN"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir el acceso sin PIN con este enlace"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -627,6 +813,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "They will need the PIN from you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendrán que pedirte el PIN."
           }
         },
         "sv": {
@@ -653,6 +845,12 @@
             "value": "Anyone with this link gets in. Turn it off to make them ask you for the PIN."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquiera que tenga el enlace puede entrar. Desactiva esta opción para que te pidan el PIN."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -675,6 +873,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Share %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir %@"
           }
         },
         "sv": {
@@ -701,6 +905,12 @@
             "value": "Share this pitch"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir este campo"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -723,6 +933,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guide me"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guíame"
           }
         },
         "sv": {
@@ -749,6 +965,12 @@
             "value": "Pick a target, then press THROW."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un objetivo y pulsa LANZAR."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -771,6 +993,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Good timing. Check your aim."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Buen ritmo! Ajusta la puntería."
           }
         },
         "sv": {
@@ -797,6 +1025,12 @@
             "value": "Clipped fallen wood. Step sideways."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozaste una pieza caída. Da un paso al lado."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -819,6 +1053,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Field · 4.25 m"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campo · 4,25 m"
           }
         },
         "sv": {
@@ -845,6 +1085,12 @@
             "value": "Press RELEASE at gold."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa SOLTAR en la franja dorada."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -867,6 +1113,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guided throw"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lanzamiento guiado"
           }
         },
         "sv": {
@@ -893,6 +1145,12 @@
             "value": "Left. Press gold a little earlier."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se fue a la izquierda. Pulsa SOLTAR un poco antes."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -915,6 +1173,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Press RELEASE to let go."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora pulsa SOLTAR."
           }
         },
         "sv": {
@@ -941,6 +1205,12 @@
             "value": "Long. Press white a little earlier."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se pasó. Pulsa POTENCIA un poco antes."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -963,6 +1233,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Missed POWER. Press at white."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se te pasó POTENCIA. Pulsa en las franjas blancas."
           }
         },
         "sv": {
@@ -989,6 +1265,12 @@
             "value": "Missed RELEASE. Press at gold."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se te pasó SOLTAR. Pulsa en la franja dorada."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -1011,6 +1293,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "This time the hand keeps moving."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta vez la mano no se detiene."
           }
         },
         "sv": {
@@ -1037,6 +1325,12 @@
             "value": "POWER"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "POTENCIA"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -1059,6 +1353,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Races use Standard timing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las carreras usan el ritmo estándar."
           }
         },
         "sv": {
@@ -1085,6 +1385,12 @@
             "value": "Press THROW. Watch the tip."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa LANZAR. Fíjate en la punta."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -1107,6 +1413,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "RELEASE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOLTAR"
           }
         },
         "sv": {
@@ -1133,6 +1445,12 @@
             "value": "Right. Press gold a little later."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se fue a la derecha. Pulsa SOLTAR un poco más tarde."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -1155,6 +1473,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Press POWER to start the forward swing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa POTENCIA para iniciar el impulso."
           }
         },
         "sv": {
@@ -1181,6 +1505,12 @@
             "value": "Short. Press white a little later."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quedó corto. Pulsa POTENCIA un poco más tarde."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -1203,6 +1533,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir"
           }
         },
         "sv": {
@@ -1229,6 +1565,12 @@
             "value": "Too soon. Wait for gold."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiado pronto. Espera a la franja dorada."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -1251,6 +1593,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Too soon. Wait for white."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiado pronto. Espera a las franjas blancas."
           }
         },
         "sv": {
@@ -1277,6 +1625,12 @@
             "value": "THROW"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LANZAR"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -1299,6 +1653,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Watch the tip move to gold."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira cómo la punta se acerca a la franja dorada."
           }
         },
         "sv": {
@@ -1325,6 +1685,12 @@
             "value": "Watch the tip move to white."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira cómo la punta se acerca a las franjas blancas."
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -1347,6 +1713,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Press POWER at the white stripes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa POTENCIA en las franjas blancas."
           }
         },
         "sv": {

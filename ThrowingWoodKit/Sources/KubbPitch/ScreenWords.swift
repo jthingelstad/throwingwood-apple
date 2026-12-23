@@ -70,7 +70,7 @@ public final class ScreenWords: Sendable, Observable {
   public func decimal(_ number: String) -> String {
     switch language {
     case .en: number
-    case .sv, .de: number.replacingOccurrences(of: ".", with: ",")
+    case .sv, .de, .es: number.replacingOccurrences(of: ".", with: ",")
     }
   }
 

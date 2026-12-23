@@ -13,7 +13,7 @@ import Testing
       session: MemoryAccountSession()) { _ in throw URLError(.notConnectedToInternet) }
     let language = LanguageSettings(api: api, defaults: UserDefaults(suiteName: suite)!, languages: ["fr", "sv-FI"])
     #expect(language.words.languageTitle == "Språk")
-    #expect(GameLanguage.choices.map(language.words.languageName) == ["Automatiskt", "English", "Svenska", "Deutsch"])
+    #expect(GameLanguage.choices.map(language.words.languageName) == ["Automatiskt", "English", "Svenska", "Deutsch", "Español"])
     #expect(language.words.button(.release) == "SLÄPP")
     #expect(language.words.finalScore(a: 2, b: 3) == "Slutresultat, 2 mot 3")
     #expect(language.words.shareMessage(nil) == "Kom och spela kubb med mig.")
@@ -35,5 +35,13 @@ import Testing
     #expect(language.effective == .de)
     language.select(nil)
     #expect(language.words.button(.release) == "SLÄPP")
+    language.select(.es)
+    #expect(language.words.languageTitle == "Idioma")
+    #expect(language.words.languageName(nil) == "Automático")
+    #expect(language.languageStatus == "Se guardó en este dispositivo.")
+    #expect(language.words.shareTitle("Open 50% {1}") == "Compartir Open 50% {1}")
+    #expect(language.words.shareMessage("Kelp Cove") == "Ven a jugar al kubb conmigo en Kelp Cove.")
+    #expect(language.words.button(.power) == "POTENCIA")
+    #expect(language.words.finalScore(a: 2, b: 3) == "Resultado final, 2 a 3")
   }
 }

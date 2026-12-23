@@ -38,8 +38,9 @@ def entry(message):
             raise ValueError("unsupported plural")
         return {"variations": {"plural": {key: unit(text) for key, text in forms.items()}}}
 
-    if "en" not in message["locales"]:
-        raise ValueError("missing English fallback")
+    missing = {"en", "sv", "de", "es"} - message["locales"].keys()
+    if missing:
+        raise ValueError(f"missing translations for {message['context']}: {sorted(missing)}")
     return {
         "comment": message["context"],
         "extractionState": "manual",

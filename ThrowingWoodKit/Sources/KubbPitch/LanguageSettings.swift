@@ -4,7 +4,7 @@ import Observation
 /// Stable account values. A missing preference follows this device's languages
 /// in order, even when the account last played on a different device.
 public enum GameLanguage: String, CaseIterable, Sendable {
-  case en, sv, de
+  case en, sv, de, es
   public static let choices: [GameLanguage?] = [nil] + allCases.map(Optional.some)
 
   public static func preferred(_ languages: [String]) -> Self {

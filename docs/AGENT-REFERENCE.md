@@ -323,7 +323,8 @@ handler. Opting out of turn reminders does not unfollow a pitch.
 Language in 4.x has its own Settings row. A guest's choice stays on the
 device. Sign-in uses the account choice and signing out restores the guest
 choice. Automatic resolves the system language list in order, including
-region variants, then English. Phone, Catalyst and TV use the same
+region variants for English, Swedish, German and Spanish, then English.
+For example, both es-MX and es-ES select Español. Phone, Catalyst and TV use the same
 `LanguageSettings`. The iPad display shares the iPad app's preference.
 Pass `language.words` to the hand renderer and read it when drawing an
 invitation or the picker. A preference change refreshes those resources
