@@ -174,6 +174,10 @@ extension GameModel {
         if ProcessInfo.processInfo.environment["REVIEW_MODES"] == "1" {
           player.modes = ["speed", "baseball", "power"]
         }
+        if ProcessInfo.processInfo.environment["REVIEW_MODE_BADGES"] == "1" {
+          player.modes.insert("speed")
+          player.turnNotices = true
+        }
         account.review(player)
         return
       }

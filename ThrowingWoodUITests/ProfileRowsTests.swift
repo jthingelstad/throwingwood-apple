@@ -7,12 +7,14 @@ import XCTest
 /// PITCH_CARD_REVIEW, CHIPS_REVIEW) and services use port 1 or a loopback fixture, so nothing leaves
 /// the simulator. TW_SHOTS_DIR keeps a picture of each screen.
 @MainActor final class ProfileRowsTests: XCTestCase {
-  private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false) -> XCUIApplication {
+  private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false,
+                      modeBadges: Bool = false) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["SOCIAL"] = social
     app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
     app.launchEnvironment["BADGES_REVIEW"] = "1"
     app.launchEnvironment["PITCH_CARD_REVIEW"] = "many"
+    if modeBadges { app.launchEnvironment["REVIEW_MODE_BADGES"] = "1" }
     if let chips { app.launchEnvironment["CHIPS_REVIEW"] = chips }
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = service == "PITCH_DEV_PORT" ? "1" : port
@@ -104,6 +106,36 @@ import XCTest
     XCTAssertFalse(any("badge-card").waitForExistence(timeout: 1), "× closes it")
   }
 
+  func testModeBadgesAndTurnNotices() throws {
+    let listener = try fixture()
+    defer { listener.cancel() }
+    let port = try XCTUnwrap(listener.port).rawValue
+    let app = launch("accounts,badges,pitches", port: String(port), modeBadges: true)
+    let any = { (id: String) in app.descendants(matching: .any)[id] }
+    let you = app.buttons["home-account"]
+    guard you.appears(within: 15) else { return XCTFail("Signed-in player missing") }
+    you.tap()
+    any("you-settings-row").tap()
+    let reminders = app.buttons["account-turn-notices"]
+    XCTAssertTrue(reminders.appears(within: 5))
+    reminders.tap()
+    XCTAssertTrue(any("account-turn-notices-pick").appears(within: 5))
+    save("mode-reminders")
+    app.buttons["account-turn-notices-pick-close"].tap()
+    app.buttons["settings-back"].tap()
+    any("you-badges").tap()
+    let badge = app.buttons["badges-item-nothingWasted"]
+    for _ in 0..<10 where !badge.isHittable { app.swipeUp() }
+    guard badge.isHittable else { return XCTFail("Mode badge missing from Badges") }
+    XCTAssertTrue(any("mode-badges-kingrace").exists)
+    save("mode-badges")
+    badge.tap()
+    XCTAssertTrue(any("badge-detail-nothingWasted").appears(within: 5))
+    save("mode-badge-detail")
+    app.buttons["badge-card-close"].tap()
+    XCTAssertFalse(any("badge-card").waitForExistence(timeout: 1))
+  }
+
   /// Chips (3.0) in the Locker: hidden while social.chips is off, shown when it is on, or
   /// with it off for an account the api marks `preview`.
   func testChipsShowWithTheSwitchOrAPreview() {
@@ -149,6 +181,13 @@ import XCTest
           }
           // A synthetic receipt exercises rendering independently of payout rules.
           body = #"{"ok":true,"reward":{"amount":42,"balance":321}}"#
+        } else if request.hasPrefix("GET /api/account/badges?variant=any ") {
+          body = """
+            {"groups":[{"id":"kingrace","name":"King Race"}],"badges":[
+              {"id":"nothingWasted","group":"kingrace","name":"Nothing wasted","best":true,
+               "words":"Use fewer batons.","levels":{"beginner":20,"club":14,"pro":9},
+               "count":12,"level":"club","earned":{"club":123}}]}
+            """
         } else if request.hasPrefix("GET /api/account/badges ") {
           body = #"{"badges":[],"levels":0,"adornment":0}"#
         } else if request.hasPrefix("GET /art/emotes/catalog.json") {
