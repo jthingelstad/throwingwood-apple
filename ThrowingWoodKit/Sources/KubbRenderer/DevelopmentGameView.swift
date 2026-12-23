@@ -277,7 +277,9 @@ public struct DevelopmentGameView: View {
         Text(ScreenWords.shared.label("\(room.innings) innings"))
         Text(room.online.link.code.uppercased()).font(.title2.monospaced().bold())
           .accessibilityIdentifier("hand.invite")
-        if room.refused {
+        if let blocked = room.online.engineLine {
+          Text(blocked)
+        } else if room.refused {
           Text(gameText("Could not start the match."))
           Button(gameText("Try again")) { shell.request { try await room.start() } }
         } else {
@@ -433,7 +435,7 @@ public struct DevelopmentGameView: View {
             if let detail = info.detail { Text(detail) }
             if let room = shell.room, room.enabled, room.side != nil {
               Button(gameText("Play again")) { shell.request { try await room.rematch() } }
-                .disabled(!room.ready).buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.rematch")
+                .disabled(!info.rematch).buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.rematch")
             }
             Button(gameText("Home")) { shell.leave() }.buttonStyle(HandButton(active: shell.room == nil))
           }
@@ -493,7 +495,7 @@ private struct HandInfo: Equatable {
   var hint = ""
   var live = false, canThrow = false, swinging = false, lesson = false
   var bot = false, raising = false, punish = false, choose = false, over = false
-  var speed = 1, misses = 0
+  var speed = 1, misses = 0, rematch = false
 }
 
 @MainActor @Observable private final class HandShell {
@@ -601,6 +603,9 @@ private struct HandInfo: Equatable {
     state.hint = game.cue(at: CACurrentMediaTime(), words: words) ?? ""
     state.lesson = game.lesson != nil
     state.over = !board.playing && board.need?.kind == "over"
+    // The final action can appear before its acknowledgement. PitchController
+    // does not publish its pending queue to SwiftUI, so sample readiness here.
+    state.rematch = state.over && room?.ready == true
     state.choose = game.choosing
     state.bot = board.computerTurn
     state.speed = board.cpuSpeed

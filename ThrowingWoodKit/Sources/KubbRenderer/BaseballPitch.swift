@@ -118,6 +118,8 @@ import Observation
       case .lobby, .match:
         if online.pitch.status == .open { return }
       case .connecting, .reconnecting: break
+      case .update: throw PitchError("version")
+      case .elsewhere: throw PitchError("active-elsewhere")
       default: throw PitchError(online.pitch.finalError?.code ?? "join")
       }
       try online.tick(1.0 / 60)
