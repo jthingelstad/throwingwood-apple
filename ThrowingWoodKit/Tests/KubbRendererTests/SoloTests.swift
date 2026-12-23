@@ -277,12 +277,16 @@ import Testing
     try app.togglePlan()
     for _ in 0..<60 { try app.tick(1.0 / 60) }
     #expect(app.plan)
-    let prior = try #require(app.scene.thrower)
-    // STAND: a press on the plate's left quarter puts the thrower there
-    app.stand(fx: 0.25, fy: 0.5, phase: .down)
-    try app.tick(1.0 / 60)
-    app.stand(fx: 0.25, fy: 0.5, phase: .up)
-    #expect(try #require(app.scene.thrower).x < prior.x)
+    // STAND: a press on the plate's left quarter puts the thrower left of one on its right
+    // (never compared with where the match opened, which is either end: engine 3.3.3)
+    func stood(_ fx: Double) throws -> Double {
+      app.stand(fx: fx, fy: 0.5, phase: .down)
+      try app.tick(1.0 / 60)
+      app.stand(fx: fx, fy: 0.5, phase: .up)
+      return try #require(app.scene.thrower).x
+    }
+    let right = try stood(0.75)
+    #expect(try stood(0.25) < right)
     try app.adjustPlan(arc: true, step: 1)
     try app.adjustPlan(arc: false, step: 1)
     #expect(try app.sheet().done == false)
