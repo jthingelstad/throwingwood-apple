@@ -158,7 +158,21 @@ public struct PitchScene: Decodable, Sendable {
   var baseballAway: String? = nil
   var speedLane: String?
   var speedLights: Int?
-  var forge: PowerScore?
+  /// The venue can be visible before the engine has a score to display.
+  struct Furnace: Decodable {
+    let opponent: String
+    let heat: Double
+
+    init(_ power: PowerScore?) {
+      opponent = power?.frame == "B" ? "A" : "B"
+      if let power {
+        heat = Double(power.power[opponent] ?? 0) / Double(max(power.cap, 1))
+      } else {
+        heat = 0
+      }
+    }
+  }
+  var forge: Furnace?
   /// The neighbours are drawn turned half round: the board draws in Team B's frame. The
   /// watcher's wide view is the world frame (Team A's), except a raise or punishment
   /// scene (`stillZoom`, or the engine's held raise camera), which keeps its own camera on
