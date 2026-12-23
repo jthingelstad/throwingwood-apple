@@ -81,7 +81,7 @@ public struct Account: Equatable, Sendable {
     self.emotes = emotes
   }
 
-  static func read(_ node: JSONNode?) -> Account? {
+  package static func read(_ node: JSONNode?) -> Account? {
     guard let node, node.kind == .object, let id = node["id"]?.string, let email = node["email"]?.string
     else { return nil }
     var account = Account(

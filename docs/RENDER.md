@@ -33,9 +33,10 @@ swift test --package-path ThrowingWoodKit --filter ScreenWordsTests
 ## Hand control for 4.x
 
 Run a Debug scheme with the launch argument `-TW4` on iPhone, iPad, Mac Catalyst
-or Apple TV. The launch route opens a local solo game and never joins a pitch
-or submits a result. Without the argument the normal application opens on 3.x.
-Release builds omit the development screen.
+or Apple TV. The launch route opens a local solo game. It stays offline unless
+the developer also enables [shared Baseball](#shared-baseball-on-loopback).
+Without the argument the normal application opens on 3.x. Release builds
+omit the development screen.
 
 1. Choose Baseball Kubb, six to nine innings, your throw level and a bot.
    Start the game. The first throw waits at white and gold, then the same
@@ -777,3 +778,48 @@ Minnesota-painted set. No engine this build carries offers a Minnesota scene; it
 drawing stays, unreachable (docs/ENGINES.md).
 The default practice session can supply a ground grid without an explicit scene id.
 The renderer accepts that grid on the first launch before a scene has been selected.
+
+## Shared Baseball on loopback
+
+1. In a web checkout on `integration/4`, start the local API, pitch server
+   and staged game with the web repo's dependencies installed.
+
+   ```sh
+   KUBB_STAGE_4=true KUBB_NODE_PITCH=1 KUBB_DEV_MODES=baseball npm run dev
+   ```
+
+2. In the Debug scheme use the launch argument `-TW4`, environment variable
+   `TW_SHARED_PORT=8797` and optionally `TW_SHARED_PLAY_PORT=4322` to share
+   a local web link. Without the latter, Share gives the pitch code. The API
+   uses the same port as the socket unless `TW_SHARED_API_PORT` is set.
+   Each test player uses a different `TW_SHARED_PLAYER` (1–99, default 1).
+   All three addresses are fixed to 127.0.0.1.
+3. Pick Baseball Kubb and Play a friend. On TV, pick Watch a pitch. Send
+   the sign-in code to the displayed example.invalid address, then enter the
+   six digits printed by the local server. It sends no mail. The app creates
+   a card with a generated name if needed. The test session, pitch keys and
+   reveals have separate development Keychain services. An unsigned simulator
+   without Keychain access can require a new code and USE HERE on relaunch.
+4. Choose six to nine innings and New pitch. On a second client, enter
+   the code or paste the link and choose Join. Watch keeps the observer out
+   of the teams. A seated pair starts automatically. Both players throw at
+   the king with the hand. The winner chooses the batting order. The score
+   includes the half inning, total innings, runs, batons and strikes.
+5. Close from the menu, return to Play a friend and choose Resume while the
+   local server is still running. The pitch holds the match. The game never
+   writes to a solo save. Play again starts a new opening on the same pitch.
+
+For automated mixed games, the optional Swift Testing peer uses the same
+`BaseballPitch`, actor, seat, engine and hand as the UI. Start the loopback
+coordinator first. Use its control port in this command.
+
+```sh
+TW_SHARED_URL=http://127.0.0.1:PORT/apple swift test --package-path ThrowingWoodKit --filter BaseballPeerTests
+```
+
+The peer polls this address for a command and posts one reply. It accepts
+`host`, `join`, `watch`, `state`, `throw`, `choose`, `raise`, `punish`,
+`reconnect`, `resign`, `rematch`, `close` and `stop`. Only local test
+sessions are accepted. A throw presses the hand three times with the dial's
+actual timing. A deliberate miss releases early. The peer skips playback
+between requests without changing the recorded actions.
