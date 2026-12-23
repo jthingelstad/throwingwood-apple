@@ -83,7 +83,7 @@ public struct ModeGameView: View {
   public var body: some View {
     ZStack {
       if let game = shell.game {
-        HandPitch(shell: shell, game: game).id(ObjectIdentifier(game))
+        HandPitch(shell: shell, game: game, selection: mode).id(ObjectIdentifier(game))
           .ignoresSafeArea()
           .allowsHitTesting(shell.live && !shell.paused)
         if shell.live {
@@ -1220,9 +1220,10 @@ private struct HandInfo: Equatable {
 private struct HandPitch: UIViewRepresentable {
   let shell: HandShell
   let game: HandGame
+  let selection: HandGame.Mode
   func makeUIView(context: Context) -> HandBoard { HandBoard(shell: shell, game: game) }
   func updateUIView(_ view: HandBoard, context: Context) {
-    view.update(running: shell.live && !shell.suspended && (!shell.paused || shell.room != nil))
+    view.update(selection: selection, running: shell.live && !shell.suspended && (!shell.paused || shell.room != nil))
   }
   static func dismantleUIView(_ view: HandBoard, coordinator: ()) { view.stop() }
 }
@@ -1234,6 +1235,7 @@ private struct HandPitch: UIViewRepresentable {
   let game: HandGame
   private var display: CADisplayLink?
   private var last: TimeInterval?
+  private var selection = HandGame.Mode.kubb
   private var running = false
   private var aiming: UITouch?
   private var throwing: UITouch?
@@ -1264,7 +1266,8 @@ private struct HandPitch: UIViewRepresentable {
   override var canBecomeFocused: Bool { running && game.canThrow }
   #endif
 
-  func update(running: Bool) {
+  func update(selection: HandGame.Mode, running: Bool) {
+    self.selection = selection
     setNeedsDisplay()
     #if os(tvOS)
     if running && game.canThrow && !isFocused { setNeedsFocusUpdate() }
@@ -1307,16 +1310,7 @@ private struct HandPitch: UIViewRepresentable {
   override func draw(_ rect: CGRect) {
     guard let c = UIGraphicsGetCurrentContext() else { return }
     let now = CACurrentMediaTime()
-    var scene = board.scene
-    if let score = game.race {
-      scene.speedLights = score.phase == "countdown" ? min(3, max(1, 4 + game.clock.ms / 1000)) : 0
-    }
-    if game.power != nil { scene.forge = game.power }
-    if !running || shell.paused || (game.online != nil && game.online?.stage != .match) {
-      scene.arc = nil
-      scene.marker = nil
-      scene.thrower = nil
-    }
+    let scene = game.picture(selected: selection, aiming: running && !shell.paused)
     PitchRenderer.draw(in: c, size: bounds.size, camera: board.shownCamera, scene: scene,
                        effects: board.effects, time: board.lookTime, reduced: board.reduceMotion, scenery: true)
     guard running && !shell.paused && game.canThrow else { return }

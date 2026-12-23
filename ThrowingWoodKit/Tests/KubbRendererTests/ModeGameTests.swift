@@ -43,6 +43,57 @@ import Testing
     #expect(claim(123001, kind: "variant") == .overdue(n: 3, seq: 42, side: "B"))
   }
 
+  @Test func setupAndResultsUseTheSelectedVenueWithoutChangingTheBoard() throws {
+    try temporary { defaults, dir in
+      let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      let view = try game.board.engine.call("view")
+      for mode in HandGame.Mode.allCases {
+        let scene = game.picture(selected: mode, aiming: false)
+        #expect((scene.forge != nil) == (mode == .power))
+        #expect((scene.baseballAway != nil) == (mode == .baseball))
+        #expect((scene.speedLane != nil) == mode.racing)
+        #expect(scene.arc == nil && scene.marker == nil && scene.thrower == nil)
+      }
+      #expect(try game.board.engine.call("view") == view)
+      #expect(game.board.scene.forge == nil)
+      try game.begin(.init(mode: .power, seed: 7), guide: true)
+      #expect(game.picture(selected: .power, aiming: true).forge == nil)
+      try game.finishLesson()
+      let power = try #require(game.power)
+      let live = try #require(game.picture(selected: .baseball, aiming: true).forge)
+      #expect(live.heat == Double(power.power[live.opponent] ?? 0) / Double(power.cap))
+      try game.board.resign()
+      #expect(game.board.need?.kind == "over")
+      let end = game.picture(selected: .kingrace, aiming: true)
+      #expect(end.forge != nil && end.speedLane == nil && end.arc == nil)
+      try game.close()
+      let next = game.picture(selected: .baseball, aiming: false)
+      #expect(next.baseballAway != nil && next.forge == nil)
+      try game.begin(.init(mode: .baseball, seed: 7))
+      try game.board.resign()
+      #expect(game.picture(selected: .power, aiming: true).baseballAway != nil)
+    }
+  }
+
+  @Test(arguments: ["baseball", "speed", "power"])
+  func incomingRoomUsesItsOwnVenueBeforeAnyScore(_ variant: String) throws {
+    try temporary { defaults, dir in
+      let target = try #require(PitchLink("k7mpq2rstwxy"))
+      let online = try OnlinePitch(
+        url: URL(string: "ws://127.0.0.1:1")!, link: target.observing(true), create: false,
+        name: "Mighty Maple", appVersion: "test", defaults: defaults,
+        catalog: .development(), variant: variant)
+      defer { online.close() }
+      let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir, online: online)
+      #expect(game.board.need?.variant == nil)
+      let scene = game.picture(selected: .kubb, aiming: true)
+      #expect((scene.forge != nil) == (variant == "power"))
+      #expect((scene.baseballAway != nil) == (variant == "baseball"))
+      #expect((scene.speedLane != nil) == (variant == "speed"))
+      #expect(scene.arc == nil && scene.marker == nil && scene.thrower == nil)
+    }
+  }
+
   @Test func modePaletteIsTheEmbeddedLook() {
     #expect(ModePaint.colors["neon.ground.pitch"] == ModePaint.floor)
     #expect(ModePaint.colors["neon.ground.glow"] == ModePaint.cyan)
@@ -197,6 +248,8 @@ import Testing
         try g.tick(dt: 0.016, at: Double(i))
       }
       #expect(g.race?.phase == "over")
+      let end = g.picture(selected: .power, aiming: true)
+      #expect(end.speedLane != nil && end.speedLights == nil && end.forge == nil)
       #expect(g.race?.order?.count == r.lanes.count)
       #expect(try !g.save(mode).holdsUnfinished())
       let finished = try #require(g.save(mode).finishedMatch())

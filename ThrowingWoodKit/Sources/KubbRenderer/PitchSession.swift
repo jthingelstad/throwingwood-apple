@@ -836,7 +836,7 @@ public final class PitchSession {
     scene.frameSide = viewFrame(of: v.need)
     scene.baseballAway = v.need.variant?.baseball?.away
     scene.speedLane = v.need.variant?.race?.lane ?? (v.need.variant?.id == "speed" ? "A" : nil)
-    scene.forge = v.need.variant?.power
+    scene.forge = v.need.variant?.power.map(PitchScene.Furnace.init)
     dial = v.dial
     adoptAim(v)
     if need != nil {

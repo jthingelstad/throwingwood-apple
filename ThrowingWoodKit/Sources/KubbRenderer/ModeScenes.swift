@@ -115,7 +115,7 @@ extension Painter {
 
   /// Forge. Packed ash inside a ring of basalt, lava just beyond, with
   /// the opposing furnace lit to its real current power.
-  func forge(_ score: PowerScore) {
+  func forge(_ furnace: PitchScene.Furnace) {
     ctx.setFillColor(color(ModePaint.dark))
     ctx.fill(projection.viewport)
     let field = PitchField.plain
@@ -134,15 +134,13 @@ extension Painter {
       fill(p, i % 2 == 1 ? ModePaint.ash : ModePaint.dark)
       stroke(p, ModePaint.stone, 1.6)
     }
-    let opponent = score.frame == "B" ? "A" : "B"
-    let fraction = Double(score.power[opponent] ?? 0) / Double(max(score.cap, 1))
     panel(0, 10.4, 0, 2.6, 1.65, ModePaint.dark)
     panel(0, 10.32, 0.1, 2.38, 1.48, ModePaint.stone)
     panel(0, 10.28, 0.18, 2.21, 1.22, ModePaint.dark)
-    panel(0, 10.24, 0.18, 2.21, 0.12 + fraction, ModePaint.flame)
+    panel(0, 10.24, 0.18, 2.21, 0.12 + furnace.heat, ModePaint.flame)
     for i in -4...4 { panel(Double(i) * 0.25, 10.17, 0.14, 0.046, 1.26, ModePaint.stone) }
     for sign in [-1.0, 1.0] {
-      let stripe = opponent == "A" ? ModePaint.amber : ModePaint.violet
+      let stripe = furnace.opponent == "A" ? ModePaint.amber : ModePaint.violet
       let x = sign * 2.1
       panel(x, 10.2, 0, 0.08, 2.3, ModePaint.dark)
       fill(poly([V3(x - 0.35, 10.1, 2.24), V3(x + 0.35, 10.1, 2.24),

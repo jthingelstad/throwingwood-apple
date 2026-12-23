@@ -105,6 +105,31 @@ struct BaseballScore: Decodable {
   }
   let clock = RaceClock()
   var race: RaceScore? { board.need?.variant?.race }
+
+  /// Setup and invitations have no live score. Draw the selected venue,
+  /// then follow the actual room or solo game through the result. Never
+  /// change the engine's board or carry a previous game's decoration.
+  func picture(selected: Mode, aiming: Bool) -> PitchScene {
+    var scene = board.scene
+    let mode = lesson == nil ? current?.mode ?? selected : .practice
+    let live = active && (online == nil || online?.stage == .match)
+    let status = live ? board.need?.variant : nil
+    scene.baseballAway = mode == .baseball ? status?.baseball?.away ?? "B" : nil
+    scene.forge = mode == .power ? PitchScene.Furnace(status?.power) : nil
+    scene.speedLane = mode.racing ? status?.race?.lane ?? "A" : nil
+    if mode.racing, status?.race?.phase == "countdown" {
+      scene.speedLights = min(3, max(1, 4 + clock.ms / 1000))
+    } else {
+      scene.speedLights = nil
+    }
+    if !aiming || !live || board.need?.kind == "over" {
+      scene.arc = nil
+      scene.marker = nil
+      scene.thrower = nil
+    }
+    return scene
+  }
+
   var canThrow: Bool { active && playable && board.canAim && !awaitingLanding && clock.canThrow(race) }
   var choosing: Bool {
     playable && board.acceptsInput && !board.playing && board.need?.kind == "variant" && board.need?.cpu == false
