@@ -29,23 +29,24 @@ struct SharePitchSheet: View {
   private var name: String? { record?.quick == true ? nil : online.pitchTitle }
   private var link: String { online.link.url.absoluteString }
   private var shared: String { SharePitch.link(link, pin: digits != nil && skip ? digits : nil) }
+  private var words: HandWords { model.account.language.words }
   private var note: String? {
-    if digits != nil { return skip ? SharePitch.skipOn : SharePitch.skipOff }
-    return hasPin ? SharePitch.askMaker(record?.maker?.name) : nil
+    if digits != nil { return words.skipNote(skip) }
+    return hasPin ? words.askMaker(record?.maker?.name) : nil
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack(alignment: .firstTextBaseline) {
-        Text(SharePitch.title(name)).cardTitle().lineLimit(2).minimumScaleFactor(0.7)
+        Text(words.shareTitle(name)).cardTitle().lineLimit(2).minimumScaleFactor(0.7)
           .accessibilityAddTraits(.isHeader)
           .accessibilityIdentifier("share-title")
         Spacer(minLength: 8)
-        QuietButton(SharePitch.close, action: close).accessibilityIdentifier("share-close")
+        QuietButton(words.close, action: close).accessibilityIdentifier("share-close")
       }
       // the message as it goes: the link with no scheme, never the digits (they ride unseen)
       VStack(alignment: .leading, spacing: 2) {
-        Text(SharePitch.message(name))
+        Text(words.shareMessage(name))
         Text(link.replacingOccurrences(of: #"^https?://"#, with: "", options: .regularExpression)).underline()
           .textSelection(.enabled)
       }
@@ -57,7 +58,7 @@ struct SharePitchSheet: View {
       .accessibilityIdentifier("share-message")
       if digits != nil {
         Toggle(isOn: $skip) {
-          Text(SharePitch.skip).font(bodyFont(17, relativeTo: .body)).foregroundStyle(Color.woodInk)
+          Text(words.skipPin).font(bodyFont(17, relativeTo: .body)).foregroundStyle(Color.woodInk)
         }
         .toggleStyle(InkCheckbox())
         .accessibilityIdentifier("share-skip")
@@ -67,8 +68,8 @@ struct SharePitchSheet: View {
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("share-note")
       }
-      ShareLink(item: URL(string: shared) ?? online.link.url, message: Text(SharePitch.message(name))) {
-        Text(SharePitch.share).frame(maxWidth: .infinity)
+      ShareLink(item: URL(string: shared) ?? online.link.url, message: Text(words.shareMessage(name))) {
+        Text(words.share).frame(maxWidth: .infinity)
       }
       .buttonStyle(WoodButton(accent: true))
       .disabled(!read)

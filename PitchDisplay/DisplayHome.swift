@@ -715,6 +715,7 @@ struct DisplaySettingsCard: View {
       DisplayPlate {
         VStack(alignment: .leading, spacing: 22) {
           Text(TVHomeWords.settings.capitalized).font(bigDisplay(64)).foregroundStyle(Color.displayInk)
+          languageRow
           setting(KioskWords.stayOn, [("on", KioskWords.on), ("off", KioskWords.off)], model.kioskOn ? "on" : "off") {
             model.kioskOn = $0 == "on"
           }
@@ -764,6 +765,35 @@ struct DisplaySettingsCard: View {
     }
     .onAppear { doneFocused = true }
     .onRemoteExit(close)
+  }
+
+  private var languageRow: some View {
+    let language = model.language
+    let words = language.words
+    let session = language.session
+    return VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 16) {
+        Text(words.languageTitle).font(bigText(24, .bold)).foregroundStyle(Color.displayInk)
+        Spacer(minLength: 12)
+        ForEach(GameLanguage.choices, id: \.self) { choice in
+          let selected = language.selection == choice
+          Button {
+            model.remote()
+            if session == language.session { language.select(choice) }
+          } label: {
+            SceneChip(name: words.languageName(choice), picked: selected)
+          }
+          .buttonStyle(BareButton())
+          .accessibilityLabel(words.languageName(choice))
+          .accessibilityAddTraits(selected ? [.isSelected] : [])
+          .accessibilityIdentifier("setting-language-" + (choice?.rawValue ?? "auto"))
+        }
+      }
+      .disabled(language.saving)
+      .remoteSection()
+      Text(language.languageStatus).font(bigText(22)).foregroundStyle(Color.displayInk)
+        .accessibilityIdentifier("setting-language-status")
+    }
   }
 
   private static func settingID(_ label: String) -> String {

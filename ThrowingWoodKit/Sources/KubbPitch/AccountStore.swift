@@ -8,6 +8,7 @@ import Observation
 @Observable @MainActor public final class AccountStore {
   @ObservationIgnored public let api: AccountAPI
   @ObservationIgnored public let cards: CardKeeper
+  @ObservationIgnored public let language: LanguageSettings
   /// The account, nil when signed out (or not yet checked: see `checked`).
   public private(set) var account: Account?
   // Survives dismissing Settings, never a relaunch or a replacement session.
@@ -45,14 +46,19 @@ import Observation
   /// check. A temporary failure is not a revocation.
   @ObservationIgnored public var appleAuthorized: (@MainActor (String) async throws -> Bool)?
 
-  public init(api: AccountAPI) {
+  public init(api: AccountAPI, defaults: UserDefaults = .standard, languages: [String] = Locale.preferredLanguages) {
     self.api = api
+    language = LanguageSettings(api: api, defaults: defaults, languages: languages)
     cards = CardKeeper(api: api)
     if !api.holdsSession {
       checked = true
       cards.forget()
     }
     api.onSignedOut = { [weak self] in self?.sessionEnded() }
+    language.didSave = { [weak self] saved in
+      guard let self, let current = self.account, current.id == saved.id else { return }
+      self.account = self.language.preservingLanguage(in: current)
+    }
   }
 
   /// A call answered `signed-out` while this device was signed in: back to the guest,
@@ -91,9 +97,10 @@ import Observation
         }
       }
       let before = account?.card
+      let revision = language.revision
       let refreshed = try await api.me()
       guard generation == current else { return }
-      set(refreshed)
+      set(refreshed.map { language.refreshed($0, since: revision) })
       unreachable = false
       // a card changed elsewhere (the web) is signed again now, and one made since the
       // api last said `no-card` is asked for (Codex on #204)
@@ -116,6 +123,7 @@ import Observation
     endedElsewhere = false
     unreachable = false
     cards.allow()
+    language.replaceSession(account)
     set(account)
     checked = true
     for hook in didSignIn { hook(account) }
@@ -124,8 +132,16 @@ import Observation
 
   /// The api answered a new account (card or newsletter saved).
   public func update(_ account: Account) {
+    // A saved profile can populate a restored session, but it cannot
+    // establish a different player or revive a session after sign-out.
+    if let active = self.account {
+      guard active.id == account.id else { return }
+    } else {
+      guard !checked, generation == 0, api.holdsSession else { return }
+      language.replaceSession(account, report: false)
+    }
     let cardMoved = account.card != self.account?.card
-    set(account)
+    set(language.preservingLanguage(in: account))
     if cardMoved { Task { await cards.renew() } }
   }
 
@@ -252,6 +268,7 @@ import Observation
     /// player): shown as signed in, no api asked.
     public func review(_ next: Account) {
       reviewing = true
+      language.replaceSession(next, report: false)
       set(next)
       checked = true
     }
@@ -263,6 +280,7 @@ import Observation
     let before = account?.card
     account = next
     if next == nil {
+      language.replaceSession(nil)
       generation += 1
       cards.forget()
     }

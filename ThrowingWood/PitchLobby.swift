@@ -488,7 +488,7 @@ struct LobbyCard: View {
             .buttonStyle(WoodButton(accent: true))
             .accessibilityIdentifier("join-\(side)")
         }
-        Button { shown = .share } label: { Text(LobbyWords.invite).frame(maxWidth: .infinity) }
+        Button { shown = .share } label: { Text(model.account.language.words.invite).frame(maxWidth: .infinity) }
           .buttonStyle(WoodButton(accent: !sit))
           .accessibilityIdentifier("lobby-invite")
       }

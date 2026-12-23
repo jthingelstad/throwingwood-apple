@@ -265,7 +265,11 @@ struct GameView: View {
       .receive(on: RunLoop.main)) { _ in
       model.refreshAccount()
     }
+    .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
+      model.account.language.systemChanged()
+    }
     .onChange(of: phase, initial: true) { _, phase in
+      if phase == .active { model.account.language.systemChanged() }
       model.feedback.setActive(phase == .active)
       // a throw being computed lands before anything else (engine 1.7.0's sliced throws)
       if phase != .active { model.finishFlights() }

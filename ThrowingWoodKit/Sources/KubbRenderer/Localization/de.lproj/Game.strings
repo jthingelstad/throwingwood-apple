@@ -6,6 +6,56 @@
 	<string>Das hat nicht geklappt. Versuche es gleich noch einmal.</string>
 	<key>baseball.final</key>
 	<string>Endstand, %1$lld zu %2$lld</string>
+	<key>language.account</key>
+	<string>Wird in deinem Konto gespeichert.</string>
+	<key>language.automatic</key>
+	<string>Automatisch</string>
+	<key>language.de</key>
+	<string>Deutsch</string>
+	<key>language.en</key>
+	<string>English</string>
+	<key>language.failed</key>
+	<string>Die Sprache konnte nicht gespeichert werden. Versuche es erneut.</string>
+	<key>language.guest</key>
+	<string>Wird auf diesem Gerät gespeichert.</string>
+	<key>language.saving</key>
+	<string>Wird gespeichert…</string>
+	<key>language.sv</key>
+	<string>Svenska</string>
+	<key>language.title</key>
+	<string>Sprache</string>
+	<key>sharePitch.askMaker</key>
+	<string>Sie brauchen die PIN von %@.</string>
+	<key>sharePitch.askOwner</key>
+	<string>Sie brauchen die PIN vom Besitzer des Spielfelds.</string>
+	<key>sharePitch.close</key>
+	<string>SCHLIESSEN</string>
+	<key>sharePitch.copied</key>
+	<string>Kopiert. Füge den Link in eine Nachricht ein.</string>
+	<key>sharePitch.invite</key>
+	<string>PER LINK EINLADEN</string>
+	<key>sharePitch.message</key>
+	<string>Spiel mit mir Kubb auf %@.</string>
+	<key>sharePitch.messageQuick</key>
+	<string>Spiel mit mir Kubb.</string>
+	<key>sharePitch.modeMessage</key>
+	<string>Spiel mit mir %@.</string>
+	<key>sharePitch.modeShare</key>
+	<string>LINK TEILEN</string>
+	<key>sharePitch.modeTitle</key>
+	<string>Lade jemanden zum Spielen ein</string>
+	<key>sharePitch.share</key>
+	<string>TEILEN</string>
+	<key>sharePitch.skip</key>
+	<string>PIN mit diesem Link überspringen</string>
+	<key>sharePitch.skipOff</key>
+	<string>Sie brauchen die PIN von dir.</string>
+	<key>sharePitch.skipOn</key>
+	<string>Mit diesem Link kann jeder beitreten. Schalte die Option aus, damit man dich nach der PIN fragen muss.</string>
+	<key>sharePitch.title</key>
+	<string>%@ teilen</string>
+	<key>sharePitch.titleQuick</key>
+	<string>Dieses Spielfeld teilen</string>
 	<key>timedHand.again</key>
 	<string>Anleitung</string>
 	<key>timedHand.aim</key>

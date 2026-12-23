@@ -18,7 +18,7 @@ LOCALIZATION = KIT / "Sources/KubbRenderer/Localization"
 
 def entry(message):
     names = list(message["placeholders"])
-    if any(t != "integer" for t in message["placeholders"].values()):
+    if any(t not in ("integer", "string") for t in message["placeholders"].values()):
         raise ValueError("unsupported format type")
 
     def unit(text):
@@ -27,7 +27,8 @@ def entry(message):
         if names:
             text = text.replace("%", "%%")
         for i, name in enumerate(names, 1):
-            text = text.replace("{" + name + "}", "%lld" if len(names) == 1 else f"%{i}$lld")
+            kind = "lld" if message["placeholders"][name] == "integer" else "@"
+            text = text.replace("{" + name + "}", "%" + kind if len(names) == 1 else f"%{i}$" + kind)
         return {"stringUnit": {"state": "translated", "value": text}}
 
     def translation(forms):
