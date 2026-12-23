@@ -190,6 +190,7 @@ enum TVPressSource { case controller, window, command }
   /// Sets out the pitch: a practice in `scene`, or a match against the computer.
   func begin(name: String) {
     guard let s = session, let kind else { return }
+    s.handCounts = .shared
     do {
       switch kind {
       case .practice(let scene):
@@ -468,7 +469,6 @@ enum TVPressSource { case controller, window, command }
     guard TimedThrow.rearmed(letDownAt: downAt, now: Self.now()) else { return }
     if let s = session, var next = HandThrow(dial: s.dial, lag: TVLatency.stored ?? 0) {
       began = t
-      s.handStarted()
       _ = next.press(.remoteSelect, at: t)
       next.lift(.remoteSelect)
       hand = next
@@ -523,7 +523,7 @@ enum TVPressSource { case controller, window, command }
     hand = nil
     hint = HandWords.selected.cue(reason)
     timedLast = (hint, 0, nil, Self.now())
-    AppCounter.shared.count(.action(.handLetDown))
+    if session?.need?.kid != true { AppCounter.shared.count(.action(.handLetDown)) }
   }
 
   private func clearStroke() {

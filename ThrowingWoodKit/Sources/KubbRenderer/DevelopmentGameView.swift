@@ -986,6 +986,14 @@ private struct HandPitch: UIViewRepresentable {
     PitchRenderer.draw(in: c, size: bounds.size, camera: board.shownCamera, scene: scene,
                        effects: board.effects, time: board.lookTime, reduced: board.reduceMotion, scenery: true)
     guard running && !shell.paused && game.canThrow else { return }
+    // Keep a full-pitch reference next to the zoomed aim. The hand still
+    // covers only the lower third, away from the selected baseline.
+    if game.lesson == nil {
+      let w = min(78, bounds.width * 0.16, bounds.height * 0.145)
+      let rect = CGRect(x: bounds.width - safe.right - w - 14, y: safe.top + 85,
+                        width: w, height: w * 1.6)
+      if rect.maxY < bounds.height - safe.bottom - 98 { scene.drawMap(in: c, rect: rect) }
+    }
     let words = shell.words
     let picture = game.hand?.frame(at: now)
     let box = HandOverlay.bounds(size: bounds.size, safe: safe)

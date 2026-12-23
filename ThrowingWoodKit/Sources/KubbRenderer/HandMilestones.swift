@@ -21,19 +21,25 @@ import KubbPitch
     count(skipped ? .handLessonSkip : .handLessonDone)
   }
 
-  func start() {
-    guard !defaults.bool(forKey: "pitch.handStarted") else { return }
-    defaults.set(true, forKey: "pitch.handStarted")
-    count(.handStarted)
-  }
-
-  func landed(down: Int) {
-    guard defaults.bool(forKey: "pitch.handStarted") else { return }
+  // Reserve this throw's place at release, even if playback is interrupted.
+  func released() -> Int? {
+    if !defaults.bool(forKey: "pitch.handStarted") {
+      defaults.set(true, forKey: "pitch.handStarted")
+      count(.handStarted)
+    }
     let key = "pitch.handBatons"
     let n = defaults.integer(forKey: key) + 1
-    guard n <= 12 else { return }
-    defaults.set(down > 0 ? 12 : n, forKey: key)
-    if down > 0 { count(n == 1 ? .handHit1 : n <= 3 ? .handHit3 : n <= 6 ? .handHit6 : .handHit12) }
+    guard n <= 12 else { return nil }
+    defaults.set(n, forKey: key)
+    return n
+  }
+
+  func landed(_ n: Int, result: ThrowResult?) {
+    guard result?.legal == true, (result?.down ?? 0) > 0,
+      !defaults.bool(forKey: "pitch.firstHit") else { return }
+    defaults.set(true, forKey: "pitch.firstHit")
+    defaults.set(12, forKey: "pitch.handBatons")
+    count(n == 1 ? .handHit1 : n <= 3 ? .handHit3 : n <= 6 ? .handHit6 : .handHit12)
   }
 
   public func finished() {
