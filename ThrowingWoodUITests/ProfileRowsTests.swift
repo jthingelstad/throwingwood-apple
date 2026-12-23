@@ -235,6 +235,13 @@ import XCTest
     app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'seg-Throw for first-' AND label ==[c] 'Off'")).firstMatch.tap()
     app.buttons["by-options-sheet-close"].tap()
     app.buttons["start"].tap()
+    // A clean installation opens the guided hand before this match. Its
+    // Menu is a different control and cannot resign the pending game.
+    let skip = app.buttons["hand.skipLesson"]
+    if skip.waitForExistence(timeout: 6) {
+      skip.tap()
+      XCTAssertTrue(skip.waitForNonExistence(timeout: 5))
+    }
     let menu = app.buttons["Menu"]
     XCTAssertTrue(menu.appears(within: 12))
     menu.tap()
