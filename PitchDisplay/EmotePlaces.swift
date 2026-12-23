@@ -188,7 +188,7 @@ struct EmotePlaying: View {
     }
     .frame(width: EmotePlacesView.board.width, height: EmotePlacesView.board.height, alignment: .topLeading)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel([showing.tag, emote?.name].compactMap { $0 }.joined(separator: ", "))
+    .accessibilityLabel([showing.tag, emote?.displayName].compactMap { $0 }.joined(separator: ", "))
     .accessibilityIdentifier("emote-\(place.rawValue)")
     .task {
       let serial = showing.serial

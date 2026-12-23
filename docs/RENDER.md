@@ -14,7 +14,9 @@ Use `gameText("Move \(name) up")` for authored copy. The template key is
 braces is preserved. For a label from an engine or art catalog, translate it
 at presentation with `ScreenWords.shared.label`. Keep raw IDs, event codes,
 network payloads, review inputs, names and text from other players out of
-lookups. A missing data label displays its own text.
+lookups. A missing data label displays its own text. The OS picks the
+language of the iPhone, iPad and Mac location request from the app
+bundle’s localized `InfoPlist.strings`, independent of the account.
 
 The app uses native tables generated from the [4.x web phrases](https://github.com/jthingelstad/throwingwood-web/pull/801)
 and `scripts/apple-phrases.json` for Apple copy and context. A standalone
