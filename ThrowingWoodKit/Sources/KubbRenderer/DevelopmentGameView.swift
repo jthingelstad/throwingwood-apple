@@ -345,13 +345,16 @@ public struct ModeGameView: View {
   ) -> some View {
     VStack(alignment: .leading, spacing: 5) {
       Text(label).font(.subheadline.bold())
-      HStack {
-        ForEach(values, id: \.self) { value in
-          Button(title(value)) { selected.wrappedValue = value }
-            .buttonStyle(HandButton(active: selected.wrappedValue == value))
-            .accessibilityIdentifier("hand." + id + "." + String(describing: value))
-            .accessibilityAddTraits(selected.wrappedValue == value ? .isSelected : [])
-        }
+      let buttons = ForEach(values, id: \.self) { value in
+        Button(title(value)) { selected.wrappedValue = value }
+          .buttonStyle(HandButton(active: selected.wrappedValue == value))
+          .accessibilityIdentifier("hand." + id + "." + String(describing: value))
+          .accessibilityAddTraits(selected.wrappedValue == value ? .isSelected : [])
+      }
+      // Keep each level on one line. Larger type can use the full card width.
+      ViewThatFits(in: .horizontal) {
+        HStack { buttons }.lineLimit(1)
+        VStack { buttons }
       }
     }
   }
