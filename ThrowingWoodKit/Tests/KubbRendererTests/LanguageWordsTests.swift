@@ -5,7 +5,7 @@ import Testing
 @testable import KubbRenderer
 
 // ci-reads: HandWords
-@MainActor @Suite(.tags(.everyChange)) struct LanguageWordsTests {
+@MainActor @Suite struct LanguageWordsTests {
   @Test func pickerHandScoreAndInvitationFollowTheSamePreference() {
     let suite = "LanguageWordsTests." + UUID().uuidString
     defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
