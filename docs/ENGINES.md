@@ -3,8 +3,8 @@
 **From 3.3 on every app carries two engines, 3.3 and 3.2** (Jamie, 2026-12-20: "we need
 to go back to supporting multiple versions of the engine at the same time. So bundle the
 3.2 engine as well as the 3.3 engine in all these releases."). "The rule" below is in
-force again: `TAG=v3.3.3`, `OLDER=(v3.2.1)` (3.2 rides at 3.2.1, which adds the bots'
-emotes and moves no hash, so it plays every 3.2.0 match). The policy for every client (which builds
+force again: `TAG=v3.3.4`, `OLDER=(v3.2.2)` (3.2 rides at 3.2.2, which adds the bots'
+emotes and the raise fix and moves no hash, so it plays every 3.2.0 match). The policy for every client (which builds
 carry which engines, a setting only the newer engine has, a 3.2 player arriving during
 a 3.3 game) is the web's docs/ENGINES.md "Engines 3.2 and 3.3 together". Dropping 3.2
 is Jamie's call.
@@ -103,8 +103,8 @@ holds), which adds best of N on a pitch (1.13.1, not yet offered by the app), th
 
 | Engine | Reference corpus | Why the app carries it |
 | --- | --- | --- |
-| 3.3.3 | 3.3.0's and one of 3.3.3's, 35 matches / 1,251 actions (two with Kubb Stacking on; 3.3.1 to 3.3.3 are hash-neutral patches, and 3.3.3 adds a match that takes the baseline from one end) | Every new match since app 3.3: solo, practice, watch and a pitch whose players all carry 3.3. Kubb Stacking, a match option, off by default (`newMatch { stacking }`, the pitch document's top-level `stacking`; the app offers no switch yet); a drill's circle is where the kubb lands (`aim.landing`), so drills throw differently and their hashes moved; batons throw as on 3.2. kubb-engine CHANGELOG and docs/CLIENTS.md 3.3.0. |
-| 3.2.1 | 3.2.0's, 32 matches / 1,150 actions (a hash-neutral patch keeps 3.2.0's corpus) | The older engine since app 3.3 (`OLDER`): a pitch with a 3.2-only player (the App Store's 3.2.0, Android Preview 3), and a kept solo match, replay or watched pitch made on 3.2. 3.2.1: the bots' emotes (`banter`). App 3.2 carried 3.2 alone, at 3.2.0 and then 3.2.1. 3.2.0: ARC sets the launch angle; a person's release is EARLY, ON TIME or LATE; the stance steps in by half a metre when a piece blocks; rounded pieces (`pieceGeometry`); the close drive is 1 m short, level in the hand. kubb-engine CHANGELOG and docs/CLIENTS.md 3.2.0. |
+| 3.3.4 | 3.3.0's and one of 3.3.3's, 35 matches / 1,251 actions (two with Kubb Stacking on; 3.3.1 to 3.3.4 are hash-neutral patches, 3.3.3 adds a match that takes the baseline from one end, and 3.3.4 keeps a judged kubb where it can be raised, which stopped a match before) | Every new match since app 3.3: solo, practice, watch and a pitch whose players all carry 3.3. Kubb Stacking, a match option, off by default (`newMatch { stacking }`, the pitch document's top-level `stacking`; the app offers no switch yet); a drill's circle is where the kubb lands (`aim.landing`), so drills throw differently and their hashes moved; batons throw as on 3.2. kubb-engine CHANGELOG and docs/CLIENTS.md 3.3.0. |
+| 3.2.2 | 3.2.0's, 32 matches / 1,150 actions (a hash-neutral patch keeps 3.2.0's corpus) | The older engine since app 3.3 (`OLDER`): a pitch with a 3.2-only player (the App Store's 3.2.0, Android Preview 3), and a kept solo match, replay or watched pitch made on 3.2. 3.2.2: 3.3.4's raise fix. 3.2.1: the bots' emotes (`banter`). App 3.2 carried 3.2 alone, at 3.2.0 and then 3.2.1. 3.2.0: ARC sets the launch angle; a person's release is EARLY, ON TIME or LATE; the stance steps in by half a metre when a piece blocks; rounded pieces (`pieceGeometry`); the close drive is 1 m short, level in the hand. kubb-engine CHANGELOG and docs/CLIENTS.md 3.2.0. |
 | 3.1.0 | 32 matches / 1,159 actions | Retired in app 3.2. TestFlight 3.1's new matches; the close drive used the existing timed swing. |
 | 2.1.1 | 2.1.0's, less its two Kid matches (retired: 2.1.1 shares every match with 2.1.0; every hash moved at 2.1.0's start only because a match carries its engine's major.minor; the play is 1.13.13's) | Earlier TestFlight builds. 2.1.1: Kid mode is gone (Jamie, 2026-12-09: "remove kid mode from throwing wood entirely"): `new { mode = "kid" }` and a kept `opts.rules: "kid"` are refused (the app never sends either: docs/MATCH.md), `need.kid` and the Kid line are never sent; a 2.0 host's Kid pitch still plays on 1.13. 2.1.0: the Computer row is Beginner, Club, Pro; badge facts, the name builder's reels and scene pitch names (not yet used by the app). kubb-engine CHANGELOG 2.1.1 and 2.1.0. |
 | 1.13.13 | 1.13.0, 34 matches / 1,289 actions (a hash-neutral patch keeps 1.13.0's corpus) | Retired in app 3.2. The App Store's 2.0 (engine 1.13.10, every hash the same): a pitch with a 2.0 player, and a kept solo match made on 1.13. 1.13.13: every scene colour the web draws is in the look, and `look.check` refuses a look whose field lines read under 3:1 on their pitch; paint only. 1.13.12: `look.doc`, `look.make`, `look.check`, `look.apply` (feature `servedLook`), the scenes' and sets' colours as a document the site serves; paint only. 1.13.11: `names.extend { words }` (feature `servedNames`), a newer release's names.words for the checks, never for generation. 1.13.10: shared match setup for replay and rebuild, and each golden match's winner and turn count checked. 1.13.9: shared namespace routing and byte-string hashing. 1.13.8: the stake's model (`wood.piece` kind stake), the pitch's lines (`wood.field`), the sets' order and names, Beach's lines rope brown and the Tournament's grass deeper, the king's crown a third shallower. 1.13.7: the scenes' colours (`wood.palette`). 1.13.6: the king's crown carved in its model. 1.13.5: the pieces as 3D models (`wood.piece`). 1.13.4: the Court's neighbours (`neighbours.open` with scene "court", layout "row", count 2) play inside their boards. 1.13.3: the watch cameras moved into the core (`core/watch.lua`) and HOW TO THROW walks the timed throw. 1.13.2: watch cameras for the other side's throws (`setView`'s `watch`). 1.13.1: best of N on a pitch. 1.13.0: Default aims that keep the king out of the line (a person's kubbs thrown in start to one side; a baton's circle and an unset stance avoid a line through the king) and `aim.kingInLine` for the warning, the inkast aimed by the re-measured tables, the computer's baton to go thrown with its current hand, every pitch flat, the pitch does not change during a match, the Court is a foam mat, Black & White is grass alone. |
@@ -112,7 +112,7 @@ holds), which adds best of N on a pitch (1.13.1, not yet offered by the app), th
 The decision lives in `TAG` and `OLDER` in `scripts/vendor-engine.sh`. `TAG` is
 vendored byte for byte into `ThrowingWoodKit/Sources/KubbEngine/Engine/` and its golden
 driver and corpus into `ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/`; `OLDER`,
-the previous release's tag (at most one, a minor below `TAG`'s; `v3.2.1` today), into
+the previous release's tag (at most one, a minor below `TAG`'s; `v3.2.2` today), into
 `Sources/KubbEngine/Engines/<major.minor>/` and
 `Tests/KubbEngineTests/Fixtures/engines/<major.minor>/golden/`. Sync writes
 `Sources/KubbEngine/Supported.swift` (`Engine.supportedOlder`) from `OLDER`, so a stale
@@ -212,8 +212,8 @@ with the release it arrived in; kubb-engine docs/CLIENTS.md "diff your wrappers"
 they add: `pitchCall`, `newestCall`, PitchNaming's `call` and the controller's `reduce` (and its
 lists of reducers) are `pitch.*`, Names' `call` is `names.*`, the
 session's `read`, `replan`, `practiceDo` and `openMatch` are the session's) and checks each
-against every carried engine's `calls`. An engine with no `calls` (3.2.1) is skipped
-with a note, and at least one carried engine must list them (3.3.3 does). A name that is not a literal or a choice of two must be one of the known
+against every carried engine's `calls`. An engine with no `calls` (3.2.2) is skipped
+with a note, and at least one carried engine must list them (3.3.4 does). A name that is not a literal or a choice of two must be one of the known
 forwarders, so a new computed name fails until the script reads its callers.
 It runs in CI's checks job and in `scripts/local-check.sh`; its
 tests are `python3 scripts/test_engine_calls.py`.

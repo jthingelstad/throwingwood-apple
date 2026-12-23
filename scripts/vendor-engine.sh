@@ -51,8 +51,8 @@ set -euo pipefail
 # The engines this build carries, decided here and nowhere else (docs/ENGINES.md): the
 # release every new match plays on, and the previous release's (at most one), kept for
 # a pitch that plays on it and a kept solo match made on it.
-TAG=v3.3.3
-OLDER=(v3.2.1)
+TAG=v3.3.4
+OLDER=(v3.2.2)
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 source_dir=${KUBB_ENGINE_SOURCE:-$root/../kubb-engine}

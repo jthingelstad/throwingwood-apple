@@ -4,7 +4,7 @@
 Since kubb-engine 3.3.1, `engine.json` lists every method `kubbCall` answers, with the
 release it arrived in (kubb-engine docs/CLIENTS.md, "diff your wrappers"). Every call the
 app makes must be in each carried engine's list. An engine whose engine.json has no
-`calls` (before 3.3.1, so 3.2.1 today) is skipped with a note; at least one carried
+`calls` (before 3.3.1, so 3.2.2 today) is skipped with a note; at least one carried
 engine must list them, so the check never passes with nothing read.
 
 The calls are read from every Swift source outside the tests (FORMS): an engine's
