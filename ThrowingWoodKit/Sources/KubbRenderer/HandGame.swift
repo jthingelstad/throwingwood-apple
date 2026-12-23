@@ -224,6 +224,18 @@ struct BaseballScore: Decodable {
     }
   }
 
+  /// One D-pad crossing out of neutral is a press. During a swing every
+  /// direction measures the arm. Rolling into a diagonal never presses twice.
+  func direction(_ delta: Int, at time: TimeInterval, size: CGSize) throws {
+    guard delta != 0 else { up(.remoteDirection); return }
+    guard canThrow else { return }
+    if swinging {
+      try down(.remoteDirection, at: time)
+    } else if held.insert(.remoteDirection).inserted, held.count == 1 {
+      try step(delta, size: size)
+    }
+  }
+
   func step(_ delta: Int, size: CGSize) throws {
     guard canThrow, !swinging, lesson == nil else { return }
     hand = nil

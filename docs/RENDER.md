@@ -44,7 +44,8 @@ Release builds omit the development screen.
 2. Aim on the pitch. Use the throw button, Space, Return, a controller's
    A or right trigger, or Select on the Siri Remote. Press at white and
    again at gold. TV uses the saved latency measurement. Left and right
-   step between targets. The winner of the opening throw picks a batting
+   step between targets. On TV use Play/Pause to skip the lesson and
+   Menu to pause. The winner of the opening throw picks a batting
    order. Speed and skip are available on a bot turn.
 3. Pause and choose Close. Relaunch with the same argument and choose
    the same mode, then Resume. Baseball and Kubb have independent local

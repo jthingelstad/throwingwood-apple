@@ -52,6 +52,10 @@ public struct DevelopmentGameView: View {
     } message: { Text(gameText("The game could not be opened or saved. Try again.")) }
     #if os(tvOS)
     .onExitCommand { if shell.live { shell.paused ? shell.resume() : shell.pause() } }
+    .onPlayPauseCommand {
+      guard shell.info.lesson && shell.info.canThrow && !shell.paused else { return }
+      shell.run { try shell.game?.finishLesson() }
+    }
     #endif
   }
 
@@ -150,6 +154,13 @@ public struct DevelopmentGameView: View {
     HandCard {
       Text(title).font(.title.bold())
       Button(gameText("Continue")) { shell.resume() }.buttonStyle(HandButton(active: true))
+      #if os(tvOS)
+      if game.lesson == .repeatField {
+        Button(shell.words.message("timedHand.again")) {
+          shell.run { try game.guideAgain(); shell.resume() }
+        }.buttonStyle(HandButton())
+      }
+      #endif
       Button(gameText("Close")) { shell.run { try game.close() } }
         .buttonStyle(HandButton()).accessibilityIdentifier("hand.close")
       if game.board.need != nil && game.board.need?.kind != "over" {
@@ -176,7 +187,13 @@ public struct DevelopmentGameView: View {
           .accessibilityIdentifier("hand.status")
           .allowsHitTesting(false)
           Spacer()
-          Button { shell.pause() } label: { Image(systemName: "pause.fill") }
+          Button { shell.pause() } label: {
+            #if os(tvOS)
+            Image(systemName: "chevron.backward.circle")
+            #else
+            Image(systemName: "pause.fill")
+            #endif
+          }
             .buttonStyle(HandButton())
             .frame(width: 56)
             .accessibilityLabel(gameText("Menu"))
@@ -186,12 +203,18 @@ public struct DevelopmentGameView: View {
         if !info.swinging {
           HStack(spacing: 6) {
             if info.lesson && info.canThrow {
+              #if os(tvOS)
+              Label(shell.words.message("timedHand.skip"), systemImage: "playpause.fill")
+                .padding(8).background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+                .foregroundStyle(.white)
+              #else
               Button(shell.words.message("timedHand.skip")) { shell.run { try game.finishLesson() } }
                 .frame(maxWidth: 150)
                 .accessibilityIdentifier("hand.skipLesson")
               if game.fumbles >= 2 && game.lesson == .repeatField {
                 Button(shell.words.message("timedHand.again")) { shell.run { try game.guideAgain() } }
               }
+              #endif
             } else if info.bot {
               Button(CpuSpeed.label(game.board.cpuSpeed)) {
                 game.board.cpuSpeed = CpuSpeed.next(after: game.board.cpuSpeed)
@@ -220,6 +243,11 @@ public struct DevelopmentGameView: View {
         }
       }
       .padding(10)
+      #if os(tvOS)
+      // While throwing, Select belongs to the board. Menu opens the pause
+      // card, and Play/Pause skips either stage of the lesson.
+      .disabled(info.canThrow)
+      #endif
       if info.canThrow {
         let button = ThrowHud.button
         Color.clear.frame(width: button.width, height: button.height)
@@ -452,6 +480,9 @@ private struct HandPitch: UIViewRepresentable {
 
   func update(running: Bool) {
     setNeedsDisplay()
+    #if os(tvOS)
+    if running && game.canThrow && !isFocused { setNeedsFocusUpdate() }
+    #endif
     guard running != self.running else { return }
     self.running = running
     last = nil
@@ -594,10 +625,10 @@ private struct HandPitch: UIViewRepresentable {
         continue
       }
       shell.run {
-        if button == .remoteDirection && !game.swinging {
+        if button == .remoteDirection {
           let previous = press.type == .leftArrow || press.type == .upArrow
             || press.key?.keyCode == .keyboardLeftArrow || press.key?.keyCode == .keyboardUpArrow
-          try game.step(previous ? -1 : 1, size: bounds.size)
+          try game.direction(previous ? -1 : 1, at: press.timestamp, size: bounds.size)
         } else {
           try game.down(button, at: press.timestamp)
         }
@@ -617,6 +648,11 @@ private struct HandPitch: UIViewRepresentable {
       inputs.buttonA.pressedChangedHandler = nil
       inputs.rightTrigger.pressedChangedHandler = nil
       inputs.dpad.valueChangedHandler = nil
+    }
+    if pad != nil {
+      game.up(.controllerA)
+      game.up(.rightTrigger)
+      game.up(.remoteDirection)
     }
     pad = nil
   }
@@ -638,10 +674,12 @@ private struct HandPitch: UIViewRepresentable {
     }
     bind(inputs.buttonA, .controllerA)
     bind(inputs.rightTrigger, .rightTrigger)
-    inputs.dpad.valueChangedHandler = { [weak self, weak device] _, x, _ in
+    inputs.dpad.valueChangedHandler = { [weak self, weak device] _, x, y in
       MainActor.assumeIsolated {
-        guard let self, let device, self.pad === device, self.running, !self.shell.paused, !self.game.swinging, abs(x) > 0.5 else { return }
-        self.shell.run { try self.game.step(x > 0 ? 1 : -1, size: self.bounds.size) }
+        guard let self, let device, self.pad === device, self.running, !self.shell.paused else { return }
+        let time = device.physicalInputProfile.lastEventTimestamp
+        let delta = abs(x) > 0.5 ? (x > 0 ? 1 : -1) : abs(y) > 0.5 ? (y > 0 ? -1 : 1) : 0
+        self.shell.run { try self.game.direction(delta, at: time, size: self.bounds.size) }
       }
     }
   }
