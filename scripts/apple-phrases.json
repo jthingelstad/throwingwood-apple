@@ -1,4 +1,6 @@
 {
+  "Choose a spot in your half.": {"sv": "Välj en plats på din planhalva.", "de": "Wähle eine Stelle in deiner Spielfeldhälfte."},
+  "Face seven bots. Clear kubbs to send them to rivals. Three cracks knock you out.": {"sv": "Möt sju botar. Fäll kubbar för att skicka dem till motståndarna. Tre sprickor slår ut dig.", "de": "Spiele gegen sieben Bots. Wirf Kubbs um, um sie zu den Gegnern zu schicken. Nach drei Rissen scheidest du aus."},
   " (now)": {"sv": " (nu)", "de": " (jetzt)"},
   " (you)": {"sv": " (du)", "de": " (du)"},
   " Aim for the base kubbs.": {"sv": " Sikta på baskubbarna.", "de": " Ziele auf die Basiskubbs."},

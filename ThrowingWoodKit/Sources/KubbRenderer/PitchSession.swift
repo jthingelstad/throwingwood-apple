@@ -834,7 +834,7 @@ public final class PitchSession {
     scene.farFrameY =
       (v.need.kind == "throw" || v.need.kind == "togo") ? (PitchProjection.farFrame(v.camera) ?? far) : far
     scene.frameSide = viewFrame(of: v.need)
-    scene.baseballAway = v.need.variant?.away
+    scene.baseballAway = v.need.variant?.baseball?.away
     dial = v.dial
     adoptAim(v)
     if need != nil {
@@ -909,6 +909,7 @@ public final class PitchSession {
   }
 
   func resetPresentation() {
+    trackingHand = false
     raiseFromThrower = false
     cancelFeedback?()
     // what replaces the match takes its job with it (`new`, `restore`): nothing to land
@@ -1067,7 +1068,7 @@ public final class PitchSession {
 
   /// A measured 4.x hand is one engine input. Legacy throws continue to
   /// supply touch samples. Both use the same flight, recording and save path.
-  @discardableResult func applyHand(_ hand: HandThrow.Hand, contact: UInt64) throws -> Bool {
+  @discardableResult public func applyHand(_ hand: HandThrow.Hand, contact: UInt64) throws -> Bool {
     guard dial.timing != nil, isMeterContact(contact), hand.back.isFinite, hand.stop.isFinite else { return false }
     defer { meterContact = nil }
     let json = #"{"dt":0.016666666666666666,"hand":{"back":\#(hand.back),"stop":\#(hand.stop)}}"#
@@ -1450,10 +1451,20 @@ public final class PitchSession {
   }
 
   /// A throw come to rest: its verdict shown, and counted once (`landings`).
+  public var handCounts: HandMilestones?
+  private var trackingHand = false
+  public func handStarted() {
+    trackingHand = engine.minor == "4.1" && dial.timing != nil && !watching && !swingsReplay &&
+      projectile != "kubb" && need?.kind != "togo" && need?.cpu != true && need?.variant?.race == nil
+    if trackingHand { handCounts?.start() }
+  }
+
   private func land(_ recording: Recording) {
     result = shownResult(recording.result)
     resultAge = 0
     noteOwnResult()
+    if trackingHand && playbackLocal { handCounts?.landed(down: result?.down ?? 0) }
+    trackingHand = false
     landings += 1
     settled += 1
   }

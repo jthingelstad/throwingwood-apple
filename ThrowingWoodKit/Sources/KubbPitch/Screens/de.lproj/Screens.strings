@@ -154,6 +154,7 @@
 "A new version is out." = "Eine neue Version ist da.";
 "A new version is out: reload after this match" = "Neue Version verfügbar. Nach dem Spiel neu laden";
 "A new version is out: reload to keep playing with friends" = "Neue Version verfügbar. Lade neu, um mit Freunden weiterzuspielen";
+"A newer game was saved in another tab." = "In einem anderen Tab wurde ein neueres Spiel gespeichert.";
 "A newer match against a bot, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back." = "Ein neueres Spiel gegen einen Bot in einem anderen Tab ist jetzt gespeichert. Du kannst hier weiterspielen. Beim Neuladen geht dieses Spiel verloren.";
 "A newer match against the computer, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back." = "Ein neueres Spiel gegen den Computer in einem anderen Tab ist jetzt gespeichert. Du kannst hier weiterspielen. Beim Neuladen geht dieses Spiel verloren.";
 "A newer version" = "Eine neuere Version";
@@ -287,6 +288,7 @@
 "BY HAND" = "VON HAND";
 "Back" = "Zurück";
 "Back for more, {0}?" = "Lust auf mehr, {0}?";
+"Back to lobby" = "Zurück zur Lobby";
 "Back to the Locker" = "Zurück zum Spind";
 "Back to the first view (0)" = "Zur ersten Ansicht (0)";
 "Back to the game" = "Zurück zum Spiel";
@@ -322,6 +324,7 @@
 "Best of 7" = "Best of 7";
 "Best of friends" = "Beste Freunde";
 "Best of {0}" = "Best of {0}";
+"Beta" = "Beta";
 "Big Stretch" = "Großes Strecken";
 "Big inning" = "Großes Inning";
 "Black & White" = "Schwarz-Weiß";
@@ -418,6 +421,7 @@
 "Choose Pitchside in the share sheet to send a copy of this game." = "Wähle im Teilen-Menü Pitchside, um eine Kopie dieses Spiels zu senden.";
 "Choose a describing word" = "Eigenschaft wählen";
 "Choose a mode" = "Spielmodus wählen";
+"Choose a spot in your half." = "Wähle eine Stelle in deiner Spielfeldhälfte.";
 "Choose a team word" = "Teamwort wählen";
 "Choose a tree" = "Baum wählen";
 "Choose the end for each kubb again" = "Ende für jeden Kubb neu wählen";
@@ -612,6 +616,7 @@
 "FOLLOW" = "FOLGEN";
 "FOLLOWING" = "GEFOLGT";
 "FOUR DOWN" = "VIER GEFALLEN";
+"Face seven bots. Clear kubbs to send them to rivals. Three cracks knock you out." = "Spiele gegen sieben Bots. Wirf Kubbs um, um sie zu den Gegnern zu schicken. Nach drei Rissen scheidest du aus.";
 "Faded" = "Verblasst";
 "Fades in 1 day" = "Verblasst in einem Tag";
 "Fades in {0} days" = "Verschwindet in {0} Tagen";
@@ -625,6 +630,7 @@
 "Fill this seat" = "Platz besetzen";
 "Filters" = "Filter";
 "Final" = "Endstand";
+"Final standings" = "Endstand";
 "Final · Baseball Kubb" = "Endstand · Baseball Kubb";
 "Final, on kings" = "Endstand nach Königen";
 "Final, throw-off" = "Endstand nach Stechen";
@@ -954,6 +960,7 @@
 "Move {0} down" = "{0} nach unten";
 "Move {0} to {1}" = "{0} zu {1} verschieben";
 "Move {0} up" = "{0} nach oben";
+"Moves and balance may change." = "Spielzüge und Balance können sich ändern.";
 "My Bad" = "Mein Fehler";
 "My king opens" = "Mein König wird frei";
 "NEW" = "NEU";
@@ -1180,6 +1187,7 @@
 "Open, nearby" = "Offen, in der Nähe";
 "Opening" = "Eröffnung";
 "Opening pitch…" = "Spielfeld wird geöffnet…";
+"Opening throw lost" = "Eröffnungswurf verloren";
 "Opens Throwing Wood in the App Store" = "Öffnet Throwing Wood im App Store";
 "Opens it large. Swipe up or down to adjust." = "Öffnet die große Ansicht. Streiche zum Anpassen nach oben oder unten.";
 "Optional." = "Optional.";
@@ -1414,7 +1422,9 @@
 "Request cancelled. No link was made." = "Anfrage abgebrochen. Keine Verknüpfung erstellt.";
 "Resign this game?" = "Dieses Spiel aufgeben?";
 "Resume" = "Fortsetzen";
+"Resume the newer game to keep playing." = "Setze das neuere Spiel fort, um weiterzuspielen.";
 "Rethrow" = "Erneut werfen";
+"Return to the lobby and start a new game. This game won’t count." = "Kehre zur Lobby zurück und starte ein neues Spiel. Dieses Spiel zählt nicht.";
 "Review Steam request" = "Steam-Anfrage prüfen";
 "Rhythm and range" = "Rhythmus und Vielfalt";
 "Right" = "Rechts";
@@ -1566,6 +1576,7 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Melde dich an, um dieses Spiel zu speichern, Abzeichen zu verdienen und {0} zu folgen.";
 "Sign in to keep your games." = "Melde dich an, um deine Spiele zu speichern.";
 "Sign in to make a pitch that lasts." = "Melde dich für ein dauerhaftes Spielfeld an.";
+"Sign in to play with a friend." = "Melde dich an, um mit jemandem zu spielen.";
 "Sign in to put this pitch in Pitches near me." = "Melde dich an, um das Feld unter „Spielfelder in meiner Nähe“ zu zeigen.";
 "Sign in to see where you played." = "Melde dich an, um zu sehen, wo du gespielt hast.";
 "Sign in to set this pitch's place." = "Melde dich an, um den Ort dieses Feldes festzulegen.";
@@ -1934,6 +1945,7 @@
 "This match was played on another version of the game, so it cannot be shared." = "Diese Partie wurde in einer anderen Spielversion gespielt und kann nicht geteilt werden.";
 "This match would have given you" = "Für dieses Spiel hättest du bekommen";
 "This match's version of Throwing Wood did not load. Reload the page to try again." = "Die für dieses Spiel nötige Version von Throwing Wood wurde nicht geladen. Lade die Seite neu und versuche es erneut.";
+"This mode is currently unavailable." = "Dieser Modus ist derzeit nicht verfügbar.";
 "This one is not open yet" = "Noch nicht offen";
 "This pitch" = "Dieses Spielfeld";
 "This pitch has a PIN. Ask the host." = "Dieses Spielfeld hat eine PIN. Frag den Gastgeber.";

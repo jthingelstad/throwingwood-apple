@@ -10,9 +10,10 @@ public struct HandTiming: Decodable, Equatable, Sendable {
 /// One aim, from THROW until a measured release or an interruption. Keep this
 /// value while retrying a let-down. Replace it if the aim or turn changes.
 /// All input times are seconds on the same monotonic clock as UITouch.timestamp.
-public struct HandThrow: Sendable {
+public struct HandThrow: Sendable, Equatable {
   public struct Hand: Codable, Equatable, Sendable {
     public let back, stop: Double
+    public init(back: Double, stop: Double) { self.back = back; self.stop = stop }
   }
 
   public enum Button: CaseIterable, Sendable {

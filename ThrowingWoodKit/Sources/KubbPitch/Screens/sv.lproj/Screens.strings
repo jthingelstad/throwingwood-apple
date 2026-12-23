@@ -154,6 +154,7 @@
 "A new version is out." = "Det finns en ny version.";
 "A new version is out: reload after this match" = "En ny version finns. Ladda om efter matchen";
 "A new version is out: reload to keep playing with friends" = "En ny version finns. Ladda om för att fortsätta spela med vänner";
+"A newer game was saved in another tab." = "Ett nyare spel sparades på en annan flik.";
 "A newer match against a bot, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back." = "En nyare match mot en bot i en annan flik sparas nu på enheten. Du kan spela vidare här, men matchen försvinner om du laddar om.";
 "A newer match against the computer, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back." = "En nyare match mot datorn i en annan flik sparas nu på enheten. Du kan spela vidare här, men matchen försvinner om du laddar om.";
 "A newer version" = "En nyare version";
@@ -287,6 +288,7 @@
 "BY HAND" = "FÖR HAND";
 "Back" = "Tillbaka";
 "Back for more, {0}?" = "Tillbaka för mer, {0}?";
+"Back to lobby" = "Tillbaka till lobbyn";
 "Back to the Locker" = "Tillbaka till skåpet";
 "Back to the first view (0)" = "Till första vyn (0)";
 "Back to the game" = "Tillbaka till spelet";
@@ -322,6 +324,7 @@
 "Best of 7" = "Bäst av 7";
 "Best of friends" = "Bästa vänner";
 "Best of {0}" = "Bäst av {0}";
+"Beta" = "Beta";
 "Big Stretch" = "Stor sträckning";
 "Big inning" = "Stor omgång";
 "Black & White" = "Svartvitt";
@@ -418,6 +421,7 @@
 "Choose Pitchside in the share sheet to send a copy of this game." = "Välj Pitchside i delningsmenyn för att skicka en kopia av matchen.";
 "Choose a describing word" = "Välj ett beskrivande ord";
 "Choose a mode" = "Välj spelläge";
+"Choose a spot in your half." = "Välj en plats på din planhalva.";
 "Choose a team word" = "Välj ett lagord";
 "Choose a tree" = "Välj ett träd";
 "Choose the end for each kubb again" = "Välj ände för varje kubb igen";
@@ -612,6 +616,7 @@
 "FOLLOW" = "FÖLJ";
 "FOLLOWING" = "FÖLJER";
 "FOUR DOWN" = "FYRA NERE";
+"Face seven bots. Clear kubbs to send them to rivals. Three cracks knock you out." = "Möt sju botar. Fäll kubbar för att skicka dem till motståndarna. Tre sprickor slår ut dig.";
 "Faded" = "Bleknat";
 "Fades in 1 day" = "Bleknar om en dag";
 "Fades in {0} days" = "Försvinner om {0} dagar";
@@ -625,6 +630,7 @@
 "Fill this seat" = "Fyll platsen";
 "Filters" = "Filter";
 "Final" = "Slutresultat";
+"Final standings" = "Slutställning";
 "Final · Baseball Kubb" = "Slutresultat · Baseball Kubb";
 "Final, on kings" = "Slutresultat, avgjort på kungar";
 "Final, throw-off" = "Slutresultat, särspel";
@@ -954,6 +960,7 @@
 "Move {0} down" = "Flytta ned {0}";
 "Move {0} to {1}" = "Flytta {0} till {1}";
 "Move {0} up" = "Flytta upp {0}";
+"Moves and balance may change." = "Drag och spelbalans kan ändras.";
 "My Bad" = "Mitt fel";
 "My king opens" = "Min kung blir fri";
 "NEW" = "NYTT";
@@ -1180,6 +1187,7 @@
 "Open, nearby" = "Öppen, i närheten";
 "Opening" = "Öppning";
 "Opening pitch…" = "Öppnar planen…";
+"Opening throw lost" = "Öppningskastet gick förlorat";
 "Opens Throwing Wood in the App Store" = "Öppnar Throwing Wood i App Store";
 "Opens it large. Swipe up or down to adjust." = "Öppnar i stort format. Svep uppåt eller nedåt för att justera.";
 "Optional." = "Valfritt.";
@@ -1414,7 +1422,9 @@
 "Request cancelled. No link was made." = "Begäran avbröts. Ingen koppling gjordes.";
 "Resign this game?" = "Ge upp spelet?";
 "Resume" = "Fortsätt";
+"Resume the newer game to keep playing." = "Fortsätt det nyare spelet för att spela vidare.";
 "Rethrow" = "Kasta om";
+"Return to the lobby and start a new game. This game won’t count." = "Gå tillbaka till lobbyn och starta ett nytt spel. Det här spelet räknas inte.";
 "Review Steam request" = "Granska Steam-förfrågan";
 "Rhythm and range" = "Rytm och bredd";
 "Right" = "Höger";
@@ -1566,6 +1576,7 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Logga in för att spara matchen, få märken och följa {0}.";
 "Sign in to keep your games." = "Logga in för att spara dina spel.";
 "Sign in to make a pitch that lasts." = "Logga in för att skapa en plan som finns kvar.";
+"Sign in to play with a friend." = "Logga in för att spela med en vän.";
 "Sign in to put this pitch in Pitches near me." = "Logga in för att visa planen i Planer nära mig.";
 "Sign in to see where you played." = "Logga in för att se var du spelat.";
 "Sign in to set this pitch's place." = "Logga in för att ange planens plats.";
@@ -1934,6 +1945,7 @@
 "This match was played on another version of the game, so it cannot be shared." = "Matchen spelades i en annan spelversion och kan därför inte delas.";
 "This match would have given you" = "Den här matchen skulle ha gett dig";
 "This match's version of Throwing Wood did not load. Reload the page to try again." = "Matchens version av Throwing Wood kunde inte läsas in. Ladda om sidan och försök igen.";
+"This mode is currently unavailable." = "Det här läget är inte tillgängligt just nu.";
 "This one is not open yet" = "Det här är inte öppet än";
 "This pitch" = "Den här planen";
 "This pitch has a PIN. Ask the host." = "Planen har en PIN-kod. Fråga värden.";

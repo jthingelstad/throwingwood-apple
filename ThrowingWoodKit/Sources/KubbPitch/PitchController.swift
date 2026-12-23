@@ -34,6 +34,7 @@ import KubbEngine
   public private(set) var lastError: String?
   /// The match on the pitch, its number, and the action number this member holds:
   /// the confirmed head plus its own outstanding actions.
+  package var lanes: LanePitch?
   public var matchNumber: Int? { head?.n }
   public var sequence: Int { (head?.seq ?? 0) + outstanding.count }
   /// The confirmed head: the last action the pitch stored that this member has.
@@ -1041,10 +1042,11 @@ import KubbEngine
       ).ascii)
     // engine 1.5.0: with the throw to go on, a pitch's match throws it blind, by commitment
     // and reveal (`togoBlind`, in the start, so every member's engine plays the same form)
-    if pitch.baseball {
-      guard opts["variant"]?.string == "baseball", mm == "4.1" else { return nil }
+    if let variant = pitch.variant {
+      guard opts["variant"]?.string == variant, mm == "4.1" else { return nil }
     }
-    if pitch.baseball || opts["togo"]?.string == "on" || opts["togo"]?.bool == true {
+    if pitch.variant == "speed" { opts = try JSONNode.parse(Self.with(opts, [("scene", .string("speedway"))]).json) }
+    if pitch.variant != nil || opts["togo"]?.string == "on" || opts["togo"]?.bool == true {
       opts = try JSONNode.parse(Self.with(opts, [("togoBlind", .bool(true))]).json)
     }
     let args = JS.object(opts.members.map { ($0.key, JS.raw($0.value.raw)) } + [("mode", .string("match"))])
@@ -1413,7 +1415,7 @@ import KubbEngine
     var connected = pitch.members.filter { $0["connected"]?.bool == true }.compactMap { $0["id"]?.string }
     // The web mode pitch keeps both seats occupied in the engine while a
     // player is away. Presence still tells the UI who disconnected.
-    if pitch.baseball {
+    if pitch.variant != nil {
       for side in ["A", "B"] {
         for player in match?["players"]?[side]?.items ?? [] {
           if let id = player["id"]?.string, !connected.contains(id) { connected.append(id) }
@@ -1521,6 +1523,11 @@ import KubbEngine
   }
 
   private func refreshSeat() throws {
+    if let lanes, lanes.n != nil {
+      try lanes.control()
+      mayAct = lanes.side != nil && !lanes.ended
+      return
+    }
     // a job in flight (a sliced resume or rebuild) takes no `setControl`: the seat is made
     // again once it is complete, from the members and host as they are then (a host back
     // after its grace, Apple TV QA 2026-12-02: "setControl: a applyFrom is in flight")
@@ -1573,6 +1580,26 @@ import KubbEngine
     }
     defer { didReceive?(event) }
     do {
+      if let lanes {
+        switch event {
+        case .document(_, let doc, _) where try !Self.started(doc): lanes.reset()
+        case .state where try Self.started(pitch.document):
+          guard let log = pitch.lastLog, let snap = log.start, let h = log.h0, let meta = log.meta else {
+            throw PitchError("no-log")
+          }
+          try begin(n: log.n, seq: log.acts.count, h: h, over: false, meta: meta, h0: h, snap: snap,
+                    show: true, log: log)
+          try announce()
+          return
+        case .state: lanes.reset()
+        case .message(let msg) where msg["t"]?.string != "start":
+          try lanes.receive(msg)
+          head?.seq = lanes.sequence
+          head?.over = lanes.ended
+          return
+        default: break
+        }
+      }
       switch event {
       case .document(_, let doc, _):
         if try !Self.started(doc) { toLobby() }
@@ -1676,6 +1703,17 @@ import KubbEngine
     n: Int, seq: Int, h: String, over: Bool, meta m: JSONNode, h0 first: String?, snap: String,
     show: Bool, log matchLog: PitchClient.MatchLog? = nil
   ) throws {
+    if let lanes {
+      try lanes.open(n: n, snap: snap, h: h, meta: m, log: matchLog)
+      lastN = max(lastN, n)
+      meta = m
+      h0 = h
+      head = (n, seq, h, lanes.ended)
+      state = .match
+      match = composite(snap: snap, seq: seq, hash: h, over: lanes.ended)
+      try refreshSeat()
+      return
+    }
     lastN = max(lastN, n)
     meta = m
     h0 = first
