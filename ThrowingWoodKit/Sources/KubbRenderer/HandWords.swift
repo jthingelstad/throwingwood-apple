@@ -3,14 +3,13 @@ import Foundation
 /// Localized prompts for the stable button and VoiceOver. The game sends
 /// only angles to the engine, regardless of language or prompt length.
 public struct HandWords: Sendable {
-  static let catalog = Bundle.module
   public static let current = HandWords()
 
   private let language: Bundle
   private let english: Bundle
 
   public init(languages: [String] = Locale.preferredLanguages) {
-    self.init(languages: languages, resources: Self.catalog)
+    self.init(languages: languages, resources: .module)
   }
 
   init(languages: [String], resources: Bundle) {

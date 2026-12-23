@@ -7,9 +7,13 @@ Pass the web checkout at the same revision as the Baseball hand fixture. The
 import argparse
 import json
 import re
+import subprocess
+import tempfile
 from pathlib import Path
 
-CATALOG = Path(__file__).resolve().parents[1] / "ThrowingWoodKit/Sources/KubbRenderer/Game.xcstrings"
+KIT = Path(__file__).resolve().parents[1] / "ThrowingWoodKit"
+CATALOG = KIT / "Game.xcstrings"
+LOCALIZATION = KIT / "Sources/KubbRenderer/Localization"
 
 
 def entry(message):
@@ -56,3 +60,20 @@ if __name__ == "__main__":
             raise SystemExit("Game.xcstrings differs from the reference catalog")
     else:
         CATALOG.write_text(catalog)
+
+    # Older SwiftPM versions only copy an xcstrings file. Ship the native
+    # tables from Apple's compiler so every consumer uses the same resources.
+    with tempfile.TemporaryDirectory() as generated:
+        subprocess.run(["xcrun", "xcstringstool", "compile", str(CATALOG),
+                        "--output-directory", generated, "--serialization-format", "text"], check=True)
+        for source in Path(generated).glob("*.lproj/Game.strings*"):
+            target = LOCALIZATION / source.relative_to(generated)
+            if args.check:
+                if not target.is_file() or target.read_bytes() != source.read_bytes():
+                    raise SystemExit(f"{target} differs from Game.xcstrings")
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source.read_bytes())
+        for target in LOCALIZATION.glob("*.lproj/Game.strings*"):
+            if not (Path(generated) / target.relative_to(LOCALIZATION)).exists():
+                raise SystemExit(f"Remove obsolete generated table {target}")
