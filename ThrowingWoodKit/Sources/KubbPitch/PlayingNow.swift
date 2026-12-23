@@ -131,7 +131,7 @@ public enum PlayingNow {
   public static var aPitch: String { gameText("A pitch") }
   /// The bot mark beside a bot seat's name, and what VoiceOver says for it.
   public static var bot: String { gameText("BOT") }
-  public static let botSpoken = "bot"
+  public static var botSpoken: String { gameText("bot") }
   /// A signed-in member's mark beside its card in the lobby.
   public static var signedIn: String { gameText("Signed in") }
 

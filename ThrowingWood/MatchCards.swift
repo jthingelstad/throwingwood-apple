@@ -635,7 +635,7 @@ struct MatchScreen: View {
     let left = me == "B" ? "B" : "A", right = left == "A" ? "B" : "A"
     func side(_ x: String) -> StripSide {
       let ps = people[x] ?? []
-      let name = ps.count > 1 ? (x == left ? "Us" : gameText("Them")) : (shown?[x] ?? n.teams?[x] ?? ps.first?.name ?? "")
+      let name = ps.count > 1 ? (x == left ? gameText("Us") : gameText("Them")) : (shown?[x] ?? n.teams?[x] ?? ps.first?.name ?? "")
       return StripSide(name: name, face: ps.first?.face ?? .guest, team: x, pips: n.standing?[x])
     }
     return (side(left), side(right))
@@ -1121,7 +1121,7 @@ struct MatchScreen: View {
     if !raisingAuto && pitch.canTurnRaiseView {
       Button(gameText("THROWER’S VIEW")) { model.perform { try pitch.turnRaiseView() } }
         .buttonStyle(WoodButton(accent: pitch.raiseFromThrower))
-        .accessibilityValue(pitch.raiseFromThrower ? "On" : gameText("Off"))
+        .accessibilityValue(pitch.raiseFromThrower ? gameText("On") : gameText("Off"))
     }
   }
 

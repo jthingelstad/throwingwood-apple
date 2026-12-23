@@ -32,7 +32,7 @@ struct SignInMethodsCard: View {
   var body: some View {
     CardScreen(width: 420) {
       VStack(alignment: .leading, spacing: 12) {
-        Text("Sign-in methods").cardTitle()
+        Text(gameText("Sign-in methods")).cardTitle()
         if let account = model.account.account, account.id == id {
           Text([account.card?.name, account.tag].compactMap { $0 }.joined(separator: " ")).helperText()
           switch step {
@@ -166,7 +166,7 @@ struct SignInMethodsCard: View {
 
   @ViewBuilder private func methods(_ account: Account) -> some View {
     if account.emailDisabled { Text(gameText("Email forwarding is off for this player.")).helperText() }
-    else { address("Sign-in email", account.email) }
+    else { address(gameText("Sign-in email"), account.email) }
     if let backup = account.recoveryEmail { address(gameText("Recovery email"), backup) }
     if account.appleInactive { Text(gameText("Apple sign-in is paused.")).helperText() }
     if let pending = model.account.pendingSteam {

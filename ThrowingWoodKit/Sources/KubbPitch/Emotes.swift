@@ -499,7 +499,7 @@ public enum EmoteWords {
   public static var noChips: String { gameText("Need more chips") }
   public static var shopShut: String { gameText("Shop closed") }
   public static var failed: String { gameText("That did not work. Try again.") }
-  public static let loading = "Loading..."
+  public static var loading: String { gameText("Loading...") }
   /// The Shop's group heads.
   public static var tiers: [String: String] { ["beginner": gameText("Beginner"), "club": gameText("Club"), "pro": gameText("Pro"), "flags": gameText("Flags")] }
   public static var mostUsed: String { gameText("Most used") }

@@ -404,6 +404,7 @@
 "Checking the finish" = "Zieleinlauf wird geprüft";
 "Checking the link..." = "Link wird geprüft...";
 "Checking the match" = "Spiel wird geprüft";
+"Checking..." = "Wird geprüft…";
 "Checking…" = "Prüfung läuft…";
 "Cheese Grin" = "Breites Grinsen";
 "Chef’s Kiss" = "Kochkuss";
@@ -510,6 +511,8 @@
 "Crown Tip" = "Krone lupfen";
 "Crying Baton" = "Weinendes Wurfholz";
 "Czechia Flag Bearer" = "Tschechischer Fahnenträger";
+"D-pad down, then left / right" = "Steuerkreuz runter, dann links / rechts";
+"D-pad up, then left / right" = "Steuerkreuz hoch, dann links / rechts";
 "DELETE" = "LÖSCHEN";
 "DELETE ACCOUNT" = "KONTO LÖSCHEN";
 "DONE" = "FERTIG";
@@ -691,7 +694,7 @@
 "Go on with it there, or close that tab and pick it up here. A new game takes its place." = "Spiele dort weiter oder schließe den Tab und spiele hier weiter. Ein neues Spiel ersetzt dieses.";
 "Goes off where it stops." = "Explodiert, wo es liegen bleibt.";
 "Good for learning." = "Gut zum Lernen.";
-"Got it" = "Verstanden";
+"Got it" = "Erhalten";
 "Grand slam" = "Grand Slam";
 "Grass" = "Gras";
 "Grid" = "Raster";
@@ -875,12 +878,14 @@
 "Live" = "Live";
 "Loading pitches" = "Spielfelder werden geladen";
 "Loading the pitch..." = "Spielfeld wird geladen...";
+"Loading..." = "Wird geladen…";
 "Locked until this game ends." = "Bis zum Spielende gesperrt.";
 "Locker" = "Spind";
 "Locker unavailable" = "Spind nicht verfügbar";
 "Looking for open games..." = "Offene Spiele werden gesucht…";
 "Looking up tags is not open yet." = "Die Tag-Suche ist noch nicht verfügbar.";
 "Looking up the tag..." = "Suche Tag...";
+"Looking..." = "Suche läuft…";
 "Looks good. It is checked when you save." = "Sieht gut aus. Beim Speichern wird es geprüft.";
 "Lose a baseline kubb" = "Einen Basiskubb verlieren";
 "Lost" = "Verloren";
@@ -1034,6 +1039,7 @@
 "No open games want players right now." = "Derzeit suchen keine offenen Spiele nach Spielern.";
 "No open pitches yet." = "Noch keine offenen Spielfelder.";
 "No open seats right now." = "Gerade keine freien Plätze.";
+"No pitch called \"{0}\"." = "Kein Spielfeld mit dem Namen „{0}“.";
 "No pitch with that code. Check the letters, or paste the whole link." = "Kein Spielfeld mit diesem Code. Prüfe die Buchstaben oder füge den ganzen Link ein.";
 "No pitch with that code. It may have closed: a pitch closes 30 days after its last game." = "Kein Spielfeld mit diesem Code. Es könnte geschlossen sein. Spielfelder schließen 30 Tage nach dem letzten Spiel.";
 "No pitches here" = "Hier sind keine Spielfelder";
@@ -1169,6 +1175,7 @@
 "Opening pitch…" = "Spielfeld wird geöffnet…";
 "Opens Throwing Wood in the App Store" = "Öffnet Throwing Wood im App Store";
 "Opens it large. Swipe up or down to adjust." = "Öffnet die große Ansicht. Streiche zum Anpassen nach oben oder unten.";
+"Optional." = "Optional.";
 "Optional. An account keeps your profile and your badges. Your email is never shown to other players." = "Optional. Mit einem Konto behältst du dein Profil und deine Abzeichen. Andere sehen deine E-Mail-Adresse nie.";
 "Optional. Keeps your profile." = "Optional. Dein Profil bleibt erhalten.";
 "Options" = "Optionen";
@@ -1273,7 +1280,7 @@
 "Pitches you play on are followed for you. Your {0} tells you when this one is playing; tap FOLLOWING to unfollow." = "Du folgst automatisch den Spielfeldern, auf denen du spielst. Dein {0} meldet sich, wenn hier ein Spiel beginnt. Tippe zum Entfolgen auf FOLGE ICH.";
 "Pitches you play on most" = "Deine meistbespielten Felder";
 "Pixel Meltdown" = "Pixelschmelze";
-"Place your kubb" = "Deinen kubb platzieren";
+"Place your kubb" = "Deinen Kubb platzieren";
 "Placing the punishment kubb" = "Strafkubb wird platziert";
 "Play" = "Spielen";
 "Play 10 games on one pitch." = "Spiele 10 Spiele auf demselben Feld.";
@@ -1467,7 +1474,9 @@
 "Sand" = "Sand";
 "Save failed" = "Speichern fehlgeschlagen";
 "Saved throwing-wood-account.json." = "throwing-wood-account.json gespeichert.";
+"Saved." = "Gespeichert.";
 "Saves one of your kubbs once" = "Schützt einen deiner Kubbs einmal";
+"Saving..." = "Wird gespeichert…";
 "Sawdust Sneeze" = "Sägemehl-Nieser";
 "Scan the code, then ask for the PIN." = "Scanne den Code und frag nach der PIN.";
 "Scan the code, then type the PIN." = "Scanne den Code und gib die PIN ein.";
@@ -1497,6 +1506,7 @@
 "Send me the newsletter" = "Newsletter abonnieren";
 "Send the link again, or play when they come." = "Sende den Link erneut oder spiele, wenn sie da sind.";
 "Send the link to a friend" = "Link an einen Freund senden";
+"Sending..." = "Wird gesendet…";
 "Sent" = "Gesendet";
 "Sent, thank you." = "Gesendet. Danke!";
 "Set up your game" = "Spiel einrichten";
@@ -2265,11 +2275,11 @@
 "Your profile" = "Dein Profil";
 "Your profile's link is copied." = "Dein Profillink wurde kopiert.";
 "Your profile's name." = "Dein Profilname.";
-"Your raise" = "Deine kubbs aufstellen";
+"Your raise" = "Deine Kubbs aufstellen";
 "Your real name or a nickname. We check every name is kind." = "Dein echter Name oder ein Spitzname. Wir prüfen alle Namen auf freundliche Wortwahl.";
 "Your side is shown by this name. The other side is the bot. Nothing else about you is sent." = "Deine Seite erscheint unter diesem Namen. Die andere Seite ist der Bot. Weitere Angaben zu dir werden nicht gesendet.";
 "Your throw" = "Dein Wurf";
-"Your throw to go" = "Dein eröffnungswurf";
+"Your throw to go" = "Dein Eröffnungswurf";
 "Your throw to go: at the king" = "Dein Eröffnungswurf auf den König";
 "Your turn" = "Du bist dran";
 "Your {0} {1}." = "Dein {0} {1}.";
@@ -2285,10 +2295,11 @@
 "and {0} more" = "und {0} weitere";
 "are" = "sind";
 "at the king" = "auf den könig";
-"away" = "auswärts";
+"away" = "abwesend";
 "baton" = "Wurfholz";
 "batons" = "Wurfhölzer";
 "beginner" = "Anfänger";
+"bot" = "Bot";
 "both king" = "beide trafen den König";
 "build {0}" = "Build {0}";
 "casual" = "locker";
@@ -2311,13 +2322,16 @@
 "field kubbs" = "Feldkubbs";
 "first" = "zuerst";
 "five" = "fünf";
+"following" = "folge ich";
 "forgiving" = "gutmütig";
 "four" = "vier";
 "game" = "Spiel";
 "games" = "Spiele";
+"guest" = "Gast";
 "hard but readable" = "schwer, aber berechenbar";
 "has" = "hat";
 "have" = "haben";
+"host" = "Gastgeber";
 "in" = "in";
 "in a row" = "in Folge";
 "in play" = "läuft";
@@ -2368,7 +2382,8 @@
 "one" = "ein";
 "open" = "offen";
 "open until {0}" = "offen bis {0}";
-"places a kubb" = "platziert einen kubb";
+"pitches" = "Spielfelder";
+"places a kubb" = "platziert einen Kubb";
 "play again" = "noch mal spielen";
 "plays if nobody joins" = "spielt, falls niemand beitritt";
 "pro" = "Profi";
@@ -2393,7 +2408,7 @@
 "ten" = "zehn";
 "the gentlest" = "am leichtesten";
 "the hardest" = "am schwersten";
-"the king" = "der könig";
+"the king" = "der König";
 "the kubb to the left" = "der Kubb links";
 "the kubb to the right" = "der Kubb rechts";
 "the kubbs in" = "die eingeworfenen Kubbs";
@@ -2412,6 +2427,7 @@
 "turns" = "Zügen";
 "two" = "zwei";
 "us" = "uns";
+"vs" = "gegen";
 "waiting to start" = "wartet auf den Start";
 "wild" = "wild";
 "win" = "Sieg";
@@ -2419,6 +2435,7 @@
 "wins" = "Siege";
 "with {0}" = "mit {0}";
 "without a game" = "ohne Spiel";
+"won" = "gewonnen";
 "you" = "du";
 "you play here too" = "du spielst auch hier";
 "you played 1" = "du hast 1 gespielt";
@@ -2429,7 +2446,7 @@
 "zero" = "null";
 "{0} BADGES" = "{0} ABZEICHEN";
 "{0} BASE {1}" = "{0} BASIS {1}";
-"{0} Bot" = "Bot: {0}";
+"{0} Bot" = "Bot · {0}";
 "{0} CM AWAY" = "{0} CM ENTFERNT";
 "{0} DOWN" = "{0} GEFALLEN";
 "{0} GOES FIRST" = "{0} BEGINNT";
@@ -2452,7 +2469,7 @@
 "{0} degrees down" = "{0} Grad nach unten";
 "{0} degrees {1}" = "{0} Grad {1}";
 "{0} disconnected." = "Verbindung mit {0} getrennt.";
-"{0} field {1}" = "{0} Feld {1}";
+"{0} field {1}" = "{0} Feld{1}";
 "{0} games" = "{0} Spiele";
 "{0} games with you" = "{0} Spiele mit dir";
 "{0} had {1} {2} left." = "{0} hatte noch {1} {2}.";
@@ -2503,8 +2520,8 @@
 "{0} streak" = "Serie von {0}";
 "{0} strokes painted" = "{0} Striche gemalt";
 "{0} taps" = "{0} Eingaben";
-"{0} throw" = "{0} wirft";
-"{0} throws" = "{0} Würfe";
+"{0} throw" = "Wurf: {0}";
+"{0} throws" = "{0} wirft";
 "{0} throws first" = "{0} wirft zuerst";
 "{0} throws first · bot" = "{0} wirft zuerst · Bot";
 "{0} times" = "{0} Mal";
@@ -2520,11 +2537,11 @@
 "{0} wins in a row" = "{0} Siege in Folge";
 "{0} with {1}" = "{0} mit {1}";
 "{0} won" = "{0} hat gewonnen";
-"{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch." = "{0} {1} eine neuere Version von Throwing Wood als diese App. {2} Bis dahin kann {3} zuschauen.";
+"{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch." = "{0} {1} eine neuere Version von Throwing Wood als diese App. {2} Zuschauen ist bis dahin möglich für {3}.";
 "{0} {1} in, then {2} batons." = "{0} {1} einwerfen, dann {2} Wurfhölzer.";
-"{0} {1} of badges" = "{0} {1} der Abzeichen";
+"{0} {1} of badges" = "Stufen bei Abzeichen: {0} {1}";
 "{0} {1} of {2}" = "{0} {1} von {2}";
-"{0} {1} off for this game: not every player has the newest Throwing Wood." = "{0} {1} ist in diesem Spiel aus. Nicht alle haben die neueste Version von Throwing Wood.";
+"{0} {1} off for this game: not every player has the newest Throwing Wood." = "{0} {1} in diesem Spiel deaktiviert. Nicht alle haben die neueste Version von Throwing Wood.";
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} Throwing Wood aktualisieren, bevor es losgehen kann.";
 "{0} {1}S FOR THEM." = "{0} ÜBERNIMMT: {1}.";
 "{0} · bot · {1}" = "{0} · Bot · {1}";

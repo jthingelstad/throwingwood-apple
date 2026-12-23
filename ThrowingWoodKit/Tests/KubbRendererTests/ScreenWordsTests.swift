@@ -60,6 +60,51 @@ import Testing
     }
   }
 
+  @Test func actionsBadgeStatesAndInflectedVerbsHaveContext() {
+    let words = ScreenWords()
+    ScreenWords.$shared.withValue(words) {
+      #expect(LobbyWords.newerOff(["Wind"]) == "Wind is off for this game: not every player has the newest Throwing Wood.")
+      #expect(LobbyWords.newerOff(["Wind", "Stacking"]).hasPrefix("Wind and Stacking are off"))
+      #expect(BadgeWords.gotIt == "Got it")
+      #expect(GiftWords.ok == "GOT IT")
+      words.use(.de)
+      #expect(Badges.levelNames["one"] == "Erhalten")
+      #expect(BadgeWords.gotIt == "Erhalten")
+      #expect(GiftWords.ok == "VERSTANDEN")
+      #expect(LobbyWords.newerOff(["Wind"]) == "Wind ist in diesem Spiel deaktiviert. Nicht alle haben die neueste Version von Throwing Wood.")
+      #expect(LobbyWords.newerOff(["Wind", "Stapeln"]).hasPrefix("Wind und Stapeln sind in diesem Spiel deaktiviert."))
+      #expect(VersionWords.hostLine(["Ada"]).hasPrefix("Ada muss Throwing Wood aktualisieren"))
+      #expect(VersionWords.hostLine(["Ada", "Bo"]).hasPrefix("Ada und Bo müssen Throwing Wood aktualisieren"))
+      #expect(VersionWords.newer(["Ada"]).hasPrefix("Ada hat eine neuere Version"))
+      #expect(VersionWords.newer(["Ada", "Bo"]).hasPrefix("Ada und Bo haben eine neuere Version"))
+      #expect(SeatWords.throwing("Open") == "Open wirft")
+      #expect(LobbyWords.throwLine("easy") == "Wurf: Leicht")
+      words.use(.sv)
+      #expect(Badges.levelNames["one"] == "Erhållet")
+      #expect(BadgeWords.gotIt == "Erhållet")
+      #expect(GiftWords.ok == "JAG FÖRSTÅR")
+      #expect(LobbyWords.newerOff(["Vind"]).hasPrefix("Vind är inte med i det här spelet."))
+      #expect(LobbyWords.newerOff(["Vind", "Stapling"]).hasPrefix("Vind och Stapling är inte med i det här spelet."))
+      #expect(SeatWords.throwing("Open") == "Open kastar")
+    }
+  }
+
+  @Test func guestAndBotWireNamesStayCanonicalAcrossLanguageChanges() {
+    let yard = Backyard(sides: 2, a: ["pro"], b: ["beginner", "beginner"])
+    let words = ScreenWords()
+    let reference = yard.teams(you: .object([("name", .string("Open"))])).teams.json.text
+    ScreenWords.$shared.withValue(words) {
+      for language in [GameLanguage.sv, .de, .en] {
+        words.use(language)
+        #expect(yard.teams(you: .object([("name", .string("Open"))])).teams.json.text == reference)
+        #expect(yard.names.b == ["Beginner Bot", "Beginner Bot 2"])
+        #expect((yard.displayNames.b == yard.names.b) == (language == .en))
+      }
+      words.use(.de)
+      #expect(PickWords.noMatch("Open {0}") == "Kein Spielfeld mit dem Namen „Open {0}“.")
+    }
+  }
+
   @Test func presentationDoesNotChangeEngineCodesOrReplays() throws {
     let row = try JSONDecoder().decode(MatchOption.self, from: Data(#"["wind","Wind",[["light","Light"]]]"#.utf8))
     let result = try JSONDecoder().decode(ThrowResult.self, from: Data("""

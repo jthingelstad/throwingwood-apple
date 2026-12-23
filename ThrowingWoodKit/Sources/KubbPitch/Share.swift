@@ -30,8 +30,9 @@ public enum ShareLimits {
 /// 3.0.24 nothing makes a reel, so the words say what a share gives: a link.
 public enum ShareWords {
   public static var title: String { gameText("Share this match") }
-  public static let about =
-    "Sharing sends this match to throwingwood.com, where it gets its own link. Anyone with the link can watch the replay for 28 days and see the result for a year."
+  public static var about: String {
+    gameText("Sharing sends this match to throwingwood.com, where it gets its own link. Anyone with the link can watch the replay for 28 days and see the result for a year.")
+  }
   public static var label: String { gameText("Name on the replay") }
   public static var sides: String {
     gameText("Your side is shown by this name. The other side is the bot. Nothing else about you is sent.")

@@ -84,7 +84,8 @@ def generate(web):
     # Keep the reference client's engine, badge and emote vocabulary for
     # labels that originate in data rather than a Swift literal.
     rows = json.loads((web / "contract/words.json").read_text())["phrases"]
-    # Apple uses OPEN as the action on cards. Open (visibility) is shared.
+    # Context matters. OPEN is an action here but Open is visibility.
+    # Got it marks an earned badge while GOT IT acknowledges a gift.
     rows.update(native())
     upper = {key.upper(): {tag: val.upper() for tag, val in translation.items()}
              for key, translation in rows.items()}

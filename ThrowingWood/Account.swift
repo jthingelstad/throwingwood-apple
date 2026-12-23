@@ -32,7 +32,7 @@ enum AccountText {
   static func codeLead(_ email: String) -> String {
     gameText("We sent a six-digit code to \(email). It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app).")
   }
-  static let code = "Six-digit code"
+  static var code: String { gameText("Six-digit code") }
   static var verify: String { gameText("SIGN IN") }
   static var newCode: String { gameText("SEND A NEW CODE") }
   static func signedInAs(_ email: String) -> String { gameText("Signed in as \(email). No other player sees it.") }
@@ -68,12 +68,12 @@ enum AccountText {
   static var cityPrompt: String { gameText("Search for your city") }
   static var cityNone: String { gameText("No city by that name. Try another spelling.") }
   /// The city is optional (2.1.2, the You board; the web's #353): REMOVE takes it off.
-  static let cityOptional = "Optional."
+  static var cityOptional: String { gameText("Optional.") }
   static var cityRemove: String { gameText("REMOVE") }
   static var save: String { gameText("SAVE") }
   static var later: String { gameText("LATER") }
   static var done: String { gameText("DONE") }
-  static let checking = "Checking..."
+  static var checking: String { gameText("Checking...") }
 }
 
 /// The account cards, one at a time, over whatever is on the screen.
@@ -466,7 +466,7 @@ struct SignInCardView: View {
     guard !busy, !usingApple, AccountInput.canSend(email: email) else { return }
     existing = model.appleSignIn || model.appleLink || model.socialOn(.steamPair)
     busy = true
-    said = "Sending..."
+    said = gameText("Sending...")
     Task { @MainActor in
       defer { busy = false }
       do {
@@ -716,7 +716,7 @@ struct PlayerCardEditor: View {
     if typing, let typed, !typed.check() { return }
     guard let name = typing ? typed?.clean : row?.text else { return }
     busy = true
-    said = "Saving..."
+    said = gameText("Saving...")
     Task { @MainActor in
       defer { busy = false }
       do {

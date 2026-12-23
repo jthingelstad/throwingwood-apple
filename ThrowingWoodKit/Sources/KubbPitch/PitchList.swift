@@ -67,7 +67,7 @@ public enum PickWords {
   public static var live: String { gameText("Live") }
   public static var waiting: String { gameText("Waiting") }
   public static func seatsFree(_ n: Int) -> String { n == 1 ? gameText("1 seat free") : gameText("\(n) seats free") }
-  public static func noMatch(_ q: String) -> String { "No pitch called \"\(q)\"." }
+  public static func noMatch(_ q: String) -> String { gameText("No pitch called \"\(q)\".") }
   public static var noMatchMore: String { gameText("A pitch with a PIN opens from its link or #tag. Ask its maker.") }
   public static var badTag: String { gameText("That is not a tag. A tag is # and 8 letters and numbers.") }
   public static var nearAsk: String { gameText("Share your location to see pitches near you.") }

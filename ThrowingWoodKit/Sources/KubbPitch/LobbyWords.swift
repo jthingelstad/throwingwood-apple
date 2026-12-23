@@ -37,11 +37,11 @@ public enum LobbyWords {
 
   public static var fill: String { gameText("Tap to fill") }
   public static var sit: String { gameText("Tap to sit") }
-  public static let you = "you"
-  public static let host = "host"
-  public static let guest = "guest"
-  public static let bot = "bot"
-  public static let away = "away"
+  public static var you: String { gameText("you") }
+  public static var host: String { gameText("host") }
+  public static var guest: String { gameText("guest") }
+  public static var bot: String { gameText("bot") }
+  public static var away: String { gameText("away") }
   /// "Easy throw", "Standard throw", "Hard throw".
   public static func throwLine(_ level: String?) -> String {
     let word = ["easy": gameText("Easy"), "standard": gameText("Standard"), "hard": gameText("Hard")][level ?? "standard"] ?? gameText("Standard")
@@ -234,7 +234,7 @@ public enum LobbyWords {
 /// The two sides as the lobby names them (the web's `SIDE_WORD`): yours is Us, the other
 /// Them; to someone with no seat, the team names.
 public enum SideWord {
-  public static let us = "Us"
+  public static var us: String { gameText("Us") }
   public static var them: String { gameText("Them") }
   public static func of(_ mySide: String?, teamName: (String) -> String) -> [String: String] {
     switch mySide {

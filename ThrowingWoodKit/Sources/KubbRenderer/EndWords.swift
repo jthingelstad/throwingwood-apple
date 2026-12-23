@@ -9,7 +9,7 @@ import KubbPitch
 public enum EndWords {
   public static var youWin: String { gameText("You win!") }
   public static func wins(_ name: String) -> String { gameText("\(name) wins") }
-  public static let vs = "vs"
+  public static var vs: String { gameText("vs") }
   public static var quick: String { gameText("Quick Pitch · today only") }
   public static var backyard: String { gameText("Backyard") }
   public static var follow: String { gameText("FOLLOW") }
