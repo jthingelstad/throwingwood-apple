@@ -41,24 +41,24 @@ public enum PitchGames {
 
   // MARK: - The words (the web's GAMES_WORDS)
 
-  public static let open = "THIS PITCH'S GAMES"
-  public static func title(_ name: String?) -> String { name.map { "\($0)'s games" } ?? "This pitch's games" }
-  public static let done = "DONE"
-  public static let replay = "REPLAY"
-  public static let share = "SHARE"
-  public static func won(_ line: GameLine) -> String { line.winner.map { "Team \($0) won" } ?? "Over" }
+  public static var open: String { gameText("THIS PITCH'S GAMES") }
+  public static func title(_ name: String?) -> String { name.map { gameText("\($0)'s games") } ?? gameText("This pitch's games") }
+  public static var done: String { gameText("DONE") }
+  public static var replay: String { gameText("REPLAY") }
+  public static var share: String { gameText("SHARE") }
+  public static func won(_ line: GameLine) -> String { line.winner.map { gameText("Team \($0) won") } ?? gameText("Over") }
   /// "Brave Birch v Club Bot · 18 turns": the sides as a screen shows them (`shown`).
   public static func who(_ line: GameLine, shown: (String) -> String = { $0 }) -> String {
-    ["\(shown(line.a)) v \(shown(line.b))", line.turn.map { $0 == 1 ? "1 turn" : "\($0) turns" }]
+    ["\(shown(line.a)) v \(shown(line.b))", line.turn.map { $0 == 1 ? gameText("1 turn") : gameText("\($0) turns") }]
       .compactMap { $0 }.joined(separator: " · ")
   }
-  public static func streak(_ run: Int) -> String { "STREAK \(run)" }
+  public static func streak(_ run: Int) -> String { gameText("STREAK \(run)") }
   /// "Tonight: Team A 2 · Team B 1".
-  public static func tonightWords(_ t: (a: Int, b: Int)) -> String { "Tonight: Team A \(t.a) · Team B \(t.b)" }
+  public static func tonightWords(_ t: (a: Int, b: Int)) -> String { gameText("Tonight: Team A \(t.a) · Team B \(t.b)") }
   /// The pitch record owns availability. A replay can outlive the pitch.
   public static func head(scene: String?, quick: Bool, fadesAt: Int?) -> String {
     let until = fadesAt.map { day(Date(timeIntervalSince1970: Double($0) / 1000), weekday: false) }
-    let availability = quick ? "today only" : until.map { "open until \($0)" }
+    let availability = quick ? gameText("today only") : until.map { gameText("open until \($0)") }
     return [scene, availability].compactMap { $0 }.joined(separator: " · ")
   }
 
@@ -76,7 +76,7 @@ public enum PitchGames {
       guard seen.insert(n).inserted else { continue }
       func side(_ k: String) -> String {
         if let t = g["names"]?[k]?.string, passes(t) { return t }
-        return "Team \(k)"
+        return gameText("Team \(k)")
       }
       let v = g["v"]?.double.flatMap { $0 > 0 && $0.rounded() == $0 && $0 < 9_007_199_254_740_992 ? Int($0) : nil }
       let w = g["winner"]?.string
@@ -93,8 +93,8 @@ public enum PitchGames {
   public static func checked(_ lines: [GameLine], passes: (String) -> Bool) -> [GameLine] {
     lines.map {
       GameLine(
-        n: $0.n, v: $0.v, winner: $0.winner, turn: $0.turn, a: passes($0.a) ? $0.a : "Team A",
-        b: passes($0.b) ? $0.b : "Team B", tag: $0.tag)
+        n: $0.n, v: $0.v, winner: $0.winner, turn: $0.turn, a: passes($0.a) ? $0.a : gameText("Team A"),
+        b: passes($0.b) ? $0.b : gameText("Team B"), tag: $0.tag)
     }
   }
 
@@ -159,9 +159,9 @@ public enum PitchGames {
   /// An evening's heading: "TONIGHT · TEAM A 2 · TEAM B 1", or its day's ("TUESDAY 8 DEC
   /// · TEAM A 4 · TEAM B 1").
   public static func eveningTitle(_ e: Evening, now: Int) -> String {
-    let score = "TEAM A \(e.a) · TEAM B \(e.b)"
+    let score = gameText("TEAM A \(e.a) · TEAM B \(e.b)")
     guard let end = e.end else { return score }
-    if now - end <= eveningGap { return "TONIGHT · \(score)" }
+    if now - end <= eveningGap { return gameText("TONIGHT · \(score)") }
     let day = day(Date(timeIntervalSince1970: Double(end) / 1000), weekday: true).uppercased()
     return "\(day) · \(score)"
   }
@@ -169,7 +169,7 @@ public enum PitchGames {
   /// "Tuesday 8 Dec" or "8 Dec", the web's en-GB day, in the device's time zone.
   static func day(_ at: Date, weekday: Bool) -> String {
     let f = DateFormatter()
-    f.locale = Locale(identifier: "en_GB")
+    f.locale = ScreenWords.shared.locale(english: "en_GB")
     f.dateFormat = weekday ? "EEEE d MMM" : "d MMM"
     return f.string(from: at)
   }

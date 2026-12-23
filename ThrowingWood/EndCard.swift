@@ -226,7 +226,7 @@ struct EndCard<Foot: View>: View {
             Button { openBadge(c.id, b) } label: {
               VStack(spacing: 3) {
                 BadgeIcon(badge: c.id, level: c.to, size: 60)
-                Text(c.name).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
+                Text(ScreenWords.shared.label(c.name)).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
                   .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Text(Badges.levelNames[c.to] ?? c.to).font(bodyFont(14)).foregroundStyle(Color.onLightMuted)
               }

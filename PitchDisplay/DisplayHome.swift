@@ -812,7 +812,7 @@ struct DisplaySettingsCard: View {
           pick(choice.0)
         } label: { SceneChip(name: choice.1, picked: on) }
           .buttonStyle(BareButton())
-          .accessibilityLabel(label.capitalized + ", " + choice.1.lowercased() + (on ? ", selected" : ""))
+          .accessibilityLabel(label.capitalized + ", " + choice.1.lowercased() + (on ? gameText(", selected") : ""))
           .accessibilityIdentifier("setting-\(Self.settingID(label))-\(choice.0)")
       }
     }
@@ -867,7 +867,7 @@ struct ScenePicker: View {
                   }
                   .buttonStyle(BareButton())
                   .focused($focused, equals: id)
-                  .accessibilityLabel(tile + (id == value ? ", selected" : ""))
+                  .accessibilityLabel(tile + (id == value ? gameText(", selected") : ""))
                   .accessibilityIdentifier("scene-\(id)")
                 }
               }
@@ -888,7 +888,7 @@ struct ScenePicker: View {
                 let on = l == level.wrappedValue
                 Button { level.wrappedValue = l } label: { SceneChip(name: SeatWords.botName(l), picked: on) }
                   .buttonStyle(BareButton())
-                  .accessibilityLabel(SeatWords.botName(l) + (on ? ", selected" : ""))
+                  .accessibilityLabel(SeatWords.botName(l) + (on ? gameText(", selected") : ""))
                   .accessibilityIdentifier("level-\(l)")
               }
             }

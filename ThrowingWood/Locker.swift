@@ -252,7 +252,7 @@ struct LockerTab: View {
       } else {
         TabPage(
           title: LockerWords.title, wide: wide, titleID: "locker-title",
-          back: leave.map { TabBack(label: "Back", id: "locker-leave", action: $0) }
+          back: leave.map { TabBack(label: gameText("Back"), id: "locker-leave", action: $0) }
         ) {
           if !wide { ShopButton(locker: locker, large: false).accessibilityIdentifier("locker-shop") }
         } content: {
@@ -393,7 +393,7 @@ struct LockerPage: View {
       YourEmotes(locker: locker, cat: cat, mine: mine, wide: wide)
       NewInShop(locker: locker, cat: cat, mine: mine, wide: wide)
     } else if locker.failed {
-      Button("TRY AGAIN") { Task { await locker.load(model) } }
+      Button(gameText("TRY AGAIN")) { Task { await locker.load(model) } }
         .buttonStyle(WoodButton(accent: true))
         .accessibilityIdentifier("locker-retry")
     } else {
@@ -508,7 +508,7 @@ private struct YourEmotes: View {
     }
     .buttonStyle(EmotePress())
     .modifier(PopIn(delay: 0, once: locker.fresh.contains(id)))
-    .accessibilityLabel(locker.fresh.contains(id) ? "\(e?.name ?? id), \(EmoteWords.fresh)" : e?.name ?? id)
+    .accessibilityLabel(locker.fresh.contains(id) ? "\(e?.displayName ?? id), \(EmoteWords.fresh)" : e?.displayName ?? id)
     .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityIdentifier("emote-tile-\(id)")
   }
@@ -641,7 +641,7 @@ private struct ShopTile: View {
       .contentShape(shape)
     }
     .buttonStyle(EmotePress())
-    .accessibilityLabel(EmoteWords.card(e.name, price))
+    .accessibilityLabel(EmoteWords.card(e.displayName, price))
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("emote-card-\(e.id)")
   }
@@ -716,7 +716,7 @@ private struct LockerCard: View {
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.woodInk, lineWidth: 2))
         .modifier(GotPop(got: got))
       HStack(spacing: 12) {
-        Text(e.name).font(displayFont(28, relativeTo: .title)).foregroundStyle(Color.woodInk)
+        Text(e.displayName).font(displayFont(28, relativeTo: .title)).foregroundStyle(Color.woodInk)
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
           .accessibilityAddTraits(.isHeader)
@@ -788,11 +788,11 @@ private struct LockerCard: View {
       }
       .buttonStyle(PressDown())
       .offset(x: 12 + 4, y: -14 - 4)
-      .accessibilityLabel("Close")
+      .accessibilityLabel(gameText("Close"))
       .accessibilityIdentifier("emote-buy-close")
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(e.name)
+    .accessibilityLabel(e.displayName)
     .accessibilityIdentifier("emote-buy")
     .accessibilityAction(.escape) { locker.open = nil }
   }

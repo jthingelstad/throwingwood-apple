@@ -259,27 +259,27 @@ public struct ChipsCalls: Sendable {
 
 /// The words (the web's CHIPS_TEXT in src/ui/chips.js, docs/SYSTEM.md "Words", Chips).
 public enum ChipsWords {
-  public static let title = "Chips"
+  public static var title: String { gameText("Chips") }
   public static func balance(_ n: Int) -> String { "\(count(n)) \(n == 1 ? "chip" : "chips")" }
-  public static func fresh(_ of: Int) -> String { "\(of) matches today earn chips." }
+  public static func fresh(_ of: Int) -> String { gameText("\(of) matches today earn chips.") }
   public static func left(_ n: Int) -> String {
-    n == 1 ? "1 more match earns chips today." : "\(n) more matches earn chips today."
+    n == 1 ? gameText("1 more match earns chips today.") : gameText("\(n) more matches earn chips today.")
   }
   public static func down(_ of: Int) -> String {
-    of == 5 ? "All five down. More at midnight." : "All down. More at midnight."
+    of == 5 ? gameText("All five down. More at midnight.") : gameText("All down. More at midnight.")
   }
-  public static func streak(_ n: Int) -> String { "\(n) wins in a row" }
-  public static func won(_ who: String) -> String { "Won against \(who)" }
-  public static func lost(_ who: String) -> String { "Played \(who)" }
-  public static func badge(_ name: String, _ level: String) -> String { "\(name) badge, \(level)" }
-  public static func bought(_ name: String) -> String { "Bought \(name)" }
+  public static func streak(_ n: Int) -> String { gameText("\(n) wins in a row") }
+  public static func won(_ who: String) -> String { gameText("Won against \(who)") }
+  public static func lost(_ who: String) -> String { gameText("Played \(who)") }
+  public static func badge(_ name: String, _ level: String) -> String { gameText("\(name) badge, \(level)") }
+  public static func bought(_ name: String) -> String { gameText("Bought \(name)") }
   /// A gift's row (the web's CHIPS_TEXT gift and giftEmote).
-  public static let gift = "A gift"
-  public static func giftEmote(_ name: String) -> String { "With \(name)" }
-  public static let empty = "Play a match to earn your first chips."
-  public static func kubbs(_ left: Int, _ of: Int) -> String { "\(left) of \(of) kubbs standing" }
+  public static var gift: String { gameText("A gift") }
+  public static func giftEmote(_ name: String) -> String { gameText("With \(name)") }
+  public static var empty: String { gameText("Play a match to earn your first chips.") }
+  public static func kubbs(_ left: Int, _ of: Int) -> String { gameText("\(left) of \(of) kubbs standing") }
 
-  static let opponents = ["beginner": "Beginner Bot", "club": "Club Bot", "pro": "Pro Bot", "person": "a player"]
+  static var opponents: [String: String] { ["beginner": gameText("Beginner Bot"), "club": gameText("Club Bot"), "pro": gameText("Pro Bot"), "person": gameText("a player")] }
 
   /// The line under today's kubbs.
   public static func today(_ chips: MyChips) -> String {
@@ -295,19 +295,19 @@ public enum ChipsWords {
   /// and spent).
   public static func amount(_ amount: Int) -> String { amount < 0 ? "\u{2212}\(count(-amount))" : plus(amount) }
   /// The end card's line (the web's END_TEXT.chips): "+40 chips".
-  public static func paid(_ n: Int) -> String { "+\(count(n)) chips" }
+  public static func paid(_ n: Int) -> String { gameText("+\(count(n)) chips") }
   /// The end card's balance: "1,240".
   public static func number(_ n: Int) -> String { count(n) }
 
   /// "10 played + 10 win + 6 standing + 5 streak" (the web's chipsPartsLine).
   public static func parts(_ p: ChipsPayment.Parts) -> String {
     var bits: [String] = []
-    if p.played != 0 { bits.append("\(p.played) played") }
-    if p.won != 0 { bits.append("\(p.won) win") }
-    if p.standing != 0 { bits.append("\(p.standing) standing") }
-    if p.streak != 0 { bits.append("\(p.streak) streak") }
+    if p.played != 0 { bits.append(gameText("\(p.played) played")) }
+    if p.won != 0 { bits.append(gameText("\(p.won) win")) }
+    if p.standing != 0 { bits.append(gameText("\(p.standing) standing")) }
+    if p.streak != 0 { bits.append(gameText("\(p.streak) streak")) }
     // a match played on a TestFlight build (backend/api/API.md "Chips")
-    if p.beta != 0 { bits.append("\(p.beta) beta bonus") }
+    if p.beta != 0 { bits.append(gameText("\(p.beta) beta bonus")) }
     return bits.joined(separator: " + ")
   }
 
@@ -322,11 +322,11 @@ public enum ChipsWords {
       let who = opponent.flatMap { opponents[$0] } ?? opponents["beginner"]!
       return (won ? self.won(who) : lost(who), self.parts(parts))
     case .badge(let id, let level):
-      return (badge(badgeName(id) ?? id, Badges.levelNames[level] ?? level), "")
+      return (badge(badgeName(id).map(ScreenWords.shared.label) ?? id, Badges.levelNames[level] ?? level), "")
     case .emote(let id):
-      return (bought(emoteName(id) ?? "an emote"), "")
+      return (bought(emoteName(id).map(ScreenWords.shared.label) ?? gameText("an emote")), "")
     case .gift(_, let emote):
-      return (gift, emote.map { giftEmote(emoteName($0) ?? "an emote") } ?? "")
+      return (gift, emote.map { giftEmote(emoteName($0).map(ScreenWords.shared.label) ?? gameText("an emote")) } ?? "")
     }
   }
 
@@ -334,7 +334,7 @@ public enum ChipsWords {
   static func count(_ n: Int) -> String {
     let f = NumberFormatter()
     f.numberStyle = .decimal
-    f.locale = Locale(identifier: "en_US")
+    f.locale = ScreenWords.shared.locale(english: "en_US")
     return f.string(from: NSNumber(value: n)) ?? String(n)
   }
 }

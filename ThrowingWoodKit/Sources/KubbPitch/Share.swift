@@ -29,44 +29,45 @@ public enum ShareLimits {
 /// "The share card" is the contract; `SHARE_WORDS` in its src/net/share.js). Since web
 /// 3.0.24 nothing makes a reel, so the words say what a share gives: a link.
 public enum ShareWords {
-  public static let title = "Share this match"
+  public static var title: String { gameText("Share this match") }
   public static let about =
     "Sharing sends this match to throwingwood.com, where it gets its own link. Anyone with the link can watch the replay for 28 days and see the result for a year."
-  public static let label = "Name on the replay"
-  public static let sides =
-    "Your side is shown by this name. The other side is the bot. Nothing else about you is sent."
+  public static var label: String { gameText("Name on the replay") }
+  public static var sides: String {
+    gameText("Your side is shown by this name. The other side is the bot. Nothing else about you is sent.")
+  }
   /// Under a signed-in player's name (the web's fromProfile, #402).
-  public static let fromProfile = "From your profile."
+  public static var fromProfile: String { gameText("From your profile.") }
   /// A typed profile name on an engine before 3.0.1, which takes no typed name: the shared
   /// match carries the engine's made name for it (the web's madeForProfile).
-  public static let madeForProfile = "Shared matches use names the game makes, so your profile name shows as this one."
-  public static let when = "The score sheet shows the day and time the match was played."
-  public static let share = "GET THE LINK"
-  public static let notNow = "NOT NOW"
-  public static let checking = "CHECKING THE MATCH"
-  public static let checkingText = "This takes a few seconds."
-  public static let link = "The link:"
-  public static let failed = "This match could not be shared."
-  public static let notThisTime = "This match could not be shared. Not this time."
-  public static let offline = "No connection."
-  public static let tryAgain = "TRY AGAIN"
-  public static let back = "BACK"
+  public static var madeForProfile: String { gameText("Shared matches use names the game makes, so your profile name shows as this one.") }
+  public static var when: String { gameText("The score sheet shows the day and time the match was played.") }
+  public static var share: String { gameText("GET THE LINK") }
+  public static var notNow: String { gameText("NOT NOW") }
+  public static var checking: String { gameText("CHECKING THE MATCH") }
+  public static var checkingText: String { gameText("This takes a few seconds.") }
+  public static var link: String { gameText("The link:") }
+  public static var failed: String { gameText("This match could not be shared.") }
+  public static var notThisTime: String { gameText("This match could not be shared. Not this time.") }
+  public static var offline: String { gameText("No connection.") }
+  public static var tryAgain: String { gameText("TRY AGAIN") }
+  public static var back: String { gameText("BACK") }
   /// Why the name will not do (`ShareName.Problem`): the web's SHARE_WORDS.name.
   public static func name(_ p: ShareName.Problem) -> String {
     switch p {
-    case .pick: "Pick a name for your side."
+    case .pick: gameText("Pick a name for your side.")
     }
   }
   /// The line for each why the server (or this side) refuses with.
   public static func why(_ w: ShareWhy) -> String {
     switch w {
-    case .name: "Pick a name for your side."
-    case .engine: "This match was played on another version of the game, so it cannot be shared."
-    case .doesNotReplay: "This match did not pass the check, so it cannot be shared."
-    case .busy: "Sharing is busy right now. Try again later."
-    case .tooLong: "This match is too long to share."
-    case .unavailable: "Matches cannot be shared right now."
-    case .tooMany: "Too many matches shared at once. Try again later."
+    case .name: gameText("Pick a name for your side.")
+    case .engine: gameText("This match was played on another version of the game, so it cannot be shared.")
+    case .doesNotReplay: gameText("This match did not pass the check, so it cannot be shared.")
+    case .busy: gameText("Sharing is busy right now. Try again later.")
+    case .tooLong: gameText("This match is too long to share.")
+    case .unavailable: gameText("Matches cannot be shared right now.")
+    case .tooMany: gameText("Too many matches shared at once. Try again later.")
     }
   }
   /// `https://play.throwingwood.com/p/`, the game's host (the web's EMBED_ORIGIN).

@@ -1,3 +1,4 @@
+import KubbPitch
 import CoreGraphics
 import Foundation
 import simd
@@ -476,7 +477,7 @@ extension PitchSession {
     let px = picked.map(\.x).reduce(0, +) / CGFloat(picked.count)
     return lyingShapes(in: size).map { l in
       let x = l.shape.outline.map(\.x).reduce(0, +) / CGFloat(max(1, l.shape.outline.count))
-      return (l.id, x < px ? "the kubb to the left" : "the kubb to the right")
+      return (l.id, x < px ? gameText("the kubb to the left") : gameText("the kubb to the right"))
     }
   }
 
@@ -499,9 +500,9 @@ extension PitchSession {
     let pts = raiseEnds(in: CGSize(width: 400, height: 800))
     return pts.map { e in
       let other = pts.first { $0.index != e.index }
-      let side = other.map { e.label.x < $0.label.x ? " on the left" : " on the right" } ?? ""
+      let side = other.map { e.label.x < $0.label.x ? gameText(" on the left") : gameText(" on the right") } ?? ""
       let why = e.ok ? "" : " (\((e.why ?? "blocked").lowercased()))"
-      return (e.index, e.which, "end \(e.index + 1)\(side)\(why)", e.ok)
+      return (e.index, e.which, gameText("end \(e.index + 1)\(side)\(why)"), e.ok)
     }
   }
 }

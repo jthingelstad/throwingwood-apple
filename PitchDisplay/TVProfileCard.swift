@@ -116,7 +116,7 @@ private struct TVBadgeCoin: View {
     let level = badge.steps[max(0, min(badge.steps.count, badge.level) - 1)]
     VStack(spacing: 8) {
       BadgeIcon(badge: badge.id, level: level, size: 96)
-      Text(badge.name).font(bigText(22, .bold)).foregroundStyle(Color.displayInk)
+      Text(badge.displayName).font(bigText(22, .bold)).foregroundStyle(Color.displayInk)
         .multilineTextAlignment(.center).lineLimit(2).frame(width: 140)
     }
   }

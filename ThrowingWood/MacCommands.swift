@@ -9,35 +9,35 @@ struct MacGameCommands: Commands {
 
   var body: some Commands {
     CommandGroup(replacing: .appSettings) {
-      Button("Settings…") { game?.macCommand(.settings) }
+      Button(gameText("Settings…")) { game?.macCommand(.settings) }
         .keyboardShortcut(",", modifiers: .command)
         .disabled(game?.canMacCommand(.settings) != true)
     }
-    CommandMenu("Game") {
-      Button("Play Backyard") { game?.macCommand(.play) }
+    CommandMenu(gameText("Game")) {
+      Button(gameText("Play Backyard")) { game?.macCommand(.play) }
         .keyboardShortcut("b", modifiers: .command)
         .disabled(game?.canMacCommand(.play) != true)
-      Button("Practice") { game?.macCommand(.practice) }
+      Button(gameText("Practice")) { game?.macCommand(.practice) }
         .keyboardShortcut("p", modifiers: [.command, .shift])
         .disabled(game?.canMacCommand(.practice) != true)
-      Button("Pitches") { game?.macCommand(.pitches) }
+      Button(gameText("Pitches")) { game?.macCommand(.pitches) }
         .keyboardShortcut("1", modifiers: .command)
         .disabled(game?.canMacCommand(.pitches) != true)
       Divider()
-      Button(game?.atPitchMenu == true ? "Resume" : "Game Menu") { game?.macCommand(.menu) }
+      Button(game?.atPitchMenu == true ? gameText("Resume") : gameText("Game Menu")) { game?.macCommand(.menu) }
         .keyboardShortcut("p", modifiers: .command)
         .disabled(game?.canMacCommand(.menu) != true)
-      Button("Score Sheet") { game?.macCommand(.score) }
+      Button(gameText("Score Sheet")) { game?.macCommand(.score) }
         .keyboardShortcut("g", modifiers: [.command, .shift])
         .disabled(game?.canMacCommand(.score) != true)
-      Button("Back") { game?.macCommand(.back) }
+      Button(gameText("Back")) { game?.macCommand(.back) }
         .keyboardShortcut("[", modifiers: .command)
         .disabled(game?.canMacCommand(.back) != true)
       Divider()
-      Button("How to Throw") { game?.macCommand(.howTo) }
+      Button(gameText("How to Throw")) { game?.macCommand(.howTo) }
         .keyboardShortcut("t", modifiers: [.command, .shift])
         .disabled(game?.canMacCommand(.howTo) != true)
-      Button("Controls & Timing…") { game?.macCommand(.controls) }
+      Button(gameText("Controls & Timing…")) { game?.macCommand(.controls) }
         .keyboardShortcut("k", modifiers: .command)
         .disabled(game?.canMacCommand(.controls) != true)
     }

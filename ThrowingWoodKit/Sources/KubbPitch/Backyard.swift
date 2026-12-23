@@ -28,7 +28,7 @@ public struct Backyard: Equatable, Sendable, Codable {
   }
   /// "Beginner", "Club", "Pro".
   public static func levelWord(_ level: String) -> String {
-    ["beginner": "Beginner", "club": "Club", "pro": "Pro"][level] ?? "Club"
+    ["beginner": gameText("Beginner"), "club": gameText("Club"), "pro": gameText("Pro")][level] ?? gameText("Club")
   }
 
   /// The kept lineup, or a 1 v 1 against the kept computer level (the web's `lineupOf`).
@@ -97,7 +97,7 @@ public struct Backyard: Equatable, Sendable, Codable {
       var seen: [String: Int] = [:]
       return list.map { v in
         seen[v, default: 0] += 1
-        let name = "\(Self.levelWord(v)) Bot"
+        let name = gameText("\(Self.levelWord(v)) Bot")
         return seen[v]! > 1 ? "\(name) \(seen[v]!)" : name
       }
     }
@@ -146,45 +146,51 @@ public struct Backyard: Equatable, Sendable, Codable {
 /// The Backyard lobby's words (the web's src/ui/backyard.js `BACKYARD_WORDS` and
 /// `BOT_ROWS`); a button shows them in capitals.
 public enum BackyardWords {
-  public static let title = "Backyard"
-  public static let back = "Back"
-  public static let changeScene = "Change scene"
-  public static let teamA = "Team A"
-  public static let teamB = "Team B"
-  public static let you = "You"
-  public static let level = "Level"
-  public static let addBot = "Add a bot"
-  public static let sides = "Sides"
+  public static var title: String { gameText("Backyard") }
+  public static var back: String { gameText("Back") }
+  public static var changeScene: String { gameText("Change scene") }
+  public static var teamA: String { gameText("Team A") }
+  public static var teamB: String { gameText("Team B") }
+  public static var you: String { gameText("You") }
+  public static var level: String { gameText("Level") }
+  public static var addBot: String { gameText("Add a bot") }
+  public static var sides: String { gameText("Sides") }
   public static func sidesChoice(_ n: Int) -> String { "\(n) v \(n)" }
-  public static let thisGame = "This game"
-  public static let options = "Options"
-  public static let play = "Play"
-  public static let done = "Done"
-  public static let cancel = "Cancel"
-  public static let yourThrow = "Your throw"
-  public static func raise(_ v: String) -> String { "raise \(v.lowercased())" }
-  public static func wind(_ v: String) -> String { "wind \(v.lowercased())" }
+  public static var thisGame: String { gameText("This game") }
+  public static var options: String { gameText("Options") }
+  public static var play: String { gameText("Play") }
+  public static var done: String { gameText("Done") }
+  public static var cancel: String { gameText("Cancel") }
+  public static var yourThrow: String { gameText("Your throw") }
+  public static func raise(_ v: String) -> String { gameText("raise \(v.lowercased())") }
+  public static func wind(_ v: String) -> String { gameText("wind \(v.lowercased())") }
   /// "Easy swings slower. Hard has smaller targets. This game only."
-  public static let throwNote = "Easy swings slower. Hard has smaller targets. This game only."
+  public static var throwNote: String { gameText("Easy swings slower. Hard has smaller targets. This game only.") }
   /// The match's rows This game shows, in order, with the Pickers board's words over the
   /// engine's labels.
   public static let optionKeys = ["opening", "raising", "wind", "togo", "stacking"]
-  public static let optionLabel = [
-    "opening": "First turns", "raising": "Raise kubbs", "wind": "Wind", "togo": "Throw for first",
-    "stacking": "Kubb Stacking",
-  ]
-  public static let optionNote = [
-    "opening": "The first team throws 2 batons, the next 4, then 6 each.",
-    "togo": "A throw at the king picks who goes first.",
-    // Jamie's words for the setting (2026-12-20)
-    "stacking": LobbyWords.stackingNote,
-  ]
+  public static var optionLabel: [String: String] {
+    [
+      "opening": gameText("First turns"), "raising": gameText("Raise kubbs"), "wind": gameText("Wind"), "togo": gameText("Throw for first"),
+      "stacking": gameText("Kubb Stacking"),
+    ]
+  }
+  public static var optionNote: [String: String] {
+    [
+      "opening": gameText("The first team throws 2 batons, the next 4, then 6 each."),
+      "togo": gameText("A throw at the king picks who goes first."),
+      // Jamie's words for the setting (2026-12-20)
+      "stacking": LobbyWords.stackingNote,
+    ]
+  }
   /// The three bots as the Add a bot sheet says them (the Pickers board).
-  public static let bots: [(level: String, name: String, line: String)] = [
-    ("beginner", "Beginner Bot", "Tosses its kubbs and misses plenty. Good for learning."),
-    ("club", "Club Bot", "Hits its share and drops its kubbs in loose groups."),
-    ("pro", "Pro Bot", "Rarely misses. Drops tight groups. Bring your best."),
-  ]
+  public static var bots: [(level: String, name: String, line: String)] {
+    [
+      ("beginner", gameText("Beginner Bot"), gameText("Tosses its kubbs and misses plenty. Good for learning.")),
+      ("club", gameText("Club Bot"), gameText("Hits its share and drops its kubbs in loose groups.")),
+      ("pro", gameText("Pro Bot"), gameText("Rarely misses. Drops tight groups. Bring your best.")),
+    ]
+  }
 }
 
 /// A pitch's link that skips the PIN (the 3.0 polish's Join board; the web's
@@ -205,16 +211,16 @@ public enum SharePitch {
     guard let pin, PinWords.isPin(pin) else { return link }
     return "\(link)#pin=\(pin)"
   }
-  public static func title(_ name: String?) -> String { name.map { "Share \($0)" } ?? "Share this pitch" }
+  public static func title(_ name: String?) -> String { name.map { gameText("Share \($0)") } ?? gameText("Share this pitch") }
   public static func message(_ name: String?) -> String {
-    name.map { "Come throw some wood on \($0)." } ?? "Come throw some wood with me."
+    name.map { gameText("Come throw some wood on \($0).") } ?? gameText("Come throw some wood with me.")
   }
-  public static let skip = "Let the link skip the PIN"
-  public static let skipOn = "Anyone with this link gets in. Turn it off to make them ask you for the PIN."
-  public static let skipOff = "They will need the PIN from you."
+  public static var skip: String { gameText("Let the link skip the PIN") }
+  public static var skipOn: String { gameText("Anyone with this link gets in. Turn it off to make them ask you for the PIN.") }
+  public static var skipOff: String { gameText("They will need the PIN from you.") }
   public static func askMaker(_ maker: String?) -> String {
-    maker.map { "They will need the PIN from \($0)." } ?? "They will need the PIN from the pitch's owner."
+    maker.map { gameText("They will need the PIN from \($0).") } ?? gameText("They will need the PIN from the pitch's owner.")
   }
-  public static let share = "SHARE"
-  public static let close = "CLOSE"
+  public static var share: String { gameText("SHARE") }
+  public static var close: String { gameText("CLOSE") }
 }

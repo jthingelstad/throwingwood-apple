@@ -102,7 +102,7 @@ struct LobbyCard: View {
   private var you: PitchMember? { online.members.first(where: \.you) }
   private var mySide: String? { you?.side }
   private var words: [String: String] {
-    SideWord.of(mySide) { online.teamNames[$0] ?? "Team \($0)" }
+    SideWord.of(mySide) { online.teamNames[$0] ?? gameText("Team \($0)") }
   }
   private var house: String? { online.houseLevel }
   private var quick: Bool { house == nil && record?.quick == true }
@@ -217,8 +217,8 @@ struct LobbyCard: View {
   }
   private var statusText: String? {
     switch online.stage {
-    case .connecting: "Connecting…"
-    case .reconnecting: "Reconnecting…"
+    case .connecting: gameText("Connecting…")
+    case .reconnecting: gameText("Reconnecting…")
     default: nil
     }
   }
@@ -578,7 +578,7 @@ struct LobbyCard: View {
       // a guest's name changes only in Settings (YouName's rule)
       if g {
         QuietButton(YouRowWords.settings, action: model.openSettings)
-          .accessibilityHint("Change your name in Settings")
+          .accessibilityHint(gameText("Change your name in Settings"))
           .accessibilityIdentifier("you-settings")
       }
       // the person's throw (engine 1.3), where the lobby's engine has one: told to the

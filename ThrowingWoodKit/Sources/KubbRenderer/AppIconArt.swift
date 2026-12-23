@@ -1,3 +1,4 @@
+import KubbPitch
 import CoreGraphics
 import Foundation
 import simd
@@ -44,7 +45,7 @@ public enum AppIconArt {
   }
 
   /// What VoiceOver reads for its tile in Settings: "Park icon".
-  public static func spokenName(_ icon: Icon) -> String { "\(name(icon)) icon" }
+  public static func spokenName(_ icon: Icon) -> String { gameText("\(name(icon)) icon") }
 
   /// The name `UIApplication.setAlternateIconName` takes: nil for the primary.
   public static func alternateName(_ icon: Icon) -> String? {

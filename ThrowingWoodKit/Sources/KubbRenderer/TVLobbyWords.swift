@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 /// The pitch display's lobby line under START MATCH (docs/TVOS.md "Computer players"; the
@@ -5,7 +6,7 @@ import Foundation
 /// will do, in plain words, from the lobby as the engine has it. Here, not in the apps, so
 /// the kit's tests hold it.
 public enum TVLobbyWords {
-  public static let waiting = "Waiting for players. Join a team on your phone, or add a bot."
+  public static var waiting: String { gameText("Waiting for players. Join a team on your phone, or add a bot.") }
 
   /// One side of the lobby: how many people and how many computer seats it holds.
   public struct Side: Equatable, Sendable {
@@ -23,33 +24,33 @@ public enum TVLobbyWords {
     a: Side, b: Side, refusal: String?, emptyLevel: String?, kid: Bool, screen: String = "TV"
   ) -> String {
     if a.empty && b.empty { return waiting }
-    if let refusal { return refusal + " Join a team on your phone." }
+    if let refusal { return refusal + gameText(" Join a team on your phone.") }
     let seats = a.seats + b.seats
     var line: String
     if a.empty || b.empty {
       let side = a.empty ? "A" : "B"
       if kid {
-        line = "A Kid bot plays Team \(side)."
+        line = gameText("A Kid bot plays Team \(side).")
       } else if let level = emptyLevel, !level.isEmpty {
-        line = "A bot plays Team \(side) at \(level)."
+        line = gameText("A bot plays Team \(side) at \(level).")
       } else {
-        line = "A bot plays Team \(side)."
+        line = gameText("A bot plays Team \(side).")
       }
-      if seats > 0 { line += " The \(screen) throws for every bot." }
+      if seats > 0 { line += gameText(" The \(screen) throws for every bot.") }
     } else if seats > 0 {
-      line = "The \(screen) throws for the bots. Everyone else throws from their phone."
+      line = gameText("The \(screen) throws for the bots. Everyone else throws from their phone.")
       if kid { line += " " + SeatWords.kidNote }
     } else {
-      line = "Everyone throws from their phone."
+      line = gameText("Everyone throws from their phone.")
     }
     return line
   }
 
   /// A computer seat's card (the remote's SELECT, or a tap on the iPad): what SELECT on a computer seat offers.
   public static func levelChoice(_ level: String, current: Bool) -> String {
-    "Play at \(SeatWords.level(level))" + (current ? " (now)" : "")
+    gameText("Play at \(SeatWords.level(level))") + (current ? gameText(" (now)") : "")
   }
-  public static func moveTo(_ side: String) -> String { "Move to Team \(side)" }
-  public static let remove = "Remove"
-  public static let cancel = "Cancel"
+  public static func moveTo(_ side: String) -> String { gameText("Move to Team \(side)") }
+  public static var remove: String { gameText("Remove") }
+  public static var cancel: String { gameText("Cancel") }
 }

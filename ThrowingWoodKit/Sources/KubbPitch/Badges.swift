@@ -68,7 +68,7 @@ public enum Badges {
   /// Every level a badge can have, in order (3.0): a badge has Beginner, Club and Pro, or
   /// `one`, had or not.
   public static let order = ["beginner", "club", "pro", "one"]
-  public static let levelNames = ["beginner": "Beginner", "club": "Club", "pro": "Pro", "one": "Got it"]
+  public static var levelNames: [String: String] { ["beginner": gameText("Beginner"), "club": gameText("Club"), "pro": gameText("Pro"), "one": gameText("Got it")] }
 
   /// A badge's id: letters only, 1 to 24 (the pitch server's card rule).
   public static func isId(_ id: String) -> Bool {
@@ -154,7 +154,7 @@ public enum Badges {
 
   /// "Triple, Club"
   public static func changeWords(_ c: BadgeChange) -> String {
-    "\(c.name), \(levelNames[c.to] ?? c.to)"
+    "\(ScreenWords.shared.label(c.name)), \(levelNames[c.to] ?? c.to)"
   }
 }
 
@@ -432,19 +432,19 @@ extension Badges {
 /// The badge moment's words, the web's (src/ui/badge-moment.js `MOMENT_TEXT`).
 public enum MomentWords {
   /// A guest's card; your own and another's say NEW LEVEL or NEW LEVELS.
-  public static let kicker = "BADGES"
-  public static let newLevel = "NEW LEVEL"
-  public static let newLevels = "NEW LEVELS"
-  public static let closer = "ALSO CLOSER"
-  public static let all = "ALL BADGES"
-  public static let wouldHave = "This match would have given you"
-  public static let theyWouldHave = "A guest: this match would have given"
-  public static let allThree = "All three levels."
-  public static let signIn = "SIGN IN TO KEEP THESE"
-  public static let skip = "SKIP"
-  public static let next = "NEXT"
-  public static let kept = "Kept. These are yours."
-  public static let keptLater = "Kept. Your badges are counted in a moment."
+  public static var kicker: String { gameText("BADGES") }
+  public static var newLevel: String { gameText("NEW LEVEL") }
+  public static var newLevels: String { gameText("NEW LEVELS") }
+  public static var closer: String { gameText("ALSO CLOSER") }
+  public static var all: String { gameText("ALL BADGES") }
+  public static var wouldHave: String { gameText("This match would have given you") }
+  public static var theyWouldHave: String { gameText("A guest: this match would have given") }
+  public static var allThree: String { gameText("All three levels.") }
+  public static var signIn: String { gameText("SIGN IN TO KEEP THESE") }
+  public static var skip: String { gameText("SKIP") }
+  public static var next: String { gameText("NEXT") }
+  public static var kept: String { gameText("Kept. These are yours.") }
+  public static var keptLater: String { gameText("Kept. Your badges are counted in a moment.") }
   /// The card's kicker: BADGES for a guest, else NEW LEVEL or NEW LEVELS.
   public static func kicker(_ card: MomentCard) -> String {
     card.guest ? kicker : card.changes.count > 1 ? newLevels : newLevel
@@ -452,11 +452,11 @@ public enum MomentWords {
   /// The lead's line: on your own card "Your 20th double. The bar starts again toward
   /// Pro." (no count for a run, "All three levels." at Pro), else the badge's words.
   public static func said(_ card: MomentCard, lead: BoardBadge) -> String {
-    guard card.me, !card.guest else { return lead.words ?? "" }
+    guard card.me, !card.guest else { return lead.detail ?? "" }
     let way = BadgeBoard.progress(lead)
     let unit = BadgeWords.units[lead.id]?.0
     return [
-      unit.flatMap { $0 == "in a row" ? nil : BadgeWords.nth(lead.count, $0) },
+      unit.flatMap { $0 == "in a row" ? nil : BadgeWords.nth(lead.count, ScreenWords.shared.label($0)) },
       way.next.map(BadgeWords.again) ?? allThree,
     ].compactMap { $0 }.joined(separator: " ")
   }

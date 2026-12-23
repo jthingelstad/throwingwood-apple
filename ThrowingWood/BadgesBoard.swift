@@ -147,7 +147,7 @@ struct BadgesList: View {
         BadgeCoin(badge: b.id, level: b.level, size: 52, steps: b.steps)
         VStack(alignment: .leading, spacing: 5) {
           HStack(spacing: 8) {
-            Text(b.name).font(bodyFont(15, .bold)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(b.displayName).font(bodyFont(15, .bold)).frame(maxWidth: .infinity, alignment: .leading)
             BadgePips(level: b.level, count: b.steps.count)
           }
           if !b.oneLevel { BadgeBar(pct: p.pct) }
@@ -162,8 +162,8 @@ struct BadgesList: View {
     }
     .buttonStyle(.gamePlain)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(b.name), \(BadgeWords.level(b))")
-    .accessibilityValue(p.toNext ?? (b.oneLevel ? (b.words ?? "") : BadgeWords.allThree))
+    .accessibilityLabel("\(b.displayName), \(BadgeWords.level(b))")
+    .accessibilityValue(p.toNext ?? (b.oneLevel ? (b.detail ?? "") : BadgeWords.allThree))
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("badges-item-\(b.id)")
   }
@@ -178,8 +178,8 @@ struct BadgeDetail: View {
     let p = BadgeBoard.progress(b)
     VStack(spacing: 12) {
       BadgeCoin(badge: b.id, level: b.level, size: 148, steps: b.steps)
-      Text(b.name).cardTitle().multilineTextAlignment(.center)
-      if let words = b.words { Text(words).font(bodyFont(16)).multilineTextAlignment(.center) }
+      Text(b.displayName).cardTitle().multilineTextAlignment(.center)
+      if let words = b.detail { Text(words).font(bodyFont(16)).multilineTextAlignment(.center) }
       BadgePips(level: b.level, size: 14, count: b.steps.count)
       Text(BadgeWords.level(b)).font(displayFont(24, relativeTo: .title2))
       if b.oneLevel {
@@ -296,7 +296,7 @@ struct BadgesRow: View {
             } label: {
               VStack(spacing: 4) {
                 BadgeCoin(badge: b.id, level: b.level, size: 62, steps: b.steps)
-                Text(b.name).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
+                Text(b.displayName).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
                   .fixedSize(horizontal: false, vertical: true)
                 Text(BadgeWords.level(b)).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
               }
@@ -306,7 +306,7 @@ struct BadgesRow: View {
             }
             .buttonStyle(.gamePlain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(b.name), \(BadgeWords.level(b))")
+            .accessibilityLabel("\(b.displayName), \(BadgeWords.level(b))")
             .accessibilityAddTraits(.isButton)
           }
           ForEach(newest.count..<4, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
@@ -336,17 +336,17 @@ struct BadgesRow: View {
           icon: "/art/badges/\(id)-{level}-{size}.png")
       }
       let extra = [
-        over("pitchMaker", "together", "Pitch maker", "Make a pitch for your crew.", "count", [1, 5, 20]),
-        over("pitchHopper", "rhythm", "Pitch hopper", "Play a match on lots of different pitches.", "count", [3, 10, 30]),
-        over("usNationals", "special", "US Nationals 2027", "Play on the Tournament scene July 9 to 11, 2027, the days of the US National Kubb Championship.", "event", [1]),
-        over("firstHundred", "special", "First 100", "One of the first 100 players with an account.", "first", [1]),
-        over("firstMakers", "special", "First 25 makers", "One of the first 25 players to make a pitch.", "first", [1]),
-        over("tester", "special", "Tester", "Play a match on a test build of the app. Thanks for the help!", "build", [1]),
+        over("pitchMaker", "together", gameText("Pitch maker"), gameText("Make a pitch for your crew."), "count", [1, 5, 20]),
+        over("pitchHopper", "rhythm", gameText("Pitch hopper"), gameText("Play a match on lots of different pitches."), "count", [3, 10, 30]),
+        over("usNationals", "special", "US Nationals 2027", gameText("Play on the Tournament scene July 9 to 11, 2027, the days of the US National Kubb Championship."), "event", [1]),
+        over("firstHundred", "special", gameText("First 100"), gameText("One of the first 100 players with an account."), "first", [1]),
+        over("firstMakers", "special", gameText("First 25 makers"), gameText("One of the first 25 players to make a pitch."), "first", [1]),
+        over("tester", "special", gameText("Tester"), gameText("Play a match on a test build of the app. Thanks for the help!"), "build", [1]),
       ]
       BadgeDefs.hold(
         BadgeList(
           badges: engine.badges + extra, families: engine.families + ["special"],
-          familyNames: engine.familyNames.merging(["special": "Special"]) { $1 }))
+          familyNames: engine.familyNames.merging(["special": gameText("Special")]) { $1 }))
     }
     static func mine() -> MyBadges? {
       guard on else { return nil }

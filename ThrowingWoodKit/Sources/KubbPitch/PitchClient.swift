@@ -524,7 +524,7 @@ import Foundation
       // one is counted and dropped; more end the client with a plain error, never a spin
       unreadable += 1
       if unreadable >= Self.unreadableLimit {
-        close(as: .closed, error: PitchError("unreadable", "Cannot reach the server."))
+        close(as: .closed, error: PitchError("unreadable", gameText("Cannot reach the server.")))
       }
       return
     }
@@ -534,7 +534,7 @@ import Foundation
       // `joined`): close and let the screen open it (the web's pitch-client.js onHouse)
       guard !joined, !observing, let go = msg["go"]?.string, OpenGames.isCode(go), go != code else { return }
       houseGo = go
-      close(as: .closed, error: PitchError("house", "Another copy of this house pitch."))
+      close(as: .closed, error: PitchError("house", gameText("Another copy of this house pitch.")))
       return
     }
     // Nothing counts before this connection's `joined` (a frame for an earlier member).
@@ -562,7 +562,7 @@ import Foundation
         // One without a string key is not from this pitch server (PROTOCOL.md section 12
         // item 2): refused for good, as a malformed answer.
         guard let minted = msg["key"]?.string else {
-          close(as: .closed, error: PitchError("bad-message", "The pitch sent no member key."))
+          close(as: .closed, error: PitchError("bad-message", gameText("The pitch sent no member key.")))
           return
         }
         key = minted

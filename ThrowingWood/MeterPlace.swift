@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -9,8 +10,9 @@ struct MeterPlace {
   let side = MeterSide.right
 
   /// How to throw, on the How to throw card and for VoiceOver.
-  static let howTo =
-    "Tap the pitch to aim, or drag anywhere to move the circle. Tap THROW and the ring drops on its own; tap in the stripes for POWER, then tap as the knob crosses the solid mark to RELEASE."
+  static var howTo: String {
+    gameText("Tap the pitch to aim, or drag anywhere to move the circle. Tap THROW and the ring drops on its own; tap in the stripes for POWER, then tap as the knob crosses the solid mark to RELEASE.")
+  }
 
   /// The meter a screen of `bounds` with `safe` insets shows.
   func layout(bounds: CGRect, safe: UIEdgeInsets) -> MeterLayout {

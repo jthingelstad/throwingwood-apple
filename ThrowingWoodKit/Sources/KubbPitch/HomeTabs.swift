@@ -52,7 +52,7 @@ public enum HomeTabs {
   /// A balance as the pill says it (the web's `chipsWords`): "1,240".
   public static func chipsWords(_ n: Int) -> String {
     let f = NumberFormatter()
-    f.locale = Locale(identifier: "en_US")
+    f.locale = ScreenWords.shared.locale(english: "en_US")
     f.numberStyle = .decimal
     return f.string(from: NSNumber(value: n)) ?? String(n)
   }
@@ -66,45 +66,45 @@ public enum HomeTabs {
 public enum BarWords {
   public static func tab(_ tab: HomeTab) -> String {
     switch tab {
-    case .pitches: "Pitches"
-    case .locker: "Locker"
-    case .play: "PLAY"
-    case .badges: "Badges"
-    case .you: "You"
+    case .pitches: gameText("Pitches")
+    case .locker: gameText("Locker")
+    case .play: gameText("PLAY")
+    case .badges: gameText("Badges")
+    case .you: gameText("You")
     }
   }
   /// Drawn in capitals (SIGN IN); the words are the head's, as Settings says them.
-  public static let signIn = "Sign in"
-  public static let settings = "Settings"
+  public static var signIn: String { gameText("Sign in") }
+  public static var settings: String { gameText("Settings") }
   public static let logo = "Throwing Wood"
-  public static let main = "Main"
-  public static func chips(_ n: Int) -> String { "\(HomeTabs.chipsWords(n)) chips. Open the Locker" }
+  public static var main: String { gameText("Main") }
+  public static func chips(_ n: Int) -> String { gameText("\(HomeTabs.chipsWords(n)) chips. Open the Locker") }
   /// Emotes off: the balance alone, with no Locker to open (the web's chipsOnly; Jamie,
   /// 2026-12-15).
-  public static func chipsOnly(_ n: Int) -> String { "\(HomeTabs.chipsWords(n)) chips" }
-  public static func youLabel(_ name: String) -> String { "\(name). Your profile" }
-  public static let makeProfile = "Make your profile"
+  public static func chipsOnly(_ n: Int) -> String { gameText("\(HomeTabs.chipsWords(n)) chips") }
+  public static func youLabel(_ name: String) -> String { gameText("\(name). Your profile") }
+  public static var makeProfile: String { gameText("Make your profile") }
 }
 
 /// PLAY's words (the web's `PLAY_TEXT`).
 public enum PlayWords {
   public static func hello(_ name: String?) -> String {
-    if let name, !name.isEmpty { return "Back for more, \(name)?" }
-    return "Hej! Want a game?"
+    if let name, !name.isEmpty { return gameText("Back for more, \(name)?") }
+    return gameText("Hej! Want a game?")
   }
-  public static let backyard = "Backyard"
-  public static let change = "CHANGE"
-  public static let changeLabel = "Change the Backyard's game"
-  public static let play = "PLAY"
-  public static let playLabel = "Play the Backyard"
-  public static func chipsLeft(_ n: Int) -> String { n == 1 ? "1 more chip game today" : "\(n) more chip games today" }
-  public static let chipsDone = "No more chip games today"
-  public static let signIn = "Sign in to earn chips and badges"
-  public static let friend = "Play a friend"
-  public static let friendLine = "Make a pitch, send the link"
-  public static let practice = "Practice"
-  public static let practiceLine = "Throw at the King alone"
-  public static let watch = "Watch bots"
-  public static let watchLine = "Sit back and watch a match"
-  public static let more = "More ways to play"
+  public static var backyard: String { gameText("Backyard") }
+  public static var change: String { gameText("CHANGE") }
+  public static var changeLabel: String { gameText("Change the Backyard's game") }
+  public static var play: String { gameText("PLAY") }
+  public static var playLabel: String { gameText("Play the Backyard") }
+  public static func chipsLeft(_ n: Int) -> String { n == 1 ? gameText("1 more chip game today") : gameText("\(n) more chip games today") }
+  public static var chipsDone: String { gameText("No more chip games today") }
+  public static var signIn: String { gameText("Sign in to earn chips and badges") }
+  public static var friend: String { gameText("Play a friend") }
+  public static var friendLine: String { gameText("Make a pitch, send the link") }
+  public static var practice: String { gameText("Practice") }
+  public static var practiceLine: String { gameText("Throw at the King alone") }
+  public static var watch: String { gameText("Watch bots") }
+  public static var watchLine: String { gameText("Sit back and watch a match") }
+  public static var more: String { gameText("More ways to play") }
 }

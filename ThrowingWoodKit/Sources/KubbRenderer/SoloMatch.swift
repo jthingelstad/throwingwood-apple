@@ -3,24 +3,34 @@ import KubbEngine
 import KubbPitch
 
 public struct MatchOption: Decodable, Identifiable, Sendable {
-  public let id, label: String
-  public let choices: [[String]]
+  public let id: String
+  private let title: String
+  private let options: [[String]]
+  // Row and choice IDs go back to Lua unchanged. Cached rows can outlive a
+  // language change, so translate only their visible labels when read.
+  public var label: String { ScreenWords.shared.label(SeatWords.bot(title)) }
+  public var choices: [[String]] {
+    options.map { pair in
+      guard pair.count == 2 else { return pair }
+      return [pair[0], ScreenWords.shared.label(pair[1])]
+    }
+  }
   public init(id: String, label: String, choices: [[String]]) {
     self.id = id
-    self.label = label
-    self.choices = choices
+    title = label
+    options = choices
   }
   public init(from decoder: Decoder) throws {
     var row = try decoder.unkeyedContainer()
     id = try row.decode(String.self)
     // the engine's "Computer" row reads "Bot" (2.1, SeatWords.bot)
-    label = SeatWords.bot(try row.decode(String.self))
-    choices = try row.decode([[String]].self)
+    title = try row.decode(String.self)
+    options = try row.decode([[String]].self)
   }
   /// Every scene the engine lists (SceneID.catalogue, its own order and names) as a Scene
   /// row, for a picker shown before any card (the TV's START A PITCH HERE and PLAY A BOT).
   public static var catalogueScenes: MatchOption {
-    MatchOption(id: "scene", label: "Scene", choices: SceneID.catalogue.map { [$0.id, $0.name] })
+    MatchOption(id: "scene", label: gameText("Scene"), choices: SceneID.catalogue.map { [$0.id, $0.name] })
   }
   /// This row with the choices in `group` alone, labelled by the group's word (the scene
   /// picker's labelled rows: the engine's own `group`, SceneEntry.group), in the row's

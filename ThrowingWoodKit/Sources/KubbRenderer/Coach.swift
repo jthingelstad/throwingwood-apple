@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 /// The throw's coach line, the web's `src/game/coach.js`: a few words over the
@@ -21,17 +22,19 @@ public enum Coach {
 
   public enum Stage: String, Sendable { case rest, winding, band }
 
-  public static let lines: [Stage: String] = [
-    .rest: "PULL BACK TO THE STRIPES",
-    .winding: "NO RUSH GOING BACK",
-    .band: "NOW FLICK FAST AND STOP ON THE SOLID MARK",
-  ]
+  public static var lines: [Stage: String] {
+    [
+      .rest: gameText("PULL BACK TO THE STRIPES"),
+      .winding: gameText("NO RUSH GOING BACK"),
+      .band: gameText("NOW FLICK FAST AND STOP ON THE SOLID MARK"),
+    ]
+  }
   /// The lead line for the throw after one the engine called SLOW.
-  public static let slowLine = "SLOW FLICK. FLICK FASTER."
+  public static var slowLine: String { gameText("SLOW FLICK. FLICK FASTER.") }
   /// The lead line for the throw after a drive (engine 0.16: a release under ARC's knee)
   /// the engine called SHORT: a drive is planned hard, so its stripes are far round (a
   /// backswing of about 128 to 131 at 3 to 4 m) and a short one fell under them.
-  public static let driveShortLine = "A DRIVE NEEDS MORE POWER."
+  public static var driveShortLine: String { gameText("A DRIVE NEEDS MORE POWER.") }
 
   public struct Line: Equatable, Sendable {
     public let stage: Stage

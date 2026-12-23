@@ -19,57 +19,60 @@ import UIKit
 
 /// The words, in one place (the web's ACCOUNT_TEXT).
 enum AccountText {
-  static let section = "Account"
-  static let signedOut = "Optional. An account keeps your profile and your badges. Your email is never shown to other players."
-  static let signIn = "SIGN IN"
-  static let sheetTitle = "Sign in"
-  static let sheetLead = "We will send a six-digit code to your email. No other player ever sees it."
-  static let email = "Email"
-  static let newsletter = "Send me the Throwing Wood newsletter"
-  static let send = "SEND"
-  static let back = "BACK"
-  static let codeTitle = "Check your mail"
+  static var section: String { gameText("Account") }
+  static var signedOut: String { gameText("Optional. An account keeps your profile and your badges. Your email is never shown to other players.") }
+  static var signIn: String { gameText("SIGN IN") }
+  static var sheetTitle: String { gameText("Sign in") }
+  static var sheetLead: String { gameText("We will send a six-digit code to your email. No other player ever sees it.") }
+  static var email: String { gameText("Email") }
+  static var newsletter: String { gameText("Send me the Throwing Wood newsletter") }
+  static var send: String { gameText("SEND") }
+  static var back: String { gameText("BACK") }
+  static var codeTitle: String { gameText("Check your mail") }
   static func codeLead(_ email: String) -> String {
-    "We sent a six-digit code to \(email). It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app)."
+    gameText("We sent a six-digit code to \(email). It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app).")
   }
   static let code = "Six-digit code"
-  static let verify = "SIGN IN"
-  static let newCode = "SEND A NEW CODE"
-  static func signedInAs(_ email: String) -> String { "Signed in as \(email). No other player sees it." }
-  static let editCard = "EDIT PROFILE"
-  static let makeCard = "MAKE YOUR PROFILE"
-  static let noCard = "No profile yet."
-  static let newsletterRow = "Newsletter"
-  static let signOut = "SIGN OUT"
-  static let signOutEverywhere = "SIGN OUT EVERYWHERE"
-  static let download = "DOWNLOAD MY DATA"
-  static let remove = "DELETE ACCOUNT"
-  static let removeTitle = "Delete your account?"
-  static let removeLead =
-    "This removes your email, your profile and everything kept with them, and takes your address off the newsletter. Matches you played stay, with no link to you. It cannot be undone."
-  static let keep = "KEEP IT"
-  // SIGN OUT EVERYWHERE asks first, as DELETE ACCOUNT does (the web's #409)
-  static let everywhereTitle = "Sign out everywhere?"
-  static let everywhereLead =
-    "This signs you out on every phone and browser, this one too. Your account and profile stay. Sign in again with your email."
-  static let stay = "STAY SIGNED IN"
-  static func everywhereFailed(_ why: String) -> String {
-    "Signed out here. Your other devices may still be signed in: sign in again and try SIGN OUT EVERYWHERE. \(why)"
+  static var verify: String { gameText("SIGN IN") }
+  static var newCode: String { gameText("SEND A NEW CODE") }
+  static func signedInAs(_ email: String) -> String { gameText("Signed in as \(email). No other player sees it.") }
+  static var editCard: String { gameText("EDIT PROFILE") }
+  static var makeCard: String { gameText("MAKE YOUR PROFILE") }
+  static var noCard: String { gameText("No profile yet.") }
+  static var newsletterRow: String { gameText("Newsletter") }
+  static var signOut: String { gameText("SIGN OUT") }
+  static var signOutEverywhere: String { gameText("SIGN OUT EVERYWHERE") }
+  static var download: String { gameText("DOWNLOAD MY DATA") }
+  static var remove: String { gameText("DELETE ACCOUNT") }
+  static var removeTitle: String { gameText("Delete your account?") }
+  static var removeLead: String {
+    gameText("This removes your email, your profile and everything kept with them, and takes your address off the newsletter. Matches you played stay, with no link to you. It cannot be undone.")
   }
-  static let cardTitle = "Your profile"
-  static let cardLead =
-    "Everyone on a pitch with you sees your profile. Players who are not regulars on your pitches see only your country."
-  static let name = "Name"
-  static let king = "Avatar"
-  static let city = "City"
-  static let cityPrompt = "Search for your city"
-  static let cityNone = "No city by that name. Try another spelling."
+  static var keep: String { gameText("KEEP IT") }
+  // SIGN OUT EVERYWHERE asks first, as DELETE ACCOUNT does (the web's #409)
+  static var everywhereTitle: String { gameText("Sign out everywhere?") }
+  static var everywhereLead: String {
+    gameText("This signs you out on every phone and browser, this one too. Your account and profile stay. Sign in again with your email.")
+  }
+  static var stay: String { gameText("STAY SIGNED IN") }
+  static func everywhereFailed(_ why: String) -> String {
+    gameText("Signed out here. Your other devices may still be signed in: sign in again and try SIGN OUT EVERYWHERE. \(why)")
+  }
+  static var cardTitle: String { gameText("Your profile") }
+  static var cardLead: String {
+    gameText("Everyone on a pitch with you sees your profile. Players who are not regulars on your pitches see only your country.")
+  }
+  static var name: String { gameText("Name") }
+  static var king: String { gameText("Avatar") }
+  static var city: String { gameText("City") }
+  static var cityPrompt: String { gameText("Search for your city") }
+  static var cityNone: String { gameText("No city by that name. Try another spelling.") }
   /// The city is optional (2.1.2, the You board; the web's #353): REMOVE takes it off.
   static let cityOptional = "Optional."
-  static let cityRemove = "REMOVE"
-  static let save = "SAVE"
-  static let later = "LATER"
-  static let done = "DONE"
+  static var cityRemove: String { gameText("REMOVE") }
+  static var save: String { gameText("SAVE") }
+  static var later: String { gameText("LATER") }
+  static var done: String { gameText("DONE") }
   static let checking = "Checking..."
 }
 
@@ -261,7 +264,7 @@ struct CheckRow: View {
     .buttonStyle(.gamePlain)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(label)
-    .accessibilityValue(on ? "Ticked" : "Not ticked")
+    .accessibilityValue(on ? gameText("Ticked") : gameText("Not ticked"))
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(id)
   }
@@ -401,9 +404,9 @@ struct SignInCardView: View {
             CheckRow(label: AccountText.newsletter, on: $newsletter, id: "signin-newsletter")
           }
         case .create:
-          Text("Create a player?").cardTitle()
-          Text("No player uses \(email).").helperText()
-          Text("Already play? Go back and try the email you used before.").helperText()
+          Text(gameText("Create a player?")).cardTitle()
+          Text(gameText("No player uses \(email).")).helperText()
+          Text(gameText("Already play? Go back and try the email you used before.")).helperText()
         case .code:
           Text(AccountText.codeTitle).cardTitle()
           Text(AccountText.codeLead(email.trimmingCharacters(in: .whitespaces))).helperText()
@@ -446,7 +449,7 @@ struct SignInCardView: View {
               .accessibilityIdentifier("signin-send")
           }
         case .create:
-          Button("CREATE PLAYER", action: create).buttonStyle(WoodButton(accent: true))
+          Button(gameText("CREATE PLAYER"), action: create).buttonStyle(WoodButton(accent: true))
             .disabled(busy || choice == nil).accessibilityIdentifier("player-create")
         case .code:
           Button(action: verify) { Text(AccountText.verify).frame(minWidth: 96) }
@@ -481,7 +484,7 @@ struct SignInCardView: View {
   private func verify() {
     guard !busy, AccountInput.validCode(code) else { return }
     busy = true
-    said = "Signing in..."
+    said = gameText("Signing in...")
     Task { @MainActor in
       defer { busy = false }
       do {
@@ -544,7 +547,7 @@ struct PlayerCardEditor: View {
         Text(AccountText.cardLead).helperText()
         Text(AccountText.name).labelStyle().accessibilityHidden(true)
         if typing, let typed {
-          TypedNameField(model: typed, label: "Your name", id: "card-name-typed")
+          TypedNameField(model: typed, label: gameText("Your name"), id: "card-name-typed")
         } else if let row {
           NamePickerView(picker: row, size: 26)
         }
@@ -577,7 +580,7 @@ struct PlayerCardEditor: View {
     // a typed card name (3.0) opens on the field; a generated one on the picker
     let cardTyped = card.map { !names.passes(.player, $0.name) } ?? false
     row = NamePickerModel(
-      names: names, kind: .player, text: cardTyped ? model.name : (card?.name ?? model.name), label: "Your name")
+      names: names, kind: .player, text: cardTyped ? model.name : (card?.name ?? model.name), label: gameText("Your name"))
     if model.socialOn(.typedNames) {
       typed = TypedNameModel(names: names, kind: .player, text: cardTyped ? card?.name ?? "" : "")
       typing = cardTyped
@@ -774,7 +777,7 @@ struct AppleAccess: View {
     VStack(spacing: 10) {
       switch stage {
       case .loading:
-        Text("Preparing Apple sign-in…").helperText()
+        Text(gameText("Preparing Apple sign-in…")).helperText()
       case .ready, .authorizing:
         if let attempt {
           SignInWithAppleButton(.continue) { request in
@@ -798,25 +801,25 @@ struct AppleAccess: View {
           .accessibilityIdentifier("apple-start")
         }
       case .checking:
-        Text("Please wait…").helperText()
+        Text(gameText("Please wait…")).helperText()
       case .choice(let canCreate):
-        Text("Already play? Sign in by email, then link Apple in Settings to keep your games.").helperText()
-        if !canCreate { Text("Use email to continue.").helperText() }
-        Button("I have a player") { reset(); done() }
+        Text(gameText("Already play? Sign in by email, then link Apple in Settings to keep your games.")).helperText()
+        if !canCreate { Text(gameText("Use email to continue.")).helperText() }
+        Button(gameText("I have a player")) { reset(); done() }
           .buttonStyle(WoodButton()).accessibilityIdentifier("apple-existing")
         if canCreate && model.socialOn(.appleCreate) {
-          Button("Create a player") { confirm() }.buttonStyle(WoodButton()).accessibilityIdentifier("apple-create")
+          Button(gameText("Create a player")) { confirm() }.buttonStyle(WoodButton()).accessibilityIdentifier("apple-create")
         }
       case .link:
         if let player {
-          Text("Link Apple to \(player.card?.name ?? "your player") \(player.tag ?? "")? Apple will open this player on other devices.")
+          Text(gameText("Link Apple to \(player.card?.name ?? gameText("your player")) \(player.tag ?? "")? Apple will open this player on other devices."))
             .helperText()
-          QuietButton("Cancel") { reset() }
-          Button("Link Apple") { confirm() }.buttonStyle(WoodButton(accent: true)).accessibilityIdentifier("apple-link")
+          QuietButton(gameText("Cancel")) { reset() }
+          Button(gameText("Link Apple")) { confirm() }.buttonStyle(WoodButton(accent: true)).accessibilityIdentifier("apple-link")
         }
       case .failed:
         AccountStatus(text: message)
-        QuietButton("Try Apple again") { reset() }
+        QuietButton(gameText("Try Apple again")) { reset() }
       }
     }
     .frame(maxWidth: .infinity)
@@ -849,11 +852,11 @@ struct AppleAccess: View {
     discard()
     active = false
     switch (error as? PitchError)?.code {
-    case "email-required": message = "Sign in again by email, then return to Settings within ten minutes."
+    case "email-required": message = gameText("Sign in again by email, then return to Settings within ten minutes.")
     case "account-changed", "apple-linked", "email-linked":
-      message = "Check your player. Sign in with your existing email to keep your games."
-    case "expired": message = "That Apple request expired. Try again."
-    default: message = "Couldn’t continue with Apple. Try again or use email."
+      message = gameText("Check your player. Sign in with your existing email to keep your games.")
+    case "expired": message = gameText("That Apple request expired. Try again.")
+    default: message = gameText("Couldn’t continue with Apple. Try again or use email.")
     }
     stage = .failed
   }

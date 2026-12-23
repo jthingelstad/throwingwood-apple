@@ -52,7 +52,7 @@ import Observation
   }
   /// The boxes to VoiceOver: "PIN, four numbers", and how many are typed.
   public var spokenValue: String {
-    digits.isEmpty ? "Empty" : digits.count == 1 ? "1 number typed" : "\(digits.count) numbers typed"
+    digits.isEmpty ? gameText("Empty") : digits.count == 1 ? gameText("1 number typed") : gameText("\(digits.count) numbers typed")
   }
 
   public func press(_ key: Key) {

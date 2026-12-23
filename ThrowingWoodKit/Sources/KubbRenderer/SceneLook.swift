@@ -1,3 +1,4 @@
+import KubbPitch
 import CoreGraphics
 import simd
 
@@ -5,7 +6,9 @@ import simd
 /// surfaces and kubb sets it allows (the default first) and what a renderer reads from
 /// it. The engine decides a match's surface and set through it; the app draws them.
 public struct SceneEntry: Equatable, Sendable {
-  public let id, name: String
+  public let id: String
+  fileprivate let title: String
+  public var name: String { ScreenWords.shared.label(title) }
   /// The scene's row in the picker (core/scenes `group`, engine 2.1): "everyday",
   /// "demanding" or "unreal", from easy to hard.
   public let group: String
@@ -36,19 +39,19 @@ public enum SceneID {
   /// ids of three are older than their names: `day` is Park, `night` Camping, `neon`
   /// Techno (the owner, 2026-11-22).
   public static let catalogue: [SceneEntry] = [
-    SceneEntry(id: "day", name: "Park", group: "everyday", surfaces: [.grass], sets: ["classic"], dark: false, ring: false, mono: false),
-    SceneEntry(id: "beach", name: "Beach", group: "everyday", surfaces: [.sand], sets: ["classic"], dark: false, ring: false, mono: false),
-    SceneEntry(id: "night", name: "Camping", group: "everyday", surfaces: [.grass], sets: ["classic"], dark: true, ring: false, mono: false),
-    SceneEntry(id: "tournament", name: "Tournament", group: "demanding", surfaces: [.grass], sets: ["usa"], dark: false, ring: false, mono: false),
-    SceneEntry(id: "court", name: "Court", group: "demanding", surfaces: [.foam], sets: ["classic"], dark: false, ring: false, mono: false),
-    SceneEntry(id: "snow", name: "Snow", group: "demanding", surfaces: [.snow], sets: ["minnesota"], dark: false, ring: false, mono: false),
-    SceneEntry(id: "bw", name: "Black & White", group: "unreal", surfaces: [.grass], sets: ["classic"], dark: false, ring: false, mono: true),
-    SceneEntry(id: "neon", name: "Techno", group: "unreal", surfaces: [.grid], sets: ["classic"], dark: true, ring: true, mono: false),
-    SceneEntry(id: "mars", name: "Mars", group: "unreal", surfaces: [.regolith], sets: ["nasa"], dark: false, ring: false, mono: false),
+    SceneEntry(id: "day", title: "Park", group: "everyday", surfaces: [.grass], sets: ["classic"], dark: false, ring: false, mono: false),
+    SceneEntry(id: "beach", title: "Beach", group: "everyday", surfaces: [.sand], sets: ["classic"], dark: false, ring: false, mono: false),
+    SceneEntry(id: "night", title: "Camping", group: "everyday", surfaces: [.grass], sets: ["classic"], dark: true, ring: false, mono: false),
+    SceneEntry(id: "tournament", title: "Tournament", group: "demanding", surfaces: [.grass], sets: ["usa"], dark: false, ring: false, mono: false),
+    SceneEntry(id: "court", title: "Court", group: "demanding", surfaces: [.foam], sets: ["classic"], dark: false, ring: false, mono: false),
+    SceneEntry(id: "snow", title: "Snow", group: "demanding", surfaces: [.snow], sets: ["minnesota"], dark: false, ring: false, mono: false),
+    SceneEntry(id: "bw", title: "Black & White", group: "unreal", surfaces: [.grass], sets: ["classic"], dark: false, ring: false, mono: true),
+    SceneEntry(id: "neon", title: "Techno", group: "unreal", surfaces: [.grid], sets: ["classic"], dark: true, ring: true, mono: false),
+    SceneEntry(id: "mars", title: "Mars", group: "unreal", surfaces: [.regolith], sets: ["nasa"], dark: false, ring: false, mono: false),
   ]
   // No engine this build carries offers this scene; its drawing stays (docs/ENGINES.md).
   private static let minnesota =
-    SceneEntry(id: "minnesota", name: "Minnesota", group: "demanding", surfaces: [.snow], sets: ["minnesota"], dark: false, ring: false, mono: false)
+    SceneEntry(id: "minnesota", title: "Minnesota", group: "demanding", surfaces: [.snow], sets: ["minnesota"], dark: false, ring: false, mono: false)
   public static let drawn = Set(catalogue.dropFirst().map(\.id)).union([minnesota.id])
   /// The names a player sees, from the catalogue (the engine's `optionRows` Scene row
   /// carries the same words; a card reads them from there).

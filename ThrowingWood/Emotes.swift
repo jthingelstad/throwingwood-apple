@@ -555,7 +555,7 @@ struct EmotePicker: View {
       EmoteTileArt(emote: e, cat: cat, store: emotes.store).contentShape(Rectangle())
     }
     .buttonStyle(EmotePress())
-    .accessibilityLabel(e?.name ?? id)
+    .accessibilityLabel(e?.displayName ?? id)
     .accessibilityIdentifier("emote-tile-\(id)")
   }
 }
@@ -632,7 +632,7 @@ struct MostUsedSection: View {
         .frame(maxWidth: .infinity)
         .background(EmoteLook.grass)
         .clipShape(RoundedRectangle(cornerRadius: 10))
-      Text(e?.name ?? x.id).font(bodyFont(14, .heavy, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
+      Text(e?.displayName ?? x.id).font(bodyFont(14, .heavy, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
         .lineLimit(1).truncationMode(.tail)
         .padding(.top, 4)
       Text(EmoteWords.times(x.count)).font(bodyFont(14, .bold, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)

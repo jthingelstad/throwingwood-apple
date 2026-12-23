@@ -104,9 +104,9 @@ import Testing
       fields.sorted()
         == [
           // Sign-in methods (SignInMethods.swift): none of the three takes a name
-          #""Recovery email""#,  // an address to sign in without Apple, never shown to players
+          #"gameText("Recovery email")"#,  // an address to sign in without Apple, never shown to players
           #""STEAM-K7QM-3RXT""#,  // the pairing code the Steam game shows, typed to link it
-          #""Verification code""#,  // the six digits mailed to the recovery address
+          #"gameText("Verification code")"#,  // the six digits mailed to the recovery address
           #""""#, "AccountText.cityPrompt", "AccountText.code", "AccountText.email", "JoinWords.label",
           "PickWords.field", "PinWords.none", "PlaceWords.townPrompt",
           "TagWords.findPlaceholder", "TypedWords.placeholder(model.kind)",

@@ -546,10 +546,10 @@ import UIKit
     name = PlayerName.load(defaults, names: pitch.names)
     // a signed-in card's name is the device's name (the web's device.setName)
     account.cardChanged.append { [weak self] card in self?.followCard(card) }
-    let row = NameRowModel(names: pitch.names, kind: .player, text: name, label: "Your name")
+    let row = NameRowModel(names: pitch.names, kind: .player, text: name, label: gameText("Your name"))
     row.onChange = { [weak self] in self?.name = $0 }
     nameRow = row
-    let picker = NamePickerModel(names: pitch.names, kind: .player, text: name, label: "Your name")
+    let picker = NamePickerModel(names: pitch.names, kind: .player, text: name, label: gameText("Your name"))
     picker.onChange = { [weak self] in self?.name = $0 }
     namePicker = picker
     perform {
@@ -667,8 +667,8 @@ import UIKit
               changes: guest
                 ? []
                 : [
-                  BadgeChange(id: "kingsEnd", family: "throws", name: "King's end", from: "beginner", to: "club"),
-                  BadgeChange(id: "played", family: "matches", name: "Played", from: nil, to: "beginner"),
+                  BadgeChange(id: "kingsEnd", family: "throws", name: gameText("King's end"), from: "beginner", to: "club"),
+                  BadgeChange(id: "played", family: "matches", name: gameText("Played"), from: nil, to: "beginner"),
                 ],
               // the board's example player with this match counted
               after: ["kingsEnd": BadgeCount(3, 2), "played": BadgeCount(1, 1), "winner": BadgeCount(1, 1)],
@@ -847,7 +847,7 @@ import UIKit
             [(1, 2 * 1440, "B"), (2, 2 * 1440 - 30, "A"), (3, 50, "A"), (4, 30, "A"), (5, 8, "A"), (6, 1, nil)]
               .map { n, ago, w in
                 GameLine(
-                  n: n, v: now - ago * min, winner: w, turn: 14 + n * 3, a: them.0, b: n == 2 ? "Computer" : them.1,
+                  n: n, v: now - ago * min, winner: w, turn: 14 + n * 3, a: them.0, b: n == 2 ? gameText("Computer") : them.1,
                   tag: "#G4MEZ7W\(n + 1)")
               })
         }

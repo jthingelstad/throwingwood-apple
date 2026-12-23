@@ -147,17 +147,17 @@ public struct GiftView: Equatable, Sendable {
 /// The words (the web's GIFT_TEXT in src/ui/look/gift.jsx). A gift's title and message are
 /// the server's.
 public enum GiftWords {
-  public static let band = "A GIFT FROM THROWING WOOD"
-  public static let bandMany = "GIFTS FROM THROWING WOOD"
+  public static var band: String { gameText("A GIFT FROM THROWING WOOD") }
+  public static var bandMany: String { gameText("GIFTS FROM THROWING WOOD") }
   /// "+1,000 chips", "+1 chip".
-  public static func chips(_ n: Int) -> String { n == 1 ? "+1 chip" : "+\(ChipsWords.count(n)) chips" }
-  public static let newEmote = "A new emote"
-  public static let several = "While you were away"
-  public static let yourChips = "YOUR CHIPS"
-  public static let later = "LATER"
-  public static let shop = "OPEN THE SHOP"
-  public static let locker = "SEE IT IN THE LOCKER"
-  public static let ok = "GOT IT"
+  public static func chips(_ n: Int) -> String { n == 1 ? gameText("+1 chip") : gameText("+\(ChipsWords.count(n)) chips") }
+  public static var newEmote: String { gameText("A new emote") }
+  public static var several: String { gameText("While you were away") }
+  public static var yourChips: String { gameText("YOUR CHIPS") }
+  public static var later: String { gameText("LATER") }
+  public static var shop: String { gameText("OPEN THE SHOP") }
+  public static var locker: String { gameText("SEE IT IN THE LOCKER") }
+  public static var ok: String { gameText("GOT IT") }
 
   public static func go(_ go: GiftView.Go) -> String {
     switch go {
@@ -170,7 +170,7 @@ public enum GiftWords {
   /// An emote's tier chip: "Flag" for a flag, else its tier's name.
   public static func tier(_ e: Emote?) -> String? {
     guard let e else { return nil }
-    if e.flag { return "Flag" }
+    if e.flag { return gameText("Flag") }
     return e.tier.flatMap { EmoteWords.tiers[$0] }
   }
 
@@ -180,5 +180,5 @@ public enum GiftWords {
   }
 
   /// The balance row, spoken: "Your chips, 1,240".
-  public static func balanceSpoken(_ n: Int) -> String { "Your chips, \(ChipsWords.count(n))" }
+  public static func balanceSpoken(_ n: Int) -> String { gameText("Your chips, \(ChipsWords.count(n))") }
 }

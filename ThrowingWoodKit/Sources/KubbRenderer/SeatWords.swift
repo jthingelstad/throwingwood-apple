@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 /// Computer seats' words (engine 0.17, kubb-engine docs/PITCH.md "Computer seats"), the
@@ -8,10 +9,10 @@ public enum SeatWords {
   /// A level as shown: the engine's words (its Computer row's labels).
   public static func level(_ id: String?) -> String {
     switch id {
-    case "kid": "Kid"
-    case "beginner": "Beginner"
-    case "club": "Club"
-    case "pro": "Pro"
+    case "kid": gameText("Kid")
+    case "beginner": gameText("Beginner")
+    case "club": gameText("Club")
+    case "pro": gameText("Pro")
     default: id ?? ""
     }
   }
@@ -20,9 +21,11 @@ public enum SeatWords {
   /// screens, "Computer" its option row's. Only words change: the engine's names
   /// (`cpu:1`, `addComputer`, the `computer` option, counts) and the name a match gives the
   /// computer's side ("Computer", the engine's default, which names.check takes) stay.
-  public static let botWords: [String: String] = [
-    "Computer": "Bot", "Computer level": "Bot level", "computer": "bot", "COMPUTER": "BOT",
-  ]
+  public static var botWords: [String: String] {
+    [
+      "Computer": gameText("Bot"), "Computer level": gameText("Bot level"), "computer": "bot", "COMPUTER": gameText("BOT"),
+    ]
+  }
   public static func bot(_ words: String) -> String { botWords[words] ?? words }
   /// The side the game plays, named by its level (Jamie, 2026-12-09, the 2.1.2 Words
   /// board; the web's `botName`): "Club Bot", "Bot" with no level. Only the words a
@@ -30,8 +33,8 @@ public enum SeatWords {
   /// engine's default, which names.check, records, replays and the pitch server keep).
   public static func botName(_ level: String?) -> String {
     switch level {
-    case "beginner", "club", "pro": "\(Self.level(level)) Bot"
-    default: "Bot"
+    case "beginner", "club", "pro": gameText("\(Self.level(level)) Bot")
+    default: gameText("Bot")
     }
   }
   /// A side's name as a screen shows it (the web's `shownSide`): the match's
@@ -46,7 +49,7 @@ public enum SeatWords {
   }
   /// The levels a seat may have, in the bar's order (the engine's `SEAT_LEVELS`).
   public static let seatLevels = ["beginner", "club", "pro"]
-  public static func team(_ side: String) -> String { "Team \(side)" }
+  public static func team(_ side: String) -> String { gameText("Team \(side)") }
 
   /// A name that already says it is a bot (engine 3.0.3's "Club Bot", "Club Bot 2"): no
   /// "· bot ·" beside it, its level is in the name (kubb-engine docs/CLIENTS.md "3.0.3").
@@ -55,27 +58,27 @@ public enum SeatWords {
   }
   /// Everyone else's row: "Bold Birch · bot · Pro"; a bot name alone ("Club Bot").
   public static func line(_ name: String, _ level: String) -> String {
-    saysBot(name) ? name : "\(name) · bot · \(Self.level(level))"
+    saysBot(name) ? name : gameText("\(name) · bot · \(Self.level(level))")
   }
   /// The host's row's head after the name ("" after a name that says Bot).
-  public static func computerTag(_ name: String) -> String { saysBot(name) ? "" : " · bot" }
+  public static func computerTag(_ name: String) -> String { saysBot(name) ? "" : gameText(" · bot") }
   /// The row read as one thing: "Bold Birch, bot, Pro, 2 of 3 in Team A"; "Club Bot, 2
   /// of 3 in Team A".
   public static func spoken(_ name: String, _ level: String, place: Int, of: Int, side: String) -> String {
     saysBot(name)
-      ? "\(name), \(place) of \(of) in \(team(side))"
-      : "\(name), bot, \(Self.level(level)), \(place) of \(of) in \(team(side))"
+      ? gameText("\(name), \(place) of \(of) in \(team(side))")
+      : gameText("\(name), bot, \(Self.level(level)), \(place) of \(of) in \(team(side))")
   }
   /// The host's controls, spoken.
-  public static func levelLabel(_ name: String) -> String { "\(name)'s level" }
-  public static func upLabel(_ name: String) -> String { "Move \(name) up" }
-  public static func downLabel(_ name: String) -> String { "Move \(name) down" }
-  public static func acrossLabel(_ name: String, to side: String) -> String { "Move \(name) to \(team(side))" }
-  public static func removeLabel(_ name: String) -> String { "Remove \(name)" }
-  public static func addLabel(_ side: String) -> String { "Add a bot to \(team(side))" }
-  public static let add = "ADD BOT"
-  public static let remove = "REMOVE"
-  public static func across(_ side: String) -> String { "TO \(side)" }
+  public static func levelLabel(_ name: String) -> String { gameText("\(name)'s level") }
+  public static func upLabel(_ name: String) -> String { gameText("Move \(name) up") }
+  public static func downLabel(_ name: String) -> String { gameText("Move \(name) down") }
+  public static func acrossLabel(_ name: String, to side: String) -> String { gameText("Move \(name) to \(team(side))") }
+  public static func removeLabel(_ name: String) -> String { gameText("Remove \(name)") }
+  public static func addLabel(_ side: String) -> String { gameText("Add a bot to \(team(side))") }
+  public static var add: String { gameText("ADD BOT") }
+  public static var remove: String { gameText("REMOVE") }
+  public static func across(_ side: String) -> String { gameText("TO \(side)") }
 
   /// What a change the host makes says, once, to VoiceOver.
   public enum Change: Equatable {
@@ -86,20 +89,20 @@ public enum SeatWords {
   }
   public static func says(_ name: String, _ change: Change) -> String {
     switch change {
-    case .add(let side, let level): "\(name) joins \(team(side)) at \(Self.level(level))."
-    case .level(let level): "\(name) now plays at \(Self.level(level))."
-    case .up: "\(name) moves up."
-    case .down: "\(name) moves down."
-    case .across(let side): "\(name) moves to \(team(side))."
-    case .remove: "\(name) is off the team."
-    case .renamed(let to): "\(name) is now \(to)."
+    case .add(let side, let level): gameText("\(name) joins \(team(side)) at \(Self.level(level)).")
+    case .level(let level): gameText("\(name) now plays at \(Self.level(level)).")
+    case .up: gameText("\(name) moves up.")
+    case .down: gameText("\(name) moves down.")
+    case .across(let side): gameText("\(name) moves to \(team(side)).")
+    case .remove: gameText("\(name) is off the team.")
+    case .renamed(let to): gameText("\(name) is now \(to).")
     }
   }
 
   /// A Kid pitch: every computer plays as Kid, whatever its seat says. Only a pitch on
   /// engine 1.13 made by a 2.0 app can be one; this app never makes one (Kid mode is gone
   /// from Throwing Wood since 2.1, Jamie, 2026-12-09), and joins a 2.0 host's as it is.
-  public static let kidNote = "Kid match: every bot plays as Kid."
+  public static var kidNote: String { gameText("Kid match: every bot plays as Kid.") }
 
   /// The Computer row beside seats: the level of the computer on an empty side while a
   /// side has nobody and no seat; else no row (no computer plays, or the seats carry their
@@ -108,7 +111,7 @@ public enum SeatWords {
   public static func computerRow(emptySide: Bool, anySeat: Bool) -> ComputerRow? {
     emptySide ? .empty : nil
   }
-  public static func label(_ row: ComputerRow) -> String { "An empty side plays as" }
+  public static func label(_ row: ComputerRow) -> String { gameText("An empty side plays as") }
   /// The computer's levels a pitch offers: the engine's Computer row without Kid. Engine
   /// 2.1's row has none; a 1.13 pitch's still lists it, and this app never offers it.
   /// A 2.0 host's Kid pitch still plays as its host set it (the pitch server never refuses
@@ -118,10 +121,10 @@ public enum SeatWords {
   }
 
   /// A side's head count, people and seats together: "3 of 6".
-  public static func count(_ n: Int, of max: Int) -> String { "\(n) of \(max)" }
+  public static func count(_ n: Int, of max: Int) -> String { gameText("\(n) of \(max)") }
   /// An empty side's line.
   public static func emptySide(otherHasPlayers: Bool) -> String {
-    otherHasPlayers ? "A bot plays this side." : "Nobody yet."
+    otherHasPlayers ? gameText("A bot plays this side.") : gameText("Nobody yet.")
   }
 
   // MARK: - In the match
@@ -137,17 +140,17 @@ public enum SeatWords {
   }
   public static func headerTail(cpu: Bool?, level: String?, name: String? = nil) -> String? {
     guard cpu == true, !saysBot(name ?? "") else { return nil }
-    return " · bot" + (level.map { " · " + Self.level($0).lowercased() } ?? "")
+    return gameText(" · bot") + (level.map { " · " + Self.level($0).lowercased() } ?? "")
   }
   /// The thrower's line for a computer player's throw: "Bold Birch throws". (A side the
   /// computer plays whole says "Bot throws", PitchController's `actorDescription`.)
-  public static func throwing(_ name: String) -> String { "\(name) throws" }
+  public static func throwing(_ name: String) -> String { gameText("\(name) throws") }
   /// The hand-off's second line when the turn opens with a computer player (the engine's
   /// `card.handoff.throwerCpu`, `throwerLevel`): "Bold Birch throws first · bot · Pro".
   public static func handoffFirst(thrower: String?, cpu: Bool?, level: String?) -> String? {
     guard cpu == true, let thrower, !thrower.isEmpty else { return nil }
-    if saysBot(thrower) { return "\(thrower) throws first" }
+    if saysBot(thrower) { return gameText("\(thrower) throws first") }
     let l = level.map(Self.level) ?? ""
-    return "\(thrower) throws first · bot" + (l.isEmpty ? "" : " · \(l)")
+    return gameText("\(thrower) throws first · bot") + (l.isEmpty ? "" : " · \(l)")
   }
 }

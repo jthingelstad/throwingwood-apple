@@ -1,3 +1,4 @@
+import KubbPitch
 import AVFAudio
 import KubbRenderer
 import Observation
@@ -99,8 +100,8 @@ struct FeedbackSettings: View {
   @Bindable var feedback: GameFeedback
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      FormRow("Sound") { full in Segmented(onOff: "Sound", value: $feedback.sound, full: full) }
-      FormRow("Haptics") { full in Segmented(onOff: "Haptics", value: $feedback.haptics, full: full) }
+      FormRow(gameText("Sound")) { full in Segmented(onOff: gameText("Sound"), value: $feedback.sound, full: full) }
+      FormRow(gameText("Haptics")) { full in Segmented(onOff: gameText("Haptics"), value: $feedback.haptics, full: full) }
     }
   }
 }

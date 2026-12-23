@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -12,6 +13,9 @@ struct ThrowingWoodTVApp: App {
     WindowGroup {
       DisplayRoot(model: model)
         .throwingWoodOpening(onHome: model.screen == .start)
+        .onChange(of: model.account.language.effective, initial: true) { _, language in
+          ScreenWords.shared.use(language)
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
           model.account.language.systemChanged()
         }

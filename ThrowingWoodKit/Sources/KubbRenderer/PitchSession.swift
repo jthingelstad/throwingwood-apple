@@ -395,7 +395,7 @@ public final class PitchSession {
     let owe = n.owe ?? [n.thrown?["A"] == true ? "B" : "A"]
     guard !owe.isEmpty else { return nil }
     let names = shownTogo(n.teams ?? [:])
-    return owe.map { names[$0] ?? "Team \($0)" }
+    return owe.map { names[$0] ?? gameText("Team \($0)") }
   }
   /// The throw to go's sides as a screen shows them: the match's "Computer" is its level's
   /// bot ("CLUB BOT GOES FIRST", "Mighty Maple 0.42 m · Club Bot 1.03 m"; 2.1's "bot" for

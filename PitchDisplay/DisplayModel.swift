@@ -384,7 +384,7 @@ import SwiftUI
   func watch(_ input: String) {
     remote()
     guard let link = PitchLink(Self.typed(input)) else {
-      notice = "Enter a Throwing Wood pitch code or link."
+      notice = gameText("Enter a Throwing Wood pitch code or link.")
       return
     }
     enter(link.observing(true), create: false)
@@ -569,7 +569,7 @@ import SwiftUI
         }
       } catch {
         reportError(error)
-        game.note = "Could not start the match."
+        game.note = gameText("Could not start the match.")
       }
       // not started (the lineup changed under it, a refusal): a kiosk counts down again
       countdown = KioskCountdown()
@@ -597,7 +597,7 @@ import SwiftUI
   private func seat(_ change: @escaping (OnlinePitch) async throws -> Void) {
     guard let game = online, game.isHost, !game.observing else { return }
     Task {
-      do { try await change(game) } catch { game.note = "Could not change the bots." }
+      do { try await change(game) } catch { game.note = gameText("Could not change the bots.") }
     }
   }
 
@@ -611,7 +611,7 @@ import SwiftUI
     replay = nil
     recorder.clear()
     Task {
-      do { try await game.playAgain(true) } catch { game.note = "Could not go back to the lobby." }
+      do { try await game.playAgain(true) } catch { game.note = gameText("Could not go back to the lobby.") }
     }
   }
 
@@ -622,7 +622,7 @@ import SwiftUI
     replay = nil
     recorder.clear()
     Task {
-      do { try await game.rematch() } catch { game.note = "Could not go back to the lobby." }
+      do { try await game.rematch() } catch { game.note = gameText("Could not go back to the lobby.") }
     }
   }
 
@@ -1283,7 +1283,7 @@ struct Broadcast: Equatable {
       watching: false, thrower: need.setup?.thrower)
     if let r = board.result, !board.inFlight { flag = r.headline }
     self.handoff = handoff
-    self.replay = replay.map { $0.headline ?? "Replay" }
+    self.replay = replay.map { $0.headline ?? gameText("Replay") }
     // a replay has the screen to itself: the live turn's words come back after it
     if replay != nil {
       thrower = nil

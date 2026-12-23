@@ -7,25 +7,25 @@ import KubbPitch
 /// head (the pitch's name, "Quick Pitch · today only", "Backyard"), the result ("You
 /// win!", "Kai wins"), one sentence of how, and the two sides with "vs", yours first.
 public enum EndWords {
-  public static let youWin = "You win!"
-  public static func wins(_ name: String) -> String { "\(name) wins" }
+  public static var youWin: String { gameText("You win!") }
+  public static func wins(_ name: String) -> String { gameText("\(name) wins") }
   public static let vs = "vs"
-  public static let quick = "Quick Pitch · today only"
-  public static let backyard = "Backyard"
-  public static let follow = "FOLLOW"
-  public static let following = "FOLLOWING"
-  public static let newLevels = "New badge levels"
-  public static let guest = "Sign in and games like this earn badges."
-  public static let signIn = "SIGN IN"
-  public static let share = "SHARE"
-  public static let replay = "REPLAY"
-  public static let again = "PLAY AGAIN"
-  public static let lobby = "LOBBY"
+  public static var quick: String { gameText("Quick Pitch · today only") }
+  public static var backyard: String { gameText("Backyard") }
+  public static var follow: String { gameText("FOLLOW") }
+  public static var following: String { gameText("FOLLOWING") }
+  public static var newLevels: String { gameText("New badge levels") }
+  public static var guest: String { gameText("Sign in and games like this earn badges.") }
+  public static var signIn: String { gameText("SIGN IN") }
+  public static var share: String { gameText("SHARE") }
+  public static var replay: String { gameText("REPLAY") }
+  public static var again: String { gameText("PLAY AGAIN") }
+  public static var lobby: String { gameText("LOBBY") }
   /// back to the main screen, last on the card (web 3.1.25)
-  public static let home = "HOME"
-  public static let you = "You"
-  public static func onTurn(_ t: Int) -> String { " on turn \(t)." }
-  public static func left(_ who: String, _ n: Int) -> String { "\(who) had \(n) \(n == 1 ? "kubb" : "kubbs") left." }
+  public static var home: String { gameText("HOME") }
+  public static var you: String { gameText("You") }
+  public static func onTurn(_ t: Int) -> String { gameText(" on turn \(t).") }
+  public static func left(_ who: String, _ n: Int) -> String { gameText("\(who) had \(n) \(n == 1 ? gameText("kubb") : gameText("kubbs")) left.") }
 
   /// How a game ended as the engine says it: the words after a side's name, longest
   /// first, and whose they are ("toppled the king with a kubb" is the loser's).
@@ -51,7 +51,7 @@ public enum EndWords {
     guard let hit = Self.how.first(where: { said.hasSuffix($0.0) }) else {
       return said.isEmpty ? "" : said + tail
     }
-    var text = who(hit.winner ? win : lose) + hit.0 + tail
+    var text = who(hit.winner ? win : lose) + ScreenWords.shared.label(hit.0) + tail
     if hit.winner, hit.0 == " toppled the king", let left = standing?[win], left > 0 {
       text += " " + Self.left(who(lose), left)
     }

@@ -136,22 +136,22 @@ extension AccountAPI {
 
 /// The TV sign-in card's words (the web's src/ui/tv-signin.js, TV side).
 public enum TVSignInWords {
-  public static let title = "Sign in this TV"
-  public static let how = "On your phone, scan the code or open"
-  public static let thenConfirm = "Sign in there, then confirm the code below."
-  public static let asking = "Getting a code..."
-  public static let expired = "That code has run out."
-  public static let newCode = "SHOW A NEW CODE"
-  public static let close = "CLOSE"
-  public static let signIn = "SIGN IN THIS TV"
-  public static let signOut = "SIGN OUT"
-  public static let signedOut = "Sign in to host your own pitches on this TV."
+  public static var title: String { gameText("Sign in this TV") }
+  public static var how: String { gameText("On your phone, scan the code or open") }
+  public static var thenConfirm: String { gameText("Sign in there, then confirm the code below.") }
+  public static var asking: String { gameText("Getting a code...") }
+  public static var expired: String { gameText("That code has run out.") }
+  public static var newCode: String { gameText("SHOW A NEW CODE") }
+  public static var close: String { gameText("CLOSE") }
+  public static var signIn: String { gameText("SIGN IN THIS TV") }
+  public static var signOut: String { gameText("SIGN OUT") }
+  public static var signedOut: String { gameText("Sign in to host your own pitches on this TV.") }
   public static func signedIn(_ name: String?) -> String {
-    name.map { "Signed in as \($0)." } ?? "Signed in."
+    name.map { gameText("Signed in as \($0).") } ?? gameText("Signed in.")
   }
-  public static let yourPitches = "YOUR PITCHES"
-  public static let noPitches = "No pitches yet. Make one on your phone, then host it here."
+  public static var yourPitches: String { gameText("YOUR PITCHES") }
+  public static var noPitches: String { gameText("No pitches yet. Make one on your phone, then host it here.") }
   public static let loading = "Looking..."
-  public static let failedPitches = "Could not get your pitches. Try again."
+  public static var failedPitches: String { gameText("Could not get your pitches. Try again.") }
   public static func said(_ error: Error) -> String { AccountWords.of(error) }
 }

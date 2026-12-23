@@ -1,3 +1,4 @@
+import KubbPitch
 /// The hand-off card's words for a watcher: a device with no side in the match (an
 /// observer, a member who watches instead). The engine's `baseText` ("YOUR BASE 4",
 /// "THEIRS 5") speaks to the team the card goes to, so a watcher gets each team by name
@@ -10,10 +11,10 @@ public enum HandoffWords {
     let to = c.to == "B" ? "B" : "A"
     let from = c.from ?? (to == "A" ? "B" : "A")
     func name(_ side: String, _ own: String?) -> String {
-      (teams?[side].flatMap { $0.isEmpty ? nil : $0 } ?? own.flatMap { $0.isEmpty ? nil : $0 } ?? "Team \(side)")
+      (teams?[side].flatMap { $0.isEmpty ? nil : $0 } ?? own.flatMap { $0.isEmpty ? nil : $0 } ?? gameText("Team \(side)"))
         .uppercased()
     }
-    return ["\(name(from, c.fromName)) BASE \(base[0])", "\(name(to, c.toName)) BASE \(base[1])"]
+    return [gameText("\(name(from, c.fromName)) BASE \(base[0])"), gameText("\(name(to, c.toName)) BASE \(base[1])")]
   }
 
   /// What the turn throws, for the team the card goes to ("Throw 2 kubbs in, then 6
@@ -22,10 +23,10 @@ public enum HandoffWords {
     if c.kubbs > 0 {
       // the players' words are as before; a watcher's are the web's ("1 kubb in")
       return watcher
-        ? "\(c.kubbs) \(c.kubbs == 1 ? "kubb" : "kubbs") in, then \(c.batons) batons."
-        : "Throw \(c.kubbs) kubbs in, then \(c.batons) batons."
+        ? gameText("\(c.kubbs) \(c.kubbs == 1 ? gameText("kubb") : gameText("kubbs")) in, then \(c.batons) batons.")
+        : gameText("Throw \(c.kubbs) kubbs in, then \(c.batons) batons.")
     }
-    return watcher ? "They throw \(c.batons) batons." : "Throw \(c.batons) batons."
+    return watcher ? gameText("They throw \(c.batons) batons.") : gameText("Throw \(c.batons) batons.")
   }
 
   /// The hand-off card's title: "Your turn" for this device's own turn, else the
@@ -36,10 +37,10 @@ public enum HandoffWords {
     title(name: SeatWords.shown(c.toName, level: c.throwerLevel), own: own)
   }
   public static func title(name: String, own: Bool) -> String {
-    if own { return "Your turn" }
+    if own { return gameText("Your turn") }
     let n = name.trimmingCharacters(in: .whitespaces)
-    if n.isEmpty { return "Their turn" }
-    return n + (n.lowercased().hasSuffix("s") ? "’" : "’s") + " turn"
+    if n.isEmpty { return gameText("Their turn") }
+    return n.lowercased().hasSuffix("s") ? gameText("\(n)’ turn") : gameText("\(n)’s turn")
   }
 
   /// The hand-off card's one line (the owner's decision, 2026-11-22): what the thrower
@@ -50,17 +51,17 @@ public enum HandoffWords {
   /// the other half."; a raise by hand: "Stand your kubbs up." Counts are words up to
   /// ten. `at`: the engine's rail (`rail.r1`) for the turn's first throw.
   public static func line(batons: Int, kubbs: Int, at: String?, raise: Bool = false) -> String {
-    if raise { return "Stand your kubbs up." }
+    if raise { return gameText("Stand your kubbs up.") }
     if kubbs > 0 {
-      return "Throw \(CountWords.count(kubbs, "kubb", "kubbs")) into the other half."
+      return gameText("Throw \(CountWords.count(kubbs, gameText("kubb"), gameText("kubbs"))) into the other half.")
     }
-    let first = CountWords.sentence(CountWords.count(batons, "baton", "batons")) + "."
-    if at == "KING" { return first + " Go for the king." }
+    let first = CountWords.sentence(CountWords.count(batons, gameText("baton"), gameText("batons"))) + "."
+    if at == "KING" { return first + gameText(" Go for the king.") }
     let parts = (at ?? "").split(separator: " ")
     if parts.count == 2, parts[0] == "FIELD", let n = Int(parts[1]), n > 0 {
-      return first + " " + CountWords.sentence(CountWords.count(n, "field kubb", "field kubbs")) + " to clear first."
+      return first + " " + CountWords.sentence(CountWords.count(n, gameText("field kubb"), gameText("field kubbs"))) + gameText(" to clear first.")
     }
-    return first + " Aim for the base kubbs."
+    return first + gameText(" Aim for the base kubbs.")
   }
 
   /// A Kid match's kicker over the hand-off card's title (engine 0.15's `need.kid`, the
@@ -68,9 +69,11 @@ public enum HandoffWords {
   /// from the Kid line, which the pitch marks with a cone at each end, and the king shot
   /// from the baseline. Nothing here speaks of a punishment or a loss: a Kid match has
   /// none. nil in a match that is not a Kid match.
-  public static let kidLines = (
-    cones: "Kid match · throw from the cones", king: "Kid match · the king from your line", plain: "Kid match"
-  )
+  public static var kidLines: (cones: String, king: String, plain: String) {
+    (
+      cones: gameText("Kid match · throw from the cones"), king: gameText("Kid match · the king from your line"), plain: gameText("Kid match")
+    )
+  }
   public static func kid(_ need: MatchNeed?) -> String? {
     guard let need, need.kid == true else { return nil }
     guard need.kind == "throw", let setup = need.setup else { return kidLines.plain }

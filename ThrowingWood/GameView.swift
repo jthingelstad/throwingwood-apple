@@ -119,15 +119,15 @@ struct GameView: View {
               #if DEBUG && targetEnvironment(simulator) && KUBB_FIELD_PREVIEW
                 CardScreen(width: 440) {
                   VStack(alignment: .leading, spacing: 10) {
-                    Text("Engine \(pitch.newestVersion)").cardTitle()
-                    Text("Offline candidate · \(GameModel.fieldDigest?.prefix(12) ?? "")").helperText()
+                    Text(gameText("Engine \(pitch.newestVersion)")).cardTitle()
+                    Text(gameText("Offline candidate · \(GameModel.fieldDigest?.prefix(12) ?? "")")).helperText()
                     Rule()
                     BackyardPickRow(model: model)
                   }
                 } buttons: {
                   HStack(spacing: 12) {
-                    Button(action: model.openBackyard) { Text("SETUP").frame(maxWidth: .infinity) }
-                    Button(action: model.openPractice) { Text("PRACTICE").frame(maxWidth: .infinity) }
+                    Button(action: model.openBackyard) { Text(gameText("SETUP")).frame(maxWidth: .infinity) }
+                    Button(action: model.openPractice) { Text(gameText("PRACTICE")).frame(maxWidth: .infinity) }
                       .accessibilityIdentifier("home-practice")
                   }.buttonStyle(WoodButton())
                 }
@@ -265,6 +265,9 @@ struct GameView: View {
       .receive(on: RunLoop.main)) { _ in
       model.refreshAccount()
     }
+    .onChange(of: model.account.language.effective, initial: true) { _, language in
+      ScreenWords.shared.use(language)
+    }
     .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
       model.account.language.systemChanged()
     }
@@ -308,12 +311,12 @@ struct GameView: View {
     .tint(SkinStore.shared.skin.isDay ? nil : Color(SkinStore.shared.skin.accent))
     .onChange(of: model.shownScene, initial: true) { _, id in SkinStore.shared.use(id) }
     .alert(
-      "Pitch unavailable",
+      gameText("Pitch unavailable"),
       isPresented: Binding(
         get: { model.error != nil },
         set: { if !$0 { model.error = nil } })
     ) {
-      Button("Close") { model.error = nil }
+      Button(gameText("Close")) { model.error = nil }
     } message: {
       Text(model.error ?? "")
     }
@@ -432,14 +435,14 @@ struct Verdict: View {
         if word.offTarget {
           HStack(spacing: 6) {
             if let a = VerdictWords.arrow(word.text) { VerdictArrow(arrow: a).frame(width: 14, height: 14) }
-            Text(word.text).font(bodyFont(18, .black, relativeTo: .body)).tracking(18 * 0.04)
+            Text(word.displayed).font(bodyFont(18, .black, relativeTo: .body)).tracking(18 * 0.04)
               .lineLimit(1).minimumScaleFactor(0.7)
           }
           .foregroundStyle(Color.woodPaper)
           .padding(.horizontal, 10).padding(.vertical, 5)
           .background(Color.woodInk, in: RoundedRectangle(cornerRadius: TW.controlRadius))
         } else {
-          Text(word.text).modifier(Chip())
+          Text(word.displayed).modifier(Chip())
         }
       }
     }

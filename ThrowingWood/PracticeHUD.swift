@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import UIKit
 
@@ -204,7 +205,7 @@ import UIKit
         context.fill(CGRect(origin: .zero, size: size))
         context.restoreGState()
       }
-      star(king ? "KING!" : "TOK!", age: b.age, tip: anchor, w: width, seed: king ? 31 : 7)
+      star(king ? gameText("KING!") : "TOK!", age: b.age, tip: anchor, w: width, seed: king ? 31 : 7)
     }
   }
 }

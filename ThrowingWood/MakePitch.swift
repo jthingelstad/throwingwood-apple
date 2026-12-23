@@ -205,7 +205,7 @@ struct MakePitchCard: View {
     Rule()
     (Text(MakeWords.pin) + Text(" " + PinWords.optional).foregroundStyle(Color.woodMuted))
       .labelStyle()
-      .accessibilityLabel("\(MakeWords.pin), optional")
+      .accessibilityLabel(gameText("\(MakeWords.pin), optional"))
     TextField(PinWords.none, text: Binding(get: { state.pin }, set: { state.pin = $0 }),
       prompt: Text(PinWords.noPin).foregroundStyle(Color.woodMuted))
       .keyboardType(.numberPad).autocorrectionDisabled()
@@ -236,7 +236,7 @@ struct MakePitchCard: View {
       HStack {
         Text(town.text).font(bodyFont(16, .bold)).fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 4)
-        Button("CHANGE") {
+        Button(gameText("CHANGE")) {
           self.town = nil
           state.point = nil
           search = ""

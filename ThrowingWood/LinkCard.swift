@@ -103,7 +103,7 @@ struct SlowBar: View {
         .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.woodInk, lineWidth: 2))
       }.frame(height: 16)
     }
-    .accessibilityElement().accessibilityLabel("Checking the match")
+    .accessibilityElement().accessibilityLabel(gameText("Checking the match"))
   }
   private var reviewing: Bool {
     #if targetEnvironment(simulator)

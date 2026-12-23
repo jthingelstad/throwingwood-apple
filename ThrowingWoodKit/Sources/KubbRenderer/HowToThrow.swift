@@ -1,3 +1,4 @@
+import KubbPitch
 import CoreGraphics
 import Foundation
 
@@ -17,22 +18,24 @@ public enum HowToThrow {
     public let part: Part
   }
 
-  public static let title = "How to throw"
-  public static let steps: [Step] = [
-    Step(title: "Throw", text: "Tap THROW. The ring drops on its own.", part: .throw),
-    Step(title: "Power", text: "Tap again in the stripes. Lower throws farther.", part: .power),
-    Step(title: "Release", text: "Tap again on the solid mark.", part: .tap),
-    Step(
-      title: "Aim if you like",
-      text:
-        "Tap the pitch to move the target, or drag it. Tap ARC or TILT to change the throw. Drag two fingers to step along your line. Or just throw: the target starts on a good spot.",
-      part: .all),
-  ]
-  public static func count(_ i: Int) -> String { "\(i + 1) OF \(steps.count)" }
-  public static let next = "NEXT"
-  public static let play = "PLAY"
-  public static let back = "BACK"
-  public static let close = "CLOSE"
+  public static var title: String { gameText("How to throw") }
+  public static var steps: [Step] {
+    [
+      Step(title: gameText("Throw"), text: gameText("Tap THROW. The ring drops on its own."), part: .throw),
+      Step(title: gameText("Power"), text: gameText("Tap again in the stripes. Lower throws farther."), part: .power),
+      Step(title: gameText("Release"), text: gameText("Tap again on the solid mark."), part: .tap),
+      Step(
+        title: gameText("Aim if you like"),
+        text:
+          gameText("Tap the pitch to move the target, or drag it. Tap ARC or TILT to change the throw. Drag two fingers to step along your line. Or just throw: the target starts on a good spot."),
+        part: .all),
+    ]
+  }
+  public static func count(_ i: Int) -> String { gameText("\(i + 1) OF \(steps.count)") }
+  public static var next: String { gameText("NEXT") }
+  public static var play: String { gameText("PLAY") }
+  public static var back: String { gameText("BACK") }
+  public static var close: String { gameText("CLOSE") }
 
   /// The bands the picture shows when there is no match yet (the Standard throw at about
   /// 8 m, the web's HOWTO_BANDS); a match's own replace them.

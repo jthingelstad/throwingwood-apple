@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import Observation
 import SwiftUI
@@ -82,9 +83,9 @@ struct AppIconSettings: View {
   var body: some View {
     if choice.available {
       VStack(alignment: .leading, spacing: 6) {
-        Text("App icon").labelStyle().foregroundStyle(Color.woodInk).accessibilityHidden(true)
+        Text(gameText("App icon")).labelStyle().foregroundStyle(Color.woodInk).accessibilityHidden(true)
         tiles
-        if choice.refused { Text("This device kept the icon it had.").helperText() }
+        if choice.refused { Text(gameText("This device kept the icon it had.")).helperText() }
       }
       #if targetEnvironment(simulator)
         .task { await choice.reviewChoice() }
@@ -117,7 +118,7 @@ struct AppIconSettings: View {
       }
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("App icon")
+    .accessibilityLabel(gameText("App icon"))
   }
 
   private func tile(_ icon: AppIconArt.Icon, index: Int, count: Int) -> some View {
