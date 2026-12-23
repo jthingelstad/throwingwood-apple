@@ -209,6 +209,34 @@ import UIKit
   /// what is under way.
   func isOn(_ feature: RemoteFeature) -> Bool { settings?.isOn(feature) ?? true }
 
+  var modeLaunch: ModeLaunch?
+  @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
+    save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil })
+  private var linkTask: Task<Void, Never>?
+  func showMode(_ id: String, link: PitchLink? = nil, after: (@MainActor () -> Void)? = nil) {
+    guard link == nil || !update.blocksOnline else { screen = .onlineEntry; return }
+    var lag: TimeInterval = 0
+    #if targetEnvironment(macCatalyst)
+    lag = mac.correction
+    #endif
+    modeLaunch = ModeLaunch(variant: id, name: playedName, access: modes,
+      account: update.blocksOnline ? nil : account, socket: PitchConfiguration.server(from: settings),
+      link: link, lag: lag) { [weak self] learned, wantsAccount in
+        guard let self else { return }
+        self.modeLaunch = nil
+        if learned { after?() }
+        if wantsAccount {
+          Task { if await self.signIn() { self.showMode(id, link: link) } }
+        }
+      }
+  }
+
+  private func guideIfNeeded(then next: @escaping @MainActor () -> Void) -> Bool {
+    guard offline?.engine.minor == "4.1", !HandMilestones.shared.taught else { return false }
+    showMode("lesson", after: next)
+    return true
+  }
+
   var screen = Screen.home {
     didSet {
       if screen != .match {
@@ -332,6 +360,7 @@ import UIKit
         throwLevel = oldValue
         return
       }
+      if pitch?.engine.minor == "4.1" { count(.handLevelChanged) }
       ThrowChoice.keep(throwLevel, in: .standard)
       if let online { online.profile(throw: throwLevel) }
       if screen == .practiceMenu || screen == .practice {
@@ -360,6 +389,7 @@ import UIKit
   var practiceSurface: Surface { SceneID.entry(practiceScene).surface }
   /// The practice behind the home card in the practice's scene and surface, then shown.
   func openPractice() {
+    if guideIfNeeded(then: { [weak self] in self?.openPractice() }) { return }
     perform {
       if let offline,
         (offline.scene.look ?? "day") != practiceScene || offline.scene.surface != practiceSurface
@@ -398,6 +428,12 @@ import UIKit
   }
   /// How to throw, from a menu's grid; DONE goes back to the menu it came from.
   func openHowTo() {
+    if pitch?.engine.minor == "4.1" {
+      showMode("lesson") { [weak self] in
+        if self?.screen == .practiceMenu { self?.openPractice() }
+      }
+      return
+    }
     howToReturn = screen == .practiceMenu ? .practiceMenu : screen == .pitch ? .pitch : .menu
     screen = .howTo
   }
@@ -510,6 +546,7 @@ import UIKit
         offline = session
       #else
         offline = try PitchSession(appVersion: version)
+        offline?.handCounts = .shared
       #endif
     } catch {
       offline = nil
@@ -824,6 +861,7 @@ import UIKit
         name: name, throw: throwLevel, appVersion: Self.version, api: PitchConfiguration.client,
         identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared,
         cards: pitchCards, made: made, madePin: madePin, linkPin: linkPin)
+      pitch.board.handCounts = .shared
       if online != nil { leaveOnline() }
       // the cards are asked for this pitch, as a player or a watcher: a player's keeps
       // this device the account's one in use (API.md "The device in use"). After the
@@ -923,11 +961,35 @@ import UIKit
     }
     // the owner's link may carry its PIN (`#pin=4821`, the Join board): used once, for
     // this join, and never kept or shown
-    join(link, linkPin: SharePitch.pin(in: text))
+    let variant = URLComponents(string: text)?.queryItems?.first { $0.name == "variant" }?.value
+    join(link, linkPin: SharePitch.pin(in: text), variant: variant)
   }
   /// A pitch by its link: the one open already if it is the same (watching or
   /// playing alike), else a new join. `link.observe` joins as an observer.
-  func join(_ link: PitchLink, linkPin: String? = nil) {
+  func join(_ link: PitchLink, linkPin: String? = nil, variant: String? = nil) {
+    linkTask?.cancel()
+    guard !Self.offlineCandidate, !update.blocksOnline, linkPin == nil || variant != nil else {
+      if variant == nil { joinKubb(link, linkPin: linkPin) } else { screen = .invalidLink }
+      return
+    }
+    linkTask = Task { [weak self] in
+      guard let self else { return }
+      let record = try? await account.api.send("pitch/" + link.code, query: [.init(name: "variant", value: "any")])
+      guard !Task.isCancelled else { return }
+      if let mode = record?["pitch"]?["variant"]?.string ?? variant {
+        guard ["baseball", "power", "speed"].contains(mode), variant == nil || variant == mode else {
+          self.screen = .invalidLink
+          return
+        }
+        if !account.signedIn, !(await self.signIn()) { return }
+        guard !Task.isCancelled else { return }
+        if online != nil { leaveOnline() }
+        showMode(mode, link: link)
+      } else { joinKubb(link, linkPin: linkPin) }
+    }
+  }
+
+  private func joinKubb(_ link: PitchLink, linkPin: String?) {
     // a PIN link opened while this pitch's PIN card is up: the join starts again with it,
     // so the link lets them in (Codex on #262)
     if let online, online.link == link, !(linkPin != nil && online.pinGate != nil) {
@@ -1107,6 +1169,7 @@ import UIKit
   /// the lobby; else the device's). The options and the lineup are kept for next time,
   /// the throw is not (the web's backyard.js).
   func start(throw play: String? = nil) {
+    if guideIfNeeded(then: { [weak self] in self?.start(throw: play) }) { return }
     share = nil
     perform {
       // the match plays the scene's set (startSolo), and that is what is kept

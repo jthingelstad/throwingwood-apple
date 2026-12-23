@@ -121,6 +121,9 @@ enum TVPressSource { case controller, window, command }
   private(set) var hint = ""
   /// The stroke: the ring dropping after THROW, or swinging after POWER.
   private(set) var timed: TimedThrow?
+  private(set) var hand: HandThrow?
+  private var began: TimeInterval = 0
+  @ObservationIgnored var finished: (() -> Void)?
   /// The last release or let-down: its words stay 3 s, its arm 1.2 s (ThrowHud.tune).
   private(set) var timedLast: (words: String?, back: Double, stop: Double?, at: TimeInterval)?
   /// Menu was pressed once in a match: a second press within 3 s leaves.
@@ -220,6 +223,8 @@ enum TVPressSource { case controller, window, command }
   private func finishIfOver(_ s: PitchSession) {
     guard countedOpen, s.need?.kind == "over" else { return }
     countedOpen = false
+    finished?()
+    if s.engine.minor == "4.1" { HandMilestones.shared.finished() }
     AppCounter.shared.count(.action(.matchFinishedSolo))
     bump()
     guard let trail = recording else { return }
@@ -290,6 +295,7 @@ enum TVPressSource { case controller, window, command }
       // the first report read a click on the ring as the middle and so started THROW: the
       // click was the direction, so that throw is taken back before the direction is used
       // (Codex on PR #292)
+      if last.kind == .select, direction.contains(p), hand?.step == .power, began == last.at { hand = nil }
       if last.kind == .select, direction.contains(p), let s = timed, s.phase == .descent, s.t0 == last.at {
         timed = nil
       }
@@ -300,6 +306,29 @@ enum TVPressSource { case controller, window, command }
     leaveAsked = nil
     if let check { return checkPress(p, check, at: t) }
     // while the ring runs, any click is the tap: POWER while it drops, RELEASE as it swings
+    if let h = hand, let session {
+      tappedAt = t
+      var at = t
+      #if DEBUG
+      if Self.pressOnPlan {
+        let swing = began + h.timing.back / h.timing.descent
+        at = (h.step == .power ? swing : swing + (h.timing.back + h.timing.stop) / h.timing.sweep) + h.lag
+      }
+      #endif
+      let event = hand?.press(.remoteSelect, at: at)
+      hand?.lift(.remoteSelect)
+      switch event {
+      case .release(let value):
+        hand = nil
+        if canThrow, let contact = session.beginMeterInput() {
+          do { _ = try session.applyHand(value, contact: contact) } catch { failed(error) }
+        }
+      case .letDown(let reason): letDown(reason)
+      default: break
+      }
+      bump()
+      return true
+    }
     if let stroke = timed {
       tappedAt = t
       var t = t
@@ -379,7 +408,7 @@ enum TVPressSource { case controller, window, command }
   }
 
   /// The set-up list shows: the person's turn with nothing being thrown.
-  var showsSetup: Bool { check == nil && canThrow && timed == nil && session?.playing == false }
+  var showsSetup: Bool { check == nil && canThrow && timed == nil && hand == nil && session?.playing == false }
 
   /// SELECT where nothing is being thrown: a throw in the air comes down, the computer's
   /// turn is skipped, a finished match plays again. (The turn's hand-off is a cue that
@@ -437,7 +466,13 @@ enum TVPressSource { case controller, window, command }
     // a let-down's half second (the web's timedRearmed)
     let downAt = timedLast.flatMap { $0.stop == nil ? $0.at : nil }
     guard TimedThrow.rearmed(letDownAt: downAt, now: Self.now()) else { return }
-    timed = TimedThrow(descentAt: t)
+    if let s = session, var next = HandThrow(dial: s.dial, lag: TVLatency.stored ?? 0) {
+      began = t
+      s.handStarted()
+      _ = next.press(.remoteSelect, at: t)
+      next.lift(.remoteSelect)
+      hand = next
+    } else { timed = TimedThrow(descentAt: t) }
     timedLast = nil
     hint = ""
     bump()
@@ -484,7 +519,15 @@ enum TVPressSource { case controller, window, command }
     bump()
   }
 
+  private func letDown(_ reason: HandThrow.Miss) {
+    hand = nil
+    hint = HandWords.selected.cue(reason)
+    timedLast = (hint, 0, nil, Self.now())
+    AppCounter.shared.count(.action(.handLetDown))
+  }
+
   private func clearStroke() {
+    hand = nil
     timed = nil
     timedLast = nil
     hint = ""
@@ -493,6 +536,11 @@ enum TVPressSource { case controller, window, command }
   /// Each frame: a swing past twelve o'clock with no click is let down, a stroke the match
   /// no longer waits for is dropped, the last words go.
   private func stepTimed(_ now: TimeInterval) {
+    if hand != nil {
+      if !canThrow { clearStroke(); bump() }
+      else if case .letDown(let why) = hand?.expire(through: now) { letDown(why); bump() }
+      return
+    }
     guard let s = timed else {
       if let last = timedLast, now - last.at >= ThrowHud.tune.words {
         timedLast = nil
@@ -562,7 +610,7 @@ enum TVPressSource { case controller, window, command }
       bump()
     }
     defer { boardChanged = false }
-    return drew || timed != nil || boardChanged
+    return drew || timed != nil || hand != nil || boardChanged
   }
 
   // MARK: - The latency check
@@ -598,6 +646,10 @@ enum TVPressSource { case controller, window, command }
     guard let s = session, check == nil else { return nil }
     let dial = s.dial
     let distance = MeterWords.distance(s.distance)
+    if dial.timing != nil {
+      guard canThrow else { return nil }
+      return (dial, [HandWords.selected.button(hand?.step ?? .throw), distance].compactMap { $0 }, 1)
+    }
     if let stroke = timed {
       let d = dial.timed(stroke, arm: stroke.arm(at: now))
       return (d, [TVPlayWords.words(d.prompt), distance].compactMap { $0 }, 1)

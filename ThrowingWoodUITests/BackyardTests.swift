@@ -14,6 +14,7 @@ import XCTest
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
     }
+    app.launchArguments += ["-pitch.handTaught", "YES"]
     app.launch()
     XCTAssertTrue(any(app, "by-you").appears(within: 15), "the lobby opens with your seat")
     return app

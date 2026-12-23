@@ -272,6 +272,23 @@ import SwiftUI
 
     /// The TV's own practice or match, or the latency check alone, while `screen` is `.play`.
     private(set) var play: TVPlay?
+    var modeLaunch: ModeLaunch?
+    @ObservationIgnored lazy var modes = ModeAccess(api: account.api)
+
+    func mode(_ variant: String, after: TVPlay.Kind? = nil) {
+      remote()
+      let name = account.account?.card?.name ?? Names.playerDefault(1)
+      var launch = ModeLaunch(variant: variant, name: name, access: modes, account: nil, socket: server,
+                              lag: TVLatency.stored ?? 0) { [weak self] learned, _ in
+        self?.modeLaunch = nil
+        if learned, let after { self?.startPlay(after) }
+      }
+      launch.display(api: account.api, language: account.language) { [weak self] in
+        guard let self, self.accountsOn else { return nil }
+        return self.account.account
+      }
+      modeLaunch = launch
+    }
     /// The computer's level for PLAY THE COMPUTER, kept on this TV.
     var playLevel: String {
       didSet { UserDefaults.standard.set(playLevel, forKey: Self.playLevelKey) }
@@ -286,6 +303,10 @@ import SwiftUI
     func calibrate() { startPlay(nil) }
 
     private func startPlay(_ kind: TVPlay.Kind?) {
+      if let kind, !HandMilestones.shared.taught {
+        mode("lesson", after: kind)
+        return
+      }
       remote()
       notice = ""
       var session: PitchSession?
@@ -294,6 +315,7 @@ import SwiftUI
           session = try PitchSession(appVersion: Self.version)
           // a turn's hand-off is a status cue, never a card to wait on (the web's, 1.33.0)
           session?.handoffCues = true
+          session?.handCounts = .shared
         } catch {
           notice = error.localizedDescription
           ErrorReporter.shared.report(error, mode: kind?.isMatch == false ? .practice : .solo)
@@ -301,6 +323,7 @@ import SwiftUI
         }
       }
       let p = TVPlay(kind: kind, session: session) { [weak self] in self?.endPlay() }
+      p.finished = { [weak self] in self?.modes.finished() }
       p.signedPlayer = { [weak self] in
         guard let self, self.accountsOn, self.socialOn(.badges) else { return nil }
         return self.account.account?.id

@@ -33,7 +33,10 @@ struct ThrowingWoodTVApp: App {
           model.account.language.systemChanged()
         }
         .onChange(of: phase, initial: true) { _, phase in
-          if phase == .active { model.account.language.systemChanged() }
+          if phase == .active {
+            model.account.language.systemChanged()
+            Task { await model.modes.refresh() }
+          }
           model.phase(phase)
         }
   }

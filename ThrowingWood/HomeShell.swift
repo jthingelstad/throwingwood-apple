@@ -892,6 +892,27 @@ struct PlayTab: View {
     } else {
       HStack(spacing: 10) { friend; practice }
     }
+    let variants = ModeLaunch.choices(access: model.modes, player: model.account.account)
+    if !variants.isEmpty {
+      VStack(spacing: 6) {
+        ForEach(variants, id: \.self) { id in
+          Button { model.showMode(id) } label: {
+            HStack {
+              Image(systemName: id == "speed" ? "timer" : id == "power" ? "bolt.fill" : "baseball.fill")
+                .frame(width: 28)
+              Text(ModeLaunch.title(id)).font(.headline)
+              Spacer()
+              Image(systemName: "chevron.right")
+            }
+            .foregroundStyle(Color.woodInk)
+            .padding(.horizontal, 14).frame(minHeight: 46)
+            .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.woodInk, lineWidth: 2))
+          }
+          .accessibilityIdentifier("mode." + id)
+        }
+      }
+    }
   }
 }
 

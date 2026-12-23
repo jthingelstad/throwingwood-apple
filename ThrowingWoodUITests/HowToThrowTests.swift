@@ -1,8 +1,8 @@
 import XCTest
 // ci-screens: HowToCard HowToThrow
 
-/// HOW TO THROW (the web's src/ui/howto.js): four steps, each with its moving picture,
-/// opened from the practice menu and closed back to it. `TEST_RUNNER_TW_SHOTS_DIR=<folder>`
+/// HOW TO THROW (the web's src/ui/howto.js): the guided hand and a live repeat,
+/// opened from the practice menu and closed back to the field. `TEST_RUNNER_TW_SHOTS_DIR=<folder>`
 /// in the xcodebuild environment also saves the pictures.
 @MainActor final class HowToThrowTests: XCTestCase {
   private func launch(_ review: String = "practicemenu") -> XCUIApplication {
@@ -12,6 +12,7 @@ import XCTest
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
     }
+    app.launchArguments += ["-pitch.handTaught", "YES"]
     app.launch()
     return app
   }
@@ -56,27 +57,15 @@ import XCTest
     XCTAssertTrue(shows(batons, not: kubbs))
   }
 
-  func testTheFourStepsThenDone() {
+  func testHowToThrowTeachesInPlaceAndReturnsToPractice() {
     let app = launch()
     let open = app.buttons["How to throw"]
     XCTAssertTrue(open.waitForExistence(timeout: 15))
     open.tap()
-    let count = app.staticTexts["howto-count"]
-    XCTAssertTrue(count.waitForExistence(timeout: 5))
-    let back = app.buttons["howto-back"]
-    let next = app.buttons["howto-next"]
-    XCTAssertFalse(back.isEnabled)
-    for step in 1...4 {
-      XCTAssertEqual(count.label, "\(step) OF 4")
-      XCTAssertGreaterThanOrEqual(next.frame.height, 44)
-      shot("howto-\(step)")
-      XCTAssertEqual(next.label, step == 4 ? "DONE" : "NEXT")
-      if step < 4 { next.tap() }
-    }
-    XCTAssertTrue(back.isEnabled)
-    back.tap()
-    XCTAssertEqual(count.label, "3 OF 4")
-    next.tap()
+    let skip = app.buttons["hand.skipLesson"]
+    XCTAssertTrue(skip.waitForExistence(timeout: 6))
+    XCTAssertGreaterThanOrEqual(skip.frame.height, 44)
+    shot("howto-hand")
     XCUIDevice.shared.orientation = .landscapeLeft
     defer { XCUIDevice.shared.orientation = .portrait }
     let window = app.windows.firstMatch
@@ -84,9 +73,9 @@ import XCTest
       RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
     }
     XCTAssertGreaterThan(window.frame.width, window.frame.height)
-    XCTAssertTrue(next.isHittable)
+    XCTAssertTrue(skip.isHittable)
     shot("howto-landscape")
-    next.tap()
-    XCTAssertTrue(open.waitForExistence(timeout: 5))
+    skip.tap()
+    XCTAssertTrue(app.buttons["throw-button"].waitForExistence(timeout: 8))
   }
 }

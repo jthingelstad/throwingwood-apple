@@ -71,4 +71,48 @@ import XCTest
     XCTAssertFalse(element("skipLesson").exists)
     XCTAssertTrue(element("status").label.contains("Baseball Kubb"))
   }
+
+  /// Real Home, with a returning guest's validated offline public cache.
+  func testModesFromHome() throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    let saved = #"{"engine":"4.1","public":["speed","power","baseball"],"disabled":[],"beta":["power"]}"#
+    let hex = saved.utf8.map { String(format: "%02x", $0) }.joined()
+    app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES",
+      "-pitch.publicModes.4.1.http://127.0.0.1:1/api/", "<" + hex + ">", "-AppleLanguages", "(en)"]
+    app.launchEnvironment["MATCH_REVIEW"] = "home"
+    for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
+    func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    func picture(_ label: String) {
+      let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      shot.name = "hand-" + label
+      shot.lifetime = .keepAlways
+      add(shot)
+    }
+    func tap(_ id: String) {
+      let element = control(id)
+      XCTAssertTrue(element.waitForExistence(timeout: 10), id)
+      if !element.isHittable { app.swipeUp() }
+      element.tap()
+    }
+    app.launch()
+    XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
+    if !control("mode.power").isHittable { app.swipeUp() }
+    picture("home")
+    for mode in ["speed", "many", "power"] {
+      tap(mode == "many" ? "mode.speed" : "mode." + mode)
+      if mode == "many" { tap("hand.mode.many") }
+      if mode == "power" { XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Beta'")).firstMatch.exists) }
+      picture(mode + "-setup")
+      tap(control("hand.resume").exists ? "hand.resume" : "hand.start")
+      XCTAssertTrue(control("hand.menu").waitForExistence(timeout: 8))
+      picture(mode + "-pitch")
+      XCTAssertTrue(control("hand.board").waitForExistence(timeout: 10))
+      tap("hand.menu")
+      tap("hand.close")
+    }
+    tap("look-practice")
+    tap("throw-button")
+    picture("ordinary-hand")
+  }
 }

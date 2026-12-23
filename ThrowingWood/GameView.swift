@@ -238,6 +238,9 @@ struct GameView: View {
       AccessibilityNotification.Announcement(model.raiseNews).post()
     }
     #if !KUBB_FIELD_PREVIEW
+    .fullScreenCover(item: $model.modeLaunch) { route in
+      ModeGameView(launch: route).interactiveDismissDisabled()
+    }
     .onOpenURL { model.join($0.absoluteString) }
     // Watch a pitch's alerts open their pitch (PushAlerts.swift)
     .onAppear { model.connectAlerts() }
@@ -281,6 +284,7 @@ struct GameView: View {
       }
       if phase == .active, !GameModel.offlineCandidate {
         Task { await model.retryRecordings() }
+        Task { await model.modes.refresh() }
         model.checkForUpdate()  // at launch and on return; a few asks a day at most
         model.refreshAccount()  // who this device is signed in as (2.1, while accounts are on)
         model.online?.foreground()
