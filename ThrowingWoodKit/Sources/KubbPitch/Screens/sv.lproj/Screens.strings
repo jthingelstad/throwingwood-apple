@@ -221,6 +221,8 @@
 "Aim" = "Sikta";
 "Aim for the base kubbs." = "Sikta på baskubbarna.";
 "Aim if you like" = "Sikta om du vill";
+"Aim left" = "Sikta åt vänster";
+"Aim right" = "Sikta åt höger";
 "Alerts are off for Throwing Wood. Turn them on in the {0}'s Settings to hear about this pitch." = "Notiser för Throwing Wood är avstängda. Slå på dem i inställningarna på {0} för att få meddelanden om planen.";
 "All" = "Alla";
 "All down. More at midnight." = "Alla nere. Fler vid midnatt.";
@@ -557,6 +559,7 @@
 "EMOTES" = "REAKTIONER";
 "END THE GAME" = "AVSLUTA SPELET";
 "EVERYWHERE" = "ÖVERALLT";
+"Each baseline kubb scores a run. Field kubbs score no runs." = "Varje baskubb ger en poäng. Fältkubbar ger inga poäng.";
 "Each extra kubb with one baton" = "Varje extra kubb med samma pinne";
 "Each kubb you knock down goes to a rival." = "Varje kubb du fäller skickas till en motståndare.";
 "Early king" = "Tidig kung";
@@ -1798,6 +1801,7 @@
 "The first baseline kubb of the match." = "Matchens första baskubb.";
 "The first team throws 2 batons, the next 4, then 6 each." = "Första laget kastar två pinnar, nästa fyra, sedan sex var.";
 "The game could not be made. Try again in a moment." = "Spelet kunde inte skapas. Försök igen om en stund.";
+"The game could not be opened or saved. Try again." = "Det gick inte att öppna eller spara spelet. Försök igen.";
 "The game file" = "Spelfilen";
 "The game is about to start." = "Spelet börjar snart.";
 "The game shows here when it starts." = "Spelet visas här när det börjar.";
@@ -1907,6 +1911,7 @@
 "This game cannot go on" = "Spelet kan inte fortsätta";
 "This game could not be counted." = "Spelet kunde inte räknas.";
 "This game is not on the site yet. It will be soon." = "Spelet är inte på webbplatsen än. Det kommer snart.";
+"This game needs a newer version of Throwing Wood." = "Det här spelet kräver en nyare version av Throwing Wood.";
 "This is what other players see." = "Det här ser andra spelare.";
 "This link has no game behind it, or its game has faded." = "Länken saknar ett spel eller så har spelet försvunnit.";
 "This link holds a recorded match." = "Länken går till en inspelad match.";
@@ -2246,6 +2251,7 @@
 "You win!" = "Du vinner!";
 "You won" = "Du vann";
 "You won the lag" = "Du vann öppningskastet";
+"You won the opening throw. Choose when to bat." = "Du vann inledningskastet. Välj när du vill slå.";
 "You're offline. Practice and bots still work." = "Du är offline. Du kan fortfarande träna och spela mot botar.";
 "You're out" = "Du är ute";
 "Your" = "Din";

@@ -155,6 +155,7 @@ public struct PitchScene: Decodable, Sendable {
   /// every adopt (never in the engine's view). The live neighbours turn with the field
   /// while it is Team B's (Neighbours.swift).
   var frameSide: String? = nil
+  var baseballAway: String? = nil
   /// The neighbours are drawn turned half round: the board draws in Team B's frame. The
   /// watcher's wide view is the world frame (Team A's), except a raise or punishment
   /// scene (`stillZoom`, or the engine's held raise camera), which keeps its own camera on

@@ -221,6 +221,8 @@
 "Aim" = "Zielen";
 "Aim for the base kubbs." = "Ziele auf die Basiskubbs.";
 "Aim if you like" = "Ziele, wenn du möchtest";
+"Aim left" = "Nach links zielen";
+"Aim right" = "Nach rechts zielen";
 "Alerts are off for Throwing Wood. Turn them on in the {0}'s Settings to hear about this pitch." = "Mitteilungen für Throwing Wood sind aus. Aktiviere sie in den Einstellungen auf dem {0}, um über dieses Spielfeld informiert zu werden.";
 "All" = "Alle";
 "All down. More at midnight." = "Alle gefallen. Mehr um Mitternacht.";
@@ -557,6 +559,7 @@
 "EMOTES" = "EMOTES";
 "END THE GAME" = "SPIEL BEENDEN";
 "EVERYWHERE" = "ÜBERALL";
+"Each baseline kubb scores a run. Field kubbs score no runs." = "Jeder Basiskubb zählt einen Run. Feldkubbs bringen keine Runs.";
 "Each extra kubb with one baton" = "Jeder weitere Kubb mit einem Wurfholz";
 "Each kubb you knock down goes to a rival." = "Jeder umgeworfene Kubb geht an einen Gegner.";
 "Early king" = "Früher König";
@@ -1798,6 +1801,7 @@
 "The first baseline kubb of the match." = "Der erste Basiskubb des Spiels.";
 "The first team throws 2 batons, the next 4, then 6 each." = "Das erste Team wirft zwei Hölzer, das nächste vier, danach jedes sechs.";
 "The game could not be made. Try again in a moment." = "Spiel konnte nicht erstellt werden. Versuche es gleich noch einmal.";
+"The game could not be opened or saved. Try again." = "Das Spiel konnte nicht geöffnet oder gespeichert werden. Versuch es noch einmal.";
 "The game file" = "Die Spieldatei";
 "The game is about to start." = "Das Spiel beginnt gleich.";
 "The game shows here when it starts." = "Das Spiel erscheint hier, sobald es beginnt.";
@@ -1907,6 +1911,7 @@
 "This game cannot go on" = "Dieses Spiel kann nicht fortgesetzt werden";
 "This game could not be counted." = "Dieses Spiel konnte nicht gewertet werden.";
 "This game is not on the site yet. It will be soon." = "Dieses Spiel ist noch nicht auf der Website. Es erscheint bald.";
+"This game needs a newer version of Throwing Wood." = "Für dieses Spiel brauchst du eine neuere Version von Throwing Wood.";
 "This is what other players see." = "Das sehen andere Spieler.";
 "This link has no game behind it, or its game has faded." = "Für diesen Link gibt es kein Spiel oder es ist abgelaufen.";
 "This link holds a recorded match." = "Dieser Link führt zu einer Spielaufzeichnung.";
@@ -2246,6 +2251,7 @@
 "You win!" = "Du gewinnst!";
 "You won" = "Du hast gewonnen";
 "You won the lag" = "Du hast den Eröffnungswurf gewonnen";
+"You won the opening throw. Choose when to bat." = "Du hast den Eröffnungswurf gewonnen. Wähle, wann du schlagen willst.";
 "You're offline. Practice and bots still work." = "Du bist offline. Du kannst weiterhin üben und gegen Bots spielen.";
 "You're out" = "Du bist raus";
 "Your" = "Dein";

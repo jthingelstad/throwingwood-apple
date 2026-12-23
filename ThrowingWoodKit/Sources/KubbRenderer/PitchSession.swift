@@ -159,9 +159,10 @@ public final class PitchSession {
   private(set) var clockStart: MatchClock.Start?
   /// The device's clock, which a test may set.
   var clockNow: () -> Date = Date.init
+  var actionClock: (MatchClock.Start?, Date) -> JS? = { MatchClock.stamp(on: $0, now: $1) }
   /// An action's `at` now on the match's clock (engine 0.18.0, docs/MATCH.md "A match's
   /// length"): nil outside a match and for a start with no offset.
-  func stamp() -> JS? { need == nil ? nil : MatchClock.stamp(on: clockStart, now: clockNow()) }
+  func stamp() -> JS? { need == nil ? nil : actionClock(clockStart, clockNow()) }
   /// An action this device makes (a raise, a punishment kubb, a resignation), or a `frame`
   /// call's input, with the match's stamp: every one goes through here.
   func stamped(_ json: String) -> String { MatchClock.adding(stamp(), to: json) }
@@ -833,6 +834,7 @@ public final class PitchSession {
     scene.farFrameY =
       (v.need.kind == "throw" || v.need.kind == "togo") ? (PitchProjection.farFrame(v.camera) ?? far) : far
     scene.frameSide = viewFrame(of: v.need)
+    scene.baseballAway = v.need.variant?.away
     dial = v.dial
     adoptAim(v)
     if need != nil {
@@ -1061,6 +1063,15 @@ public final class PitchSession {
     if meterNeedsDisarm { try disarmInput() }
     defer { meterContact = nil }
     return try applyAimFrame(TimedThrow.frame(back: back, stop: stop), inputFrame: true) == "release"
+  }
+
+  /// A measured 4.x hand is one engine input. Legacy throws continue to
+  /// supply touch samples. Both use the same flight, recording and save path.
+  @discardableResult func applyHand(_ hand: HandThrow.Hand, contact: UInt64) throws -> Bool {
+    guard dial.timing != nil, isMeterContact(contact), hand.back.isFinite, hand.stop.isFinite else { return false }
+    defer { meterContact = nil }
+    let json = #"{"dt":0.016666666666666666,"hand":{"back":\#(hand.back),"stop":\#(hand.stop)}}"#
+    return try applyAimFrame(json, inputFrame: true) == "release"
   }
 
   /// The displayed aim frame before a Direct contact can move the auto stance.

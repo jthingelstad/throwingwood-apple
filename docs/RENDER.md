@@ -32,8 +32,27 @@ swift test --package-path ThrowingWoodKit --filter ScreenWordsTests
 
 ## Hand control for 4.x
 
-The first 4.x change is in the kit. The shipped 3.x views keep their existing
-throw. A caller can create a `HandThrow` only when the dial supplies `timing`.
+Run a Debug scheme with the launch argument `-TW4` on iPhone, iPad, Mac Catalyst
+or Apple TV. The launch route opens a local solo game and never joins a pitch
+or submits a result. Without the argument the normal application opens on 3.x.
+Release builds omit the development screen.
+
+1. Choose Baseball Kubb, six to nine innings, your throw level and a bot.
+   Start the game. The first throw waits at white and gold, then the same
+   field kubb is set up for a live throw. Skip starts the game immediately.
+   How to throw repeats the lesson before opening regular practice.
+2. Aim on the pitch. Use the throw button, Space, Return, a controller's
+   A or right trigger, or Select on the Siri Remote. Press at white and
+   again at gold. TV uses the saved latency measurement. Left and right
+   step between targets. The winner of the opening throw picks a batting
+   order. Speed and skip are available on a bot turn.
+3. Pause and choose Close. Relaunch with the same argument and choose
+   the same mode, then Resume. Baseball and Kubb have independent local
+   saves and action logs under `development-solo`. A lesson or Practice
+   cannot replace either save. tvOS keeps these in its purgeable caches.
+
+The kit owns the session, hand and input. The shipped 3.x views keep their
+existing throw. A caller can create a `HandThrow` only when the dial supplies `timing`.
 Use one value per aim and pass the TV's measured lag in seconds at creation.
 
 - Feed button-down events to `press` with the input timestamp in uptime seconds.
@@ -47,6 +66,12 @@ Use one value per aim and pass the TV's measured lag in seconds at creation.
   lets down a missed swing. A let-down keeps the baton. Only a `release`
   event carries the measured `hand` for the engine. Send it once.
 
+The native tests also use the [4.1 checkpoints](https://github.com/jthingelstad/throwingwood-web/pull/798).
+`HandGameTests` plays the measured inputs through the development engine,
+checks each action hash and reloads the snapshot in a new engine. To test the
+private preview recording on the same host, set `TW_BASEBALL_40_DIR` to
+an exported tree of the engine tag v4.0.18. That engine is never bundled.
+
 The reference is the [web Baseball fixture and messages](https://github.com/jthingelstad/throwingwood-web/pull/797)
 for engine 4.0.18. With that web checkout in `$WEB_SOURCE`, refresh the
 fixture and generate the Apple String Catalog together on a Mac with Xcode.
@@ -55,6 +80,7 @@ writes to `Localization`. This also supports SwiftPM versions that copy a
 raw catalog into the bundle without compiling it.
 
 ```sh
+cp "$WEB_SOURCE/tests/fixtures/baseball-hand-4.1.json" ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/
 cp "$WEB_SOURCE/tests/fixtures/baseball-hand.json" ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/
 python3 scripts/hand-catalog.py "$WEB_SOURCE"
 python3 scripts/hand-catalog.py "$WEB_SOURCE" --check
