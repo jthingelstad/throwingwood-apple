@@ -1144,6 +1144,10 @@ private struct HandPitch: UIViewRepresentable {
     guard let c = UIGraphicsGetCurrentContext() else { return }
     let now = CACurrentMediaTime()
     var scene = board.scene
+    if let score = game.race {
+      scene.speedLights = score.phase == "countdown" ? min(3, max(1, 4 + game.clock.ms / 1000)) : 0
+    }
+    if game.power != nil { scene.forge = game.power }
     if !running || shell.paused || (game.online != nil && game.online?.stage != .match) {
       scene.arc = nil
       scene.marker = nil

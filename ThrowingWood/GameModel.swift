@@ -948,14 +948,17 @@ import UIKit
     }
   }
   func join(_ text: String) {
+    linkTask?.cancel()
     // a link opened on an iPad showing the pitch display: the game again, then the link
     if display != nil { closeDisplay() }
     guard let link = PitchLink(text) else {
+      modeLaunch = nil
       screen = .invalidLink
       return
     }
     // one game's link (`#<n>`): its replay, never a join (OnlineGamesKeep.swift)
     if let n = PitchLink.game(in: text), !link.observe {
+      modeLaunch = nil
       openGame(code: link.code, n: n)
       return
     }
@@ -968,15 +971,25 @@ import UIKit
   /// playing alike), else a new join. `link.observe` joins as an observer.
   func join(_ link: PitchLink, linkPin: String? = nil, variant: String? = nil) {
     linkTask?.cancel()
+    modeLaunch = nil
     guard !Self.offlineCandidate, !update.blocksOnline, linkPin == nil || variant != nil else {
       if variant == nil { joinKubb(link, linkPin: linkPin) } else { screen = .invalidLink }
       return
     }
     linkTask = Task { [weak self] in
       guard let self else { return }
-      let record = try? await account.api.send("pitch/" + link.code, query: [.init(name: "variant", value: "any")])
-      guard !Task.isCancelled else { return }
-      if let mode = record?["pitch"]?["variant"]?.string ?? variant {
+      do {
+        let record = try await account.api.send("pitch/" + link.code, query: [.init(name: "variant", value: "any")],
+                                                notFound: "no-pitch")
+        guard !Task.isCancelled else { return }
+        guard let pitch = PitchRecord.read(record["pitch"]), pitch.code == link.code else {
+          screen = .invalidLink
+          return
+        }
+        guard let mode = record["pitch"]?["variant"]?.string else {
+          if variant == nil { joinKubb(link, linkPin: linkPin) } else { screen = .invalidLink }
+          return
+        }
         guard ["baseball", "power", "speed"].contains(mode), variant == nil || variant == mode else {
           self.screen = .invalidLink
           return
@@ -985,7 +998,14 @@ import UIKit
         guard !Task.isCancelled else { return }
         if online != nil { leaveOnline() }
         showMode(mode, link: link)
-      } else { joinKubb(link, linkPin: linkPin) }
+      } catch {
+        guard !Task.isCancelled else { return }
+        // Only a 404 can be an unrecorded pitch from before 3.0. A lost
+        // connection never falls through to opening a Kubb socket.
+        if (error as? PitchError)?.code == "no-pitch" {
+          if variant == nil { joinKubb(link, linkPin: linkPin) } else { screen = .invalidLink }
+        } else { notice = AccountWords.of(error) }
+      }
     }
   }
 

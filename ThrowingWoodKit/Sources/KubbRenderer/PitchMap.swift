@@ -48,7 +48,7 @@ extension PitchScene {
   public func drawMap(in ctx: CGContext, rect: CGRect, look: String? = nil) {
     ctx.saveGState()
     defer { ctx.restoreGState() }
-    let m = MapPaint.of(SceneID.shown(look ?? self.look), surface)
+    let m = MapPaint.of(speedLane == nil ? forge == nil ? SceneID.shown(look ?? self.look) : "forge" : "speedway", surface)
     let ink = m.ink, white = m.line
     let r = Self.mapRadius
     ctx.setFillColor(color(m.drop.rgb, m.drop.a))
@@ -163,6 +163,9 @@ struct MapPaint {
   let drop: (rgb: Int, a: Double)
   static func of(_ look: String, _ surface: Surface) -> MapPaint {
     switch look {
+    case "speedway", "forge":
+      return MapPaint(ink: 0xeefaff, paper: 0x111c37, ground: look == "forge" ? 0x643e43 : 0x263957,
+                      line: 0xdeeaff, teamA: 0xffbe4a, teamB: 0x9a5bea, king: 0xe53e73, drop: (0, 0.45))
     case "night":
       let g: (Int, Int) =
         switch surface {

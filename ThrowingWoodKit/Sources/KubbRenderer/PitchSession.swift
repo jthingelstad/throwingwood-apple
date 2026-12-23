@@ -835,6 +835,8 @@ public final class PitchSession {
       (v.need.kind == "throw" || v.need.kind == "togo") ? (PitchProjection.farFrame(v.camera) ?? far) : far
     scene.frameSide = viewFrame(of: v.need)
     scene.baseballAway = v.need.variant?.baseball?.away
+    scene.speedLane = v.need.variant?.race?.lane ?? (v.need.variant?.id == "speed" ? "A" : nil)
+    scene.forge = v.need.variant?.power
     dial = v.dial
     adoptAim(v)
     if need != nil {
