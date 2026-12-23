@@ -1,5 +1,11 @@
 # Engines the app carries
 
+The 4.0 integration branch adds the `DEVELOPMENT` tag v4.1.0 under
+`Engines/4.1`. The [local solo launch](RENDER.md#hand-control-for-4x)
+requests `EngineCatalog.development()` explicitly. Its 4.1 corpus is checked
+alongside 3.3 and 3.2. `Engine.carried`, live pitch negotiation, version
+reports and the ordinary app still follow the two-tag policy below.
+
 **From 3.3 on every app carries two engines, 3.3 and 3.2** (Jamie, 2026-12-20: "we need
 to go back to supporting multiple versions of the engine at the same time. So bundle the
 3.2 engine as well as the 3.3 engine in all these releases."). "The rule" below is in

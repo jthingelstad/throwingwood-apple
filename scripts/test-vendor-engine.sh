@@ -16,7 +16,7 @@ cp "$root/ThrowingWoodKit/Package.swift" "$client/ThrowingWoodKit/"
 # The client starts on the newest alone, whatever the checkout carries: the older tag
 # below is made here, so the real OLDER (a tag this disposable source lacks) and its
 # resource line are taken out of the copies.
-sed -i.bak -E 's/^OLDER=\(.*\)$/OLDER=()/' "$client/scripts/vendor-engine.sh"
+sed -i.bak -E 's/^OLDER=\(.*\)$/OLDER=()/; s/^DEVELOPMENT=.*/DEVELOPMENT=/' "$client/scripts/vendor-engine.sh"
 sed -i.bak 's/, .copy("Engines")//' "$client/ThrowingWoodKit/Package.swift"
 rm "$client/scripts/vendor-engine.sh.bak" "$client/ThrowingWoodKit/Package.swift.bak"
 grep -q '^OLDER=()$' "$client/scripts/vendor-engine.sh"
