@@ -247,7 +247,11 @@ struct GameView: View {
       ModeGameView(launch: route, emotes: model.modeEmotes, move: { [weak model = self.model] target in
         guard model?.modeLaunch?.id == route.id else { return }
         model?.receiveMove(target)
-      }).interactiveDismissDisabled()
+      })
+      // SwiftUI can reuse the cover during a group move. The destination
+      // needs its own room, selection and one-time invitation entry.
+      .id(route.id)
+      .interactiveDismissDisabled()
     }
     .onOpenURL { model.join($0.absoluteString) }
     // Watch a pitch's alerts open their pitch (PushAlerts.swift)

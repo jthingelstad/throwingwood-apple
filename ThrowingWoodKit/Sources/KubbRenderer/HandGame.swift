@@ -64,6 +64,7 @@ struct BaseballScore: Decodable {
   enum Mode: String, CaseIterable {
     case kubb, baseball, power, kingrace, many, practice
     var racing: Bool { self == .kingrace || self == .many }
+    var darkVenue: Bool { self == .power || racing }
     var variant: String? { self == .kubb || self == .practice ? nil : racing ? "speed" : rawValue }
   }
   enum Lesson { case guided, repeatField }
@@ -106,12 +107,16 @@ struct BaseballScore: Decodable {
   let clock = RaceClock()
   var race: RaceScore? { board.need?.variant?.race }
 
+  func venue(selected: Mode) -> Mode {
+    lesson == nil ? current?.mode ?? selected : .practice
+  }
+
   /// Setup and invitations have no live score. Draw the selected venue,
   /// then follow the actual room or solo game through the result. Never
   /// change the engine's board or carry a previous game's decoration.
   func picture(selected: Mode, aiming: Bool) -> PitchScene {
     var scene = board.scene
-    let mode = lesson == nil ? current?.mode ?? selected : .practice
+    let mode = venue(selected: selected)
     let live = active && (online == nil || online?.stage == .match)
     let status = live ? board.need?.variant : nil
     scene.baseballAway = mode == .baseball ? status?.baseball?.away ?? "B" : nil
