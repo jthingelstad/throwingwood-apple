@@ -30,12 +30,14 @@
 "(you can skip it)" = "(you can skip it)";
 "+1 chip" = "+1 chip";
 "+{0} chips" = "+{0} chips";
+", drive" = ", drive";
 ", king down" = ", king down";
 ", king open" = ", king open";
 ", plays this side if nobody joins it" = ", plays this side if nobody joins it";
 ", selected" = ", selected";
 ". Your games, card and chips stay with this player." = ". Your games, card and chips stay with this player.";
 "1 BADGE" = "1 BADGE";
+"1 chip" = "1 chip";
 "1 chip game today" = "1 chip game today";
 "1 friend ready" = "1 friend ready";
 "1 game" = "1 game";
@@ -832,6 +834,7 @@
 "Kubbs are coming to you. They land as you throw." = "Kubbs are coming to you. They land as you throw.";
 "Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king." = "Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king.";
 "Kubbs standing: {0} {1}, {2} {3}" = "Kubbs standing: {0} {1}, {2} {3}";
+"L" = "L";
 "LATE" = "LATE";
 "LATER" = "LATER";
 "LEAVE PITCH" = "LEAVE PITCH";
@@ -1346,6 +1349,7 @@
 "QUIET" = "QUIET";
 "Quick Pitch" = "Quick Pitch";
 "Quick Pitch · today only" = "Quick Pitch · today only";
+"R" = "R";
 "RAISE" = "RAISE";
 "RAISES" = "RAISES";
 "READY" = "READY";
@@ -2299,6 +2303,7 @@
 "baton" = "baton";
 "batons" = "batons";
 "beginner" = "beginner";
+"blocked" = "blocked";
 "bot" = "bot";
 "both king" = "both king";
 "build {0}" = "build {0}";
@@ -2348,6 +2353,7 @@
 "last game {0}" = "last game {0}";
 "last one {0}" = "last one {0}";
 "last week" = "last week";
+"left" = "left";
 "less than 0.01" = "less than 0.01";
 "level" = "level";
 "levels" = "levels";
@@ -2376,6 +2382,7 @@
 "no pitch was made" = "no pitch was made";
 "nobody on now" = "nobody on now";
 "nobody yet" = "nobody yet";
+"none" = "none";
 "not sent" = "not sent";
 "off" = "off";
 "on" = "on";
@@ -2395,6 +2402,7 @@
 "raises" = "raises";
 "ready" = "ready";
 "resigned on turn {0}" = "resigned on turn {0}";
+"right" = "right";
 "scene" = "scene";
 "scenes" = "scenes";
 "season" = "season";

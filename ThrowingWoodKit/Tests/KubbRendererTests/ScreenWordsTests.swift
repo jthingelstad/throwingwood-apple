@@ -105,6 +105,26 @@ import Testing
     }
   }
 
+  @Test func distancesAndSpinKeepPrecisionWithoutReformattingNames() throws {
+    let result = try JSONDecoder().decode(ThrowResult.self, from: Data("""
+      {"togo":true,"togoTeams":{"A":"Test 2.4","B":"Open"},"A":{"gap":1.2},"B":{"mm":420}}
+      """.utf8))
+    let words = ScreenWords()
+    ScreenWords.$shared.withValue(words) {
+      #expect(result.shownRest == "Test 2.4 1.20 m · Open 0.42 m")
+      #expect(StandPad.metres(-2.4) == "2.4 M")
+      #expect(PlanScale.sideAmountText(-1.25, kubb: true) == "1.25 left")
+      for language in [GameLanguage.de, .sv] {
+        words.use(language)
+        #expect(result.shownRest == "Test 2.4 1,20 m · Open 0,42 m")
+        #expect(StandPad.metres(-2.4) == "2,4 M")
+        #expect(PlanScale.amount(0.001, kubb: true) == "<0,01")
+        #expect(PlanScale.amount(1.25, kubb: true) == "1,25")
+        #expect(PlanScale.sideAmountText(-1.25, kubb: true) == (language == .de ? "1,25 links" : "1,25 vänster"))
+      }
+    }
+  }
+
   @Test func presentationDoesNotChangeEngineCodesOrReplays() throws {
     let row = try JSONDecoder().decode(MatchOption.self, from: Data(#"["wind","Wind",[["light","Light"]]]"#.utf8))
     let result = try JSONDecoder().decode(ThrowResult.self, from: Data("""
@@ -117,7 +137,8 @@ import Testing
       #expect(row.id == "wind")
       #expect(row.choices == [["light", "Leicht"]])
       #expect(result.headline == "2 GEFALLEN")
-      #expect(result.shownRest == "1.2 M ENTFERNT")
+      #expect(result.shownRest == "1,2 M ENTFERNT")
+      #expect(result.restText == "1.2 M AWAY")
       #expect(result.words.map(\.displayed) == ["UNRUHIG", "KRAFT PASST"])
       #expect(result.words.map(\.offTarget) == [true, false])
       #expect(VerdictWords.arrow(result.words[0].text) == .wavy)

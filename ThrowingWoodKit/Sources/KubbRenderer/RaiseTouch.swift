@@ -501,7 +501,8 @@ extension PitchSession {
     return pts.map { e in
       let other = pts.first { $0.index != e.index }
       let side = other.map { e.label.x < $0.label.x ? gameText(" on the left") : gameText(" on the right") } ?? ""
-      let why = e.ok ? "" : " (\((e.why ?? "blocked").lowercased()))"
+      let reason = e.why.map { ScreenWords.shared.label($0.uppercased()).lowercased() } ?? gameText("blocked")
+      let why = e.ok ? "" : " (\(reason))"
       return (e.index, e.which, gameText("end \(e.index + 1)\(side)\(why)"), e.ok)
     }
   }

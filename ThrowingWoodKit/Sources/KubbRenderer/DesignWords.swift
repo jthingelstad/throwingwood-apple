@@ -137,7 +137,7 @@ public enum MeterWords {
   public static func spokenDistance(_ metres: Double?) -> String? {
     guard let m = metres, m.isFinite, m > 0 else { return nil }
     let n = max(1, Int(m.rounded()))
-    return "\(n) \(n == 1 ? "metre" : "metres")"
+    return "\(n) \(n == 1 ? gameText("metre") : gameText("metres"))"
   }
   /// The prompts the tab stands beside (the web's): WIND BACK and FLICK! on the clock,
   /// DRAW BACK and FLING! on the linear meter.
@@ -177,7 +177,7 @@ public enum MeterWords {
     if let d = spokenDistance(metres) { text += gameText(" The target is \(d) out.") }
     if let k = kidLine, k > 0 {
       let m = (k * 10).rounded() / 10
-      text += gameText(" The Kid line is \(m == m.rounded() ? String(Int(m)) : String(m)) \(m == 1 ? gameText("metre") : gameText("metres")) out.")
+      text += gameText(" The Kid line is \(m == m.rounded() ? String(Int(m)) : ScreenWords.shared.decimal(String(m))) \(m == 1 ? gameText("metre") : gameText("metres")) out.")
     }
     return text
   }
@@ -294,7 +294,8 @@ public enum TogoWords {
       guard let b = baton(r, side) else { return n }
       if b.toppled == true { return gameText("\(n) hit the king") }
       guard let g = b.gap ?? b.mm.map({ Double($0) / 1000 }) else { return n }
-      return "\(n) \(String(format: "%.2f", g)) m"
+      let metres = ScreenWords.shared.decimal(String(format: "%.2f", g))
+      return "\(n) \(metres) m"
     }
     return "\(one("A")) · \(one("B"))"
   }

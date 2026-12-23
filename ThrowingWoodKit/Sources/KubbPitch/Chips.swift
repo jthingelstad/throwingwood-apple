@@ -260,7 +260,9 @@ public struct ChipsCalls: Sendable {
 /// The words (the web's CHIPS_TEXT in src/ui/chips.js, docs/SYSTEM.md "Words", Chips).
 public enum ChipsWords {
   public static var title: String { gameText("Chips") }
-  public static func balance(_ n: Int) -> String { "\(count(n)) \(n == 1 ? "chip" : "chips")" }
+  public static func balance(_ n: Int) -> String {
+    n == 1 ? gameText("1 chip") : gameText("\(count(n)) chips")
+  }
   public static func fresh(_ of: Int) -> String { gameText("\(of) matches today earn chips.") }
   public static func left(_ n: Int) -> String {
     n == 1 ? gameText("1 more match earns chips today.") : gameText("\(n) more matches earn chips today.")
