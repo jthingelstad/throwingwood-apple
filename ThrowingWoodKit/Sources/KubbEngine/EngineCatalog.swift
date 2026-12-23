@@ -62,7 +62,7 @@ public struct EngineCatalog: Sendable {
   /// `supportedOlder` (Supported.swift, written by the vendor script from `OLDER`) names.
   /// A folder the bundle holds beyond that is a stale build's (SwiftPM leaves a resource
   /// folder Package.swift no longer copies) and is never carried.
-  public static let bundled: EngineCatalog = {
+  private static let compatible: EngineCatalog = {
     guard let dir = Bundle.module.url(forResource: "Engine", withExtension: nil) else {
       return EngineCatalog(newest: URL(fileURLWithPath: "/nonexistent"))
     }
@@ -72,14 +72,21 @@ public struct EngineCatalog: Sendable {
 }
 
 extension EngineCatalog {
-  /// Explicit opt-in for a local 4.x solo game. Keep the ordinary catalog,
-  /// including pitch negotiation and old saves, unchanged until cutover.
+  /// Select once for the entire product, including the share, replay,
+  /// observer and lobby readers. An embedded legacy product keeps 3.x.
+  public static let bundled: EngineCatalog = {
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    guard version?.hasPrefix("4.") == true else { return compatible }
+    return (try? development()) ?? EngineCatalog(newest: URL(fileURLWithPath: "/nonexistent"))
+  }()
+
+  /// The 4.x shelf. Keep all three tags in their existing resource paths.
   public static func development() throws -> EngineCatalog {
     guard let minor = Engine.developmentMinor, let directory = Engine.bundledOlder[minor],
       try Engine.majorMinor(Engine.manifest(in: directory).version) == minor
     else { throw EngineError.missingSources("development engine") }
-    var kept = bundled.older
-    kept[bundled.newest] = bundled.newestDirectory
+    var kept = compatible.older
+    kept[compatible.newest] = compatible.newestDirectory
     return EngineCatalog(newest: directory, older: kept)
   }
 }

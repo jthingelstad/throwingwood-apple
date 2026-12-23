@@ -69,10 +69,7 @@ public final class Engine {
 
   /// The `Engine` folder in this package's resources: the newest engine.
   static func bundled() throws -> URL {
-    guard let dir = Bundle.module.url(forResource: "Engine", withExtension: nil) else {
-      throw EngineError.missingSources("no Engine folder in the bundle")
-    }
-    return dir
+    try EngineCatalog.bundled.directory(minor: EngineCatalog.bundled.newest)
   }
 
   // MARK: - The engines this build carries
