@@ -196,6 +196,7 @@ struct DisplayRoot: View {
         if let id = target.variant { model.mode(id, link: target.link) }
         else if let watcher = PitchMove.Watcher(target) { model.followGroup(watcher) }
       }
+      .id(launch.id) // A moved spectator opens a new room in the same cover.
     }
     #endif
   }

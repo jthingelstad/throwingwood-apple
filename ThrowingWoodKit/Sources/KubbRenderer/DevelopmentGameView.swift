@@ -114,6 +114,9 @@ public struct ModeGameView: View {
         Text(gameText("This game needs a newer version of Throwing Wood."))
       }
     }
+    // The presenting Home screen can still be using Park. Match the
+    // system status bar to this full-screen venue, including the lesson.
+    .preferredColorScheme(shell.game?.venue(selected: mode).darkVenue == true ? .dark : .light)
     .onAppear {
       guard !entered, let launch else { return }
       entered = true
@@ -907,6 +910,7 @@ private struct HandCard<Content: View>: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 13) { content }
           .foregroundStyle(.black)
+          .environment(\.colorScheme, .light)
           .padding(18)
           .background(RoundedRectangle(cornerRadius: 10).fill(handPaper)
             .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: 4))

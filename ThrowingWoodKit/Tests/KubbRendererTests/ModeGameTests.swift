@@ -49,6 +49,7 @@ import Testing
       let view = try game.board.engine.call("view")
       for mode in HandGame.Mode.allCases {
         let scene = game.picture(selected: mode, aiming: false)
+        #expect(game.venue(selected: mode).darkVenue == (mode == .power || mode.racing))
         #expect((scene.forge != nil) == (mode == .power))
         #expect((scene.baseballAway != nil) == (mode == .baseball))
         #expect((scene.speedLane != nil) == mode.racing)
@@ -58,6 +59,7 @@ import Testing
       #expect(game.board.scene.forge == nil)
       try game.begin(.init(mode: .power, seed: 7), guide: true)
       #expect(game.picture(selected: .power, aiming: true).forge == nil)
+      #expect(!game.venue(selected: .power).darkVenue)
       try game.finishLesson()
       let power = try #require(game.power)
       let live = try #require(game.picture(selected: .baseball, aiming: true).forge)
@@ -66,6 +68,7 @@ import Testing
       #expect(game.board.need?.kind == "over")
       let end = game.picture(selected: .kingrace, aiming: true)
       #expect(end.forge != nil && end.speedLane == nil && end.arc == nil)
+      #expect(game.venue(selected: .baseball).darkVenue)
       try game.close()
       let next = game.picture(selected: .baseball, aiming: false)
       #expect(next.baseballAway != nil && next.forge == nil)
