@@ -51,12 +51,41 @@ import Testing
     private var frames: Task<Void, Never>?
     private var failed = false
     private let id = UUID().uuidString
+    private var configuration: (BaseballPitch.Server, String)?
+    private var destination: PitchMove?
+    private func configure(_ pitch: OnlinePitch) {
+      pitch.onMove = { [weak self] move in self?.destination = move }
+    }
+
+    private func follow(_ move: PitchMove) async throws {
+      guard let (server, cookie) = configuration, let defaults = UserDefaults(suiteName: id),
+            let previous = room else { throw PitchError("config") }
+      let api = try server.account(cookie: cookie, version: "4.0.0-dev")
+      api.inUse = !move.link.observe
+      try await move.verify(api: api)
+      room = nil
+      await previous.online.leave()
+      previous.close()
+      for attempt in 1...12 {
+        do {
+          room = try await BaseballPitch.open(
+            server: server, cookie: cookie, version: "4.0.0-dev", role: move.link.observe ? .watch : .join,
+            link: move.link, variant: move.variant ?? "kubb", defaults: defaults, identities: ObserverPitchIdentities(),
+            reveals: MemoryPitchReveals(), configure: configure)
+          return
+        } catch let error as PitchError where move.link.observe && attempt < 12 && ["empty", "no-pitch", "join"].contains(error.code) {
+          try await Task.sleep(for: .seconds(3))
+        }
+      }
+    }
 
     func close() {
       frames?.cancel()
       frames = nil
       room?.close()
       room = nil
+      configuration = nil
+      destination = nil
       failed = false
       UserDefaults(suiteName: id)?.removePersistentDomain(forName: id)
     }
@@ -71,11 +100,13 @@ import Testing
           let defaults = UserDefaults(suiteName: id)
         else { throw PitchError("config") }
         if let lang = c["locale"]?.string.flatMap(GameLanguage.init(rawValue:)) { ScreenWords.shared.use(lang) }
+        let server = try BaseballPitch.Server(pitch: socket, api: api)
+        configuration = (server, cookie)
         let room = try await BaseballPitch.open(
-          server: .init(pitch: socket, api: api), cookie: cookie, version: "4.0.0-dev",
+          server: server, cookie: cookie, version: "4.0.0-dev",
           role: op == "host" ? .host : op == "join" ? .join : .watch,
           link: c["code"]?.string.flatMap(PitchLink.init), innings: c["innings"]?.int ?? 6, variant: c["variant"]?.string ?? "baseball",
-          defaults: defaults, identities: ObserverPitchIdentities(), reveals: MemoryPitchReveals())
+          defaults: defaults, identities: ObserverPitchIdentities(), reveals: MemoryPitchReveals(), configure: configure)
         self.room = room
         frames = Task { [weak self] in
           while !Task.isCancelled {
@@ -92,9 +123,16 @@ import Testing
       case "close", "stop": close(); return []
       default: break
       }
+      if let destination { self.destination = nil; try await follow(destination) }
       guard let room, !failed else { throw PitchError("no-pitch") }
       let game = room.hand
       switch op {
+      case "move":
+        guard let (server, cookie) = configuration, let variant = c["variant"]?.string else { throw PitchError("config") }
+        let api = try server.account(cookie: cookie, version: "4.0.0-dev")
+        let move = try await room.online.move(to: variant == "kubb" ? nil : variant, api: api)
+        try await follow(move)
+        return [("code", .string(move.link.code))]
       case "state":
         let match = room.online.stage == .match
         let score = game.score
@@ -107,6 +145,8 @@ import Testing
         }
         return [
           ("locale", .string(ScreenWords.shared.language.rawValue)),
+          ("code", .string(room.online.link.code)), ("variant", .string(room.online.pitch.variant ?? "kubb")),
+          ("observing", .bool(room.online.observing)),
           ("lanes", .object(lanes)),
           ("moves", .array(moves)),
           ("mode", .string(match ? "match" : room.online.stage == .lobby ? "lobby" : "waiting")),

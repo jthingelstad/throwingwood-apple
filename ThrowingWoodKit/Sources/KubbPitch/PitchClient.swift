@@ -45,7 +45,7 @@ import Foundation
   /// Revision 3, PROTOCOL.md §4e. The server returns a seat to its
   /// account on a different device and can assign a different member ID.
   public let variant: String?
-  public static let modeScenes = ["baseball": "ballpark", "power": "forge", "speed": "speedway"]
+  public nonisolated static let modeScenes = ["baseball": "ballpark", "power": "forge", "speed": "speedway"]
   /// The signed-in player's card token for the next join (`CardKeeper.current`), or nil
   /// to join as a guest. Read on every join, never waited on.
   public var card: (@MainActor () -> String?)?
@@ -63,6 +63,8 @@ import Foundation
   /// revision 3 join says `emotes: 1`, and only then is the connection sent `emote` frames
   /// (PROTOCOL.md section 5 "emote"). Read on every join; nil is off.
   public var emotes: (@MainActor () -> Bool)?
+  /// Only join with moves when this surface can route an incoming destination.
+  public var moves = false
   /// The pitch has a PIN (revision 3, PROTOCOL.md 4c: `joined` / `state`'s `pin: true`
   /// and the `pin` frames). Always false on revision 2.
   public private(set) var pinOn = false
@@ -230,6 +232,7 @@ import Foundation
   }
   private var sets: [String: Wait] = [:]
   private var starts: [String: Wait] = [:]
+  private var moving: [String: Wait] = [:]
   /// Actions sent and not yet answered, in order, by id. Each is sent again, as it was,
   /// after a reconnect: the pitch answers one it already has `ok` with `dup: true`.
   public private(set) var outbox: [(id: String, frame: JS)] = []
@@ -399,6 +402,7 @@ import Foundation
       fields.append(("card", .string(token)))
     }
     if speaksCards && !observing { fields.append(("matchPay", .int(1))) }
+    if speaksCards, moves { fields.append(("moves", .int(1))) }
     if speaksCards, emotes?() == true { fields.append(("emotes", .int(1))) }
     if let key { fields.append(("key", .string(key))) }
     fields.append(("c", .string(device.wire)))
@@ -463,6 +467,7 @@ import Foundation
     }
     // A START whose answer was lost is settled by the next join's match, which the
     // controller adopts either way.
+    for id in Array(moving.keys) { finish(&moving, id, .failure(PitchError("uncertain"))) }
     for id in Array(starts.keys) { finish(&starts, id, .failure(PitchError("uncertain"))) }
     setStatus(joinedOnce ? .reconnecting : .connecting)
     let delay =
@@ -755,6 +760,7 @@ import Foundation
       } else if let id {
         finish(&sets, id, .failure(error))
         finish(&starts, id, .failure(error))
+        finish(&moving, id, .failure(error))
         if error.re == "act" { outbox.removeAll { $0.id == id } }
       }
     default: break
@@ -774,6 +780,7 @@ import Foundation
         adopt(msg["v"]?.int ?? 0, w.doc, you, mine: true)
         finish(&starts, id, .success(true))
       }
+    case "move": finish(&moving, id, .success(true))
     case "act": outbox.removeAll { $0.id == id }
     default: break
     }
@@ -838,8 +845,20 @@ import Foundation
     let gen = generation
     return Task { [weak self, timing, clock] in
       do { try await clock.sleep(for: timing.answer) } catch { return }
-      guard let self, self.sets[id] != nil || self.starts[id] != nil else { return }
+      guard let self, self.sets[id] != nil || self.starts[id] != nil || self.moving[id] != nil else { return }
       self.disconnected(gen)
+    }
+  }
+
+  /// No retry after a drop. The server may already have moved the others.
+  public func moveEveryone(code to: String, variant next: String?) async throws {
+    guard moves, speaksCards, joined, joinedRevision >= Self.revisionCards, !observing, isHost,
+          variant != next, next == nil || Self.modeScenes[next ?? ""] != nil, moving.isEmpty
+    else { throw PitchError("not-host") }
+    let id = nextID("mv")
+    let _: Bool = try await withCheckedThrowingContinuation { answer in
+      moving[id] = Wait(base: 0, doc: .null, answer: answer, timer: deadline(id))
+      send("move", fields: [("id", .string(id)), ("to", .string(to)), ("variant", next.map(JS.string) ?? .null)])
     }
   }
 
@@ -1033,6 +1052,7 @@ import Foundation
     socket?.close()
     socket = nil
     for id in Array(sets.keys) { finish(&sets, id, .failure(error)) }
+    for id in Array(moving.keys) { finish(&moving, id, .failure(error)) }
     for id in Array(starts.keys) { finish(&starts, id, .failure(error)) }
     let waits = afterJoin
     afterJoin.removeAll()
