@@ -60,6 +60,7 @@ import KubbEngine
     public let h: String
     public let snap: String
     public let over: Bool
+    var forMember: String? = nil
   }
   /// A START on its way.
   public private(set) var starting = false
@@ -2097,7 +2098,7 @@ import KubbEngine
     let p = outstanding.removeFirst()
     head = (p.n, p.seq, p.h, p.over)
     headSnap = p.snap
-    log.append((p.a, pitch.you, p.h))
+    log.append((p.a, p.forMember ?? pitch.you, p.h))
   }
   private func acknowledged(_ id: String) throws {
     guard outstanding.first?.id == id else { return }
@@ -2417,16 +2418,78 @@ import KubbEngine
     return transfer
   }
 
+  /// PROTOCOL §4e. A server deadline belongs to just one match and sequence.
+  /// A blind commitment also belongs to just one round. Never guess either.
+  package enum Recovery: Equatable {
+    case overdue(n: Int, seq: Int, side: String)
+    case lost(n: Int, round: Int, side: String)
+
+    static func due(_ grant: JSONNode?, n: Int, seq: Int, now: Int, own: String?,
+                        watching: Bool, kind: String?, turn: String?, attacker: String?) -> Recovery? {
+      guard !watching, let own, own == "A" || own == "B", let turn, turn == (own == "A" ? "B" : "A"),
+        kind == "throw" || kind == "variant", attacker == turn, grant?["n"]?.int == n,
+        grant?["seq"]?.int == seq, let at = grant?["claim"]?.int, at > 0, now >= at else { return nil }
+      return .overdue(n: n, seq: seq, side: turn)
+    }
+  }
+
+  package var recovery: Recovery? {
+    guard pitch.variant == "baseball" || pitch.variant == "power", !observing, !pending, !partWay,
+      !awaitingState, state == .match, pitch.status == .open, job == nil, heldEvents.isEmpty,
+      let n = matchNumber, let current = try? JSONNode.parse(need) else { return nil }
+    let kind = current["kind"]?.string
+    if kind == "togo" {
+      guard let side = playingSide, let round = current["round"]?.int,
+        current["blind"]?["committed"]?[side]?.bool == true, current["thrown"]?[side]?.bool != true,
+        current["resignPending"]?.string == nil,
+        ["A", "B"].allSatisfy({ current["thrown"]?[$0]?.bool == true ||
+          current["blind"]?["committed"]?[$0]?.bool == true || current["throwers"]?[$0]?["cpu"]?.bool == true }),
+        revealsMatch != n || (heldReveals[side] == nil && reveals[side] == nil) else { return nil }
+      return .lost(n: n, round: round, side: side)
+    }
+    guard let grant = pitch.lastJoin?["match"], let at = grant["claim"]?.int, pitch.serverMS >= at,
+      grant["n"]?.int == n, grant["seq"]?.int == sequence, let snap = match?["snap"]?.string,
+      let attacker = (try? JSONNode.parse(snap))?["save"]?["game"]?["attacker"]?.string else { return nil }
+    return .due(grant, n: n, seq: sequence, now: pitch.serverMS, own: playingSide, watching: observing,
+                    kind: kind, turn: current["side"]?.string, attacker: attacker)
+  }
+
+  /// A claim is relayed by the server as a resignation by the absent member.
+  /// Apply on that same seat and keep it tentative until the normal act ack.
+  package func recover(_ prompt: Recovery, at: JS?) throws {
+    guard recovery == prompt else { throw PitchError("not-acting") }
+    let side: String, other: String?
+    switch prompt {
+    case .lost(_, _, let s): side = s; other = nil
+    case .overdue(_, _, let s):
+      guard let id = match?["players"]?[s]?.items.first?["id"]?.string, id != pitch.you else {
+        throw PitchError("not-acting")
+      }
+      side = s
+      other = id
+    }
+    var fields: [(String, JS)] = [("type", .string("resign")), ("side", .string(side))]
+    if let at { fields.append(("at", at)) }
+    let action = JS.object(fields).json
+    let result = try call("applyFrom", checkedApply(action, from: other ?? pitch.you, check: false))
+    guard result["ok"]?.bool == true, try other == nil || call("need")["kind"]?.string == "over" else {
+      try rollback()
+      throw PitchError("not-acting")
+    }
+    try commit(action, forMember: other)
+    if let match { try present?(.restore(match)) }
+  }
+
   /// One action this member made, already applied: kept outstanding and sent.
-  private func commit(_ action: JSONText) throws {
+  private func commit(_ action: JSONText, forMember: String? = nil) throws {
     guard !observing, let n = matchNumber else { return }
     let seq = sequence + 1
     let (snap, hash) = try engine.snapshotWithHash()
     let over = try call("need")["kind"]?.string == "over"
     let id = PitchClient.randomID(12) + "-" + String(seq)
-    outstanding.append(Outstanding(id: id, n: n, seq: seq, a: action, h: hash, snap: snap, over: over))
+    outstanding.append(Outstanding(id: id, n: n, seq: seq, a: action, h: hash, snap: snap, over: over, forMember: forMember))
     let wireSnap = Self.transferHead(snap, on: engine, limit: pitch.limits?["snapBytes"]?.int ?? 65_536)
-    pitch.act(id: id, n: n, seq: seq, a: action, h: hash, snap: wireSnap, over: over)
+    pitch.act(id: id, n: n, seq: seq, a: action, h: hash, snap: wireSnap, over: over, claim: forMember != nil)
     lastAim = nil
     try remake()
     try refreshSeat()

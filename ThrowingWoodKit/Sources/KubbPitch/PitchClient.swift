@@ -556,7 +556,7 @@ import Foundation
       return
     }
     guard let t = msg["t"]?.string else { return }
-    if variant == "speed", let ts = msg["ts"]?.int {
+    if variant != nil, let ts = msg["ts"]?.int {
       serverOffset = max(serverOffset ?? -.infinity, Double(ts) - ProcessInfo.processInfo.systemUptime * 1000)
       if t == "start" || (t == "ok" && msg["re"]?.string == "start") { raceStart = ts }
     }
@@ -869,13 +869,14 @@ import Foundation
 
   /// One action (`act`), sent now if joined and kept in the outbox until it is answered;
   /// never waited on. Every outbox action goes again, unchanged, after a reconnect.
-  public func act(id: String, n: Int, seq: Int, a: JSONText, h: String, snap: String, over: Bool) {
+  public func act(id: String, n: Int, seq: Int, a: JSONText, h: String, snap: String, over: Bool, claim: Bool = false) {
     guard !observing else { return }
     var fields: [(String, JS)] = [
       ("t", .string("act")), ("id", .string(id)), ("n", .int(n)), ("seq", .int(seq)),
       ("a", .raw(a)), ("h", .string(h)), ("snap", .string(snap)),
     ]
     if over { fields.append(("over", .bool(true))) }
+    if claim && over { fields.append(("claim", .bool(true))) }
     // the device (web f6aaa1c7, PROTOCOL.md `c`)
     fields.append(("c", .string(device.wire)))
     let frame = JS.object(fields)
