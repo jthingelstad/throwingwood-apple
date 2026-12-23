@@ -273,6 +273,7 @@ import Testing
     "POST /account/steam/pair/start": "the Steam desktop's",
     "POST /account/tv/confirm": "a phone confirms a TV's code on the web's /tv page; the app has no confirm screen",
     "POST /push": "the pitch server's call to the api",
+    "PUT /account/turn-notices": "only an account with a game mode has it, and the modes are 4.0's",
     "POST /reel": "retired: the apps make no reels since 3.0",
   ]
 
