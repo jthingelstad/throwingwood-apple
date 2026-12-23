@@ -51,8 +51,8 @@ set -euo pipefail
 # The engines this build carries, decided here and nowhere else (docs/ENGINES.md): the
 # release every new match plays on, and the previous release's (at most one), kept for
 # a pitch that plays on it and a kept solo match made on it.
-TAG=v3.3.3
-OLDER=(v3.2.1)
+TAG=v3.3.4
+OLDER=(v3.2.2)
 # Development solo only. Not advertised by the normal catalog or used to
 # migrate a saved game. The resource and corpus use the same checks as OLDER.
 DEVELOPMENT=v4.1.0
@@ -230,6 +230,12 @@ finish_sync() {
 }
 
 case "${1:-}" in
+  active-tag)
+    case "$(cat "$root/VERSION")" in
+      4.*) echo "${DEVELOPMENT:?4.x needs its pinned engine}" ;;
+      *) echo "$TAG" ;;
+    esac
+    ;;
   sync)
     check_older
     [[ $status == 0 ]] || exit "$status"
@@ -311,7 +317,7 @@ case "${1:-}" in
     exit $status
     ;;
   *)
-    echo "usage: scripts/vendor-engine.sh sync | check | check-artifact path" >&2
+    echo "usage: scripts/vendor-engine.sh sync | check | active-tag | check-artifact path" >&2
     exit 64
     ;;
 esac

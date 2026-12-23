@@ -260,7 +260,7 @@ xcodebuild -exportArchive -archivePath "$archive" \
   -exportOptionsPlist "$options" -exportPath "$out/export" \
   -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
 printf '{"commit":"%s","version":"%s","build":%s,"platform":"%s","engine":"%s","upload":"accepted"}\n' \
-  "$sha" "$version" "$build" "$platform" "$(sed -n 's/^TAG=//p' scripts/vendor-engine.sh)" > "$out/manifest.json"
+  "$sha" "$version" "$build" "$platform" "$(scripts/vendor-engine.sh active-tag)" > "$out/manifest.json"
 echo "Uploaded. App Store Connect takes a few minutes to process it; then it is in TestFlight."
 # App Store promotion uses this same binary and commit. If GitHub is down
 # after upload, run the script again: it finds the build at App Store Connect and
