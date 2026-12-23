@@ -94,7 +94,7 @@ public enum HeaderWords {
     if r1 == "KING" { return gameText("at the king") }
     let parts = r1.split(separator: " ")
     if parts.count == 2, parts[0] == "FIELD", let n = Int(parts[1]) {
-      return gameText("\(n) field \(n == 1 ? gameText("kubb") : gameText("kubbs"))")
+      return "\(n) " + (n == 1 ? gameText("field kubb") : gameText("field kubbs"))
     }
     return nil
   }

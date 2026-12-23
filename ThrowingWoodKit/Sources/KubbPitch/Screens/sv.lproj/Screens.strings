@@ -5,6 +5,7 @@
 " Bot" = " Bot";
 " Go for the king." = " Sikta på kungen.";
 " Join a team on your phone." = " Gå med i ett lag på mobilen.";
+" One field kubb to clear first." = " Fäll först en fältkubb.";
 " Spend it" = " Använd den";
 " The Kid line is {0} {1} out." = " Barnlinjen är {0} {1} bort.";
 " The target is {0} out." = " Målet är {0} bort.";
@@ -17,11 +18,11 @@
 " on the right" = " till höger";
 " on turn {0}." = " i omgång {0}.";
 " resigned" = " gav upp";
-" to clear first." = " att fälla först.";
 " toppled the king" = " fällde kungen";
 " toppled the king with a kubb" = " fällde kungen med en kubb";
 " versus " = " mot ";
 " won" = " vann";
+" {0} field kubbs to clear first." = " {0} fältkubbar att fälla först.";
 " · Uneven taps" = " · Ojämna tryck";
 " · bot" = " · bot";
 " · {0} BASE {1}" = " · {0} BAS {1}";
@@ -1988,6 +1989,7 @@
 "Throw in kubbs that end up touching." = "Kasta in kubbar så att de rör vid varandra.";
 "Throw meter, shown for watching only." = "Kastmätare, visas bara för åskådare.";
 "Throw meter. Press THROW and the ring drops. Press again in the stripes for power, then on the solid mark to release." = "Kastmätare. Tryck på KASTA så sjunker ringen. Tryck vid ränderna för kraft och vid den fyllda markeringen för att släppa.";
+"Throw one kubb into the other half." = "Kasta en kubb på andra planhalvan.";
 "Throw set-up" = "Kastinställningar";
 "Throw side" = "Kastsida";
 "Throw the kubb into their half" = "Kasta kubben på deras planhalva";
@@ -1995,8 +1997,8 @@
 "Throw to go again" = "Nytt öppningskast";
 "Throw to go. Closest to the king goes first." = "Öppningskast. Närmast kungen börjar.";
 "Throw {0} batons." = "Kasta {0} kastpinnar.";
-"Throw {0} into the other half." = "Kasta {0} på andra planhalvan.";
 "Throw {0} kubbs in, then {1} batons." = "Kasta in {0} kubbar, sedan {1} kastpinnar.";
+"Throw {0} kubbs into the other half." = "Kasta {0} kubbar på andra planhalvan.";
 "Throw-off" = "Särspel";
 "Throw-off hit" = "Träff i särspel";
 "Thrower's" = "Kastarens";
@@ -2477,7 +2479,6 @@
 "{0} degrees down" = "{0} grader nedåt";
 "{0} degrees {1}" = "{0} grader {1}";
 "{0} disconnected." = "{0} har kopplats från.";
-"{0} field {1}" = "{0} fält{1}";
 "{0} games" = "{0} matcher";
 "{0} games with you" = "{0} spel med dig";
 "{0} had {1} {2} left." = "{0} hade {1} {2} kvar.";

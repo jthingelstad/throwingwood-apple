@@ -78,6 +78,10 @@ import Testing
       #expect(VersionWords.newer(["Ada"]).hasPrefix("Ada hat eine neuere Version"))
       #expect(VersionWords.newer(["Ada", "Bo"]).hasPrefix("Ada und Bo haben eine neuere Version"))
       #expect(SeatWords.throwing("Open") == "Open wirft")
+      #expect(HeaderWords.aimsAt("FIELD 1") == "1 Feldkubb")
+      #expect(HeaderWords.aimsAt("FIELD 2") == "2 Feldkubbs")
+      #expect(HandoffWords.line(batons: 6, kubbs: 1, at: nil) == "Wirf einen Kubb in die andere Hälfte.")
+      #expect(HandoffWords.line(batons: 6, kubbs: 0, at: "FIELD 1") == "Sechs Wurfhölzer. Zuerst einen Feldkubb abräumen.")
       #expect(LobbyWords.throwLine("easy") == "Wurf: Leicht")
       words.use(.sv)
       #expect(Badges.levelNames["one"] == "Erhållet")
@@ -86,6 +90,8 @@ import Testing
       #expect(LobbyWords.newerOff(["Vind"]).hasPrefix("Vind är inte med i det här spelet."))
       #expect(LobbyWords.newerOff(["Vind", "Stapling"]).hasPrefix("Vind och Stapling är inte med i det här spelet."))
       #expect(SeatWords.throwing("Open") == "Open kastar")
+      #expect(HeaderWords.aimsAt("FIELD 2") == "2 fältkubbar")
+      #expect(HandoffWords.line(batons: 6, kubbs: 2, at: nil) == "Kasta två kubbar på andra planhalvan.")
     }
   }
 

@@ -5,6 +5,7 @@
 " Bot" = " Bot";
 " Go for the king." = " Ziele auf den König.";
 " Join a team on your phone." = " Tritt auf dem Handy einem Team bei.";
+" One field kubb to clear first." = " Zuerst einen Feldkubb abräumen.";
 " Spend it" = " Einlösen";
 " The Kid line is {0} {1} out." = " Die Kinderlinie ist {0} {1} entfernt.";
 " The target is {0} out." = " Das Ziel ist {0} entfernt.";
@@ -17,11 +18,11 @@
 " on the right" = " rechts";
 " on turn {0}." = " in Zug {0}.";
 " resigned" = " hat aufgegeben";
-" to clear first." = " zuerst abräumen.";
 " toppled the king" = " hat den König umgeworfen";
 " toppled the king with a kubb" = " hat den König mit einem Kubb umgeworfen";
 " versus " = " gegen ";
 " won" = " hat gewonnen";
+" {0} field kubbs to clear first." = " {0} Feldkubbs zuerst abräumen.";
 " · Uneven taps" = " · Unregelmäßig getippt";
 " · bot" = " · Bot";
 " · {0} BASE {1}" = " · {0} BASIS {1}";
@@ -1988,6 +1989,7 @@
 "Throw in kubbs that end up touching." = "Wirf die Kubbs so ein, dass sie einander berühren.";
 "Throw meter, shown for watching only." = "Wurfanzeige, nur zum Zuschauen.";
 "Throw meter. Press THROW and the ring drops. Press again in the stripes for power, then on the solid mark to release." = "Wurfanzeige. Drücke WERFEN, damit der Ring sinkt. Drücke bei den Streifen für Kraft und an der ausgefüllten Markierung zum Loslassen.";
+"Throw one kubb into the other half." = "Wirf einen Kubb in die andere Hälfte.";
 "Throw set-up" = "Wurfeinstellungen";
 "Throw side" = "Wurfseite";
 "Throw the kubb into their half" = "Wirf den Kubb in ihre Hälfte";
@@ -1995,8 +1997,8 @@
 "Throw to go again" = "Eröffnungswurf wiederholen";
 "Throw to go. Closest to the king goes first." = "Eröffnungswurf. Wer dem König am nächsten kommt, beginnt.";
 "Throw {0} batons." = "Wirf {0} Wurfhölzer.";
-"Throw {0} into the other half." = "Wirf {0} in die andere Hälfte.";
 "Throw {0} kubbs in, then {1} batons." = "Wirf {0} Kubbs ein, dann {1} Wurfhölzer.";
+"Throw {0} kubbs into the other half." = "Wirf {0} Kubbs in die andere Hälfte.";
 "Throw-off" = "Stechen";
 "Throw-off hit" = "Treffer im Stechen";
 "Thrower's" = "Des Werfers";
@@ -2477,7 +2479,6 @@
 "{0} degrees down" = "{0} Grad nach unten";
 "{0} degrees {1}" = "{0} Grad {1}";
 "{0} disconnected." = "Verbindung mit {0} getrennt.";
-"{0} field {1}" = "{0} Feld{1}";
 "{0} games" = "{0} Spiele";
 "{0} games with you" = "{0} Spiele mit dir";
 "{0} had {1} {2} left." = "{0} hatte noch {1} {2}.";
