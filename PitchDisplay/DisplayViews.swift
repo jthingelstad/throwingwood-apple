@@ -194,7 +194,7 @@ struct DisplayRoot: View {
         guard let model, model.modeLaunch?.id == launch.id, target.link.observe else { return }
         model.modeLaunch = nil
         if let id = target.variant { model.mode(id, link: target.link) }
-        else { model.watch(target.link.code) }
+        else if let watcher = PitchMove.Watcher(target) { model.followGroup(watcher) }
       }
     }
     #endif
@@ -258,6 +258,13 @@ struct DisplayPitch: View {
             matchControls.displayScaled()
           }
         case .outOfStep: DisplayOutOfStep(model: model, game: game).displayScaled()
+        case .noGame:
+          if let next = model.groupWatcher?.retry(game.link, stage: game.stage) {
+            DisplayStatus(model: model, text: gameText("Waiting for the others"), ends: false).displayScaled()
+              .task(id: ObjectIdentifier(game)) { await model.retryGroup(game, next: next) }
+          } else {
+            DisplayStatus(model: model, text: DisplayWords.status(game), ends: true).displayScaled()
+          }
         default: DisplayStatus(model: model, text: DisplayWords.status(game), ends: ends(game)).displayScaled()
         }
         }

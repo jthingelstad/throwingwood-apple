@@ -411,6 +411,21 @@ import SwiftUI
     return (link, PitchMade(record: record, making: making))
   }
 
+  private(set) var groupWatcher: PitchMove.Watcher?
+
+  func followGroup(_ watcher: PitchMove.Watcher) {
+    remote()
+    enter(watcher.link, create: false, watcher: watcher)
+  }
+
+  func retryGroup(_ game: OnlinePitch, next: PitchMove.Watcher) async {
+    let owner = account.account?.id
+    do { try await Task.sleep(for: .seconds(3)) } catch { return }
+    guard !Task.isCancelled, online === game, screen == .pitch, owner == account.account?.id,
+          groupWatcher?.retry(game.link, stage: game.stage) == next else { return }
+    enter(next.link, create: false, watcher: next)
+  }
+
   /// "Watch": an open game, or a code, as an observer.
   func watch(_ input: String) {
     remote()
@@ -452,9 +467,11 @@ import SwiftUI
   var accountsOn: Bool { DisplayDevice.isTV && socialOn(.accounts) }
 
   private func enter(
-    _ link: PitchLink?, create: Bool, quickScene: String? = nil, given: PitchMade? = nil, pin: String? = nil
+    _ link: PitchLink?, create: Bool, quickScene: String? = nil, given: PitchMade? = nil, pin: String? = nil,
+    watcher: PitchMove.Watcher? = nil
   ) {
     request?.cancel()
+    groupWatcher = watcher
     let previous = online
     online = nil
     pinState = TVPinState()
@@ -545,6 +562,7 @@ import SwiftUI
   /// pressed LEAVE), or straight to the screensaver (a kiosk pitch nobody is on now).
   private func off(toScreensaver: Bool) {
     request?.cancel()
+    groupWatcher = nil
     let game = online
     online = nil
     replay = nil
@@ -565,6 +583,7 @@ import SwiftUI
   /// who scanned its code (`kiosk`), or taken over by START A PITCH.
   private func show(_ game: OnlinePitch, kiosk: Bool) {
     request?.cancel()
+    groupWatcher = nil
     kioskPitch = nil
     kioskCode = nil
     online = game
