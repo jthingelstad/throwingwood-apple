@@ -1,6 +1,6 @@
 import Foundation
 import KubbEngine
-import KubbPitch
+@testable import KubbPitch
 import Testing
 @testable import KubbRenderer
 
@@ -24,6 +24,23 @@ import Testing
       try game.down(.space, at: t)
       game.up(.space)
     }
+  }
+
+  @Test func waitingForAWeek() throws {
+    let match = try JSONNode.parse(#"{"n":3,"seq":42,"claim":123000}"#)
+    func claim(_ now: Int, own: String? = "A", observing: Bool = false,
+               seq: Int = 42, kind: String = "throw", attacker: String = "B") -> PitchController.Recovery? {
+      PitchController.Recovery.due(match, n: 3, seq: seq, now: now, own: own, watching: observing,
+           kind: kind, turn: "B", attacker: attacker)
+    }
+    #expect(claim(122999) == nil)
+    #expect(claim(123000, observing: true) == nil)
+    #expect(claim(123000, own: "B") == nil)
+    #expect(claim(123000, seq: 43) == nil)
+    #expect(claim(123000, kind: "raise") == nil)
+    #expect(claim(123000, attacker: "A") == nil)
+    #expect(claim(123000) == .overdue(n: 3, seq: 42, side: "B"))
+    #expect(claim(123001, kind: "variant") == .overdue(n: 3, seq: 42, side: "B"))
   }
 
   @Test func handAccounting() throws {

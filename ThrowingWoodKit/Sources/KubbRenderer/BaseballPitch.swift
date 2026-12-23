@@ -207,6 +207,13 @@ import Observation
     }
   }
 
+  var recovery: PitchController.Recovery? { ready ? online.controller.recovery : nil }
+
+  func recover(_ prompt: PitchController.Recovery) throws {
+    guard ready, recovery == prompt else { throw PitchError("not-acting") }
+    try online.controller.recover(prompt, at: online.board.stamp())
+  }
+
   func resign() throws {
     guard ready, let side, online.board.acceptsInput, online.board.need?.kind != "over" else {
       throw PitchError("not-acting")
