@@ -7,6 +7,8 @@ public struct DialState: Decodable, Equatable, Sendable {
   public let phase: String
   public let arm, crank, back, deadDeg, overDeg: Double
   public internal(set) var timedStopMax: Double?
+  /// Only a 4.x dial supplies the hand. Older releases keep their existing input.
+  public internal(set) var timing: HandTiming?
   public let powerLo, powerHi, releaseLo, releaseHi, lastBack, lastStop: Double?
   public struct Crossing: Decodable, Equatable, Sendable {
     public let band, edge: String

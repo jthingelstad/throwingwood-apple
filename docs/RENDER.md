@@ -2,6 +2,38 @@
 
 Practice opens on grass, in Park; the practice menu picks a scene, which brings its own surface and set (engine 1.10.0: no surface picker). Tap the pitch to put the circle there (a tap on or beside a standing kubb aims at it), or drag anywhere to place it exactly. On iPhone and iPad a baton drag keeps its final point on lift. The circular lens looks down at 65° from the player’s side, showing 45 cm across at the selected ground point, with a line from the stance. On 3.2 an amber ! marks a fallen kubb the previous miss struck first if it remains in the approach. The symbol stays inside the rim when the obstruction is outside the view. Walk sideways or change ARC to try another angle. A slow drag over standing wood moves 2 mm per point, easing to 10 mm per point at full speed or on open ground. Inkasts keep their usual movement. To throw, pull down anywhere for distance, let go to start the swing and tap on the solid mark (the timed throw, "The meter" below). The striped band is the backswing and the solid band the release (each with ink end-marks, so they read apart without their colours). Practice takes batons and the engine's `pointer` tune.
 
+## Hand control for 4.x
+
+The first 4.x change is in the kit. The shipped 3.x views keep their existing
+throw. A caller can create a `HandThrow` only when the dial supplies `timing`.
+Use one value per aim and pass the TV's measured lag in seconds at creation.
+
+- Feed button-down events to `press` with the input timestamp in uptime seconds.
+  Use the THROW hit test for the first touch. Send every up edge to `lift`.
+  While `aimLocked`, the entire touch surface and the entire remote pad count.
+  A pause, focus loss, second finger or turn change calls `interrupt`.
+- Read `frame(at:)` for the display and use `HandOverlay.draw` over the pitch.
+  Pass `HandWords.button` and `cue` to the button and its spoken hint. The
+  lesson waits at both marks. The display clock never advances the input.
+- Once queued presses through a time have been delivered, `expire(through:)`
+  lets down a missed swing. A let-down keeps the baton. Only a `release`
+  event carries the measured `hand` for the engine. Send it once.
+
+The reference is the [web Baseball fixture and messages](https://github.com/jthingelstad/throwingwood-web/pull/797)
+for engine 4.0.18. With that web checkout in `$WEB_SOURCE`, refresh the
+fixture and generate the Apple String Catalog together.
+
+```sh
+cp "$WEB_SOURCE/tests/fixtures/baseball-hand.json" ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/
+python3 scripts/hand-catalog.py "$WEB_SOURCE"
+python3 scripts/hand-catalog.py "$WEB_SOURCE" --check
+swift test --package-path ThrowingWoodKit --filter HandThrowTests
+```
+
+Set `SCENE_LOOKS_OUT` to a directory to save pictures of the hand over a
+practice pitch. These tests use the reference dial and expected angles.
+The paired 4.x engine and the app views remain separate integration work.
+
 ## Picture and clock
 
 `KubbRenderer.PitchRenderer.draw(in:size:camera:scene:)` takes a top-left-origin Core Graphics context. Size is in points. The renderer saves and restores the caller's graphics state. The model retains the seeded ground texture, the default stakes and the committed ground mesh between frames. A render never calls Lua.

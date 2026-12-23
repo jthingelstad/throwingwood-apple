@@ -1,0 +1,762 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "active.failed": {
+      "comment": "Moving play to this device failed",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Versuche es gleich noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That did not work. Try again in a moment."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det gick inte. Försök igen om en stund."
+          }
+        }
+      }
+    },
+    "baseball.final": {
+      "comment": "Final score, side A then side B",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endstand, %1$lld zu %2$lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final, %1$lld to %2$lld"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slutresultat, %1$lld mot %2$lld"
+          }
+        }
+      }
+    },
+    "baseball.runs": {
+      "comment": "Baseball Kubb run total on the scorecard",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Run"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Runs"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld run"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld runs"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld poäng"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld poäng"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "timedHand.again": {
+      "comment": "Throw control button and accessible label",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anleitung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide me"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa mig"
+          }
+        }
+      }
+    },
+    "timedHand.aim": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein Ziel und drücke WERFEN."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a target, then press THROW."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj ett mål och tryck på KASTA."
+          }
+        }
+      }
+    },
+    "timedHand.aimAgain": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gutes Timing. Prüfe dein Ziel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good timing. Check your aim."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bra tajming. Kontrollera siktet."
+          }
+        }
+      }
+    },
+    "timedHand.blocked": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefallenes Holz gestreift. Geh einen Schritt zur Seite."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipped fallen wood. Step sideways."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du träffade en liggande pjäs. Ta ett steg åt sidan."
+          }
+        }
+      }
+    },
+    "timedHand.field": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feld · 4,25 m"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Field · 4.25 m"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fält · 4,25 m"
+          }
+        }
+      }
+    },
+    "timedHand.gold": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücke LOSLASSEN bei Gold."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press RELEASE at gold."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på SLÄPP vid guld."
+          }
+        }
+      }
+    },
+    "timedHand.guided": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geführter Wurf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guided throw"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guidat kast"
+          }
+        }
+      }
+    },
+    "timedHand.left": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu weit links. Drücke bei Gold etwas früher."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left. Press gold a little earlier."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För långt åt vänster. Tryck lite tidigare vid guld."
+          }
+        }
+      }
+    },
+    "timedHand.letGo": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücke LOSLASSEN, um loszulassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press RELEASE to let go."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på SLÄPP för att släppa."
+          }
+        }
+      }
+    },
+    "timedHand.long": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu weit. Drücke bei Weiß etwas früher."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long. Press white a little earlier."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För långt. Tryck lite tidigare vid vitt."
+          }
+        }
+      }
+    },
+    "timedHand.missedPower": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KRAFT verpasst. Drücke bei Weiß."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missed POWER. Press at white."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du missade KRAFT. Tryck vid vitt."
+          }
+        }
+      }
+    },
+    "timedHand.missedRelease": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LOSLASSEN verpasst. Drücke bei Gold."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missed RELEASE. Press at gold."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du missade SLÄPP. Tryck vid guld."
+          }
+        }
+      }
+    },
+    "timedHand.moving": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesmal bewegt sich die Hand weiter."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This time the hand keeps moving."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu fortsätter handen att röra sig."
+          }
+        }
+      }
+    },
+    "timedHand.power": {
+      "comment": "Throw control button and accessible label",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KRAFT"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "POWER"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KRAFT"
+          }
+        }
+      }
+    },
+    "timedHand.race": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rennen verwenden das Standardtempo."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Races use Standard timing."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I lopp gäller standardtempo."
+          }
+        }
+      }
+    },
+    "timedHand.ready": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücke WERFEN. Achte auf die Spitze."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press THROW. Watch the tip."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på KASTA. Följ spetsen."
+          }
+        }
+      }
+    },
+    "timedHand.release": {
+      "comment": "Throw control button and accessible label",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LOSLASSEN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RELEASE"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SLÄPP"
+          }
+        }
+      }
+    },
+    "timedHand.right": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu weit rechts. Drücke bei Gold etwas später."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right. Press gold a little later."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För långt åt höger. Tryck lite senare vid guld."
+          }
+        }
+      }
+    },
+    "timedHand.set": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücke KRAFT, um nach vorn zu schwingen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press POWER to start the forward swing."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på KRAFT för att svinga framåt."
+          }
+        }
+      }
+    },
+    "timedHand.short": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu kurz. Drücke bei Weiß etwas später."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short. Press white a little later."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För kort. Tryck lite senare vid vitt."
+          }
+        }
+      }
+    },
+    "timedHand.skip": {
+      "comment": "Throw control button and accessible label",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoppa över"
+          }
+        }
+      }
+    },
+    "timedHand.soon": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu früh. Warte auf Gold."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too soon. Wait for gold."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För tidigt. Vänta på guld."
+          }
+        }
+      }
+    },
+    "timedHand.start": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu früh. Warte auf Weiß."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too soon. Wait for white."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För tidigt. Vänta på vitt."
+          }
+        }
+      }
+    },
+    "timedHand.throw": {
+      "comment": "Throw control button and accessible label",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WERFEN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "THROW"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KASTA"
+          }
+        }
+      }
+    },
+    "timedHand.waitGold": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folge der Spitze bis Gold."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch the tip move to gold."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Följ spetsen till guld."
+          }
+        }
+      }
+    },
+    "timedHand.waitWhite": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folge der Spitze bis Weiß."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch the tip move to white."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Följ spetsen till vitt."
+          }
+        }
+      }
+    },
+    "timedHand.white": {
+      "comment": "Throw lesson, visible cue and spoken prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücke KRAFT bei den weißen Streifen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press POWER at the white stripes."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på KRAFT vid de vita strecken."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
