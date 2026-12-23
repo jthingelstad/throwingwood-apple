@@ -48,7 +48,7 @@ public struct ModeGameView: View {
   @State private var waiting: PitchController.Recovery?
   @State private var shell: HandShell
   @State private var shared = false
-  @State private var afterLesson: (BaseballPitch.Role, PitchLink?)?
+  @State private var hostAfterLesson = false
   @State private var digits = ""
   @State private var invite = ""
   @State private var mode = HandGame.Mode.kubb
@@ -132,10 +132,10 @@ public struct ModeGameView: View {
       if launch?.lesson == true {
         shell.leave()
         launch?.exit(true, false)
-      } else if let (role, link) = afterLesson {
-        afterLesson = nil
+      } else if hostAfterLesson {
+        hostAfterLesson = false
         shell.leave()
-        enter(role, link: link)
+        openPitch(.host, code: nil)
       }
     }
     .onDisappear { shell.leave() }
@@ -416,17 +416,22 @@ public struct ModeGameView: View {
   }
 
   private func enter(_ role: BaseballPitch.Role, link: PitchLink? = nil) {
-    guard let local = shell.local else { return }
+    guard shell.local != nil else { return }
     let code = role == .host ? nil : link ?? JoinCode.read(invite).flatMap(PitchLink.init)
-    // Do this before joining. A shared King Race starts on both screens
-    // at once, and the lesson must not consume a player's race time.
-    if launch != nil, role != .watch, role == .host || code != nil, !HandMilestones.shared.taught {
+    // Host before creation only. Never delay an invited player, a
+    // returning player, a spectator or a group moving to another pitch.
+    if launch != nil, HandMilestones.shared.shouldGuidePitch(creating: role == .host, minor: shell.solo?.board.engine.minor) {
       shell.run {
         try shell.solo?.begin(.init(mode: .practice, level: level), guide: true)
-        afterLesson = (role, code)
+        hostAfterLesson = true
       }
       return
     }
+    openPitch(role, code: code)
+  }
+
+  private func openPitch(_ role: BaseballPitch.Role, code: PitchLink?) {
+    guard let local = shell.local else { return }
     shell.request {
       guard role == .host || code != nil else { throw PitchError("no-pitch") }
       guard role != .host || launch?.canStart != false else { throw PitchError("variant") }

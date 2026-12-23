@@ -72,6 +72,23 @@ import XCTest
     XCTAssertTrue(element("status").label.contains("Baseball Kubb"))
   }
 
+  func testNewPitchOffersTheLessonBeforeCreation() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-pitch.handTaught", "NO", "-AppleLanguages", "(en)"]
+    app.launchEnvironment["SOCIAL"] = "accounts,pitches"
+    for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
+    app.launch()
+    HomeAccountChipTests.pastTheOpening(app)
+    let friend = app.buttons["look-friend"]
+    XCTAssertTrue(friend.waitForExistence(timeout: 16))
+    friend.tap()
+    let skip = app.buttons["hand.skipLesson"]
+    XCTAssertTrue(skip.waitForExistence(timeout: 10))
+    skip.tap()
+    XCTAssertTrue(app.buttons["make-pitch-go"].waitForExistence(timeout: 10))
+  }
+
   /// A signed-in player's real picker over a mode. The optional site
   /// fixture supplies the ordinary catalog and art, always on loopback.
   func testOwnedModeEmotes() throws {
