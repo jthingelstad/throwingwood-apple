@@ -4,6 +4,24 @@ import Testing
 @testable import KubbRenderer
 
 @MainActor struct PitchMoveTests {
+  @Test func aMovedTVWatcherWaitsOnlyForAnEmptyKubbPitchAndStopsAtTwelve() throws {
+    let source = try #require(PitchLink("k7mpq2rstwxy"))
+    let target = "kjk4t4fuewp2"
+    let player = try #require(PitchMove(code: target, variant: nil, from: source, current: "baseball"))
+    #expect(PitchMove.Watcher(player) == nil)
+    let moved = try #require(PitchMove(code: target, variant: nil, from: source.observing(true), current: "speed"))
+    var watcher = try #require(PitchMove.Watcher(moved))
+    #expect(watcher.retry(source.observing(true), stage: .noGame) == nil)
+    #expect(watcher.retry(player.link, stage: .noGame) == nil)
+    #expect(watcher.retry(moved.link, stage: .match) == nil)
+    #expect(watcher.retry(moved.link, stage: .notFound) == nil)
+    for _ in 1...11 {
+      watcher = try #require(watcher.retry(moved.link, stage: .noGame))
+      #expect(watcher.link.observe)
+    }
+    #expect(watcher.retry(moved.link, stage: .noGame) == nil)
+  }
+
   @Test func onlyASeparateSupportedPitchGetsTheWatcher() throws {
     let source = try #require(PitchLink("k7mpq2rstwxy")).observing(true)
     let target = "kjk4t4fuewp2"

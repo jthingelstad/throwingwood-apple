@@ -23,6 +23,23 @@ public struct PitchMove: Equatable, Sendable {
     return (value["variant"]?.raw ?? .null) == .null && value["game"]?.string == nil
   }
 
+  /// A moved observer can arrive before any player. A fresh watch tap,
+  /// a different room or a refusal for another reason must never retry.
+  public struct Watcher: Equatable, Sendable {
+    public let link: PitchLink
+    private var remaining = 11  // 12 attempts including the initial join
+    public init?(_ move: PitchMove) {
+      guard move.link.observe, move.variant == nil else { return nil }
+      link = move.link
+    }
+    public func retry(_ current: PitchLink, stage: OnlinePitch.Stage) -> Watcher? {
+      guard link == current, stage == .noGame, remaining > 0 else { return nil }
+      var next = self
+      next.remaining -= 1
+      return next
+    }
+  }
+
   @MainActor public func verify(api: AccountAPI) async throws {
     let answer = try await api.send("pitch/\(link.code)", query: [.init(name: "variant", value: "any")])
     guard matches(answer["pitch"]) else { throw PitchError("no-pitch") }
