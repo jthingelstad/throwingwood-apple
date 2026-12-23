@@ -219,7 +219,7 @@ struct GiftCard: View {
     }
     Text(GiftWords.newEmote).cardTitle().accessibilityIdentifier("gift-title")
     HStack(spacing: 8) {
-      Text(e?.name ?? "").font(displayFont(24, relativeTo: .title2)).accessibilityIdentifier("gift-emote")
+      Text(e?.displayName ?? "").font(displayFont(24, relativeTo: .title2)).accessibilityIdentifier("gift-emote")
       if let tier = GiftWords.tier(e) {
         Text(tier).labelStyle()
           .padding(.horizontal, 8).padding(.vertical, 2)
@@ -266,7 +266,7 @@ struct GiftCard: View {
       .frame(width: 56, height: 56).clipShape(shape)
       .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        Text(e?.name ?? GiftWords.chips(g.chips)).font(displayFont(24, relativeTo: .title3))
+        Text(e?.displayName ?? GiftWords.chips(g.chips)).font(displayFont(24, relativeTo: .title3))
           .fixedSize(horizontal: false, vertical: true)
         let note = GiftWords.note(g)
         if !note.isEmpty {
