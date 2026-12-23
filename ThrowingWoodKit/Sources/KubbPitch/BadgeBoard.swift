@@ -385,3 +385,63 @@ public enum BadgeWords {
     return "\(reached) \(f.string(from: Date(timeIntervalSince1970: seconds)))"
   }
 }
+
+/// Private mode achievements from GET account/badges?variant=any. Kubb's
+/// totals, ranks, profile cards and Next card deliberately stay separate.
+public struct ModeBadgeGroup: Sendable, Equatable, Identifiable {
+  public let id, name: String
+  public let badges: [BoardBadge]
+  public var displayName: String { ScreenWords.shared.label(name) }
+  public var earned: Int { badges.filter { $0.level > 0 }.count }
+
+  public static func read(_ reply: JSONNode) -> [ModeBadgeGroup] {
+    var seen = Set<String>()
+    var families = Set<String>()
+    let rows = reply["badges"]?.items ?? []
+    return (reply["groups"]?.items ?? []).compactMap { group in
+      guard let id = group["id"]?.string, Badges.isId(id), families.insert(id).inserted,
+            let title = group["name"]?.string, !title.isEmpty else { return nil }
+      let badges: [BoardBadge] = rows.compactMap { row in
+        guard row["group"]?.string == id,
+              let key = row["id"]?.string, Badges.isId(key),
+              let name = row["name"]?.string, !name.isEmpty,
+              let words = row["words"]?.string else { return nil }
+        let targets = Badges.levels.map { row["levels"]?[$0]?.int }
+        guard targets.allSatisfy({ ($0 ?? 0) > 0 }), seen.insert(key).inserted else { return nil }
+        // The server grants each level. A lower count can be better, and
+        // crossing a threshold before verification must not grant a badge.
+        let index = row["level"]?.string.flatMap { Badges.levels.firstIndex(of: $0) }
+        var dates = [String: Double]()
+        for step in Badges.levels { dates[step] = row["earned"]?[step]?.double }
+        return BoardBadge(id: key, family: id, name: name, words: words,
+                          kind: row["best"]?.bool == true ? "mode-best" : "mode",
+                          levels: targets, count: max(0, row["count"]?.int ?? 0),
+                          level: index.map { $0 + 1 } ?? 0, earned: dates)
+      }
+      return badges.isEmpty ? nil : ModeBadgeGroup(id: id, name: title, badges: badges)
+    }
+  }
+
+  /// Never fetch an arbitrary URL supplied in an account reply.
+  public static func icon(_ id: String, level: String, px: Double) -> String? {
+    guard Badges.isId(id), Badges.levels.contains(level) else { return nil }
+    let size = [64, 128, 256, 512].first { Double($0) >= px } ?? 512
+    return "/art/modes/\(id)-\(level)-\(size).png"
+  }
+}
+
+extension BoardBadge {
+  public var modeBadge: Bool { kind == "mode" || best }
+  public var best: Bool { kind == "mode-best" }
+  public var bestLine: String {
+    guard count > 0 else { return BadgeWords.notYet }
+    return gameText("Best · \(count) batons")
+  }
+}
+
+extension AccountAPI {
+  public func modeBadges() async throws -> [ModeBadgeGroup] {
+    let reply = try await send("account/badges", query: [URLQueryItem(name: "variant", value: "any")])
+    return ModeBadgeGroup.read(reply)
+  }
+}
