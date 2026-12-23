@@ -32,11 +32,32 @@ swift test --package-path ThrowingWoodKit --filter ScreenWordsTests
 
 ## Hand control for 4.x
 
-Run a Debug scheme with the launch argument `-TW4` on iPhone, iPad, Mac Catalyst
-or Apple TV. The launch route opens a local solo game. It stays offline unless
-the developer also enables [shared Baseball](#shared-baseball-on-loopback).
-Without the argument the normal application opens on 3.x. Release builds
-omit the development screen.
+The normal 4.0 application starts on 4.1. Complete an ordinary game to
+discover modes on Home. The local API can advertise public modes with
+KUBB_DEV_PUBLIC_MODES=baseball,speed,power. A valid public list is kept for
+offline play. A signed-in player uses the account’s grants, and an existing
+save can still resume after a mode closes. The TV watches shared modes and
+plays local games. A player may invite a friend or resume from Your games
+on iPhone, iPad or Mac. An observer never advances a turn. For a test run:
+
+- Launch the normal scheme against the local services. Finish or resign an
+  ordinary game, then return Home. Try the guided hand, automatic language
+  and explicit English, German or Swedish. Resume a previous 3.2 or 3.3
+  save before starting a new game to verify the older input is preserved.
+- In Speed Kubb race to the king locally or with a friend, or play Kubb 99
+  with seven bots. In Power Kubb (Beta), buy a move on your turn. Close
+  and reopen each game. Finish it and play the last solo recording.
+- Signed mode results appear under Your games after server verification.
+  The server checks each game before awarding chips. Guest saves and
+  recordings stay local and separate from every signed-in account.
+- Run ModeGameTests and the simulator DevelopmentGameTests.testModesFromHome.
+  The latter exercises the actual Home while offline, including the public
+  cache, Speed, Kubb 99, Power and the ordinary Practice hand.
+
+For isolated fixture work, Debug also accepts -TW4 on iPhone, iPad,
+Mac Catalyst and Apple TV. It opens a local test board, offline unless
+[shared Baseball](#shared-baseball-on-loopback) is enabled. Release
+builds omit this launch shortcut.
 
 1. Choose Baseball Kubb, six to nine innings, your throw level and a bot.
    Start the game. The first throw waits at white and gold, then the same

@@ -43,6 +43,56 @@ import Testing
     #expect(claim(123001, kind: "variant") == .overdue(n: 3, seq: 42, side: "B"))
   }
 
+  @Test func modeDiscoveryAndKillSwitch() throws {
+    try temporary { defaults, _ in
+      let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
+                           session: MemoryAccountSession())
+      let access = ModeAccess(api: api, defaults: defaults)
+      let player = try #require(Account.read(JSONNode.parse(#"{"id":"123","email":"local@test.invalid","modes":["power"]}"#)))
+      #expect(api.request("pitch").value(forHTTPHeaderField: "x-throwing-wood-modes") == "4.1")
+      #expect(access.allowed("power", for: player))
+      #expect(!access.allowed("power", for: nil))
+      access.update(Data(#"{"engine":"4.1","public":["speed"],"disabled":[],"beta":["power"]}"#.utf8))
+      #expect(ModeLaunch.choices(access: access, player: nil).isEmpty)
+      access.finished()
+      #expect(ModeLaunch.choices(access: access, player: nil).contains("speed"))
+      let cached = ModeAccess(api: api, defaults: defaults)
+      #expect(cached.allowed("speed", for: nil))
+      #expect(!cached.allowed("power", for: nil))
+      for invalid in ["4.2", "3.3"] {
+        cached.update(Data(#"{"engine":"\#(invalid)","public":["power"],"disabled":[],"beta":[]}"#.utf8))
+        #expect(!cached.allowed("power", for: nil))
+      }
+      cached.update(Data(#"{"engine":"4.1","public":["speed"],"disabled":["speed","power"],"beta":["power"]}"#.utf8))
+      #expect(!cached.allowed("power", for: player))
+      #expect(!cached.allowed("speed", for: nil))
+    }
+  }
+
+  @Test(arguments: ["3.3", "3.2"])
+  func legacySavesResumeAndFinish(_ minor: String) throws {
+    try temporary { _, dir in
+      let catalog = try EngineCatalog.development()
+      #expect(catalog.versions == ["4.1.0", "3.3.4", "3.2.2"])
+      let old = try PitchSession(appVersion: "test", catalog: catalog)
+      try old.useEngine(minor: minor)
+      let save = MatchSave(file: dir.appending(path: "solo.json"))
+      try old.openMatch("new", json: #"{"mode":"match","seed":4012,"first":"A","cpu":"B"}"#, save: save)
+      try old.checkpoint()
+      let current = try PitchSession(appVersion: "4.0.0", catalog: catalog)
+      let snapshot = try #require(try save.read())
+      try current.restore(snapshot, save: save)
+      #expect(current.engine.minor == minor)
+      try current.resign()
+      try current.finishFlight()
+      #expect(current.need?.kind == "over")
+      #expect(try !save.holdsUnfinished())
+      try current.practice()
+      #expect(current.engine.minor == "4.1")
+      #expect(current.dial.timing != nil)
+    }
+  }
+
   @Test func modeHistoryKeepsPendingSeparate() throws {
     let raw = try JSONNode.parse(#"{"variant":"speed","over":true,"at":1234,"chips":null,"game":"many","checked":null,"won":true}"#)
     #expect(ModeEntry(raw, variant: "baseball") == nil)

@@ -144,6 +144,16 @@ public enum PitchRenderer {
     // its own look keeps its exact terrain, including practice with an unnamed pitch.
     let scene = shown == SceneID.shown(scene.look) ? scene : scene.dressed(shown)
     let p = Painter(ctx: context, projection: scene.projection(size, camera))
+    if let lane = scene.speedLane {
+      p.speedway(lane: lane, lights: scene.speedLights ?? 0)
+      p.finishMode(scene)
+      return
+    }
+    if let power = scene.forge {
+      p.forge(power)
+      p.finishMode(scene)
+      return
+    }
     if scene.surface == .foam || scene.surface == .regolith {
       p.venue(
         scene, reduced: reduced, time: reduced ? 0 : time, scenery: scenery,
@@ -182,8 +192,9 @@ public enum PitchRenderer {
     }
     p.marks(scene)
     p.kidCones(scene)
+    if scene.baseballAway != nil { p.modeArc(scene) }
     p.pieces(scene)
-    if let arc = scene.arc { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
+    if let arc = scene.arc, scene.baseballAway == nil { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 }
 
