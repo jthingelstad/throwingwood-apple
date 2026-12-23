@@ -59,6 +59,27 @@ meaning.
 A screen is counted when it is shown and is another than the last screen counted, so a
 menu, a sheet or a card over a match and back is the same screen.
 
+## Hand on 4.1 (iPhone, iPad, Mac Catalyst and Apple TV)
+
+This follows the web's hand-learning definitions. Keep only the completion
+flags and the ordinal, locally on this installation. The first-hit population
+is released live human batons on 4.1, including free practice. Exclude Kid,
+lessons, openings, inkasts, bots, scripted throws, replays, races and observers.
+The four first-hit bins are mutually exclusive. A later first hit sends nothing.
+
+| Kind | Name | When counted |
+| --- | --- | --- |
+| action | `hand_started` | First eligible baton released. This is the first-hit denominator. |
+| action | `hand_lesson_done` | First lesson decision was completing it. |
+| action | `hand_lesson_skip` | First lesson decision was skipping it. |
+| action | `hand_hit_1` | First legal knockdown on baton 1. |
+| action | `hand_hit_3` | First legal knockdown on baton 2 or 3. |
+| action | `hand_hit_6` | First legal knockdown on baton 4 to 6. |
+| action | `hand_hit_12` | First legal knockdown on baton 7 to 12. |
+| action | `hand_let_down` | Missed a timing window outside a lesson or race. This costs no baton. |
+| action | `hand_level_changed` | Changed the hand difficulty. |
+| action | `hand_game_finished` | First completed 4.1 game as a player, including races. Exclude Kid, practice, observers and replays. |
+
 ## iPhone and iPad (`ThrowingWood`)
 
 | Kind | Name | When |

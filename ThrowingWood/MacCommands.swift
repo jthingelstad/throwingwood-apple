@@ -53,7 +53,7 @@ extension GameModel {
     // PitchSession is not observable. Re-evaluate the menu and controller hints
     // when a throw finishes or the server hands the turn to this player.
     _ = (revision, onlineRevision, playing)
-    return pitch != nil && error == nil && notice == nil && accountSheet == nil && display == nil &&
+    return modeLaunch == nil && pitch != nil && error == nil && notice == nil && accountSheet == nil && display == nil &&
       webReplay == nil && update != .updateToKeepPlaying && online?.versionCard == nil &&
       !emoteOpen && !mac.showControls && mac.layers.isEmpty && !mac.hasPresentation
   }
