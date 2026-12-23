@@ -186,10 +186,10 @@ public enum YouWords {
   public static func games(_ n: Int) -> String { n == 1 ? gameText("1 game") : gameText("\(n) games") }
   public static var madeIt: String { gameText("made it") }
   public static var youPlayHere: String { gameText("you play here too") }
-  public static let following = "following"
+  public static var following: String { gameText("following") }
   public static func lastGame(_ when: String) -> String { gameText("last game \(when)") }
   public static var noGames: String { gameText("no games yet") }
-  public static let loading = "Loading..."
+  public static var loading: String { gameText("Loading...") }
   public static var failed: String { gameText("Couldn't load this player. Check the connection and try again.") }
   public static var gone: String { gameText("Nobody has that tag.") }
   public static var tryAgain: String { gameText("TRY AGAIN") }

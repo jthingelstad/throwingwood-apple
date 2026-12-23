@@ -63,7 +63,7 @@ struct ScoreStrip: View {
       face(us)
       side(us, trailing: false)
       if let them {
-        Text("vs").font(.custom("LondrinaSolid-Black", size: 15)).foregroundStyle(Color.woodMuted)
+        Text(gameText("vs")).font(.custom("LondrinaSolid-Black", size: 15)).foregroundStyle(Color.woodMuted)
           .accessibilityHidden(true)
         side(them, trailing: true)
         face(them)

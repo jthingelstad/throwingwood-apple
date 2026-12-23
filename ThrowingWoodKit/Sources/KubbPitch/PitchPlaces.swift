@@ -115,7 +115,7 @@ public enum PlaceWords {
   public static var visSignIn: String { gameText("Sign in to put this pitch in Pitches near me.") }
   public static var visUnknown: String { gameText("Couldn't check where this pitch is listed. Try again.") }
   public static var visFailed: String { gameText("Couldn't change who can join. Try again.") }
-  public static let saved = "Saved."
+  public static var saved: String { gameText("Saved.") }
   public static var byCode: [String: String] {
     [
       "not-maker": gameText("Only the player who made this pitch can set its place."),

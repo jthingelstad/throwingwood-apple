@@ -631,7 +631,7 @@ enum TVPressSource { case controller, window, command }
   /// The words over the pitch: the title, the turn's line, the help.
   var title: String {
     guard let s = session, let kind else { return "" }
-    if case .practice = kind { return "Practice" }
+    if case .practice = kind { return gameText("Practice") }
     let n = s.need
     if let w = n?.winner { return gameText("\(SeatWords.shown(w.winnerName, level: botLevel)) wins") }
     guard let turn = n?.turn else { return "" }

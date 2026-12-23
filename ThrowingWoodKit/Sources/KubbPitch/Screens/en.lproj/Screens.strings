@@ -404,6 +404,7 @@
 "Checking the finish" = "Checking the finish";
 "Checking the link..." = "Checking the link...";
 "Checking the match" = "Checking the match";
+"Checking..." = "Checking...";
 "Checking…" = "Checking…";
 "Cheese Grin" = "Cheese Grin";
 "Chef’s Kiss" = "Chef’s Kiss";
@@ -510,6 +511,8 @@
 "Crown Tip" = "Crown Tip";
 "Crying Baton" = "Crying Baton";
 "Czechia Flag Bearer" = "Czechia Flag Bearer";
+"D-pad down, then left / right" = "D-pad down, then left / right";
+"D-pad up, then left / right" = "D-pad up, then left / right";
 "DELETE" = "DELETE";
 "DELETE ACCOUNT" = "DELETE ACCOUNT";
 "DONE" = "DONE";
@@ -875,12 +878,14 @@
 "Live" = "Live";
 "Loading pitches" = "Loading pitches";
 "Loading the pitch..." = "Loading the pitch...";
+"Loading..." = "Loading...";
 "Locked until this game ends." = "Locked until this game ends.";
 "Locker" = "Locker";
 "Locker unavailable" = "Locker unavailable";
 "Looking for open games..." = "Looking for open games...";
 "Looking up tags is not open yet." = "Looking up tags is not open yet.";
 "Looking up the tag..." = "Looking up the tag...";
+"Looking..." = "Looking...";
 "Looks good. It is checked when you save." = "Looks good. It is checked when you save.";
 "Lose a baseline kubb" = "Lose a baseline kubb";
 "Lost" = "Lost";
@@ -1034,6 +1039,7 @@
 "No open games want players right now." = "No open games want players right now.";
 "No open pitches yet." = "No open pitches yet.";
 "No open seats right now." = "No open seats right now.";
+"No pitch called \"{0}\"." = "No pitch called \"{0}\".";
 "No pitch with that code. Check the letters, or paste the whole link." = "No pitch with that code. Check the letters, or paste the whole link.";
 "No pitch with that code. It may have closed: a pitch closes 30 days after its last game." = "No pitch with that code. It may have closed: a pitch closes 30 days after its last game.";
 "No pitches here" = "No pitches here";
@@ -1169,6 +1175,7 @@
 "Opening pitch…" = "Opening pitch…";
 "Opens Throwing Wood in the App Store" = "Opens Throwing Wood in the App Store";
 "Opens it large. Swipe up or down to adjust." = "Opens it large. Swipe up or down to adjust.";
+"Optional." = "Optional.";
 "Optional. An account keeps your profile and your badges. Your email is never shown to other players." = "Optional. An account keeps your profile and your badges. Your email is never shown to other players.";
 "Optional. Keeps your profile." = "Optional. Keeps your profile.";
 "Options" = "Options";
@@ -1467,7 +1474,9 @@
 "Sand" = "Sand";
 "Save failed" = "Save failed";
 "Saved throwing-wood-account.json." = "Saved throwing-wood-account.json.";
+"Saved." = "Saved.";
 "Saves one of your kubbs once" = "Saves one of your kubbs once";
+"Saving..." = "Saving...";
 "Sawdust Sneeze" = "Sawdust Sneeze";
 "Scan the code, then ask for the PIN." = "Scan the code, then ask for the PIN.";
 "Scan the code, then type the PIN." = "Scan the code, then type the PIN.";
@@ -1497,6 +1506,7 @@
 "Send me the newsletter" = "Send me the newsletter";
 "Send the link again, or play when they come." = "Send the link again, or play when they come.";
 "Send the link to a friend" = "Send the link to a friend";
+"Sending..." = "Sending...";
 "Sent" = "Sent";
 "Sent, thank you." = "Sent, thank you.";
 "Set up your game" = "Set up your game";
@@ -2289,6 +2299,7 @@
 "baton" = "baton";
 "batons" = "batons";
 "beginner" = "beginner";
+"bot" = "bot";
 "both king" = "both king";
 "build {0}" = "build {0}";
 "casual" = "casual";
@@ -2311,13 +2322,16 @@
 "field kubbs" = "field kubbs";
 "first" = "first";
 "five" = "five";
+"following" = "following";
 "forgiving" = "forgiving";
 "four" = "four";
 "game" = "game";
 "games" = "games";
+"guest" = "guest";
 "hard but readable" = "hard but readable";
 "has" = "has";
 "have" = "have";
+"host" = "host";
 "in" = "in";
 "in a row" = "in a row";
 "in play" = "in play";
@@ -2368,6 +2382,7 @@
 "one" = "one";
 "open" = "open";
 "open until {0}" = "open until {0}";
+"pitches" = "pitches";
 "places a kubb" = "places a kubb";
 "play again" = "play again";
 "plays if nobody joins" = "plays if nobody joins";
@@ -2412,6 +2427,7 @@
 "turns" = "turns";
 "two" = "two";
 "us" = "us";
+"vs" = "vs";
 "waiting to start" = "waiting to start";
 "wild" = "wild";
 "win" = "win";
@@ -2419,6 +2435,7 @@
 "wins" = "wins";
 "with {0}" = "with {0}";
 "without a game" = "without a game";
+"won" = "won";
 "you" = "you";
 "you play here too" = "you play here too";
 "you played 1" = "you played 1";

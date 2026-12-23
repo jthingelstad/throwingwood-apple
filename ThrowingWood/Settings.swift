@@ -611,7 +611,7 @@ struct SettingsOver: View {
         id: "account-email", chevron: false, rule: false,
         action: nil)
       if model.appleLink || model.appleSignIn || model.socialOn(.accountRecovery) || model.socialOn(.steamPair) {
-        SetRow(label: "Sign-in methods", value: account.methodsLabel, id: "account-methods") {
+        SetRow(label: gameText("Sign-in methods"), value: account.methodsLabel, id: "account-methods") {
           model.accountSheet = .methods(account.id)
         }
       }

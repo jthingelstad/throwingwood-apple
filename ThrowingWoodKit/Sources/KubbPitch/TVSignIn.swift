@@ -151,7 +151,7 @@ public enum TVSignInWords {
   }
   public static var yourPitches: String { gameText("YOUR PITCHES") }
   public static var noPitches: String { gameText("No pitches yet. Make one on your phone, then host it here.") }
-  public static let loading = "Looking..."
+  public static var loading: String { gameText("Looking...") }
   public static var failedPitches: String { gameText("Could not get your pitches. Try again.") }
   public static func said(_ error: Error) -> String { AccountWords.of(error) }
 }

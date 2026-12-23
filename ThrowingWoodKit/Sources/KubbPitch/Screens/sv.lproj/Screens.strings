@@ -404,6 +404,7 @@
 "Checking the finish" = "Kontrollerar målgången";
 "Checking the link..." = "Kontrollerar länken...";
 "Checking the match" = "Kontrollerar matchen";
+"Checking..." = "Kontrollerar…";
 "Checking…" = "Kontrollerar…";
 "Cheese Grin" = "Brett leende";
 "Chef’s Kiss" = "Kockens kyss";
@@ -510,6 +511,8 @@
 "Crown Tip" = "Lyft på kronan";
 "Crying Baton" = "Gråtande pinne";
 "Czechia Flag Bearer" = "Tjeckisk fanbärare";
+"D-pad down, then left / right" = "Styrkors ned, sedan vänster / höger";
+"D-pad up, then left / right" = "Styrkors upp, sedan vänster / höger";
 "DELETE" = "RADERA";
 "DELETE ACCOUNT" = "RADERA KONTO";
 "DONE" = "KLAR";
@@ -691,7 +694,7 @@
 "Go on with it there, or close that tab and pick it up here. A new game takes its place." = "Fortsätt där eller stäng den fliken och fortsätt här. Ett nytt spel ersätter det gamla.";
 "Goes off where it stops." = "Exploderar där den stannar.";
 "Good for learning." = "Bra för att lära sig.";
-"Got it" = "Jag förstår";
+"Got it" = "Erhållet";
 "Grand slam" = "Grand slam";
 "Grass" = "Gräs";
 "Grid" = "Rutnät";
@@ -875,12 +878,14 @@
 "Live" = "Direkt";
 "Loading pitches" = "Läser in planer";
 "Loading the pitch..." = "Läser in planen...";
+"Loading..." = "Läser in…";
 "Locked until this game ends." = "Låst tills spelet är slut.";
 "Locker" = "Skåp";
 "Locker unavailable" = "Skåpet är inte tillgängligt";
 "Looking for open games..." = "Söker efter öppna matcher…";
 "Looking up tags is not open yet." = "Det går inte att söka efter taggar än.";
 "Looking up the tag..." = "Söker efter taggen...";
+"Looking..." = "Söker…";
 "Looks good. It is checked when you save." = "Ser bra ut. Vi kontrollerar när du sparar.";
 "Lose a baseline kubb" = "Förlora en baskubb";
 "Lost" = "Förlorat";
@@ -1034,6 +1039,7 @@
 "No open games want players right now." = "Inga öppna spel söker spelare just nu.";
 "No open pitches yet." = "Inga öppna planer än.";
 "No open seats right now." = "Inga lediga platser just nu.";
+"No pitch called \"{0}\"." = "Ingen plan som heter ”{0}”.";
 "No pitch with that code. Check the letters, or paste the whole link." = "Ingen plan med den koden. Kontrollera bokstäverna eller klistra in hela länken.";
 "No pitch with that code. It may have closed: a pitch closes 30 days after its last game." = "Ingen plan med den koden. Planen kan ha stängts. Det sker 30 dagar efter sista spelet.";
 "No pitches here" = "Inga planer här";
@@ -1169,6 +1175,7 @@
 "Opening pitch…" = "Öppnar planen…";
 "Opens Throwing Wood in the App Store" = "Öppnar Throwing Wood i App Store";
 "Opens it large. Swipe up or down to adjust." = "Öppnar i stort format. Svep uppåt eller nedåt för att justera.";
+"Optional." = "Valfritt.";
 "Optional. An account keeps your profile and your badges. Your email is never shown to other players." = "Valfritt. Ett konto sparar din profil och dina märken. Andra spelare ser aldrig din e-postadress.";
 "Optional. Keeps your profile." = "Valfritt. Din profil sparas.";
 "Options" = "Alternativ";
@@ -1467,7 +1474,9 @@
 "Sand" = "Sand";
 "Save failed" = "Kunde inte spara";
 "Saved throwing-wood-account.json." = "Sparade throwing-wood-account.json.";
+"Saved." = "Sparat.";
 "Saves one of your kubbs once" = "Skyddar en av dina kubbar en gång";
+"Saving..." = "Sparar…";
 "Sawdust Sneeze" = "Sågspånsnysning";
 "Scan the code, then ask for the PIN." = "Skanna koden och fråga efter PIN-koden.";
 "Scan the code, then type the PIN." = "Skanna koden och ange PIN-koden.";
@@ -1497,6 +1506,7 @@
 "Send me the newsletter" = "Skicka nyhetsbrevet till mig";
 "Send the link again, or play when they come." = "Skicka länken igen eller spela när de kommer.";
 "Send the link to a friend" = "Skicka länken till en vän";
+"Sending..." = "Skickar…";
 "Sent" = "Skickat";
 "Sent, thank you." = "Skickat, tack.";
 "Set up your game" = "Ställ in spelet";
@@ -2289,6 +2299,7 @@
 "baton" = "kastpinne";
 "batons" = "kastpinnar";
 "beginner" = "nybörjare";
+"bot" = "bot";
 "both king" = "båda träffade kungen";
 "build {0}" = "version {0}";
 "casual" = "avslappnad";
@@ -2311,13 +2322,16 @@
 "field kubbs" = "fältkubbar";
 "first" = "först";
 "five" = "fem";
+"following" = "följer";
 "forgiving" = "förlåtande";
 "four" = "fyra";
 "game" = "spel";
 "games" = "matcher";
+"guest" = "gäst";
 "hard but readable" = "svårt men förutsägbart";
 "has" = "har";
 "have" = "har";
+"host" = "värd";
 "in" = "i";
 "in a row" = "i rad";
 "in play" = "pågår";
@@ -2368,6 +2382,7 @@
 "one" = "en";
 "open" = "öppen";
 "open until {0}" = "öppet till {0}";
+"pitches" = "planer";
 "places a kubb" = "placerar en kubb";
 "play again" = "spela igen";
 "plays if nobody joins" = "spelar om ingen går med";
@@ -2412,6 +2427,7 @@
 "turns" = "omgångar";
 "two" = "två";
 "us" = "oss";
+"vs" = "mot";
 "waiting to start" = "väntar på start";
 "wild" = "vild";
 "win" = "seger";
@@ -2419,6 +2435,7 @@
 "wins" = "segrar";
 "with {0}" = "med {0}";
 "without a game" = "utan spel";
+"won" = "vunna";
 "you" = "du";
 "you play here too" = "du spelar också här";
 "you played 1" = "du spelade 1";
@@ -2429,7 +2446,7 @@
 "zero" = "noll";
 "{0} BADGES" = "{0} MÄRKEN";
 "{0} BASE {1}" = "{0} BAS {1}";
-"{0} Bot" = "Bot: {0}";
+"{0} Bot" = "Bot · {0}";
 "{0} CM AWAY" = "{0} CM FRÅN MÅLET";
 "{0} DOWN" = "{0} FÄLLDA";
 "{0} GOES FIRST" = "{0} BÖRJAR";
@@ -2452,7 +2469,7 @@
 "{0} degrees down" = "{0} grader nedåt";
 "{0} degrees {1}" = "{0} grader {1}";
 "{0} disconnected." = "{0} har kopplats från.";
-"{0} field {1}" = "{0} fält {1}";
+"{0} field {1}" = "{0} fält{1}";
 "{0} games" = "{0} matcher";
 "{0} games with you" = "{0} spel med dig";
 "{0} had {1} {2} left." = "{0} hade {1} {2} kvar.";
@@ -2503,8 +2520,8 @@
 "{0} streak" = "svit på {0}";
 "{0} strokes painted" = "{0} penseldrag målade";
 "{0} taps" = "{0} tryck";
-"{0} throw" = "{0} kastar";
-"{0} throws" = "{0} kast";
+"{0} throw" = "Kast: {0}";
+"{0} throws" = "{0} kastar";
 "{0} throws first" = "{0} kastar först";
 "{0} throws first · bot" = "{0} kastar först · bot";
 "{0} times" = "{0} gånger";
@@ -2522,9 +2539,9 @@
 "{0} won" = "{0} vann";
 "{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch." = "{0} {1} en nyare version av Throwing Wood än den här appen. {2} Tills dess kan {3} titta på.";
 "{0} {1} in, then {2} batons." = "{0} {1} in, sedan {2} kastpinnar.";
-"{0} {1} of badges" = "{0} {1} av märken";
+"{0} {1} of badges" = "{0} märkes{1}";
 "{0} {1} of {2}" = "{0} {1} av {2}";
-"{0} {1} off for this game: not every player has the newest Throwing Wood." = "{0} {1} avstängt i det här spelet. Alla har inte senaste versionen av Throwing Wood.";
+"{0} {1} off for this game: not every player has the newest Throwing Wood." = "{0} {1} inte med i det här spelet. Alla har inte senaste versionen av Throwing Wood.";
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} uppdatera Throwing Wood innan spelet kan börja.";
 "{0} {1}S FOR THEM." = "{0} TAR ÖVER: {1}.";
 "{0} · bot · {1}" = "{0} · bot · {1}";

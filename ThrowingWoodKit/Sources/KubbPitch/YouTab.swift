@@ -7,9 +7,9 @@ import Foundation
 /// The You tab's words, the web's YOU_TAB_TEXT.
 public enum YouTabWords {
   public static var title: String { gameText("You") }
-  public static let games = "games"
-  public static let won = "won"
-  public static let pitches = "pitches"
+  public static var games: String { gameText("games") }
+  public static var won: String { gameText("won") }
+  public static var pitches: String { gameText("pitches") }
   /// The badges' strip: "4 BADGES", "1 BADGE", or none yet.
   public static func badges(_ n: Int) -> String { n == 1 ? gameText("1 BADGE") : gameText("\(n) BADGES") }
   public static var noBadges: String { gameText("NO BADGES YET") }
@@ -130,7 +130,7 @@ public enum SettingsTabWords {
   public static var sound: String { gameText("Sound") }
   public static var haptics: String { gameText("Haptics") }
   public static var appIcon: String { gameText("App icon") }
-  public static let `throw` = gameText("Throw")
+  public static var `throw`: String { gameText("Throw") }
   public static var signedInAs: String { gameText("Signed in as") }
   public static var newsletter: String { gameText("Newsletter") }
   public static var download: String { gameText("Download my data") }
@@ -138,6 +138,6 @@ public enum SettingsTabWords {
   public static var everywhere: String { gameText("EVERYWHERE") }
   public static var everywhereLabel: String { gameText("SIGN OUT EVERYWHERE") }
   public static var remove: String { gameText("DELETE ACCOUNT") }
-  public static let on = "On"
+  public static var on: String { gameText("On") }
   public static var off: String { gameText("Off") }
 }

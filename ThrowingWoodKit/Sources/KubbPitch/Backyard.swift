@@ -90,14 +90,23 @@ public struct Backyard: Equatable, Sendable, Codable {
   /// SIDES shows a choice only while the teams are even and on one of `sides`.
   public var evenSides: Int? { a.count + 1 == b.count && Self.sides.contains(b.count) ? b.count : nil }
 
-  /// Each bot's shown name (the engine's core/botnames): "Club Bot", then "Club Bot 2" for
-  /// a second of the same level on the same side.
+  /// Engine names belong to the match and the saved game. Their spelling
+  /// must remain valid for core/botnames regardless of the screen language.
   public var names: (a: [String], b: [String]) {
+    botNames { (["beginner": "Beginner", "club": "Club", "pro": "Pro"][$0] ?? "Club") + " Bot" }
+  }
+
+  public var displayNames: (a: [String], b: [String]) {
+    botNames { gameText("\(Self.levelWord($0)) Bot") }
+  }
+
+  /// Number duplicate bots on the same side, e.g. "Club Bot 2".
+  private func botNames(_ nameFor: (String) -> String) -> (a: [String], b: [String]) {
     func named(_ list: [String]) -> [String] {
       var seen: [String: Int] = [:]
       return list.map { v in
         seen[v, default: 0] += 1
-        let name = gameText("\(Self.levelWord(v)) Bot")
+        let name = nameFor(v)
         return seen[v]! > 1 ? "\(name) \(seen[v]!)" : name
       }
     }
@@ -106,7 +115,7 @@ public struct Backyard: Equatable, Sendable, Codable {
 
   /// The Backyard row's line: "Beach · you vs Club Bot", "Park · 2 v 2 with bots".
   public func line(sceneName: String) -> String {
-    let vs = isOneOnOne ? PickWords.youVs(names.b[0]) : PickWords.sidesWithBots(a.count + 1, b.count)
+    let vs = isOneOnOne ? PickWords.youVs(displayNames.b[0]) : PickWords.sidesWithBots(a.count + 1, b.count)
     return "\(sceneName) · \(vs)"
   }
 
