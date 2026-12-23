@@ -166,12 +166,16 @@ extension GameModel {
       // of an invented city: no api asked
       if let name = ProcessInfo.processInfo.environment["REVIEW_ACCOUNT"], !name.isEmpty {
         let city = AccountCity.read(try? JSONNode.parse(#"{"name":"Duluth","region":"Minnesota","country":"US"}"#))
-        account.review(
-          Account(
-            id: "review", email: "player@example.com", newsletter: false,
-            card: AccountCard(name: name, king: "snow", city: city), tag: "#K7QM3RXT",
-            emotes: EmoteReview.mine() == nil
-              ? [] : [EmoteCount(id: "on-fire", count: 12), EmoteCount(id: "ready", count: 7), EmoteCount(id: "crown-tip", count: 3)]))
+        var player = Account(
+          id: "review", email: "player@example.com", newsletter: false,
+          card: AccountCard(name: name, king: "snow", city: city), tag: "#K7QM3RXT",
+          emotes: EmoteReview.mine() == nil
+            ? [] : [EmoteCount(id: "on-fire", count: 12), EmoteCount(id: "ready", count: 7), EmoteCount(id: "crown-tip", count: 3)])
+        if ProcessInfo.processInfo.environment["REVIEW_MODE_BADGES"] == "1" {
+          player.modes = ["speed"]
+          player.turnNotices = true
+        }
+        account.review(player)
         return
       }
     #endif
