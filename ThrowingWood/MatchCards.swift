@@ -1454,6 +1454,13 @@ struct MatchScreen: View {
           }
         }
       }
+      if !model.groupGames.isEmpty {
+        Button { leave { model.otherGameOpen = true } } label: {
+          Text(gameText("Play something else")).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(WoodButton())
+        .accessibilityIdentifier("winner-other")
+      }
       if let online = model.online, online.observing {
         Text(gameText("The players start the next game."))
           .font(bodyFont(15)).foregroundStyle(Color.woodMuted)
