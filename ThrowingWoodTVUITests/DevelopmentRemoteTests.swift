@@ -42,5 +42,9 @@ import XCTest
     XCTAssertTrue(eventually(3) { board.exists && board.label == "POWER" })
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(app.buttons["hand.close"].waitForExistence(timeout: 10))
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(eventually(5) { board.exists && board.label == "THROW" })
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(3) { board.exists && board.label == "POWER" })
   }
 }

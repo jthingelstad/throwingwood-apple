@@ -1243,7 +1243,8 @@ private struct HandPitch: UIViewRepresentable {
   private var display: CADisplayLink?
   private var last: TimeInterval?
   private var selection = HandGame.Mode.kubb
-  private var running = false
+  private let input = HandInputCycle()
+  private var running: Bool { input.running }
   private var aiming: UITouch?
   private var throwing: UITouch?
   private var pad: GCController?
@@ -1280,24 +1281,33 @@ private struct HandPitch: UIViewRepresentable {
     if running && game.canThrow && !isFocused { setNeedsFocusUpdate() }
     #endif
     guard running != self.running else { return }
-    self.running = running
     last = nil
     if running {
+      setRunning(true)
       let link = CADisplayLink(target: self, selector: #selector(drawTick(_:)))
       display = link
       link.add(to: .main, forMode: .common)
-      becomeFirstResponder()
       padsChanged()
     } else {
       stop()
     }
   }
+  private func setRunning(_ value: Bool) {
+    input.setRunning(value) { [weak self] active in
+      guard let self else { return }
+      if active {
+        if window != nil && !isFirstResponder { becomeFirstResponder() }
+      } else if isFirstResponder {
+        resignFirstResponder()
+      }
+    }
+  }
   func stop() {
+    setRunning(false)
     display?.invalidate()
     display = nil
     throwing = nil
     aiming = nil
-    resignFirstResponder()
     clearPad()
   }
   override func layoutSubviews() {
@@ -1423,6 +1433,7 @@ private struct HandPitch: UIViewRepresentable {
   }
 
   override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+    guard running else { super.pressesBegan(presses, with: event); return }
     for press in presses {
       if press.key?.keyCode == .keyboardEscape || press.type == .menu { shell.pause(); continue }
       guard !shell.paused, let button = key(press), game.canThrow else {
@@ -1466,11 +1477,12 @@ private struct HandPitch: UIViewRepresentable {
     guard running, let device = GCController.controllers().first(where: { $0.extendedGamepad != nil }),
       let inputs = device.extendedGamepad else { return }
     pad = device
+    let generation = input.generation
     device.handlerQueue = .main
     func bind(_ control: GCControllerButtonInput, _ button: HandThrow.Button) {
       control.pressedChangedHandler = { [weak self, weak device] _, _, down in
         MainActor.assumeIsolated {
-          guard let self, let device, self.pad === device, self.running, !self.shell.paused else { return }
+          guard let self, let device, self.pad === device, self.input.accepts(generation), !self.shell.paused else { return }
           let time = device.physicalInputProfile.lastEventTimestamp
           if !down { self.game.up(button) }
           else { self.shell.run { try self.game.down(button, at: time) } }
@@ -1481,7 +1493,7 @@ private struct HandPitch: UIViewRepresentable {
     bind(inputs.rightTrigger, .rightTrigger)
     inputs.dpad.valueChangedHandler = { [weak self, weak device] _, x, y in
       MainActor.assumeIsolated {
-        guard let self, let device, self.pad === device, self.running, !self.shell.paused else { return }
+        guard let self, let device, self.pad === device, self.input.accepts(generation), !self.shell.paused else { return }
         let time = device.physicalInputProfile.lastEventTimestamp
         let delta = abs(x) > 0.5 ? (x > 0 ? 1 : -1) : abs(y) > 0.5 ? (y > 0 ? -1 : 1) : 0
         self.shell.run { try self.game.direction(delta, at: time, size: self.bounds.size) }
