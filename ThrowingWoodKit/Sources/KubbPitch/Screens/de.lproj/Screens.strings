@@ -235,6 +235,8 @@
 "All-rounder" = "Alleskönner";
 "Allow it for this app, or add a city to your profile, then try again." = "Erlaube es für diese App oder füge deinem Profil eine Stadt hinzu. Versuche es dann erneut.";
 "Allow it for this site, or add a city to your profile, then try again." = "Erlaube es für diese Seite oder ergänze deine Stadt im Profil. Versuche es dann erneut.";
+"Allow notifications for Throwing Wood in Settings to get reminders here." = "Erlaube in den Einstellungen Mitteilungen für Throwing Wood, um hier Erinnerungen zu erhalten.";
+"Allow notifications here" = "Hier Mitteilungen erlauben";
 "Already play? Go back and try the email you used before." = "Schon gespielt? Geh zurück und versuche es mit deiner bisherigen E-Mail-Adresse.";
 "Already play? Sign in by email, then link Apple in Settings to keep your games." = "Schon gespielt? Melde dich per E-Mail an und verbinde Apple in den Einstellungen, damit deine Spiele erhalten bleiben.";
 "Also plays " = "Spielt auch ";
@@ -694,6 +696,7 @@
 "Games you play or watch show here, with who was in them and where." = "Hier siehst du Spiele, bei denen du mitgespielt oder zugeschaut hast, mit Teilnehmern und Ort.";
 "Germany Flag Bearer" = "Deutscher Fahnenträger";
 "Get a note when it is your turn." = "Lass dich benachrichtigen, wenn du dran bist.";
+"Get a note when it is your turn. This setting applies to all your devices." = "Du wirst benachrichtigt, wenn du dran bist. Diese Einstellung gilt für alle deine Geräte.";
 "Get more in the Shop." = "Hol dir mehr im Shop.";
 "Getting a code..." = "Code wird abgerufen…";
 "Giant Baton" = "Riesenwurfholz";
@@ -2072,6 +2075,7 @@
 "Try again" = "Erneut versuchen";
 "Try again in a moment." = "Versuche es gleich noch einmal.";
 "Try one of these:" = "Versuche einen dieser Vorschläge:";
+"Turn reminders" = "Zugerinnerungen";
 "Turn {0}" = "Zug {0}";
 "Turn {0} · punishment kubb" = "Zug {0} · Strafkubb";
 "Turn {0} · raise {1} of {2}" = "Zug {0} · {1} von {2} aufstellen";

@@ -235,6 +235,8 @@
 "All-rounder" = "All-rounder";
 "Allow it for this app, or add a city to your profile, then try again." = "Allow it for this app, or add a city to your profile, then try again.";
 "Allow it for this site, or add a city to your profile, then try again." = "Allow it for this site, or add a city to your profile, then try again.";
+"Allow notifications for Throwing Wood in Settings to get reminders here." = "Allow notifications for Throwing Wood in Settings to get reminders here.";
+"Allow notifications here" = "Allow notifications here";
 "Already play? Go back and try the email you used before." = "Already play? Go back and try the email you used before.";
 "Already play? Sign in by email, then link Apple in Settings to keep your games." = "Already play? Sign in by email, then link Apple in Settings to keep your games.";
 "Also plays " = "Also plays ";
@@ -694,6 +696,7 @@
 "Games you play or watch show here, with who was in them and where." = "Games you play or watch show here, with who was in them and where.";
 "Germany Flag Bearer" = "Germany Flag Bearer";
 "Get a note when it is your turn." = "Get a note when it is your turn.";
+"Get a note when it is your turn. This setting applies to all your devices." = "Get a note when it is your turn. This setting applies to all your devices.";
 "Get more in the Shop." = "Get more in the Shop.";
 "Getting a code..." = "Getting a code...";
 "Giant Baton" = "Giant Baton";
@@ -2072,6 +2075,7 @@
 "Try again" = "Try again";
 "Try again in a moment." = "Try again in a moment.";
 "Try one of these:" = "Try one of these:";
+"Turn reminders" = "Turn reminders";
 "Turn {0}" = "Turn {0}";
 "Turn {0} · punishment kubb" = "Turn {0} · punishment kubb";
 "Turn {0} · raise {1} of {2}" = "Turn {0} · raise {1} of {2}";

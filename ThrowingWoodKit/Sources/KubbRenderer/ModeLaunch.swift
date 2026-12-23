@@ -22,6 +22,7 @@ import KubbPitch
     television = player
   }
   let socket: URL
+  public var pitchCode: String? { link?.code }
   let link: PitchLink?
   let lag: TimeInterval
   let exit: @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void

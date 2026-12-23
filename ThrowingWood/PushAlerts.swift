@@ -25,6 +25,7 @@ import UserNotifications
   @ObservationIgnored private var waiting: String?
   /// Whether the player said no to alerts (or turned them off in Settings).
   private(set) var refused = false
+  private(set) var canAsk = false
 
   /// The token as the api takes it, kept so it can be taken off the account at sign-out.
   private static let tokenKey = "push.token"
@@ -60,7 +61,8 @@ import UserNotifications
       status = await center.notificationSettings().authorizationStatus
     }
     let allowed = Self.allows(status)
-    refused = !allowed
+    canAsk = status == .notDetermined
+    refused = status == .denied
     if allowed { UIApplication.shared.registerForRemoteNotifications() }
     return allowed
   }
@@ -75,6 +77,7 @@ import UserNotifications
   func refresh() async {
     guard account?.account != nil else { return }
     let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    canAsk = status == .notDetermined
     refused = status == .denied
     if Self.allows(status) { UIApplication.shared.registerForRemoteNotifications() }
   }
@@ -90,11 +93,14 @@ import UserNotifications
     token = hex
     guard let store = account, let id = store.account?.id else { return }
     let sent = UserDefaults.standard.string(forKey: Self.sentKey)
-    guard changed || sent != "\(id) \(hex)" else { return }
+    let key = PushToken.registration(player: id, token: hex, sandbox: Self.sandbox)
+    guard changed || sent != key else { return }
     Task {
+      guard store.account?.id == id, token == hex else { return }
       do {
         try await WatchCalls(send: store.api.sendCall).register(token: hex, sandbox: Self.sandbox)
-        UserDefaults.standard.set("\(id) \(hex)", forKey: Self.sentKey)
+        guard store.account?.id == id, token == hex else { return }
+        UserDefaults.standard.set(key, forKey: Self.sentKey)
       } catch {
         // sent again at the next launch
       }
@@ -165,7 +171,7 @@ extension GameModel {
     guard alerts.account == nil else { return }
     alerts.account = account
     alerts.open = { [weak self] code in self?.join(PitchEndpoints.link(code).absoluteString) }
-    alerts.showing = { [weak self] in self?.online?.link.code }
+    alerts.showing = { [weak self] in self?.modeLaunch?.pitchCode ?? self?.online?.link.code }
     account.willSignOut.append { await PushAlerts.shared.signingOut() }
     account.didSignIn.append { _ in Task { await PushAlerts.shared.refresh() } }
     alerts.ready()
