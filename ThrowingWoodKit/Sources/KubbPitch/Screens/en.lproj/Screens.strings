@@ -221,6 +221,8 @@
 "Aim" = "Aim";
 "Aim for the base kubbs." = "Aim for the base kubbs.";
 "Aim if you like" = "Aim if you like";
+"Aim left" = "Aim left";
+"Aim right" = "Aim right";
 "Alerts are off for Throwing Wood. Turn them on in the {0}'s Settings to hear about this pitch." = "Alerts are off for Throwing Wood. Turn them on in the {0}'s Settings to hear about this pitch.";
 "All" = "All";
 "All down. More at midnight." = "All down. More at midnight.";
@@ -557,6 +559,7 @@
 "EMOTES" = "EMOTES";
 "END THE GAME" = "END THE GAME";
 "EVERYWHERE" = "EVERYWHERE";
+"Each baseline kubb scores a run. Field kubbs score no runs." = "Each baseline kubb scores a run. Field kubbs score no runs.";
 "Each extra kubb with one baton" = "Each extra kubb with one baton";
 "Each kubb you knock down goes to a rival." = "Each kubb you knock down goes to a rival.";
 "Early king" = "Early king";
@@ -1798,6 +1801,7 @@
 "The first baseline kubb of the match." = "The first baseline kubb of the match.";
 "The first team throws 2 batons, the next 4, then 6 each." = "The first team throws 2 batons, the next 4, then 6 each.";
 "The game could not be made. Try again in a moment." = "The game could not be made. Try again in a moment.";
+"The game could not be opened or saved. Try again." = "The game could not be opened or saved. Try again.";
 "The game file" = "The game file";
 "The game is about to start." = "The game is about to start.";
 "The game shows here when it starts." = "The game shows here when it starts.";
@@ -1907,6 +1911,7 @@
 "This game cannot go on" = "This game cannot go on";
 "This game could not be counted." = "This game could not be counted.";
 "This game is not on the site yet. It will be soon." = "This game is not on the site yet. It will be soon.";
+"This game needs a newer version of Throwing Wood." = "This game needs a newer version of Throwing Wood.";
 "This is what other players see." = "This is what other players see.";
 "This link has no game behind it, or its game has faded." = "This link has no game behind it, or its game has faded.";
 "This link holds a recorded match." = "This link holds a recorded match.";
@@ -2246,6 +2251,7 @@
 "You win!" = "You win!";
 "You won" = "You won";
 "You won the lag" = "You won the lag";
+"You won the opening throw. Choose when to bat." = "You won the opening throw. Choose when to bat.";
 "You're offline. Practice and bots still work." = "You're offline. Practice and bots still work.";
 "You're out" = "You're out";
 "Your" = "Your";

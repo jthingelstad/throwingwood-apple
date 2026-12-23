@@ -9,6 +9,7 @@ struct WorldPoint: Decodable {
 
 public struct ThrowResult: Decodable, Equatable, Sendable {
   public let flag, restText: String?
+  var down: Int? = nil
   struct Words: Decodable, Equatable {
     let power, release, steady, side: String?
   }

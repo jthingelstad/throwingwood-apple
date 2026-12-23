@@ -176,6 +176,7 @@ public enum PitchRenderer {
       let t = reduced ? 0 : time
       p.ground(scene, sky: { l, r in p.parkSky(l, r, time: t, still: reduced) })
       p.parkThings()
+      if let away = scene.baseballAway { p.ballpark(away: away, scene: scene) }
     } else {
       p.ground(scene)
     }
