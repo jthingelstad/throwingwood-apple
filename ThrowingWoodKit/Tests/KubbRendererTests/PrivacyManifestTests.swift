@@ -62,7 +62,7 @@ import Testing
 
   private static let kit = ["ThrowingWoodKit/Sources/KubbRenderer", "ThrowingWoodKit/Sources/KubbPitch", "ThrowingWoodKit/Sources/KubbEngine"]
 
-  @Test(arguments: ["ThrowingWood", "ThrowingWoodTV", "ThrowingWoodVision"]) func eachAppDeclaresTheAPIsItUses(_ app: String) throws {
+  @Test(arguments: ["ThrowingWood", "ThrowingWoodTV"]) func eachAppDeclaresTheAPIsItUses(_ app: String) throws {
     let m = try manifest(app)
     #expect(m["NSPrivacyTracking"] as? Bool == false)
     #expect((m["NSPrivacyTrackingDomains"] as? [String])?.isEmpty == true)
@@ -108,20 +108,6 @@ import Testing
     // its source never names the device-wide store; the one it gets by default is never
     // written (below)
     #expect(!(try source(["ThrowingWoodTV"])).contains("DeviceMemberIDStore"))
-  }
-
-  /// Vision Pro has no online play: it sends the anonymous counts and, from 2.1, its error
-  /// reports (Other Diagnostic Data, not linked), and from 3.2 its crashes from MetricKit
-  /// as the iPhone does (Crash Data, not linked). It reads /versions.json (`UpdateCheck`),
-  /// a plain GET that carries nothing of the player's.
-  @Test func visionProCollectsOnlyTheCountsAndErrors() throws {
-    #expect(
-      try collected(manifest("ThrowingWoodVision"), unlinked: ["OtherDiagnosticData", "CrashData"])
-        == ["ProductInteraction", "OtherDiagnosticData", "CrashData"])
-    let own = try source(["ThrowingWoodVision"])
-    for net in ["URLSession", "PitchAPI", "OnlinePitch", "PitchClient", "SoloShare"] {
-      #expect(!own.contains(net), "Vision Pro uses \(net): its manifest must declare what it collects")
-    }
   }
 
   /// Why the TV declares no Device ID: it joins as a player only the fresh 12 character

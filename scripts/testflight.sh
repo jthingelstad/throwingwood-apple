@@ -10,8 +10,6 @@
 #
 #   scripts/testflight.sh --all          iOS, then tvOS, from one pinned commit
 #
-# visionOS is frozen (Jamie, 2026-12-21): no visionOS builds. --visionos refuses
-# and --all leaves it out. The ThrowingWoodVision code stays; see docs/VISIONOS.md.
 #
 #   scripts/testflight.sh --tvos --archive-only        signed local Apple TV candidate
 #   scripts/testflight.sh --tvos                       internal tvOS upload
@@ -50,15 +48,12 @@ all=0
 usage() { echo "Usage: scripts/testflight.sh [--all | --tvos] [--external | --archive-only] or --mac [--archive-only]"; }
 for arg in "$@"; do
   case $arg in
-    --mac|--tvos|--visionos|--all)
+    --mac|--tvos|--all)
       [[ $platform == iOS && $all == 0 ]] || { usage >&2; exit 64; } ;;
   esac
   case $arg in
     --mac) platform=macOS; scheme=ThrowingWoodMac ;;
     --all) all=1 ;;
-    --visionos)
-      echo "visionOS is frozen (Jamie, 2026-12-21): no visionOS builds or uploads. See docs/VISIONOS.md." >&2
-      exit 1 ;;
     --tvos) platform=tvOS; scheme=ThrowingWoodTV ;;
     --external) external=1 ;;
     --archive-only) archive_only=1 ;;
@@ -72,7 +67,6 @@ if (( all )); then
   [[ $platform == iOS ]] || { usage >&2; exit 64; }
   TW_BATCH_COMMIT=$(git rev-parse HEAD)
   export TW_BATCH_COMMIT
-  # visionOS is frozen (2026-12-21): the batch is iOS and tvOS.
   for target in iOS tvOS; do
     args=()
     if (( external )); then args+=(--external); fi
@@ -120,7 +114,7 @@ fi
 # Apple refuses a build number it already has, but only at the very end:
 # ask first, so a commit already uploaded stops in seconds, not after the suite.
 if (( ! archive_only )) && [[ -f Config/AppStoreConnect.local ]]; then
-  case $platform in iOS) asc_platform=IOS ;; tvOS) asc_platform=TV_OS ;; visionOS) asc_platform=VISION_OS ;; macOS) asc_platform=MAC_OS ;; esac
+  case $platform in iOS) asc_platform=IOS ;; tvOS) asc_platform=TV_OS ;; macOS) asc_platform=MAC_OS ;; esac
   asc_json() { scripts/asc.swift GET "$1" 2>/dev/null | tail -n +2; }
   app_id=$(asc_json '/v1/apps?filter[bundleId]=com.throwingwood.app' |
     python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])' 2>/dev/null || true)

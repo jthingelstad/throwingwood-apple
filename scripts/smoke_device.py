@@ -2,7 +2,7 @@
 
     xcrun simctl list devices available --json | python3 scripts/smoke_device.py <target>
 
-Targets: iOS (iPhone 17), iPadOS (iPad Pro 13-inch (M5)), tvOS, visionOS. Every script
+Targets: iOS (iPhone 17), iPadOS (iPad Pro 13-inch (M5)), tvOS. Every script
 that boots a simulator picks it here, by UDID, so it can shut down exactly what it used.
 """
 import json
@@ -14,7 +14,6 @@ DEVICES = {
     "iOS": ("iOS", "iPhone 17", False),
     "iPadOS": ("iOS", "iPad Pro 13-inch (M5)", False),
     "tvOS": ("tvOS", "Apple TV 4K", True),
-    "visionOS": ("(?:xrOS|visionOS)", "Apple Vision Pro", True),
 }
 
 

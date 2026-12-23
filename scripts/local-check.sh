@@ -53,7 +53,7 @@ say "local-check: testing $sha, $xcode, in $work"
 # are done: the Debug kit tests; the optimized kit build, its tests and the
 # libm scan (its own scratch path, as SwiftPM locks one per run); the iPhone
 # app with its UI tests and the iPad's (its own derived data); and the Apple TV
-# app with its own (visionOS is frozen, 2026-12-21: no lane). The release build
+# app with its own. The release build
 # being apart costs nothing: the libm scan is told where it is.
 release=$work/ThrowingWoodKit/.build-release
 lanes=$tmp/lanes

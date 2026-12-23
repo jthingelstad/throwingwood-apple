@@ -55,7 +55,7 @@ import Foundation
   }
   public func save(_ snapshot: KeptAnswers.Snapshot) {
     guard let data = try? JSONEncoder().encode(snapshot) else { return }
-    #if os(iOS) || os(tvOS) || os(visionOS)
+    #if os(iOS) || os(tvOS)
       try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     #else
       try? data.write(to: url, options: [.atomic])

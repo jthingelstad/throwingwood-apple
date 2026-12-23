@@ -8,7 +8,6 @@ import re
 import subprocess
 import sys
 
-# visionOS is frozen (Jamie, 2026-12-21): CI builds no ThrowingWoodVision target.
 ALL = {"kit", "iOS", "tvOS", "macOS"}
 TESTS = Path("ThrowingWoodKit/Tests")
 # A suite's tags, read from its @Suite(.tags(...)) (each test target's CITags.swift):
@@ -197,8 +196,6 @@ def plan(paths, broad=False):
                 ui.update(screens()[stem])
         elif path.startswith(("ThrowingWoodTV/", "ThrowingWoodTVUITests/")):
             targets.add("tvOS")
-        elif path.startswith(("ThrowingWoodVision/", "ThrowingWoodVisionUITests/")):
-            continue  # frozen: the headset app is kept, not built
         elif path.startswith("PitchDisplay/"):
             targets.update(("iOS", "tvOS", "macOS"))
         elif path.startswith("ThrowingWoodKit/Tests/"):

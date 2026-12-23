@@ -60,11 +60,7 @@ public final class Engine {
 
   /// The platform and app version written to the score sheet.
   public static func clientLabel(appVersion: String) -> String {
-    #if os(visionOS)
-    "visionOS \(appVersion)"
-    #else
     "ios \(appVersion)"
-    #endif
   }
 
   /// The Location line of a game file written here, as on the web (engine 0.7.2+).
