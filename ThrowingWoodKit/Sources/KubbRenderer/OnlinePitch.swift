@@ -955,6 +955,10 @@ public enum LobbyEntry: Identifiable, Equatable {
     if pitch.document != .null { hadLobby = true }
     isOpen = doc["open"]?.bool == true
     houseLevel = PitchNaming.houseLevel(doc)
+    if pitch.baseball, controller.state == .versionMismatch, doc["started"]?.bool == true {
+      stage = .update
+      return
+    }
     if controller.state == .namesRefused, doc["started"]?.bool == true {
       stage = .namesRefused
       return
