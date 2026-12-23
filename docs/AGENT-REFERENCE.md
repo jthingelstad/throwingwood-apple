@@ -312,6 +312,19 @@ every player, and a card from every match menu. Signed in, the account's rows en
 profile is the You tab, signed in (signed out, SIGN IN stands in the top bar): face, name, tag,
 king and city, the numbers, the badges' strip, Games and replays, Your pitches, EDIT and SHARE,
 nothing from Settings (Jamie, 2026-12-11).
+Language in 4.x has its own Settings row. A guest's choice stays on the
+device. Sign-in uses the account choice and signing out restores the guest
+choice. Automatic resolves the system language list in order, including
+region variants, then English. Phone, Catalyst and TV use the same
+`LanguageSettings`. The iPad display shares the iPad app's preference.
+Pass `language.words` to the hand renderer and read it when drawing an
+invitation or the picker. A preference change refreshes those resources
+immediately. Other screens migrate as their catalog entries become available.
+The hand catalog generation steps are in [RENDER.md](RENDER.md#hand-control-for-4x).
+The five account language examples in `Fixtures/language-exchanges.json`
+come from the web's `account-language-*` exchanges with transport headers
+omitted. They remain separate while the older API fixture stays pinned.
+
 Game settings are the match options (the solo card,
 the practice menu, the lobby), scene first from the engine's `pitch.optionRows`; a scene
 decides its surface, kubb set and sounds, and no screen offers those separately.

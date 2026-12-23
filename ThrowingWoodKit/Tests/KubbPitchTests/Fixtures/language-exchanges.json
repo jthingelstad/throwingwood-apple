@@ -1,0 +1,143 @@
+[
+  {
+    "id": "account-language-set",
+    "route": "PUT /account/language",
+    "body": {
+      "account": "TAWReTBLC7J_w6H8",
+      "language": "sv",
+      "deviceLanguage": "de"
+    },
+    "status": 200,
+    "reply": {
+      "account": {
+        "id": "TAWReTBLC7J_w6H8",
+        "tag": "#GP7A7ES4",
+        "email": "anna@example.test",
+        "linked": [
+          "apple"
+        ],
+        "newsletter": true,
+        "language": "sv",
+        "deviceLanguage": "de",
+        "card": {
+          "name": "Brave Birch",
+          "king": "day",
+          "city": {
+            "name": "Minneapolis",
+            "region": "Minnesota",
+            "country": "United States",
+            "lat": 45,
+            "lon": -93.3
+          }
+        },
+        "modes": [
+          "baseball"
+        ],
+        "turnNotices": false,
+        "created": 1797789600000
+      }
+    }
+  },
+  {
+    "id": "account-language-device",
+    "route": "PUT /account/language",
+    "body": {
+      "account": "TAWReTBLC7J_w6H8",
+      "deviceLanguage": "en"
+    },
+    "status": 200,
+    "reply": {
+      "account": {
+        "id": "TAWReTBLC7J_w6H8",
+        "tag": "#GP7A7ES4",
+        "email": "anna@example.test",
+        "linked": [
+          "apple"
+        ],
+        "newsletter": true,
+        "language": "sv",
+        "deviceLanguage": "en",
+        "card": {
+          "name": "Brave Birch",
+          "king": "day",
+          "city": {
+            "name": "Minneapolis",
+            "region": "Minnesota",
+            "country": "United States",
+            "lat": 45,
+            "lon": -93.3
+          }
+        },
+        "modes": [
+          "baseball"
+        ],
+        "turnNotices": false,
+        "created": 1797789600000
+      }
+    }
+  },
+  {
+    "id": "account-language-automatic",
+    "route": "PUT /account/language",
+    "body": {
+      "account": "TAWReTBLC7J_w6H8",
+      "language": null,
+      "deviceLanguage": "de"
+    },
+    "status": 200,
+    "reply": {
+      "account": {
+        "id": "TAWReTBLC7J_w6H8",
+        "tag": "#GP7A7ES4",
+        "email": "anna@example.test",
+        "linked": [
+          "apple"
+        ],
+        "newsletter": true,
+        "deviceLanguage": "de",
+        "card": {
+          "name": "Brave Birch",
+          "king": "day",
+          "city": {
+            "name": "Minneapolis",
+            "region": "Minnesota",
+            "country": "United States",
+            "lat": 45,
+            "lon": -93.3
+          }
+        },
+        "modes": [
+          "baseball"
+        ],
+        "turnNotices": false,
+        "created": 1797789600000
+      }
+    }
+  },
+  {
+    "id": "account-language-unsupported",
+    "route": "PUT /account/language",
+    "body": {
+      "account": "TAWReTBLC7J_w6H8",
+      "language": "de-AT"
+    },
+    "status": 400,
+    "reply": {
+      "error": "bad-message",
+      "message": "Choose Automatic or a supported language."
+    }
+  },
+  {
+    "id": "account-language-changed",
+    "route": "PUT /account/language",
+    "body": {
+      "account": "JykrxF6KDlm36Usz",
+      "language": "en"
+    },
+    "status": 409,
+    "reply": {
+      "error": "account-changed",
+      "message": "The signed-in player changed."
+    }
+  }
+]

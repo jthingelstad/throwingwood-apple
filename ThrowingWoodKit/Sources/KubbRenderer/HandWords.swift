@@ -1,9 +1,10 @@
+import KubbPitch
 import Foundation
 
 /// Localized prompts for the stable button and VoiceOver. The game sends
 /// only angles to the engine, regardless of language or prompt length.
 public struct HandWords: Sendable {
-  public static let current = HandWords()
+  public static var current: HandWords { HandWords() }
 
   private let language: Bundle
   private let english: Bundle
@@ -16,9 +17,8 @@ public struct HandWords: Sendable {
     func bundle(_ code: String) -> Bundle? {
       resources.url(forResource: code, withExtension: "lproj").flatMap(Bundle.init(url:))
     }
-    let preferred = Bundle.preferredLocalizations(from: resources.localizations, forPreferences: languages + ["en"])
     english = bundle("en") ?? resources
-    language = preferred.first.flatMap(bundle) ?? english
+    language = bundle(GameLanguage.preferred(languages).rawValue) ?? english
   }
 
   func message(_ key: String) -> String {
@@ -51,4 +51,36 @@ public struct HandWords: Sendable {
   public func finalScore(a: Int, b: Int) -> String {
     String.localizedStringWithFormat(message("baseball.final"), Int64(a), Int64(b))
   }
+}
+
+/// A snapshot for a single render. SwiftUI observes the preference so an
+/// open sheet or the next frame picks up a new choice immediately.
+extension LanguageSettings {
+  public var words: HandWords { HandWords(languages: [effective.rawValue]) }
+  public var languageStatus: String {
+    let id = saving ? "saving" : failed ? "failed" : signedIn ? "account" : "guest"
+    return words.message("language." + id)
+  }
+}
+
+extension HandWords {
+  public var languageTitle: String { message("language.title") }
+  public func languageName(_ choice: GameLanguage?) -> String {
+    message("language." + (choice?.rawValue ?? "automatic"))
+  }
+
+  public var invite: String { message("sharePitch.invite") }
+  public var share: String { message("sharePitch.share") }
+  public var close: String { message("sharePitch.close") }
+  public var skipPin: String { message("sharePitch.skip") }
+  public func skipNote(_ skip: Bool) -> String { message(skip ? "sharePitch.skipOn" : "sharePitch.skipOff") }
+
+  private func phrase(_ key: String, _ name: String?, fallback: String) -> String {
+    guard let name else { return message("sharePitch." + fallback) }
+    return String.localizedStringWithFormat(message("sharePitch." + key), name)
+  }
+
+  public func shareTitle(_ name: String?) -> String { phrase("title", name, fallback: "titleQuick") }
+  public func shareMessage(_ name: String?) -> String { phrase("message", name, fallback: "messageQuick") }
+  public func askMaker(_ name: String?) -> String { phrase("askMaker", name, fallback: "askOwner") }
 }

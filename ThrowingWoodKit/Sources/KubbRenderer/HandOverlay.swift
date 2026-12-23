@@ -23,7 +23,7 @@ public enum HandOverlay {
 
   public static func draw(
     in c: CGContext, bounds: CGRect, frame: HandThrow.Frame?, piece: Piece = .baton,
-    words: HandWords = .current, reduceMotion: Bool = false
+    words: HandWords, reduceMotion: Bool = false
   ) {
     guard let frame, min(bounds.width, bounds.height) > 0 else { return }
     c.saveGState()

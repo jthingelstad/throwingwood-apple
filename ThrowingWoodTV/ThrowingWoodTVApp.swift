@@ -12,7 +12,13 @@ struct ThrowingWoodTVApp: App {
     WindowGroup {
       DisplayRoot(model: model)
         .throwingWoodOpening(onHome: model.screen == .start)
-        .onChange(of: phase, initial: true) { _, phase in model.phase(phase) }
+        .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
+          model.account.language.systemChanged()
+        }
+        .onChange(of: phase, initial: true) { _, phase in
+          if phase == .active { model.account.language.systemChanged() }
+          model.phase(phase)
+        }
     }
   }
 }

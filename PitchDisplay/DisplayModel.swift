@@ -415,6 +415,9 @@ import SwiftUI
 
   /// The TV's account (3.0, the TV only; docs/TVOS.md "Signing in").
   let account = DisplayAccount(appVersion: DisplayModel.version)
+  // The iPad display shares the game app's account. TV has its own session.
+  var sharedLanguage: LanguageSettings?
+  var language: LanguageSettings { sharedLanguage ?? account.language }
   var accountsOn: Bool { DisplayDevice.isTV && socialOn(.accounts) }
 
   private func enter(

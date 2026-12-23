@@ -1049,6 +1049,7 @@ import UIKit
     feedback.silence()
     if online != nil { leaveOnline() }
     let d = DisplayModel()
+    d.sharedLanguage = account.language
     d.onClose = { [weak self] in self?.closeDisplay() }
     display = d
     screen = .display

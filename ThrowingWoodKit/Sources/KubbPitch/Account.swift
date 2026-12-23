@@ -67,6 +67,8 @@ public struct Account: Equatable, Sendable {
   public var recoveryEmail: String?
   public var emailDisabled = false
   public var appleInactive = false
+  public var language: GameLanguage?
+  public var deviceLanguage: GameLanguage?
 
   public init(
     id: String, email: String, newsletter: Bool, card: AccountCard?, tag: String? = nil, emotes: [EmoteCount] = []
@@ -89,6 +91,8 @@ public struct Account: Equatable, Sendable {
     account.recoveryEmail = node["recoveryEmail"]?.string
     account.emailDisabled = node["emailDisabled"]?.bool == true
     account.appleInactive = node["appleInactive"]?.bool == true
+    account.language = node["language"]?.string.flatMap(GameLanguage.init(rawValue:))
+    account.deviceLanguage = node["deviceLanguage"]?.string.flatMap(GameLanguage.init(rawValue:))
     return account
   }
 }
