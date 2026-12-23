@@ -499,6 +499,8 @@ struct EmotePicker: View {
                 .frame(width: inner, alignment: .top)
                 .opacity(i == shown ? 1 : 0)
                 .allowsHitTesting(i == shown)
+                // Keep each tile addressable inside the named page.
+                .accessibilityElement(children: .contain)
                 .accessibilityHidden(i != shown)
                 .accessibilityIdentifier(i == 0 ? "emote-quick" : "emote-page-\(i)")
             }

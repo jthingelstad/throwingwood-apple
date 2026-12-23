@@ -972,7 +972,6 @@ import UIKit
       // on someone else's pitch to play, sees the pitch first (WelcomeCard)
       welcomeCode = !create && !link.observe && Self.firstVisit ? link.code : nil
       if counted { count(create ? .pitchCreated : link.observe ? .pitchWatched : .pitchJoined) }
-      var offeredHand = false
       pitch.onMove = { [weak self, weak pitch] target in
         guard let pitch else { return }
         self?.followMove(target, from: pitch)
@@ -1031,12 +1030,6 @@ import UIKit
           reportReturn = .pitch
         } else {
           screen = .pitch
-        }
-        if !offeredHand, screen == .match, modeLaunch == nil, pitch.stage == .match,
-           !pitch.observing, pitch.board.engine.minor == "4.1", pitch.board.need?.kind != "over",
-           pitch.controller.playingSide != nil {
-          offeredHand = true
-          if !HandMilestones.shared.taught { showMode("lesson") }
         }
         onlineRevision += 1
         refresh()

@@ -111,6 +111,18 @@ import Testing
     #expect(ModeLaunch.directory(player: player).lastPathComponent == "seat-612f2e2e2f2e2e2f")
   }
 
+  @Test func onlyANewHandPitchOffersTheLesson() throws {
+    try temporary { defaults, _ in
+      defaults.removeObject(forKey: HandGame.learned)
+      let counts = HandMilestones(defaults: defaults) { _ in }
+      #expect(!counts.shouldGuidePitch(creating: false, minor: "4.1"))
+      #expect(!counts.shouldGuidePitch(creating: true, minor: "3.3"))
+      #expect(counts.shouldGuidePitch(creating: true, minor: "4.1"))
+      counts.lesson(skipped: true)
+      #expect(!counts.shouldGuidePitch(creating: true, minor: "4.1"))
+    }
+  }
+
   @Test func handAccounting() throws {
     try temporary { defaults, dir in
       let game = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)

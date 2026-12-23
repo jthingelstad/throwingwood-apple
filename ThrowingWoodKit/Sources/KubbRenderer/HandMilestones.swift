@@ -15,6 +15,10 @@ import KubbPitch
   }
 
   public var taught: Bool { defaults.bool(forKey: HandGame.learned) }
+  public func shouldGuidePitch(creating: Bool, minor: String?) -> Bool {
+    creating && minor == "4.1" && !taught
+  }
+
   public func lesson(skipped: Bool) {
     guard !taught else { return }
     defaults.set(true, forKey: HandGame.learned)

@@ -16,6 +16,14 @@ import SwiftUI
 extension GameModel {
   /// START A PITCH: the making card where the record makes pitches, else a pitch as before.
   func startPitch() {
+    // Only the explicit new-pitch action teaches. An incoming link, a
+    // resumed match or a group move enters directly, even on first use.
+    if HandMilestones.shared.shouldGuidePitch(creating: true, minor: Self.newestEngine?.minor) {
+      showMode("lesson") { [weak self] in self?.makeNewPitch() }
+    } else { makeNewPitch() }
+  }
+
+  private func makeNewPitch() {
     if recordMaking {
       making = MakingState(scene: lastPitchScene)
       makingReturn = screen
