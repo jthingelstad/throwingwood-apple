@@ -16,7 +16,7 @@
 set -euo pipefail
 
 # the web commit whose contract files are vendored, and each file's sha256
-REF=5710e717037302ea6696638fd3a69de1b8e555d3
+REF=ba90860cb05cd0a91d922b30273d11df41df5388
 SHA256=612aa67a453231492a5cec8be9121fb0d63c06e14ac64a5c5da33b8437d621a8
 EXCHANGES_SHA256=16fc9d7534cd1f62015b44b377da0ce0ccb8a61a474284ba0bfab69d288f60fd
 

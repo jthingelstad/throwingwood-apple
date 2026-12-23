@@ -106,6 +106,7 @@ import Testing
           (id, JS.object([("left", .int(value.left)), ("batons", .int(value.batons))]))
         }
         return [
+          ("locale", .string(ScreenWords.shared.language.rawValue)),
           ("lanes", .object(lanes)),
           ("moves", .array(moves)),
           ("mode", .string(match ? "match" : room.online.stage == .lobby ? "lobby" : "waiting")),
