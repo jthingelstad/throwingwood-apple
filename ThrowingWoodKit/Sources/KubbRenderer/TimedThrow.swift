@@ -312,3 +312,12 @@ extension DialState {
       lastBack: lastBack, lastStop: lastStop, crossings: crossings, prompt: prompt)
   }
 }
+
+extension DialState {
+  /// The middle of the power band and of the release band: a throw pulled and released
+  /// there is the planned throw. Nil when the dial has no bands (nothing to aim).
+  public var plannedTimed: (back: Double, stop: Double)? {
+    guard let pl = powerLo, let ph = powerHi, let rl = releaseLo, let rh = releaseHi else { return nil }
+    return ((pl + ph) / 2, (rl + rh) / 2)
+  }
+}
