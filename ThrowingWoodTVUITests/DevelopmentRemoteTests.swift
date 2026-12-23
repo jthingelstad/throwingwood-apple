@@ -24,6 +24,10 @@ import XCTest
     Thread.sleep(forTimeInterval: 2.1)
     XCTAssertTrue(board.exists)
     XCTAssertEqual(board.label, "POWER")
+    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    shot.name = "hand-tv-remote"
+    shot.lifetime = .keepAlways
+    add(shot)
     XCUIRemote.shared.press(.select)
     Thread.sleep(forTimeInterval: 0.8)
     XCTAssertTrue(board.exists)

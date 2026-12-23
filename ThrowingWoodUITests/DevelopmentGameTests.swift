@@ -80,7 +80,7 @@ import XCTest
     let hex = saved.utf8.map { String(format: "%02x", $0) }.joined()
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES",
       "-pitch.publicModes.4.1.http://127.0.0.1:1/api/", "<" + hex + ">", "-AppleLanguages", "(en)"]
-    app.launchEnvironment["MATCH_REVIEW"] = "home"
+    app.launchEnvironment["SOCIAL"] = "accounts"
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
     func picture(_ label: String) {
@@ -96,6 +96,7 @@ import XCTest
       element.tap()
     }
     app.launch()
+    HomeAccountChipTests.pastTheOpening(app)
     XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
     if !control("mode.power").isHittable { app.swipeUp() }
     picture("home")
@@ -106,8 +107,9 @@ import XCTest
       picture(mode + "-setup")
       tap(control("hand.resume").exists ? "hand.resume" : "hand.start")
       XCTAssertTrue(control("hand.menu").waitForExistence(timeout: 8))
-      picture(mode + "-pitch")
+      if control("hand.skipBot").exists { tap("hand.skipBot") }
       XCTAssertTrue(control("hand.board").waitForExistence(timeout: 10))
+      picture(mode + "-pitch")
       tap("hand.menu")
       tap("hand.close")
     }

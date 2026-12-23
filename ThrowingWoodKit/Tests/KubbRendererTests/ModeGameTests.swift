@@ -26,6 +26,48 @@ import Testing
     }
   }
 
+  @Test func handAccounting() throws {
+    try temporary { defaults, dir in
+      let game = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
+      var events: [CountedAction] = []
+      let counts = HandMilestones(defaults: defaults) { events.append($0) }
+      game.board.handCounts = counts
+      try game.begin(.init(mode: .practice), guide: true)
+      try stroke(game, 1)
+      try game.board.skipPlayback()
+      #expect(events.isEmpty)
+      try game.finishLesson()
+      try game.down(.space, at: 11)
+      game.up(.space)
+      try game.interrupt()
+      #expect(events.isEmpty)
+      try stroke(game, 12)
+      try game.board.skipPlayback()
+      #expect(events.first == .handStarted)
+      #expect(defaults.integer(forKey: "pitch.handBatons") > 0)
+    }
+  }
+
+  @Test(arguments: [1, 2, 3, 4, 6, 7, 12, 13])
+  func firstHit(_ first: Int) throws {
+    try temporary { defaults, _ in
+      defaults.removeObject(forKey: HandGame.learned)
+      var events: [CountedAction] = []
+      for i in 1...14 {
+        let counts = HandMilestones(defaults: defaults) { events.append($0) }
+        counts.lesson(skipped: i == 1)
+        if let n = counts.released() {
+          let result = try JSONDecoder().decode(ThrowResult.self, from: Data(#"{"down":1,"legal":\#(i >= first)}"#.utf8))
+          counts.landed(n, result: result)
+        }
+        counts.finished()
+      }
+      var expected: [CountedAction] = [.handLessonSkip, .handStarted, .handGameFinished]
+      if first <= 12 { expected.insert(first == 1 ? .handHit1 : first <= 3 ? .handHit3 : first <= 6 ? .handHit6 : .handHit12, at: first == 1 ? 2 : 3) }
+      #expect(events == expected)
+    }
+  }
+
   @Test(arguments: [HandGame.Mode.kingrace, .many])
   func raceSavesAndFinishes(_ mode: HandGame.Mode) throws {
     try temporary { defaults, dir in

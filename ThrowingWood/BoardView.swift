@@ -1305,7 +1305,6 @@ import UIKit
     nudge.input()
     guard let contact = pitch.beginMeterInput() else { return }
     input.start(at: time, level: model.timedThrowLevel, contact: contact, dial: pitch.dial)
-    if input.hand != nil { pitch.handStarted() }
     nudge.meterPressed()
     publishStep()
     wake()

@@ -313,11 +313,10 @@ struct BaseballScore: Decodable {
       miss = nil
       contact = board.beginMeterInput()
       if contact == nil { try interrupt() }
-      else if lesson == nil { board.handStarted() }
     case .swinging: break
     case .letDown(let why):
       fumbles += 1
-      if board.handCounts != nil && lesson == nil { AppCounter.shared.count(.action(.handLetDown)) }
+      if board.handCounts != nil && lesson == nil && race == nil && board.need?.kid != true { AppCounter.shared.count(.action(.handLetDown)) }
       miss = (why, time)
       contact = nil
       try board.cancelInput()
@@ -331,7 +330,7 @@ struct BaseballScore: Decodable {
         try clock.advance(game: self, dt: 1.0 / 60, now: time, hand: value)
         return
       }
-      let thrown = try online?.applyHand(value, contact: contact) ?? board.applyHand(value, contact: contact)
+      let thrown = try online?.applyHand(value, contact: contact) ?? board.applyHand(value, contact: contact, lesson: lesson != nil)
       guard thrown else { throw Failure.refused }
       awaitingLanding = lesson != nil
     }
