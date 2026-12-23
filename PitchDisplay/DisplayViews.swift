@@ -188,6 +188,9 @@ struct DisplayRoot: View {
         #endif
       }
     }
+    #if os(tvOS)
+    .fullScreenCover(item: $model.modeLaunch) { launch in ModeGameView(launch: launch) }
+    #endif
   }
 }
 

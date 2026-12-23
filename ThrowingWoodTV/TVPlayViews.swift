@@ -145,7 +145,15 @@ struct TVPlayHud: View {
             }
           }
           .opacity(shown.alpha)
-          TVMeter(dial: shown.dial, alpha: shown.alpha)
+          if shown.dial.timing == nil { TVMeter(dial: shown.dial, alpha: shown.alpha) }
+          else if let frame = play.hand?.frame(at: TVPlay.now()) {
+            Canvas { context, size in
+              context.withCGContext { cg in
+                HandOverlay.draw(in: cg, bounds: CGRect(origin: .zero, size: size), frame: frame,
+                                 piece: play.session?.projectile == "kubb" ? .kubb : .baton, words: .selected)
+              }
+            }.frame(width: 400, height: 400)
+          }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(shown.words.joined(separator: ", "))

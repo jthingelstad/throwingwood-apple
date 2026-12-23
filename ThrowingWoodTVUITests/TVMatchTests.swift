@@ -49,6 +49,7 @@ final class TVMatchTests: XCTestCase {
     // measured already, so play opens on its first throw, not the latency check
     app.launchArguments += ["-tv.latency", "<real>0.05</real>"]
     app.launchEnvironment["TV_PRESS_ON_PLAN"] = "1"
+    app.launchArguments += ["-pitch.handTaught", "YES"]
     app.launch()
     XCTAssertTrue(homeFocus(app), "the home has the focus")
     return app

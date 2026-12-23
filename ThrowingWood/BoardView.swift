@@ -408,7 +408,10 @@ import UIKit
       #if targetEnvironment(macCatalyst)
       judged -= model.mac.correction
       #endif
-      if let c = input.late(at: judged, now: CACurrentMediaTime()) { letGo(c) }
+      if let c = input.late(at: judged, now: CACurrentMediaTime()) {
+        if pitch.dial.timing != nil { model.count(.handLetDown) }
+        letGo(c)
+      }
       publishStep()
       stepNudge()
       let kingLive = stepKing()
@@ -779,7 +782,13 @@ import UIKit
       let watching = model.screen == .match && pitch.need?.aims == true && !pitch.canAim
       let distance = watching ? nil : MeterWords.distance(pitch.distance)
       var press = false
-      if watching {
+      if pitch.dial.timing != nil {
+        if pitch.canAim, let frame = input.hand?.frame(at: CACurrentMediaTime()) {
+          let box = HandOverlay.bounds(size: bounds.size, safe: insets, side: model.meter.side)
+          HandOverlay.draw(in: ctx, bounds: box, frame: frame, piece: pitch.projectile == "kubb" ? .kubb : .baton,
+                           words: .selected, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+        }
+      } else if watching {
         let team = pitch.need?.side == "B"
         let bar = homeBar
         let d = pitch.dial
@@ -886,6 +895,7 @@ import UIKit
   /// BATON or NEXT KUBB while the last throw's flag shows between two of a turn.
   var buttonWords: String? {
     if let words = input.buttonWords(now: CACurrentMediaTime()) { return words }
+    if pitch.dial.timing != nil { return HandWords.selected.button(.throw) }
     if let next = TimedThrow.nextWords(flag: pitch.result?.flag, railN: pitch.railN, projectile: pitch.projectile) {
       return next
     }
@@ -1274,6 +1284,7 @@ import UIKit
       case .thrown(let back, let stop, let contact):
         release(back: back, stop: stop, contact: contact)
       case .letDown(let contact):
+        if pitch.dial.timing != nil { model.count(.handLetDown) }
         letGo(contact)
         wake()
       case .swing, nil:
@@ -1293,7 +1304,8 @@ import UIKit
     stepNudge()
     nudge.input()
     guard let contact = pitch.beginMeterInput() else { return }
-    input.start(at: time, level: model.timedThrowLevel, contact: contact)
+    input.start(at: time, level: model.timedThrowLevel, contact: contact, dial: pitch.dial)
+    if input.hand != nil { pitch.handStarted() }
     nudge.meterPressed()
     publishStep()
     wake()
@@ -1386,9 +1398,14 @@ import UIKit
       return
     }
     run {
-      let thrown =
-        try model.online?.applyTimedThrow(back: back, stop: stop, contact: contact)
-        ?? pitch.applyTimedThrow(back: back, stop: stop, contact: contact)
+      let thrown: Bool
+      if pitch.dial.timing != nil {
+        let hand = HandThrow.Hand(back: back, stop: stop)
+        thrown = try model.online?.applyHand(hand, contact: contact) ?? pitch.applyHand(hand, contact: contact)
+      } else {
+        thrown = try model.online?.applyTimedThrow(back: back, stop: stop, contact: contact)
+          ?? pitch.applyTimedThrow(back: back, stop: stop, contact: contact)
+      }
       nudge.pressEnded(thrown: thrown)
       if thrown { UserDefaults.standard.set(nudge.thrown, forKey: "pitch.throwsMade") }
     }
