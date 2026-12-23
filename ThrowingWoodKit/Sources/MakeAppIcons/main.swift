@@ -31,26 +31,6 @@ func json(_ value: Any) throws -> Data {
   return data
 }
 
-if CommandLine.arguments.dropFirst().first == "--vision" {
-  let catalog = here.deletingLastPathComponent().appending(path: "../../../ThrowingWoodVision/Assets.xcassets").standardized
-  let stack = catalog.appending(path: "AppIcon.solidimagestack")
-  let info: [String: Any] = ["author": "make-app-icons", "version": 1]
-  for layer in ["Front", "Back"] {
-    let dir = stack.appending(path: "\(layer).solidimagestacklayer")
-    let imageSet = dir.appending(path: "Content.imageset")
-    try FileManager.default.createDirectory(at: imageSet, withIntermediateDirectories: true)
-    guard let image = AppIconArt.visionLayer(foreground: layer == "Front") else { throw CocoaError(.fileWriteUnknown) }
-    try png(image, imageSet.appending(path: "\(layer).png"))
-    try json(["images": [["filename": "\(layer).png", "idiom": "vision", "scale": "2x"]], "info": info])
-      .write(to: imageSet.appending(path: "Contents.json"))
-    try json(["info": info]).write(to: dir.appending(path: "Contents.json"))
-  }
-  try json(["layers": ["Front", "Back"].map { ["filename": "\($0).solidimagestacklayer"] }, "info": info])
-    .write(to: stack.appending(path: "Contents.json"))
-  try json(["info": info]).write(to: catalog.appending(path: "Contents.json"))
-  exit(0)
-}
-
 if CommandLine.arguments.dropFirst().first == "--tvos" {
   // The Apple TV's brand assets (docs/TVOS.md): the layered icon at its two home screen
   // scales and the App Store's size, Front the king and Back Park, and the static Top

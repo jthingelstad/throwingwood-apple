@@ -24,7 +24,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 # the app's own Swift: the kit's sources and each app's folder, never the tests
-SOURCE_DIRS = ("ThrowingWoodKit/Sources", "ThrowingWood", "ThrowingWoodTV", "ThrowingWoodVision", "PitchDisplay")
+SOURCE_DIRS = ("ThrowingWoodKit/Sources", "ThrowingWood", "ThrowingWoodTV", "PitchDisplay")
 ENGINES = ROOT / "ThrowingWoodKit/Sources/KubbEngine"
 
 ENGINE = "ThrowingWoodKit/Sources/KubbEngine/Engine.swift"

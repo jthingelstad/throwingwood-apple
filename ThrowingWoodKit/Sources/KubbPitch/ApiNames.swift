@@ -25,8 +25,6 @@ public enum AppleDevice: String, Sendable, CaseIterable {
   public static var built: AppleDevice {
     #if os(tvOS)
       .tvos
-    #elseif os(visionOS)
-      .visionos
     #elseif targetEnvironment(macCatalyst)
       .mac
     #else

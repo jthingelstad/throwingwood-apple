@@ -5,7 +5,6 @@
 #
 #   scripts/ui-lane.sh <iOS|iPadOS|tvOS> <derived data> [xcodebuild test flags...]
 #
-# visionOS is frozen (Jamie, 2026-12-21): no Vision Pro build or simulator run.
 #
 # With no flags the whole UI bundle runs. A run that passes nothing (every test skipped)
 # fails. On tvOS with no flags, the suites that need tools/tv-crossplay.mjs run each with a
@@ -19,7 +18,6 @@ shift 2
 case $target in
   iOS|iPadOS) scheme=ThrowingWood platform=iOS bundle=ThrowingWoodUITests products=iphonesimulator ;;
   tvOS) scheme=ThrowingWoodTV platform=tvOS bundle=ThrowingWoodTVUITests products=appletvsimulator ;;
-  visionOS) echo "ui-lane: visionOS is frozen (2026-12-21); only Jamie lifts it" >&2; exit 64 ;;
   *) echo "ui-lane: unknown target $target" >&2; exit 64 ;;
 esac
 say() { printf 'ui-lane %s: %s\n' "$target" "$*"; }

@@ -11,10 +11,8 @@ available = {
         {"name": "Apple TV 4K (3rd generation)", "udid": "tv"},
         {"name": "Apple TV 4K (3rd generation) (at 1080p)", "udid": "hd"},
         {"name": "Apple TV 4K (4th generation)", "udid": "missing", "isAvailable": False}],
-    "com.apple.CoreSimulator.SimRuntime.xrOS-26-5": [{"name": "Apple Vision Pro", "udid": "vision"}],
 }
 assert destination("tvOS", available) == "tv"
-assert destination("visionOS", available) == "vision"
 try:
     destination("tvOS", {})
 except ValueError:
@@ -28,15 +26,13 @@ assert not plan(["ThrowingWood/GameView.swift"])["smoke"]
 for path in ("ThrowingWoodTV/X.swift", "ThrowingWoodTVUITests/StartTests.swift",
              "PitchDisplay/DisplayHome.swift"):
     assert plan([path])["smoke"], path
-for path in ("ThrowingWoodVision/Game.swift", "ThrowingWoodVisionUITests/VisionTests.swift"):
-    assert not plan([path])["smoke"], path  # frozen
 assert not plan(["ThrowingWoodKit/Sources/KubbPitch/Emotes.swift"])["smoke"]
 
 assert plan(["docs/test.md"])["targets"] == []
 assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["tvOS"]
-# visionOS is frozen: nothing builds the headset app, whatever changes
 assert "visionOS" not in ALL
-assert plan(["ThrowingWoodVision/X.swift", "ThrowingWoodVisionUITests/VisionTests.swift"])["targets"] == []
+assert "ThrowingWoodVision" not in Path("ThrowingWood.xcodeproj/project.pbxproj").read_text()
+assert not Path("ThrowingWood.xcodeproj/xcshareddata/xcschemes/ThrowingWoodVision.xcscheme").exists()
 assert "visionOS" not in plan([], broad=True)["targets"]
 assert set(plan(["PitchDisplay/view.swift"])["targets"]) == {"iOS", "tvOS", "macOS"}
 assert plan(["ThrowingWood/GameView.swift"])["targets"] == ["iOS", "macOS"]
@@ -279,5 +275,5 @@ assert flight.rstrip().endswith('scripts/release-status.sh "$repo" "$sha" "$vers
 # The release suite runs the whole kit, Debug and optimized, each in one watched pass.
 check = Path("scripts/local-check.sh").read_text()
 assert check.count("scripts/test-watch.sh swift test") == 2 and "--filter" not in check
-assert "ui-lane.sh visionOS" not in check  # frozen: the release suite runs no Vision lane
+assert "ui-lane.sh visionOS" not in check
 print("CI plan, release reuse, release status and Apple sign-in checks passed")

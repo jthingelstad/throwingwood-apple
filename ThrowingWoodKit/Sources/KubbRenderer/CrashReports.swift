@@ -1,6 +1,6 @@
 import Foundation
 
-#if (os(iOS) || os(visionOS)) && canImport(MetricKit)
+#if os(iOS) && canImport(MetricKit)
   import MetricKit
 #endif
 
@@ -15,7 +15,7 @@ import Foundation
 /// dSYMs are that upload's (docs/DISTRIBUTION.md "Error reports"). No context or crumbs: the
 /// moment was the last launch's.
 @MainActor public enum CrashReports {
-  #if (os(iOS) || os(visionOS)) && canImport(MetricKit)
+  #if os(iOS) && canImport(MetricKit)
     private static var listener: Listener?
 
     /// Listens once, for the app's life.

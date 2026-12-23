@@ -160,8 +160,6 @@ public enum CountPlatform: String, CaseIterable, Sendable {
   @MainActor public static var current: CountPlatform {
     #if os(tvOS)
       return .tvOS
-    #elseif os(visionOS)
-      return .visionOS
     #elseif targetEnvironment(macCatalyst)
       return .macOS
     #elseif os(iOS)

@@ -3,8 +3,7 @@
 ## A release across Apple platforms
 
 Run `scripts/testflight.sh --all --external` from one clean commit on main. The batch
-pins the commit and runs iOS and tvOS in order (visionOS is frozen since 2026-12-21:
-`--visionos` refuses; docs/VISIONOS.md). A repeat skips builds already
+pins the commit and runs iOS and tvOS in order. A repeat skips builds already
 reported by App Store Connect, and posts the `release-tests` status on the commit if a
 failed post left it missing (`scripts/release-status.sh`, which posts only when it is not
 already success), so `full.yml` accepts the commit. Each archive must still carry the

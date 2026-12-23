@@ -84,30 +84,6 @@ public enum AppIconArt {
     return ctx.makeImage()
   }
 
-  /// The two layers of the visionOS icon use the same king, Park and camera as iPhone.
-  public static func visionLayer(foreground: Bool) -> CGImage? {
-    let pixels = 1024
-    guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-      let ctx = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
-                          space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-    else { return nil }
-    let icon = icons[0]
-    ctx.translateBy(x: 0, y: Double(pixels))
-    ctx.scaleBy(x: Double(pixels) / layout, y: -Double(pixels) / layout)
-    let size = CGSize(width: layout, height: layout)
-    let hidden = Piece(id: "stake", kind: "stake", team: nil, x: 0, y: -50, z: -50, qw: 1, qx: 0, qy: 0, qz: 0)
-    let scene = PitchScene(surface: .grass, set: "classic", items: foreground ? [king, hidden] : [hidden], look: icon.scene)
-    let camera = camera(icon)
-    if foreground {
-      ctx.setLineJoin(.round)
-      ctx.setLineCap(.round)
-      Painter(ctx: ctx, projection: scene.projection(size, camera)).pieces(scene, paint: .of(SceneID.shown(icon.scene)))
-    } else {
-      PitchRenderer.draw(in: ctx, size: size, camera: camera, scene: scene)
-    }
-    return ctx.makeImage()
-  }
-
   /// The size the icon is laid out at, in points, before it is scaled to its pixels:
   /// the renderer's ink lines are drawn for a screen, so at this size its king's 3.4 pt
   /// outline is 27 px of a 1024 icon and still a line at 60 px on the home screen.

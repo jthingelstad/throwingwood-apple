@@ -21,7 +21,7 @@ let textualHeaders = ["-fno-modules"]
 let package = Package(
   name: "ThrowingWoodKit",
   defaultLocalization: "en",
-  platforms: [.iOS("26.0"), .macOS("15.0"), .visionOS("26.0"), .tvOS("26.0")],
+  platforms: [.iOS("26.0"), .macOS("15.0"), .tvOS("26.0")],
   products: [
     .library(name: "KubbEngine", targets: ["KubbEngine"]),
     .library(name: "KubbRenderer", targets: ["KubbRenderer"]),

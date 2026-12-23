@@ -127,7 +127,7 @@ review steps.
   `scripts/local-check.sh <sha>` in a fresh worktree (vendors, every Debug and optimized
   kit test, each configuration in one pass under `scripts/test-watch.sh`, as CI runs the
   whole kit, both configurations' libm scan, every iPhone UI test, the iPad-only tests, and
-  every Apple TV UI test (visionOS is frozen: no Vision lane); the Debug tests, the
+  every Apple TV UI test; the Debug tests, the
   optimized build and tests, the phone and iPad, and the TV lane run side by side, each UI lane one
   simulator at a time by UDID through `scripts/ui-lane.sh`, shut down when it ends;
   `LOCAL_CHECK_DISPLAYS=after` runs the TV after the phone instead). The TV's
@@ -188,10 +188,7 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   (`ThrowHud`, the web's `throw-hud.js`), with an idle ghost of the gesture
   (`ThrowGhost`). ARC and TILT slide from their closed plates. STAND has no plate: two
   fingers walk the stance; VoiceOver keeps an adjustable Stand element. Clock, Linear and
-  Direct are gone from the iPhone; their geometry stays for layout. The Vision Pro throws
-  it too, from a hand's pull (`SpatialPull`), or on the board's THROW, THROW, POWER and
-  RELEASE as on the web, on a larger see-through plate (`TimedHud`; docs/VISIONOS.md), and
-  the Apple TV the same three from a remote click or a controller's A (`CouchThrow`,
+  Direct are gone from the iPhone; their geometry stays for layout. On Apple TV throw with a remote click or a controller's A (`CouchThrow`,
   docs/TVOS.md "Playing on the TV").
   docs/RENDER.md "The meter".
 - **Renderer, layout and input** (`KubbRenderer`, `PitchSession`, `WideLayout`, the tray,
@@ -340,7 +337,7 @@ decides its surface, kubb set and sounds, and no screen offers those separately.
 | docs/ROOMS-CLIENT.md | the pitch client's contract |
 | docs/ENGINES.md | the carried engine and the per-engine machinery |
 | docs/FEEL.md | sound and haptics |
-| docs/TVOS.md, docs/VISIONOS.md | the Apple TV and Vision Pro apps |
+| docs/TVOS.md | the Apple TV app |
 | docs/DISTRIBUTION.md | TestFlight, App Store records, privacy worksheet |
 | docs/ANALYTICS.md | the counts list |
 | docs/UNIVERSAL-LINKS.md | pitch links opening the app |

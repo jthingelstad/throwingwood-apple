@@ -8,18 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		7B1E000000000000000000A1 /* KubbRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = 7B1E000000000000000000B1 /* KubbRenderer */; };
-		7B2E000000000000000000A1 /* KubbRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = 7B2E000000000000000000B1 /* KubbRenderer */; };
 		7B4E000000000000000000A1 /* KubbRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = 7B4E000000000000000000B1 /* KubbRenderer */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		7B3E000000000000000000C1 = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 7B1E00000000000000000009 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 7B2E00000000000000000005;
-			remoteInfo = ThrowingWoodVision;
-		};
 		7B5E000000000000000000C1 = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7B1E00000000000000000009 /* Project object */;
@@ -37,11 +29,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
-		7B3E000000000000000000C2 /* Target dependency */ = {
-			isa = PBXTargetDependency;
-			target = 7B2E00000000000000000005 /* ThrowingWoodVision */;
-			targetProxy = 7B3E000000000000000000C1;
-		};
 		7B5E000000000000000000C2 /* Target dependency */ = {
 			isa = PBXTargetDependency;
 			target = 7B4E00000000000000000005 /* ThrowingWoodTV */;
@@ -57,8 +44,6 @@
 /* Begin PBXFileReference section */
 		7B1E00000000000000000001 /* ThrowingWood.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ThrowingWood.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B1E00000000000000000040 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Signing.xcconfig; path = Config/Signing.xcconfig; sourceTree = "<group>"; };
-		7B2E00000000000000000001 /* ThrowingWoodVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ThrowingWoodVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		7B3E00000000000000000001 /* ThrowingWoodVisionUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ThrowingWoodVisionUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B4E00000000000000000001 /* ThrowingWoodTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ThrowingWoodTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B5E00000000000000000001 /* ThrowingWoodTVUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ThrowingWoodTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B7E00000000000000000001 /* ThrowingWoodUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ThrowingWoodUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -68,16 +53,6 @@
 		7B1E00000000000000000002 /* ThrowingWood */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ThrowingWood;
-			sourceTree = "<group>";
-		};
-		7B2E00000000000000000002 /* ThrowingWoodVision */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = ThrowingWoodVision;
-			sourceTree = "<group>";
-		};
-		7B3E00000000000000000002 /* ThrowingWoodVisionUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = ThrowingWoodVisionUITests;
 			sourceTree = "<group>";
 		};
 		7B4E00000000000000000002 /* ThrowingWoodTV */ = {
@@ -111,14 +86,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7B2E00000000000000000007 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				7B2E000000000000000000A1 /* KubbRenderer in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		7B4E00000000000000000007 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -134,8 +101,6 @@
 			isa = PBXGroup;
 			children = (
 				7B1E00000000000000000002 /* ThrowingWood */,
-				7B2E00000000000000000002 /* ThrowingWoodVision */,
-				7B3E00000000000000000002 /* ThrowingWoodVisionUITests */,
 				7B4E00000000000000000002 /* ThrowingWoodTV */,
 				7B5E00000000000000000002 /* ThrowingWoodTVUITests */,
 				7B7E00000000000000000002 /* ThrowingWoodUITests */,
@@ -149,8 +114,6 @@
 			isa = PBXGroup;
 			children = (
 				7B1E00000000000000000001 /* ThrowingWood.app */,
-				7B2E00000000000000000001 /* ThrowingWoodVision.app */,
-				7B3E00000000000000000001 /* ThrowingWoodVisionUITests.xctest */,
 				7B4E00000000000000000001 /* ThrowingWoodTV.app */,
 				7B5E00000000000000000001 /* ThrowingWoodTVUITests.xctest */,
 				7B7E00000000000000000001 /* ThrowingWoodUITests.xctest */,
@@ -185,52 +148,6 @@
 			productName = ThrowingWood;
 			productReference = 7B1E00000000000000000001 /* ThrowingWood.app */;
 			productType = "com.apple.product-type.application";
-		};
-		7B2E00000000000000000005 /* ThrowingWoodVision */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 7B2E0000000000000000000E /* Build configuration list for PBXNativeTarget "ThrowingWoodVision" */;
-			buildPhases = (
-				7B2E00000000000000000006 /* Sources */,
-				7B2E00000000000000000007 /* Frameworks */,
-				7B2E00000000000000000008 /* Resources */,
-				7B2E0000000000000000002F /* Stamp the version */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				7B2E00000000000000000002 /* ThrowingWoodVision */,
-			);
-			name = ThrowingWoodVision;
-			packageProductDependencies = (
-				7B2E000000000000000000B1 /* KubbRenderer */,
-			);
-			productName = ThrowingWoodVision;
-			productReference = 7B2E00000000000000000001 /* ThrowingWoodVision.app */;
-			productType = "com.apple.product-type.application";
-		};
-		7B3E00000000000000000005 /* ThrowingWoodVisionUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 7B3E0000000000000000000E /* Build configuration list for PBXNativeTarget "ThrowingWoodVisionUITests" */;
-			buildPhases = (
-				7B3E00000000000000000006 /* Sources */,
-				7B3E00000000000000000008 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				7B3E000000000000000000C2 /* Target dependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				7B3E00000000000000000002 /* ThrowingWoodVisionUITests */,
-			);
-			name = ThrowingWoodVisionUITests;
-			packageProductDependencies = (
-			);
-			productName = ThrowingWoodVisionUITests;
-			productReference = 7B3E00000000000000000001 /* ThrowingWoodVisionUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		7B4E00000000000000000005 /* ThrowingWoodTV */ = {
 			isa = PBXNativeTarget;
@@ -336,8 +253,6 @@
 			projectRoot = "";
 			targets = (
 				7B1E00000000000000000005 /* ThrowingWood */,
-				7B2E00000000000000000005 /* ThrowingWoodVision */,
-				7B3E00000000000000000005 /* ThrowingWoodVisionUITests */,
 				7B4E00000000000000000005 /* ThrowingWoodTV */,
 				7B5E00000000000000000005 /* ThrowingWoodTVUITests */,
 				7B7E00000000000000000005 /* ThrowingWoodUITests */,
@@ -347,20 +262,6 @@
 
 /* Begin PBXResourcesBuildPhase section */
 		7B1E00000000000000000008 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7B2E00000000000000000008 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7B3E00000000000000000008 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -411,26 +312,6 @@
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/scripts/version.sh\" stamp \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n";
 		};
-		7B2E0000000000000000002F /* Stamp the version */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
-			);
-			name = "Stamp the version";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/scripts/version.sh\" stamp \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n";
-		};
 		7B4E0000000000000000002F /* Stamp the version */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -455,20 +336,6 @@
 
 /* Begin PBXSourcesBuildPhase section */
 		7B1E00000000000000000006 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7B2E00000000000000000006 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7B3E00000000000000000006 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -613,82 +480,6 @@
 			};
 			name = Release;
 		};
-		7B2E00000000000000000011 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Throwing Wood";
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.throwingwood.app;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SDKROOT = xros;
-				SUPPORTED_PLATFORMS = "xros xrsimulator";
-				TARGETED_DEVICE_FAMILY = 7;
-				XROS_DEPLOYMENT_TARGET = 26.0;
-				INFOPLIST_FILE = "Config/Info-Vision.plist";
-				CODE_SIGN_ENTITLEMENTS = Config/ThrowingWood.entitlements;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-			};
-			name = Debug;
-		};
-		7B2E00000000000000000012 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Throwing Wood";
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.throwingwood.app;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SDKROOT = xros;
-				SUPPORTED_PLATFORMS = "xros xrsimulator";
-				TARGETED_DEVICE_FAMILY = 7;
-				XROS_DEPLOYMENT_TARGET = 26.0;
-				INFOPLIST_FILE = "Config/Info-Vision.plist";
-				CODE_SIGN_ENTITLEMENTS = Config/ThrowingWood.entitlements;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-			};
-			name = Release;
-		};
-		7B3E00000000000000000011 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.throwingwood.app.visionuitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = xros;
-				SUPPORTED_PLATFORMS = "xros xrsimulator";
-				TARGETED_DEVICE_FAMILY = 7;
-				TEST_TARGET_NAME = ThrowingWoodVision;
-				XROS_DEPLOYMENT_TARGET = 26.0;
-			};
-			name = Debug;
-		};
-		7B3E00000000000000000012 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.throwingwood.app.visionuitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = xros;
-				SUPPORTED_PLATFORMS = "xros xrsimulator";
-				TARGETED_DEVICE_FAMILY = 7;
-				TEST_TARGET_NAME = ThrowingWoodVision;
-				XROS_DEPLOYMENT_TARGET = 26.0;
-			};
-			name = Release;
-		};
 		7B4E00000000000000000011 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -814,24 +605,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7B2E0000000000000000000E /* Build configuration list for PBXNativeTarget "ThrowingWoodVision" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				7B2E00000000000000000011 /* Debug */,
-				7B2E00000000000000000012 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		7B3E0000000000000000000E /* Build configuration list for PBXNativeTarget "ThrowingWoodVisionUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				7B3E00000000000000000011 /* Debug */,
-				7B3E00000000000000000012 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		7B4E0000000000000000000E /* Build configuration list for PBXNativeTarget "ThrowingWoodTV" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -870,10 +643,6 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		7B1E000000000000000000B1 /* KubbRenderer */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = KubbRenderer;
-		};
-		7B2E000000000000000000B1 /* KubbRenderer */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KubbRenderer;
 		};
