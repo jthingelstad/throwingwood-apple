@@ -129,6 +129,9 @@ extension GameModel {
 struct HomeShell: View {
   @Bindable var model: GameModel
   @Environment(\.showingOpening) private var showingOpening
+  @Environment(\.scenePhase) private var phase
+  /// The app left the front while the home was up.
+  @State private var wasAway = false
   /// The Locker's state, here so its card dims the bars too.
   @State private var locker = LockerModel()
 
@@ -181,6 +184,13 @@ struct HomeShell: View {
       // the gifts once the chips have answered, so the Locker's tab is known (the web's
       // bootHome)
       await model.loadGifts()
+    }
+    // a home left open for days still hears of a gift (the web's visibilitychange)
+    .onChange(of: phase) { _, now in
+      guard now == .active else { return wasAway = true }
+      guard wasAway else { return }
+      wasAway = false
+      Task { await model.loadGifts() }
     }
     .onAppear {
       #if targetEnvironment(simulator)

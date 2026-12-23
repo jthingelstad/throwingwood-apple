@@ -160,8 +160,8 @@ import UIKit
   var gifts: GiftView?
   /// The chips after the gifts, for the card's balance.
   var giftBalance: Int?
-  /// The account `account/news` was asked for this launch: once a launch an account.
-  var giftsAskedFor: String?
+  /// When `account/news` was last asked, and for whom (`GiftAsks`).
+  @ObservationIgnored var giftAsks = GiftAsks()
   /// The account the gifts on `gifts` are for: shown and marked seen only while it is the
   /// one signed in.
   var giftsFor: String?

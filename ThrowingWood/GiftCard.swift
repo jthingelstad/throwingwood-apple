@@ -1,4 +1,5 @@
 import KubbPitch
+import KubbRenderer
 import SwiftUI
 
 // The gift card (3.2; the web's src/ui/look/gift.jsx, the gift screen canvas, backend/api/
@@ -9,42 +10,56 @@ import SwiftUI
 //
 //   chips      the chip on a baton disc, the gift's title, "+1,000 chips", its message,
 //              the balance, LATER and OPEN THE SHOP
-//   an emote   its still in a baton frame, "A new emote", its name and tier, the message,
-//              LATER and SEE IT IN THE LOCKER
+//   an emote   the emote in a baton frame, played once without its sound (its still with
+//              Reduce Motion), the gift's title ("A new emote" without one), its name and
+//              tier, the message, LATER and SEE IT IN THE LOCKER
 //   several    "While you were away", a row each (art, amount or name, the words), the
 //              balance, LATER and OPEN THE SHOP
 //
 // LATER, the go button and a tap on the dim all mark every gift shown as seen
 // (`account/news/seen`), so no device shows them again. The words of a gift are the
-// server's. A failed `account/news` shows nothing.
+// server's. A failed `account/news` shows nothing. A gift whose emote cannot be shown yet
+// stays off the card, unseen, until it can (`GiftView.of`).
 
 extension GameModel {
-  /// The home's one ask of `account/news` this launch for this account, once its chips have
-  /// answered (so the Locker's tab, and the go button, are known). Nothing on a failure.
+  /// The home's ask of `account/news`, once its chips have answered (so the Locker's tab,
+  /// and the go button, are known) and again when the player comes back to it (`GiftAsks`:
+  /// at most every five minutes an account). A failure shows nothing, and the next return
+  /// asks again.
   func loadGifts() async {
     // a card another account's answer left (signed out while a page was over the home)
-    if giftsFor != account.account?.id { gifts = nil; giftBalance = nil; giftsFor = nil }
-    guard chipsAsked, homeWho.signedIn, let id = account.account?.id, giftsAskedFor != id else { return }
-    giftsAskedFor = id
-    let news: GiftNews?
-    #if targetEnvironment(simulator)
-      if let review = GiftReview.news() {
-        news = review
-      } else {
-        news = try? await NewsCalls(send: account.api.sendCall).mine()
-      }
-    #else
-      news = try? await NewsCalls(send: account.api.sendCall).mine()
-    #endif
-    guard let news, !news.gifts.isEmpty, account.account?.id == id else { return }
+    if let old = giftsFor, old != account.account?.id {
+      gifts = nil; giftBalance = nil; giftsFor = nil
+      giftAsks.done(old, retry: true)
+    }
+    guard chipsAsked, homeWho.signedIn, let id = account.account?.id, giftAsks.start(id) else { return }
+    guard let news = await askedNews() else { return giftAsks.done(id, retry: true) }
+    guard !news.gifts.isEmpty, account.account?.id == id else { return giftAsks.done(id) }
     // the gifts are paid: the chips and emotes kept from before them are old
     account.api.kept.forget(keeping: [KeptAnswers.account])
     if let b = news.balance { noteChipsBalance(b) }
     let cat = await EmoteStore.shared.load()
-    guard account.account?.id == id else { return }
+    guard account.account?.id == id else { return giftAsks.done(id) }
+    var known: ((String) -> Bool)? = cat.map { cat in { cat.emote($0) != nil } }
+    #if targetEnvironment(simulator)
+      if GiftReview.on { known = GiftReview.known }
+    #endif
+    // an emote gift with no catalog to show it from waits, unseen, for the next return
+    if known == nil, news.gifts.contains(where: { $0.emote != nil }) { giftAsks.retry(id) }
+    guard let view = GiftView.of(news.gifts, known: known, locker: homeTabs.contains(.locker)) else {
+      return giftAsks.done(id)
+    }
     giftBalance = news.balance
     giftsFor = id
-    gifts = GiftView.of(news.gifts, known: { cat?.emote($0) != nil }, locker: homeTabs.contains(.locker))
+    gifts = view
+  }
+
+  /// The api's answer, nil when it gave none.
+  private func askedNews() async -> GiftNews? {
+    #if targetEnvironment(simulator)
+      if let review = GiftReview.news() { return review }
+    #endif
+    return (try? await NewsCalls(send: account.api.sendCall).mine()) ?? nil
   }
 
   /// The card closed, whichever way: every gift it showed is seen, here and on every
@@ -54,6 +69,7 @@ extension GameModel {
     gifts = nil
     giftBalance = nil
     let id = account.account?.id
+    if let giftsFor { giftAsks.done(giftsFor) }
     // only the account the gifts are for marks them seen
     guard let id, giftsFor == id else { giftsFor = nil; return }
     giftsFor = nil
@@ -207,7 +223,7 @@ struct GiftCard: View {
   @ViewBuilder private func emote(_ g: GiftView.Item) -> some View {
     let e = g.emote.flatMap { store.catalog?.emote($0) }
     if let e {
-      EmoteArt(url: e.still, store: store)
+      GiftEmote(e: e, store: store)
         .aspectRatio(246 / 186, contentMode: .fit)
         .frame(maxWidth: 246)
         .frame(maxWidth: .infinity)
@@ -217,7 +233,7 @@ struct GiftCard: View {
         .modifier(PopIn())
         .accessibilityHidden(true)
     }
-    Text(GiftWords.newEmote).cardTitle().accessibilityIdentifier("gift-title")
+    Text(GiftWords.headline(g)).cardTitle().multilineTextAlignment(.center).accessibilityIdentifier("gift-title")
     HStack(spacing: 8) {
       Text(e?.name ?? "").font(displayFont(24, relativeTo: .title2)).accessibilityIdentifier("gift-emote")
       if let tier = GiftWords.tier(e) {
@@ -331,18 +347,63 @@ struct GiftCard: View {
   }
 }
 
+/// The one emote, played once as the card opens with no sound (nobody asked for one), its
+/// still before and after; under Reduce Motion the still alone.
+private struct GiftEmote: View {
+  let e: Emote
+  let store: EmoteStore
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @State private var frame: CGImage?
+  @State private var player = EmoteAnimation()
+
+  var body: some View {
+    ZStack {
+      if let frame {
+        Image(decorative: frame, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+      } else {
+        EmoteArt(url: e.still, store: store)
+      }
+    }
+    .task(id: e.id) { await play() }
+    .onChange(of: reduced) { _, on in if on { still() } }
+    .onDisappear { still() }
+  }
+
+  private func still() {
+    player.stop()
+    frame = nil
+  }
+
+  private func play() async {
+    still()
+    guard !reduced, let data = await store.animation(e), !Task.isCancelled, !UIAccessibility.isReduceMotionEnabled,
+      player.play(data, frame: { frame = $0 })
+    else { return }
+    try? await Task.sleep(for: .milliseconds(e.ms > 0 ? e.ms : store.catalog?.playMs ?? 0))
+    guard !Task.isCancelled else { return }
+    still()
+  }
+}
+
 #if targetEnvironment(simulator)
-  /// The card as a review asks for it (GIFT_REVIEW `chips`, `emote` or `several`): gifts
-  /// made up here, never asked of an api, and never marked seen.
+  /// The card as a review asks for it (GIFT_REVIEW `chips`, `emote`, `several`, or `held`:
+  /// an emote gift with no catalog to show it from until the home asks a second time):
+  /// gifts made up here, never asked of an api, and never marked seen.
   @MainActor enum GiftReview {
     static var on: Bool { ProcessInfo.processInfo.environment["GIFT_REVIEW"] != nil }
+    private static var asks = 0
+    /// The review's emote counts as known, so the card needs no site.
+    static var known: ((String) -> Bool)? {
+      ProcessInfo.processInfo.environment["GIFT_REVIEW"] == "held" && asks < 2 ? nil : { _ in true }
+    }
     static func news() -> GiftNews? {
+      asks += 1
       let chips = Gift(
         id: "review-chips", chips: 1000, title: "A gift for you", message: "A thousand chips from us. Pick yourself an emote.")
-      let emote = Gift(id: "review-emote", chips: 100, emote: "popcorn-kubb", message: "Enjoy the show.")
+      let emote = Gift(id: "review-emote", chips: 100, emote: "popcorn-kubb", title: "Thank you", message: "Enjoy the show.")
       switch ProcessInfo.processInfo.environment["GIFT_REVIEW"] {
       case "chips": return GiftNews(gifts: [chips], balance: 1240)
-      case "emote": return GiftNews(gifts: [emote], balance: 1240)
+      case "emote", "held": return GiftNews(gifts: [emote], balance: 1240)
       case "several": return GiftNews(gifts: [chips, emote], balance: 1240)
       default: return nil
       }

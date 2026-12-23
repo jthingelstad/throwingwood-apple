@@ -97,6 +97,26 @@ import XCTest
     XCTAssertGreaterThanOrEqual(go.frame.height, 44)
   }
 
+  func testAnEmoteGiftIsUnderItsOwnTitle() {
+    let app = launch("emote")
+    XCTAssertTrue(any(app, "gift-card").waitForExistence(timeout: 15))
+    XCTAssertEqual(any(app, "gift-title").label, "Thank you")
+    XCTAssertEqual(app.buttons["gift-go"].label, "SEE IT IN THE LOCKER")
+    save("gift-emote")
+  }
+
+  func testAnEmoteGiftWaitsForTheCatalogAndShowsOnAReturn() {
+    let app = launch("held")
+    XCTAssertTrue(app.buttons["Play the Backyard"].waitForExistence(timeout: 15))
+    XCTAssertFalse(any(app, "gift-card").waitForExistence(timeout: 3), "no card for a gift that cannot be shown")
+    // the app comes back to the front: the home asks again, and now it can be shown
+    XCUIDevice.shared.press(.home)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+    app.activate()
+    XCTAssertTrue(any(app, "gift-card").waitForExistence(timeout: 10), "a return to the home asks again")
+    XCTAssertEqual(any(app, "gift-title").label, "Thank you")
+  }
+
   func testAGuestNeverSeesIt() {
     let app = launch("chips", signedIn: false)
     XCTAssertTrue(app.buttons["home-signin"].waitForExistence(timeout: 15))
