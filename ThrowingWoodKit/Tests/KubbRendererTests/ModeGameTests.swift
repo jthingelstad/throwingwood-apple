@@ -43,6 +43,28 @@ import Testing
     #expect(claim(123001, kind: "variant") == .overdue(n: 3, seq: 42, side: "B"))
   }
 
+  @Test func switchingRoomsKeepsOneCoverWithNewBoardIdentities() throws {
+    try temporary { defaults, _ in
+      let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "test",
+                           session: MemoryAccountSession())
+      let access = ModeAccess(api: api, defaults: defaults)
+      let link = try #require(PitchLink("k7mpq2rstwxy"))
+      var route: ModeLaunch?
+      #expect(!route.presentsMode)
+      var identities = Set<UUID>()
+      for id in ["power", "speed", "baseball", "power"] {
+        route = ModeLaunch(variant: id, name: "Mighty Maple", access: access, account: nil,
+                           socket: URL(string: "ws://127.0.0.1:1")!, link: link) { _, _ in }
+        #expect(route.presentsMode)
+        let current = try #require(route)
+        #expect(identities.insert(current.id).inserted)
+        #expect(current.pitchCode == link.code)
+      }
+      route.presentsMode = false
+      #expect(route == nil)
+    }
+  }
+
   @Test func setupAndResultsUseTheSelectedVenueWithoutChangingTheBoard() throws {
     try temporary { defaults, dir in
       let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)

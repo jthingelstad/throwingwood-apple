@@ -1,6 +1,15 @@
 import Foundation
 import KubbPitch
 
+/// Present one cover across consecutive rooms. The board inside it
+/// uses the launch ID, so each new invitation enters exactly once.
+extension Optional where Wrapped == ModeLaunch {
+  public var presentsMode: Bool {
+    get { self != nil }
+    set { if !newValue { self = nil } }
+  }
+}
+
 /// Authenticated invitations and in-progress games bypass discovery. They
 /// never bypass the mode or engine checks made again when opening a pitch.
 @MainActor public struct ModeLaunch: Identifiable {
