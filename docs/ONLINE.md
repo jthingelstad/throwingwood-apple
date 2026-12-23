@@ -879,8 +879,10 @@ credential change. A failed check can be retried. Losing authorization ends
 that session without deleting the player or signing out a separate email login.
 
 Settings → Sign-in methods shows the player before linking. Linking needs
-fresh email proof. The recovery switch allows a verified backup address
-and disconnect after proof of an independent method. See the reference
+fresh email proof. A linked Apple can be managed, and disconnected after proof
+of an independent email, while any of appleLink, appleSignIn and
+accountRecovery is on (`Account.manageable`). A verified backup address and
+disconnecting Steam need accountRecovery. See the reference
 [API contract](https://github.com/jthingelstad/throwingwood-web/blob/main/backend/api/API.md#sign-in-with-apple)
 and [web implementation](https://github.com/jthingelstad/throwingwood-web/pull/569).
 

@@ -1,18 +1,19 @@
 import Network
 import XCTest
-// ci-screens: Locker ProfileRows YouParts YouTab
+// ci-screens: Locker ProfileRows SignInMethods YouParts YouTab
 
 /// The You and Badges tabs and Settings' account rows (3.1, the web's you.jsx, badges.jsx
 /// and settings.jsx). The review stand-ins answer the loads (REVIEW_ACCOUNT, BADGES_REVIEW,
 /// PITCH_CARD_REVIEW, CHIPS_REVIEW) and services use port 1 or a loopback fixture, so nothing leaves
 /// the simulator. TW_SHOTS_DIR keeps a picture of each screen.
 @MainActor final class ProfileRowsTests: XCTestCase {
-  private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false) -> XCUIApplication {
+  private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false, linked: String? = nil) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["SOCIAL"] = social
     app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
     app.launchEnvironment["BADGES_REVIEW"] = "1"
     app.launchEnvironment["PITCH_CARD_REVIEW"] = "many"
+    if let linked { app.launchEnvironment["REVIEW_LINKED"] = linked }
     if let chips { app.launchEnvironment["CHIPS_REVIEW"] = chips }
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = service == "PITCH_DEV_PORT" ? "1" : port
@@ -106,6 +107,20 @@ import XCTest
 
   /// Chips (3.0) in the Locker: hidden while social.chips is off, shown when it is on, or
   /// with it off for an account the api marks `preview`.
+  /// Linking open and recovery not: a linked Apple can still be managed (web #816).
+  func testALinkedAppleIsManagedWithoutRecovery() {
+    let app = launch("accounts,badges,appleLink", linked: "apple,steam")
+    XCTAssertTrue(app.buttons["home-settings"].appears(within: 15))
+    app.buttons["home-settings"].tap()
+    let methods = app.descendants(matching: .any)["account-methods"]
+    XCTAssertTrue(methods.appears(within: 5), "Sign-in methods is in Settings")
+    methods.tap()
+    XCTAssertTrue(app.buttons["manage-apple"].appears(within: 5), "Manage Apple")
+    XCTAssertFalse(app.buttons["manage-steam"].exists, "Steam waits for recovery")
+    XCTAssertFalse(app.buttons["recovery-add"].exists, "so does a recovery email")
+    save("manage-apple")
+  }
+
   func testChipsShowWithTheSwitchOrAPreview() {
     for (social, review, shown) in [
       ("accounts,badges,emotes", "1", false), ("accounts,badges,chips,emotes", "1", true),

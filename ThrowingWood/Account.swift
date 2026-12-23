@@ -163,12 +163,14 @@ extension GameModel {
       // of an invented city: no api asked
       if let name = ProcessInfo.processInfo.environment["REVIEW_ACCOUNT"], !name.isEmpty {
         let city = AccountCity.read(try? JSONNode.parse(#"{"name":"Duluth","region":"Minnesota","country":"US"}"#))
-        account.review(
-          Account(
-            id: "review", email: "player@example.com", newsletter: false,
-            card: AccountCard(name: name, king: "snow", city: city), tag: "#K7QM3RXT",
-            emotes: EmoteReview.mine() == nil
-              ? [] : [EmoteCount(id: "on-fire", count: 12), EmoteCount(id: "ready", count: 7), EmoteCount(id: "crown-tip", count: 3)]))
+        var player = Account(
+          id: "review", email: "player@example.com", newsletter: false,
+          card: AccountCard(name: name, king: "snow", city: city), tag: "#K7QM3RXT",
+          emotes: EmoteReview.mine() == nil
+            ? [] : [EmoteCount(id: "on-fire", count: 12), EmoteCount(id: "ready", count: 7), EmoteCount(id: "crown-tip", count: 3)])
+        // REVIEW_LINKED=apple,steam: the sign-in methods linked to it
+        player.linked = (ProcessInfo.processInfo.environment["REVIEW_LINKED"] ?? "").split(separator: ",").map(String.init)
+        account.review(player)
         return
       }
     #endif

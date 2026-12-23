@@ -152,4 +152,24 @@ import Testing
     try await store.disconnect(player: id, method: "apple")
     #expect(store.account?.id == id && store.account?.linked.isEmpty == true)
   }
+
+  /// The api's rule (web #816): Apple may be disconnected while any of the three is on,
+  /// Steam with recovery alone; the other switches open neither.
+  @Test func anOpenAppleSwitchIsEnoughToManageApple() throws {
+    let parts: [SocialPart] = [.appleLink, .appleSignIn, .accountRecovery, .appleCreate, .steamPair]
+    func player(_ linked: [String]) -> Account {
+      var account = Account(id: id, email: "player@example.test", newsletter: false, card: nil)
+      account.linked = linked
+      return account
+    }
+    for bits in 0..<(1 << parts.count) {
+      let on = Set(parts.indices.filter { bits & (1 << $0) != 0 }.map { parts[$0] })
+      let apple = !on.isDisjoint(with: [.appleLink, .appleSignIn, .accountRecovery])
+      let recovery = on.contains(.accountRecovery)
+      #expect(player(["apple"]).manageable(on.contains) == (apple ? ["apple"] : []), "\(on)")
+      #expect(player(["steam"]).manageable(on.contains) == (recovery ? ["steam"] : []), "\(on)")
+      #expect(player(["steam", "apple"]).manageable(on.contains) == (apple ? ["apple"] : []) + (recovery ? ["steam"] : []), "\(on)")
+      #expect(player([]).manageable(on.contains).isEmpty)
+    }
+  }
 }
