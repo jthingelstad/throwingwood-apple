@@ -65,6 +65,15 @@ public final class ScreenWords: Sendable, Observable {
     return Locale(identifier: selection == .en ? english : selection.rawValue)
   }
 
+  /// Localize a pre-rounded decimal in a display value only. The engine
+  /// owns precision, including trailing zeroes and the raw replay text.
+  public func decimal(_ number: String) -> String {
+    switch language {
+    case .en: number
+    case .sv, .de: number.replacingOccurrences(of: ".", with: ",")
+    }
+  }
+
   /// Only for engine-owned display labels whose source is a data table.
   /// Player and server text must be passed as interpolation arguments.
   public func label(_ source: String) -> String {

@@ -470,7 +470,7 @@ public enum EmoteWords {
   public static func page(_ i: Int, _ n: Int) -> String { gameText("Page \(i) of \(n)") }
   public static var shopKicker: String { gameText("EMOTES") }
   public static var shopRow: String { gameText("Emotes") }
-  public static func balance(_ n: Int) -> String { "\(ChipsWords.count(n)) \(n == 1 ? "chip" : "chips")" }
+  public static func balance(_ n: Int) -> String { ChipsWords.balance(n) }
   public static func price(_ n: Int) -> String { ChipsWords.count(n) }
   /// The sheet's two tabs.
   public static var collection: String { gameText("Collection") }

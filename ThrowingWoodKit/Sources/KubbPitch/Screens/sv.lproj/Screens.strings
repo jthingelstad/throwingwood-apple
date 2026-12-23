@@ -30,12 +30,14 @@
 "(you can skip it)" = "(du kan hoppa över det)";
 "+1 chip" = "+1 spelmark";
 "+{0} chips" = "+{0} marker";
+", drive" = ", lågt";
 ", king down" = ", kungen nere";
 ", king open" = ", kungen fri";
 ", plays this side if nobody joins it" = ", spelar för laget om ingen går med";
 ", selected" = ", vald";
 ". Your games, card and chips stay with this player." = ". Dina spel, ditt spelarkort och dina marker stannar hos den här spelaren.";
 "1 BADGE" = "1 MÄRKE";
+"1 chip" = "1 marker";
 "1 chip game today" = "1 match ger marker idag";
 "1 friend ready" = "1 vän redo";
 "1 game" = "1 spel";
@@ -832,6 +834,7 @@
 "Kubbs are coming to you. They land as you throw." = "Kubbar är på väg mot dig. De landar när du kastar.";
 "Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king." = "Kubbar som skickas till dig står på ditt fält med avsändarens nummer. Fäll dem först, sedan dina fem och sist kungen.";
 "Kubbs standing: {0} {1}, {2} {3}" = "Stående kubbar: {0} {1}, {2} {3}";
+"L" = "V";
 "LATE" = "SENT";
 "LATER" = "SENARE";
 "LEAVE PITCH" = "LÄMNA PLANEN";
@@ -1346,6 +1349,7 @@
 "QUIET" = "LÅGT";
 "Quick Pitch" = "Snabbplan";
 "Quick Pitch · today only" = "Snabbplan · bara i dag";
+"R" = "H";
 "RAISE" = "RES";
 "RAISES" = "RESER";
 "READY" = "REDO";
@@ -2299,6 +2303,7 @@
 "baton" = "kastpinne";
 "batons" = "kastpinnar";
 "beginner" = "nybörjare";
+"blocked" = "blockerad";
 "bot" = "bot";
 "both king" = "båda träffade kungen";
 "build {0}" = "version {0}";
@@ -2348,6 +2353,7 @@
 "last game {0}" = "senaste match {0}";
 "last one {0}" = "senaste {0}";
 "last week" = "förra veckan";
+"left" = "vänster";
 "less than 0.01" = "mindre än 0,01";
 "level" = "nivå";
 "levels" = "nivåer";
@@ -2376,6 +2382,7 @@
 "no pitch was made" = "ingen plan skapades";
 "nobody on now" = "ingen online nu";
 "nobody yet" = "ingen än";
+"none" = "ingen";
 "not sent" = "inte skickat";
 "off" = "av";
 "on" = "på";
@@ -2395,6 +2402,7 @@
 "raises" = "reser";
 "ready" = "redo";
 "resigned on turn {0}" = "gav upp i omgång {0}";
+"right" = "höger";
 "scene" = "miljö";
 "scenes" = "miljöer";
 "season" = "säsong";

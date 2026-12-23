@@ -18,7 +18,7 @@ public enum WelcomeWords {
   }
   public static let pin = "PIN"
   public static func playing(_ names: [String]) -> String {
-    names.count > 2 ? gameText("\(names[0]) and \(names.count - 1) more playing") : gameText("\(names.joined(separator: " and ")) playing")
+    names.count > 2 ? gameText("\(names[0]) and \(names.count - 1) more playing") : gameText("\(names.joined(separator: gameText(" and "))) playing")
   }
   public static func hosting(_ host: String) -> String { gameText("\(host)'s pitch") }
   public static var watch: String { gameText("JUST WATCH") }

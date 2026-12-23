@@ -94,7 +94,7 @@ public enum StandPad {
   }
 
   static func metres(_ d: Double) -> String {
-    String(format: "%.1f M", (abs(d) * 10).rounded() / 10)
+    ScreenWords.shared.decimal(String(format: "%.1f", (abs(d) * 10).rounded() / 10)) + " M"
   }
 
   /// Where the thrower stands, in words: "MIDDLE, ON THE LINE",

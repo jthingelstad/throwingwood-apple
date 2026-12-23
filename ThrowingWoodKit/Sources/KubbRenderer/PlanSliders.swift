@@ -167,7 +167,7 @@ public enum PlanScale {
   public static func arcValueText(loft: Double?, drive: Bool, name: String = gameText("Arc, ")) -> String {
     let r = whole(loft)
     let v = r < 0 ? gameText("\(-r) degrees down") : gameText("\(r) degrees")
-    return "\(name)\(v)\(drive ? ", drive" : "")"
+    return "\(name)\(v)\(drive ? gameText(", drive") : "")"
   }
   /// The loft as the plate shows it: whole degrees, a half up (JavaScript's Math.round,
   /// as the web shows it), never -0.
@@ -183,7 +183,7 @@ public enum PlanScale {
   public static func sideLabel(_ value: Double, kubb: Bool) -> String {
     let word = kubb ? gameText("SPIN") : gameText("TILT")
     let shown = amount(value, kubb: kubb)
-    return shown == "0" ? "\(word) 0" : "\(word) \(shown)\(value < 0 ? "L" : "R")"
+    return shown == "0" ? "\(word) 0" : "\(word) \(shown)\(value < 0 ? gameText("L") : gameText("R"))"
   }
   /// For VoiceOver: "Tilt 10 degrees right", "Spin 2 left", "Tilt none".
   public static func sideValueText(_ value: Double, kubb: Bool) -> String {
@@ -194,8 +194,8 @@ public enum PlanScale {
   /// "Tilt, none", "Spin, 1.25 left"): the value without the name.
   public static func sideAmountText(_ value: Double, kubb: Bool) -> String {
     let shown = amount(value, kubb: kubb, spoken: true)
-    guard shown != "0" else { return "none" }
-    let direction = value < 0 ? "left" : "right"
+    guard shown != "0" else { return gameText("none") }
+    let direction = value < 0 ? gameText("left") : gameText("right")
     return kubb ? "\(shown) \(direction)" : gameText("\(shown) degrees \(direction)")
   }
   /// The size of a side value as shown: "10", "2", "1.25", "0.5".
@@ -203,12 +203,12 @@ public enum PlanScale {
     let a = abs(value)
     guard kubb else { return String(Int(a.rounded())) }
     // A fractional spin still turns the kubb. Reserve 0 for neutral.
-    if a > 0 && a < 0.01 { return spoken ? gameText("less than 0.01") : "<0.01" }
+    if a > 0 && a < 0.01 { return spoken ? gameText("less than 0.01") : "<" + ScreenWords.shared.decimal("0.01") }
     let hundredths = Int((a * 100).rounded())
     if hundredths % 100 == 0 { return String(hundredths / 100) }
     var text = String(format: "%d.%02d", hundredths / 100, hundredths % 100)
     if text.hasSuffix("0") { text.removeLast() }
-    return text
+    return ScreenWords.shared.decimal(text)
   }
 
   /// The line on the screen while a slider is held: what it does to the throw (the web's

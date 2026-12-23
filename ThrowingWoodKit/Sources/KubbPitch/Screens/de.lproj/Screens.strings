@@ -30,12 +30,14 @@
 "(you can skip it)" = "(kannst du überspringen)";
 "+1 chip" = "+1 Chip";
 "+{0} chips" = "+{0} Chips";
+", drive" = ", flach";
 ", king down" = ", König gefallen";
 ", king open" = ", König frei";
 ", plays this side if nobody joins it" = ", spielt für diese Seite, wenn niemand beitritt";
 ", selected" = ", ausgewählt";
 ". Your games, card and chips stay with this player." = ". Deine Spiele, deine Karte und deine Chips bleiben bei diesem Spieler.";
 "1 BADGE" = "1 ABZEICHEN";
+"1 chip" = "1 Chip";
 "1 chip game today" = "1 Spiel mit Chips heute";
 "1 friend ready" = "1 Freund bereit";
 "1 game" = "1 Spiel";
@@ -832,6 +834,7 @@
 "Kubbs are coming to you. They land as you throw." = "Kubbs sind auf dem Weg zu dir. Sie landen beim Werfen.";
 "Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king." = "Zugeschickte Kubbs stehen mit der Nummer des Absenders in deinem Feld. Wirf zuerst diese um, dann deine fünf und zuletzt den König.";
 "Kubbs standing: {0} {1}, {2} {3}" = "Stehende Kubbs: {0} {1}, {2} {3}";
+"L" = "L";
 "LATE" = "SPÄT";
 "LATER" = "SPÄTER";
 "LEAVE PITCH" = "SPIELFELD VERLASSEN";
@@ -1346,6 +1349,7 @@
 "QUIET" = "LEISE";
 "Quick Pitch" = "Schnellspielfeld";
 "Quick Pitch · today only" = "Schnellspielfeld · nur heute";
+"R" = "R";
 "RAISE" = "AUFSTELLEN";
 "RAISES" = "STELLT AUF";
 "READY" = "BEREIT";
@@ -2294,11 +2298,12 @@
 "an emote" = "ein Emote";
 "and {0} more" = "und {0} weitere";
 "are" = "sind";
-"at the king" = "auf den könig";
+"at the king" = "auf den König";
 "away" = "abwesend";
 "baton" = "Wurfholz";
 "batons" = "Wurfhölzer";
 "beginner" = "Anfänger";
+"blocked" = "blockiert";
 "bot" = "Bot";
 "both king" = "beide trafen den König";
 "build {0}" = "Build {0}";
@@ -2348,6 +2353,7 @@
 "last game {0}" = "letztes Spiel {0}";
 "last one {0}" = "zuletzt {0}";
 "last week" = "letzte Woche";
+"left" = "links";
 "less than 0.01" = "weniger als 0,01";
 "level" = "Stufe";
 "levels" = "Stufen";
@@ -2376,6 +2382,7 @@
 "no pitch was made" = "kein Spielfeld erstellt";
 "nobody on now" = "gerade niemand online";
 "nobody yet" = "noch niemand";
+"none" = "keine";
 "not sent" = "nicht gesendet";
 "off" = "aus";
 "on" = "an";
@@ -2395,6 +2402,7 @@
 "raises" = "stellt auf";
 "ready" = "bereit";
 "resigned on turn {0}" = "in Zug {0} aufgegeben";
+"right" = "rechts";
 "scene" = "Szene";
 "scenes" = "Szenen";
 "season" = "Saison";
