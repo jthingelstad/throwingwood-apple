@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>active.failed</key>
+	<string>Das hat nicht geklappt. Versuche es gleich noch einmal.</string>
+	<key>baseball.final</key>
+	<string>Endstand, %1$lld zu %2$lld</string>
+	<key>timedHand.again</key>
+	<string>Anleitung</string>
+	<key>timedHand.aim</key>
+	<string>Wähle ein Ziel und drücke WERFEN.</string>
+	<key>timedHand.aimAgain</key>
+	<string>Gutes Timing. Prüfe dein Ziel.</string>
+	<key>timedHand.blocked</key>
+	<string>Gefallenes Holz gestreift. Geh einen Schritt zur Seite.</string>
+	<key>timedHand.field</key>
+	<string>Feld · 4,25 m</string>
+	<key>timedHand.gold</key>
+	<string>Drücke LOSLASSEN bei Gold.</string>
+	<key>timedHand.guided</key>
+	<string>Geführter Wurf</string>
+	<key>timedHand.left</key>
+	<string>Zu weit links. Drücke bei Gold etwas früher.</string>
+	<key>timedHand.letGo</key>
+	<string>Drücke LOSLASSEN, um loszulassen.</string>
+	<key>timedHand.long</key>
+	<string>Zu weit. Drücke bei Weiß etwas früher.</string>
+	<key>timedHand.missedPower</key>
+	<string>KRAFT verpasst. Drücke bei Weiß.</string>
+	<key>timedHand.missedRelease</key>
+	<string>LOSLASSEN verpasst. Drücke bei Gold.</string>
+	<key>timedHand.moving</key>
+	<string>Diesmal bewegt sich die Hand weiter.</string>
+	<key>timedHand.power</key>
+	<string>KRAFT</string>
+	<key>timedHand.race</key>
+	<string>Rennen verwenden das Standardtempo.</string>
+	<key>timedHand.ready</key>
+	<string>Drücke WERFEN. Achte auf die Spitze.</string>
+	<key>timedHand.release</key>
+	<string>LOSLASSEN</string>
+	<key>timedHand.right</key>
+	<string>Zu weit rechts. Drücke bei Gold etwas später.</string>
+	<key>timedHand.set</key>
+	<string>Drücke KRAFT, um nach vorn zu schwingen.</string>
+	<key>timedHand.short</key>
+	<string>Zu kurz. Drücke bei Weiß etwas später.</string>
+	<key>timedHand.skip</key>
+	<string>Überspringen</string>
+	<key>timedHand.soon</key>
+	<string>Zu früh. Warte auf Gold.</string>
+	<key>timedHand.start</key>
+	<string>Zu früh. Warte auf Weiß.</string>
+	<key>timedHand.throw</key>
+	<string>WERFEN</string>
+	<key>timedHand.waitGold</key>
+	<string>Folge der Spitze bis Gold.</string>
+	<key>timedHand.waitWhite</key>
+	<string>Folge der Spitze bis Weiß.</string>
+	<key>timedHand.white</key>
+	<string>Drücke KRAFT bei den weißen Streifen.</string>
+</dict>
+</plist>

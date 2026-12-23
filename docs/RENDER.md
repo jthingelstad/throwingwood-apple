@@ -21,7 +21,10 @@ Use one value per aim and pass the TV's measured lag in seconds at creation.
 
 The reference is the [web Baseball fixture and messages](https://github.com/jthingelstad/throwingwood-web/pull/797)
 for engine 4.0.18. With that web checkout in `$WEB_SOURCE`, refresh the
-fixture and generate the Apple String Catalog together.
+fixture and generate the Apple String Catalog together on a Mac with Xcode.
+Commit both the source catalog and the native tables the Apple compiler
+writes to `Localization`. This also supports SwiftPM versions that copy a
+raw catalog into the bundle without compiling it.
 
 ```sh
 cp "$WEB_SOURCE/tests/fixtures/baseball-hand.json" ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/

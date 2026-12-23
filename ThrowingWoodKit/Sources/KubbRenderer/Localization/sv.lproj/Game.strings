@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>active.failed</key>
+	<string>Det gick inte. Försök igen om en stund.</string>
+	<key>baseball.final</key>
+	<string>Slutresultat, %1$lld mot %2$lld</string>
+	<key>timedHand.again</key>
+	<string>Visa mig</string>
+	<key>timedHand.aim</key>
+	<string>Välj ett mål och tryck på KASTA.</string>
+	<key>timedHand.aimAgain</key>
+	<string>Bra tajming. Kontrollera siktet.</string>
+	<key>timedHand.blocked</key>
+	<string>Du träffade en liggande pjäs. Ta ett steg åt sidan.</string>
+	<key>timedHand.field</key>
+	<string>Fält · 4,25 m</string>
+	<key>timedHand.gold</key>
+	<string>Tryck på SLÄPP vid guld.</string>
+	<key>timedHand.guided</key>
+	<string>Guidat kast</string>
+	<key>timedHand.left</key>
+	<string>För långt åt vänster. Tryck lite tidigare vid guld.</string>
+	<key>timedHand.letGo</key>
+	<string>Tryck på SLÄPP för att släppa.</string>
+	<key>timedHand.long</key>
+	<string>För långt. Tryck lite tidigare vid vitt.</string>
+	<key>timedHand.missedPower</key>
+	<string>Du missade KRAFT. Tryck vid vitt.</string>
+	<key>timedHand.missedRelease</key>
+	<string>Du missade SLÄPP. Tryck vid guld.</string>
+	<key>timedHand.moving</key>
+	<string>Nu fortsätter handen att röra sig.</string>
+	<key>timedHand.power</key>
+	<string>KRAFT</string>
+	<key>timedHand.race</key>
+	<string>I lopp gäller standardtempo.</string>
+	<key>timedHand.ready</key>
+	<string>Tryck på KASTA. Följ spetsen.</string>
+	<key>timedHand.release</key>
+	<string>SLÄPP</string>
+	<key>timedHand.right</key>
+	<string>För långt åt höger. Tryck lite senare vid guld.</string>
+	<key>timedHand.set</key>
+	<string>Tryck på KRAFT för att svinga framåt.</string>
+	<key>timedHand.short</key>
+	<string>För kort. Tryck lite senare vid vitt.</string>
+	<key>timedHand.skip</key>
+	<string>Hoppa över</string>
+	<key>timedHand.soon</key>
+	<string>För tidigt. Vänta på guld.</string>
+	<key>timedHand.start</key>
+	<string>För tidigt. Vänta på vitt.</string>
+	<key>timedHand.throw</key>
+	<string>KASTA</string>
+	<key>timedHand.waitGold</key>
+	<string>Följ spetsen till guld.</string>
+	<key>timedHand.waitWhite</key>
+	<string>Följ spetsen till vitt.</string>
+	<key>timedHand.white</key>
+	<string>Tryck på KRAFT vid de vita strecken.</string>
+</dict>
+</plist>

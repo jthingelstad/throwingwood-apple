@@ -4,45 +4,6 @@ import Testing
 @testable import KubbRenderer
 
 @Suite(.tags(.everyChange)) @MainActor struct HandThrowTests {
-  // Xcode and Swift Build compile the String Catalog. Older command-line
-  // SwiftPM copies the source verbatim. Use the same Apple compiler there
-  // and keep its temporary bundle out of the built product.
-  private final class Catalog {
-    let bundle: Bundle
-    private var temporary: URL?
-
-    init() throws {
-      #if os(macOS)
-        if let source = HandWords.catalog.url(forResource: "Game", withExtension: "xcstrings") {
-          let output = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".bundle")
-          try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-          temporary = output
-          let task = Process()
-          task.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-          task.arguments = ["xcstringstool", "compile", source.path, "--output-directory", output.path]
-          try task.run()
-          task.waitUntilExit()
-          try #require(task.terminationStatus == 0)
-          bundle = try #require(Bundle(url: output))
-          return
-        }
-      #endif
-      bundle = HandWords.catalog
-    }
-
-    deinit {
-      if let temporary { try? FileManager.default.removeItem(at: temporary) }
-    }
-  }
-
-  private let catalog: Catalog
-
-  init() throws { catalog = try Catalog() }
-
-  private func localized(_ code: String) -> HandWords {
-    HandWords(languages: [code], resources: catalog.bundle)
-  }
-
   private struct Fixture: Decodable {
     struct Stroke: Decodable {
       let id, event: String
@@ -81,7 +42,7 @@ import Testing
     var input = hand
     var frame = row.pressesMs[0] / 1000
     var event: HandThrow.Event?
-    let words = localized("en")
+    let words = HandWords(languages: ["en"])
     for (index, ms) in row.pressesMs.enumerated() {
       let t = ms / 1000
       while frame < t {
@@ -199,16 +160,17 @@ import Testing
   }
 
   @Test func regionalFallbackLongLabelAndNativePlurals() {
-    let words = localized("de-AT")
+    #expect(HandWords.current.button(.throw) != "timedHand.throw")
+    let words = HandWords(languages: ["de-AT"])
     #expect(words.button(.release) == "LOSLASSEN")
     #expect(words.finalScore(a: 9, b: 4) == "Endstand, 9 zu 4")
-    #expect(localized("sv-SE").button(.release) == "SLÄPP")
+    #expect(HandWords(languages: ["sv-SE"]).button(.release) == "SLÄPP")
     #expect(words.message("timedHand.set") == "Drücke KRAFT, um nach vorn zu schwingen.")
     #expect(words.message("active.failed") == "Das hat nicht geklappt. Versuche es gleich noch einmal.")
     #expect(words.runs(5) == "5 Runs")
-    #expect(localized("sv-SE").message("timedHand.ready") == "Tryck på KASTA. Följ spetsen.")
-    #expect(localized("sv").finalScore(a: 0, b: 5) == "Slutresultat, 0 mot 5")
-    let english = localized("nl-NL")
+    #expect(HandWords(languages: ["sv-SE"]).message("timedHand.ready") == "Tryck på KASTA. Följ spetsen.")
+    #expect(HandWords(languages: ["sv"]).finalScore(a: 0, b: 5) == "Slutresultat, 0 mot 5")
+    let english = HandWords(languages: ["nl-NL"])
     #expect(english.button(.release) == "RELEASE")
     #expect(english.button(.throw) == "THROW")
     #expect(english.runs(0) == "0 runs")
@@ -255,7 +217,7 @@ import Testing
   @Test func assembledGripIsTranslucentAndOnlyShownDuringTheSwing() throws {
     let size = CGSize(width: 360, height: 360)
     var input = try make(strokes()[0])
-    let words = localized("de")
+    let words = HandWords(languages: ["de"])
     func pixels() -> [UInt8] {
       SceneLooksTests.pixels(SceneLooksTests.picture(size, scale: 1) { c in
         let original = c.ctm
@@ -277,7 +239,7 @@ import Testing
     let app = try PracticePitch(appVersion: "test")
     let size = CGSize(width: 390, height: 844)
     let bounds = HandOverlay.bounds(size: size, safe: ScreenInsets(top: 44, bottom: 34))
-    let words = localized(locale)
+    let words = HandWords(languages: [locale])
     var input = try make(strokes()[0])
     for (index, time) in [1.0, 3.5].enumerated() {
       #expect(input.press(.touch, at: time, onThrowButton: index == 0) != nil)
