@@ -836,3 +836,17 @@ public struct MemberCard: Equatable, Sendable {
     return out.isEmpty ? nil : out
   }
 }
+
+extension Account {
+  /// The linked methods Sign-in methods offers to manage, and so disconnect, by the site's
+  /// switches (the api's rule, web #816): Apple while any of linking, signing in or recovery
+  /// is open, so no stage of the rollout leaves a player linked with no way out; Steam with
+  /// recovery. The api still asks for proof of an independent email. Whether this build can
+  /// ask Apple anything does not matter: a disconnect never does.
+  public func manageable(_ on: (SocialPart) -> Bool) -> [String] {
+    var methods: [String] = []
+    if linked.contains("apple"), on(.appleLink) || on(.appleSignIn) || on(.accountRecovery) { methods.append("apple") }
+    if linked.contains("steam"), on(.accountRecovery) { methods.append("steam") }
+    return methods
+  }
+}

@@ -608,7 +608,8 @@ struct SettingsOver: View {
         label: SettingsTabWords.signedInAs, value: account.emailDisabled ? (account.recoveryEmail ?? account.tag ?? "") : account.email,
         id: "account-email", chevron: false, rule: false,
         action: nil)
-      if model.appleLink || model.appleSignIn || model.socialOn(.accountRecovery) || model.socialOn(.steamPair) {
+      if model.appleLink || model.appleSignIn || model.socialOn(.accountRecovery) || model.socialOn(.steamPair)
+        || !account.manageable(model.socialOn).isEmpty {
         SetRow(label: "Sign-in methods", value: account.methodsLabel, id: "account-methods") {
           model.accountSheet = .methods(account.id)
         }
