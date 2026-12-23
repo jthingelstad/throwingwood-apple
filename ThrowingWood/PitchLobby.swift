@@ -426,6 +426,7 @@ struct LobbyCard: View {
           case .deal: break  // dealt by the menu itself
           case .games: games = true
           case .card: pitchCard = true
+          case .other: model.otherGameOpen = true
           }
         }, close: close)
     case .options:
@@ -733,7 +734,7 @@ private struct ProfileShown: Identifiable {
 /// or PLAY, a row each: Share, Options, Change scene (the owner's), PIN, the host's Shuffle
 /// teams, Last game, This pitch.
 struct LobbyMenu: View {
-  enum Act { case share, options, scene, deal, games, card }
+  enum Act { case share, options, scene, deal, games, card, other }
   let model: GameModel, online: OnlinePitch
   let title: String
   let sub: String
@@ -763,6 +764,9 @@ struct LobbyMenu: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("lobby-pin")
         }
+        if !model.groupGames.isEmpty {
+          row(gameText("Play something else"), gameText("Another game, with everyone here"), gameText("PICK"), "lobby-other", .other)
+        }
         if canDeal { row(LobbyWords.shuffle, nil, LobbyWords.shuffleGo, "lobby-shuffle", .deal) }
         if let last { row(LobbyWords.lastGame, last, LobbyWords.games.uppercased(), "lobby-games", .games) }
         if hasCard { row(LobbyWords.card, LobbyWords.cardLine, LobbyWords.open, "lobby-pic", .card) }
@@ -777,6 +781,29 @@ struct LobbyMenu: View {
     } label: { LobbyRowBody(title: title, line: line, go: go) { EmptyView() } }
       .buttonStyle(.gamePlain)
       .accessibilityIdentifier(id)
+  }
+}
+
+struct GroupGameCard: View {
+  let model: GameModel
+
+  var body: some View {
+    OverCard(title: gameText("Play something else"), sub: gameText("Everyone here comes along."),
+             id: "group-games", closer: !model.takingGroup, close: {
+      if !model.takingGroup { model.otherGameOpen = false }
+    }) {
+      if model.takingGroup {
+        Text(gameText("Taking everyone there…")).helperText()
+      } else {
+        ForEach(model.groupGames, id: \.self) { variant in
+          Button { model.takeGroup(variant) } label: {
+            Text(ModeLaunch.title(variant)).frame(maxWidth: .infinity)
+          }
+          .buttonStyle(WoodButton())
+          .accessibilityIdentifier("group-game-" + variant)
+        }
+      }
+    }
   }
 }
 

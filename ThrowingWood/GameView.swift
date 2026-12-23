@@ -182,6 +182,11 @@ struct GameView: View {
         }
       }
       .overlay {
+        if model.otherGameOpen && (!model.groupGames.isEmpty || model.takingGroup) {
+          GroupGameCard(model: model)
+        }
+      }
+      .overlay {
         // the account cards (Account.swift) over whatever is on the screen
         if let sheet = model.accountSheet, model.account.isOn {
           AccountLayer(model: model, sheet: sheet).environment(\.screenGeometry, screen(geometry))
@@ -239,7 +244,10 @@ struct GameView: View {
     }
     #if !KUBB_FIELD_PREVIEW
     .fullScreenCover(item: $model.modeLaunch) { route in
-      ModeGameView(launch: route).interactiveDismissDisabled()
+      ModeGameView(launch: route, emotes: model.modeEmotes, move: { [weak model] target in
+        guard model?.modeLaunch?.id == route.id else { return }
+        model?.receiveMove(target)
+      }).interactiveDismissDisabled()
     }
     .onOpenURL { model.join($0.absoluteString) }
     // Watch a pitch's alerts open their pitch (PushAlerts.swift)

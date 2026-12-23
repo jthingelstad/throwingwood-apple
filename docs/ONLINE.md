@@ -103,6 +103,20 @@ the dead link's card ("Arriving"), `Stage.faded` with the pitch's scene where th
 takes it. The pitch display (`PitchDisplay`) still starts its pitch the 2.1 way; it moves
 with the Apple TV app.
 
+### Play something else
+
+On a Kubb pitch the host can take the group to Baseball, Speed or Power
+(Beta) from the lobby menu or a confirmed finish. Only games enabled for
+that player are offered. Picking a game creates an invite pitch and waits
+for the move acknowledgement. The original pitch keeps its rules. House
+pitches, in-progress matches and spectators have no host action.
+
+A follower resolves the proposed destination through the API before leaving
+and joins with their existing role. A missing destination leaves them on the
+original pitch. A moved watcher who arrives at an empty Kubb pitch waits
+three seconds and tries again, at most twelve attempts in total as on web.
+Leaving the pitch cancels the wait. The ordinary empty-link card is unchanged.
+
 ## Your pitches and a pitch's card (3.0)
 
 The web's 1.77.0 (`src/ui/playing-now.js`, `src/ui/pitch-card.js`; docs/MULTIPLAYER.md

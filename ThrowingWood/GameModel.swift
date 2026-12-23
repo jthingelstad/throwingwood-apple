@@ -213,6 +213,75 @@ import UIKit
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil })
   private var linkTask: Task<Void, Never>?
+  var otherGameOpen = false
+  private(set) var takingGroup = false
+  private(set) var waitingForGroup = false
+
+  /// Everyone who was on the pitch may follow an invitation. Only its
+  /// current host can offer a move, and never to a resume-only mode.
+  var groupGames: [String] {
+    _ = onlineRevision
+    guard let pitch = online, pitch.mayMove, let player = account.account,
+          !update.blocksOnline else { return [] }
+    return ["baseball", "speed", "power"].filter { modes.allowed($0, for: player) }
+  }
+
+  func takeGroup(_ id: String) {
+    guard let source = online, let owner = account.account?.id,
+          !takingGroup, groupGames.contains(id) else { return }
+    takingGroup = true
+    linkTask?.cancel()
+    linkTask = Task {
+      defer { if online === source { takingGroup = false } }
+      do {
+        let destination = try await source.move(to: id, api: account.api)
+        guard !Task.isCancelled, online === source, account.account?.id == owner else { return }
+        receiveMove(destination)
+      } catch {
+        guard !Task.isCancelled, online === source, account.account?.id == owner else { return }
+        notice = (error as? PitchError)?.code == "slow-down"
+          ? gameText("You have made a lot of games just now. Try again in a while.")
+          : gameText("That did not work. Try again in a moment.")
+      }
+    }
+  }
+
+  /// The host has the server acknowledgement. A follower checks the target
+  /// record first. A failed check leaves the original pitch intact.
+  private func followMove(_ target: PitchMove?, from source: OnlinePitch) {
+    guard online === source else { return }
+    guard let target else {
+      notice = gameText("The others went to play something else")
+      return
+    }
+    let owner = account.account?.id
+    linkTask?.cancel()
+    linkTask = Task {
+      do {
+        try await target.verify(api: account.api)
+        guard !Task.isCancelled, online === source, owner == account.account?.id else { return }
+        receiveMove(target)
+      } catch {
+        guard !Task.isCancelled, online === source, owner == account.account?.id else { return }
+        notice = gameText("The others went to play something else")
+      }
+    }
+  }
+
+  func receiveMove(_ target: PitchMove) {
+    guard !update.blocksOnline else { return }
+    linkTask?.cancel()
+    if online != nil { leaveOnline() }
+    modeLaunch = nil
+    welcomeCode = nil
+    if let variant = target.variant {
+      screen = .home
+      showMode(variant, link: target.link)
+    } else {
+      enter(target.link, create: false, groupTries: target.link.observe ? 11 : 0)
+    }
+  }
+
   func showMode(_ id: String, link: PitchLink? = nil, after: (@MainActor () -> Void)? = nil) {
     guard link == nil || !update.blocksOnline else { screen = .onlineEntry; return }
     var lag: TimeInterval = 0
@@ -846,7 +915,7 @@ import UIKit
   }
   func enter(
     _ link: PitchLink, create: Bool, counted: Bool = true, made: PitchMade? = nil, madePin: String? = nil,
-    linkPin: String? = nil
+    linkPin: String? = nil, groupTries: Int = 0
   ) {
     // a build too old to play online (versions.json's onlinePlay) joins nothing: PLAY
     // ONLINE's card says why, with UPDATE (UpdateCards.swift)
@@ -901,8 +970,26 @@ import UIKit
       welcomeCode = !create && !link.observe && Self.firstVisit ? link.code : nil
       if counted { count(create ? .pitchCreated : link.observe ? .pitchWatched : .pitchJoined) }
       var offeredHand = false
+      pitch.onMove = { [weak self, weak pitch] target in
+        guard let pitch else { return }
+        self?.followMove(target, from: pitch)
+      }
       pitch.changed = { [weak self, weak pitch] in
         guard let self, let pitch, online === pitch else { return }
+        if !pitch.mayMove { otherGameOpen = false }
+        // As on web, a spectator can arrive before the players. Only a
+        // moved watcher waits. Normal empty links keep the No game card.
+        if groupTries > 0, pitch.observing, pitch.stage == .noGame, !waitingForGroup {
+          waitingForGroup = true
+          let owner = account.account?.id
+          Task { [weak self, weak pitch] in
+            try? await Task.sleep(for: .seconds(3))
+            guard let self, let pitch, self.online === pitch else { return }
+            self.waitingForGroup = false
+            guard pitch.stage == .noGame, self.screen == .pitch, self.account.account?.id == owner else { return }
+            self.enter(pitch.link, create: false, counted: false, groupTries: groupTries - 1)
+          }
+        }
         if let next = pitch.houseCopy {
           // a busy house copy sent this player on (2.1, PROTOCOL.md 4b "Nobody waits"):
           // the next copy, joined as this one was, with nothing said of the move
@@ -1098,6 +1185,10 @@ import UIKit
   #endif
   func leaveOnline() {
     guard let online else { return }
+    otherGameOpen = false
+    takingGroup = false
+    waitingForGroup = false
+    online.onMove = nil
     online.changed = nil
     online.board.onFeedback = nil
     online.board.cancelFeedback = nil

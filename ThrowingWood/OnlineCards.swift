@@ -207,6 +207,8 @@ struct OnlineCards: View {
       Text(TrustWords.update).fixedSize(horizontal: false, vertical: true)
         .onAppear { AppCounter.shared.count(.action(.updateRequiredShown)) }
       UpdateButton(model: model, accent: true)
+    case .noGame where model.waitingForGroup:
+      Text(gameText("Waiting for the others")).cardTitle()
     case .noGame:
       // an observer's join made the pitch: it has left at once (the web's words, but
       // for where the open games are listed here)
