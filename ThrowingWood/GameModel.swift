@@ -274,13 +274,13 @@ import UIKit
     guard !update.blocksOnline else { return }
     linkTask?.cancel()
     if online != nil { leaveOnline() }
-    modeLaunch = nil
     welcomeCode = nil
     if let variant = target.variant {
       screen = .home
       showMode(variant, link: target.link)
       modeLaunch?.followingHost = true
     } else {
+      modeLaunch = nil
       enter(target.link, create: false, groupTries: target.link.observe ? 11 : 0)
     }
   }

@@ -243,15 +243,17 @@ struct GameView: View {
       AccessibilityNotification.Announcement(model.raiseNews).post()
     }
     #if !KUBB_FIELD_PREVIEW
-    .fullScreenCover(item: $model.modeLaunch) { route in
-      ModeGameView(launch: route, emotes: model.modeEmotes, move: { [weak model = self.model] target in
-        guard model?.modeLaunch?.id == route.id else { return }
-        model?.receiveMove(target)
-      })
-      // SwiftUI can reuse the cover during a group move. The destination
-      // needs its own room, selection and one-time invitation entry.
-      .id(route.id)
-      .interactiveDismissDisabled()
+    // The cover stays up when a group changes games. Replace only
+    // its board, so dismissing the old room cannot cancel the new join.
+    .fullScreenCover(isPresented: $model.modeLaunch.presentsMode) {
+      if let route = model.modeLaunch {
+        ModeGameView(launch: route, emotes: model.modeEmotes, move: { [weak model = self.model] target in
+          guard model?.modeLaunch?.id == route.id else { return }
+          model?.receiveMove(target)
+        })
+        .id(route.id)
+        .interactiveDismissDisabled()
+      }
     }
     .onOpenURL { model.join($0.absoluteString) }
     // Watch a pitch's alerts open their pitch (PushAlerts.swift)
