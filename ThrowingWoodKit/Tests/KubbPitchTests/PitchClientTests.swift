@@ -103,6 +103,30 @@ func fastTiming() -> PitchClient.Timing {
         == "wss://example.test/pitch/ws?pitch=abcdefghjk")
   }
 
+  @Test func aMoveAckIsUnstampedAndNeverAdvancesThePitch() async throws {
+    let t = MockTransport()
+    let pitch = try makeClient({ _ in t }, store: MemoryID("Native_Member"))
+    defer { pitch.close() }
+    pitch.speaksCards = true
+    pitch.moves = true
+    pitch.connect()
+    try await eventually { !t.sent.isEmpty }
+    #expect(t.sent[0]["moves"]?.int == 1)
+    t.push(#"{"t":"joined","pitch":"abcdefghjk","you":"Native_Member","role":"player","host":"Native_Member","s":5,"ts":1,"members":[],"v":0,"by":null,"doc":null,"match":null,"rev":3,"key":"KeyOfNativeMemberKeyOfNativeMembe"}"#)
+    try await pitch.ready()
+    t.onSend = { [weak t] msg in
+      guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
+      t?.push(#"{"t":"ok","re":"move","id":"\#(id)","moved":2,"stayed":1}"#)
+    }
+    try await pitch.moveEveryone(code: "k7mpq2rstwxy", variant: "baseball")
+    #expect(t.sent.last?["variant"]?.string == "baseball")
+    t.push(#"{"t":"host","host":"Another_Player","s":6}"#)
+    try await eventually { pitch.host == "Another_Player" }
+    await #expect(throws: PitchError("not-host")) {
+      try await pitch.moveEveryone(code: "k7mpq2rstwxy", variant: "speed")
+    }
+  }
+
   @Test func aCodeThatIsNotAPitchCodeIsRefusedBeforeAnySocket() {
     #expect(throws: PitchError("bad-pitch")) { _ = try makeClient({ _ in MockTransport() }, code: "ABC") }
   }

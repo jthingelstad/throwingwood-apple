@@ -575,6 +575,12 @@ import Foundation
     }
     // Nothing counts before this connection's `joined` (a frame for an earlier member).
     if !joined && t != "joined" && t != "error" { return }
+    // A group move changes no game state. Its acknowledgement has no
+    // sequence number, so only the waiting move may consume it.
+    if t == "ok", msg["re"]?.string == "move", let id = msg["id"]?.string, moving[id] != nil {
+      finish(&moving, id, .success(true))
+      return
+    }
     if Self.stamped.contains(t) || (t == "ok" && msg["dup"]?.bool != true) {
       guard let next = msg["s"]?.int else { return }
       if next <= s { return }
@@ -780,7 +786,6 @@ import Foundation
         adopt(msg["v"]?.int ?? 0, w.doc, you, mine: true)
         finish(&starts, id, .success(true))
       }
-    case "move": finish(&moving, id, .success(true))
     case "act": outbox.removeAll { $0.id == id }
     default: break
     }
