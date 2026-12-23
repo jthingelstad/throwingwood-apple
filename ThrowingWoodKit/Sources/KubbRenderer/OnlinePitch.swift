@@ -566,7 +566,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     observerStore: any MemberIDStore = ObserverMemberIDStore.shared,
     timing: PitchClient.Timing = .init(), defaults: UserDefaults = .standard,
     api: PitchAPI? = nil, identities: (any PitchIdentityStore)? = nil, reveals: (any PitchRevealStore)? = nil,
-    factory: PitchClient.Factory? = nil, catalog: EngineCatalog = .bundled,
+    factory: PitchClient.Factory? = nil, catalog: EngineCatalog = .bundled, baseball: Bool = false,
     cards: PitchCards? = nil, made: PitchMade? = nil, madePin: String? = nil, linkPin: String? = nil,
     clock: any KitClock = SystemClock()
   ) throws {
@@ -596,7 +596,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       // a watcher joins with an id of its own, never the player's: a member's role is
       // fixed while it is on the pitch
       store: store.joining(observing: link.observe, observer: observerStore),
-      observing: link.observe, create: create, timing: timing, identities: identities, clock: clock,
+      observing: link.observe, create: create, baseball: baseball, timing: timing, identities: identities, clock: clock,
       factory: factory ?? { WebSocketTransport(request: $0) })
     // revision 3 (2.1): the signed-in player's card on every join (PROTOCOL.md 3b)
     self.cards = cards
@@ -1104,13 +1104,13 @@ public enum LobbyEntry: Identifiable, Equatable {
     // everyone sees what it will play as (the web's rollTeamNames)
     if isHost, !observing { Task { [weak self] in _ = try? await self?.controller.rollTeamNames() } }
     // and keeps the throw to go's setting in a document that lacks it (the web's keepTogo)
-    if isHost, !observing {
+    if !pitch.baseball, isHost, !observing {
       let kept = Self.keptOptions(defaults)
       Task { [weak self] in _ = try? await self?.controller.keepTogo(kept: kept) }
     }
     // PLAY AGAIN or NEXT GAME pressed by any player (engine 1.13.1): the host starts the
     // next match with the same teams and options, once a match number
-    if isHost, !observing, l["again"]?.bool == true, let n = l["n"]?.int, againFor != n {
+    if !pitch.baseball, isHost, !observing, l["again"]?.bool == true, let n = l["n"]?.int, againFor != n {
       againFor = n
       if canStart, lineupRefusal == nil {
         Task { @MainActor [weak self] in
@@ -1799,6 +1799,11 @@ public enum LobbyEntry: Identifiable, Equatable {
   ) throws -> Bool {
     guard board.isMeterContact(contact) else { return false }
     return try withReleaseAim { try board.applyStroke(phase, offset: offset, time: time, contact: contact) }
+  }
+
+  @discardableResult func applyHand(_ hand: HandThrow.Hand, contact: UInt64) throws -> Bool {
+    guard pitch.baseball, board.isMeterContact(contact) else { return false }
+    return try withReleaseAim { try board.applyHand(hand, contact: contact) }
   }
 
   @discardableResult public func applyTimedThrow(back: Double, stop: Double, contact: UInt64) throws -> Bool {

@@ -28,6 +28,7 @@ struct BaseballScore: Decodable {
   }
 
   let board: PitchSession
+  let online: OnlinePitch?
   let defaults: UserDefaults
   let directory: URL
   private(set) var current: Setup?
@@ -44,15 +45,24 @@ struct BaseballScore: Decodable {
   var active: Bool { current != nil }
   var swinging: Bool { hand?.aimLocked == true }
   var score: BaseballScore? { board.need?.variant }
-  var canThrow: Bool { active && board.canAim && !awaitingLanding }
-  var choosing: Bool { !board.playing && board.need?.kind == "variant" && board.need?.cpu == false }
+  private var playable: Bool {
+    guard let online else { return true }
+    return online.stage == .match && online.controller.state == .match && online.pitch.status == .open
+      && !online.observing && score?.id == "baseball"
+  }
+  var canThrow: Bool { active && playable && board.canAim && !awaitingLanding }
+  var choosing: Bool {
+    playable && board.acceptsInput && !board.playing && board.need?.kind == "variant" && board.need?.cpu == false
+  }
 
   init(
     appVersion: String, defaults: UserDefaults, directory: URL, lag: TimeInterval = 0,
-    catalog: EngineCatalog? = nil
+    catalog: EngineCatalog? = nil, online: OnlinePitch? = nil
   ) throws {
-    board = try PitchSession(appVersion: appVersion, catalog: catalog ?? .development())
+    self.online = online
+    board = try online?.board ?? PitchSession(appVersion: appVersion, catalog: catalog ?? .development())
     guard board.dial.timing != nil else { throw Failure.unsupported }
+    if online != nil { current = Setup(mode: .baseball) }
     board.handoffCues = true
     board.cpuSpeed = CpuSpeed.load(defaults)
     self.defaults = defaults
@@ -156,6 +166,7 @@ struct BaseballScore: Decodable {
     guard choosing else { return }
     let action = JS.object([("type", .string("variant")), ("act", .string("choose")),
                             ("bat", .string(first ? "first" : "last"))]).json
+    if let online { return try online.act(JSONText(board.stamped(action.text))) }
     let out = try JSONNode.parse(board.engine.call("apply", json: action.text))
     guard out["ok"]?.bool == true else { throw Failure.refused }
     try board.committed(action)
@@ -164,6 +175,12 @@ struct BaseballScore: Decodable {
 
   func tick(dt: Double, at now: TimeInterval) throws {
     guard active else { return }
+    if let online {
+      if let contact, !board.isMeterContact(contact) || !canThrow { try interrupt() }
+      if let event = hand?.expire(through: now) { try handle(event, at: now) }
+      try online.tick(dt)
+      return
+    }
     if let event = hand?.expire(through: now) { try handle(event, at: now) }
     if !board.playing, board.need?.kind == "variant", board.need?.cpu == true {
       let result = try JSONNode.parse(board.engine.call("frame", json: board.stamped("{}")))
@@ -219,7 +236,9 @@ struct BaseballScore: Decodable {
     case .release(let value):
       hand = nil
       defer { contact = nil }
-      guard let contact, try board.applyHand(value, contact: contact) else { throw Failure.refused }
+      guard let contact else { throw Failure.refused }
+      let thrown = try online?.applyHand(value, contact: contact) ?? board.applyHand(value, contact: contact)
+      guard thrown else { throw Failure.refused }
       awaitingLanding = lesson != nil
     }
   }
@@ -257,12 +276,14 @@ struct BaseballScore: Decodable {
 
   func pause() throws {
     try interrupt()
+    if let online { online.finishFlights(); return }
     try board.finishFlight()
     try board.checkpoint()
   }
 
   func close() throws {
     try pause()
+    online?.close()
     lesson = nil
     current = nil
     awaitingLanding = false

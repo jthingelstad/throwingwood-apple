@@ -5,9 +5,12 @@ import SwiftUI
 import UIKit
 
 /// A separate local launch route until services can announce and verify 4.1.
-/// It has no pitch socket, identity, payment or replay upload path.
+/// Without an explicit local test port, the route stays offline.
 public struct DevelopmentGameView: View {
   @State private var shell: HandShell
+  @State private var shared = false
+  @State private var digits = ""
+  @State private var invite = ""
   @State private var mode = HandGame.Mode.kubb
   @State private var bot = "beginner"
   @State private var innings = 6
@@ -24,12 +27,16 @@ public struct DevelopmentGameView: View {
   public var body: some View {
     ZStack {
       if let game = shell.game {
-        HandPitch(shell: shell, game: game)
+        HandPitch(shell: shell, game: game).id(ObjectIdentifier(game))
           .ignoresSafeArea()
           .allowsHitTesting(shell.live && !shell.paused)
         if shell.live {
-          if shell.paused { pause(game) }
+          if let room = shell.room, room.online.stage != .match {
+            lobby(room)
+          } else if shell.paused { pause(game) }
           else { play(game) }
+        } else if shared, let local = shell.local {
+          sharedSetup(local, game: game)
         } else {
           setup(game)
         }
@@ -37,21 +44,51 @@ public struct DevelopmentGameView: View {
         Text(gameText("This game needs a newer version of Throwing Wood."))
       }
     }
-    .onChange(of: shell.language.effective, initial: true) { _, chosen in
+    .onOpenURL { url in
+      guard shell.local != nil, !shell.live, !shell.busy,
+        let link = PitchLink(url.absoluteString) else { return }
+      mode = .baseball
+      invite = link.observe ? url.absoluteString : link.code
+      shared = true
+    }
+    .onChange(of: (shared || shell.room != nil ? shell.local?.player?.language : nil) ?? shell.language.effective,
+              initial: true) { _, chosen in
       ScreenWords.shared.use(chosen)
-      shell.words = shell.language.words
+      shell.words = HandWords(languages: [chosen.rawValue])
       shell.refresh()
     }
     .onChange(of: phase, initial: true) { _, phase in
-      if phase == .active { shell.language.systemChanged() }
-      else if shell.live { shell.pause() }
+      if phase == .active {
+        shell.language.systemChanged()
+        shell.foreground()
+      } else if phase == .background, let room = shell.room {
+        shell.suspended = true
+        room.background()
+      } else if shell.live && shell.room == nil { shell.pause() }
     }
+    .onChange(of: shell.room != nil) { _, _ in shell.game?.board.reduceMotion = reduced }
     .onChange(of: reduced, initial: true) { _, value in shell.game?.board.reduceMotion = value }
+    .disabled(shell.busy)
+    .overlay { if shell.busy { ProgressView().padding(16).background(.regularMaterial, in: Capsule()) } }
+    .alert(ActiveWords.title, isPresented: $shell.elsewhere) {
+      Button(ActiveWords.useHere) {
+        shell.request {
+          try await shell.local?.api.useHere()
+          if let again = shell.retry { shell.retry = nil; try await again() }
+        }
+      }.accessibilityIdentifier("hand.useHere")
+      Button(gameText("Back"), role: .cancel) { shell.retry = nil }
+    } message: { Text(ActiveWords.line) }
     .alert(gameText("Error"), isPresented: $shell.failed) {
       Button("OK") {}
-    } message: { Text(gameText("The game could not be opened or saved. Try again.")) }
+    } message: { Text(shell.issue ?? gameText("The game could not be opened or saved. Try again.")) }
     #if os(tvOS)
-    .onExitCommand { if shell.live { shell.paused ? shell.resume() : shell.pause() } }
+    .onExitCommand {
+      guard !shell.busy else { return }
+      if let room = shell.room, room.online.stage != .match { shell.leave() }
+      else if shell.live { shell.paused ? shell.resume() : shell.pause() }
+      else { shared = false }
+    }
     .onPlayPauseCommand {
       guard shell.info.lesson && shell.info.canThrow && !shell.paused else { return }
       shell.run { try shell.game?.finishLesson() }
@@ -120,6 +157,15 @@ public struct DevelopmentGameView: View {
       }
       .buttonStyle(HandButton(active: true))
       .accessibilityIdentifier(saved ? "hand.resume" : "hand.start")
+      if mode == .baseball && shell.local != nil {
+        #if os(tvOS)
+        Button(gameText("Watch a pitch")) { shared = true }
+          .buttonStyle(HandButton()).accessibilityIdentifier("hand.shared")
+        #else
+        Button(gameText("Play a friend")) { shared = true }
+          .buttonStyle(HandButton()).accessibilityIdentifier("hand.shared")
+        #endif
+      }
       Button(gameText("How to throw")) {
         shell.run { try game.begin(.init(mode: .practice, level: level), guide: true) }
       }
@@ -150,6 +196,110 @@ public struct DevelopmentGameView: View {
     }
   }
 
+  private func sharedSetup(_ local: BaseballPlayer, game: HandGame) -> some View {
+    HandCard {
+      Text("Baseball Kubb").font(.title.bold())
+      if let player = local.player {
+        if let name = player.card?.name { Text(name).font(.headline) }
+        #if !os(tvOS)
+        if let previous = local.recent {
+          Button(gameText("Resume") + " · " + previous.code.uppercased()) {
+            enter(.join, link: previous)
+          }.accessibilityIdentifier("hand.shared.resume")
+        }
+        if local.enabled {
+          option(gameText("Innings"), id: "innings", values: Array(6...9), selected: $innings) { String($0) }
+          option(gameText("Throw"), id: "throw", values: ThrowChoice.choices.map(\.id), selected: $level) { id in
+            ThrowChoice.choices.first { $0.id == id }?.name ?? id
+          }
+          Button(gameText("New pitch")) { enter(.host) }
+            .buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.host")
+        }
+        #endif
+        TextField(JoinWords.label, text: $invite)
+          .autocorrectionDisabled()
+          .padding(12).background(.white, in: RoundedRectangle(cornerRadius: 6))
+          .accessibilityIdentifier("hand.code")
+        HStack {
+          #if !os(tvOS)
+          if PitchLink(invite)?.observe != true {
+            Button(gameText("Join")) { enter(.join) }.accessibilityIdentifier("hand.join")
+          }
+          #endif
+          if local.enabled {
+            Button(gameText("Watch")) { enter(.watch) }.accessibilityIdentifier("hand.watch")
+          }
+        }
+      } else {
+        Text(local.sent ? gameText("Enter the six digits we sent to \(local.email).") : local.email)
+        if local.sent {
+          TextField(gameText("CODE"), text: $digits)
+            .padding(12).background(.white, in: RoundedRectangle(cornerRadius: 6))
+            .accessibilityIdentifier("hand.digits")
+          Button(gameText("Sign in")) {
+            shell.request {
+              let name: String = try game.board.names.roll(NameKind.player)?.text ?? Names.playerDefault(1)
+              try await local.verify(digits, name: name)
+              digits = ""
+            }
+          }.disabled(!AccountInput.validCode(digits)).accessibilityIdentifier("hand.verify")
+        }
+        Button(local.sent ? gameText("Send a new code") : gameText("Send code")) {
+          shell.request { try await local.send() }
+        }.accessibilityIdentifier("hand.send")
+      }
+      Button(gameText("Back")) { shared = false }.accessibilityIdentifier("hand.back")
+    }
+    .buttonStyle(HandButton())
+    .task { shell.request { try await local.refresh() } }
+  }
+
+  private func enter(_ role: BaseballPitch.Role, link: PitchLink? = nil) {
+    guard let local = shell.local else { return }
+    shell.request {
+      let code = link ?? JoinCode.read(invite).flatMap(PitchLink.init)
+      guard role == .host || code != nil else { throw PitchError("no-pitch") }
+      let room = try await local.open(role, link: role == .host ? nil : code,
+                                      innings: innings, level: level, lag: shell.lag)
+      shell.room = room
+      invite = room.online.link.code
+      shared = false
+    }
+  }
+
+  private func lobby(_ room: BaseballPitch) -> some View {
+    HandCard {
+      Text("Baseball Kubb").font(.title.bold())
+      switch room.online.stage {
+      case .connecting, .reconnecting:
+        Text(gameText("Reconnecting…"))
+      case .lobby:
+        Text(ScreenWords.shared.label("\(room.innings) innings"))
+        Text(room.online.link.code.uppercased()).font(.title2.monospaced().bold())
+          .accessibilityIdentifier("hand.invite")
+        if room.refused {
+          Text(gameText("Could not start the match."))
+          Button(gameText("Try again")) { shell.request { try await room.start() } }
+        } else {
+          Text(room.online.observing ? gameText("Waiting for players") : gameText("Waiting for a friend"))
+        }
+        #if !os(tvOS)
+        if !room.online.observing, let local = shell.local {
+          ShareLink(item: local.invitation(room.online.link), subject: Text(shell.words.message("sharePitch.modeTitle")),
+                    message: Text(String.localizedStringWithFormat(shell.words.message("sharePitch.modeMessage"), "Baseball Kubb"))) {
+            Label(local.playPort == nil ? gameText("Share") : shell.words.message("sharePitch.modeShare"),
+                  systemImage: "square.and.arrow.up")
+          }.accessibilityIdentifier("hand.share")
+        }
+        #endif
+      case .update: Text(gameText("This game needs a newer version of Throwing Wood."))
+      default: Text(gameText("Could not open this pitch"))
+      }
+      Button(gameText("Close")) { shell.leave() }.accessibilityIdentifier("hand.close")
+    }
+    .buttonStyle(HandButton())
+  }
+
   private func pause(_ game: HandGame) -> some View {
     HandCard {
       Text(title).font(.title.bold())
@@ -161,12 +311,16 @@ public struct DevelopmentGameView: View {
         }.buttonStyle(HandButton())
       }
       #endif
-      Button(gameText("Close")) { shell.run { try game.close() } }
+      Button(gameText("Close")) { shell.leave() }
         .buttonStyle(HandButton()).accessibilityIdentifier("hand.close")
-      if game.board.need != nil && game.board.need?.kind != "over" {
+      if game.board.need != nil && game.board.need?.kind != "over" && shell.room?.mayAct != false {
         Button(gameText("RESIGN")) {
-          shell.run { try game.board.resign(); shell.resume() }
-        }.buttonStyle(HandButton())
+          shell.run {
+            if let room = shell.room { try room.resign() }
+            else { try game.board.resign() }
+            shell.resume()
+          }
+        }.buttonStyle(HandButton()).accessibilityIdentifier("hand.resign")
       }
     }
   }
@@ -277,7 +431,11 @@ public struct DevelopmentGameView: View {
           } else {
             Text(info.title).font(.title.bold())
             if let detail = info.detail { Text(detail) }
-            Button(gameText("Home")) { shell.run { try game.close() } }.buttonStyle(HandButton(active: true))
+            if let room = shell.room, room.enabled, room.side != nil {
+              Button(gameText("Play again")) { shell.request { try await room.rematch() } }
+                .disabled(!room.ready).buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.rematch")
+            }
+            Button(gameText("Home")) { shell.leave() }.buttonStyle(HandButton(active: shell.room == nil))
           }
         }
       }
@@ -339,7 +497,16 @@ private struct HandInfo: Equatable {
 }
 
 @MainActor @Observable private final class HandShell {
-  let game: HandGame?
+  let solo: HandGame?
+  let local: BaseballPlayer?
+  let lag: TimeInterval
+  var room: BaseballPitch?
+  var game: HandGame? { room?.hand ?? solo }
+  var issue: String?
+  var elsewhere = false
+  @ObservationIgnored var retry: (@MainActor () async throws -> Void)?
+  var busy = false
+  var suspended = false
   let language: LanguageSettings
   var words: HandWords
   var info = HandInfo()
@@ -360,8 +527,48 @@ private struct HandInfo: Equatable {
     #else
     let root = URL.applicationSupportDirectory
     #endif
-    game = try? HandGame(appVersion: version, defaults: defaults,
+    self.lag = lag
+    local = BaseballPlayer(environment: ProcessInfo.processInfo.environment, version: version, defaults: defaults)
+    solo = try? HandGame(appVersion: version, defaults: defaults,
                          directory: root.appending(path: test ?? "development-solo"), lag: lag)
+  }
+
+  func request(_ operation: @escaping @MainActor () async throws -> Void) {
+    guard !busy else { return }
+    busy = true
+    Task {
+      defer { busy = false; refresh() }
+      do { try await operation() }
+      catch {
+        switch (error as? PitchError)?.code {
+        case "active-elsewhere":
+          retry = operation
+          elsewhere = true
+          return
+        case "no-pitch": issue = JoinWords.wrong
+        case "variant": issue = gameText("This one is not open yet")
+        case "version": issue = gameText("This game needs a newer version of Throwing Wood.")
+        case "join", "start-refused", "options": issue = gameText("Could not open this pitch")
+        default: issue = AccountWords.of(error)
+        }
+        failed = true
+      }
+    }
+  }
+
+  func foreground() {
+    guard suspended, let room else { return }
+    suspended = false
+    request { try await room.foreground() }
+  }
+
+  func leave() {
+    if let room {
+      room.close()
+      self.room = nil
+      suspended = false
+      refresh()
+    } else { run { try game?.close() } }
   }
 
   func pause() {
@@ -374,6 +581,7 @@ private struct HandInfo: Equatable {
   func run(_ operation: () throws -> Void) {
     do { try operation() }
     catch {
+      issue = nil
       try? game?.interrupt()
       failed = true
       paused = game?.active == true
@@ -397,25 +605,32 @@ private struct HandInfo: Equatable {
     state.bot = board.computerTurn
     state.speed = board.cpuSpeed
     state.misses = game.fumbles
-    state.raising = !board.playing && board.raiseIsOurs
-    state.punish = !board.playing && board.need?.kind == "punish"
+    state.raising = !board.playing && board.raiseIsOurs && board.acceptsInput
+    state.punish = !board.playing && board.need?.kind == "punish" && board.acceptsInput
     if state.lesson {
       state.title = words.message(game.lesson == .guided ? "timedHand.guided" : "timedHand.field")
       state.detail = game.lesson == .guided ? words.message("timedHand.field") : nil
     } else if state.over {
-      state.title = board.need?.winner?.winner == "A" ? gameText("You won") : gameText("You lost")
+      if let room, let winner = board.need?.winner?.winner {
+        state.title = gameText("\(room.online.sideName(winner)) wins")
+      } else { state.title = board.need?.winner?.winner == "A" ? gameText("You won") : gameText("You lost") }
       if let score = game.score { state.detail = words.finalScore(a: score.line["A"]?.R ?? 0, b: score.line["B"]?.R ?? 0) }
     } else if board.need?.kind == "togo" {
-      state.title = gameText("Your throw to go: at the king")
+      if let room, !state.canThrow {
+        state.title = room.online.observing ? gameText("Watching") : gameText("Waiting for the others")
+      } else { state.title = gameText("Your throw to go: at the king") }
       if let score = game.score {
         state.detail = "Baseball Kubb · " + ScreenWords.shared.label("\(score.innings) innings") + " · 0–0"
       } else { state.detail = "Kubb" }
     } else if let score = game.score {
       let a = score.line["A"]?.R ?? 0, b = score.line["B"]?.R ?? 0
       let half = score.half == "top" ? gameText("Top") : gameText("Bottom")
-      state.title = "\(half) \(score.inning)/\(score.innings)  ·  \(gameText("You")) \(a) – \(b) \(gameText("Bot"))"
+      let left = room?.online.sideName("A") ?? gameText("You")
+      let right = room?.online.sideName("B") ?? gameText("Bot")
+      state.title = "\(half) \(score.inning)/\(score.innings)  ·  \(left) \(a) – \(b) \(right)"
       let unit = gameText(score.unlimited != true && score.batonsLeft == 1 ? "baton" : "batons")
-      state.detail = (state.bot ? gameText("Bot throws") : gameText("Your throw")) + " · "
+      let action = room?.online.turnLabel ?? (state.bot ? gameText("Bot throws") : gameText("Your throw"))
+      state.detail = (action.isEmpty ? gameText("Waiting for the others") : action) + " · "
         + (score.unlimited == true ? "∞" : String(score.batonsLeft)) + " " + unit
         + " · " + gameText("Strikes") + " \(score.strikes)/3"
       if score.unlimited == true { state.detail! += "\n" + gameText("The last inning never runs dry: batons keep coming until three strikes.") }
@@ -436,7 +651,7 @@ private struct HandPitch: UIViewRepresentable {
   let game: HandGame
   func makeUIView(context: Context) -> HandBoard { HandBoard(shell: shell, game: game) }
   func updateUIView(_ view: HandBoard, context: Context) {
-    view.update(running: shell.live && !shell.paused)
+    view.update(running: shell.live && !shell.suspended && (!shell.paused || shell.room != nil))
   }
   static func dismantleUIView(_ view: HandBoard, coordinator: ()) { view.stop() }
 }
@@ -513,7 +728,7 @@ private struct HandPitch: UIViewRepresentable {
     let now = link.timestamp
     let delta = now - (last ?? now - 1.0 / 60)
     last = now
-    guard running && !shell.paused else { return }
+    guard running && (!shell.paused || shell.room != nil) else { return }
     shell.run { try game.tick(dt: delta, at: now) }
     setNeedsDisplay()
   }
@@ -521,9 +736,15 @@ private struct HandPitch: UIViewRepresentable {
   override func draw(_ rect: CGRect) {
     guard let c = UIGraphicsGetCurrentContext() else { return }
     let now = CACurrentMediaTime()
-    PitchRenderer.draw(in: c, size: bounds.size, camera: board.shownCamera, scene: board.scene,
+    var scene = board.scene
+    if !running || shell.paused || (game.online != nil && game.online?.stage != .match) {
+      scene.arc = nil
+      scene.marker = nil
+      scene.thrower = nil
+    }
+    PitchRenderer.draw(in: c, size: bounds.size, camera: board.shownCamera, scene: scene,
                        effects: board.effects, time: board.lookTime, reduced: board.reduceMotion, scenery: true)
-    guard running && game.canThrow else { return }
+    guard running && !shell.paused && game.canThrow else { return }
     let words = shell.words
     let picture = game.hand?.frame(at: now)
     let box = HandOverlay.bounds(size: bounds.size, safe: safe)
@@ -620,7 +841,7 @@ private struct HandPitch: UIViewRepresentable {
   override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
     for press in presses {
       if press.key?.keyCode == .keyboardEscape || press.type == .menu { shell.pause(); continue }
-      guard let button = key(press), game.canThrow else {
+      guard !shell.paused, let button = key(press), game.canThrow else {
         super.pressesBegan([press], with: event)
         continue
       }

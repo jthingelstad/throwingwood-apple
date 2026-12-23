@@ -42,6 +42,9 @@ import Foundation
   /// says `rev: 3`, and a player's join shows `card` when there is one. Off, every join
   /// is the 2.0 app's revision 2, byte for byte.
   public var speaksCards = false
+  /// Revision 3, PROTOCOL.md §4e. The server returns a seat to its
+  /// account on a different device and can assign a different member ID.
+  public let baseball: Bool
   /// The signed-in player's card token for the next join (`CardKeeper.current`), or nil
   /// to join as a guest. Read on every join, never waited on.
   public var card: (@MainActor () -> String?)?
@@ -236,7 +239,7 @@ import Foundation
   public init(
     url: URL, pitch: String, appVersion: String, me: [(String, JS)] = [],
     store: any MemberIDStore = DeviceMemberIDStore(), observing: Bool = false,
-    create: Bool = false, timing: Timing = Timing(), identities: (any PitchIdentityStore)? = nil,
+    create: Bool = false, baseball: Bool = false, timing: Timing = Timing(), identities: (any PitchIdentityStore)? = nil,
     device: AppleDevice = .current, clock: any KitClock = SystemClock(),
     factory: @escaping Factory = { WebSocketTransport(request: $0) }
   ) throws {
@@ -252,6 +255,7 @@ import Foundation
     self.clock = clock
     self.observing = observing
     self.create = create && !observing
+    self.baseball = baseball
     self.me = me
     self.identities = identities
     if let kept = identities?.load(pitch: pitch, observing: observing), Self.validMember(kept.member) {
@@ -385,6 +389,7 @@ import Foundation
     if version > 0 { fields.append(("v", .int(version))) }
     if let at = cursor?() { fields += [("n", .int(at.n)), ("seq", .int(at.seq))] }
     if create { fields.append(("create", .bool(true))) }
+    if baseball { fields.append(("variant", .string("baseball"))) }
     fields.append(("rev", .int(speaksCards ? Self.revisionCards : Self.revision)))
     if let token, token.hasPrefix("tw1."), token.count <= 1600 {
       fields.append(("card", .string(token)))
@@ -505,8 +510,19 @@ import Foundation
     }
   }
 
+  /// A catch-up or an incremental change is as authoritative as the first
+  /// join. A reset to an ordinary lobby must never turn into a game here.
+  private func acceptsDocument(_ text: JSONText) -> Bool {
+    guard baseball else { return true }
+    guard let doc = try? JSONNode.parse(text), doc["variant"]?.string == "baseball",
+      doc["settings"]?["scene"]?.string == "ballpark",
+      doc["started"]?.bool != true || doc["match"]?["engine"]?.string == "4.1"
+    else { close(as: .closed, error: PitchError("variant")); return false }
+    return true
+  }
+
   private func adopt(_ v: Int, _ doc: JSONText, _ writer: String?, mine: Bool = false) {
-    guard v > version else { return }
+    guard v > version, acceptsDocument(doc) else { return }
     version = v
     document = doc
     by = writer
@@ -565,6 +581,12 @@ import Foundation
           close(as: .closed, error: PitchError("bad-message", gameText("The pitch sent no member key.")))
           return
         }
+        if baseball {
+          guard msg["rev"]?.int == Self.revisionCards, msg["card"]?["taken"]?.bool == true,
+            let member = msg["you"]?.string, Self.validMember(member)
+          else { close(as: .closed, error: PitchError("variant")); return }
+          you = member
+        }
         key = minted
         identities?.save(pitch: code, observing: observing, PitchIdentity(member: you, key: key))
         joinedRevision = msg["rev"]?.int ?? Self.revision
@@ -592,6 +614,7 @@ import Foundation
         document = .null
         by = msg["by"]?.string
       }
+      guard acceptsDocument(document) else { return }
       for id in Array(sets.keys) {
         guard let w = sets[id], w.lost else { continue }
         // The write landed when the version is the next one and this member wrote it.
@@ -708,7 +731,7 @@ import Foundation
         // the pitch takes a newer revision than this build: final, joined or not
         needsUpdate = true
         close(as: .closed, error: error)
-      } else if !joined && Self.final.contains(error.code) {
+      } else if !joined && (Self.final.contains(error.code) || (baseball && error.code == "variant")) {
         // a join refused for good: no point trying again (the web's FINAL)
         close(as: .closed, error: error)
       } else if !joined && error.re == "join" {
@@ -966,7 +989,7 @@ import Foundation
   }
   public func close() { close(as: .closed, error: PitchError("closed")) }
   private func close(as status: Status, error: PitchError) {
-    if Self.endsForGood.contains(error.code) { finalError = error }
+    if Self.endsForGood.contains(error.code) || (baseball && error.code == "variant") { finalError = error }
     stopped = true
     joined = false
     generation += 1

@@ -1041,7 +1041,10 @@ import KubbEngine
       ).ascii)
     // engine 1.5.0: with the throw to go on, a pitch's match throws it blind, by commitment
     // and reveal (`togoBlind`, in the start, so every member's engine plays the same form)
-    if opts["togo"]?.string == "on" || opts["togo"]?.bool == true {
+    if pitch.baseball {
+      guard opts["variant"]?.string == "baseball", mm == "4.1" else { return nil }
+    }
+    if pitch.baseball || opts["togo"]?.string == "on" || opts["togo"]?.bool == true {
       opts = try JSONNode.parse(Self.with(opts, [("togoBlind", .bool(true))]).json)
     }
     let args = JS.object(opts.members.map { ($0.key, JS.raw($0.value.raw)) } + [("mode", .string("match"))])
@@ -1407,16 +1410,21 @@ import KubbEngine
   }
 
   private func context() -> JS {
-    .object([
+    var connected = pitch.members.filter { $0["connected"]?.bool == true }.compactMap { $0["id"]?.string }
+    // The web mode pitch keeps both seats occupied in the engine while a
+    // player is away. Presence still tells the UI who disconnected.
+    if pitch.baseball {
+      for side in ["A", "B"] {
+        for player in match?["players"]?[side]?.items ?? [] {
+          if let id = player["id"]?.string, !connected.contains(id) { connected.append(id) }
+        }
+      }
+    }
+    return .object([
       ("players", .raw(match?["players"]?.raw ?? JSONText(#"{"A":[],"B":[]}"#))),
       ("cpu", .raw(match?["cpu"]?.raw ?? .null)),
       ("host", pitch.host.map(JS.string) ?? .null),
-      (
-        "connected",
-        .array(
-          pitch.members.filter { $0["connected"]?.bool == true }.compactMap { $0["id"]?.string }.map(
-            JS.string))
-      ),
+      ("connected", .array(connected.map(JS.string))),
     ])
   }
   public var playingSide: String? {
