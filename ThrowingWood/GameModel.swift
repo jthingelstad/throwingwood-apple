@@ -250,7 +250,9 @@ import UIKit
   /// record first. A failed check leaves the original pitch intact.
   private func followMove(_ target: PitchMove?, from source: OnlinePitch) {
     guard online === source else { return }
-    guard let target else {
+    guard let target, target.variant.map({ id in
+      account.account.map { modes.allowed(id, for: $0) } ?? false
+    }) != false else {
       notice = gameText("The others went to play something else")
       return
     }
@@ -277,6 +279,7 @@ import UIKit
     if let variant = target.variant {
       screen = .home
       showMode(variant, link: target.link)
+      modeLaunch?.followingHost = true
     } else {
       enter(target.link, create: false, groupTries: target.link.observe ? 11 : 0)
     }

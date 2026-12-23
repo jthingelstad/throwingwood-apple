@@ -58,6 +58,12 @@ extension GameModel {
   /// nothing (made once, with the model).
   func wireLocalEmotes() {
     let emotes = localEmotes
+    configurePlayerEmotes(emotes)
+    wireBotEmotes(emotes)
+    emotes.turn(emotesShown)
+  }
+
+  private func configurePlayerEmotes(_ emotes: PitchEmotes) {
     emotes.loadMine = { [weak self] in
       guard let self, account.isOn, account.signedIn else { return nil }
       #if targetEnvironment(simulator)
@@ -68,8 +74,6 @@ extension GameModel {
     emotes.signedIn = { [weak self] in self.map { $0.account.isOn && $0.account.signedIn } ?? false }
     emotes.soundOn = { [weak self] in self?.feedback.emoteSound == true }
     emotes.soundOut = { [weak self] cue in self?.feedback.emote(cue) }
-    wireBotEmotes(emotes)
-    emotes.turn(emotesShown)
   }
 
   // MARK: The bots' emotes (engine 3.2.1 `banter`; docs/EMOTES.md "Bots")
@@ -205,6 +209,50 @@ struct EmoteLayer: View {
     .accessibilitySortPriority(4)
     if open, model.emoteOpen, model.emoteMay {
       EmotePicker(model: model, emotes: emotes).accessibilitySortPriority(30)
+    }
+  }
+}
+
+// A mode has its own pitch or local board, independent of any Kubb
+// session underneath its full-screen cover. Use the same picker and
+// limiter. The bubble layer never consumes an aiming or throwing gesture.
+extension GameModel {
+  var modeEmotes: ModeEmoteDisplay {
+    ModeEmoteDisplay(enabled: { [weak self] in self?.emotesShown == true }, configure: { [weak self] emotes in
+      self?.configurePlayerEmotes(emotes)
+    }, layer: { [weak self] emotes, swinging in
+      guard let self else { return AnyView(EmptyView()) }
+      return AnyView(ModeReactions(model: self, emotes: emotes, swinging: swinging))
+    })
+  }
+}
+
+private struct ModeReactions: View {
+  let model: GameModel
+  let emotes: PitchEmotes
+  let swinging: Bool
+  var body: some View {
+    GeometryReader { geometry in
+      let screen = ScreenGeometry(size: geometry.size)
+      ZStack(alignment: .topLeading) {
+        EmotePlacesView(emotes: emotes,
+          spots: .phone(size: screen.size, safe: screen.safe, upright: !screen.wide, headerBottom: nil))
+        if emotes.buttonShown {
+          EmoteButton(model: model, emotes: emotes, round: true)
+            .opacity(swinging ? EmoteTune.swingDim : 1)
+            .padding(.leading, 10).padding(.top, screen.wide ? 74 : 105)
+          if model.emoteOpen {
+            EmotePicker(model: model, emotes: emotes)
+              .environment(\.screenGeometry, screen)
+              .accessibilitySortPriority(30)
+          }
+        }
+      }
+    }
+    .onAppear { model.feedback.onPitch = true }
+    .onDisappear {
+      model.emoteOpen = false
+      model.feedback.onPitch = model.screen.usesFeedback
     }
   }
 }

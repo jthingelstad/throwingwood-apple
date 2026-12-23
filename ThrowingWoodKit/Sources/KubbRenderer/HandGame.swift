@@ -258,6 +258,8 @@ struct BaseballScore: Decodable {
     if let replay { try replay.tick(dt); return }
     guard active else { return }
     if race != nil {
+      // Lanes use their own frame pump instead of OnlinePitch.tick.
+      if let online { online.emotes.frame(now: online.clock.ms) }
       if let event = hand?.expire(through: now) { try handle(event, at: now) }
       if let online, online.stage != .match || online.pitch.status != .open { try interrupt(); return }
       try clock.advance(game: self, dt: dt, now: now)

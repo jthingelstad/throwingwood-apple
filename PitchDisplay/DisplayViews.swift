@@ -189,7 +189,14 @@ struct DisplayRoot: View {
       }
     }
     #if os(tvOS)
-    .fullScreenCover(item: $model.modeLaunch) { launch in ModeGameView(launch: launch) }
+    .fullScreenCover(item: $model.modeLaunch) { launch in
+      ModeGameView(launch: launch, emotes: model.modeEmotes) { [weak model = self.model] target in
+        guard let model, model.modeLaunch?.id == launch.id, target.link.observe else { return }
+        model.modeLaunch = nil
+        if let id = target.variant { model.mode(id, link: target.link) }
+        else { model.watch(target.link.code) }
+      }
+    }
     #endif
   }
 }
