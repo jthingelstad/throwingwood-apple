@@ -277,12 +277,19 @@ import Testing
     try app.togglePlan()
     for _ in 0..<60 { try app.tick(1.0 / 60) }
     #expect(app.plan)
-    let prior = try #require(app.scene.thrower)
-    // STAND: a press on the plate's left quarter puts the thrower there
-    app.stand(fx: 0.25, fy: 0.5, phase: .down)
-    try app.tick(1.0 / 60)
-    app.stand(fx: 0.25, fy: 0.5, phase: .up)
-    #expect(try #require(app.scene.thrower).x < prior.x)
+    // The opening stance can be on either sideline. Start on the right
+    // quarter so pressing the left quarter always requires moving left.
+    func pressStand(_ fx: Double) throws -> Double {
+      let expected = app.standSpan.ground(fx: fx, fy: 0.5)
+      app.stand(fx: fx, fy: 0.5, phase: .down)
+      try app.tick(1.0 / 60)
+      app.stand(fx: fx, fy: 0.5, phase: .up)
+      let actual = try #require(app.scene.thrower)
+      #expect(abs(actual.x - expected.x) < 1e-6)
+      return actual.x
+    }
+    let right = try pressStand(0.75)
+    #expect(try pressStand(0.25) < right)
     try app.adjustPlan(arc: true, step: 1)
     try app.adjustPlan(arc: false, step: 1)
     #expect(try app.sheet().done == false)
