@@ -143,3 +143,23 @@ public struct HandThrow: Sendable, Equatable {
     return Frame(timing: timing, step: step, arm: arm(at: time), guided: guided, atMark: time >= markTime)
   }
 }
+
+/// UIKit reports a first-responder change back to SwiftUI immediately. Do
+/// that after the view update, and only for the current run of this board.
+/// A queued controller press from before a pause must expire as well.
+@MainActor final class HandInputCycle {
+  private(set) var running = false
+  private(set) var generation: UInt64 = 0
+
+  func setRunning(_ value: Bool, focus: @escaping @MainActor (Bool) -> Void) {
+    guard running != value else { return }
+    running = value
+    generation &+= 1
+    DispatchQueue.main.async { [weak self, generation] in
+      guard self?.generation == generation else { return }
+      focus(value)
+    }
+  }
+
+  func accepts(_ id: UInt64) -> Bool { running && id == generation }
+}

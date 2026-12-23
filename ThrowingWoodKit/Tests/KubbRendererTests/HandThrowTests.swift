@@ -4,6 +4,36 @@ import Testing
 @testable import KubbRenderer
 
 @Suite(.tags(.everyChange)) @MainActor struct HandThrowTests {
+  @Test func keyboardFocusAndControllerEventsBelongToTheCurrentRun() async {
+    let cycle = HandInputCycle()
+    var focus: [Bool] = []
+    func run(_ active: Bool) { cycle.setRunning(active) { focus.append($0) } }
+    func drain() async {
+      await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+    }
+    run(true)
+    let firstPad = cycle.generation
+    #expect(cycle.accepts(firstPad))
+    #expect(focus.isEmpty)
+    await drain()
+    #expect(focus == [true])
+
+    run(false)
+    #expect(!cycle.accepts(firstPad))
+    run(true)
+    #expect(!cycle.accepts(firstPad))
+    #expect(cycle.accepts(cycle.generation))
+    await drain()
+    #expect(focus == [true, true]) // the stale stop cannot resign the resumed board
+
+    run(false)
+    run(true)
+    run(false)
+    await drain()
+    #expect(focus == [true, true, false]) // no queued start can reclaim focus
+    #expect(!cycle.accepts(cycle.generation))
+  }
+
   private struct Fixture: Decodable {
     struct Stroke: Decodable {
       let id, event: String
