@@ -39,6 +39,7 @@ struct BadgeIcon: View {
   let badge: String
   let level: String
   var size: CGFloat = 52
+  var modeBadge = false
   @Environment(\.displayScale) private var scale
   @Environment(\.scenePhase) private var phase
   private struct Ask: Equatable {
@@ -47,13 +48,17 @@ struct BadgeIcon: View {
   }
   var body: some View {
     // no path before a served list is held: the app's own then
-    let path = BadgeDefs.iconPath(badge, level: level, px: Double(size * scale))
+    let path = modeBadge
+      ? ModeBadgeGroup.icon(badge, level: level, px: Double(size * scale))
+      : BadgeDefs.iconPath(badge, level: level, px: Double(size * scale))
     let kept = path.flatMap { BadgeArt.shared.picture($0).image }
     Group {
       if let image = kept ?? Art.badge(badge, level: level, points: size, scale: scale) {
         Image(decorative: image, scale: 1).resizable().interpolation(.high)
       } else {
-        Color.clear
+        if modeBadge {
+          Image(systemName: "medal.fill").resizable().scaledToFit().foregroundStyle(.secondary)
+        } else { Color.clear }
       }
     }
     .frame(width: size, height: size)

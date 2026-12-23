@@ -377,6 +377,21 @@ struct BadgesTab: View {
   @State private var badges: MyBadges?
   @State private var badgesFor: String?
   @State private var shown: String?
+  @State private var groups: [ModeBadgeGroup] = []
+  @State private var groupsFor: ModeOwner?
+
+  private struct ModeOwner: Equatable {
+    let id: String
+    let modes: Set<String>
+  }
+
+  private var owner: ModeOwner? {
+    guard model.badgesShown, let a = model.account.account, !a.modes.isEmpty else { return nil }
+    return ModeOwner(id: a.id, modes: a.modes)
+  }
+  private var modeGroups: [ModeBadgeGroup] {
+    owner != nil && groupsFor == owner ? groups : []
+  }
 
   private var board: BadgeBoard? {
     guard model.badgesShown, let badges, let list = BadgeDefs.current else { return nil }
@@ -398,6 +413,17 @@ struct BadgesTab: View {
             if let next = board.nextUp().first { NextCard(b: next, wide: wide) }
             if board.had == 0 { Text(BadgeWords.none).helperText() }
             grid(board)
+            ForEach(modeGroups) { group in
+              HStack {
+                Text(group.displayName).font(displayFont(23, relativeTo: .title2))
+                Spacer()
+                Text(BadgesTabWords.count(group.earned, of: group.badges.count)).font(bodyFont(15))
+              }
+              .accessibilityElement(children: .combine)
+              .accessibilityAddTraits(.isHeader)
+              .accessibilityIdentifier("mode-badges-" + group.id)
+              grid(group.badges, id: "mode-badge-list-" + group.id)
+            }
           } else {
             Text(EmoteWords.loading).helperText()
           }
@@ -408,7 +434,7 @@ struct BadgesTab: View {
       }
     }
     .overlay {
-      if let id = shown, let b = board?.badge(id) {
+      if let id = shown, let b = board?.badge(id) ?? modeGroups.flatMap(\.badges).first(where: { "mode." + $0.id == id }) {
         OverCard(id: "badge-card", width: 440, close: { shown = nil }) {
           BadgeDetail(badge: b)
         }
@@ -416,6 +442,18 @@ struct BadgesTab: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("badges-tab")
+    .task(id: owner) {
+      let selected = owner
+      if groupsFor != selected {
+        groups = []
+        if shown?.hasPrefix("mode.") == true { shown = nil }
+      }
+      groupsFor = selected
+      guard let selected else { return }
+      let next = try? await model.account.api.modeBadges()
+      guard !Task.isCancelled, owner == selected, groupsFor == selected else { return }
+      groups = next ?? []
+    }
     .task(id: BadgesRow.Load(model)) {
       let account = model.account.account?.id
       if badgesFor != account { badges = nil }
@@ -429,20 +467,24 @@ struct BadgesTab: View {
   }
 
   private func grid(_ board: BadgeBoard) -> some View {
+    grid(board.tabOrder(), id: "badges-list")
+  }
+
+  private func grid(_ badges: [BoardBadge], id: String) -> some View {
     let columns = Array(repeating: GridItem(.flexible(), spacing: wide ? 12 : 10, alignment: .top), count: wide ? 6 : 3)
     return LazyVGrid(columns: columns, spacing: wide ? 12 : 16) {
-      ForEach(board.tabOrder()) { b in tile(b) }
+      ForEach(badges) { b in tile(b) }
     }
     .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("badges-list")
+    .accessibilityIdentifier(id)
   }
 
   private func tile(_ b: BoardBadge) -> some View {
     Button {
-      shown = b.id
+      shown = b.modeBadge ? "mode." + b.id : b.id
     } label: {
       VStack(spacing: 4) {
-        BadgeCoin(badge: b.id, level: b.level, size: wide ? 72 : 84, steps: b.steps, faded: true)
+        BadgeCoin(badge: b.id, level: b.level, size: wide ? 72 : 84, steps: b.steps, faded: true, modeBadge: b.modeBadge)
           .padding(.bottom, 2)
         Text(b.displayName).font(displayFont(17, relativeTo: .headline)).multilineTextAlignment(.center)
           .lineLimit(2).minimumScaleFactor(0.8)

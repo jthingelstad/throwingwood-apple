@@ -102,6 +102,7 @@ extension BadgeBoard {
   /// way to the next while there is one ("Club · 25 of 75"); the way while begun
   /// ("2 of 3"); else "Not yet".
   public static func tileLine(_ b: BoardBadge) -> String {
+    if b.best { return b.level > 0 ? "\(BadgeWords.level(b)) · \(b.bestLine)" : b.bestLine }
     let p = progress(b)
     let at: Int? = p.next.flatMap { n in b.steps.firstIndex(of: n) }.flatMap { $0 < b.levels.count ? b.levels[$0] : nil }
     let way = b.steps.count > 1 && b.count > 0 ? at.map { gameText("\(b.count) of \($0)") } : nil

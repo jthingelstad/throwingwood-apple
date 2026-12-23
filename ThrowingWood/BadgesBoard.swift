@@ -20,15 +20,16 @@ struct BadgeCoin: View {
   var steps: [String] = Badges.levels
   /// Not yet as the Badges tab draws it (the web's `.lk-badge.not`): grey and faint, no ring.
   var faded = false
+  var modeBadge = false
   var body: some View {
     let at = steps[max(0, min(steps.count, level) - 1)]
     ZStack {
       if level > 0 {
-        BadgeIcon(badge: badge, level: at, size: size)
+        BadgeIcon(badge: badge, level: at, size: size, modeBadge: modeBadge)
       } else if faded {
-        BadgeIcon(badge: badge, level: at, size: size).grayscale(1).opacity(0.35)
+        BadgeIcon(badge: badge, level: at, size: size, modeBadge: modeBadge).grayscale(1).opacity(0.35)
       } else {
-        BadgeIcon(badge: badge, level: at, size: size).grayscale(1).opacity(0.6)
+        BadgeIcon(badge: badge, level: at, size: size, modeBadge: modeBadge).grayscale(1).opacity(0.6)
         Circle().strokeBorder(Color.woodInk, style: StrokeStyle(lineWidth: 3, dash: [6, 4]))
           .frame(width: size + 8, height: size + 8)
       }
@@ -177,7 +178,7 @@ struct BadgeDetail: View {
     let b = badge
     let p = BadgeBoard.progress(b)
     VStack(spacing: 12) {
-      BadgeCoin(badge: b.id, level: b.level, size: 148, steps: b.steps)
+      BadgeCoin(badge: b.id, level: b.level, size: 148, steps: b.steps, modeBadge: b.modeBadge)
       Text(b.displayName).cardTitle().multilineTextAlignment(.center)
       if let words = b.detail { Text(words).font(bodyFont(16)).multilineTextAlignment(.center) }
       BadgePips(level: b.level, size: 14, count: b.steps.count)
@@ -198,16 +199,20 @@ struct BadgeDetail: View {
   /// The way to the next level with the counts, and each level with what it takes and
   /// when it came.
   @ViewBuilder private func way(_ b: BoardBadge, _ p: BadgeProgress) -> some View {
-      VStack(alignment: .leading, spacing: 6) {
-        if b.level < b.steps.count { BadgeBar(pct: p.pct, big: true) }
-        HStack {
-          (Text("\(b.count)").bold() + Text(String(BadgeWords.count(b.id, b.count).drop { $0.isNumber })))
-          Spacer(minLength: 8)
-          Text(p.more ?? BadgeWords.allThree).foregroundStyle(Color.woodMuted)
+      if b.best {
+        Text(b.bestLine).font(bodyFont(16))
+      } else {
+        VStack(alignment: .leading, spacing: 6) {
+          if b.level < b.steps.count { BadgeBar(pct: p.pct, big: true) }
+          HStack {
+            (Text("\(b.count)").bold() + Text(String(BadgeWords.count(b.id, b.count).drop { $0.isNumber })))
+            Spacer(minLength: 8)
+            Text(p.more ?? BadgeWords.allThree).foregroundStyle(Color.woodMuted)
+          }
+          .font(bodyFont(14))
         }
-        .font(bodyFont(14))
+        .frame(maxWidth: .infinity)
       }
-      .frame(maxWidth: .infinity)
       VStack(spacing: 0) {
         ForEach(Array(b.steps.enumerated()), id: \.offset) { i, name in
           let got = b.level > i

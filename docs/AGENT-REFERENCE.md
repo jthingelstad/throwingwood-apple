@@ -309,6 +309,11 @@ every player, and a card from every match menu. Signed in, the account's rows en
 profile is the You tab, signed in (signed out, SIGN IN stands in the top bar): face, name, tag,
 king and city, the numbers, the badges' strip, Games and replays, Your pitches, EDIT and SHARE,
 nothing from Settings (Jamie, 2026-12-11).
+On the Badges tab the signed-in player’s game mode badges come from
+`GET account/badges?variant=any`. Group them below Kubb, keeping Kubb’s
+total, Next card, rank and profile unchanged. Use the API’s earned level,
+including when the best result is the lowest number of batons.
+
 Turn reminders appear under Account only when the server supplies `turnNotices`.
 The account switch affects every device. APNs permission stays local and is
 requested after a tap. An upgrade refreshes an existing token once to advertise
