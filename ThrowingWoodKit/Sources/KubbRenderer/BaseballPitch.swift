@@ -207,7 +207,28 @@ import Observation
     }
   }
 
+  private var refreshAfter = ProcessInfo.processInfo.systemUptime + 86_400
+  private var stuckSince: TimeInterval?
   var recovery: PitchController.Recovery? { ready ? online.controller.recovery : nil }
+
+  func checkWaiting() {
+    let now = ProcessInfo.processInfo.systemUptime
+    guard !online.observing, online.pitch.variant == "power" || online.pitch.variant == "baseball",
+      ready, online.board.need?.kind != "over" else { stuckSince = nil; return }
+    if now >= refreshAfter {
+      refreshAfter = now + 86_400
+      online.pitch.resync()
+    }
+    guard online.isHost, online.board.need?.kind == "togo", online.controller.stuckOpening,
+      let n = online.controller.matchNumber else { stuckSince = nil; return }
+    guard let start = stuckSince else { stuckSince = now; return }
+    if now - start < 10 { return }
+    stuckSince = now
+    Task { [weak self] in
+      guard let self, ready, online.isHost, online.controller.matchNumber == n, online.controller.stuckOpening else { return }
+      try? await online.rematch()
+    }
+  }
 
   func recover(_ prompt: PitchController.Recovery) throws {
     guard ready, recovery == prompt else { throw PitchError("not-acting") }

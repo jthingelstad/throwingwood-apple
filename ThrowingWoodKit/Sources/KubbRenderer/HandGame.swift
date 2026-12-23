@@ -59,7 +59,7 @@ struct BaseballScore: Decodable {
 }
 
 /// Solo 4.x play. The same session used by the normal pitch owns the scene,
-/// playback, bot and save. No 4.x game is offered to a live service.
+/// playback, bot and save. Playback of a finished game uses a separate board.
 @MainActor final class HandGame {
   enum Mode: String, CaseIterable {
     case kubb, baseball, power, kingrace, many, practice
@@ -80,6 +80,7 @@ struct BaseballScore: Decodable {
 
   let board: PitchSession
   let online: OnlinePitch?
+  let replay: SoloReplay?
   let defaults: UserDefaults
   let directory: URL
   private(set) var current: Setup?
@@ -93,12 +94,12 @@ struct BaseballScore: Decodable {
   private let lag: TimeInterval
   static let learned = "pitch.handTaught"
   static let levelKey = "pitch.handLevel"
-  var active: Bool { current != nil }
+  var active: Bool { current != nil || replay != nil }
   var swinging: Bool { hand?.aimLocked == true }
   var score: BaseballScore? { board.need?.variant?.baseball }
   var power: PowerScore? { board.need?.variant?.power }
   private var playable: Bool {
-    guard let online else { return true }
+    guard let online else { return replay == nil }
     return online.stage == .match && online.controller.state == .match && online.pitch.status == .open
       && !online.observing && board.need?.variant?.id == online.pitch.variant
   }
@@ -111,11 +112,12 @@ struct BaseballScore: Decodable {
 
   init(
     appVersion: String, defaults: UserDefaults, directory: URL, lag: TimeInterval = 0,
-    catalog: EngineCatalog? = nil, online: OnlinePitch? = nil
+    catalog: EngineCatalog? = nil, online: OnlinePitch? = nil, replay: SoloReplay? = nil
   ) throws {
     self.online = online
-    board = try online?.board ?? PitchSession(appVersion: appVersion, catalog: catalog ?? .development())
-    guard board.dial.timing != nil else { throw Failure.unsupported }
+    self.replay = replay
+    board = try replay?.board ?? online?.board ?? PitchSession(appVersion: appVersion, catalog: catalog ?? .development())
+    guard replay != nil || board.dial.timing != nil else { throw Failure.unsupported }
     if let online { current = Setup(mode: online.pitch.variant == "speed" ? .kingrace : Mode(rawValue: online.pitch.variant ?? "kubb") ?? .kubb) }
     board.handoffCues = true
     board.cpuSpeed = CpuSpeed.load(defaults)
@@ -253,6 +255,7 @@ struct BaseballScore: Decodable {
   }
 
   func tick(dt: Double, at now: TimeInterval) throws {
+    if let replay { try replay.tick(dt); return }
     guard active else { return }
     if race != nil {
       if let event = hand?.expire(through: now) { try handle(event, at: now) }
@@ -368,6 +371,7 @@ struct BaseballScore: Decodable {
   }
 
   func pause() throws {
+    if let replay { replay.setPlaying(false); return }
     try interrupt()
     clock.pause()
     if let online { online.finishFlights(); return }
@@ -378,6 +382,7 @@ struct BaseballScore: Decodable {
   func close() throws {
     try pause()
     online?.close()
+    replay?.close()
     lesson = nil
     current = nil
     awaitingLanding = false

@@ -57,16 +57,21 @@ import KubbPitch
     URL.applicationSupportDirectory.appending(path: "solo-modes")
     #endif
   }
-  public static func hasSave(_ id: String) -> Bool {
+  // A save or replay never changes hands with a sign-in or sign-out.
+  static func directory(player: Account?) -> URL {
+    guard let player else { return root }
+    return root.appending(path: "seat-" + player.id.utf8.map { String(format: "%02x", $0) }.joined())
+  }
+  public static func hasSave(_ id: String, player: Account? = nil) -> Bool {
     HandGame.Mode.allCases.contains { mode in
       guard mode.variant == id else { return false }
-      return (try? MatchSave(file: root.appending(path: mode.rawValue + ".json")).holdsUnfinished()) == true
+      return (try? MatchSave(file: directory(player: player).appending(path: mode.rawValue + ".json")).holdsUnfinished()) == true
     }
   }
 
   public static func choices(access: ModeAccess, player: Account?) -> [String] {
     ["baseball", "speed", "power"].filter { id in
-      (access.returning && access.allowed(id, for: player)) || hasSave(id) || player?.modesEnded.contains(id) == true
+      (access.returning && access.allowed(id, for: player)) || hasSave(id, player: player) || player?.modesEnded.contains(id) == true
     }
   }
 }

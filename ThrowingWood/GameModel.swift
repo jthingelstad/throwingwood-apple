@@ -72,7 +72,7 @@ import UIKit
   /// The tag the api gave the solo match it kept (`POST game`'s `{ ok, tag }`) and that
   /// match's final hash, for an error report while its end card shows (`errorDetail`).
   @ObservationIgnored var keptGame: (key: String, tag: String)?
-  @ObservationIgnored let recordings = SoloRecordings()
+  @ObservationIgnored let recordings = SoloRecordings.shared
   @ObservationIgnored var badgeStart: (key: String, owner: String, task: Task<(guest: Bool, mine: MyBadges?)?, Never>)?
   @ObservationIgnored var momentFor: String?
   /// A guest's Backyard games going to the account (BadgeMoment.swift `sendGuestGames`).

@@ -42,7 +42,7 @@ import SwiftUI
 
   var signedIn: Bool { account != nil }
 
-  @ObservationIgnored private let recordings = SoloRecordings()
+  @ObservationIgnored private let recordings = SoloRecordings.shared
   private var send: WatchCalls.Send {
     { [api] path, method, body in try await api.send(path, method: method, body: body) }
   }

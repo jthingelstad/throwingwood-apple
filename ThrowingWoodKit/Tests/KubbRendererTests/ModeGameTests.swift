@@ -43,6 +43,17 @@ import Testing
     #expect(claim(123001, kind: "variant") == .overdue(n: 3, seq: 42, side: "B"))
   }
 
+  @Test func modeHistoryKeepsPendingSeparate() throws {
+    let raw = try JSONNode.parse(#"{"variant":"speed","over":true,"at":1234,"chips":null,"game":"many","checked":null,"won":true}"#)
+    #expect(ModeEntry(raw, variant: "baseball") == nil)
+    let item = try #require(ModeEntry(raw, variant: "speed"))
+    #expect(item.chips == nil)
+    #expect(item.payment == gameText("Counting your chips…"))
+    let player = Account(id: "a/../../", email: "", newsletter: false, card: nil)
+    #expect(ModeLaunch.directory(player: player) != ModeLaunch.directory(player: nil))
+    #expect(ModeLaunch.directory(player: player).lastPathComponent == "seat-612f2e2e2f2e2e2f")
+  }
+
   @Test func handAccounting() throws {
     try temporary { defaults, dir in
       let game = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
@@ -119,6 +130,13 @@ import Testing
       #expect(g.race?.phase == "over")
       #expect(g.race?.order?.count == r.lanes.count)
       #expect(try !g.save(mode).holdsUnfinished())
+      let finished = try #require(g.save(mode).finishedMatch())
+      #expect(try finished.finalHash == g.board.engine.hash())
+      let replay = try SoloReplay(match: finished, appVersion: "4.0.0", catalog: .development())
+      for _ in 0..<1200 where !replay.ended { try replay.nextThrow(); try replay.tick(0.25) }
+      #expect(replay.ended)
+      #expect(try replay.board.engine.hash() == finished.finalHash)
+      replay.close()
     }
   }
 
