@@ -152,6 +152,17 @@ import Observation
     update(saved)
   }
 
+  public func setTurnNotices(_ on: Bool, player: String) async throws {
+    guard account?.id == player, let old = account?.turnNotices else { throw CancellationError() }
+    guard old != on else { return }
+    let current = generation
+    let saved = try await api.setTurnNotices(on)
+    guard generation == current, saved.id == player, account?.id == player else { throw CancellationError() }
+    guard saved.turnNotices == on else { throw PitchError("turn-notices") }
+    // A notification reply cannot roll back a concurrently saved profile or language.
+    account?.turnNotices = on
+  }
+
   public func setNewsletter(_ on: Bool) async throws {
     let current = generation
     let saved = try await api.setNewsletter(on)

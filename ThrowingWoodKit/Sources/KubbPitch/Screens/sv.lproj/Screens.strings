@@ -235,6 +235,8 @@
 "All-rounder" = "Allroundspelare";
 "Allow it for this app, or add a city to your profile, then try again." = "Tillåt det för den här appen eller lägg till en ort i din profil och försök igen.";
 "Allow it for this site, or add a city to your profile, then try again." = "Tillåt det på den här webbplatsen eller lägg till en ort i din profil och försök igen.";
+"Allow notifications for Throwing Wood in Settings to get reminders here." = "Tillåt notiser för Throwing Wood i Inställningar för att få påminnelser här.";
+"Allow notifications here" = "Tillåt notiser här";
 "Already play? Go back and try the email you used before." = "Har du spelat förut? Gå tillbaka och prova din tidigare e-postadress.";
 "Already play? Sign in by email, then link Apple in Settings to keep your games." = "Har du spelat förut? Logga in med e-post och länka sedan Apple i Inställningar för att behålla spelen.";
 "Also plays " = "Spelar också ";
@@ -694,6 +696,7 @@
 "Games you play or watch show here, with who was in them and where." = "Här ser du spel du spelat eller tittat på, vilka som deltog och var.";
 "Germany Flag Bearer" = "Tysk fanbärare";
 "Get a note when it is your turn." = "Få en notis när det är din tur.";
+"Get a note when it is your turn. This setting applies to all your devices." = "Få en notis när det är din tur. Inställningen gäller på alla dina enheter.";
 "Get more in the Shop." = "Hämta fler i butiken.";
 "Getting a code..." = "Hämtar en kod…";
 "Giant Baton" = "Jättepinne";
@@ -2072,6 +2075,7 @@
 "Try again" = "Försök igen";
 "Try again in a moment." = "Försök igen om en stund.";
 "Try one of these:" = "Prova ett av dessa:";
+"Turn reminders" = "Turpåminnelser";
 "Turn {0}" = "Omgång {0}";
 "Turn {0} · punishment kubb" = "Omgång {0} · straffkubb";
 "Turn {0} · raise {1} of {2}" = "Omgång {0} · res {1} av {2}";

@@ -69,6 +69,8 @@ public struct Account: Equatable, Sendable {
   public var appleInactive = false
   public var language: GameLanguage?
   public var deviceLanguage: GameLanguage?
+  /// Omitted when this account has no modes. This choice follows the player.
+  public var turnNotices: Bool?
   public var modes: Set<String> = []
   public var modesEnded: Set<String> = []
 
@@ -93,6 +95,7 @@ public struct Account: Equatable, Sendable {
     account.recoveryEmail = node["recoveryEmail"]?.string
     account.emailDisabled = node["emailDisabled"]?.bool == true
     account.appleInactive = node["appleInactive"]?.bool == true
+    account.turnNotices = node["turnNotices"]?.bool
     account.modes = Set(node["modes"]?.items.compactMap(\.string) ?? [])
     account.modesEnded = Set(node["modesEnded"]?.items.compactMap(\.string) ?? [])
     account.language = node["language"]?.string.flatMap(GameLanguage.init(rawValue:))
@@ -575,6 +578,11 @@ public enum AccountCookie {
     guard text.count >= 2 else { return [] }
     let reply = try await call(request("places", query: [URLQueryItem(name: "q", value: String(text.prefix(60)))]))
     return Array(reply["places"]?.items.compactMap(AccountCity.read).prefix(8) ?? [])
+  }
+
+  /// This switch affects every registered device. Following pitches is unchanged.
+  public func setTurnNotices(_ on: Bool) async throws -> Account {
+    try account(try await call(request("account/turn-notices", method: "PUT", body: .object([("on", .bool(on))]))))
   }
 
   /// `PUT account/newsletter { on }`.
