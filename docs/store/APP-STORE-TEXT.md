@@ -38,12 +38,14 @@ The iOS 3.2.0 version in App Store Connect holds these drafts, not submitted. It
 ### Promotional text
 
 170 · 154 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
+**Check:** The version and throw refer to 3.2. Verify the offered modes on the release service.
 
 Throwing Wood 3.2: a new throw where timing is everything, emotes to send your friends and pitches of your own. Play a bot now, or send a friend the link.
 
 ### Description
 
 4,000 · 2,089 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
+**Check:** The hand replaces the ring on new games. Check the first lesson, levels, scenes and the distinction between ordinary Quick Pitches and shared modes.
 
 Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch in your hand. Slide to set your arc, from a high lob to a low, hard drive, and your tilt. Then tap THROW: the ring swings back on its own, tap in the stripes for power, and tap on the solid mark to let go. The game tells you if you were early, on time or late, and a drag on the pitch gives you a close look to aim between two kubbs. Timing makes the throw, and real physics does the rest.
 
@@ -67,6 +69,7 @@ Names are made from the game's own words, or typed by a signed-in player and che
 ### What's New in 3.2.0
 
 4,000 · 1,438 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
+**Check:** The 3.2 features and online version list belong to that release. Confirm the modes, Power Beta label and available languages against the build.
 
 A fresh new look. The game opens on PLAY in the park, with a bot in the Backyard one tap away. Tabs take you to Pitches and PLAY, and once you sign in, your Locker, Badges and You.
 
@@ -85,6 +88,7 @@ To play online, everyone needs 3.2 or play.throwingwood.com.
 ### Notes for App Review
 
 4,000 · 2,637 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
+**Check:** The ring instructions are for 3.2. Check the two timing marks, the review account’s access to shared modes, sign-in and language settings.
 
 
 
@@ -122,6 +126,7 @@ The room's screen for a match of kubb. Start a Quick Pitch and throw from your p
 ### Description
 
 4,000 · 1,268 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
+**Check:** TV uses the hand in new games. Check local play, shared mode watching and the separate Kubb kiosk.
 
 Put a kubb pitch on the big screen. Kubb: Throwing Wood on Apple TV is the room's screen for kubb, the lawn game of knocking down wooden kubbs before you topple the king.
 
@@ -142,6 +147,7 @@ Nine scenes, each its own ground and kubb set: Park, Beach, Camping, Tournament,
 ### What's New in 3.2.0
 
 4,000 · 637 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
+**Check:** The ring and version details describe 3.2. Confirm the local modes, Power Beta label and supported languages.
 
 A fresh new look, and a new way to throw. Click to throw and the ring swings back on its own. Click in the stripes for power, then on the solid mark to let go.
 
@@ -154,6 +160,7 @@ To join a pitch on the TV, phones need Throwing Wood 3.2 or play.throwingwood.co
 ### Notes for App Review
 
 4,000 · 1,849 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
+**Check:** Verify Select during the hand lesson, local games and spectator entry. Confirm the account can open each offered mode.
 
 Kubb: Throwing Wood on Apple TV is the room's screen for kubb, the lawn game. It shows a shared match while the players throw on their own phones, and it plays on its own with the Siri Remote or a game controller.
 

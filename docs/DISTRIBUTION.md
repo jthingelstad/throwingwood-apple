@@ -705,6 +705,21 @@ search, not kept) and a pitch's place (kept with the place, told only to its mak
 Your profile), as App Review requires of an app that makes one. The Apple TV and
 Vision Pro apps make no account.
 
+### 4.0 privacy check
+
+Check the signed build and policy against the account service before release.
+A guest’s language override stays local. A signed-in selection and the last
+supported device language are private account data for displaying the game
+and sending translated messages. Automatic clears the explicit override.
+See `KubbPitch/LanguageSettings.swift`. Check device notification registration
+and mode turn preferences separately from that language selection.
+
+Signed-in mode results can enter account history and award badges. Check the
+gameplay disclosure for those records as well as ordinary shared pitches.
+The [hand counters](ANALYTICS.md) report fixed events, including separate
+first-hit ranges. They carry no account, throw input or free text. Verify
+the release build, linked data and purposes before updating store answers.
+
 ### Sign in with Apple privacy check
 
 Review the linked User ID and Email Address answers for App Functionality
