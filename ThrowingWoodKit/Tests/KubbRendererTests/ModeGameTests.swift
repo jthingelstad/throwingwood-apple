@@ -43,6 +43,13 @@ import Testing
     #expect(claim(123001, kind: "variant") == .overdue(n: 3, seq: 42, side: "B"))
   }
 
+  @Test func modePaletteIsTheEmbeddedLook() {
+    #expect(ModePaint.colors["neon.ground.pitch"] == ModePaint.floor)
+    #expect(ModePaint.colors["neon.ground.glow"] == ModePaint.cyan)
+    #expect(ModePaint.colors["neon.team.B.dimDeep"] == ModePaint.ash)
+    #expect(ModePaint.colors["mars.ground.line"] == ModePaint.beam)
+  }
+
   @Test func modeDiscoveryAndKillSwitch() throws {
     try temporary { defaults, _ in
       let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",

@@ -19,6 +19,7 @@ public struct ModeGameView: View {
   @State private var waiting: PitchController.Recovery?
   @State private var shell: HandShell
   @State private var shared = false
+  @State private var afterLesson: (BaseballPitch.Role, PitchLink?)?
   @State private var digits = ""
   @State private var invite = ""
   @State private var mode = HandGame.Mode.kubb
@@ -93,9 +94,14 @@ public struct ModeGameView: View {
       }
     }
     .onChange(of: shell.info.lesson) { was, now in
-      if launch?.lesson == true && was && !now && shell.live {
+      guard was, !now, shell.live else { return }
+      if launch?.lesson == true {
         shell.leave()
         launch?.exit(true, false)
+      } else if let (role, link) = afterLesson {
+        afterLesson = nil
+        shell.leave()
+        enter(role, link: link)
       }
     }
     .onDisappear { shell.leave() }
@@ -144,6 +150,8 @@ public struct ModeGameView: View {
     .onExitCommand {
       guard !shell.busy else { return }
       if shop { shop = false; shell.resume() }
+      else if shell.game?.replay != nil { shell.leave() }
+      else if history { history = false }
       else if let room = shell.room, room.online.stage != .match { shell.leave() }
       else if shell.live { shell.paused ? shell.resume() : shell.pause() }
       else if shared { shared = false }
@@ -304,7 +312,7 @@ public struct ModeGameView: View {
             enter(.join, link: previous)
           }.accessibilityIdentifier("hand.shared.resume")
         }
-        if local.enabled {
+        if local.enabled, launch?.canStart != false {
           if mode == .baseball {
             option(gameText("Innings"), id: "innings", values: Array(6...9), selected: $innings) { String($0) }
           }
@@ -357,11 +365,22 @@ public struct ModeGameView: View {
 
   private func enter(_ role: BaseballPitch.Role, link: PitchLink? = nil) {
     guard let local = shell.local else { return }
+    let code = role == .host ? nil : link ?? JoinCode.read(invite).flatMap(PitchLink.init)
+    // Do this before joining. A shared King Race starts on both screens
+    // at once, and the lesson must not consume a player's race time.
+    if launch != nil, role != .watch, role == .host || code != nil, !HandMilestones.shared.taught {
+      shell.run {
+        try shell.solo?.begin(.init(mode: .practice, level: level), guide: true)
+        afterLesson = (role, code)
+      }
+      return
+    }
     shell.request {
-      let code = link ?? JoinCode.read(invite).flatMap(PitchLink.init)
       guard role == .host || code != nil else { throw PitchError("no-pitch") }
+      guard role != .host || launch?.canStart != false else { throw PitchError("variant") }
       let room = try await local.open(role, link: role == .host ? nil : code,
                                       innings: innings, level: level, lag: shell.lag)
+      guard !Task.isCancelled else { room.close(); return }
       if let launch {
         guard launch.player?.id == room.accountID else { room.close(); throw PitchError("account-changed") }
         room.online.board.handCounts = .shared
@@ -680,7 +699,7 @@ public struct ModeGameView: View {
               }
             }
             if let payment = shell.payment { Text(payment).font(.subheadline.bold()) }
-            if let room = shell.room, room.enabled, room.side != nil {
+            if let room = shell.room, room.enabled, room.side != nil, launch?.canStart != false {
               Button(gameText("Play again")) { shell.request { try await room.rematch() } }
                 .disabled(!info.rematch).buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.rematch")
             }
@@ -824,6 +843,7 @@ private struct HandInfo: Equatable {
   private let version: String
   var issue: String?
   var elsewhere = false
+  @ObservationIgnored private var work: Task<Void, Never>?
   @ObservationIgnored var retry: (@MainActor () async throws -> Void)?
   var busy = false
   var suspended = false
@@ -875,10 +895,11 @@ private struct HandInfo: Equatable {
   func request(_ operation: @escaping @MainActor () async throws -> Void) {
     guard !busy else { return }
     busy = true
-    Task {
-      defer { busy = false; refresh() }
+    work = Task {
+      defer { busy = false; work = nil; refresh() }
       do { try await operation() }
       catch {
+        guard !Task.isCancelled else { return }
         switch (error as? PitchError)?.code {
         case "active-elsewhere":
           retry = operation
@@ -902,6 +923,8 @@ private struct HandInfo: Equatable {
   }
 
   func leave() {
+    work?.cancel()
+    retry = nil
     activeReceipt?.cancel()
     payment = nil
     receipt = nil
@@ -918,6 +941,7 @@ private struct HandInfo: Equatable {
   }
 
   func pause() {
+    if let replay = game?.replay { replay.setPlaying(false); return }
     paused = true
     run { try game?.pause() }
   }

@@ -164,8 +164,9 @@ struct MapPaint {
   static func of(_ look: String, _ surface: Surface) -> MapPaint {
     switch look {
     case "speedway", "forge":
-      return MapPaint(ink: 0xeefaff, paper: 0x111c37, ground: look == "forge" ? 0x643e43 : 0x263957,
-                      line: 0xdeeaff, teamA: 0xffbe4a, teamB: 0x9a5bea, king: 0xe53e73, drop: (0, 0.45))
+      return MapPaint(ink: ModePaint.line, paper: ModePaint.dark, ground: look == "forge" ? ModePaint.ash : ModePaint.floor,
+                      line: ModePaint.line, teamA: ModePaint.amber, teamB: ModePaint.violet, king: ModePaint.red,
+                      drop: (ModePaint.dark, 0.45))
     case "night":
       let g: (Int, Int) =
         switch surface {

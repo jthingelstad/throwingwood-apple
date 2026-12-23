@@ -30,6 +30,33 @@ import UIKit
         try data.write(to: URL(filePath: folder).appending(path: name + ".png"))
       }
       try capture("home")
+      // The unsigned-candidate check exercises the app through native
+      // keyboard input, with no bundle plug-in or account service.
+      if ProcessInfo.processInfo.environment["TW_MAC_HAND"] == "1" {
+        model.showMode("speed")
+        try await Task.sleep(for: .milliseconds(900))
+        guard model.modeLaunch?.variant == "speed", !model.canMacCommand(.practice) else { throw Failure.menu }
+        try capture("speed")
+        model.modeLaunch = nil
+        try await Task.sleep(for: .milliseconds(900))
+        model.macCommand(.practice)
+        try await Task.sleep(for: .milliseconds(900))
+        guard let view = board(window), view.isFirstResponder, view.pitch.engine.minor == "4.1",
+          let timing = view.pitch.dial.timing else { throw Failure.board }
+        let first = CACurrentMediaTime()
+        guard view.desktopKey(.keyboardRightArrow, at: first),
+          view.desktopKey(.keyboardSpacebar, at: first), model.throwStep == "power" else { throw Failure.trigger }
+        try await Task.sleep(for: .milliseconds(300))
+        try capture("hand")
+        let power = first + timing.back / timing.descent
+        let release = power + (timing.back + timing.stop) / timing.sweep
+        guard view.desktopKey(.keyboardSpacebar, at: power), model.throwStep == "release",
+          view.desktopKey(.keyboardReturnOrEnter, at: release), model.throwStep == nil,
+          view.pitch.playing, model.error == nil else { throw Failure.throwing }
+        try await Task.sleep(for: .milliseconds(300))
+        try capture("flight")
+        exit(0)
+      }
       guard let plugins = Bundle.main.builtInPlugInsURL,
         let helper = Bundle(url: plugins.appending(path: "MacMenuCheck.bundle")),
         let probe = helper.principalClass as? NSObject.Type else { throw Failure.window }
@@ -124,6 +151,8 @@ import UIKit
       try capture("signed-in")
       try await model.account.signOut()
       guard model.homeWho == .out, !api.holdsSession else { throw Failure.signOut }
+      // The first-throw lesson has its own keyboard and remote tests.
+      HandMilestones.shared.lesson(skipped: true)
       model.macCommand(.practice)
       try await Task.sleep(for: .milliseconds(700))
       guard let view = board(window), view.isFirstResponder, model.pitch?.canAim == true else { throw Failure.board }
@@ -179,8 +208,9 @@ import UIKit
       guard model.screen == .practice, model.throwStep == nil else { throw Failure.resume }
       try await Task.sleep(for: .milliseconds(700))
       let time = CACurrentMediaTime()
-      let power = time + TimedThrow.descentAt(back: 70, descent: TimedThrow.descent(for: model.timedThrowLevel))
-      let release = power + 105 / TimedThrow.sweep(for: model.timedThrowLevel)
+      guard let timing = view.pitch.dial.timing else { throw Failure.board }
+      let power = time + timing.back / timing.descent
+      let release = power + (timing.back + timing.stop) / timing.sweep
       guard view.desktopKey(.keyboardRightArrow, at: time),
         view.desktopKey(.keyboardSpacebar, at: time), model.throwStep == "power",
         view.desktopKey(.keyboardSpacebar, at: power), model.throwStep == "release",

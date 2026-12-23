@@ -343,13 +343,17 @@ extension Painter {
       for x in [-2.5, -0.5, 1.5] { fill(quad(x, 0, x + 1, 8), g.stripe) }
     }
     terrainPatches()
+    pitchLines(scene, paint: g.line)
+  }
+
+  func pitchLines(_ scene: PitchScene, paint: Int) {
     // the lines are the engine's (`wood.field`, 1.13.8): the sidelines, the baselines, the
     // centre line's dashes, the advantage line's and a Kid match's
     let field = PitchField.field(advantageY: scene.advantageY, kidY: scene.shownKidY)
     let w = field.lineWidth / 2
     func stripe(_ x: Double, _ y: Double, _ X: Double, _ Y: Double) {
-      fill(quad(x - w, y - w, X + w, Y + w), g.line)
-      stroke(groundLine(V3(x, y, 0), V3(X, Y, 0)), g.line, 0.6 * projection.k)
+      fill(quad(x - w, y - w, X + w, Y + w), paint)
+      stroke(groundLine(V3(x, y, 0), V3(X, Y, 0)), paint, 0.6 * projection.k)
     }
     let plain = PitchField.plain.lines.count
     for (i, l) in field.lines.enumerated() {

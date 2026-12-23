@@ -133,7 +133,12 @@ struct RaceScore: Decodable {
     if let recording = frame.recording {
       try board.beginPlayback(recording, local: true)
     } else if !board.playing {
-      if frame.need.kind != board.need?.kind || frame.need.variant?.race?.lane != score.lane || !frame.hashes.isEmpty {
+      // An observer receives the other lanes' commits outside the local
+      // frame. Redraw the field even when no action was emitted here.
+      let changed = lanes != nil && frame.need.variant?.race?.lanes.contains { id, lane in
+        score.lanes[id]?.batons != lane.batons || score.lanes[id]?.left != lane.left
+      } == true
+      if changed || frame.need.kind != board.need?.kind || frame.need.variant?.race?.lane != score.lane || !frame.hashes.isEmpty {
         try board.adopt(board.read("view"), keep: true)
       } else { board.need = frame.need }
     }
