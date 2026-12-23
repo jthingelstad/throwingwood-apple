@@ -70,3 +70,16 @@ public struct EngineCatalog: Sendable {
     return EngineCatalog(newest: dir, older: older)
   }()
 }
+
+extension EngineCatalog {
+  /// Explicit opt-in for a local 4.x solo game. Keep the ordinary catalog,
+  /// including pitch negotiation and old saves, unchanged until cutover.
+  public static func development() throws -> EngineCatalog {
+    guard let minor = Engine.developmentMinor, let directory = Engine.bundledOlder[minor],
+      try Engine.majorMinor(Engine.manifest(in: directory).version) == minor
+    else { throw EngineError.missingSources("development engine") }
+    var kept = bundled.older
+    kept[bundled.newest] = bundled.newestDirectory
+    return EngineCatalog(newest: directory, older: kept)
+  }
+}
