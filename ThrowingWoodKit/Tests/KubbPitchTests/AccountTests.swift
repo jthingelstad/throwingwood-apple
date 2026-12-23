@@ -45,6 +45,51 @@ let cardedJSON =
 @Suite @MainActor struct AccountTests {
   let base = URL(string: "http://127.0.0.1:8798/api/")!
 
+  @Test func turnNoticeAccountAndUpgrade() async throws {
+    let fake = FakeAccountAPI()
+    let endpoint = "PUT /api/account/turn-notices"
+    let path = "PUT /api/account/device"
+    fake.answers[endpoint] = .init(body: #"{"account":{"id":"cedar","email":"cedar@example.test","turnNotices":false}}"#)
+    fake.answers[path] = .init()
+    let api = AccountAPI(base: base, appVersion: "4.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    let saved = try await api.setTurnNotices(false)
+    #expect(saved.turnNotices == false)
+    #expect(try fake.body(0)["on"]?.bool == false)
+    #expect(fake.requests[0].value(forHTTPHeaderField: "x-throwing-wood-modes") == "4.1")
+    let calls = WatchCalls(send: api.keptSend())
+    try await calls.register(token: "ab01", sandbox: true)
+    #expect(try fake.body(1)["modeTurns"]?.bool == true)
+    #expect(try fake.body(1)["sandbox"]?.bool == true)
+    let old = AccountAPI(base: base, appVersion: "3.3.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    try await WatchCalls(send: old.keptSend()).register(token: "ab01", sandbox: true)
+    #expect(try fake.body(2)["modeTurns"] == nil)
+    let key = PushToken.registration(player: "cedar", token: "ab01", sandbox: true)
+    #expect(key != "cedar ab01")
+    #expect(key != PushToken.registration(player: "cedar", token: "ab01", sandbox: false))
+    #expect(PushToken.pitch(["pitch": "k7m2qx4pz9ab", "aps": ["alert": ["body": "Din tur"]]]) == "k7m2qx4pz9ab")
+    #expect(PushToken.pitch(["pitch": "k7m2qx4pz9ab?observe=1"]) == nil)
+  }
+
+  @Test func remindersRejectAnotherAccountAndPreserveProfile() async throws {
+    let fake = FakeAccountAPI()
+    let endpoint = "PUT /api/account/turn-notices"
+    let api = AccountAPI(base: base, appVersion: "4.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    let store = AccountStore(api: api)
+    var player = Account(id: "cedar", email: "cedar@example.test", newsletter: true, card: nil)
+    #expect(player.turnNotices == nil)
+    player.turnNotices = true
+    store.signedIn(player)
+    await #expect(throws: CancellationError.self) { try await store.setTurnNotices(false, player: "oak") }
+    #expect(fake.requests.allSatisfy { $0.url?.path != "/api/account/turn-notices" })
+    fake.answers[endpoint] = .init(body: #"{"account":{"id":"oak","email":"oak@example.test","turnNotices":false}}"#)
+    await #expect(throws: CancellationError.self) { try await store.setTurnNotices(false, player: "cedar") }
+    #expect(store.account?.turnNotices == true)
+    fake.answers[endpoint] = .init(body: #"{"account":{"id":"cedar","email":"cedar@example.test","turnNotices":false}}"#)
+    try await store.setTurnNotices(false, player: "cedar")
+    #expect(store.account?.turnNotices == false)
+    #expect(store.account?.newsletter == true)
+  }
+
   @Test func emailsAndCodesAreCheckedBeforeSend() {
     #expect(AccountInput.validEmail("someone@example.com"))
     #expect(AccountInput.validEmail("  someone@example.co.uk "))

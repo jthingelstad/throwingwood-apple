@@ -309,6 +309,12 @@ every player, and a card from every match menu. Signed in, the account's rows en
 profile is the You tab, signed in (signed out, SIGN IN stands in the top bar): face, name, tag,
 king and city, the numbers, the badges' strip, Games and replays, Your pitches, EDIT and SHARE,
 nothing from Settings (Jamie, 2026-12-11).
+Turn reminders appear under Account only when the server supplies `turnNotices`.
+The account switch affects every device. APNs permission stays local and is
+requested after a tap. An upgrade refreshes an existing token once to advertise
+`modeTurns`. An alert carries only its pitch code and follows the pitch link
+handler. Opting out of turn reminders does not unfollow a pitch.
+
 Language in 4.x has its own Settings row. A guest's choice stays on the
 device. Sign-in uses the account choice and signing out restores the guest
 choice. Automatic resolves the system language list in order, including

@@ -243,6 +243,7 @@ import Testing
     },
     "PUT /account/device": { e in try await WatchCalls(send: e.send).register(token: "abcd", sandbox: false); return "decoded" },
     "PUT /account/emotes/fav": { e in _ = try await EmotesCalls(send: e.send).setFav([]); return "decoded" },
+    "PUT /account/turn-notices": { e in decoded(try await e.api.setTurnNotices(false).turnNotices == false) },
     "PUT /account/newsletter": { e in decoded(try await e.api.setNewsletter(true).id.isEmpty == false) },
     "PUT /account/watch/{code}": { e in try await WatchCalls(send: e.send).watch(e.last); return "decoded" },
     "PUT /pitch/{code}/place": { e in
@@ -272,7 +273,6 @@ import Testing
 
   /// Routes the app never calls, each with why.
   static let notCalled: [String: String] = [
-    "PUT /account/turn-notices": "web turn-notice controls; APNs registration carries modeTurns",
     "GET /account/device/web-key": "a browser's Web Push key; the apps register APNs tokens",
     "GET /account/link": "the web's sign-in link page; the apps take a link's token to POST account/verify",
     "GET /account/sheet": "the web's score sheet page",

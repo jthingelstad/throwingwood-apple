@@ -619,6 +619,29 @@ struct SettingsOver: View {
         onOff(SettingsTabWords.newsletter, id: "account-newsletter", account.newsletter) { on in
           run { try await model.account.setNewsletter(on) }
         })
+      if let on = account.turnNotices {
+        row(Pick(
+          label: gameText("Turn reminders"), id: "account-turn-notices",
+          choices: [("on", SettingsTabWords.on), ("off", SettingsTabWords.off)],
+          value: on ? "on" : "off",
+          note: gameText("Get a note when it is your turn. This setting applies to all your devices.")
+        ) { choice in
+          run {
+            let enable = choice == "on"
+            if enable { await PushAlerts.shared.ask() }
+            try await model.account.setTurnNotices(enable, player: account.id)
+          }
+        })
+        if on && PushAlerts.shared.canAsk {
+          SetRow(label: gameText("Allow notifications here"), value: "", id: "account-turn-device") {
+            Task { await PushAlerts.shared.ask() }
+          }
+        } else if on && PushAlerts.shared.refused {
+          Text(gameText("Allow notifications for Throwing Wood in Settings to get reminders here."))
+            .helperText().frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14).padding(.bottom, 10)
+        }
+      }
       SetRow(label: SettingsTabWords.download, value: "", id: "account-download") { download() }
     }
     HStack(spacing: 12) {

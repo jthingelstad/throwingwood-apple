@@ -83,6 +83,12 @@ public struct WatchCalls: Sendable {
 
 /// An APNs token as the api takes it: lower-case hex.
 public enum PushToken {
+  /// The 3.x cache stored just player and token. Register again on upgrade
+  /// so an unchanged APNs token gains the modeTurns capability.
+  public static func registration(player: String, token: String, sandbox: Bool) -> String {
+    "\(player) \(token) \(sandbox ? "sandbox" : "production") modeTurns"
+  }
+
   public static func hex(_ data: Data) -> String {
     data.map { String(format: "%02x", $0) }.joined()
   }
