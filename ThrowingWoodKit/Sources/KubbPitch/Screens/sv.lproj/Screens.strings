@@ -1258,6 +1258,7 @@
 "Page {0} of {1}" = "Sida {0} av {1}";
 "Park" = "Park";
 "Paste this into a page to show the match's replay there. It plays when it scrolls into view, without sound, and nobody watching it can throw." = "Klistra in detta på en sida för att visa reprisen där. Den startar utan ljud när den syns på skärmen. Ingen som tittar kan kasta.";
+"Pause" = "Paus";
 "Paused" = "Pausat";
 "Personal Forecast" = "Personlig prognos";
 "Phew" = "Puh";
@@ -2239,6 +2240,7 @@
 "You are signed out." = "Du är utloggad.";
 "You are the host now" = "Du är värd nu";
 "You are watching" = "Du tittar på";
+"You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned." = "Du kan vänta eller avsluta matchen nu. Det räknas som en vinst för dig, som om {0} hade gett upp.";
 "You can play" = "Du kan spela";
 "You can watch it, and play" = "Du kan titta och spela";
 "You follow 50 pitches already. Unfollow one first." = "Du följer redan 50 planer. Sluta följa en först.";
@@ -2500,6 +2502,7 @@
 "{0} games" = "{0} matcher";
 "{0} games with you" = "{0} spel med dig";
 "{0} had {1} {2} left." = "{0} hade {1} {2} kvar.";
+"{0} has not thrown for a week" = "{0} har inte kastat på en vecka";
 "{0} hit the king" = "{0} träffade kungen";
 "{0} icon" = "{0}-ikon";
 "{0} is now {1}." = "{0} är nu {1}.";

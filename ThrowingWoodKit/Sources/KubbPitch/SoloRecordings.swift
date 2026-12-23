@@ -18,6 +18,7 @@ public struct MatchReceipt: Sendable {
 /// Keep signed recordings separate from transferable guest games. Reserve before
 /// requesting the badge baseline so activation cannot race the initial POST.
 @MainActor public final class SoloRecordings {
+  public static let shared = SoloRecordings()
   public struct Game: Codable, Sendable {
     fileprivate let token: UUID
     fileprivate let owner: String
@@ -55,6 +56,10 @@ public struct MatchReceipt: Sendable {
   }
 
   public func send(_ game: Game, current: String?, using call: WatchCalls.Send) async -> JSONNode? {
+    try? await attempt(game, current: current, using: call)
+  }
+
+  public func attempt(_ game: Game, current: String?, using call: WatchCalls.Send) async throws -> JSONNode? {
     defer { sending.remove(game.token) }
     guard current == game.owner else { return nil }
     let body = JS.object([("g", .raw(JSONText(game.message))), ("forAccount", .string(game.owner))])
@@ -66,10 +71,13 @@ public struct MatchReceipt: Sendable {
       var list = games
       if let i = list.firstIndex(where: { $0.token == game.token }) {
         list[i].attempts += 1
-        if list[i].attempts >= 2 { list.remove(at: i) }
+        let code = (error as? PitchError)?.code ?? ""
+        if list[i].attempts >= 2 || ["variant", "bad-message", "too-big", "bad-variant"].contains(code) {
+          list.remove(at: i)
+        }
         games = list
       }
-      return nil
+      throw error
     }
   }
 

@@ -14,7 +14,9 @@ public struct ModeGameView: View {
   private let launch: ModeLaunch?
   @State private var entered = false
   @State private var shop = false
+  @State private var history = false
   @State private var buyID: String?
+  @State private var waiting: PitchController.Recovery?
   @State private var shell: HandShell
   @State private var shared = false
   @State private var digits = ""
@@ -51,11 +53,23 @@ public struct ModeGameView: View {
           .ignoresSafeArea()
           .allowsHitTesting(shell.live && !shell.paused)
         if shell.live {
-          if let room = shell.room, room.online.stage != .match {
+          if let replay = game.replay { playback(replay) }
+          else if let room = shell.room, room.online.stage != .match {
             lobby(room)
+          } else if let room = shell.room, let prompt = shell.info.prompt, waiting != prompt {
+            recovery(room, prompt: prompt)
           } else if shop { shopCard(game) }
           else if shell.paused { pause(game) }
           else { play(game) }
+        } else if history, let ledger = shell.ledger {
+          ModeHistory(ledger: ledger, close: { history = false }, join: { code in
+            history = false
+            #if os(tvOS)
+            enter(.watch, link: PitchLink(code))
+            #else
+            enter(.join, link: PitchLink(code))
+            #endif
+          })
         } else if shared, let local = shell.local {
           sharedSetup(local, game: game)
         } else {
@@ -85,6 +99,9 @@ public struct ModeGameView: View {
       }
     }
     .onDisappear { shell.leave() }
+    .onChange(of: launch?.player?.id) { _, current in
+      if current != shell.ledger?.owner { shell.leave(); launch?.exit(false, false) }
+    }
     .onOpenURL { url in
       guard launch == nil, shell.local != nil, !shell.live, !shell.busy,
         let link = PitchLink(url.absoluteString) else { return }
@@ -238,6 +255,14 @@ public struct ModeGameView: View {
       }
       .buttonStyle(HandButton())
       .accessibilityIdentifier("hand.lesson")
+      if mode != .practice, let launch, !launch.lesson, game.save(mode).finishedMatch()?.complete == true {
+        Button(gameText("REPLAY")) { shell.run { try shell.replay(mode) } }
+          .buttonStyle(HandButton()).accessibilityIdentifier("hand.replay")
+      }
+      if shell.ledger?.signed == true {
+        Button(GamesWords.title) { history = true }.buttonStyle(HandButton())
+          .accessibilityIdentifier("hand.history")
+      }
       if let launch {
         Button(gameText("Back")) { launch.exit(false, false) }
           .buttonStyle(HandButton()).accessibilityIdentifier("hand.exit")
@@ -382,10 +407,57 @@ public struct ModeGameView: View {
     .buttonStyle(HandButton())
   }
 
+  private func playback(_ replay: SoloReplay) -> some View {
+    VStack {
+      HStack {
+        Text(replay.info.differs ? SoloReplay.differs : replay.info.count)
+          .font(.headline).padding(10).foregroundStyle(.white).background(.black.opacity(0.8))
+        Spacer()
+        Button(gameText("Back")) { shell.leave() }.frame(maxWidth: 140)
+      }
+      Spacer()
+      HStack {
+        Button { shell.run { try replay.back() } } label: { Image(systemName: "backward.end.fill") }
+          .accessibilityLabel(gameText("Back"))
+        Button {
+          if replay.ended { shell.run { try replay.load() } }
+          else { replay.setPlaying(!replay.playing) }
+        } label: {
+          Image(systemName: replay.ended ? "arrow.counterclockwise" : replay.playing ? "pause.fill" : "play.fill")
+        }.accessibilityLabel(replay.ended ? gameText("REPLAY") : replay.playing ? gameText("Pause") : gameText("PLAY"))
+        Button { shell.run { try replay.nextThrow() } } label: { Image(systemName: "forward.end.fill") }
+          .accessibilityLabel(gameText("NEXT THROW"))
+        Button(String(Int(replay.speed)) + "×") { replay.nextSpeed() }
+      }.frame(maxWidth: 490)
+    }.padding(12).buttonStyle(HandButton())
+  }
+
+  private func recovery(_ room: BaseballPitch, prompt: PitchController.Recovery) -> some View {
+    HandCard {
+      switch prompt {
+      case .overdue(_, _, let side):
+        let name = room.online.sideName(side)
+        Text(gameText("\(name) has not thrown for a week")).font(.title.bold())
+        Text(gameText("You can keep waiting, or end the game now. It counts as a win for you, as if \(name) had resigned."))
+        Button(gameText("WAIT")) { waiting = prompt }.buttonStyle(HandButton())
+        Button(gameText("END THE GAME")) { shell.run { try room.recover(prompt) } }
+          .buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.claim")
+      case .lost:
+        Text(gameText("Opening throw lost")).font(.title.bold())
+        Text(gameText("Return to the lobby and start a new game. This game won’t count."))
+        Button(gameText("Back to lobby")) { shell.run { try room.recover(prompt) } }.buttonStyle(HandButton(active: true))
+        Button(gameText("Home")) { shell.leave(); launch?.exit(false, false) }.buttonStyle(HandButton())
+      }
+    }
+  }
+
   private func pause(_ game: HandGame) -> some View {
     HandCard {
       Text(title).font(.title.bold())
       Button(gameText("Continue")) { shell.resume() }.buttonStyle(HandButton(active: true))
+      if shell.info.prompt != nil {
+        Button(gameText("END THE GAME")) { waiting = nil; shell.resume() }.buttonStyle(HandButton())
+      }
       if game.power != nil && game.canThrow {
         Button(gameText("Power")) { shop = true }.buttonStyle(HandButton())
       }
@@ -607,6 +679,7 @@ public struct ModeGameView: View {
                 }
               }
             }
+            if let payment = shell.payment { Text(payment).font(.subheadline.bold()) }
             if let room = shell.room, room.enabled, room.side != nil {
               Button(gameText("Play again")) { shell.request { try await room.rematch() } }
                 .disabled(!info.rematch).buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.rematch")
@@ -616,6 +689,60 @@ public struct ModeGameView: View {
         }
       }
     }
+  }
+}
+
+private struct ModeHistory: View {
+  let ledger: ModeLedger
+  let close: () -> Void
+  let join: (String) -> Void
+  @State private var rows: [ModeEntry] = []
+  @State private var next: String?
+  @State private var allowance: String?
+  @State private var waiting = true
+  @State private var failed = false
+  var body: some View {
+    HandCard {
+      Text(ledger.launch.title + " · " + GamesWords.title).font(.title.bold())
+      if let allowance { Text(allowance) }
+      Button(gameText("Back"), action: close).buttonStyle(HandButton())
+      ForEach(rows) { item in
+        VStack(alignment: .leading, spacing: 5) {
+          Text(item.pitch ?? (item.game == "many" ? "Kubb 99" : ledger.launch.title)).font(.headline)
+          Text(([item.result] + item.people).joined(separator: " · "))
+          Text(item.at, style: .date).font(.caption)
+          if let line = item.payment { Text(line).font(.subheadline.bold()) }
+          if let time = item.time { Text(RaceClock.shown(time)).monospacedDigit() }
+          if let code = item.code {
+            if item.over {
+              #if !os(tvOS)
+              if let n = item.n, n > 0 { Link(gameText("REPLAY"), destination: PitchLink.replayURL(code: code, n: n)) }
+              #endif
+            } else {
+              Button(gameText("Resume")) { join(code) }.buttonStyle(HandButton())
+            }
+          }
+        }
+        Divider()
+      }
+      if waiting { ProgressView() }
+      else if failed { Button(gameText("Try again")) { Task { await load() } }.buttonStyle(HandButton()) }
+      else if next != nil { Button(GamesWords.more) { Task { await load() } }.buttonStyle(HandButton()) }
+      else if rows.isEmpty { Text(GamesWords.empty) }
+    }.task { await load() }
+  }
+  private func load() async {
+    waiting = true
+    defer { waiting = false }
+    do {
+      let page = try await ledger.page(next)
+      guard !Task.isCancelled else { return }
+      let existing = Set(rows.map(\.id))
+      rows.append(contentsOf: page.0.filter { !existing.contains($0.id) })
+      next = page.1
+      failed = false
+      if allowance == nil { allowance = await ledger.allowance() }
+    } catch { failed = true }
   }
 }
 
@@ -666,6 +793,7 @@ private struct HandButton: ButtonStyle {
 private struct HandInfo: Equatable {
   var title = "", detail: String?
   var step: HandThrow.Step = .throw
+  var prompt: PitchController.Recovery?
   var hint = ""
   var live = false, canThrow = false, swinging = false, lesson = false
   var bot = false, raising = false, punish = false, choose = false, over = false
@@ -680,7 +808,20 @@ private struct HandInfo: Equatable {
   private var recorded: String?
   private var finished = false
   var room: BaseballPitch?
-  var game: HandGame? { room?.hand ?? solo }
+  let ledger: ModeLedger?
+  private var replaying: HandGame?
+  var game: HandGame? { replaying ?? room?.hand ?? solo }
+  var payment: String?
+  private var receipt: UUID?
+  private var activeReceipt: Task<Void, Never>?
+
+  func replay(_ mode: HandGame.Mode) throws {
+    guard let solo, !solo.active, let match = solo.save(mode).finishedMatch() else { return }
+    let player = try SoloReplay(match: match, appVersion: version, catalog: .development())
+    replaying = try HandGame(appVersion: version, defaults: solo.defaults, directory: solo.directory, replay: player)
+  }
+
+  private let version: String
   var issue: String?
   var elsewhere = false
   @ObservationIgnored var retry: (@MainActor () async throws -> Void)?
@@ -696,7 +837,9 @@ private struct HandInfo: Equatable {
 
   init(lag: TimeInterval, launch: ModeLaunch? = nil) {
     self.launch = launch
+    ledger = launch.map(ModeLedger.init)
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    self.version = version
     let api = AccountAPI(base: URL(string: "http://127.0.0.1")!, appVersion: version, session: MemoryAccountSession())
     #if DEBUG
     let test = launch != nil ? nil : ProcessInfo.processInfo.environment["TW4_TEST_GAME"].flatMap(UUID.init(uuidString:))?.uuidString
@@ -725,7 +868,7 @@ private struct HandInfo: Equatable {
       #endif
     }
     solo = try? HandGame(appVersion: version, defaults: defaults,
-      directory: launch == nil ? root.appending(path: test ?? "development-solo") : ModeLaunch.root, lag: lag)
+      directory: launch == nil ? root.appending(path: test ?? "development-solo") : ModeLaunch.directory(player: launch?.player), lag: lag)
     if launch != nil { solo?.board.handCounts = .shared }
   }
 
@@ -759,7 +902,14 @@ private struct HandInfo: Equatable {
   }
 
   func leave() {
-    if let room {
+    activeReceipt?.cancel()
+    payment = nil
+    receipt = nil
+    if let replaying {
+      try? replaying.close()
+      self.replaying = nil
+      refresh()
+    } else if let room {
       room.close()
       self.room = nil
       suspended = false
@@ -791,6 +941,8 @@ private struct HandInfo: Equatable {
     if !game.active { paused = false }
     var state = HandInfo()
     state.live = game.active
+    room?.checkWaiting()
+    state.prompt = room?.recovery
     state.swinging = game.swinging
     state.canThrow = game.canThrow
     state.step = game.hand?.step ?? .throw
@@ -812,11 +964,25 @@ private struct HandInfo: Equatable {
         OnlineGames.ended(code: room.online.link.code, n: n, winner: board.need?.winner?.winner)
       }
     }
-    if !state.live { finished = false }
-    if (room == nil ? state.over : state.rematch && room?.side != nil), let launch, !finished {
+    if !state.live || !state.over {
+      finished = false
+      if payment != nil { payment = nil; receipt = nil }
+    }
+    if game.replay == nil, (room == nil ? state.over : state.rematch && room?.side != nil), let launch, !finished {
       finished = true
       launch.access.finished()
       HandMilestones.shared.finished()
+      if let ledger, ledger.signed, game.current?.mode.variant != nil {
+        let pending = room == nil ? ledger.reserve(game) : nil
+        let key = UUID(), code = room?.online.link.code, number = room?.online.controller.matchNumber
+        receipt = key
+        payment = gameText("Counting your chips…")
+        activeReceipt = Task { [weak self] in
+          let line = await ledger.receipt(solo: pending, code: code, n: number) { [weak self] in self?.receipt == key }
+          guard ledger.signed, self?.receipt == key else { return }
+          self?.payment = line
+        }
+      }
     }
     state.choose = game.choosing
     state.bot = board.computerTurn

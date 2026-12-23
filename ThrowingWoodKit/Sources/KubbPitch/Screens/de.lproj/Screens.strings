@@ -1258,6 +1258,7 @@
 "Page {0} of {1}" = "Seite {0} von {1}";
 "Park" = "Park";
 "Paste this into a page to show the match's replay there. It plays when it scrolls into view, without sound, and nobody watching it can throw." = "Füge dies in eine Seite ein, um die Wiederholung zu zeigen. Sie startet stumm, sobald sie beim Scrollen sichtbar wird. Zuschauer können nicht werfen.";
+"Pause" = "Pause";
 "Paused" = "Pausiert";
 "Personal Forecast" = "Persönliche Vorhersage";
 "Phew" = "Puh";
@@ -2239,6 +2240,7 @@
 "You are signed out." = "Du bist abgemeldet.";
 "You are the host now" = "Du bist jetzt Gastgeber";
 "You are watching" = "Du schaust zu";
+"You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned." = "Du kannst weiter warten oder die Partie jetzt beenden. Sie zählt als Sieg für dich, als hätte {0} aufgegeben.";
 "You can play" = "Du kannst spielen";
 "You can watch it, and play" = "Du kannst zuschauen und spielen";
 "You follow 50 pitches already. Unfollow one first." = "Du folgst bereits 50 Spielfeldern. Entfolge zuerst einem davon.";
@@ -2500,6 +2502,7 @@
 "{0} games" = "{0} Spiele";
 "{0} games with you" = "{0} Spiele mit dir";
 "{0} had {1} {2} left." = "{0} hatte noch {1} {2}.";
+"{0} has not thrown for a week" = "{0} hat seit einer Woche nicht geworfen";
 "{0} hit the king" = "{0} hat den König getroffen";
 "{0} icon" = "Symbol für {0}";
 "{0} is now {1}." = "{0} ist jetzt {1}.";

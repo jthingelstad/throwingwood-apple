@@ -2433,6 +2433,16 @@ import KubbEngine
     }
   }
 
+  package var stuckOpening: Bool {
+    guard pitch.variant == "power" || pitch.variant == "baseball", !observing, !pending,
+      state == .match, !awaitingState, pitch.status == .open, job == nil,
+      let n = try? JSONNode.parse(need), n["kind"]?.string == "togo",
+      n["resignPending"]?.string != nil, let committed = n["blind"]?["committed"] else { return false }
+    let people = ["A", "B"].filter { n["throwers"]?[$0]?["cpu"]?.bool != true }
+    return people.allSatisfy { n["thrown"]?[$0]?.bool == true || committed[$0]?.bool == true }
+      && people.contains { n["thrown"]?[$0]?.bool != true }
+  }
+
   package var recovery: Recovery? {
     guard pitch.variant == "baseball" || pitch.variant == "power", !observing, !pending, !partWay,
       !awaitingState, state == .match, pitch.status == .open, job == nil, heldEvents.isEmpty,
