@@ -92,8 +92,13 @@ import simd
     app.dismissHandoff()
     let size = SceneLooksTests.upright
     var still = app.scene
-    let from = Self.kubb(20, twist: true, id: "spinner")
-    let to = Self.kubb(20 + Self.perFrame(60), twist: true, id: "spinner")
+    // The opening aim can be down a sideline. At this zoom the middle
+    // of the pitch can be off screen, leaving both pictures identical.
+    let marker = try #require(still.marker)
+    var from = Self.kubb(20, twist: true, id: "spinner")
+    var to = Self.kubb(20 + Self.perFrame(60), twist: true, id: "spinner")
+    from.x = marker.x
+    to.x = marker.x
     still.items.append(to)
     var spun = still
     spun.spins = SpinTune.spins(from: ["spinner": from], to: still.items)
