@@ -104,7 +104,8 @@ import Observation
   }
 
   func open(
-    _ role: BaseballPitch.Role, link: PitchLink?, innings: Int, level: String, lag: TimeInterval
+    _ role: BaseballPitch.Role, link: PitchLink?, innings: Int, level: String, lag: TimeInterval,
+    configure: (@MainActor (OnlinePitch) -> Void)? = nil
   ) async throws -> BaseballPitch {
     guard let player, api.holdsSession else { throw PitchError("signed-out") }
     let key = scope + "." + player.id
@@ -112,7 +113,8 @@ import Observation
       socket: socket, api: api, owner: player.id, role: role, link: link, innings: innings,
       variant: variant, level: level, lag: lag, defaults: defaults,
       identities: role == .watch ? ObserverPitchIdentities.shared : KeychainPitchIdentities(service: key),
-      reveals: role == .watch ? MemoryPitchReveals() : KeychainPitchReveals(service: key + ".reveal"))
+      reveals: role == .watch ? MemoryPitchReveals() : KeychainPitchReveals(service: key + ".reveal"),
+      configure: configure)
     guard room.accountID == player.id, !Task.isCancelled else { room.close(); throw PitchError("account-changed") }
     if role != .watch {
       recent = room.online.link

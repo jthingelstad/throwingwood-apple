@@ -55,18 +55,21 @@ import Observation
   static func open(
     server: Server, cookie: String, version: String, role: Role, link: PitchLink? = nil,
     innings: Int = 6, variant id: String = "baseball", level: String = "easy", lag: TimeInterval = 0,
-    defaults: UserDefaults, identities: any PitchIdentityStore, reveals: any PitchRevealStore
+    defaults: UserDefaults, identities: any PitchIdentityStore, reveals: any PitchRevealStore,
+    configure: (@MainActor (OnlinePitch) -> Void)? = nil
   ) async throws -> BaseballPitch {
     guard (6...9).contains(innings), link != nil || role == .host else { throw PitchError("bad-pitch") }
     let account = try server.account(cookie: cookie, version: version)
     account.inUse = role != .watch
     return try await open(socket: server.socket, api: account, owner: nil, role: role, link: link, innings: innings,
-                          variant: id, level: level, lag: lag, defaults: defaults, identities: identities, reveals: reveals)
+                          variant: id, level: level, lag: lag, defaults: defaults, identities: identities, reveals: reveals,
+                          configure: configure)
   }
 
   static func open(
     socket: URL, api account: AccountAPI, owner: String?, role: Role, link: PitchLink?, innings: Int, variant id: String,
-    level: String, lag: TimeInterval, defaults: UserDefaults, identities: any PitchIdentityStore, reveals: any PitchRevealStore
+    level: String, lag: TimeInterval, defaults: UserDefaults, identities: any PitchIdentityStore, reveals: any PitchRevealStore,
+    configure: (@MainActor (OnlinePitch) -> Void)? = nil
   ) async throws -> BaseballPitch {
     guard (6...9).contains(innings), link != nil || role == .host else { throw PitchError("bad-pitch") }
     let version = account.appVersion
@@ -111,6 +114,7 @@ import Observation
     let room = try BaseballPitch(online: game, cards: keeper, accountID: accountID,
                                  enabled: enabled, lag: lag, defaults: defaults)
     do {
+      configure?(game)
       game.connect()
       try await room.waitForJoin()
       guard enabled || game.stage == .match else { throw PitchError("variant") }

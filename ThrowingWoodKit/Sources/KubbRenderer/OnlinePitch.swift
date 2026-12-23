@@ -553,6 +553,34 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// (3.0) Emotes on this pitch: the picker's, the button's and the three places'
   /// (`PitchEmotes`).
   public let emotes: PitchEmotes
+  /// nil destination means others have gone to play a mode we cannot enter.
+  public var onMove: (@MainActor (PitchMove?) -> Void)? {
+    didSet { pitch.moves = onMove != nil }
+  }
+  public var mayMove: Bool {
+    guard !ended, onMove != nil, !observing, isHost, houseLevel == nil,
+          pitch.status == .open, pitch.isJoined, pitch.speaksCards,
+          pitch.joinedRevision >= PitchClient.revisionCards else { return false }
+    return stage == .lobby || (stage == .match && board.need?.kind == "over" && !controller.pending)
+  }
+  private var moving = false
+  public func move(to variant: String?, api: AccountAPI) async throws -> PitchMove {
+    guard mayMove, !moving, variant != pitch.variant,
+          variant == nil || PitchClient.modeScenes[variant ?? ""] != nil else { throw PitchError("not-host") }
+    moving = true
+    defer { moving = false }
+    let result = try await api.send("pitches", method: "POST",
+      body: .object([("mode", .string("invite"))] +
+        (variant.map { [("variant", .string($0))] } ?? [("scene", .string("day"))]) +
+        (variant == "speed" ? [("game", .string("kingrace"))] : [])))
+    guard let code = result["pitch"]?["code"]?.string,
+          let move = PitchMove(code: code, variant: variant, from: link, current: pitch.variant),
+          move.matches(result["pitch"]) else { throw PitchError("no-pitch") }
+    try Task.checkCancellation()
+    guard mayMove else { throw PitchError("not-host") }
+    try await pitch.moveEveryone(code: code, variant: variant)
+    return move
+  }
   /// (3.0) The signed card's name, when it is a typed one, goes on the pitch in place of
   /// the device's (`PitchController.cardName`); a generated card name is the device's.
   func followCardName(_ token: String?) {
@@ -925,6 +953,15 @@ public enum LobbyEntry: Identifiable, Equatable {
         case "error" where m["re"]?.string == "emote":
           // an emote refused (PROTOCOL.md section 5 "emote"): nothing said
           emotes.refused(m["code"]?.string)
+          return
+        case "move":
+          guard let onMove, pitch.moves, houseLevel == nil, let host = pitch.host, m["m"]?.string == host,
+                let destination = m["to"] else { return }
+          if destination.raw == .null { onMove(nil); return }
+          guard let code = destination.string, m["variant"]?.string != nil || (m["variant"]?.raw ?? .null) == .null,
+                let move = PitchMove(code: code, variant: m["variant"]?.string, from: link, current: pitch.variant)
+          else { return }
+          onMove(move)
           return
         case "emote":
           // someone else's (unstamped, only to a join that said `emotes: 1`)
