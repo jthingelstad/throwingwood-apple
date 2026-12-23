@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>active.failed</key>
+	<string>No funcionó. Vuelve a intentarlo en un momento.</string>
+	<key>baseball.final</key>
+	<string>Resultado final, %1$lld a %2$lld</string>
+	<key>language.account</key>
+	<string>Se guardó en tu cuenta.</string>
+	<key>language.automatic</key>
+	<string>Automático</string>
+	<key>language.de</key>
+	<string>Deutsch</string>
+	<key>language.en</key>
+	<string>English</string>
+	<key>language.es</key>
+	<string>Español</string>
+	<key>language.failed</key>
+	<string>No se pudo guardar el idioma. Inténtalo de nuevo.</string>
+	<key>language.guest</key>
+	<string>Se guardó en este dispositivo.</string>
+	<key>language.saving</key>
+	<string>Guardando…</string>
+	<key>language.sv</key>
+	<string>Svenska</string>
+	<key>language.title</key>
+	<string>Idioma</string>
+	<key>sharePitch.askMaker</key>
+	<string>Tendrán que pedirle el PIN a %@.</string>
+	<key>sharePitch.askOwner</key>
+	<string>Tendrán que pedirle el PIN a quien creó el campo.</string>
+	<key>sharePitch.close</key>
+	<string>CERRAR</string>
+	<key>sharePitch.copied</key>
+	<string>Enlace copiado. Pégalo en un mensaje para un amigo.</string>
+	<key>sharePitch.invite</key>
+	<string>INVITAR POR ENLACE</string>
+	<key>sharePitch.message</key>
+	<string>Ven a jugar al kubb conmigo en %@.</string>
+	<key>sharePitch.messageQuick</key>
+	<string>¡Ven a jugar al kubb conmigo!</string>
+	<key>sharePitch.modeMessage</key>
+	<string>¡Juega a %@ conmigo!</string>
+	<key>sharePitch.modeShare</key>
+	<string>COMPARTIR ENLACE</string>
+	<key>sharePitch.modeTitle</key>
+	<string>Invita a un amigo a jugar</string>
+	<key>sharePitch.share</key>
+	<string>COMPARTIR</string>
+	<key>sharePitch.skip</key>
+	<string>Permitir el acceso sin PIN con este enlace</string>
+	<key>sharePitch.skipOff</key>
+	<string>Tendrán que pedirte el PIN.</string>
+	<key>sharePitch.skipOn</key>
+	<string>Cualquiera que tenga el enlace puede entrar. Desactiva esta opción para que te pidan el PIN.</string>
+	<key>sharePitch.title</key>
+	<string>Compartir %@</string>
+	<key>sharePitch.titleQuick</key>
+	<string>Compartir este campo</string>
+	<key>timedHand.again</key>
+	<string>Guíame</string>
+	<key>timedHand.aim</key>
+	<string>Elige un objetivo y pulsa LANZAR.</string>
+	<key>timedHand.aimAgain</key>
+	<string>¡Buen ritmo! Ajusta la puntería.</string>
+	<key>timedHand.blocked</key>
+	<string>Rozaste una pieza caída. Da un paso al lado.</string>
+	<key>timedHand.field</key>
+	<string>Campo · 4,25 m</string>
+	<key>timedHand.gold</key>
+	<string>Pulsa SOLTAR en la franja dorada.</string>
+	<key>timedHand.guided</key>
+	<string>Lanzamiento guiado</string>
+	<key>timedHand.left</key>
+	<string>Se fue a la izquierda. Pulsa SOLTAR un poco antes.</string>
+	<key>timedHand.letGo</key>
+	<string>Ahora pulsa SOLTAR.</string>
+	<key>timedHand.long</key>
+	<string>Se pasó. Pulsa POTENCIA un poco antes.</string>
+	<key>timedHand.missedPower</key>
+	<string>Se te pasó POTENCIA. Pulsa en las franjas blancas.</string>
+	<key>timedHand.missedRelease</key>
+	<string>Se te pasó SOLTAR. Pulsa en la franja dorada.</string>
+	<key>timedHand.moving</key>
+	<string>Esta vez la mano no se detiene.</string>
+	<key>timedHand.power</key>
+	<string>POTENCIA</string>
+	<key>timedHand.race</key>
+	<string>Las carreras usan el ritmo estándar.</string>
+	<key>timedHand.ready</key>
+	<string>Pulsa LANZAR. Fíjate en la punta.</string>
+	<key>timedHand.release</key>
+	<string>SOLTAR</string>
+	<key>timedHand.right</key>
+	<string>Se fue a la derecha. Pulsa SOLTAR un poco más tarde.</string>
+	<key>timedHand.set</key>
+	<string>Pulsa POTENCIA para iniciar el impulso.</string>
+	<key>timedHand.short</key>
+	<string>Se quedó corto. Pulsa POTENCIA un poco más tarde.</string>
+	<key>timedHand.skip</key>
+	<string>Omitir</string>
+	<key>timedHand.soon</key>
+	<string>Demasiado pronto. Espera a la franja dorada.</string>
+	<key>timedHand.start</key>
+	<string>Demasiado pronto. Espera a las franjas blancas.</string>
+	<key>timedHand.throw</key>
+	<string>LANZAR</string>
+	<key>timedHand.waitGold</key>
+	<string>Mira cómo la punta se acerca a la franja dorada.</string>
+	<key>timedHand.waitWhite</key>
+	<string>Mira cómo la punta se acerca a las franjas blancas.</string>
+	<key>timedHand.white</key>
+	<string>Pulsa POTENCIA en las franjas blancas.</string>
+</dict>
+</plist>

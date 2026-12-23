@@ -14,6 +14,8 @@
 	<string>Deutsch</string>
 	<key>language.en</key>
 	<string>English</string>
+	<key>language.es</key>
+	<string>Español</string>
 	<key>language.failed</key>
 	<string>Die Sprache konnte nicht gespeichert werden. Versuche es erneut.</string>
 	<key>language.guest</key>

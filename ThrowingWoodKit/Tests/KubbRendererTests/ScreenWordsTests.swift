@@ -95,12 +95,38 @@ import Testing
     }
   }
 
+  @Test func spanishKeepsPlayerNamesAndDistinguishesActionsFromStates() {
+    let words = ScreenWords()
+    ScreenWords.$shared.withValue(words) {
+      words.use(.es)
+      #expect(TVHomeWords.settings == "AJUSTES" && TVHomeWords.practice == "PRÁCTICA")
+      #expect(HowToThrow.title == "Cómo lanzar")
+      #expect(HandWords.selected.button(.release) == "SOLTAR")
+      #expect(PitchCardWords.open == "ABRIR" && words.label("Open") == "Abierto")
+      #expect(LobbyWords.away == "ausente" && words.label("Away") == "Visitante")
+      #expect(LobbyWords.throwLine("easy") == "Lanzamiento: Fácil")
+      #expect(gameText("throws") == "lanza")
+      #expect(SeatWords.throwing("Open {1}") == "Open {1} lanza")
+      #expect(VersionWords.hostLine(["Ada", "Bo"]).hasPrefix("Ada y Bo necesitan actualizar Throwing Wood"))
+      #expect(VersionWords.newer(["Ada"]).hasPrefix("Ada tiene una versión"))
+      #expect(BadgeWords.gotIt == "Conseguida" && GiftWords.ok == "ENTENDIDO")
+      #expect(BadgeWords.nth(12, "doble") == "Tu doble n.º 12.")
+      #expect(BadgeWords.nth(3, "victoria") == "Tu victoria n.º 3.")
+      #expect(PlayerWords.levels(1) == "1 nivel de insignias")
+      #expect(PlayerWords.levels(2) == "2 niveles de insignias")
+      #expect(ChipsWords.parts(.init(played: 10, won: 10)) == "10 por jugar + 10 por ganar")
+      #expect(ChipsWords.lost("Open") == "Jugaste contra Open")
+      #expect(PitchCardWords.stakesTitle("Cove") == "¿Desmontar el campo Cove?")
+      #expect(HandoffWords.line(batons: 1, kubbs: 0, at: "FIELD 2") == "Un bastón. Dos kubbs de campo por derribar primero.")
+    }
+  }
+
   @Test func guestAndBotWireNamesStayCanonicalAcrossLanguageChanges() {
     let yard = Backyard(sides: 2, a: ["pro"], b: ["beginner", "beginner"])
     let words = ScreenWords()
     let reference = yard.teams(you: .object([("name", .string("Open"))])).teams.json.text
     ScreenWords.$shared.withValue(words) {
-      for language in [GameLanguage.sv, .de, .en] {
+      for language in GameLanguage.allCases {
         words.use(language)
         #expect(yard.teams(you: .object([("name", .string("Open"))])).teams.json.text == reference)
         #expect(yard.names.b == ["Beginner Bot", "Beginner Bot 2"])
@@ -120,18 +146,19 @@ import Testing
       #expect(result.shownRest == "Test 2.4 1.20 m · Open 0.42 m")
       #expect(StandPad.metres(-2.4) == "2.4 M")
       #expect(PlanScale.sideAmountText(-1.25, kubb: true) == "1.25 left")
-      for language in [GameLanguage.de, .sv] {
+      for (language, left) in [(GameLanguage.de, "links"), (.sv, "vänster"), (.es, "izquierda")] {
         words.use(language)
         #expect(result.shownRest == "Test 2.4 1,20 m · Open 0,42 m")
         #expect(StandPad.metres(-2.4) == "2,4 M")
         #expect(PlanScale.amount(0.001, kubb: true) == "<0,01")
         #expect(PlanScale.amount(1.25, kubb: true) == "1,25")
-        #expect(PlanScale.sideAmountText(-1.25, kubb: true) == (language == .de ? "1,25 links" : "1,25 vänster"))
+        #expect(PlanScale.sideAmountText(-1.25, kubb: true) == "1,25 " + left)
       }
     }
   }
 
   @Test func presentationDoesNotChangeEngineCodesOrReplays() throws {
+    let single = try JSONDecoder().decode(ThrowResult.self, from: Data(#"{"flag":"1 DOWN"}"#.utf8))
     let row = try JSONDecoder().decode(MatchOption.self, from: Data(#"["wind","Wind",[["light","Light"]]]"#.utf8))
     let result = try JSONDecoder().decode(ThrowResult.self, from: Data("""
       {"flag":"2 DOWN","restText":"1.2 M AWAY","verdicts":{"power":"ON","steady":"SHAKY"}}
@@ -151,6 +178,12 @@ import Testing
       #expect(result.flag == "2 DOWN")
       #expect(ShotReplay.notable(result))
       #expect(result.shownFlag == "2 DOWN")
+      words.use(.es)
+      #expect(single.headline == "1 DERRIBADO" && single.flag == "1 DOWN")
+      #expect(result.headline == "2 DERRIBADOS")
+      #expect(result.shownRest == "A 1,2 M")
+      #expect(result.restText == "1.2 M AWAY" && result.flag == "2 DOWN")
+      #expect(ShotReplay.notable(result))
     }
   }
 }

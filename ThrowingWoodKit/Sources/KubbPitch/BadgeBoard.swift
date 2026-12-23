@@ -346,6 +346,8 @@ public enum BadgeWords {
   public static func again(_ level: String) -> String { gameText("The bar starts again toward \(Badges.levelNames[level] ?? level).") }
 
   public static func ordinal(_ n: Int) -> String {
+    // "Tu doble n.º 20" and "Tu victoria n.º 20" share the same number label.
+    if ScreenWords.shared.language == .es { return String(n) }
     if ScreenWords.shared.language == .de { return "\(n)." }
     if ScreenWords.shared.language == .sv {
       let suffix = [1, 2].contains(n % 10) && ![11, 12].contains(n % 100) ? "a" : "e"

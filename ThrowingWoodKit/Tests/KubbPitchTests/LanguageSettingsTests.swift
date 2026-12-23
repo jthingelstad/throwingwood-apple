@@ -95,6 +95,41 @@ import Testing
     #expect(store().language.selection == nil)
   }
 
+  @Test func spanishRegionsUseOneAccountAndDeviceCode() async throws {
+    defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+    #expect(GameLanguage.preferred(["fr-FR", "es-MX", "sv-SE"]) == .es)
+    #expect(GameLanguage.preferred(["es-ES"]) == .es)
+    #expect(GameLanguage.preferred(["de", "es-419"]) == .de)
+    #expect(GameLanguage.preferred(["ES_ar"]) == .es)
+    let app = store()
+    app.language.select(.es)
+    #expect(store().language.selection == .es)
+
+    signIn()
+    fake.answers["GET /api/account"] = reply(#","language":"en""#)
+    await app.refresh()
+    #expect(app.language.effective == .en)
+    fake.answers[path] = reply(#","language":"es","deviceLanguage":"de""#)
+    app.language.select(.es)
+    await app.language.settled()
+    let selected = try fake.body(1)
+    #expect(selected["account"]?.string == player && selected["language"]?.string == "es")
+    #expect(selected["deviceLanguage"]?.string == "de")
+    #expect(app.account?.language == .es && !app.language.failed)
+
+    fake.answers[path] = reply(#","deviceLanguage":"de""#)
+    app.language.select(nil)
+    await app.language.settled()
+    fake.answers[path] = reply(#","deviceLanguage":"es""#)
+    app.language.systemChanged(["es-MX"])
+    await app.language.settled()
+    let report = try fake.body(3)
+    #expect(report["language"] == nil && report["deviceLanguage"]?.string == "es")
+    #expect(app.account?.deviceLanguage == .es && app.language.effective == .es)
+    app.language.systemChanged(["es-ES"])
+    #expect(fake.requests.count == 4)
+  }
+
   @Test func deviceReportsOmitTheChoiceAndExplicitAutomaticSendsNull() async throws {
     let app = store()
     signIn()

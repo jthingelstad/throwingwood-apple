@@ -170,6 +170,13 @@ import Testing
     #expect(words.runs(5) == "5 Runs")
     #expect(HandWords(languages: ["sv-SE"]).message("timedHand.ready") == "Tryck på KASTA. Följ spetsen.")
     #expect(HandWords(languages: ["sv"]).finalScore(a: 0, b: 5) == "Slutresultat, 0 mot 5")
+    let spanish = HandWords(languages: ["es-MX"])
+    #expect(spanish.button(.throw) == "LANZAR")
+    #expect(spanish.button(.release) == "SOLTAR")
+    #expect(spanish.message("timedHand.ready") == "Pulsa LANZAR. Fíjate en la punta.")
+    #expect(spanish.runs(0) == "0 carreras")
+    #expect(spanish.runs(1) == "1 carrera")
+    #expect(spanish.runs(2) == "2 carreras")
     let english = HandWords(languages: ["nl-NL"])
     #expect(english.button(.release) == "RELEASE")
     #expect(english.button(.throw) == "THROW")
@@ -235,7 +242,7 @@ import Testing
     #expect(!pixels().contains(where: { $0 != 0 }))
   }
 
-  @Test(arguments: ["en", "de-AT"]) func picturesAtBothMarks(locale: String) throws {
+  @Test(arguments: ["en", "de-AT", "es-ES"]) func picturesAtBothMarks(locale: String) throws {
     let app = try PracticePitch(appVersion: "test")
     let size = CGSize(width: 390, height: 844)
     let bounds = HandOverlay.bounds(size: size, safe: ScreenInsets(top: 44, bottom: 34))

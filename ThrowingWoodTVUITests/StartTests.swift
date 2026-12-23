@@ -1,6 +1,23 @@
 import XCTest
 
 final class StartTests: XCTestCase {
+  @MainActor func testSpanishLanguageChoiceOnTV() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-AppleLanguages", "(es-ES, en-US)", "-AppleLocale", "es_ES"]
+    for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
+      app.launchEnvironment[service] = "1"
+    }
+    app.launch()
+    let gear = app.buttons["display-settings"]
+    guard gear.waitForExistence(timeout: 20) && focus(app, on: gear) else { return XCTFail("Settings unreachable") }
+    XCUIRemote.shared.press(.select)
+    let spanish = app.buttons["setting-language-es"]
+    guard spanish.waitForExistence(timeout: 10) else { return XCTFail("Spanish missing from TV Settings") }
+    XCTAssertEqual(spanish.label, "Español")
+    XCTAssertEqual(app.buttons["setting-language-auto"].label, "Automático")
+    XCTAssertTrue(focus(app, on: spanish))
+  }
+
   /// The start screen is Pick a pitch (the 3.0 polish, the TV board): the filters down the
   /// left with NEW PITCH, Enter a code and PRACTICE under them; the Backyard to play a bot
   /// first in the list; the gear. CHECK THE REMOTE is in Settings.
