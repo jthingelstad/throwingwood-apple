@@ -104,6 +104,17 @@ import Testing
   /// Every route the app calls, through the app's own call for it.
   static let calls: [String: Call] = [
     "DELETE /account": { e in try await e.api.remove(); return "decoded" },
+    "GET /modes": { e in
+      let list = try await e.api.send("modes")
+      return ModeAccess.PublicList.validated(Data(list.raw.text.utf8)) == nil ? "nil" : "decoded"
+    },
+    "PUT /account/language": { e in
+      let id = e.exchange.id
+      let update: AccountAPI.LanguageUpdate = id == "account-language-device" ? .deviceOnly
+        : .selection(id == "account-language-automatic" ? nil : .sv)
+      _ = try await e.api.saveLanguage(for: ApiExchangesTests.player, update, device: id == "account-language-device" ? .en : .de)
+      return "decoded"
+    },
     "DELETE /account/device": { e in try await WatchCalls(send: e.send).forget(token: "abcd"); return "decoded" },
     "DELETE /account/watch/{code}": { e in try await WatchCalls(send: e.send).unwatch(e.last); return "decoded" },
     "DELETE /pitch/{code}": { e in try await e.api.pullUpStakes(code: e.code); return "decoded" },
@@ -261,6 +272,7 @@ import Testing
 
   /// Routes the app never calls, each with why.
   static let notCalled: [String: String] = [
+    "PUT /account/turn-notices": "web turn-notice controls; APNs registration carries modeTurns",
     "GET /account/device/web-key": "a browser's Web Push key; the apps register APNs tokens",
     "GET /account/link": "the web's sign-in link page; the apps take a link's token to POST account/verify",
     "GET /account/sheet": "the web's score sheet page",

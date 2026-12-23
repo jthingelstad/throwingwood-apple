@@ -480,6 +480,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// This member's own action was submitted during the current tick.
   private var released = false
   private var displayControl: JSONText?
+  private var displayedRace = 0
   private var displayedMatch: Int?
   private(set) var displayedSeq = 0
   /// The action number the board shows (the local cross-play probe waits on it).
@@ -566,7 +567,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     observerStore: any MemberIDStore = ObserverMemberIDStore.shared,
     timing: PitchClient.Timing = .init(), defaults: UserDefaults = .standard,
     api: PitchAPI? = nil, identities: (any PitchIdentityStore)? = nil, reveals: (any PitchRevealStore)? = nil,
-    factory: PitchClient.Factory? = nil, catalog: EngineCatalog = .bundled, baseball: Bool = false,
+    factory: PitchClient.Factory? = nil, catalog: EngineCatalog = .bundled, baseball: Bool = false, variant: String? = nil,
     cards: PitchCards? = nil, made: PitchMade? = nil, madePin: String? = nil, linkPin: String? = nil,
     clock: any KitClock = SystemClock()
   ) throws {
@@ -596,7 +597,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       // a watcher joins with an id of its own, never the player's: a member's role is
       // fixed while it is on the pitch
       store: store.joining(observing: link.observe, observer: observerStore),
-      observing: link.observe, create: create, baseball: baseball, timing: timing, identities: identities, clock: clock,
+      observing: link.observe, create: create, baseball: baseball, variant: variant, timing: timing, identities: identities, clock: clock,
       factory: factory ?? { WebSocketTransport(request: $0) })
     // revision 3 (2.1): the signed-in player's card on every join (PROTOCOL.md 3b)
     self.cards = cards
@@ -632,6 +633,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     client.carryPin(carried)
     controller = try PitchController(pitch: client, engines: engines)
     // (engine 1.7.0) the pitch's engine computes throws a slice a frame, pumped by `tick`
+    if variant == "speed" { controller.lanes = LanePitch(pitch: client, engine: board.engine) }
     controller.slicing = true
     controller.revealStore = reveals
     try controller.setMe(name: self.name, throw: level)
@@ -955,7 +957,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     if pitch.document != .null { hadLobby = true }
     isOpen = doc["open"]?.bool == true
     houseLevel = PitchNaming.houseLevel(doc)
-    if pitch.baseball, controller.state == .versionMismatch, doc["started"]?.bool == true {
+    if pitch.variant != nil, controller.state == .versionMismatch, doc["started"]?.bool == true {
       stage = .update
       return
     }
@@ -987,6 +989,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     if let m = controller.match, doc["started"]?.bool == true {
       stage = .match
+      if controller.lanes != nil { return }
       // the faces of the players as the match starts, or as it is joined or reloaded
       // mid-match (a resync of the same match keeps the ones taken)
       if facesOn, facesMatch != m["n"]?.int {
@@ -1108,13 +1111,13 @@ public enum LobbyEntry: Identifiable, Equatable {
     // everyone sees what it will play as (the web's rollTeamNames)
     if isHost, !observing { Task { [weak self] in _ = try? await self?.controller.rollTeamNames() } }
     // and keeps the throw to go's setting in a document that lacks it (the web's keepTogo)
-    if !pitch.baseball, isHost, !observing {
+    if pitch.variant == nil, isHost, !observing {
       let kept = Self.keptOptions(defaults)
       Task { [weak self] in _ = try? await self?.controller.keepTogo(kept: kept) }
     }
     // PLAY AGAIN or NEXT GAME pressed by any player (engine 1.13.1): the host starts the
     // next match with the same teams and options, once a match number
-    if !pitch.baseball, isHost, !observing, l["again"]?.bool == true, let n = l["n"]?.int, againFor != n {
+    if pitch.variant == nil, isHost, !observing, l["again"]?.bool == true, let n = l["n"]?.int, againFor != n {
       againFor = n
       if canStart, lineupRefusal == nil {
         Task { @MainActor [weak self] in
@@ -1571,6 +1574,20 @@ public enum LobbyEntry: Identifiable, Equatable {
     board.trail = ReportTrail(snapshot: snap)
   }
   private func seat() throws {
+    if let lanes = controller.lanes {
+      board.acceptsInput = lanes.side != nil && pitch.status == .open && !suspended && !ended && !lanes.ended
+      displayedSeq = lanes.sequence
+      if lanes.generation != displayedRace {
+        displayedRace = lanes.generation
+        board.resetPresentation()
+        if lanes.n != nil {
+          let view: ViewOutput = try board.read("view")
+          board.need = view.need
+          try board.adopt(view)
+        }
+      }
+      return
+    }
     let current =
       stage == .match && controller.state == .match && pitch.status == .open && !suspended && !ended
     // what a watched raise allows comes from one place (RaiseWatch, docs/ONLINE.md "A
@@ -1805,8 +1822,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     return try withReleaseAim { try board.applyStroke(phase, offset: offset, time: time, contact: contact) }
   }
 
-  @discardableResult func applyHand(_ hand: HandThrow.Hand, contact: UInt64) throws -> Bool {
-    guard pitch.baseball, board.isMeterContact(contact) else { return false }
+  @discardableResult public func applyHand(_ hand: HandThrow.Hand, contact: UInt64) throws -> Bool {
+    guard board.dial.timing != nil, board.isMeterContact(contact) else { return false }
     return try withReleaseAim { try board.applyHand(hand, contact: contact) }
   }
 

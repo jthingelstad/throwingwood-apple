@@ -290,7 +290,7 @@ public struct MatchNeed: Decodable {
   /// A Kid match (engine 0.15): the Kid rules for both sides, the Kid meter for a person.
   public let kid: Bool?
   public let kind: String, side, team: String?, cpu: Bool?, setup: Setup?
-  var variant: BaseballScore? = nil
+  var variant: ModeView? = nil
   public let turn, n, of: Int?, teams: [String: String]?, standing: [String: Int]?
   public let card: Card?, winner: Winner?, how, short: String?
   public internal(set) var ends: [End]?
@@ -381,6 +381,7 @@ public struct MatchSave {
   /// written); anything unreadable counts as in progress.
   public static func isOver(_ snapshot: String) -> Bool {
     guard let snap = try? JSONNode.parse(snapshot), snap.kind == .object else { return false }
+    if let race = snap["race"] { return race["phase"]?.string == "over" }
     let game = snap["save"]?["game"]
     return game?["phase"]?.string == "over" || game?["winner"]?.string != nil
   }

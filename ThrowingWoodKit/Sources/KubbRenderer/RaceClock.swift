@@ -1,0 +1,142 @@
+import Foundation
+import KubbEngine
+import KubbPitch
+
+/// A race ends with a lane instead of a match's result object. Keep the
+/// original object decoding strict for ordinary Kubb, Power and Baseball.
+extension MatchNeed.Winner {
+  private enum Key: String, CodingKey { case winner, winnerName, turns, hits, thrown, minutes }
+  public init(from decoder: Decoder) throws {
+    if let lane = try? decoder.singleValueContainer().decode(String.self) {
+      self.init(winner: lane, winnerName: lane, turns: 0, hits: nil, thrown: nil, minutes: nil)
+      return
+    }
+    let v = try decoder.container(keyedBy: Key.self)
+    self.init(winner: try v.decode(String.self, forKey: .winner), winnerName: try v.decode(String.self, forKey: .winnerName),
+              turns: try v.decode(Int.self, forKey: .turns), hits: try v.decodeIfPresent(Int.self, forKey: .hits),
+              thrown: try v.decodeIfPresent(Int.self, forKey: .thrown), minutes: try v.decodeIfPresent(Int.self, forKey: .minutes))
+  }
+}
+
+struct RaceScore: Decodable {
+  struct Lane: Decodable {
+    let name: String
+    let left, batons, clock, known: Int
+    let cpu, kingOpen: Bool
+    let out: String?
+    let time, cracks, clears, sent, standing: Int?
+    var done: Bool { time != nil || out != nil }
+  }
+  struct Many: Decodable { let cracksOut, pressure: Int }
+  let game, phase: String
+  let lane, leader, winner, how: String?
+  let countdown, limit, kubbs: Int
+  let lanes: [String: Lane]
+  let order: [String]?
+  let computersOnly: Bool?
+  let many: Many?
+}
+
+/// Seconds on the local monotonic clock become integer milliseconds since
+/// GO. Shared games anchor GO to the server stamp; suspending one screen
+/// never stops the other player's clock. Home games resume at the last mark.
+@MainActor final class RaceClock {
+  static func shown(_ ms: Int) -> String {
+    String(format: "%d:%02d", ms / 60_000, ms / 1_000 % 60)
+  }
+  private var anchor: TimeInterval?
+  private var saved: Int?
+  private var previous: Int?
+  private(set) var ms = 0
+
+  func reset() { anchor = nil; saved = nil; previous = nil; ms = 0 }
+  func pause() { if anchor != nil { saved = ms; anchor = nil } }
+
+  func canThrow(_ score: RaceScore?) -> Bool {
+    guard let score else { return true }
+    guard let lane = score.lane, let me = score.lanes[lane] else { return false }
+    return !me.done && score.phase == "race" && ms >= max(0, me.known) && ms < score.limit
+  }
+
+  static func options(for setup: HandGame.Setup, engine: Engine) throws -> JS {
+    var fields: [(String, JS)] = [("game", .string(setup.mode.rawValue))]
+    if setup.mode == .many {
+      var players: [JS] = [.object([("name", .string(setup.name))])]
+      for n in 1...7 {
+        let args = JS.object([("level", .string(setup.computer)), ("n", .int(n))])
+        guard let name = try JSONNode.parse(engine.call("names.botName", json: args.ascii))["name"]?.string
+        else { throw HandGame.Failure.refused }
+        players.append(.object([("name", .string(name)), ("cpu", .bool(true)), ("level", .string(setup.computer))]))
+      }
+      fields.append(("players", .array(players)))
+    }
+    return .object(fields)
+  }
+
+  func resign(game: HandGame, side: String) throws {
+    let action = JS.object([("type", .string("resign")), ("side", .string(side))])
+    let board = game.board
+    try game.interrupt()
+    guard try JSONNode.parse(board.engine.call("apply", json: action.ascii))["ok"]?.bool == true
+    else { throw PitchError("not-acting") }
+    if let lanes = game.online?.controller.lanes { try lanes.commit(action.json) }
+    else { try board.committed(action.json) }
+    try board.adopt(board.read("view"))
+  }
+
+  private struct Frame: Decodable {
+    let need: MatchNeed
+    let recording: Recording?
+    let hashes: [String]
+  }
+
+  func advance(game: HandGame, dt: Double, now: TimeInterval, hand: HandThrow.Hand? = nil) throws {
+    let board = game.board
+    guard let score = game.race else { return }
+    let lanes = game.online?.controller.lanes
+    if let lanes {
+      guard lanes.n != nil else { return }
+      ms = lanes.elapsed - score.countdown
+    } else {
+      if anchor == nil {
+        let last = score.lanes.values.map(\.clock).max() ?? -1
+        let origin = saved ?? (last >= 0 ? last : -score.countdown)
+        anchor = now - Double(origin) / 1000
+      }
+      ms = max(previous ?? Int.min, Int(((now - (anchor ?? now)) * 1000).rounded()))
+      // Fast-forward the remaining bots after the player is out. Keep each
+      // frame bounded so an eight-player final remains navigable.
+      if score.computersOnly == true { ms = max(ms, (previous ?? ms) + 300) }
+    }
+    if board.playing { _ = try board.tick(dt) }
+    guard hand != nil || previous == nil || abs(ms - (previous ?? ms)) >= 16 || score.phase == "over" else { return }
+    if score.phase == "over" {
+      try lanes?.finishIfSettled()
+      return
+    }
+    previous = ms
+    var args: [(String, JS)] = [("now", .int(ms)), ("dt", .number(dt))]
+    if let hand {
+      args.append(("hand", .object([("back", .number(hand.back)), ("stop", .number(hand.stop))])))
+    }
+    let raw = try board.engine.call("frame", json: JS.object(args).ascii)
+    let frame = try JSONDecoder().decode(Frame.self, from: Data(raw.utf8))
+    if !frame.hashes.isEmpty {
+      let actions = try JSONNode.parse(raw)["actions"]?.items ?? []
+      guard actions.count == frame.hashes.count else { throw HandGame.Failure.refused }
+      if let lanes {
+        for action in actions { try lanes.commit(action.raw) }
+      } else {
+        try board.committedSteps(zip(actions, frame.hashes).map { ($0.raw, $1) })
+      }
+    }
+    if let recording = frame.recording {
+      try board.beginPlayback(recording, local: true)
+    } else if !board.playing {
+      if frame.need.kind != board.need?.kind || frame.need.variant?.race?.lane != score.lane || !frame.hashes.isEmpty {
+        try board.adopt(board.read("view"), keep: true)
+      } else { board.need = frame.need }
+    }
+    if frame.need.kind == "over" { try lanes?.finishIfSettled() }
+  }
+}

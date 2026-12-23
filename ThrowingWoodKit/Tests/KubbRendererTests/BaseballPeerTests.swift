@@ -74,7 +74,7 @@ import Testing
         let room = try await BaseballPitch.open(
           server: .init(pitch: socket, api: api), cookie: cookie, version: "4.0.0-dev",
           role: op == "host" ? .host : op == "join" ? .join : .watch,
-          link: c["code"]?.string.flatMap(PitchLink.init), innings: c["innings"]?.int ?? 6,
+          link: c["code"]?.string.flatMap(PitchLink.init), innings: c["innings"]?.int ?? 6, variant: c["variant"]?.string ?? "baseball",
           defaults: defaults, identities: ObserverPitchIdentities(), reveals: MemoryPitchReveals())
         self.room = room
         frames = Task { [weak self] in
@@ -100,25 +100,48 @@ import Testing
         let score = game.score
         func text(_ s: String?) -> JS { s.map(JS.string) ?? .null }
         let board = game.board
+        let phase = game.race?.phase ?? score?.phase ?? (board.need?.kind == "togo" ? "lag" : board.need?.kind == "over" ? "over" : "play")
+        let moves = (game.power?.moves ?? []).filter(\.ok).map { JS.string($0.id) }
+        let lanes = (game.race?.lanes ?? [:]).map { id, value in
+          (id, JS.object([("left", .int(value.left)), ("batons", .int(value.batons))]))
+        }
         return [
+          ("lanes", .object(lanes)),
+          ("moves", .array(moves)),
           ("mode", .string(match ? "match" : room.online.stage == .lobby ? "lobby" : "waiting")),
           ("engine", .string(board.engine.engineVersion)),
           ("n", .int(room.online.controller.matchNumber ?? 0)),
-          ("seq", .int(room.online.displayedSeq)), ("hash", .string(match ? room.online.displayedHash : "")),
-          ("phase", text(score?.phase)), ("kind", text(board.need?.kind)), ("mayAct", .bool(room.mayAct)),
+          ("seq", .int(room.online.controller.lanes?.sequence ?? room.online.displayedSeq)), ("hash", .string(match ? room.online.displayedHash : "")),
+          ("phase", text(phase)), ("kind", text(board.need?.kind)), ("mayAct", .bool(room.mayAct)),
           ("side", text(room.side)), ("turn", text(board.need?.side)), ("inning", .int(score?.inning ?? 0)),
           ("innings", .int(score?.innings ?? room.innings)), ("half", text(score?.half)),
           ("runsA", .int(score?.line["A"]?.R ?? 0)), ("runsB", .int(score?.line["B"]?.R ?? 0)),
-          ("winner", text(board.need?.winner?.winner)), ("ready", .bool(room.ready)),
+          ("winner", text(game.race?.winner ?? board.need?.winner?.winner)), ("ready", .bool(room.ready)),
           ("stage", .string(String(describing: room.online.stage))),
         ]
       case "start": try await room.start(seed: c["seed"]?.int ?? 7)
+      case "ready": break
       case "throw":
-        guard room.mayAct, game.canThrow, let dial = game.board.dial.timing else { throw PitchError("not-acting") }
+        guard room.mayAct, game.canThrow else { throw PitchError("not-acting") }
+        guard let dial = game.board.dial.timing else {
+          guard room.online.pitch.variant == nil, game.board.engine.minor.hasPrefix("3."),
+            let plan = game.board.dial.plannedTimed, let contact = game.board.beginMeterInput()
+          else { throw PitchError("not-acting") }
+          let stop = c["miss"]?.bool == true ? 4.0 : plan.stop
+          guard try room.online.applyTimedThrow(back: plan.back, stop: game.board.dial.timedSampleStop(stop),
+                                                 contact: contact) else { throw PitchError("not-acting") }
+          try advance()
+          break
+        }
         let now = ProcessInfo.processInfo.systemUptime
-        let power = now + dial.back / dial.descent
+        let back = c["short"]?.bool == true ? 31 : dial.back
+        let power = now + back / dial.descent
         let angle = c["miss"]?.bool == true ? 4.0 : dial.stop
-        for time in [now, power, power + (dial.back + angle) / dial.sweep] {
+        for time in [now, power, power + (back + angle) / dial.sweep] {
+          if game.race != nil {
+            let delay = time - ProcessInfo.processInfo.systemUptime
+            if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+          }
           try game.down(.space, at: time)
           game.up(.space)
         }
@@ -130,6 +153,9 @@ import Testing
           throw PitchError("not-placing")
         }
         try game.board.placePunishment()
+      case "buy":
+        guard room.mayAct else { throw PitchError("not-acting") }
+        try game.buy(c["move"]?.string ?? "bonus")
       case "choose":
         guard room.mayAct, game.choosing else { throw PitchError("not-acting") }
         try game.bat(first: c["bat"]?.string != "last")

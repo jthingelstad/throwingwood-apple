@@ -129,6 +129,7 @@ enum Contract {
       "pitch.retryMs": Double(ms(t.retry)),
       "pitch.retryMaxMs": Double(ms(t.retryMax)),
       "pitch.answerMs": Double(ms(t.answer)),
+      "pitch.hostLateMs": Double(ms(t.hostLate)),
       "pitch.logRetryMs": Double(ms(t.logRetry)),
       "pitch.retryJitter": t.retryJitter,
       "emotes.playMs": Double(EmoteTune.playMs),

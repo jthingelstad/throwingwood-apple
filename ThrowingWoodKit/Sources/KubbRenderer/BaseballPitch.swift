@@ -54,27 +54,43 @@ import Observation
 
   static func open(
     server: Server, cookie: String, version: String, role: Role, link: PitchLink? = nil,
-    innings: Int = 6, level: String = "easy", lag: TimeInterval = 0,
+    innings: Int = 6, variant id: String = "baseball", level: String = "easy", lag: TimeInterval = 0,
     defaults: UserDefaults, identities: any PitchIdentityStore, reveals: any PitchRevealStore
   ) async throws -> BaseballPitch {
     guard (6...9).contains(innings), link != nil || role == .host else { throw PitchError("bad-pitch") }
     let account = try server.account(cookie: cookie, version: version)
     account.inUse = role != .watch
+    return try await open(socket: server.socket, api: account, owner: nil, role: role, link: link, innings: innings,
+                          variant: id, level: level, lag: lag, defaults: defaults, identities: identities, reveals: reveals)
+  }
+
+  static func open(
+    socket: URL, api account: AccountAPI, owner: String?, role: Role, link: PitchLink?, innings: Int, variant id: String,
+    level: String, lag: TimeInterval, defaults: UserDefaults, identities: any PitchIdentityStore, reveals: any PitchRevealStore
+  ) async throws -> BaseballPitch {
+    guard (6...9).contains(innings), link != nil || role == .host else { throw PitchError("bad-pitch") }
+    let version = account.appVersion
     let reply = try await account.send("account")
     guard let node = reply["account"], let accountID = node["id"]?.string,
       let name = node["card"]?["name"]?.string else { throw PitchError("no-card") }
-    let enabled = node["modes"]?.items.contains { $0.string == "baseball" } == true
-    let ended = node["modesEnded"]?.items.contains { $0.string == "baseball" } == true
+    guard owner == nil || owner == accountID else { throw PitchError("account-changed") }
+    let variant: String? = id == "kubb" ? nil : id
+    guard variant == nil || PitchClient.modeScenes[id] != nil else { throw PitchError("variant") }
+    let enabled = variant == nil || node["modes"]?.items.contains { $0.string == id } == true
+    let ended = node["modesEnded"]?.items.contains { $0.string == id } == true
     guard enabled || (role == .join && ended) else { throw PitchError("variant") }
     let result: JSONNode
     if let link {
       result = try await account.send("pitch/\(link.code)", query: [.init(name: "variant", value: "any")])
     } else {
       result = try await account.send("pitches", method: "POST",
-        body: .object([("mode", .string("invite")), ("variant", .string("baseball"))]))
+        body: .object([("mode", .string("invite"))] +
+          (variant.map { [("variant", .string($0))] } ?? [("scene", .string("day"))]) +
+          (variant == "speed" ? [("game", .string("kingrace"))] : [])))
     }
-    guard let record = result["pitch"], record["variant"]?.string == "baseball",
-      record["scene"]?.string == "ballpark", let pitch = PitchRecord.read(record), pitch.faded == nil,
+    guard let record = result["pitch"], record["variant"]?.string == variant,
+      variant == nil || record["scene"]?.string == PitchClient.modeScenes[id],
+      record["game"]?.string == nil || (id == "speed" && record["game"]?.string == "kingrace"), let pitch = PitchRecord.read(record), pitch.faded == nil,
       let code = PitchLink(pitch.code), link == nil || link?.code == code.code
     else { throw PitchError("no-pitch") }
     let watch = role == .watch
@@ -84,21 +100,22 @@ import Observation
       throw PitchError(keeper.elsewhere ? "active-elsewhere" : "no-card")
     }
     let source = try EngineCatalog.development()
-    let catalog = EngineCatalog(newest: source.newestDirectory)
+    let catalog = variant == nil ? source : EngineCatalog(newest: source.newestDirectory)
     guard catalog.newest == "4.1" else { throw PitchError("version") }
     let game = try OnlinePitch(
-      url: server.socket, link: code.observing(watch), create: !watch,
-      name: name, throw: level, appVersion: version, store: ObserverMemberIDStore(),
+      url: socket, link: code.observing(watch), create: !watch,
+      name: name, throw: id == "speed" ? ThrowChoice.standard : level, appVersion: version, store: ObserverMemberIDStore(),
       observerStore: ObserverMemberIDStore(), defaults: defaults, identities: identities, reveals: reveals,
-      catalog: catalog, baseball: true,
+      catalog: catalog, variant: variant,
       cards: PitchCards(current: { keeper.current() }, renew: { await keeper.renew() }))
     let room = try BaseballPitch(online: game, cards: keeper, accountID: accountID,
                                  enabled: enabled, lag: lag, defaults: defaults)
     do {
       game.connect()
       try await room.waitForJoin()
+      guard enabled || game.stage == .match else { throw PitchError("variant") }
       if enabled, game.stage == .lobby, !watch {
-        if role == .host, innings != 6 { try await room.chooseInnings(innings) }
+        if role == .host, id == "baseball", innings != 6 { try await room.chooseInnings(innings) }
         try await room.takeSeat()
       }
       try Task.checkCancellation()
@@ -137,8 +154,8 @@ import Observation
   }
   var ready: Bool {
     !closed && online.stage == .match && online.pitch.status == .open &&
-      online.controller.state == .match && !online.controller.pending && !online.board.playing && !online.board.raiseShowing &&
-      online.displayedSeq == online.controller.sequence && hand.score?.id == "baseball"
+      online.controller.state == .match && !online.controller.pending && online.controller.lanes?.settled != false && !online.board.playing && !online.board.raiseShowing &&
+      (online.controller.lanes != nil || online.displayedSeq == online.controller.sequence) && online.board.need?.variant?.id == online.pitch.variant
   }
   var mayAct: Bool {
     ready && side != nil && online.controller.mayAct && online.board.acceptsInput &&
@@ -183,7 +200,7 @@ import Observation
     defer { starting = false }
     refused = false
     guard online.stage == .lobby, !online.players("A").isEmpty, !online.players("B").isEmpty,
-      try online.controller.roomEngine()["engine"]?.string == "4.1",
+      try online.controller.roomEngine()["engine"]?.string == "4.1" || online.pitch.variant == nil,
       try await online.start(seed: seed, at: MatchClock.start().json) else {
       refused = true
       throw PitchError("start-refused")
@@ -194,6 +211,7 @@ import Observation
     guard ready, let side, online.board.acceptsInput, online.board.need?.kind != "over" else {
       throw PitchError("not-acting")
     }
+    if hand.race != nil { return try hand.clock.resign(game: hand, side: side) }
     try online.act(JSONText(online.board.stamped(#"{"type":"resign","side":"\#(side)"}"#)))
   }
 

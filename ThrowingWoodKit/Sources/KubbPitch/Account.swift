@@ -69,6 +69,8 @@ public struct Account: Equatable, Sendable {
   public var appleInactive = false
   public var language: GameLanguage?
   public var deviceLanguage: GameLanguage?
+  public var modes: Set<String> = []
+  public var modesEnded: Set<String> = []
 
   public init(
     id: String, email: String, newsletter: Bool, card: AccountCard?, tag: String? = nil, emotes: [EmoteCount] = []
@@ -91,6 +93,8 @@ public struct Account: Equatable, Sendable {
     account.recoveryEmail = node["recoveryEmail"]?.string
     account.emailDisabled = node["emailDisabled"]?.bool == true
     account.appleInactive = node["appleInactive"]?.bool == true
+    account.modes = Set(node["modes"]?.items.compactMap(\.string) ?? [])
+    account.modesEnded = Set(node["modesEnded"]?.items.compactMap(\.string) ?? [])
     account.language = node["language"]?.string.flatMap(GameLanguage.init(rawValue:))
     account.deviceLanguage = node["deviceLanguage"]?.string.flatMap(GameLanguage.init(rawValue:))
     return account
@@ -361,6 +365,7 @@ public enum AccountCookie {
     request.timeoutInterval = timeout
     request.httpShouldHandleCookies = false
     request.setValue("ThrowingWood/\(appVersion) (ios)", forHTTPHeaderField: "User-Agent")
+    if appVersion.hasPrefix("4.") { request.setValue("4.1", forHTTPHeaderField: "x-throwing-wood-modes") }
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     if let kept = session.load() { request.setValue("\(kept.name)=\(kept.value)", forHTTPHeaderField: "Cookie") }
     // a TestFlight build says so on its signed-in calls, for the Tester badge (API.md "Badges")
@@ -380,7 +385,11 @@ public enum AccountCookie {
     if let body {
       if method == "GET" { request.httpMethod = "POST" }
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-      request.httpBody = Data(body.ascii.utf8)
+      if appVersion.hasPrefix("4."), call == "account/device", method == "PUT", case .object(let fields) = body {
+        request.httpBody = Data(JS.object(fields + [("modeTurns", .bool(true))]).ascii.utf8)
+      } else {
+        request.httpBody = Data(body.ascii.utf8)
+      }
     }
     return request
   }

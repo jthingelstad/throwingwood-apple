@@ -154,6 +154,7 @@
 "A new version is out." = "A new version is out.";
 "A new version is out: reload after this match" = "A new version is out: reload after this match";
 "A new version is out: reload to keep playing with friends" = "A new version is out: reload to keep playing with friends";
+"A newer game was saved in another tab." = "A newer game was saved in another tab.";
 "A newer match against a bot, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back." = "A newer match against a bot, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back.";
 "A newer match against the computer, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back." = "A newer match against the computer, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back.";
 "A newer version" = "A newer version";
@@ -287,6 +288,7 @@
 "BY HAND" = "BY HAND";
 "Back" = "Back";
 "Back for more, {0}?" = "Back for more, {0}?";
+"Back to lobby" = "Back to lobby";
 "Back to the Locker" = "Back to the Locker";
 "Back to the first view (0)" = "Back to the first view (0)";
 "Back to the game" = "Back to the game";
@@ -322,6 +324,7 @@
 "Best of 7" = "Best of 7";
 "Best of friends" = "Best of friends";
 "Best of {0}" = "Best of {0}";
+"Beta" = "Beta";
 "Big Stretch" = "Big Stretch";
 "Big inning" = "Big inning";
 "Black & White" = "Black & White";
@@ -418,6 +421,7 @@
 "Choose Pitchside in the share sheet to send a copy of this game." = "Choose Pitchside in the share sheet to send a copy of this game.";
 "Choose a describing word" = "Choose a describing word";
 "Choose a mode" = "Choose a mode";
+"Choose a spot in your half." = "Choose a spot in your half.";
 "Choose a team word" = "Choose a team word";
 "Choose a tree" = "Choose a tree";
 "Choose the end for each kubb again" = "Choose the end for each kubb again";
@@ -612,6 +616,7 @@
 "FOLLOW" = "FOLLOW";
 "FOLLOWING" = "FOLLOWING";
 "FOUR DOWN" = "FOUR DOWN";
+"Face seven bots. Clear kubbs to send them to rivals. Three cracks knock you out." = "Face seven bots. Clear kubbs to send them to rivals. Three cracks knock you out.";
 "Faded" = "Faded";
 "Fades in 1 day" = "Fades in 1 day";
 "Fades in {0} days" = "Fades in {0} days";
@@ -625,6 +630,7 @@
 "Fill this seat" = "Fill this seat";
 "Filters" = "Filters";
 "Final" = "Final";
+"Final standings" = "Final standings";
 "Final · Baseball Kubb" = "Final · Baseball Kubb";
 "Final, on kings" = "Final, on kings";
 "Final, throw-off" = "Final, throw-off";
@@ -954,6 +960,7 @@
 "Move {0} down" = "Move {0} down";
 "Move {0} to {1}" = "Move {0} to {1}";
 "Move {0} up" = "Move {0} up";
+"Moves and balance may change." = "Moves and balance may change.";
 "My Bad" = "My Bad";
 "My king opens" = "My king opens";
 "NEW" = "NEW";
@@ -1180,6 +1187,7 @@
 "Open, nearby" = "Open, nearby";
 "Opening" = "Opening";
 "Opening pitch…" = "Opening pitch…";
+"Opening throw lost" = "Opening throw lost";
 "Opens Throwing Wood in the App Store" = "Opens Throwing Wood in the App Store";
 "Opens it large. Swipe up or down to adjust." = "Opens it large. Swipe up or down to adjust.";
 "Optional." = "Optional.";
@@ -1414,7 +1422,9 @@
 "Request cancelled. No link was made." = "Request cancelled. No link was made.";
 "Resign this game?" = "Resign this game?";
 "Resume" = "Resume";
+"Resume the newer game to keep playing." = "Resume the newer game to keep playing.";
 "Rethrow" = "Rethrow";
+"Return to the lobby and start a new game. This game won’t count." = "Return to the lobby and start a new game. This game won’t count.";
 "Review Steam request" = "Review Steam request";
 "Rhythm and range" = "Rhythm and range";
 "Right" = "Right";
@@ -1566,6 +1576,7 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Sign in to keep this game, earn badges and follow {0}.";
 "Sign in to keep your games." = "Sign in to keep your games.";
 "Sign in to make a pitch that lasts." = "Sign in to make a pitch that lasts.";
+"Sign in to play with a friend." = "Sign in to play with a friend.";
 "Sign in to put this pitch in Pitches near me." = "Sign in to put this pitch in Pitches near me.";
 "Sign in to see where you played." = "Sign in to see where you played.";
 "Sign in to set this pitch's place." = "Sign in to set this pitch's place.";
@@ -1934,6 +1945,7 @@
 "This match was played on another version of the game, so it cannot be shared." = "This match was played on another version of the game, so it cannot be shared.";
 "This match would have given you" = "This match would have given you";
 "This match's version of Throwing Wood did not load. Reload the page to try again." = "This match's version of Throwing Wood did not load. Reload the page to try again.";
+"This mode is currently unavailable." = "This mode is currently unavailable.";
 "This one is not open yet" = "This one is not open yet";
 "This pitch" = "This pitch";
 "This pitch has a PIN. Ask the host." = "This pitch has a PIN. Ask the host.";

@@ -1,0 +1,72 @@
+import Foundation
+import KubbPitch
+
+/// Authenticated invitations and in-progress games bypass discovery. They
+/// never bypass the mode or engine checks made again when opening a pitch.
+@MainActor public struct ModeLaunch: Identifiable {
+  public nonisolated let id = UUID()
+  public let variant: String
+  let playerName: String
+  let access: ModeAccess
+  let store: AccountStore?
+  var player: Account? { store?.account ?? television?() }
+  var client: AccountAPI? { store?.api ?? displayAPI }
+  var language: LanguageSettings? { store?.language ?? displayLanguage }
+  private var displayAPI: AccountAPI?
+  private var displayLanguage: LanguageSettings?
+  private var television: (@MainActor () -> Account?)?
+  public mutating func display(api: AccountAPI, language: LanguageSettings, player: @escaping @MainActor () -> Account?) {
+    displayAPI = api
+    displayLanguage = language
+    television = player
+  }
+  let socket: URL
+  let link: PitchLink?
+  let lag: TimeInterval
+  let exit: @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void
+  var lesson: Bool { variant == "lesson" }
+  var canStart: Bool { lesson || access.allowed(variant, for: player) }
+  var title: String { Self.title(variant) }
+
+  public init(variant: String, name: String, access: ModeAccess, account: AccountStore?,
+              socket: URL, link: PitchLink? = nil, lag: TimeInterval = 0,
+              exit: @escaping @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void) {
+    self.variant = variant
+    self.playerName = name
+    self.access = access
+    store = account
+    self.socket = socket
+    self.link = link
+    self.lag = lag
+    self.exit = exit
+  }
+
+  public static func title(_ id: String) -> String {
+    switch id {
+    case "baseball": "Baseball Kubb"
+    case "speed": "Speed Kubb"
+    case "power": "Power Kubb · " + gameText("Beta")
+    default: gameText("How to throw")
+    }
+  }
+
+  static var root: URL {
+    #if os(tvOS)
+    URL.cachesDirectory.appending(path: "solo-modes")
+    #else
+    URL.applicationSupportDirectory.appending(path: "solo-modes")
+    #endif
+  }
+  public static func hasSave(_ id: String) -> Bool {
+    HandGame.Mode.allCases.contains { mode in
+      guard mode.variant == id else { return false }
+      return (try? MatchSave(file: root.appending(path: mode.rawValue + ".json")).holdsUnfinished()) == true
+    }
+  }
+
+  public static func choices(access: ModeAccess, player: Account?) -> [String] {
+    ["baseball", "speed", "power"].filter { id in
+      (access.returning && access.allowed(id, for: player)) || hasSave(id) || player?.modesEnded.contains(id) == true
+    }
+  }
+}

@@ -44,7 +44,8 @@ import Foundation
   public var speaksCards = false
   /// Revision 3, PROTOCOL.md §4e. The server returns a seat to its
   /// account on a different device and can assign a different member ID.
-  public let baseball: Bool
+  public let variant: String?
+  public static let modeScenes = ["baseball": "ballpark", "power": "forge", "speed": "speedway"]
   /// The signed-in player's card token for the next join (`CardKeeper.current`), or nil
   /// to join as a guest. Read on every join, never waited on.
   public var card: (@MainActor () -> String?)?
@@ -239,7 +240,7 @@ import Foundation
   public init(
     url: URL, pitch: String, appVersion: String, me: [(String, JS)] = [],
     store: any MemberIDStore = DeviceMemberIDStore(), observing: Bool = false,
-    create: Bool = false, baseball: Bool = false, timing: Timing = Timing(), identities: (any PitchIdentityStore)? = nil,
+    create: Bool = false, baseball: Bool = false, variant: String? = nil, timing: Timing = Timing(), identities: (any PitchIdentityStore)? = nil,
     device: AppleDevice = .current, clock: any KitClock = SystemClock(),
     factory: @escaping Factory = { WebSocketTransport(request: $0) }
   ) throws {
@@ -255,7 +256,7 @@ import Foundation
     self.clock = clock
     self.observing = observing
     self.create = create && !observing
-    self.baseball = baseball
+    self.variant = variant ?? (baseball ? "baseball" : nil)
     self.me = me
     self.identities = identities
     if let kept = identities?.load(pitch: pitch, observing: observing), Self.validMember(kept.member) {
@@ -387,9 +388,12 @@ import Foundation
       ("role", .string(observing ? "observer" : "player")), ("me", .object(me)),
     ]
     if version > 0 { fields.append(("v", .int(version))) }
-    if let at = cursor?() { fields += [("n", .int(at.n)), ("seq", .int(at.seq))] }
+    if variant != "speed", let at = cursor?() { fields += [("n", .int(at.n)), ("seq", .int(at.seq))] }
     if create { fields.append(("create", .bool(true))) }
-    if baseball { fields.append(("variant", .string("baseball"))) }
+    if let variant {
+      fields.append(("variant", .string(variant)))
+      if variant == "speed" { fields.append(("lanes", .int(1))) }
+    }
     fields.append(("rev", .int(speaksCards ? Self.revisionCards : Self.revision)))
     if let token, token.hasPrefix("tw1."), token.count <= 1600 {
       fields.append(("card", .string(token)))
@@ -513,9 +517,9 @@ import Foundation
   /// A catch-up or an incremental change is as authoritative as the first
   /// join. A reset to an ordinary lobby must never turn into a game here.
   private func acceptsDocument(_ text: JSONText) -> Bool {
-    guard baseball else { return true }
-    guard let doc = try? JSONNode.parse(text), doc["variant"]?.string == "baseball",
-      doc["settings"]?["scene"]?.string == "ballpark",
+    guard let variant else { return true }
+    guard let doc = try? JSONNode.parse(text), doc["variant"]?.string == variant, let scene = Self.modeScenes[variant],
+      doc["settings"]?["scene"]?.string == scene,
       doc["started"]?.bool != true || doc["match"]?["engine"]?.string == "4.1"
     else { close(as: .closed, error: PitchError("variant")); return false }
     return true
@@ -530,7 +534,14 @@ import Foundation
   }
 
   /// The frames that move `s`: taken only in order (PROTOCOL.md section 2).
-  private static let stamped: Set<String> = ["member", "left", "host", "doc", "start", "act"]
+  // The monotonic estimate can only move ahead on a more recent stamp.
+  private var serverOffset: TimeInterval?
+  package var serverMS: Int {
+    if let offset = serverOffset { return Int(ProcessInfo.processInfo.systemUptime * 1000 + offset) }
+    return clock.ms
+  }
+  private(set) var raceStart: Int?
+  private static let stamped: Set<String> = ["member", "left", "host", "doc", "start", "act", "end"]
 
   /// Internal so injected transports and ordering tests exercise the same reader.
   func receive(_ frame: String) {
@@ -545,6 +556,10 @@ import Foundation
       return
     }
     guard let t = msg["t"]?.string else { return }
+    if variant == "speed", let ts = msg["ts"]?.int {
+      serverOffset = max(serverOffset ?? -.infinity, Double(ts) - ProcessInfo.processInfo.systemUptime * 1000)
+      if t == "start" || (t == "ok" && msg["re"]?.string == "start") { raceStart = ts }
+    }
     if t == "house" {
       // a busy house copy names the next (unstamped, to this socket only, before any
       // `joined`): close and let the screen open it (the web's pitch-client.js onHouse)
@@ -581,7 +596,7 @@ import Foundation
           close(as: .closed, error: PitchError("bad-message", gameText("The pitch sent no member key.")))
           return
         }
-        if baseball {
+        if variant != nil {
           guard msg["rev"]?.int == Self.revisionCards, msg["card"]?["taken"]?.bool == true,
             let member = msg["you"]?.string, Self.validMember(member)
           else { close(as: .closed, error: PitchError("variant")); return }
@@ -731,7 +746,7 @@ import Foundation
         // the pitch takes a newer revision than this build: final, joined or not
         needsUpdate = true
         close(as: .closed, error: error)
-      } else if !joined && (Self.final.contains(error.code) || (baseball && error.code == "variant")) {
+      } else if !joined && (Self.final.contains(error.code) || (variant != nil && error.code == "variant")) {
         // a join refused for good: no point trying again (the web's FINAL)
         close(as: .closed, error: error)
       } else if !joined && error.re == "join" {
@@ -840,11 +855,15 @@ import Foundation
     let id = nextID("go")
     return try await withCheckedThrowingContinuation { answer in
       starts[id] = Wait(base: base, doc: doc, answer: answer, timer: deadline(id))
+      var extra: [(String, JS)] = []
+      if variant == "speed", let players = (try? JSONNode.parse(meta))?["players"] {
+        extra = [("lanes", .object(["A", "B"].map { ($0, .raw(players[$0]?.items.first?["id"]?.raw ?? .null)) }))]
+      }
       enqueue(
         .object([
           ("t", .string("start")), ("id", .string(id)), ("base", .int(base)), ("doc", .raw(doc)),
           ("n", .int(n)), ("h", .string(h)), ("snap", .string(snap)), ("meta", .raw(meta)),
-        ]))
+        ] + extra))
     }
   }
 
@@ -863,6 +882,17 @@ import Foundation
     outbox.append((id, frame))
     if joined { enqueue(frame) }
   }
+  func laneAct(n: Int, lane: String, k: Int, action: JSONText) -> String {
+    let id = nextID("a")
+    let frame = JS.object([
+      ("t", .string("act")), ("id", .string(id)), ("n", .int(n)), ("lane", .string(lane)),
+      ("k", .int(k)), ("a", .raw(action)), ("c", .string(device.wire)),
+    ])
+    outbox.append((id, frame))
+    if joined { enqueue(frame) }
+    return id
+  }
+
   /// Forget outbox actions the controller has given up (a conflict it lost).
   public func dropActs(_ ids: Set<String>? = nil) {
     if let ids { outbox.removeAll { ids.contains($0.id) } } else { outbox.removeAll() }
@@ -927,6 +957,7 @@ import Foundation
         acts.append((seq, m, a.raw, e["h"].map { $0.string ?? $0.raw.text } ?? ""))
       }
     }
+    raceStart = first?["at"]?.int ?? lastJoin?["match"]?["at"]?.int
     lastLog = MatchLog(
       n: P.n, start: first?["snap"]?.string, h0: first?["h0"].map { $0.string ?? $0.raw.text },
       meta: first?["meta"], hosts: first?["hosts"]?.items.compactMap(\.string) ?? [], acts: acts)
@@ -989,7 +1020,7 @@ import Foundation
   }
   public func close() { close(as: .closed, error: PitchError("closed")) }
   private func close(as status: Status, error: PitchError) {
-    if Self.endsForGood.contains(error.code) || (baseball && error.code == "variant") { finalError = error }
+    if Self.endsForGood.contains(error.code) || (variant != nil && error.code == "variant") { finalError = error }
     stopped = true
     joined = false
     generation += 1
