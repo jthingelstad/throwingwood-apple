@@ -857,6 +857,7 @@ import Foundation
 
   /// No retry after a drop. The server may already have moved the others.
   public func moveEveryone(code to: String, variant next: String?) async throws {
+    guard OpenGames.isCode(to), to != code else { throw PitchError("bad-pitch") }
     guard moves, speaksCards, joined, joinedRevision >= Self.revisionCards, !observing, isHost,
           variant != next, next == nil || Self.modeScenes[next ?? ""] != nil, moving.isEmpty
     else { throw PitchError("not-host") }

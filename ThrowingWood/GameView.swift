@@ -244,7 +244,7 @@ struct GameView: View {
     }
     #if !KUBB_FIELD_PREVIEW
     .fullScreenCover(item: $model.modeLaunch) { route in
-      ModeGameView(launch: route, emotes: model.modeEmotes, move: { [weak model] target in
+      ModeGameView(launch: route, emotes: model.modeEmotes, move: { [weak model = self.model] target in
         guard model?.modeLaunch?.id == route.id else { return }
         model?.receiveMove(target)
       }).interactiveDismissDisabled()

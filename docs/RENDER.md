@@ -47,6 +47,15 @@ on iPhone, iPad or Mac. An observer never advances a turn. For a test run:
 - In Speed Kubb race to the king locally or with a friend, or play Kubb 99
   with seven bots. In Power Kubb (Beta), buy a move on your turn. Close
   and reopen each game. Finish it and play the last solo recording.
+- In the lobby or at a confirmed finish, choose Play something else as host.
+  Check the player and spectator enter the same new pitch in their old roles.
+  The original pitch keeps its history and its own game rules.
+- With emotes enabled, open the picker while aiming or watching. The first
+  page shows favorites and later pages show the remaining owned emotes.
+  A local match shows a bubble here only. A pitch broadcasts to the other
+  joined players and watchers, including the receive-only TV display.
+  DevelopmentGameTests/testOwnedModeEmotes also sends from the second page
+  when TEST_RUNNER_MODE_EMOTES_PORT points to the local web catalog.
 - Signed mode results appear under Your games after server verification.
   The server checks each game before awarding chips. Guest saves and
   recordings stay local and separate from every signed-in account.

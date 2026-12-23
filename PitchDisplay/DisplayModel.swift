@@ -275,14 +275,22 @@ import SwiftUI
     var modeLaunch: ModeLaunch?
     @ObservationIgnored lazy var modes = ModeAccess(api: account.api)
 
-    func mode(_ variant: String, after: TVPlay.Kind? = nil) {
+    var modeEmotes: ModeEmoteDisplay {
+      ModeEmoteDisplay(enabled: { [weak self] in self?.emotesShown == true }, configure: { [weak self] emotes in
+        emotes.soundOn = { [weak self] in self?.emoteSound == true }
+        emotes.soundOut = { [weak self] in self?.emote($0) }
+      }, layer: { emotes, _ in AnyView(EmotePlacesView(emotes: emotes, spots: .tv).displayScaled()) })
+    }
+
+    func mode(_ variant: String, link: PitchLink? = nil, after: TVPlay.Kind? = nil) {
       remote()
       let name = account.account?.card?.name ?? Names.playerDefault(1)
       var launch = ModeLaunch(variant: variant, name: name, access: modes, account: nil, socket: server,
-                              lag: TVLatency.stored ?? 0) { [weak self] learned, _ in
+                              link: link, lag: TVLatency.stored ?? 0) { [weak self] learned, _ in
         self?.modeLaunch = nil
         if learned, let after { self?.startPlay(after) }
       }
+      launch.followingHost = link != nil
       launch.display(api: account.api, language: account.language) { [weak self] in
         guard let self, self.accountsOn else { return nil }
         return self.account.account

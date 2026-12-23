@@ -105,17 +105,20 @@ with the Apple TV app.
 
 ### Play something else
 
-On a Kubb pitch the host can take the group to Baseball, Speed or Power
-(Beta) from the lobby menu or a confirmed finish. Only games enabled for
+The host can take the group to Kubb, Baseball, King Race or Power (Beta)
+from the lobby or a confirmed finish. The current mode stays off the list. Only games enabled for
 that player are offered. Picking a game creates an invite pitch and waits
 for the move acknowledgement. The original pitch keeps its rules. House
 pitches, in-progress matches and spectators have no host action.
 
 A follower resolves the proposed destination through the API before leaving
 and joins with their existing role. A missing destination leaves them on the
-original pitch. A moved watcher who arrives at an empty Kubb pitch waits
+original pitch. A moved watcher who arrives at an empty pitch waits
 three seconds and tries again, at most twelve attempts in total as on web.
 Leaving the pitch cancels the wait. The ordinary empty-link card is unchanged.
+The join only announces moves on surfaces that can route the invitation.
+A move acknowledgement has no sequence number and resolves its own
+waiting request. A disconnect never queues another move.
 
 ## Your pitches and a pitch's card (3.0)
 

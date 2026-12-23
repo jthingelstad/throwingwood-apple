@@ -72,6 +72,48 @@ import XCTest
     XCTAssertTrue(element("status").label.contains("Baseball Kubb"))
   }
 
+  /// A signed-in player's real picker over a mode. The optional site
+  /// fixture supplies the ordinary catalog and art, always on loopback.
+  func testOwnedModeEmotes() throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    let port = ProcessInfo.processInfo.environment["MODE_EMOTES_PORT"].flatMap(Int.init)
+    app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
+    app.launchEnvironment = [
+      "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": String(port ?? 1),
+      "SOCIAL": "accounts,pitches,emotes", "REVIEW_ACCOUNT": "Maple", "REVIEW_MODES": "1", "EMOTES_REVIEW": "full"
+    ]
+    func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    func tap(_ id: String) {
+      let element = control(id)
+      XCTAssertTrue(element.waitForExistence(timeout: 10), id)
+      if !element.isHittable { app.swipeUp() }
+      element.tap()
+    }
+    app.launch()
+    HomeAccountChipTests.pastTheOpening(app)
+    XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
+    tap("mode.speed")
+    tap(control("hand.resume").exists ? "hand.resume" : "hand.start")
+    tap("emote-button")
+    XCTAssertTrue(control("emote-picker").waitForExistence(timeout: 6))
+    if port != nil {
+      XCTAssertTrue(control("emote-tile-on-fire").waitForExistence(timeout: 6))
+      let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      shot.name = "hand-emotes"
+      shot.lifetime = .keepAlways
+      add(shot)
+      tap("emote-next")
+      tap("emote-tile-crying-baton")
+      XCTAssertTrue(control("emote-near").waitForExistence(timeout: 3))
+    } else {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.90)).tap()
+    }
+    XCTAssertFalse(control("emote-picker").exists)
+    tap("hand.menu")
+    tap("hand.close")
+  }
+
   /// Real Home, with a returning guest's validated offline public cache.
   func testModesFromHome() throws {
     continueAfterFailure = false
@@ -110,6 +152,7 @@ import XCTest
       if control("hand.skipBot").exists { tap("hand.skipBot") }
       XCTAssertTrue(control("hand.board").waitForExistence(timeout: 10))
       picture(mode + "-pitch")
+      XCTAssertFalse(control("emote-button").exists)
       tap("hand.menu")
       tap("hand.close")
     }

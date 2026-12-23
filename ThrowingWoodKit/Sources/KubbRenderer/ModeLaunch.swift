@@ -5,6 +5,7 @@ import KubbPitch
 /// never bypass the mode or engine checks made again when opening a pitch.
 @MainActor public struct ModeLaunch: Identifiable {
   public nonisolated let id = UUID()
+  public var followingHost = false
   public let variant: String
   let playerName: String
   let access: ModeAccess

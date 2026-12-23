@@ -8,10 +8,39 @@ import UIKit
 public typealias DevelopmentGameView = ModeGameView
 #endif
 
+/// The app supplies its own picker and art overlay. Both phone and TV
+/// receive pitch emotes. The display does not supply a send button.
+@MainActor public struct ModeEmoteDisplay {
+  let enabled: @MainActor () -> Bool
+  let configure: @MainActor (PitchEmotes) -> Void
+  let layer: @MainActor (PitchEmotes, Bool) -> AnyView
+
+  public init(enabled: @escaping @MainActor () -> Bool, configure: @escaping @MainActor (PitchEmotes) -> Void,
+              layer: @escaping @MainActor (PitchEmotes, Bool) -> AnyView) {
+    self.enabled = enabled
+    self.configure = configure
+    self.layer = layer
+  }
+
+  func prepare(_ emotes: PitchEmotes) {
+    configure(emotes)
+    emotes.turn(enabled())
+  }
+}
+
+private struct ModeDeparture: Equatable {
+  let id = UUID()
+  let move: PitchMove?
+}
+
 /// The integrated mode board and first-launch hand lesson. Only a debug
 /// launch without a route can request a separate local test identity.
 public struct ModeGameView: View {
   private let launch: ModeLaunch?
+  private let emotes: ModeEmoteDisplay?
+  private let move: (@MainActor (PitchMove) -> Void)?
+  @State private var other = false
+  @State private var stayed = false
   @State private var entered = false
   @State private var shop = false
   @State private var history = false
@@ -32,6 +61,8 @@ public struct ModeGameView: View {
   #if DEBUG
   public init(lag: TimeInterval = 0) {
     launch = nil
+    emotes = nil
+    move = nil
     let model = HandShell(lag: lag)
     _shell = State(initialValue: model)
     _level = State(initialValue: model.game?.level ?? "easy")
@@ -39,8 +70,10 @@ public struct ModeGameView: View {
 
   #endif
 
-  public init(launch: ModeLaunch) {
+  public init(launch: ModeLaunch, emotes: ModeEmoteDisplay? = nil, move: (@MainActor (PitchMove) -> Void)? = nil) {
     self.launch = launch
+    self.emotes = emotes
+    self.move = move
     let model = HandShell(lag: launch.lag, launch: launch)
     _shell = State(initialValue: model)
     _mode = State(initialValue: launch.variant == "speed" ? .kingrace : HandGame.Mode(rawValue: launch.variant) ?? .practice)
@@ -55,6 +88,7 @@ public struct ModeGameView: View {
           .allowsHitTesting(shell.live && !shell.paused)
         if shell.live {
           if let replay = game.replay { playback(replay) }
+          else if other, let room = shell.room, shell.info.canMove { changeGame(room) }
           else if let room = shell.room, room.online.stage != .match {
             lobby(room)
           } else if let room = shell.room, let prompt = shell.info.prompt, waiting != prompt {
@@ -105,6 +139,23 @@ public struct ModeGameView: View {
       }
     }
     .onDisappear { shell.leave() }
+    .onChange(of: shell.info.canMove) { _, allowed in if !allowed { other = false } }
+    .onChange(of: shell.busy ? nil : shell.departure) { _, change in
+      guard let change else { return }
+      shell.departure = nil
+      guard let destination = change.move, let room = shell.room, let launch,
+            let api = launch.client, let move,
+            destination.variant.map({ launch.access.allowed($0, for: launch.player) }) != false
+      else { stayed = true; return }
+      shell.request {
+        try await destination.verify(api: api)
+        guard !Task.isCancelled, shell.room === room, launch.player?.id == room.accountID else { return }
+        await room.online.leave()
+        guard !Task.isCancelled, shell.room === room, launch.player?.id == room.accountID else { return }
+        move(destination)
+      }
+    }
+    .alert(gameText("The others went to play something else"), isPresented: $stayed) { Button("OK") {} }
     .onChange(of: launch?.player?.id) { _, current in
       if current != shell.ledger?.owner { shell.leave(); launch?.exit(false, false) }
     }
@@ -149,7 +200,8 @@ public struct ModeGameView: View {
     #if os(tvOS)
     .onExitCommand {
       guard !shell.busy else { return }
-      if shop { shop = false; shell.resume() }
+      if other { other = false }
+      else if shop { shop = false; shell.resume() }
       else if shell.game?.replay != nil { shell.leave() }
       else if history { history = false }
       else if let room = shell.room, room.online.stage != .match { shell.leave() }
@@ -378,8 +430,7 @@ public struct ModeGameView: View {
     shell.request {
       guard role == .host || code != nil else { throw PitchError("no-pitch") }
       guard role != .host || launch?.canStart != false else { throw PitchError("variant") }
-      let room = try await local.open(role, link: role == .host ? nil : code,
-                                      innings: innings, level: level, lag: shell.lag)
+      let room = try await open(local, role: role, link: code)
       guard !Task.isCancelled else { room.close(); return }
       if let launch {
         guard launch.player?.id == room.accountID else { room.close(); throw PitchError("account-changed") }
@@ -388,6 +439,64 @@ public struct ModeGameView: View {
       shell.room = room
       invite = room.online.link.code
       shared = false
+    }
+  }
+
+  private func open(_ local: BaseballPlayer, role: BaseballPitch.Role, link: PitchLink?) async throws -> BaseballPitch {
+    // A watcher moved to a new pitch can arrive before its first player.
+    // Retry an empty room briefly, keeping the observer role on every join.
+    for attempt in 1...12 {
+      do {
+        let supportsMoves = move != nil
+        return try await local.open(role, link: link, innings: innings, level: level, lag: shell.lag) { [weak shell] pitch in
+          emotes?.prepare(pitch.emotes)
+          if supportsMoves {
+            pitch.onMove = { [weak shell] target in shell?.departure = ModeDeparture(move: target) }
+          }
+        }
+      } catch let error as PitchError where role == .watch && launch?.followingHost == true && attempt < 12 && ["empty", "no-pitch", "join"].contains(error.code) {
+        try await Task.sleep(for: .seconds(3))
+      }
+    }
+    throw PitchError("no-pitch")
+  }
+
+  private var destinations: [String] {
+    guard let launch, let player = launch.player, move != nil, shell.info.canMove else { return [] }
+    return ["kubb", "baseball", "speed", "power"].filter {
+      $0 != launch.variant && ($0 == "kubb" || launch.access.allowed($0, for: player))
+    }
+  }
+
+  @ViewBuilder private var switchButton: some View {
+    if !destinations.isEmpty {
+      Button(gameText("Play something else")) { other = true }
+        .accessibilityIdentifier("hand.other").buttonStyle(HandButton())
+    }
+  }
+
+  private func changeGame(_ room: BaseballPitch) -> some View {
+    HandCard {
+      Text(gameText("Play something else")).font(.title.bold())
+      Text(gameText("Everyone here comes along."))
+      ForEach(destinations, id: \.self) { id in
+        Button(id == "kubb" ? "Kubb" : ModeLaunch.title(id)) {
+          shell.request {
+            guard destinations.contains(id), let launch, let api = launch.client,
+                  let move, room.accountID == launch.player?.id else { throw PitchError("variant") }
+            let target: PitchMove
+            do { target = try await room.online.move(to: id == "kubb" ? nil : id, api: api) }
+            catch let issue as PitchError where issue.code == "slow-down" { throw issue }
+            catch { throw PitchError("move-refused") }
+            guard !Task.isCancelled, shell.room === room, room.accountID == launch.player?.id else { return }
+            await room.online.leave()
+            guard !Task.isCancelled, shell.room === room, room.accountID == launch.player?.id else { return }
+            move(target)
+          }
+        }.accessibilityIdentifier("hand.other." + id).buttonStyle(HandButton())
+      }
+      if shell.busy { Text(gameText("Taking everyone there…")) }
+      Button(gameText("Back")) { other = false }.buttonStyle(HandButton())
     }
   }
 
@@ -401,6 +510,7 @@ public struct ModeGameView: View {
         if mode == .baseball { Text(ScreenWords.shared.label("\(room.innings) innings")) }
         Text(room.online.link.code.uppercased()).font(.title2.monospaced().bold())
           .accessibilityIdentifier("hand.invite")
+        switchButton
         if let blocked = room.online.engineLine {
           Text(blocked)
         } else if room.refused {
@@ -703,8 +813,27 @@ public struct ModeGameView: View {
               Button(gameText("Play again")) { shell.request { try await room.rematch() } }
                 .disabled(!info.rematch).buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.rematch")
             }
+            switchButton
             Button(gameText("Home")) { shell.leave(); launch?.exit(false, false) }.buttonStyle(HandButton(active: shell.room == nil))
           }
+        }
+      }
+      if let emotes, !info.lesson, launch?.player != nil {
+        let current = shell.room?.online.emotes ?? shell.soloEmotes
+        Group {
+          if current.on { emotes.layer(current, info.swinging) }
+          else { Color.clear.allowsHitTesting(false) }
+        }
+        .onAppear {
+          if current === shell.soloEmotes {
+            current.local = .near
+            emotes.prepare(current)
+          }
+        }
+        .onChange(of: emotes.enabled()) { _, enabled in current.turn(enabled) }
+        .onDisappear {
+          current.clear()
+          if current === shell.soloEmotes { current.local = nil }
         }
       }
     }
@@ -816,7 +945,7 @@ private struct HandInfo: Equatable {
   var hint = ""
   var live = false, canThrow = false, swinging = false, lesson = false
   var bot = false, raising = false, punish = false, choose = false, over = false
-  var speed = 1, misses = 0, rematch = false
+  var speed = 1, misses = 0, rematch = false, canMove = false
 }
 
 @MainActor @Observable private final class HandShell {
@@ -824,6 +953,8 @@ private struct HandInfo: Equatable {
   let solo: HandGame?
   let local: BaseballPlayer?
   let lag: TimeInterval
+  let soloEmotes = PitchEmotes()
+  var departure: ModeDeparture?
   private var recorded: String?
   private var finished = false
   var room: BaseballPitch?
@@ -905,6 +1036,8 @@ private struct HandInfo: Equatable {
           retry = operation
           elsewhere = true
           return
+        case "move-refused": issue = gameText("That did not work. Try again in a moment.")
+        case "slow-down": issue = gameText("You have made a lot of games just now. Try again in a while.")
         case "no-pitch": issue = JoinWords.wrong
         case "variant": issue = gameText("This one is not open yet")
         case "version": issue = gameText("This game needs a newer version of Throwing Wood.")
@@ -924,6 +1057,7 @@ private struct HandInfo: Equatable {
 
   func leave() {
     work?.cancel()
+    departure = nil
     retry = nil
     activeReceipt?.cancel()
     payment = nil
@@ -967,6 +1101,7 @@ private struct HandInfo: Equatable {
     state.live = game.active
     room?.checkWaiting()
     state.prompt = room?.recovery
+    state.canMove = room?.online.mayMove == true
     state.swinging = game.swinging
     state.canThrow = game.canThrow
     state.step = game.hand?.step ?? .throw
