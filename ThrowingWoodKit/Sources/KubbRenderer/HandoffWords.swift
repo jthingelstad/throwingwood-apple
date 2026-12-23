@@ -52,14 +52,16 @@ public enum HandoffWords {
   /// ten. `at`: the engine's rail (`rail.r1`) for the turn's first throw.
   public static func line(batons: Int, kubbs: Int, at: String?, raise: Bool = false) -> String {
     if raise { return gameText("Stand your kubbs up.") }
-    if kubbs > 0 {
-      return gameText("Throw \(CountWords.count(kubbs, gameText("kubb"), gameText("kubbs"))) into the other half.")
+    if kubbs == 1 { return gameText("Throw one kubb into the other half.") }
+    if kubbs > 1 {
+      return gameText("Throw \(CountWords.word(kubbs)) kubbs into the other half.")
     }
     let first = CountWords.sentence(CountWords.count(batons, gameText("baton"), gameText("batons"))) + "."
     if at == "KING" { return first + gameText(" Go for the king.") }
     let parts = (at ?? "").split(separator: " ")
     if parts.count == 2, parts[0] == "FIELD", let n = Int(parts[1]), n > 0 {
-      return first + " " + CountWords.sentence(CountWords.count(n, gameText("field kubb"), gameText("field kubbs"))) + gameText(" to clear first.")
+      if n == 1 { return first + gameText(" One field kubb to clear first.") }
+      return first + gameText(" \(CountWords.sentence(CountWords.word(n))) field kubbs to clear first.")
     }
     return first + gameText(" Aim for the base kubbs.")
   }

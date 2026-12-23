@@ -5,6 +5,7 @@
 " Bot" = " Bot";
 " Go for the king." = " Go for the king.";
 " Join a team on your phone." = " Join a team on your phone.";
+" One field kubb to clear first." = " One field kubb to clear first.";
 " Spend it" = " Spend it";
 " The Kid line is {0} {1} out." = " The Kid line is {0} {1} out.";
 " The target is {0} out." = " The target is {0} out.";
@@ -17,11 +18,11 @@
 " on the right" = " on the right";
 " on turn {0}." = " on turn {0}.";
 " resigned" = " resigned";
-" to clear first." = " to clear first.";
 " toppled the king" = " toppled the king";
 " toppled the king with a kubb" = " toppled the king with a kubb";
 " versus " = " versus ";
 " won" = " won";
+" {0} field kubbs to clear first." = " {0} field kubbs to clear first.";
 " · Uneven taps" = " · Uneven taps";
 " · bot" = " · bot";
 " · {0} BASE {1}" = " · {0} BASE {1}";
@@ -1988,6 +1989,7 @@
 "Throw in kubbs that end up touching." = "Throw in kubbs that end up touching.";
 "Throw meter, shown for watching only." = "Throw meter, shown for watching only.";
 "Throw meter. Press THROW and the ring drops. Press again in the stripes for power, then on the solid mark to release." = "Throw meter. Press THROW and the ring drops. Press again in the stripes for power, then on the solid mark to release.";
+"Throw one kubb into the other half." = "Throw one kubb into the other half.";
 "Throw set-up" = "Throw set-up";
 "Throw side" = "Throw side";
 "Throw the kubb into their half" = "Throw the kubb into their half";
@@ -1995,8 +1997,8 @@
 "Throw to go again" = "Throw to go again";
 "Throw to go. Closest to the king goes first." = "Throw to go. Closest to the king goes first.";
 "Throw {0} batons." = "Throw {0} batons.";
-"Throw {0} into the other half." = "Throw {0} into the other half.";
 "Throw {0} kubbs in, then {1} batons." = "Throw {0} kubbs in, then {1} batons.";
+"Throw {0} kubbs into the other half." = "Throw {0} kubbs into the other half.";
 "Throw-off" = "Throw-off";
 "Throw-off hit" = "Throw-off hit";
 "Thrower's" = "Thrower's";
@@ -2477,7 +2479,6 @@
 "{0} degrees down" = "{0} degrees down";
 "{0} degrees {1}" = "{0} degrees {1}";
 "{0} disconnected." = "{0} disconnected.";
-"{0} field {1}" = "{0} field {1}";
 "{0} games" = "{0} games";
 "{0} games with you" = "{0} games with you";
 "{0} had {1} {2} left." = "{0} had {1} {2} left.";
