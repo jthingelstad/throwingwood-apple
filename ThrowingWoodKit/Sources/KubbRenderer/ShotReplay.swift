@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 /// The Apple TV's instant replay (docs/TVOS.md "The match"): a notable throw seen again,
@@ -99,7 +100,7 @@ import Foundation
     if !codes.contains("kingUp"), codes.contains("kingWin") || codes.contains("kingEarly"),
       let short = r.ruling?.short, short.hasPrefix("KING")
     {
-      return short
+      return ScreenWords.shared.label(short)
     }
     return r.headline
   }

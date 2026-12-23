@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 /// The timed throw on a phone, iPad or Mac, as one button (the web's throwButton and
@@ -116,7 +117,7 @@ public struct TimedThrowInput: Equatable, Sendable {
   /// The button's words while the ring runs or the last tap's words still show (POWER,
   /// RELEASE, TOO EARLY, the timing); nil: the button's own words.
   public func buttonWords(now: TimeInterval) -> String? {
-    if let s = stroke { return s.phase == .descent ? "POWER" : "RELEASE" }
+    if let s = stroke { return s.phase == .descent ? gameText("POWER") : gameText("RELEASE") }
     if let last, let words = last.words, now - last.at < ThrowHud.tune.words { return words }
     return nil
   }

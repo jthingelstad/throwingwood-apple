@@ -18,7 +18,7 @@ public struct PlayedGame: Hashable, Sendable, Identifiable {
     }
     /// How a row says them: a bot by its name, a deleted account by its tag, a guest by
     /// their generated name.
-    public var shown: String { (gone ? tag : name) ?? tag ?? "Guest" }
+    public var shown: String { (gone ? tag : name) ?? tag ?? gameText("Guest") }
     static func read(_ n: JSONNode) -> Person? {
       guard n.kind == .object else { return nil }
       let s = { (k: String) -> String? in n[k]?.string.flatMap { $0.isEmpty || $0.count > 80 ? nil : $0 } }
@@ -87,15 +87,15 @@ public struct PlayedGame: Hashable, Sendable, Identifiable {
     if kind == .watched {
       let names = vs.map(\.shown)
       let half = split.flatMap { $0 >= 0 && $0 <= names.count ? $0 : nil } ?? (names.count + 1) / 2
-      let sides = names.isEmpty ? "" : "\(names[..<half].joined(separator: ", ")) vs \(names[half...].joined(separator: ", "))"
+      let sides = names.isEmpty ? "" : gameText("\(names[..<half].joined(separator: ", ")) vs \(names[half...].joined(separator: ", "))")
       return sides.isEmpty ? T.watched : "\(T.watched) · \(sides)"
     }
     let result = won == true ? T.won : won == false ? T.lost : T.played
     let mates = with.map(\.shown)
     let them = vs.map(\.shown).joined(separator: ", ")
-    let head = mates.isEmpty ? result : "\(result) with \(mates.joined(separator: ", "))"
+    let head = mates.isEmpty ? result : gameText("\(result) with \(mates.joined(separator: ", "))")
     if them.isEmpty { return head }
-    return mates.isEmpty ? "\(head) vs \(them)" : "\(head) · vs \(them)"
+    return mates.isEmpty ? gameText("\(head) vs \(them)") : gameText("\(head) · vs \(them)")
   }
 }
 
@@ -114,59 +114,59 @@ public struct PlayedGamesPage: Equatable, Sendable {
 /// Your games' words (the web's `GAMES_TEXT`, `games` in its words contract); a button shows
 /// them as they are.
 public enum GamesWords {
-  public static let back = "BACK"
-  public static let title = "Your games"
-  public static let more = "SHOW 20 MORE"
-  public static let backyard = "Backyard"
-  public static let aPitch = "A pitch"
-  public static let won = "Won"
-  public static let lost = "Lost"
-  public static let played = "Played"
-  public static let watched = "Watched"
-  public static let empty = "Games you play or watch show here, with who was in them and where."
-  public static let play = "PLAY"
-  public static let you = "You"
-  public static func withYou(_ n: Int) -> String { n == 1 ? "1 game with you" : "\(n) games with you" }
-  public static func team(_ s: String) -> String { "Team \(s)" }
-  public static let youWon = "You won"
-  public static let youLost = "You lost"
-  public static func sideWon(_ s: String) -> String { "Team \(s) won" }
-  public static let over = "Game over"
-  public static func madeBy(_ name: String) -> String { "made by \(name)" }
-  public static let follow = "FOLLOW"
-  public static let following = "FOLLOWING"
-  public static let replay = "REPLAY"
-  public static let share = "SHARE"
-  public static let again = "PLAY HERE AGAIN"
-  public static let copied = "Copied the link."
-  public static let guestStrip = "Sign in to keep your games."
+  public static var back: String { gameText("BACK") }
+  public static var title: String { gameText("Your games") }
+  public static var more: String { gameText("SHOW 20 MORE") }
+  public static var backyard: String { gameText("Backyard") }
+  public static var aPitch: String { gameText("A pitch") }
+  public static var won: String { gameText("Won") }
+  public static var lost: String { gameText("Lost") }
+  public static var played: String { gameText("Played") }
+  public static var watched: String { gameText("Watched") }
+  public static var empty: String { gameText("Games you play or watch show here, with who was in them and where.") }
+  public static var play: String { gameText("PLAY") }
+  public static var you: String { gameText("You") }
+  public static func withYou(_ n: Int) -> String { n == 1 ? gameText("1 game with you") : gameText("\(n) games with you") }
+  public static func team(_ s: String) -> String { gameText("Team \(s)") }
+  public static var youWon: String { gameText("You won") }
+  public static var youLost: String { gameText("You lost") }
+  public static func sideWon(_ s: String) -> String { gameText("Team \(s) won") }
+  public static var over: String { gameText("Game over") }
+  public static func madeBy(_ name: String) -> String { gameText("made by \(name)") }
+  public static var follow: String { gameText("FOLLOW") }
+  public static var following: String { gameText("FOLLOWING") }
+  public static var replay: String { gameText("REPLAY") }
+  public static var share: String { gameText("SHARE") }
+  public static var again: String { gameText("PLAY HERE AGAIN") }
+  public static var copied: String { gameText("Copied the link.") }
+  public static var guestStrip: String { gameText("Sign in to keep your games.") }
   static let number = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"]
   public static func guestCome(_ n: Int) -> String {
-    n == 1 ? "Today's game comes with you." : "Today's \(n < number.count ? number[n] : String(n)) come with you."
+    n == 1 ? gameText("Today's game comes with you.") : gameText("Today's \(number.indices.contains(n) ? ScreenWords.shared.label(number[n]) : String(n)) come with you.")
   }
-  public static let signIn = "SIGN IN"
-  public static let failed = "Your games did not load. Try again in a moment."
-  public static let tryAgain = "TRY AGAIN"
-  public static let gone = "That game is not kept any more."
+  public static var signIn: String { gameText("SIGN IN") }
+  public static var failed: String { gameText("Your games did not load. Try again in a moment.") }
+  public static var tryAgain: String { gameText("TRY AGAIN") }
+  public static var gone: String { gameText("That game is not kept any more.") }
   /// How a game ended: "king down on turn 11." and the rest (`how` the result's).
   public static func how(_ how: String?, turn: Int) -> String {
     switch how {
-    case "king toppled early": "king down too soon on turn \(turn)"
-    case "king toppled by a thrown kubb": "king down by a kubb on turn \(turn)"
-    case "resigned": "resigned on turn \(turn)"
-    default: "king down on turn \(turn)"
+    case "king toppled early": gameText("king down too soon on turn \(turn)")
+    case "king toppled by a thrown kubb": gameText("king down by a kubb on turn \(turn)")
+    case "resigned": gameText("resigned on turn \(turn)")
+    default: gameText("king down on turn \(turn)")
     }
   }
 
   /// "Today", "Yesterday", a weekday this week ("Tue"), else "2 Dec".
   public static func day(ms: Int, now: Date = Date(), calendar: Calendar = .current) -> String {
     let d = PickDates.days(ms: ms, now: now, calendar: calendar)
-    if d <= 0 { return "Today" }
-    if d == 1 { return "Yesterday" }
+    if d <= 0 { return gameText("Today") }
+    if d == 1 { return gameText("Yesterday") }
     let f = DateFormatter()
     f.calendar = calendar
     f.timeZone = calendar.timeZone
-    f.locale = Locale(identifier: "en_GB")
+    f.locale = ScreenWords.shared.locale(english: "en_GB")
     f.dateFormat = d < 7 ? "EEE" : "d MMM"
     return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
   }
@@ -175,9 +175,9 @@ public enum GamesWords {
     let f = DateFormatter()
     f.calendar = calendar
     f.timeZone = calendar.timeZone
-    f.locale = Locale(identifier: "en_US")
-    f.dateFormat = "h:mm a"
-    return "\(day(ms: ms, now: now, calendar: calendar)) at \(f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000)))"
+    f.locale = ScreenWords.shared.locale(english: "en_US")
+    f.dateFormat = ScreenWords.shared.language == .en ? "h:mm a" : "HH:mm"
+    return gameText("\(day(ms: ms, now: now, calendar: calendar)) at \(f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000)))")
   }
   /// "Today at 7:40 PM · 2 v 2 · king down on turn 11." from a game's tag answer.
   public static func line(_ game: TagGame, now: Date = Date(), calendar: Calendar = .current) -> String {

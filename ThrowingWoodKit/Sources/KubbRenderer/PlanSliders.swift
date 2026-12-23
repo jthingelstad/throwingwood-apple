@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 /// The plan's two sliders: ARC (vertical, continuous) and TILT for a baton or
@@ -158,14 +159,14 @@ public enum PlanScale {
   /// A drive (engine 0.16, a release under ARC's knee) says so: DRIVE 3°, DRIVE −5° (the
   /// launch's loft, under 0 when the baton leaves the hand going down; the web's arcLabel).
   public static func arcLabel(loft: Double?, drive: Bool = false) -> String {
-    drive ? "DRIVE \(signed(loft))°" : "ARC \(whole(loft))°"
+    drive ? gameText("DRIVE \(signed(loft))°") : gameText("ARC \(whole(loft))°")
   }
   /// For VoiceOver (the web's arcValueText): "Arc, 32 degrees", "Arc, 3 degrees, drive",
   /// "Arc, 5 degrees down, drive". `name`: what goes before the value ("Arc, " on the
   /// plate, "Arc " on the open slider, "" for a value read after its label).
-  public static func arcValueText(loft: Double?, drive: Bool, name: String = "Arc, ") -> String {
+  public static func arcValueText(loft: Double?, drive: Bool, name: String = gameText("Arc, ")) -> String {
     let r = whole(loft)
-    let v = r < 0 ? "\(-r) degrees down" : "\(r) degrees"
+    let v = r < 0 ? gameText("\(-r) degrees down") : gameText("\(r) degrees")
     return "\(name)\(v)\(drive ? ", drive" : "")"
   }
   /// The loft as the plate shows it: whole degrees, a half up (JavaScript's Math.round,
@@ -180,13 +181,13 @@ public enum PlanScale {
     return r < 0 ? "\u{2212}\(-r)" : "\(r)"
   }
   public static func sideLabel(_ value: Double, kubb: Bool) -> String {
-    let word = kubb ? "SPIN" : "TILT"
+    let word = kubb ? gameText("SPIN") : gameText("TILT")
     let shown = amount(value, kubb: kubb)
     return shown == "0" ? "\(word) 0" : "\(word) \(shown)\(value < 0 ? "L" : "R")"
   }
   /// For VoiceOver: "Tilt 10 degrees right", "Spin 2 left", "Tilt none".
   public static func sideValueText(_ value: Double, kubb: Bool) -> String {
-    let word = kubb ? "Spin" : "Tilt"
+    let word = kubb ? gameText("Spin") : gameText("Tilt")
     return "\(word) \(sideAmountText(value, kubb: kubb))"
   }
   /// A tray plate's value after its name (the web's words: "Tilt, 7 degrees right",
@@ -195,14 +196,14 @@ public enum PlanScale {
     let shown = amount(value, kubb: kubb, spoken: true)
     guard shown != "0" else { return "none" }
     let direction = value < 0 ? "left" : "right"
-    return kubb ? "\(shown) \(direction)" : "\(shown) degrees \(direction)"
+    return kubb ? "\(shown) \(direction)" : gameText("\(shown) degrees \(direction)")
   }
   /// The size of a side value as shown: "10", "2", "1.25", "0.5".
   static func amount(_ value: Double, kubb: Bool, spoken: Bool = false) -> String {
     let a = abs(value)
     guard kubb else { return String(Int(a.rounded())) }
     // A fractional spin still turns the kubb. Reserve 0 for neutral.
-    if a > 0 && a < 0.01 { return spoken ? "less than 0.01" : "<0.01" }
+    if a > 0 && a < 0.01 { return spoken ? gameText("less than 0.01") : "<0.01" }
     let hundredths = Int((a * 100).rounded())
     if hundredths % 100 == 0 { return String(hundredths / 100) }
     var text = String(format: "%d.%02d", hundredths / 100, hundredths % 100)
@@ -219,24 +220,24 @@ public enum PlanScale {
   public static func caption(_ slider: PlanSlider, kubb: Bool, drive: Bool = false, flatBaton: Bool? = nil) -> String {
     switch slider {
     case .arc:
-      if kubb { return "HIGHER DROPS STEEPER. LOWER SKIDS IN." }
-      guard drive else { return "HIGHER DROPS STEEPER. LOWER DRIVES HARDER." }
+      if kubb { return gameText("HIGHER DROPS STEEPER. LOWER SKIDS IN.") }
+      guard drive else { return gameText("HIGHER DROPS STEEPER. LOWER DRIVES HARDER.") }
       // Older engines do not report the grip. Keep their original caption.
-      return flatBaton == false ? "LOW AND HARD." : driveCaption
+      return flatBaton == false ? gameText("LOW AND HARD.") : driveCaption
     case .side:
       return sideHint(kubb: kubb, flatBaton: flatBaton).uppercased()
     }
   }
   static func sideHint(kubb: Bool, flatBaton: Bool?) -> String {
-    if kubb { return "Spin keeps a drilled kubb steady in the air." }
-    return flatBaton == true ? "Baton stays level." : "Tilt leans the baton to steer it through a group."
+    if kubb { return gameText("Spin keeps a drilled kubb steady in the air.") }
+    return flatBaton == true ? gameText("Baton stays level.") : gameText("Tilt leans the baton to steer it through a group.")
   }
-  public static let driveCaption = "LOW AND HARD, NO FLIP."
+  public static var driveCaption: String { gameText("LOW AND HARD, NO FLIP.") }
   /// ARC's VoiceOver hint: the caption in a sentence.
   public static func arcHint(kubb: Bool) -> String {
     kubb
-      ? "A higher arc drops in steeper, a lower one skids in."
-      : "A higher arc drops in steeper, a lower arc drives in harder. Under the knee it is a drive."
+      ? gameText("A higher arc drops in steeper, a lower one skids in.")
+      : gameText("A higher arc drops in steeper, a lower arc drives in harder. Under the knee it is a drive.")
   }
 }
 

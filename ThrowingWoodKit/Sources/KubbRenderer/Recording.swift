@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 import simd
 
@@ -39,12 +40,29 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
   public internal(set) var togoViewer: String? = nil
   /// The flag over the pitch: a throw to go's verdict (TogoWords), else `shownFlag`.
   public var headline: String? {
-    togo == true ? TogoWords.flag(self) : shownFlag
+    togo == true ? TogoWords.flag(self) : shownFlag.map(Self.display)
   }
   /// The line under the flag: a throw to go's distances, else the engine's `restText`.
   public var shownRest: String? {
-    togo == true ? TogoWords.rest(self) : restText
+    togo == true ? TogoWords.rest(self) : restText.map(Self.display)
   }
+  /// The engine's count, distances and ruling codes stay untouched. Only
+  /// the short line read out and drawn on the board uses these translations.
+  private static func display(_ source: String) -> String {
+    let count = String(source.prefix { $0.isNumber || $0 == "." })
+    if !count.isEmpty {
+      switch source.dropFirst(count.count) {
+      case " DOWN": return gameText("\(count) DOWN")
+      case " CM AWAY": return gameText("\(count) CM AWAY")
+      case " M AWAY": return gameText("\(count) M AWAY")
+      case " OUT: THROW AGAIN": return gameText("\(count) OUT: THROW AGAIN")
+      case " PUNISHMENT KUBBS": return gameText("\(count) PUNISHMENT KUBBS")
+      default: break
+      }
+    }
+    return ScreenWords.shared.label(source)
+  }
+
   /// An inkast has no physical flag. Use the ruling so the player can see and hear
   /// whether to throw again, as in the web's rulings.js flagFor. A
   /// Kid match has no punishments and no losing throws, so the flag never says one: a king
@@ -65,6 +83,7 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
   ]
   public struct Verdict: Equatable {
     public let text: String, offTarget: Bool
+    public var displayed: String { offTarget ? ScreenWords.shared.label(text) : text }
   }
   public var words: [Verdict] {
     // a throw to go's: the viewer's own baton's
@@ -73,9 +92,9 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
     var off = [Verdict]()
     var on = [Verdict]()
     for (word, good, label) in [
-      (v.power, "ON", "POWER ON"),
-      v.release == "ON TIME" ? (v.release, "ON TIME", "ON TIME") : (v.release, "ON", "ARC ON"),
-      (v.steady, "STEADY", "STEADY"), (v.side, "STRAIGHT", "STRAIGHT"),
+      (v.power, "ON", gameText("POWER ON")),
+      v.release == "ON TIME" ? (v.release, "ON TIME", gameText("ON TIME")) : (v.release, "ON", gameText("ARC ON")),
+      (v.steady, "STEADY", gameText("STEADY")), (v.side, "STRAIGHT", gameText("STRAIGHT")),
     ] {
       guard let word else { continue }
       if word == good {

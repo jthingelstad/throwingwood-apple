@@ -14,7 +14,7 @@ extension GameModel {
         if let e = error as? PitchError, e.code == "not-host", e.re == "set" {
           self.error = TrustWords.hostOnlyDuringMatch
         } else {
-          self.error = "The pitch did not take that. Try again."
+          self.error = gameText("The pitch did not take that. Try again.")
         }
       }
     }
@@ -151,7 +151,7 @@ struct OnlineCards: View {
       // Join with a code has its own CANCEL, as the board draws it
       // a dead link has BACK at its top (GoneCard), as the board draws it
       if model.screen != .join, !goneShown {
-        QuietButton("HOME", action: model.home).accessibilityIdentifier("home")
+        QuietButton(gameText("HOME"), action: model.home).accessibilityIdentifier("home")
       }
     } trailing: {
       if model.screen == .onlineEntry, model.update.blocksOnline {
@@ -181,15 +181,15 @@ struct OnlineCards: View {
       Text(TrustWords.full).fixedSize(horizontal: false, vertical: true)
       // WATCH as the go: a watcher takes a seat when one opens
       if let online = model.online, !online.observing {
-        Button("WATCH") { model.enter(online.link.observing(true), create: false) }
+        Button(gameText("WATCH")) { model.enter(online.link.observing(true), create: false) }
           .buttonStyle(WoodButton(accent: true))
       }
     case .unreachable:
-      Text("Cannot reach the server").cardTitle()
-      Text("Check your connection. The pitch will rejoin when it can.")
+      Text(gameText("Cannot reach the server")).cardTitle()
+      Text(gameText("Check your connection. The pitch will rejoin when it can."))
     case .replaced:
-      Text("Open somewhere else").cardTitle()
-      Text("Your place has been opened on another connection.")
+      Text(gameText("Open somewhere else")).cardTitle()
+      Text(gameText("Your place has been opened on another connection."))
     case .kicked:
       Text(TrustWords.kickedTitle).cardTitle()
       Text(TrustWords.kicked)
@@ -197,7 +197,7 @@ struct OnlineCards: View {
       // another device of the account is the one in use (web 3.2.25): this one stays
       // signed in; USE HERE makes it the one, and joins again
       if let online = model.online {
-        Text("PITCH \(online.link.code)").labelStyle()
+        Text(gameText("PITCH \(online.link.code)")).labelStyle()
         ElsewhereCard(model: model, link: online.link)
       }
     case .update:
@@ -210,15 +210,15 @@ struct OnlineCards: View {
     case .noGame:
       // an observer's join made the pitch: it has left at once (the web's words, but
       // for where the open games are listed here)
-      if let online = model.online { Text("PITCH \(online.link.code)").labelStyle() }
-      Text("No game here").cardTitle()
-      Text("Nobody is playing on this pitch. Open games are listed on the Play online screen.")
+      if let online = model.online { Text(gameText("PITCH \(online.link.code)")).labelStyle() }
+      Text(gameText("No game here")).cardTitle()
+      Text(gameText("Nobody is playing on this pitch. Open games are listed on the Play online screen."))
       if let online = model.online {
-        Button("JOIN THIS PITCH") { model.enter(online.link.observing(false), create: false) }
+        Button(gameText("JOIN THIS PITCH")) { model.enter(online.link.observing(false), create: false) }
           .buttonStyle(WoodButton(accent: true))
       }
     case .sceneUnavailable(let message):
-      Text("Cannot show this match").cardTitle()
+      Text(gameText("Cannot show this match")).cardTitle()
       Text(message).fixedSize(horizontal: false, vertical: true)
       if let online = model.online, online.isHost && !online.observing {
         Button(TrustWords.newMatch) { model.runOnline { try await online.rematch() } }
@@ -229,7 +229,7 @@ struct OnlineCards: View {
       if let online = model.online { GoneCard(model: model, code: online.link.code, closed: false, scene: scene) }
     case .namesRefused:
       // a match holding a name the game did not make (a forged start): not shown
-      if let online = model.online { Text("PITCH \(online.link.code)").labelStyle() }
+      if let online = model.online { Text(gameText("PITCH \(online.link.code)")).labelStyle() }
       Text(NameWords.badMatchTitle).cardTitle()
       Text(NameWords.badMatch).fixedSize(horizontal: false, vertical: true)
     case .outOfStep:
@@ -237,7 +237,7 @@ struct OnlineCards: View {
       // more is sent for this match (TrustWords, the web's words): a player waits or leaves,
       // the host may also take the sender off or start a new match
       if let online = model.online {
-        Text("PITCH \(online.link.code)").labelStyle()
+        Text(gameText("PITCH \(online.link.code)")).labelStyle()
         Text(TrustWords.title).cardTitle()
         Text(online.outOfStepLine).fixedSize(horizontal: false, vertical: true)
         if online.isHost, !online.observing {
@@ -253,11 +253,11 @@ struct OnlineCards: View {
         QuietButton(TrustWords.leave, action: model.home)
       }
     case .reconnecting:
-      Text("Reconnecting").cardTitle()
-      Text("Rejoining your place on the pitch…")
+      Text(gameText("Reconnecting")).cardTitle()
+      Text(gameText("Rejoining your place on the pitch…"))
     default:
-      Text("Connecting").cardTitle()
-      Text("Joining the pitch…")
+      Text(gameText("Connecting")).cardTitle()
+      Text(gameText("Joining the pitch…"))
     }
   }
 }
@@ -346,11 +346,11 @@ struct VersionNotice: View {
         Spacer(minLength: 0)
         if version == .newer, let update {
           // this app is the one behind: UPDATE, and WATCH meanwhile
-          Button("WATCH", action: watch).buttonStyle(WoodButton())
+          Button(gameText("WATCH"), action: watch).buttonStyle(WoodButton())
           Button(UpdateWords.button, action: update).buttonStyle(WoodButton(accent: true))
             .accessibilityHint(UpdateWords.hint)
         } else {
-          Button("WATCH", action: watch).buttonStyle(WoodButton(accent: true))
+          Button(gameText("WATCH"), action: watch).buttonStyle(WoodButton(accent: true))
         }
       }
     }.frame(maxWidth: 340).padding(TW.cardPadding).modifier(CardFace()).padding(20)
@@ -367,7 +367,7 @@ struct OnlineMenu: View {
     let footInRows = FootInRows.at(type, wide: screen.wide)
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
-        Text("Menu").cardTitle()
+        Text(gameText("Menu")).cardTitle()
         MenuRows(model: model, feedback: !model.kidMatchShown) { model.screen = .match }
         // this match's own (the menu's Raising); the device's are in Settings
         RaisingSetting(model: model)
@@ -377,7 +377,7 @@ struct OnlineMenu: View {
       VStack(alignment: .leading, spacing: 8) {
         HStack {
           Spacer()
-          QuietButton("HOME", action: model.home)
+          QuietButton(gameText("HOME"), action: model.home)
         }
         if !footInRows { VersionFooter(label: online.board.versionLabel) }
       }
@@ -394,13 +394,13 @@ struct WatchCard: View {
   var body: some View {
     let players = online.members.filter { $0.side != nil }
     let host = online.members.first(where: \.host)
-    Text("PITCH \(online.link.code)").labelStyle()
-    Text("Watching").cardTitle()
+    Text(gameText("PITCH \(online.link.code)")).labelStyle()
+    Text(gameText("Watching")).cardTitle()
     TonightLine(online: online)
     Text(
       players.isEmpty
-        ? "Nobody has picked a side yet."
-        : host.map { "Waiting for \($0.name) to start the match." } ?? "Waiting for the host to start the match."
+        ? gameText("Nobody has picked a side yet.")
+        : host.map { gameText("Waiting for \($0.name) to start the match.") } ?? gameText("Waiting for the host to start the match.")
     ).font(.subheadline)
     // a row a team, then the watchers, hairlines between them (2.1.2 "Fewer boxes");
     // members by their names and a bot by its own (the web's watching.js, #332)
@@ -420,13 +420,13 @@ struct WatchCard: View {
           }
         }
         VStack(alignment: .leading, spacing: 4) {
-          Text("Team \(side)").font(.headline)
-          if faced.isEmpty { Text("nobody yet") } else { FacedNames(names: faced) }
+          Text(gameText("Team \(side)")).font(.headline)
+          if faced.isEmpty { Text(gameText("nobody yet")) } else { FacedNames(names: faced) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .hairlineRow()
       } else {
-        (Text("Team \(side)  ").font(.headline) + Text(names.isEmpty ? "nobody yet" : names.joined(separator: ", ")))
+        (Text(gameText("Team \(side)  ")).font(.headline) + Text(names.isEmpty ? gameText("nobody yet") : names.joined(separator: ", ")))
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
           .hairlineRow()
@@ -435,21 +435,21 @@ struct WatchCard: View {
     let watching = online.members.filter { $0.side == nil }
     if online.facesOn {
       VStack(alignment: .leading, spacing: 4) {
-        Text("Watching").font(.headline)
+        Text(gameText("Watching")).font(.headline)
         if watching.isEmpty {
           Text(LobbyWords.noneWatching)
         } else {
-          FacedNames(names: watching.map { (id: $0.id, name: $0.name + ($0.you ? " (you)" : ""), face: online.faceOf($0.id)) })
+          FacedNames(names: watching.map { (id: $0.id, name: $0.name + ($0.you ? gameText(" (you)") : ""), face: online.faceOf($0.id)) })
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .hairlineRow()
     } else {
-      (Text("Watching  ").font(.headline)
+      (Text(gameText("Watching  ")).font(.headline)
         + Text(
           watching.isEmpty
             ? LobbyWords.noneWatching
-            : watching.map { $0.name + ($0.you ? " (you)" : "") }.joined(separator: ", ")))
+            : watching.map { $0.name + ($0.you ? gameText(" (you)") : "") }.joined(separator: ", ")))
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .hairlineRow()
@@ -457,7 +457,7 @@ struct WatchCard: View {
     PitchGamesButton(online: online)
     if let reason = online.engineLine, reason != online.note { Text(reason).font(.callout.bold()) }
     if !online.note.isEmpty { Text(online.note).font(.callout.bold()) }
-    Button("JOIN THIS PITCH") { model.enter(online.link.observing(false), create: false) }
+    Button(gameText("JOIN THIS PITCH")) { model.enter(online.link.observing(false), create: false) }
       .buttonStyle(WoodButton(accent: true))
   }
 }

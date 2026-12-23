@@ -2,6 +2,32 @@
 
 Practice opens on grass, in Park; the practice menu picks a scene, which brings its own surface and set (engine 1.10.0: no surface picker). Tap the pitch to put the circle there (a tap on or beside a standing kubb aims at it), or drag anywhere to place it exactly. On iPhone and iPad a baton drag keeps its final point on lift. The circular lens looks down at 65° from the player’s side, showing 45 cm across at the selected ground point, with a line from the stance. On 3.2 an amber ! marks a fallen kubb the previous miss struck first if it remains in the approach. The symbol stays inside the rim when the obstruction is outside the view. Walk sideways or change ARC to try another angle. A slow drag over standing wood moves 2 mm per point, easing to 10 mm per point at full speed or on open ground. Inkasts keep their usual movement. To throw, pull down anywhere for distance, let go to start the swing and tap on the solid mark (the timed throw, "The meter" below). The striped band is the backswing and the solid band the release (each with ink end-marks, so they read apart without their colours). Practice takes batons and the engine's `pointer` tune.
 
+## Screen language on 4.x
+
+The phone, iPad, Mac Catalyst and Apple TV observe the active account or guest
+language. A second display shares that choice. Changing it redraws the labels
+in place without restarting the current game. Keep an observed label computed.
+A static stored string would keep whatever language it first saw.
+
+Use `gameText("Move \(name) up")` for authored copy. The template key is
+`Move {0} up`. Values stay separate so even a name matching a key or containing
+braces is preserved. For a label from an engine or art catalog, translate it
+at presentation with `ScreenWords.shared.label`. Keep raw IDs, event codes,
+network payloads, review inputs, names and text from other players out of
+lookups. A missing data label displays its own text.
+
+The app uses native tables generated from the [4.x web phrases](https://github.com/jthingelstad/throwingwood-web/pull/801)
+and `scripts/apple-phrases.json` for Apple copy and context. A standalone
+check verifies all three bundled tables, source templates and arguments.
+With a 4.x web checkout, compare against the shared dictionary as well.
+
+```sh
+python3 scripts/screen-words.py "$WEB_SOURCE"
+python3 scripts/screen-words.py "$WEB_SOURCE" --check
+python3 scripts/screen-words.py --check
+swift test --package-path ThrowingWoodKit --filter ScreenWordsTests
+```
+
 ## Hand control for 4.x
 
 The first 4.x change is in the kit. The shipped 3.x views keep their existing

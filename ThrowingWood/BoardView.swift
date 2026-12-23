@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import UIKit
 
@@ -66,8 +67,9 @@ import UIKit
     var timingRate: Int { window?.windowScene?.screen.maximumFramesPerSecond ?? 60 }
   #endif
 
-  static let practiceWords =
-    "Practice pitch. " + MeterPlace.howTo
+  static var practiceWords: String {
+    gameText("Practice pitch. ") + MeterPlace.howTo
+  }
 
   /// What VoiceOver reads for the pitch: only where the pitch itself is the screen
   /// (practice). In a match its drawn controls are read through MatchScreen's readers, in

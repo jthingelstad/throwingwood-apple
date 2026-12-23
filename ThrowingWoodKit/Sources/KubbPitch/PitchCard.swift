@@ -6,20 +6,21 @@ import Foundation
 /// opening the pitch's card (`GET pitch/<code>`), where its owner alone sees the PIN and
 /// PULL UP STAKES.
 public enum YourPitchesWords {
-  public static let title = "Your pitches"
-  public static let lead =
-    "Pitches you made, play on and follow, the latest game first. Tap a name to see who plays there."
-  public static let none = "No pitches yet. START A PITCH, or play on one signed in, and it shows here."
-  public static let made = "YOURS"
-  public static let open = "OPEN"
-  public static let unfollow = "UNFOLLOW"
-  public static let offline = "Couldn't load your pitches."
-  public static let aPitch = "A pitch"
+  public static var title: String { gameText("Your pitches") }
+  public static var lead: String {
+    gameText("Pitches you made, play on and follow, the latest game first. Tap a name to see who plays there.")
+  }
+  public static var none: String { gameText("No pitches yet. START A PITCH, or play on one signed in, and it shows here.") }
+  public static var made: String { gameText("YOURS") }
+  public static var open: String { gameText("OPEN") }
+  public static var unfollow: String { gameText("UNFOLLOW") }
+  public static var offline: String { gameText("Couldn't load your pitches.") }
+  public static var aPitch: String { gameText("A pitch") }
   /// "Last game yesterday · you played 3", or "No games yet".
   public static func line(_ p: PitchRecord, now: Date = Date(), calendar: Calendar = .current) -> String {
     [
-      p.last.map { "Last game \(dayWords(ms: $0, now: now, calendar: calendar))" } ?? "No games yet",
-      p.plays == 1 ? "you played 1" : p.plays > 0 ? "you played \(p.plays)" : nil,
+      p.last.map { gameText("Last game \(dayWords(ms: $0, now: now, calendar: calendar))") } ?? gameText("No games yet"),
+      p.plays == 1 ? gameText("you played 1") : p.plays > 0 ? gameText("you played \(p.plays)") : nil,
     ].compactMap { $0 }.joined(separator: " · ")
   }
   /// The web's `dayWords`: today, yesterday, a weekday within the week, else "3 Dec".
@@ -32,10 +33,10 @@ public enum YourPitchesWords {
     f.calendar = calendar
     f.timeZone = calendar.timeZone
     if days < 7 {
-      f.locale = Locale(identifier: "en_US")
+      f.locale = ScreenWords.shared.locale(english: "en_US")
       f.dateFormat = "EEEE"
     } else {
-      f.locale = Locale(identifier: "en_GB")
+      f.locale = ScreenWords.shared.locale(english: "en_GB")
       f.dateFormat = "d MMM"
     }
     return f.string(from: at)
@@ -49,86 +50,87 @@ public enum YourPitchesWords {
         .prefix(n))
   }
   /// The profile's row (Settings' Account rows) and another player's (their card).
-  public static let mostYours = "PITCHES YOU PLAY ON MOST"
-  public static let mostTheirs = "PLAYS MOST ON"
-  public static func games(_ n: Int) -> String { n == 1 ? "1 game" : "\(n) games" }
+  public static var mostYours: String { gameText("PITCHES YOU PLAY ON MOST") }
+  public static var mostTheirs: String { gameText("PLAYS MOST ON") }
+  public static func games(_ n: Int) -> String { n == 1 ? gameText("1 game") : gameText("\(n) games") }
 }
 
 /// A pitch's card (the 3.0 polish; the web's src/ui/pitch-card.js `PITCH_CARD_TEXT`, word
 /// for word): the head, the facts, Made by, Played here and who played here, Following,
 /// the owner's band and asking first, a faded pitch.
 public enum PitchCardWords {
-  public static let kicker = "Pitch"
-  public static let done = "DONE"
-  public static let open = "OPEN"
-  public static let openAgain = "OPEN AGAIN"
-  public static let share = "SHARE"
-  public static let loading = "Loading the pitch..."
-  public static let none = "This pitch was made before pitches kept a record, so there is nothing to show."
-  public static let failed = "Couldn't load this pitch."
-  public static let tryAgain = "TRY AGAIN"
-  public static let quick = "Quick Pitch"
+  public static var kicker: String { gameText("Pitch") }
+  public static var done: String { gameText("DONE") }
+  public static var open: String { gameText("OPEN") }
+  public static var openAgain: String { gameText("OPEN AGAIN") }
+  public static var share: String { gameText("SHARE") }
+  public static var loading: String { gameText("Loading the pitch...") }
+  public static var none: String { gameText("This pitch was made before pitches kept a record, so there is nothing to show.") }
+  public static var failed: String { gameText("Couldn't load this pitch.") }
+  public static var tryAgain: String { gameText("TRY AGAIN") }
+  public static var quick: String { gameText("Quick Pitch") }
   public static let pin = "PIN"
   public static func mode(_ m: PitchVisibility) -> String {
     switch m {
-    case .invite: "Invite"
-    case .open: "Open"
-    case .nearby: "Nearby"
+    case .invite: gameText("Invite")
+    case .open: gameText("Open")
+    case .nearby: gameText("Nearby")
     }
   }
-  public static func games(_ n: Int) -> String { n == 1 ? "1 game" : "\(n) games" }
-  public static func lastOne(_ when: String) -> String { "last one \(when)" }
-  public static func youPlayed(_ n: Int) -> String { "you played \(n)" }
-  public static func on(_ n: Int) -> String { n == 0 ? "nobody on now" : "\(n) on now" }
-  public static let madeBy = "Made by"
-  public static func madeIt(_ when: String) -> String { when.isEmpty ? "made it" : "made it \(when)" }
-  public static let playedHere = "Played here"
-  public static func players(_ n: Int) -> String { n == 1 ? "1 player" : "\(n) players" }
-  public static let playedNone = "Nobody signed in has played here yet."
-  public static let you = "You"
-  public static func seeAll(_ n: Int) -> String { "SEE ALL \(n)" }
-  public static func playedTitle(_ name: String) -> String { "\(name) · played here" }
+  public static func games(_ n: Int) -> String { n == 1 ? gameText("1 game") : gameText("\(n) games") }
+  public static func lastOne(_ when: String) -> String { gameText("last one \(when)") }
+  public static func youPlayed(_ n: Int) -> String { gameText("you played \(n)") }
+  public static func on(_ n: Int) -> String { n == 0 ? gameText("nobody on now") : gameText("\(n) on now") }
+  public static var madeBy: String { gameText("Made by") }
+  public static func madeIt(_ when: String) -> String { when.isEmpty ? gameText("made it") : gameText("made it \(when)") }
+  public static var playedHere: String { gameText("Played here") }
+  public static func players(_ n: Int) -> String { n == 1 ? gameText("1 player") : gameText("\(n) players") }
+  public static var playedNone: String { gameText("Nobody signed in has played here yet.") }
+  public static var you: String { gameText("You") }
+  public static func seeAll(_ n: Int) -> String { gameText("SEE ALL \(n)") }
+  public static func playedTitle(_ name: String) -> String { gameText("\(name) · played here") }
   public static func playedFacts(players n: Int, games: Int) -> String { "\(players(n)) · \(Self.games(games))" }
-  public static let sortGames = "Most games"
-  public static let sortLast = "Last played"
-  public static let madeItRow = "Made it"
-  public static func showMore(_ n: Int) -> String { "SHOW \(n) MORE" }
-  public static let back = "BACK"
-  public static let following = "Following"
-  public static let followingNote = "Find it under Following."
-  public static let notFollowing = "Follow this pitch"
-  public static let notFollowingNote = "Find it under Following on Pick a pitch."
-  public static let follow = "FOLLOW"
-  public static let unfollow = "UNFOLLOW"
-  public static let followTooMany = "You follow 50 pitches, the most there can be. Unfollow one first."
-  public static let followFailed = "Couldn't do that. Try again."
-  public static let yours = "You made this pitch"
-  public static func scene(_ name: String) -> String { "Scene: \(name)" }
-  public static let sceneNote = "A new scene starts with the next game."
-  public static let changeScene = "CHANGE SCENE"
-  public static func pinDigits(_ d: String) -> String { "PIN \(d)" }
-  public static let pinNote = "Only you see it."
-  public static let fixed =
-    "Who can find it and the PIN were set when you made it. A pitch fades after 90 days without a game."
-  public static let stakes = "PULL UP STAKES"
-  public static func stakesTitle(_ name: String) -> String { "Pull up stakes at \(name)?" }
-  public static let stakesStops = "The pitch, its link and its tag stop working. Nobody can join or watch."
+  public static var sortGames: String { gameText("Most games") }
+  public static var sortLast: String { gameText("Last played") }
+  public static var madeItRow: String { gameText("Made it") }
+  public static func showMore(_ n: Int) -> String { gameText("SHOW \(n) MORE") }
+  public static var back: String { gameText("BACK") }
+  public static var following: String { gameText("Following") }
+  public static var followingNote: String { gameText("Find it under Following.") }
+  public static var notFollowing: String { gameText("Follow this pitch") }
+  public static var notFollowingNote: String { gameText("Find it under Following on Pick a pitch.") }
+  public static var follow: String { gameText("FOLLOW") }
+  public static var unfollow: String { gameText("UNFOLLOW") }
+  public static var followTooMany: String { gameText("You follow 50 pitches, the most there can be. Unfollow one first.") }
+  public static var followFailed: String { gameText("Couldn't do that. Try again.") }
+  public static var yours: String { gameText("You made this pitch") }
+  public static func scene(_ name: String) -> String { gameText("Scene: \(name)") }
+  public static var sceneNote: String { gameText("A new scene starts with the next game.") }
+  public static var changeScene: String { gameText("CHANGE SCENE") }
+  public static func pinDigits(_ d: String) -> String { gameText("PIN \(d)") }
+  public static var pinNote: String { gameText("Only you see it.") }
+  public static var fixed: String {
+    gameText("Who can find it and the PIN were set when you made it. A pitch fades after 90 days without a game.")
+  }
+  public static var stakes: String { gameText("PULL UP STAKES") }
+  public static func stakesTitle(_ name: String) -> String { gameText("Pull up stakes at \(name)?") }
+  public static var stakesStops: String { gameText("The pitch, its link and its tag stop working. Nobody can join or watch.") }
   public static func stakesStays(_ n: Int) -> String {
     n == 1
-      ? "The 1 game played here stays in each player's game log."
-      : n > 0 ? "The \(n) games played here stay in each player's game log." : "Nothing is lost from anyone's game log."
+      ? gameText("The 1 game played here stays in each player's game log.")
+      : n > 0 ? gameText("The \(n) games played here stay in each player's game log.") : gameText("Nothing is lost from anyone's game log.")
   }
-  public static let cancel = "CANCEL"
-  public static let stakesFailed = "Couldn't pull up stakes. Try again."
-  public static let stakesNotOwner = "Only the player who made this pitch can pull up stakes."
-  public static let stakesDone = "You pulled up stakes. Its games stay in each player's game log."
-  public static let fadedTitle = "This pitch has faded."
-  public static let fadedText = "Nobody played here for 90 days."
-  public static let againFailed = "Couldn't open it again. Try again."
+  public static var cancel: String { gameText("CANCEL") }
+  public static var stakesFailed: String { gameText("Couldn't pull up stakes. Try again.") }
+  public static var stakesNotOwner: String { gameText("Only the player who made this pitch can pull up stakes.") }
+  public static var stakesDone: String { gameText("You pulled up stakes. Its games stay in each player's game log.") }
+  public static var fadedTitle: String { gameText("This pitch has faded.") }
+  public static var fadedText: String { gameText("Nobody played here for 90 days.") }
+  public static var againFailed: String { gameText("Couldn't open it again. Try again.") }
   /// The web's scene words (src/ui/scene-tiles.js `SCENE_TEXT`) for CHANGE SCENE.
-  public static func sceneChanged(_ name: String) -> String { "The scene is now \(name). The next game uses it." }
-  public static let sceneFailed = "Couldn't change the scene. Try again."
-  public static let sceneNotOwner = "Only the player who made this pitch can change its scene."
+  public static func sceneChanged(_ name: String) -> String { gameText("The scene is now \(name). The next game uses it.") }
+  public static var sceneFailed: String { gameText("Couldn't change the scene. Try again.") }
+  public static var sceneNotOwner: String { gameText("Only the player who made this pitch can change its scene.") }
   /// How many players the card names before SEE ALL.
   public static let cardPlayers = 4
 
@@ -162,36 +164,36 @@ public enum PitchCardWords {
 /// You and other players (the 3.0 polish; the web's src/ui/you.js `YOU_TEXT`, word for
 /// word): a profile's top, badges, pitches, and another player's page.
 public enum YouWords {
-  public static let whatPlayersSee = "What players see"
-  public static let player = "Player"
-  public static let edit = "EDIT"
-  public static let share = "SHARE"
-  public static let done = "DONE"
-  public static let back = "BACK"
-  public static let badges = "Badges"
-  public static func badgesOwn(_ n: Int, of: Int) -> String { "\(n) of \(of) · newest first" }
-  public static func badgesTheirs(_ n: Int) -> String { "\(n) · newest first" }
-  public static let all = "ALL"
-  public static let noBadgesOwn = "No badges yet. Win a game to earn your first one."
-  public static let noBadgesTheirs = "No badges yet. Every game counts toward one."
-  public static let pitches = "Pitches"
-  public static let playsOn = "Plays on"
-  public static func pitchCount(_ n: Int) -> String { n == 1 ? "1 pitch" : "\(n) pitches" }
-  public static func seeAll(_ n: Int) -> String { "SEE ALL \(n)" }
-  public static let noPitchesOwn = "No pitches yet. Pitches you make and play on show here."
-  public static let noPitchesTheirs = "No pitches yet."
-  public static func withYou(_ n: Int) -> String { n == 1 ? "1 game with you" : "\(n) games with you" }
-  public static func games(_ n: Int) -> String { n == 1 ? "1 game" : "\(n) games" }
-  public static let madeIt = "made it"
-  public static let youPlayHere = "you play here too"
+  public static var whatPlayersSee: String { gameText("What players see") }
+  public static var player: String { gameText("Player") }
+  public static var edit: String { gameText("EDIT") }
+  public static var share: String { gameText("SHARE") }
+  public static var done: String { gameText("DONE") }
+  public static var back: String { gameText("BACK") }
+  public static var badges: String { gameText("Badges") }
+  public static func badgesOwn(_ n: Int, of: Int) -> String { gameText("\(n) of \(of) · newest first") }
+  public static func badgesTheirs(_ n: Int) -> String { gameText("\(n) · newest first") }
+  public static var all: String { gameText("ALL") }
+  public static var noBadgesOwn: String { gameText("No badges yet. Win a game to earn your first one.") }
+  public static var noBadgesTheirs: String { gameText("No badges yet. Every game counts toward one.") }
+  public static var pitches: String { gameText("Pitches") }
+  public static var playsOn: String { gameText("Plays on") }
+  public static func pitchCount(_ n: Int) -> String { n == 1 ? gameText("1 pitch") : gameText("\(n) pitches") }
+  public static func seeAll(_ n: Int) -> String { gameText("SEE ALL \(n)") }
+  public static var noPitchesOwn: String { gameText("No pitches yet. Pitches you make and play on show here.") }
+  public static var noPitchesTheirs: String { gameText("No pitches yet.") }
+  public static func withYou(_ n: Int) -> String { n == 1 ? gameText("1 game with you") : gameText("\(n) games with you") }
+  public static func games(_ n: Int) -> String { n == 1 ? gameText("1 game") : gameText("\(n) games") }
+  public static var madeIt: String { gameText("made it") }
+  public static var youPlayHere: String { gameText("you play here too") }
   public static let following = "following"
-  public static func lastGame(_ when: String) -> String { "last game \(when)" }
-  public static let noGames = "no games yet"
+  public static func lastGame(_ when: String) -> String { gameText("last game \(when)") }
+  public static var noGames: String { gameText("no games yet") }
   public static let loading = "Loading..."
-  public static let failed = "Couldn't load this player. Check the connection and try again."
-  public static let gone = "Nobody has that tag."
-  public static let tryAgain = "TRY AGAIN"
-  public static let aPlayer = "A player"
+  public static var failed: String { gameText("Couldn't load this player. Check the connection and try again.") }
+  public static var gone: String { gameText("Nobody has that tag.") }
+  public static var tryAgain: String { gameText("TRY AGAIN") }
+  public static var aPlayer: String { gameText("A player") }
   /// The newest badges a profile's shelf shows, and the pitches before SEE ALL.
   public static let shelfShows = 8
   public static let profilePitches = 3
@@ -201,24 +203,24 @@ public enum YouWords {
   public static let fadesSoonDays = 14
 
   // Your pitches, the full list
-  public static let yourTitle = "Your pitches"
+  public static var yourTitle: String { gameText("Your pitches") }
   public static func yourLead(_ n: Int) -> String {
-    n == 1 ? "1 pitch. The ones you made come first." : "\(n) pitches. The ones you made come first."
+    n == 1 ? gameText("1 pitch. The ones you made come first.") : gameText("\(n) pitches. The ones you made come first.")
   }
-  public static let madeByYou = "Made by you"
-  public static let playedOn = "Played on"
-  public static let followingGroup = "Following"
-  public static func showMore(_ n: Int) -> String { "SHOW \(n) MORE" }
-  public static func youPlayedCap(_ n: Int) -> String { "You played \(n)" }
-  public static func lastGameCap(_ when: String) -> String { "Last game \(when)" }
-  public static let noGamesCap = "No games yet"
-  public static func fadesIn(_ d: Int) -> String { d <= 1 ? "Fades in 1 day" : "Fades in \(d) days" }
-  public static let withoutGame = "without a game"
-  public static let faded = "Faded"
+  public static var madeByYou: String { gameText("Made by you") }
+  public static var playedOn: String { gameText("Played on") }
+  public static var followingGroup: String { gameText("Following") }
+  public static func showMore(_ n: Int) -> String { gameText("SHOW \(n) MORE") }
+  public static func youPlayedCap(_ n: Int) -> String { gameText("You played \(n)") }
+  public static func lastGameCap(_ when: String) -> String { gameText("Last game \(when)") }
+  public static var noGamesCap: String { gameText("No games yet") }
+  public static func fadesIn(_ d: Int) -> String { d <= 1 ? gameText("Fades in 1 day") : gameText("Fades in \(d) days") }
+  public static var withoutGame: String { gameText("without a game") }
+  public static var faded: String { gameText("Faded") }
   public static let pin = "PIN"
-  public static let shared = "LINK COPIED"
-  public static let profile = "Profile"
-  public static let account = "Account"
+  public static var shared: String { gameText("LINK COPIED") }
+  public static var profile: String { gameText("Profile") }
+  public static var account: String { gameText("Account") }
 
   /// The three groups of `account/pitches` (the web's `groupPitches`): a pitch is in one
   /// only, made beats played and played beats following.
@@ -258,9 +260,9 @@ public enum YouWords {
       }
       let mode: String? =
         switch p.mode {
-        case .invite: "Invite"
-        case .open: "Open"
-        case .nearby: "Open, nearby"
+        case .invite: gameText("Invite")
+        case .open: gameText("Open")
+        case .nearby: gameText("Open, nearby")
         case nil: nil
         }
       return (join([sceneName, last.map(lastGameCap) ?? noGamesCap, mode, p.pin ? pin : nil]), nil)
@@ -300,16 +302,16 @@ public enum YouWords {
     let f = DateFormatter()
     f.calendar = calendar
     f.timeZone = calendar.timeZone
-    f.locale = Locale(identifier: "en_US")
+    f.locale = ScreenWords.shared.locale(english: "en_US")
     if days < 7 {
       f.dateFormat = "EEEE"
       return f.string(from: at)
     }
-    if days < 14 { return "last week" }
+    if days < 14 { return gameText("last week") }
     f.dateFormat = "MMMM"
     let month = f.string(from: at)
     let year = calendar.component(.year, from: at)
-    return year == calendar.component(.year, from: now) ? "in \(month)" : "in \(month) \(year)"
+    return year == calendar.component(.year, from: now) ? gameText("in \(month)") : gameText("in \(month) \(year)")
   }
   /// "Camping king · Duluth, MN" (the web's `kingLine`): the avatar's name, then the city
   /// when one is set.

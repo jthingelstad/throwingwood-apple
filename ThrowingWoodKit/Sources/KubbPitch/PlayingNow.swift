@@ -102,40 +102,41 @@ public enum PlayingNow {
   static let offlineCodes: Set<URLError.Code> = [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed]
   /// The house levels, in the order the list shows them.
   public static let houseLevels = ["beginner", "club", "pro"]
-  static let levelWord = ["beginner": "Beginner", "club": "Club", "pro": "Pro", "mixed": "Mixed"]
+  static var levelWord: [String: String] { ["beginner": gameText("Beginner"), "club": gameText("Club"), "pro": gameText("Pro"), "mixed": gameText("Mixed")] }
 
   // MARK: - The words (the web's FIND_WORDS)
 
-  public static let title = "Playing now"
-  public static let houseTitle = "House pitches"
-  public static let houseLead =
-    "Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty seats."
-  public static let joinTitle = "Join a pitch"
-  public static let joinNone = "No open games want players right now."
-  public static let watchTitle = "Watch a pitch"
-  public static let watchNone = "No open games are under way right now."
-  public static let open = "OPEN"
-  public static let join = "JOIN"
-  public static let watch = "WATCH"
-  public static let offline = "Couldn't load pitches."
-  public static let offlineNow = "You're offline. Practice and bots still work."
+  public static var title: String { gameText("Playing now") }
+  public static var houseTitle: String { gameText("House pitches") }
+  public static var houseLead: String {
+    gameText("Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty seats.")
+  }
+  public static var joinTitle: String { gameText("Join a pitch") }
+  public static var joinNone: String { gameText("No open games want players right now.") }
+  public static var watchTitle: String { gameText("Watch a pitch") }
+  public static var watchNone: String { gameText("No open games are under way right now.") }
+  public static var open: String { gameText("OPEN") }
+  public static var join: String { gameText("JOIN") }
+  public static var watch: String { gameText("WATCH") }
+  public static var offline: String { gameText("Couldn't load pitches.") }
+  public static var offlineNow: String { gameText("You're offline. Practice and bots still work.") }
   /// A failed load with the last good list kept, dimmed: its time.
   public static func staleSince(_ at: Date) -> String {
-    "Couldn't load pitches. This list is from \(at.formatted(date: .omitted, time: .shortened))."
+    gameText("Couldn't load pitches. This list is from \(at.formatted(date: .omitted, time: .shortened)).")
   }
-  public static let tryAgain = "TRY AGAIN"
-  public static let nobodyOn = "Nobody is on a pitch right now. The house pitches always have bots."
-  public static let startPitch = "START A PITCH"
-  public static let looking = "Loading pitches"
-  public static let aPitch = "A pitch"
+  public static var tryAgain: String { gameText("TRY AGAIN") }
+  public static var nobodyOn: String { gameText("Nobody is on a pitch right now. The house pitches always have bots.") }
+  public static var startPitch: String { gameText("START A PITCH") }
+  public static var looking: String { gameText("Loading pitches") }
+  public static var aPitch: String { gameText("A pitch") }
   /// The bot mark beside a bot seat's name, and what VoiceOver says for it.
-  public static let bot = "BOT"
+  public static var bot: String { gameText("BOT") }
   public static let botSpoken = "bot"
   /// A signed-in member's mark beside its card in the lobby.
-  public static let signedIn = "Signed in"
+  public static var signedIn: String { gameText("Signed in") }
 
   /// A house pitch's mark in its lobby: "HOUSE · CLUB".
-  public static func houseTag(_ level: String) -> String { "HOUSE · \(Self.level(level).uppercased())" }
+  public static func houseTag(_ level: String) -> String { gameText("HOUSE · \(Self.level(level).uppercased())") }
   /// A level's word: "Beginner", "Club", "Pro", "Mixed".
   public static func level(_ level: String) -> String { levelWord[level] ?? level.capitalized }
   /// A house's line: its name and level ("Clubhouse Green · Club"), or the level alone.
@@ -143,12 +144,12 @@ public enum PlayingNow {
     name.map { "\($0) · \(Self.level(level))" } ?? Self.level(level)
   }
   public static func onNow(_ n: Int) -> String {
-    n == 0 ? "Nobody on now" : n == 1 ? "1 on now" : "\(n) on now"
+    n == 0 ? gameText("Nobody on now") : n == 1 ? gameText("1 on now") : gameText("\(n) on now")
   }
-  public static func seatsFree(_ n: Int) -> String { n == 1 ? "1 seat free" : "\(n) seats free" }
-  public static func bots(_ level: String?) -> String { level.map { "\(Self.level($0)) bots" } ?? "No bots" }
-  public static func score(_ s: (a: Int, b: Int)?) -> String { s.map { "\($0.a) to \($0.b)" } ?? "Score not shown" }
-  public static func players(_ n: Int) -> String { n == 1 ? "1 player" : "\(n) players" }
+  public static func seatsFree(_ n: Int) -> String { n == 1 ? gameText("1 seat free") : gameText("\(n) seats free") }
+  public static func bots(_ level: String?) -> String { level.map { gameText("\(Self.level($0)) bots") } ?? gameText("No bots") }
+  public static func score(_ s: (a: Int, b: Int)?) -> String { s.map { gameText("\($0.a) to \($0.b)") } ?? gameText("Score not shown") }
+  public static func players(_ n: Int) -> String { n == 1 ? gameText("1 player") : gameText("\(n) players") }
 
   /// A house row's words: "Clubhouse Green · Club · 2 on now".
   public static func line(_ h: HousePitch, name: String?) -> String {

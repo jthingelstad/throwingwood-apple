@@ -39,9 +39,9 @@ public enum Tags {
   }
 
   /// The tag line's words (the web's `TAG_LINE_TEXT`).
-  public static let copy = "COPY"
-  public static let copied = "COPIED"
-  public static func copyLabel(_ tag: String) -> String { "Copy the tag \(tag)" }
+  public static var copy: String { gameText("COPY") }
+  public static var copied: String { gameText("COPIED") }
+  public static func copyLabel(_ tag: String) -> String { gameText("Copy the tag \(tag)") }
   /// How long COPIED shows (the web's `COPIED_MS`).
   public static let copiedFor: Duration = .milliseconds(1600)
 }

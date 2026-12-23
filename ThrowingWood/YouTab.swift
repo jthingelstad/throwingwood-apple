@@ -125,7 +125,7 @@ struct OverCard<Content: View>: View {
         }
         .buttonStyle(.gamePlain)
         .offset(x: 16, y: -18)
-        .accessibilityLabel("Close")
+        .accessibilityLabel(gameText("Close"))
         .accessibilityIdentifier("\(id)-close")
       }
     }
@@ -444,7 +444,7 @@ struct BadgesTab: View {
       VStack(spacing: 4) {
         BadgeCoin(badge: b.id, level: b.level, size: wide ? 72 : 84, steps: b.steps, faded: true)
           .padding(.bottom, 2)
-        Text(b.name).font(displayFont(17, relativeTo: .headline)).multilineTextAlignment(.center)
+        Text(b.displayName).font(displayFont(17, relativeTo: .headline)).multilineTextAlignment(.center)
           .lineLimit(2).minimumScaleFactor(0.8)
           .fixedSize(horizontal: false, vertical: true)
         Text(BadgeBoard.tileLine(b)).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
@@ -465,7 +465,7 @@ struct BadgesTab: View {
     }
     .buttonStyle(.gamePlain)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(b.name), \(BadgeWords.level(b))")
+    .accessibilityLabel("\(b.displayName), \(BadgeWords.level(b))")
     .accessibilityValue(BadgeBoard.tileLine(b))
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("badges-item-\(b.id)")
@@ -481,11 +481,11 @@ private struct NextCard: View {
     HStack(spacing: 12) {
       BadgeCoin(badge: b.id, level: b.level, size: 64, steps: b.steps).padding(4)
       VStack(alignment: .leading, spacing: 6) {
-        Text(BadgesTabWords.next(b.name, BadgeBoard.nextLevel(b)))
+        Text(BadgesTabWords.next(b.displayName, BadgeBoard.nextLevel(b)))
           .font(displayFont(20, relativeTo: .headline)).foregroundStyle(Color.woodInk)
           .fixedSize(horizontal: false, vertical: true)
         if b.steps.count > 1 { GreenBar(pct: p.pct) }
-        Text(p.toNext ?? b.words ?? "").font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
+        Text(p.toNext ?? b.detail ?? "").font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
           .fixedSize(horizontal: false, vertical: true)
       }
       .frame(maxWidth: .infinity, alignment: .leading)

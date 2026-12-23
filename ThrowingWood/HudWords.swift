@@ -1,13 +1,14 @@
+import KubbPitch
 import KubbRenderer
 import UIKit
 
 /// The engine's prompts are the crank's; on the linear meter they read as its own motion.
 func linearWords(_ prompt: String?) -> String? {
   switch prompt {
-  case "WIND BACK": "DRAW BACK"
-  case "FLICK!": "FLING!"
-  case "CRANK DOWN": "BACK TO MIDDLE"
-  default: prompt
+  case "WIND BACK": gameText("DRAW BACK")
+  case "FLICK!": gameText("FLING!")
+  case "CRANK DOWN": gameText("BACK TO MIDDLE")
+  default: prompt.map(ScreenWords.shared.label)
   }
 }
 
@@ -16,7 +17,7 @@ func linearWords(_ prompt: String?) -> String? {
 /// words them.
 func timedWords(_ prompt: String?, linear: Bool) -> String? {
   if prompt == "WIND BACK" { return TimedThrow.idlePrompt }
-  return linear ? linearWords(prompt) : prompt
+  return linear ? linearWords(prompt) : prompt.map(ScreenWords.shared.label)
 }
 
 extension PracticeHUD {

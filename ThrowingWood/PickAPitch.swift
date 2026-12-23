@@ -173,7 +173,7 @@ struct PickAPitch: View {
         } label: {
           Image(systemName: "xmark.circle.fill").font(.system(size: 18)).frame(width: 36, height: 36)
         }
-        .accessibilityLabel("Clear")
+        .accessibilityLabel(gameText("Clear"))
       }
     }
     .foregroundStyle(Color.woodInk)
@@ -224,7 +224,7 @@ struct PickAPitch: View {
     .opacity(offline ? 0.45 : 1)
     .disabled(offline)
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Filters")
+    .accessibilityLabel(gameText("Filters"))
   }
 
   /// By scene: the nine as picture tiles, three by three; one press picks.
@@ -409,12 +409,12 @@ struct PickAPitch: View {
     QuietButton(PickWords.yourGames.uppercased()) { model.push(.games) }
       .accessibilityIdentifier("home-games")
     // the practice pitch, where nothing counts (the web's is /practice/ on its landing)
-    QuietButton("PRACTICE", action: model.openPractice)
+    QuietButton(gameText("PRACTICE"), action: model.openPractice)
       .accessibilityIdentifier("home-practice")
     if model.offersDisplay {
       // the Apple TV's pitch display on a spare iPad (docs/ONLINE.md "An iPad as the
       // pitch display")
-      QuietButton("PITCH DISPLAY", action: model.openDisplay)
+      QuietButton(gameText("PITCH DISPLAY"), action: model.openDisplay)
         .accessibilityHint(DisplayWords.offer)
         .accessibilityIdentifier("home-display")
     }

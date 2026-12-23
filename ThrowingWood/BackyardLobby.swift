@@ -63,12 +63,12 @@ struct BackyardLobby: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("options")
-    .alert("You have an unfinished match", isPresented: $confirmNewMatch) {
-      Button("Resume") { model.solo() }
-      Button("New Match", role: .destructive) { model.start(throw: throwNow) }
-      Button("Cancel", role: .cancel) {}
+    .alert(gameText("You have an unfinished match"), isPresented: $confirmNewMatch) {
+      Button(gameText("Resume")) { model.solo() }
+      Button(gameText("New Match"), role: .destructive) { model.start(throw: throwNow) }
+      Button(gameText("Cancel"), role: .cancel) {}
     } message: {
-      Text("Starting a new match will replace your saved game.")
+      Text(gameText("Starting a new match will replace your saved game."))
     }
     .sheet(item: $sheet) { s in sheetView(s) }
     .fullScreenCover(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } })) {

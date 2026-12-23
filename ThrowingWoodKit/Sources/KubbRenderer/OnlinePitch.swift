@@ -242,7 +242,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   public var pitchTitle: String? { pitchName ?? pitchTag }
   /// Each side's team name as shown (the document's `teamNames` when it passes, else
   /// "Team A" / "Team B"): a side of several plays under it, and the lobby shows PLAYS AS.
-  public private(set) var teamNames: [String: String] = ["A": "Team A", "B": "Team B"]
+  public private(set) var teamNames: [String: String] = ["A": gameText("Team A"), "B": gameText("Team B")]
   public private(set) var options: [String: String] = [:]
   /// The rows the lobby offers: the lobby engine's card for the room's scene
   /// (`pitch.optionRows({ scene })`, since 0.14): Scene first, a Surface row only where
@@ -402,7 +402,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     return PitchGames.tonight(games, now: Int(now.timeIntervalSince1970 * 1000)).map(PitchGames.tonightWords)
   }
   /// The scene's name for THIS PITCH'S GAMES' head.
-  public var lobbySceneName: String { SceneID.catalogue.first { $0.id == lobbyScene }?.name ?? "Park" }
+  public var lobbySceneName: String { SceneID.catalogue.first { $0.id == lobbyScene }?.name ?? gameText("Park") }
   /// A side's name in a games line as a screen shows it: the match's "Computer" is "Bot".
   public static func shownSide(_ name: String) -> String { SeatWords.shown(name, level: nil) }
   /// The host's answer to PLAY AGAIN (the document's `again`, engine 1.13.1): starts the
@@ -863,7 +863,7 @@ public enum LobbyEntry: Identifiable, Equatable {
               var kept = Self.keptOptions(defaults)
               kept["games"] = nil
               try await controller.prepareLobby(options: kept, made: made)
-            } catch { if !ended && !suspended { note = "Could not prepare the lobby." } }
+            } catch { if !ended && !suspended { note = gameText("Could not prepare the lobby.") } }
           }
         } else if pitch.version == 0 && pitch.isHost && pitch.document == .null {
           if observing {
@@ -885,7 +885,7 @@ public enum LobbyEntry: Identifiable, Equatable {
               kept["games"] = nil
               // no name: nothing is spun (web #408), and the pitch goes by its tag
               try await controller.prepareLobby(options: kept)
-            } catch { if !ended && !suspended { note = "Could not prepare the lobby." } }
+            } catch { if !ended && !suspended { note = gameText("Could not prepare the lobby.") } }
           }
         }
         firstJoin = false
@@ -1019,7 +1019,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     members = pitch.members.compactMap { m in
       guard let id = m["id"]?.string else { return nil }
       return PitchMember(
-        id: id, name: shown[id] ?? "Someone",
+        id: id, name: shown[id] ?? gameText("Someone"),
         connected: m["connected"]?.bool == true, host: pitch.host == id, you: id == pitch.you,
         side: a.contains(id) ? "A" : b.contains(id) ? "B" : nil,
         throwLevel: takesThrow
@@ -1146,7 +1146,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       players: members.filter { !$0.you && ($0.side != nil || $0.host) }.map(\.id),
       host: isHost && !observing,
       isNewer: { newer[$0] ?? false },
-      name: { id in members.first { $0.id == id }?.name ?? "Someone" })
+      name: { id in members.first { $0.id == id }?.name ?? gameText("Someone") })
   }
   /// A seated player's card when the host carries no engine this build does: newer or
   /// older by the newest each carries.
@@ -1252,7 +1252,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       row.set(text)
       return row
     }
-    let row = NameRowModel(names: controller.names, kind: .team, text: text, label: "Team \(side)'s name")
+    let row = NameRowModel(names: controller.names, kind: .team, text: text, label: gameText("Team \(side)'s name"))
     row.onChange = { [weak self] t in
       Task { [weak self] in try? await self?.teamName(side, t) }
     }
@@ -1268,7 +1268,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   public func addComputer(_ side: String, level: String = "club") async throws {
     guard isHost, !observing else { return }
     guard let id = try await controller.addComputer(side: side, level: level) else {
-      if players(side).count >= teamMax { note = "Team \(side) is full." }
+      if players(side).count >= teamMax { note = gameText("Team \(side) is full.") }
       return
     }
     try refreshPitch()
@@ -1318,7 +1318,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       try refreshPitch()
       say(name, .across(side))
     } else if full {
-      note = "Team \(side) is full."
+      note = gameText("Team \(side) is full.")
       changed?()
     }
   }
@@ -1380,7 +1380,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     } else if !started, let mismatch = controller.mismatch {
       let m = try JSONNode.parse(mismatch)
       let ids = (m["differ"]?.items ?? []) + (m["unknown"]?.items ?? [])
-      let who = ids.map { id in members.first { $0.id == id.string }?.name ?? "Someone" }
+      let who = ids.map { id in members.first { $0.id == id.string }?.name ?? gameText("Someone") }
       let chosen = try controller.roomEngine()
       note = chosen["engine"]?.string == nil ? try blocked(chosen) : VersionWords.another(who)
     }
@@ -1735,7 +1735,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     case .failure:
       if let latest = controller.match { try? restore(latest) }
       try? seat()
-      note = "The pitch did not take that. Try again."
+      note = gameText("The pitch did not take that. Try again.")
     }
     changed?()
   }

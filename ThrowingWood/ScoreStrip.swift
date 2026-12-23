@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -75,7 +76,7 @@ struct ScoreStrip: View {
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
     .background(RoundedRectangle(cornerRadius: 10).fill(Color.woodInk).offset(x: 3, y: 3))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(counts ?? ([us.name, them?.name].compactMap { $0 }.joined(separator: " versus ")))
+    .accessibilityLabel(counts ?? ([us.name, them?.name].compactMap { $0 }.joined(separator: gameText(" versus "))))
     .accessibilityIdentifier("score-strip")
   }
 
@@ -138,7 +139,7 @@ struct ThrowSteps: View {
   /// In the rail (a wide screen): a row that wraps, the chips on their own dark ground
   /// (SceneSkin.lookPlate, the web's .look-steps.row).
   var row = false
-  static let words = ["THROW", "POWER", "RELEASE"]
+  static var words: [String] { [gameText("THROW"), gameText("POWER"), gameText("RELEASE")] }
   private static let keys = ["throw", "power", "release"]
   var body: some View {
     let at = Self.keys.firstIndex(of: now) ?? 0
@@ -161,7 +162,7 @@ struct ThrowSteps: View {
     .dynamicTypeSize(.xSmall ... .large)
     .allowsHitTesting(false)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Step \(at + 1) of 3, \(Self.words[at].lowercased())")
+    .accessibilityLabel(gameText("Step \(at + 1) of 3, \(Self.words[at].lowercased())"))
     .accessibilityIdentifier("look-steps")
   }
 
@@ -258,9 +259,9 @@ struct PracticeLook: View {
   private var strip: some View {
     let line = !screen.wide && pitch.canAim ? pitch.advantageText : nil
     return ScoreStrip(
-      us: StripSide(name: "Practice", face: myFace, team: "A", pips: nil, advantage: line), them: nil,
-      pillName: "Practice", pillLine: Self.line(railAt: pitch.railAt, drill: pitch.drilling),
-      counts: line.map { "Practice. \($0)" }
+      us: StripSide(name: gameText("Practice"), face: myFace, team: "A", pips: nil, advantage: line), them: nil,
+      pillName: gameText("Practice"), pillLine: Self.line(railAt: pitch.railAt, drill: pitch.drilling),
+      counts: line.map { gameText("Practice. \($0)") }
     ) { model.screen = .practiceMenu }
   }
 
@@ -367,9 +368,9 @@ struct PracticeLook: View {
   /// drilling, and railCount): "BATONS · 5 BASE KUBBS", "BATONS · 2 FIELD KUBBS",
   /// "KUBBS · AT THE KING". It says the same word as the corner row's pressed button.
   static func line(railAt: String?, drill: Bool = false) -> String {
-    var line = drill ? "KUBBS" : "BATONS"
+    var line = drill ? gameText("KUBBS") : gameText("BATONS")
     if let r = railAt, r.hasPrefix("BASE "), let n = Int(r.dropFirst(5)) {
-      line += " · \(n) BASE \(n == 1 ? "KUBB" : "KUBBS")"
+      line += gameText(" · \(n) BASE \(n == 1 ? gameText("KUBB") : gameText("KUBBS"))")
     } else if let at = HeaderWords.aimsAt(railAt) {
       line += " · " + at.uppercased()
     }
@@ -393,18 +394,18 @@ struct CornerRow: View {
     let on = pitch.drilling
     HStack(alignment: .top, spacing: 8 - 2 * CornerPlate.reach) {
       HStack(spacing: -TW.line - 2 * CornerPlate.reach) {
-        Button("BATONS") { act { try pitch.practiceDrill(false) } }
+        Button(gameText("BATONS")) { act { try pitch.practiceDrill(false) } }
           .buttonStyle(CornerPlate(pressedOn: !on, edge: .leading))
           .accessibilityAddTraits(!on ? .isSelected : [])
           .accessibilityIdentifier("batons")
-        Button("KUBBS") { act { try pitch.practiceDrill(true) } }
+        Button(gameText("KUBBS")) { act { try pitch.practiceDrill(true) } }
           .buttonStyle(CornerPlate(pressedOn: on, edge: .trailing))
           .accessibilityAddTraits(on ? .isSelected : [])
           .accessibilityIdentifier("drill")
       }
       .accessibilityElement(children: .contain)
-      .accessibilityLabel("Throw")
-      Button("RESET") { act { try pitch.practiceReset() } }
+      .accessibilityLabel(gameText("Throw"))
+      Button(gameText("RESET")) { act { try pitch.practiceReset() } }
         .buttonStyle(CornerPlate(pressedOn: false, edge: nil))
         .accessibilityIdentifier("reset")
     }

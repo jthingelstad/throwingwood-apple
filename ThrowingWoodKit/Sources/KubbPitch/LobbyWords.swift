@@ -4,39 +4,39 @@ import Foundation
 /// Us and Them, the one pill of facts, a centred card for every seat, the pitch menu and
 /// PLAY. READY and Sides are the web's alone (Jamie, 2026-12-15): no words for them here.
 public enum LobbyWords {
-  public static let back = "Back"
-  public static let menu = "Pitch menu"
-  public static let play = "PLAY"
+  public static var back: String { gameText("Back") }
+  public static var menu: String { gameText("Pitch menu") }
+  public static var play: String { gameText("PLAY") }
 
   // MARK: the note over PLAY (the LWait board)
 
   public static func openSeats(_ n: Int) -> String {
-    n == 1 ? "1 seat open: tap it to fill" : "\(n) seats open: tap to fill"
+    n == 1 ? gameText("1 seat open: tap it to fill") : gameText("\(n) seats open: tap to fill")
   }
-  public static let tapSeat = "Tap a seat to play"
-  public static func emptySide(_ side: String, _ bot: String) -> String { "\(side): \(bot) plays" }
-  public static func starts(_ host: String) -> String { "\(host) starts the game" }
-  public static let hostStarts = "The host starts the game"
+  public static var tapSeat: String { gameText("Tap a seat to play") }
+  public static func emptySide(_ side: String, _ bot: String) -> String { gameText("\(side): \(bot) plays") }
+  public static func starts(_ host: String) -> String { gameText("\(host) starts the game") }
+  public static var hostStarts: String { gameText("The host starts the game") }
 
   // MARK: the head
 
-  public static let quick = "Quick Pitch"
-  public static let quickLine = "today only"
-  public static let quickNote = "Sign in to make a pitch that lasts."
-  public static let house = "House"
+  public static var quick: String { gameText("Quick Pitch") }
+  public static var quickLine: String { gameText("today only") }
+  public static var quickNote: String { gameText("Sign in to make a pitch that lasts.") }
+  public static var house: String { gameText("House") }
   public static let pin = "PIN"
   public static func modeWord(_ mode: PitchVisibility) -> String {
     switch mode {
-    case .invite: "Invite only"
-    case .open: "Open pitch"
-    case .nearby: "Nearby"
+    case .invite: gameText("Invite only")
+    case .open: gameText("Open pitch")
+    case .nearby: gameText("Nearby")
     }
   }
 
   // MARK: a seat (the GSeat part)
 
-  public static let fill = "Tap to fill"
-  public static let sit = "Tap to sit"
+  public static var fill: String { gameText("Tap to fill") }
+  public static var sit: String { gameText("Tap to sit") }
   public static let you = "you"
   public static let host = "host"
   public static let guest = "guest"
@@ -44,127 +44,134 @@ public enum LobbyWords {
   public static let away = "away"
   /// "Easy throw", "Standard throw", "Hard throw".
   public static func throwLine(_ level: String?) -> String {
-    let word = ["easy": "Easy", "standard": "Standard", "hard": "Hard"][level ?? "standard"] ?? "Standard"
-    return "\(word) throw"
+    let word = ["easy": gameText("Easy"), "standard": gameText("Standard"), "hard": gameText("Hard")][level ?? "standard"] ?? gameText("Standard")
+    return gameText("\(word) throw")
   }
 
   // MARK: the box's foot
 
-  public static let game = "This game"
-  public static let watching = "Watching"
-  public static let watchNone = "Nobody"
+  public static var game: String { gameText("This game") }
+  public static var watching: String { gameText("Watching") }
+  public static var watchNone: String { gameText("Nobody") }
   /// You with no seat and nobody else watching (web 3.1.21).
-  public static let watchYou = "You"
+  public static var watchYou: String { gameText("You") }
   /// Where nobody is off the teams (the TV's lobby).
-  public static let noneWatching = "No one watching"
-  public static func more(_ n: Int) -> String { "and \(n) more" }
+  public static var noneWatching: String { gameText("No one watching") }
+  public static func more(_ n: Int) -> String { gameText("and \(n) more") }
 
   // MARK: the seat cards (LSeatOpen, LSeatPerson, LSeatBot)
 
-  public static let fillTitle = "Fill this seat"
-  public static let invite = "INVITE BY LINK"
-  public static let tellTag = "Or tell them the tag"
-  public static let orBot = "Or add a bot"
-  public static let sitHere = "SIT HERE"
-  public static let profile = "VIEW PROFILE"
+  public static var fillTitle: String { gameText("Fill this seat") }
+  public static var invite: String { gameText("INVITE BY LINK") }
+  public static var tellTag: String { gameText("Or tell them the tag") }
+  public static var orBot: String { gameText("Or add a bot") }
+  public static var sitHere: String { gameText("SIT HERE") }
+  public static var profile: String { gameText("VIEW PROFILE") }
   /// "MOVE TO THEM", "MOVE TO US".
-  public static func moveTo(_ side: String) -> String { "MOVE TO \(side.uppercased())" }
-  public static let remove = "REMOVE FROM PITCH"
-  public static let removeBot = "REMOVE BOT"
-  public static let level = "Level"
-  public static let done = "DONE"
-  public static let cancel = "CANCEL"
+  public static func moveTo(_ side: String) -> String { gameText("MOVE TO \(side.uppercased())") }
+  public static var remove: String { gameText("REMOVE FROM PITCH") }
+  public static var removeBot: String { gameText("REMOVE BOT") }
+  public static var level: String { gameText("Level") }
+  public static var done: String { gameText("DONE") }
+  public static var cancel: String { gameText("CANCEL") }
   /// "with us", "with Them" (a side's word, or its team name to a watcher).
-  public static func withSide(_ side: String) -> String { "with \(side == SideWord.us ? "us" : side)" }
-  public static let yourThrow = "Your throw"
+  public static func withSide(_ side: String) -> String { gameText("with \(side == SideWord.us ? gameText("us") : side)") }
+  public static var yourThrow: String { gameText("Your throw") }
   /// Why the throw cannot change: a match on a pitch this device plays has started
   /// (Jamie, 2026-12-19; OnlinePitch.throwLocked).
-  public static let throwLocked = "Locked until this game ends."
+  public static var throwLocked: String { gameText("Locked until this game ends.") }
   // FOLLOW in the lobby's head (Follow a pitch, the web's src/ui/lobby.jsx, 2026-12-19)
-  public static let follow = "FOLLOW"
-  public static let following = "FOLLOWING"
-  public static let followOn = "Following. You'll get a notification when a player comes."
+  public static var follow: String { gameText("FOLLOW") }
+  public static var following: String { gameText("FOLLOWING") }
+  public static var followOn: String { gameText("Following. You'll get a notification when a player comes.") }
   /// Followed, but iOS's notifications are off for the app (the web's says the browser's).
   public static func followDenied(device: String) -> String {
-    "Following. Notifications are off for Throwing Wood in the \(device)'s Settings."
+    gameText("Following. Notifications are off for Throwing Wood in the \(device)'s Settings.")
   }
-  public static let followQuiet = "Following. Find it under Following on Pick a pitch."
-  public static let followTooMany = "You follow 50 pitches, the most there can be. Unfollow one first."
-  public static let followFailed = "Couldn't do that. Try again."
-  public static let unfollowed = "Not following this pitch."
-  public static let sitOut = "SIT OUT"
-  public static let noProfile = "No profile yet."
+  public static var followQuiet: String { gameText("Following. Find it under Following on Pick a pitch.") }
+  public static var followTooMany: String { gameText("You follow 50 pitches, the most there can be. Unfollow one first.") }
+  public static var followFailed: String { gameText("Couldn't do that. Try again.") }
+  public static var unfollowed: String { gameText("Not following this pitch.") }
+  public static var sitOut: String { gameText("SIT OUT") }
+  public static var noProfile: String { gameText("No profile yet.") }
   /// The kick's question (the Confirms board).
-  public static func removeQuestion(_ name: String) -> String { "Remove \(name)?" }
+  public static func removeQuestion(_ name: String) -> String { gameText("Remove \(name)?") }
   public static func removeDetail(_ name: String) -> String {
-    "\(name) leaves this pitch and cannot join it again. Anyone else can still join with the link."
+    gameText("\(name) leaves this pitch and cannot join it again. Anyone else can still join with the link.")
   }
 
   // MARK: the pitch menu (LMenu)
 
-  public static func madeBy(_ name: String) -> String { "made by \(name)" }
-  public static let share = "Share"
-  public static func shareLine(_ tag: String?) -> String { tag.map { "Link and tag \($0)" } ?? "The link" }
-  public static let shareGo = "SHARE"
-  public static let options = "Options"
-  public static func optionsLine(_ line: String) -> String { "For this game: \(line)" }
-  public static let edit = "EDIT"
-  public static let view = "VIEW"
-  public static let changeScene = "Change scene"
-  public static let change = "CHANGE"
-  public static let pinLine = "Set when the pitch was made"
-  public static let pinOn = "ON"
-  public static let shuffle = "Shuffle teams"
-  public static let shuffled = "Teams shuffled."
-  public static let noShuffle = "Could not shuffle. Try again."
-  public static let shuffleGo = "SHUFFLE"
-  public static let lastGame = "Last game"
-  public static let replayLine = "Watch the replay"
-  public static let card = "This pitch"
-  public static let cardLine = "Follow, players, games"
-  public static let open = "OPEN"
-  public static let games = "Games"
+  public static func madeBy(_ name: String) -> String { gameText("made by \(name)") }
+  public static var share: String { gameText("Share") }
+  public static func shareLine(_ tag: String?) -> String { tag.map { gameText("Link and tag \($0)") } ?? gameText("The link") }
+  public static var shareGo: String { gameText("SHARE") }
+  public static var options: String { gameText("Options") }
+  public static func optionsLine(_ line: String) -> String { gameText("For this game: \(line)") }
+  public static var edit: String { gameText("EDIT") }
+  public static var view: String { gameText("VIEW") }
+  public static var changeScene: String { gameText("Change scene") }
+  public static var change: String { gameText("CHANGE") }
+  public static var pinLine: String { gameText("Set when the pitch was made") }
+  public static var pinOn: String { gameText("ON") }
+  public static var shuffle: String { gameText("Shuffle teams") }
+  public static var shuffled: String { gameText("Teams shuffled.") }
+  public static var noShuffle: String { gameText("Could not shuffle. Try again.") }
+  public static var shuffleGo: String { gameText("SHUFFLE") }
+  public static var lastGame: String { gameText("Last game") }
+  public static var replayLine: String { gameText("Watch the replay") }
+  public static var card: String { gameText("This pitch") }
+  public static var cardLine: String { gameText("Follow, players, games") }
+  public static var open: String { gameText("OPEN") }
+  public static var games: String { gameText("Games") }
 
   // MARK: the options card (LOptions)
 
-  public static let optionsTitle = "This game"
-  public static let optionsSub = "For the next game only"
-  public static func setBy(_ host: String) -> String { "\(host) sets these." }
+  public static var optionsTitle: String { gameText("This game") }
+  public static var optionsSub: String { gameText("For the next game only") }
+  public static func setBy(_ host: String) -> String { gameText("\(host) sets these.") }
   /// "Them plays as" over a side's team name.
-  public static func teamName(_ side: String) -> String { "\(side) plays as" }
-  public static func watchingTitle(_ n: Int) -> String { "Watching · \(n)" }
+  public static func teamName(_ side: String) -> String { gameText("\(side) plays as") }
+  public static func watchingTitle(_ n: Int) -> String { gameText("Watching · \(n)") }
   /// A setting the newest engine has and the next game's does not (the web's
   /// `newerValue`, `newerNote`, `newerOff`; docs/ENGINES.md): kept, shown, never dropped.
-  public static let newerValue = "Not on this pitch"
-  public static func newerNote(_ version: String) -> String { "Needs every player on version \(version)." }
+  public static var newerValue: String { gameText("Not on this pitch") }
+  public static func newerNote(_ version: String) -> String { gameText("Needs every player on version \(version).") }
   /// Under the seats while such a setting is on: no names, nobody at fault.
   public static func newerOff(_ names: [String]) -> String {
-    let list = names.count < 2 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + names.last!
-    return "\(list) \(names.count > 1 ? "are" : "is") off for this game: not every player has the newest Throwing Wood."
+    let list = names.count < 2 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + gameText(" and ") + names.last!
+    return gameText("\(list) \(names.count > 1 ? gameText("are") : gameText("is")) off for this game: not every player has the newest Throwing Wood.")
   }
 
   /// The game's rows as the lobby names them, in its order, the empty side's last.
   public static let order = ["opening", "raising", "wind", "togo", "stacking", "computer"]
-  public static let rows = [
-    "opening": "First turns", "raising": "Raising", "wind": "Wind", "togo": "Throw for first",
-    "stacking": "Kubb Stacking",
-  ]
+  public static var rows: [String: String] {
+    [
+      "opening": gameText("First turns"), "raising": gameText("Raising"), "wind": gameText("Wind"), "togo": gameText("Throw for first"),
+      "stacking": gameText("Kubb Stacking"),
+    ]
+  }
   /// Kubb Stacking's note (engine 3.3.0), on or off: Jamie's words for the setting
   /// (2026-12-20), the web's `LOBBY_TEXT.notes.stacking`.
-  public static let stackingNote =
-    "When thrown kubbs touch in the opposing half, stand them together as a stack where they landed, making them easier to knock down."
-  public static let values = [
-    "opening": ["2-4-6": "2-4-6", "six": "6 batons"],
-    "raising": ["hand": "By hand", "auto": "Auto"],
-  ]
-  public static let notes = [
-    "opening": [
-      "2-4-6": "The first team throws 2 batons, the next 4, then 6 each.",
-      "six": "Every turn is 6 batons, the first one too.",
-    ],
-    "togo": ["on": "A throw at the king picks who goes first.", "off": "Team A throws first."],
-    "stacking": ["on": stackingNote, "off": stackingNote],
-  ]
+  public static var stackingNote: String {
+    gameText("When thrown kubbs touch in the opposing half, stand them together as a stack where they landed, making them easier to knock down.")
+  }
+  public static var values: [String: [String: String]] {
+    [
+      "opening": ["2-4-6": "2-4-6", "six": gameText("6 batons")],
+      "raising": ["hand": gameText("By hand"), "auto": gameText("Auto")],
+    ]
+  }
+  public static var notes: [String: [String: String]] {
+    [
+      "opening": [
+        "2-4-6": gameText("The first team throws 2 batons, the next 4, then 6 each."),
+        "six": gameText("Every turn is 6 batons, the first one too."),
+      ],
+      "togo": ["on": gameText("A throw at the king picks who goes first."), "off": gameText("Team A throws first.")],
+      "stacking": ["on": stackingNote, "off": stackingNote],
+    ]
+  }
 
   /// The head's pill: "Beach · Nearby" with the PIN after it (the lock is drawn) and the
   /// tag when the title is the pitch's name; a house pitch's "Park · House · Club"; a
@@ -195,11 +202,11 @@ public enum LobbyWords {
   /// `wind` is the wind row's own word for its value. The web leads with its Sides
   /// ("2 v 2"), which the Apple apps do not have.
   public static func gameLine(_ options: [String: String], wind: String?) -> String {
-    let opening = ["2-4-6": "2-4-6", "six": "6 batons"][options["opening"] ?? ""]
-    let raising = options["raising"] == "auto" ? "raise auto" : nil
-    let windWord = options["wind"] != nil ? "wind \((wind ?? options["wind"] ?? "").lowercased())" : nil
-    let togo = options["togo"] == "on" ? "throw for first" : nil
-    let stacking = options["stacking"] == "on" ? "kubb stacking" : nil
+    let opening = ["2-4-6": "2-4-6", "six": gameText("6 batons")][options["opening"] ?? ""]
+    let raising = options["raising"] == "auto" ? gameText("raise auto") : nil
+    let windWord = options["wind"] != nil ? gameText("wind \((wind ?? options["wind"] ?? "").lowercased())") : nil
+    let togo = options["togo"] == "on" ? gameText("throw for first") : nil
+    let stacking = options["stacking"] == "on" ? gameText("kubb stacking") : nil
     return [opening, raising, windWord, togo, stacking].compactMap { $0 }.joined(separator: " · ")
   }
 
@@ -207,18 +214,20 @@ public enum LobbyWords {
 
   /// How each level plays (the web's `BOT_PLAYS`): a bot's card's line, and with `more`
   /// the Add a bot rows' elsewhere.
-  public static let botPlays: [String: (line: String, more: String?)] = [
-    "beginner": ("Tosses its kubbs and misses plenty.", "Good for learning."),
-    "club": ("Hits its share and drops its kubbs in loose groups.", nil),
-    "pro": ("Rarely misses. Drops tight groups.", "Bring your best."),
-  ]
-  public static let botLevels = [("beginner", "Beginner"), ("club", "Club"), ("pro", "Pro")]
+  public static var botPlays: [String: (line: String, more: String?)] {
+    [
+      "beginner": (gameText("Tosses its kubbs and misses plenty."), gameText("Good for learning.")),
+      "club": (gameText("Hits its share and drops its kubbs in loose groups."), nil),
+      "pro": (gameText("Rarely misses. Drops tight groups."), gameText("Bring your best.")),
+    ]
+  }
+  public static var botLevels: [(String, String)] { [("beginner", gameText("Beginner")), ("club", gameText("Club")), ("pro", gameText("Pro"))] }
   public static func levelWord(_ level: String) -> String {
-    botLevels.first { $0.0 == level }?.1 ?? (level == "kid" ? "Kid" : level.capitalized)
+    botLevels.first { $0.0 == level }?.1 ?? (level == "kid" ? gameText("Kid") : level.capitalized)
   }
   /// "Club Bot" (the web's `botLevelName`).
   public static func botName(_ level: String) -> String {
-    "\(botLevels.first { $0.0 == level }?.1 ?? "Club") Bot"
+    gameText("\(botLevels.first { $0.0 == level }?.1 ?? gameText("Club")) Bot")
   }
 }
 
@@ -226,7 +235,7 @@ public enum LobbyWords {
 /// Them; to someone with no seat, the team names.
 public enum SideWord {
   public static let us = "Us"
-  public static let them = "Them"
+  public static var them: String { gameText("Them") }
   public static func of(_ mySide: String?, teamName: (String) -> String) -> [String: String] {
     switch mySide {
     case "A": ["A": us, "B": them]

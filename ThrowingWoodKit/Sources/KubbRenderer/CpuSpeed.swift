@@ -26,7 +26,7 @@ public enum CpuSpeed {
   /// "1X", "2X", "4X": the button's words (the web's).
   public static func label(_ v: Int) -> String { "\(v)X" }
   /// VoiceOver: "Computer's speed, 2 times".
-  public static func spoken(_ v: Int) -> String { v == 1 ? "Normal" : "\(v) times" }
+  public static func spoken(_ v: Int) -> String { v == 1 ? gameText("Normal") : gameText("\(v) times") }
 }
 
 extension PitchSession {

@@ -463,7 +463,7 @@ private struct SignInButton: View {
     .buttonStyle(.gamePlain)
     .fixedSize(horizontal: true, vertical: false)
     .accessibilityLabel(BarWords.signIn)
-    .accessibilityHint("Optional. Keeps your profile.")
+    .accessibilityHint(gameText("Optional. Keeps your profile."))
     .accessibilityIdentifier("home-signin")
   }
 }

@@ -42,8 +42,8 @@ public struct MatchLink: Equatable, Sendable {
 
 /// The link card's words, the web's (`openShareCard`).
 public enum LinkWords {
-  public static let title = "Share this match"
-  public static let copyLink = "COPY LINK"
-  public static let copied = "Copied the link."
-  public static let back = "BACK"
+  public static var title: String { gameText("Share this match") }
+  public static var copyLink: String { gameText("COPY LINK") }
+  public static var copied: String { gameText("Copied the link.") }
+  public static var back: String { gameText("BACK") }
 }

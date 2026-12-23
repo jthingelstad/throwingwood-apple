@@ -74,57 +74,61 @@ public struct NearPitch: Equatable, Sendable, Identifiable {
 
 /// The words (the web's FIND_WORDS).
 public enum PlaceWords {
-  public static let nearTitle = "Pitches near me"
-  public static let nearLead = "Pitches their makers listed, nearest first. Anyone can open one."
-  public static let nearByCity = "Nearest to your profile's city."
-  public static let nearByHere = "Nearest to where you are."
-  public static let nearAsk = "Use your location to see listed pitches near you."
-  public static let nearUse = "USE MY LOCATION"
-  public static let nearNone = "No pitches set near you yet. Start one and set its place."
-  public static let nearDenied =
-    "The iPhone did not share your location. Allow it in Settings, or add a city to your profile in Settings to search from it."
-  public static let nearNoFix = "Your location could not be found just now. Try again."
-  public static let offline = "Couldn't load pitches."
+  public static var nearTitle: String { gameText("Pitches near me") }
+  public static var nearLead: String { gameText("Pitches their makers listed, nearest first. Anyone can open one.") }
+  public static var nearByCity: String { gameText("Nearest to your profile's city.") }
+  public static var nearByHere: String { gameText("Nearest to where you are.") }
+  public static var nearAsk: String { gameText("Use your location to see listed pitches near you.") }
+  public static var nearUse: String { gameText("USE MY LOCATION") }
+  public static var nearNone: String { gameText("No pitches set near you yet. Start one and set its place.") }
+  public static var nearDenied: String {
+    gameText("The iPhone did not share your location. Allow it in Settings, or add a city to your profile in Settings to search from it.")
+  }
+  public static var nearNoFix: String { gameText("Your location could not be found just now. Try again.") }
+  public static var offline: String { gameText("Couldn't load pitches.") }
   public static func nearLine(_ p: NearPitch) -> String {
     [
-      p.km.map { "\($0) km" },
-      p.regulars == 1 ? "1 regular" : "\(p.regulars) regulars",
-      p.games == 1 ? "1 game" : "\(p.games) games",
+      p.km.map { gameText("\($0) km") },
+      p.regulars == 1 ? gameText("1 regular") : gameText("\(p.regulars) regulars"),
+      p.games == 1 ? gameText("1 game") : gameText("\(p.games) games"),
     ].compactMap { $0 }.joined(separator: " · ")
   }
 
-  public static let title = "About this pitch"
-  public static let lead =
-    "Set where this pitch is. Open, nearby, it shows in Pitches near me for anyone nearby."
-  public static let none = "No place yet."
-  public static let edit = "SET ITS PLACE"
-  public static let save = "SAVE"
-  public static let cancel = "CANCEL"
-  public static let name = "Name"
-  public static let whereLabel = "Where"
-  public static let useHere = "USE MY LOCATION"
-  public static let hereSet = "Your location, to about 1 km"
-  public static let kept = "Its spot is kept to about 1 km. Others see only how far away it is."
-  public static let orTown = "Or pick a town"
-  public static let townPrompt = "Search for its town"
+  public static var title: String { gameText("About this pitch") }
+  public static var lead: String {
+    gameText("Set where this pitch is. Open, nearby, it shows in Pitches near me for anyone nearby.")
+  }
+  public static var none: String { gameText("No place yet.") }
+  public static var edit: String { gameText("SET ITS PLACE") }
+  public static var save: String { gameText("SAVE") }
+  public static var cancel: String { gameText("CANCEL") }
+  public static var name: String { gameText("Name") }
+  public static var whereLabel: String { gameText("Where") }
+  public static var useHere: String { gameText("USE MY LOCATION") }
+  public static var hereSet: String { gameText("Your location, to about 1 km") }
+  public static var kept: String { gameText("Its spot is kept to about 1 km. Others see only how far away it is.") }
+  public static var orTown: String { gameText("Or pick a town") }
+  public static var townPrompt: String { gameText("Search for its town") }
   // Who can find it (2.1.2, the canvas's Lobby board): one choice in place of Who can
   // join and Listed
-  public static let visTitle = "Who can find it"
-  public static let visSignIn = "Sign in to put this pitch in Pitches near me."
-  public static let visUnknown = "Couldn't check where this pitch is listed. Try again."
-  public static let visFailed = "Couldn't change who can join. Try again."
+  public static var visTitle: String { gameText("Who can find it") }
+  public static var visSignIn: String { gameText("Sign in to put this pitch in Pitches near me.") }
+  public static var visUnknown: String { gameText("Couldn't check where this pitch is listed. Try again.") }
+  public static var visFailed: String { gameText("Couldn't change who can join. Try again.") }
   public static let saved = "Saved."
-  public static let byCode: [String: String] = [
-    "not-maker": "Only the player who made this pitch can set its place.",
-    "bad-name": "That name cannot be used. Shuffle for another.",
-    "bad-point": "Set where it is: use your location or pick a town.",
-    "denied": "The iPhone did not share your location. Allow it in Settings, or pick a town.",
-    "no-fix": "Your location could not be found just now. Try again, or pick a town.",
-    "bad-town": "Pick a town from the list.",
-    "signed-out": "Sign in to set this pitch's place.",
-    "slow-down": "Too many changes. Wait a few minutes and try again.",
-  ]
-  public static let unreachable = "Could not reach the server. Check the connection and try again."
+  public static var byCode: [String: String] {
+    [
+      "not-maker": gameText("Only the player who made this pitch can set its place."),
+      "bad-name": gameText("That name cannot be used. Shuffle for another."),
+      "bad-point": gameText("Set where it is: use your location or pick a town."),
+      "denied": gameText("The iPhone did not share your location. Allow it in Settings, or pick a town."),
+      "no-fix": gameText("Your location could not be found just now. Try again, or pick a town."),
+      "bad-town": gameText("Pick a town from the list."),
+      "signed-out": gameText("Sign in to set this pitch's place."),
+      "slow-down": gameText("Too many changes. Wait a few minutes and try again."),
+    ]
+  }
+  public static var unreachable: String { gameText("Could not reach the server. Check the connection and try again.") }
   public static func of(_ error: Error) -> String {
     (error as? PitchError).flatMap { byCode[$0.code] } ?? unreachable
   }
@@ -146,16 +150,16 @@ public enum PitchVisibility: String, CaseIterable, Sendable {
   case invite, open, nearby
   public var words: String {
     switch self {
-    case .invite: "Invite only"
-    case .open: "Open"
-    case .nearby: "Open, nearby"
+    case .invite: gameText("Invite only")
+    case .open: gameText("Open")
+    case .nearby: gameText("Open, nearby")
     }
   }
   public var note: String {
     switch self {
-    case .invite: "Only people with the link can join."
-    case .open: "On Playing now: anyone can join."
-    case .nearby: "On Playing now, and in Pitches near me for players nearby: anyone can join."
+    case .invite: gameText("Only people with the link can join.")
+    case .open: gameText("On Playing now: anyone can join.")
+    case .nearby: gameText("On Playing now, and in Pitches near me for players nearby: anyone can join.")
     }
   }
   /// The choice from both halves: invite only whenever the document is.

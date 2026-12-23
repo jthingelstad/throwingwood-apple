@@ -117,7 +117,7 @@ struct PlayerSheet: View {
         foot(more: false)
       case .bot(_, let level, _):
         who(name: SeatWords.botName(level), lines: [(PlayerWords.plays[level] ?? "", true)]) {
-          Text("BOT").font(displayFont(14)).foregroundStyle(Color.woodOnGold)
+          Text(gameText("BOT")).font(displayFont(14)).foregroundStyle(Color.woodOnGold)
             .frame(width: 40, height: 40)
             .background(Color.woodGold, in: Circle())
             .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 3))
@@ -143,7 +143,7 @@ struct PlayerSheet: View {
               }
               .frame(width: 56)
               .accessibilityElement(children: .ignore)
-              .accessibilityLabel(BadgeWords.title(b.name, BadgeWords.level(b)))
+              .accessibilityLabel(BadgeWords.title(b.displayName, BadgeWords.level(b)))
               if b.id != top.last?.id { Spacer(minLength: 0) }
             }
           }

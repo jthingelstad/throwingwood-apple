@@ -61,6 +61,7 @@ public struct Emote: Equatable, Sendable, Identifiable {
   /// Its number in the catalog: the card's `e` bit and the order ties fall in.
   public let n: Int
   public let name: String
+  public var displayName: String { ScreenWords.shared.label(name) }
   /// `beginner`, `club` or `pro`; nil for a flag (or a tier this build does not know).
   public let tier: String?
   public let flag: Bool
@@ -461,50 +462,50 @@ public enum EmotePreview {
 
 /// The words (the web's EMOTES_TEXT in src/ui/emotes.js, docs/SYSTEM.md "Words", Emotes).
 public enum EmoteWords {
-  public static let button = "Emotes"
-  public static let title = "Emotes"
+  public static var button: String { gameText("Emotes") }
+  public static var title: String { gameText("Emotes") }
   /// The picker's pages (the web's EMOTE_TEXT, web 3.2.22).
-  public static let pagePrevious = "Previous emotes"
-  public static let pageNext = "More emotes"
-  public static func page(_ i: Int, _ n: Int) -> String { "Page \(i) of \(n)" }
-  public static let shopKicker = "EMOTES"
-  public static let shopRow = "Emotes"
+  public static var pagePrevious: String { gameText("Previous emotes") }
+  public static var pageNext: String { gameText("More emotes") }
+  public static func page(_ i: Int, _ n: Int) -> String { gameText("Page \(i) of \(n)") }
+  public static var shopKicker: String { gameText("EMOTES") }
+  public static var shopRow: String { gameText("Emotes") }
   public static func balance(_ n: Int) -> String { "\(ChipsWords.count(n)) \(n == 1 ? "chip" : "chips")" }
   public static func price(_ n: Int) -> String { ChipsWords.count(n) }
   /// The sheet's two tabs.
-  public static let collection = "Collection"
-  public static let market = "Shop"
-  public static let favorites = "Favorites"
-  public static func favCount(_ n: Int) -> String { "\(n) of 8" }
-  public static let favHelp = "You send these in a match. Tap one to take it off."
-  public static let more = "More of yours"
-  public static let moreHelp = "Tap one to make it a favorite."
-  public static let noMore = "Get more in the Shop."
-  public static let favFull = "You have eight favorites. Take one off first."
-  public static let favLast = "Keep at least one favorite."
-  public static let buy = "BUY"
+  public static var collection: String { gameText("Collection") }
+  public static var market: String { gameText("Shop") }
+  public static var favorites: String { gameText("Favorites") }
+  public static func favCount(_ n: Int) -> String { gameText("\(n) of 8") }
+  public static var favHelp: String { gameText("You send these in a match. Tap one to take it off.") }
+  public static var more: String { gameText("More of yours") }
+  public static var moreHelp: String { gameText("Tap one to make it a favorite.") }
+  public static var noMore: String { gameText("Get more in the Shop.") }
+  public static var favFull: String { gameText("You have eight favorites. Take one off first.") }
+  public static var favLast: String { gameText("Keep at least one favorite.") }
+  public static var buy: String { gameText("BUY") }
   /// The Shop card's foot once it is yours, and when the balance does not cover it.
-  public static let owned = "Owned"
+  public static var owned: String { gameText("Owned") }
   /// just bought, on the card (web 3.1.25)
-  public static let got = "Yours!"
+  public static var got: String { gameText("Yours!") }
   /// bought on this visit, on its tile in Your emotes (web 3.1.25)
-  public static let fresh = "NEW"
-  public static func short(_ n: Int) -> String { "Need \(ChipsWords.count(n)) more" }
+  public static var fresh: String { gameText("NEW") }
+  public static func short(_ n: Int) -> String { gameText("Need \(ChipsWords.count(n)) more") }
   /// The card's button that plays it again (spoken).
-  public static let replay = "Replay"
+  public static var replay: String { gameText("Replay") }
   /// A Shop card's spoken name.
-  public static func card(_ name: String, _ n: Int) -> String { "\(name), \(ChipsWords.count(n)) chips" }
-  public static let allBought = "You have every emote. Nice!"
-  public static let noChips = "Need more chips"
-  public static let shopShut = "Shop closed"
-  public static let failed = "That did not work. Try again."
+  public static func card(_ name: String, _ n: Int) -> String { gameText("\(name), \(ChipsWords.count(n)) chips") }
+  public static var allBought: String { gameText("You have every emote. Nice!") }
+  public static var noChips: String { gameText("Need more chips") }
+  public static var shopShut: String { gameText("Shop closed") }
+  public static var failed: String { gameText("That did not work. Try again.") }
   public static let loading = "Loading..."
   /// The Shop's group heads.
-  public static let tiers = ["beginner": "Beginner", "club": "Club", "pro": "Pro", "flags": "Flags"]
-  public static let mostUsed = "Most used"
-  public static let mostUsedHere = "Most used here"
-  public static func times(_ n: Int) -> String { n == 1 ? "1 time" : "\(ChipsWords.count(n)) times" }
-  public static let crowd = "CROWD"
+  public static var tiers: [String: String] { ["beginner": gameText("Beginner"), "club": gameText("Club"), "pro": gameText("Pro"), "flags": gameText("Flags")] }
+  public static var mostUsed: String { gameText("Most used") }
+  public static var mostUsedHere: String { gameText("Most used here") }
+  public static func times(_ n: Int) -> String { n == 1 ? gameText("1 time") : gameText("\(ChipsWords.count(n)) times") }
+  public static var crowd: String { gameText("CROWD") }
 
   /// A purchase refused (the web's sayFail).
   public static func buyRefused(_ code: String?) -> String {
@@ -526,26 +527,28 @@ public enum EmoteWords {
 
 /// The Locker tab's words (3.1, the web's src/ui/look/locker.jsx `LOCKER_TEXT`).
 public enum LockerWords {
-  public static let title = "Locker"
-  public static let shop = "SHOP"
-  public static let shopTitle = "Shop"
-  public static let back = "Back to the Locker"
+  public static var title: String { gameText("Locker") }
+  public static var shop: String { gameText("SHOP") }
+  public static var shopTitle: String { gameText("Shop") }
+  public static var back: String { gameText("Back to the Locker") }
   public static func chips(_ n: Int) -> String { n == 1 ? "chip" : "chips" }
   /// How many of today's games still earn chips: "3 more chip games today", or "More at
   /// midnight" once all are paid.
   public static func today(left: Int, of: Int, paid: Int) -> String {
-    guard left > 0 else { return "More at midnight" }
-    return "\(left) \(paid == 0 ? "" : "more ")chip \(left == 1 ? "game" : "games") today"
+    guard left > 0 else { return gameText("More at midnight") }
+    return paid == 0
+      ? (left == 1 ? gameText("1 chip game today") : gameText("\(left) chip games today"))
+      : (left == 1 ? gameText("1 more chip game today") : gameText("\(left) more chip games today"))
   }
   /// The chips card's line: "chips · 3 more chip games today" (no chips answer: "chips").
   public static func cardLine(_ balance: Int, _ chips: MyChips?) -> String {
     guard let chips else { return Self.chips(balance) }
     return "\(Self.chips(balance)) · \(today(left: chips.of - chips.paid, of: chips.of, paid: chips.paid))"
   }
-  public static let yours = "Your emotes"
-  public static func yoursNote(_ n: Int, of: Int) -> String { "\(n) of \(of)" }
-  public static func favCount(_ n: Int) -> String { "\(n) of \(EmoteTune.favMax) favorites" }
-  public static let newIn = "New in the shop"
+  public static var yours: String { gameText("Your emotes") }
+  public static func yoursNote(_ n: Int, of: Int) -> String { gameText("\(n) of \(of)") }
+  public static func favCount(_ n: Int) -> String { gameText("\(n) of \(EmoteTune.favMax) favorites") }
+  public static var newIn: String { gameText("New in the shop") }
   /// How many New in the shop shows (SHOP has the rest).
   public static let newInShop = 3
 }

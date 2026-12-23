@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 import UIKit
@@ -23,10 +24,11 @@ struct PaintPicture: View {
   @State private var live = false
   @State private var full = false
 
-  static let hint = "If it helps, paint where it happened on the pitch."
-  static let fullWords = "That is as much paint as one report can carry."
-  static let description =
-    "The pitch from above, as it stood. Paint on it with a finger to show where it happened."
+  static var hint: String { gameText("If it helps, paint where it happened on the pitch.") }
+  static var fullWords: String { gameText("That is as much paint as one report can carry.") }
+  static var description: String {
+    gameText("The pitch from above, as it stood. Paint on it with a finger to show where it happened.")
+  }
 
   private var bounds: ReportPicture.Bounds { ReportPicture.bounds(pieces) }
 
@@ -52,20 +54,20 @@ struct PaintPicture: View {
           .onAppear { if paint.strokes.isEmpty { paint.brush = fit.brush } }
       }
       HStack(spacing: 10) {
-        Button("UNDO") {
+        Button(gameText("UNDO")) {
           if !paint.strokes.isEmpty { paint.strokes.removeLast() }
           live = false
           changed()
         }
         .disabled(disabled || paint.strokes.isEmpty)
-        .accessibilityHint("Takes back the last stroke of paint.")
-        Button("CLEAR") {
+        .accessibilityHint(gameText("Takes back the last stroke of paint."))
+        Button(gameText("CLEAR")) {
           paint.strokes = []
           live = false
           changed()
         }
         .disabled(disabled || paint.strokes.isEmpty)
-        .accessibilityHint("Takes all the paint off the picture.")
+        .accessibilityHint(gameText("Takes all the paint off the picture."))
         if full {
           Text(Self.fullWords).font(bodyFont(14, relativeTo: .footnote))
             .fixedSize(horizontal: false, vertical: true)
@@ -88,7 +90,7 @@ struct PaintPicture: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Self.description)
       .accessibilityValue(
-        paint.strokes.isEmpty ? "Nothing painted" : "\(paint.strokes.count) stroke\(paint.strokes.count == 1 ? "" : "s") painted"
+        paint.strokes.isEmpty ? gameText("Nothing painted") : (paint.strokes.count == 1 ? gameText("1 stroke painted") : gameText("\(paint.strokes.count) strokes painted"))
       )
       .accessibilityAddTraits(.isImage)
   }
@@ -169,8 +171,8 @@ struct PaintPicture: View {
         Text(text).font(bodyFont(14, .bold)).foregroundStyle(Color.white.opacity(0.85)), at: .zero,
         anchor: .center)
     }
-    if bounds.y0 < -gap { label("YOUR BASELINE", CGPoint(x: 0, y: -gap)) }
-    if bounds.y1 > 8 + gap { label("FAR BASELINE", CGPoint(x: 0, y: 8 + gap)) }
+    if bounds.y0 < -gap { label(gameText("YOUR BASELINE"), CGPoint(x: 0, y: -gap)) }
+    if bounds.y1 > 8 + gap { label(gameText("FAR BASELINE"), CGPoint(x: 0, y: 8 + gap)) }
     // the pieces: standing solid with an ink ring, lying pale with a thin line
     for p in pieces where p.kind != "stake" {
       let (real, lying) = ReportPicture.footprint(p)

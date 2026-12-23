@@ -35,43 +35,45 @@ import SwiftUI
 }
 
 @MainActor enum TVPlayWords {
-  static let practice = "PRACTICE"
-  static let playComputer = "PLAY A BOT"
-  static let computer = "BOT"
-  static let calibrate = "CHECK THE REMOTE"
-  static func lagNow(_ s: Double) -> String { "This TV: \(ms(s)) lag." }
-  static let lagNever = "Not checked yet. It runs before the first throw."
-  static let startLine = "Or play here: throw with the Siri Remote or a game controller."
+  static var practice: String { gameText("PRACTICE") }
+  static var playComputer: String { gameText("PLAY A BOT") }
+  static var computer: String { gameText("BOT") }
+  static var calibrate: String { gameText("CHECK THE REMOTE") }
+  static func lagNow(_ s: Double) -> String { gameText("This TV: \(ms(s)) lag.") }
+  static var lagNever: String { gameText("Not checked yet. It runs before the first throw.") }
+  static var startLine: String { gameText("Or play here: throw with the Siri Remote or a game controller.") }
 
-  static let checkTitle = "Check the remote"
-  static let checkIntro =
-    "TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw."
-  static let checkStart = "Click to begin."
-  static func checkPass(_ n: Int, of: Int) -> String { "\(n) of \(of)" }
-  static let checkClick = "CLICK ON THE SOLID MARK"
-  static func checkDone(_ s: Double) -> String { "This TV's lag: \(ms(s))." }
-  static let checkWide =
-    "Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps."
-  static let checkFailed = "Not enough clicks landed near the mark. Click to try again."
-  static let checkAgain = "Click to play. Menu to check again."
-  static let checkAgainBack = "Click to finish. Menu to check again."
+  static var checkTitle: String { gameText("Check the remote") }
+  static var checkIntro: String {
+    gameText("TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw.")
+  }
+  static var checkStart: String { gameText("Click to begin.") }
+  static func checkPass(_ n: Int, of: Int) -> String { gameText("\(n) of \(of)") }
+  static var checkClick: String { gameText("CLICK ON THE SOLID MARK") }
+  static func checkDone(_ s: Double) -> String { gameText("This TV's lag: \(ms(s)).") }
+  static var checkWide: String {
+    gameText("Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps.")
+  }
+  static var checkFailed: String { gameText("Not enough clicks landed near the mark. Click to try again.") }
+  static var checkAgain: String { gameText("Click to play. Menu to check again.") }
+  static var checkAgainBack: String { gameText("Click to finish. Menu to check again.") }
 
-  static let menuAgain = "Press Menu again to leave."
-  static let aimHelp = "Click to throw"
-  static let setupHelp = "Up and down: choose · Left and right: change"
-  static let aim = "AIM"
-  static let stand = "STAND"
-  static let aimKubb = "next kubb"
-  static let aimRing = "the ring"
-  static let aimKing = "the king"
-  static let selectSkip = "Click to skip ahead"
-  static let selectAgain = "Click to play again · Menu for the start"
+  static var menuAgain: String { gameText("Press Menu again to leave.") }
+  static var aimHelp: String { gameText("Click to throw") }
+  static var setupHelp: String { gameText("Up and down: choose · Left and right: change") }
+  static var aim: String { gameText("AIM") }
+  static var stand: String { gameText("STAND") }
+  static var aimKubb: String { gameText("next kubb") }
+  static var aimRing: String { gameText("the ring") }
+  static var aimKing: String { gameText("the king") }
+  static var selectSkip: String { gameText("Click to skip ahead") }
+  static var selectAgain: String { gameText("Click to play again · Menu for the start") }
 
   static func ms(_ s: Double) -> String { "\(Int((s * 1000).rounded())) ms" }
 
   /// The bar's words on the TV: the web's own (THROW, POWER, RELEASE, TOO EARLY, TOO
   /// LATE, how many ms off). A remote's click is the tap, so nothing needs saying again.
-  static func words(_ words: String?) -> String? { words }
+  static func words(_ words: String?) -> String? { words.map(ScreenWords.shared.label) }
 }
 
 /// A press the play screen reads: the clickpad's centre (or A), its ring's edges (or the
@@ -365,11 +367,11 @@ enum TVPressSource { case controller, window, command }
       )
     case .arc:
       let words = s.arcTitle.split(separator: " ", maxSplits: 1).map(String.init)
-      return (words.first ?? "ARC", words.count > 1 ? words[1] : "")
+      return (words.first ?? gameText("ARC"), words.count > 1 ? words[1] : "")
     case .side:
       let words = PlanScale.sideLabel(s.sideStep ?? 0, kubb: s.throwsKubb).split(separator: " ", maxSplits: 1)
         .map(String.init)
-      return (words.first ?? "TILT", words.count > 1 ? words[1] : "0")
+      return (words.first ?? gameText("TILT"), words.count > 1 ? words[1] : "0")
     case .stand:
       let p = s.standPoint
       return (TVPlayWords.stand, StandPad.text(x: p.x, y: p.y, aim: s.standAim))
@@ -451,7 +453,7 @@ enum TVPressSource { case controller, window, command }
     case .early, .pull:
       timed = nil
       timedLast = (TimedThrow.words(.early, offMs: nil), 0, nil, Self.now())
-      hint = "Too early: wait for the stripes."
+      hint = gameText("Too early: wait for the stripes.")
     }
     bump()
   }
@@ -470,8 +472,8 @@ enum TVPressSource { case controller, window, command }
     }
     timedLast = (TimedThrow.words(r, offMs: off), s.back, stop, Self.now())
     switch r {
-    case .early: hint = "Too early: wait for the solid mark."
-    case .late: hint = "Too late: click sooner."
+    case .early: hint = gameText("Too early: wait for the solid mark.")
+    case .late: hint = gameText("Too late: click sooner.")
     case .pull: hint = ""
     case .thrown(let back, let at):
       guard canThrow, let id = session.beginMeterInput() else { break }
@@ -504,7 +506,7 @@ enum TVPressSource { case controller, window, command }
     } else if s.late(at: now - (TVLatency.stored ?? 0)) {
       timed = nil
       timedLast = (TimedThrow.words(.late, offMs: nil), s.back, nil, now)
-      hint = "Too late: click sooner."
+      hint = gameText("Too late: click sooner.")
       bump()
     }
   }
@@ -631,7 +633,7 @@ enum TVPressSource { case controller, window, command }
     guard let s = session, let kind else { return "" }
     if case .practice = kind { return "Practice" }
     let n = s.need
-    if let w = n?.winner { return "\(SeatWords.shown(w.winnerName, level: botLevel)) wins" }
+    if let w = n?.winner { return gameText("\(SeatWords.shown(w.winnerName, level: botLevel)) wins") }
     guard let turn = n?.turn else { return "" }
     let setup = n?.setup
     return HeaderWords.line(
@@ -644,7 +646,7 @@ enum TVPressSource { case controller, window, command }
       return nil
     }
     let teams = SeatWords.shownTeams(n.teams, level: botLevel) ?? [:]
-    return HeaderWords.counts(a: a, b: b, teamA: teams["A"] ?? "You", teamB: teams["B"] ?? SeatWords.botName(botLevel))
+    return HeaderWords.counts(a: a, b: b, teamA: teams["A"] ?? gameText("You"), teamB: teams["B"] ?? SeatWords.botName(botLevel))
   }
 
   var line: String {
@@ -660,13 +662,13 @@ enum TVPressSource { case controller, window, command }
       return EndWords.sentence(
         winner: n?.winner?.winner, turns: n?.winner?.turns, how: n?.how, standing: n?.standing,
         names: SeatWords.shownTeams(n?.teams, level: botLevel) ?? [:], me: nil)
-    case "togo": return s.togoToThrow ? "Your throw to go: at the king" : "The bot's throw to go"
-    case "raise": return n?.cpu == true ? "The bot raises" : "Raising the kubb"
-    case "punish": return n?.cpu == true ? "The bot places a kubb" : "Placing the punishment kubb"
+    case "togo": return s.togoToThrow ? gameText("Your throw to go: at the king") : gameText("The bot's throw to go")
+    case "raise": return n?.cpu == true ? gameText("The bot raises") : gameText("Raising the kubb")
+    case "punish": return n?.cpu == true ? gameText("The bot places a kubb") : gameText("Placing the punishment kubb")
     case "throw":
-      if n?.cpu == true { return "The bot throws" }
-      if n?.setup?.kingShot == true { return "The king shot" }
-      return s.need?.setup?.projectile == "kubb" ? "Throw the kubb into their half" : "Your throw"
+      if n?.cpu == true { return gameText("The bot throws") }
+      if n?.setup?.kingShot == true { return gameText("The king shot") }
+      return s.need?.setup?.projectile == "kubb" ? gameText("Throw the kubb into their half") : gameText("Your throw")
     default: return ""
     }
   }

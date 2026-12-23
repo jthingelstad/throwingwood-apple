@@ -1,3 +1,4 @@
+import KubbPitch
 import CoreGraphics
 import Foundation
 
@@ -59,9 +60,9 @@ public enum ThrowHud {
   public static let tune = Tune()
 
   /// The THROW button's words while the throw waits (the web's hint, web 3.1.15).
-  public static let summonWords = "THROW"
+  public static var summonWords: String { gameText("THROW") }
   /// Beside the knob while another throws, on the thrower's team colour.
-  public static let watchWords = "WATCH"
+  public static var watchWords: String { gameText("WATCH") }
 
   /// The THROW button (the web's hint in the throw tray, web 3.1.15; Jamie, 2026-12-14:
   /// "I think the throw button should do it"): a press is THROW, then POWER, then RELEASE.

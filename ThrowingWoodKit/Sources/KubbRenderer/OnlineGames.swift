@@ -141,29 +141,30 @@ extension PitchLink {
 
 /// Your online games' words (the web's src/ui/online-games.js and src/site/landing.mjs).
 public enum OnlineGameWords {
-  public static let title = "Your online games"
-  public static let button = "YOUR ONLINE GAMES"
-  public static let intro =
-    "The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device."
-  public static let empty = "No online games yet."
+  public static var title: String { gameText("Your online games") }
+  public static var button: String { gameText("YOUR ONLINE GAMES") }
+  public static var intro: String {
+    gameText("The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device.")
+  }
+  public static var empty: String { gameText("No online games yet.") }
 
   /// "Brave Birch vs Lucky Larch": this device's side first. `passes` judges a kept name
   /// (the engine's `names`); one that fails, or none, is the side's default.
   public static func teams(_ g: OnlineGame, passes: (String) -> Bool) -> String {
     func side(_ k: String) -> String {
       if let t = g.names[k], passes(t) { return t }
-      return "Team \(k)"
+      return gameText("Team \(k)")
     }
     let you = g.side ?? "A"
-    return "\(side(you)) vs \(side(you == "A" ? "B" : "A"))"
+    return gameText("\(side(you)) vs \(side(you == "A" ? "B" : "A"))")
   }
 
   /// "Game 2 of best of 3 · You won".
   public static func result(_ g: OnlineGame) -> String {
     var parts: [String] = []
-    if g.of > 1 { parts.append(g.game.map { "Game \($0) of best of \(g.of)" } ?? "Best of \(g.of)") }
+    if g.of > 1 { parts.append(g.game.map { gameText("Game \($0) of best of \(g.of)") } ?? gameText("Best of \(g.of)")) }
     parts.append(
-      g.end == nil ? "Not finished" : g.winner == nil ? "Over" : g.winner == g.side ? "You won" : "You lost")
+      g.end == nil ? gameText("Not finished") : g.winner == nil ? gameText("Over") : g.winner == g.side ? gameText("You won") : gameText("You lost"))
     return parts.joined(separator: " · ")
   }
 }

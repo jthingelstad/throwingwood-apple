@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -175,7 +176,7 @@ struct Segmented<Value: Hashable>: View {
 extension Segmented where Value == Bool {
   /// On and Off, as Sound and Haptics are.
   init(onOff label: String, value: Binding<Bool>, full: Bool = false) {
-    self.init(label: label, choices: [(true, "On"), (false, "Off")], value: value, full: full)
+    self.init(label: label, choices: [(true, gameText("On")), (false, gameText("Off"))], value: value, full: full)
   }
 }
 

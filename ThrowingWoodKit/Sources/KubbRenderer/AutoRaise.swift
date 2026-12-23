@@ -275,11 +275,10 @@ struct StoodShow {
   /// VoiceOver's one line for the show: "2 kubbs stood up.", "A punishment kubb placed.",
   /// "A kubb stood up and a punishment kubb placed."
   static func news(stood: Int, placed: Int) -> String {
-    func count(_ n: Int, _ what: String) -> String { n == 1 ? "a \(what)" : "\(n) \(what)s" }
     var parts: [String] = []
-    if stood > 0 { parts.append("\(count(stood, "kubb")) stood up") }
-    if placed > 0 { parts.append("\(count(placed, "punishment kubb")) placed") }
-    let line = parts.joined(separator: " and ")
+    if stood > 0 { parts.append(stood == 1 ? gameText("a kubb stood up") : gameText("\(stood) kubbs stood up")) }
+    if placed > 0 { parts.append(placed == 1 ? gameText("a punishment kubb placed") : gameText("\(placed) punishment kubbs placed")) }
+    let line = parts.joined(separator: gameText(" and "))
     return line.prefix(1).uppercased() + line.dropFirst() + "."
   }
 
@@ -473,7 +472,7 @@ extension PitchSession {
     if first {
       raiseRun = autoRaise.on ? run : nil
       announce(
-        autoRaise.on && raisesLeft > 1 ? "Raising \(raisesLeft) kubbs automatically." : "Raising the kubb automatically.")
+        autoRaise.on && raisesLeft > 1 ? gameText("Raising \(raisesLeft) kubbs automatically.") : gameText("Raising the kubb automatically."))
     }
     let hurry = autoRaise.hurry
     raiseCatchUp = 0

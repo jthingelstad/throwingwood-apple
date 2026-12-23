@@ -72,7 +72,7 @@ let package = Package(
     // The app's icons from the renderer's own king (scripts/make-app-icons.sh).
     .executableTarget(name: "MakeAppIcons", dependencies: ["KubbRenderer"]),
     .testTarget(name: "KubbRendererTests", dependencies: ["KubbRenderer"], resources: [.copy("Fixtures")]),
-    .target(name: "KubbPitch", dependencies: ["KubbEngine"]),
+    .target(name: "KubbPitch", dependencies: ["KubbEngine"], resources: [.process("Screens")]),
     .testTarget(
       name: "KubbPitchTests", dependencies: ["KubbPitch"], resources: [.copy("Fixtures")]),
     // kubb-engine's golden matches, played here and compared hash by hash

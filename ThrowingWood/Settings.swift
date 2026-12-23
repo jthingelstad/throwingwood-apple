@@ -280,28 +280,28 @@ struct NameWordSheet: View {
 
 /// The Settings card's words (the web's SETTINGS_TEXT).
 enum SettingsWords {
-  static let title = "Settings"
+  static var title: String { gameText("Settings") }
   /// Your profile's page title (web 3.0.8: a page of its own, from the face).
-  static let profileTitle = "Your profile"
-  static let kept = "Kept on this device. Game options are in each game's lobby."
+  static var profileTitle: String { gameText("Your profile") }
+  static var kept: String { gameText("Kept on this device. Game options are in each game's lobby.") }
   /// The device's rows' heading (web 3.0.8, the Settings board).
-  static let device = "This device"
+  static var device: String { gameText("This device") }
   /// A guest's generated name (the Settings board; the web's guestNameRow).
-  static let nameForNow = "Your name for now"
-  static let shuffle = "SHUFFLE"
-  static let nameNote = "A name we picked for you. Players see it on the pitch."
+  static var nameForNow: String { gameText("Your name for now") }
+  static var shuffle: String { gameText("SHUFFLE") }
+  static var nameNote: String { gameText("A name we picked for you. Players see it on the pitch.") }
   /// Under the Throw row (the web's THROW_NOTE).
-  static let throwNote = "Easy swings slower. Hard has smaller targets."
+  static var throwNote: String { gameText("Easy swings slower. Hard has smaller targets.") }
 }
 
 /// The words of the You row (the web's SETTINGS_TEXT).
 enum YouRowWords {
   /// Under a signed-in player's name, where a guest's would be changed.
-  static let fromProfile = "From your profile."
+  static var fromProfile: String { gameText("From your profile.") }
   /// Under a guest's name where it is shown, not picked (Jamie, 2026-12-10: a guest
   /// changes their name only in Settings).
-  static let inSettings = "Change your name in Settings."
-  static let settings = "SETTINGS"
+  static var inSettings: String { gameText("Change your name in Settings.") }
+  static var settings: String { gameText("SETTINGS") }
 }
 
 /// A name as plain text (never picked here), the line under it, and SETTINGS where a guest
@@ -329,7 +329,7 @@ struct YouName: View {
       Text(note).helperText()
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Your name")
+    .accessibilityLabel(gameText("Your name"))
   }
 
   private var name: some View {
@@ -343,7 +343,7 @@ struct YouName: View {
     if let settings {
       Button(YouRowWords.settings, action: settings).buttonStyle(WoodButton())
         .lineLimit(1).fixedSize()
-        .accessibilityHint("Change your name in Settings")
+        .accessibilityHint(gameText("Change your name in Settings"))
         .accessibilityIdentifier("you-settings")
     }
   }
@@ -380,7 +380,7 @@ struct SettingsCard: View {
         Button {
           model.screen = model.settingsReturn
         } label: {
-          Text("DONE").frame(minWidth: 96)
+          Text(gameText("DONE")).frame(minWidth: 96)
         }
         .buttonStyle(WoodButton(accent: true))
       }
@@ -407,7 +407,7 @@ struct DeviceRows: View {
       .padding(.top, 4)
     FeedbackSettings(feedback: model.feedback)
     #if targetEnvironment(macCatalyst)
-    Button("Controls & timing") { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
+    Button(gameText("Controls & timing")) { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
     #endif
     // the throw a person starts each game with (the web's Throw row); a lobby changes it
     // for one game
@@ -415,7 +415,7 @@ struct DeviceRows: View {
     Text(model.online?.throwLocked == true ? LobbyWords.throwLocked : SettingsWords.throwNote).helperText()
     if icon.available {
       // one row, the picker in a short sheet (the Settings board)
-      FormRow("App icon") { _ in
+      FormRow(gameText("App icon")) { _ in
         Button {
           icons = true
         } label: {
@@ -426,7 +426,7 @@ struct DeviceRows: View {
           .frame(minWidth: 120)
         }
         .buttonStyle(WoodButton(side: 10))
-        .accessibilityLabel("App icon, \(SceneID.entry(icon.icon.scene).name)")
+        .accessibilityLabel(gameText("App icon, \(SceneID.entry(icon.icon.scene).name)"))
         .accessibilityIdentifier("settings-icon")
       }
       .sheet(isPresented: $icons) {
@@ -434,7 +434,7 @@ struct DeviceRows: View {
           AppIconSettings(choice: icon)
           HStack {
             Spacer()
-            QuietButton("DONE") { icons = false }
+            QuietButton(gameText("DONE")) { icons = false }
           }
         }
         .padding(20)
@@ -486,7 +486,7 @@ struct GuestNameRow: View {
       }
     }
     .buttonStyle(WoodButton(side: 10))
-    .accessibilityLabel("Shuffle your name")
+    .accessibilityLabel(gameText("Shuffle your name"))
     .accessibilityIdentifier("settings-name-shuffle")
   }
 }
@@ -496,9 +496,9 @@ struct SettingsButton: View {
   let model: GameModel
   var body: some View {
     Button(action: model.openSettings) {
-      Text("Settings")
+      Text(gameText("Settings"))
     }
-    .accessibilityHint("Your name, sound, haptics and app icon")
+    .accessibilityHint(gameText("Your name, sound, haptics and app icon"))
   }
 }
 
@@ -573,7 +573,7 @@ struct SettingsOver: View {
       }
     }
     #if targetEnvironment(macCatalyst)
-    Button("Controls & timing") { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
+    Button(gameText("Controls & timing")) { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
     #endif
     section(SettingsTabWords.games, id: "settings-games") {
       // locked while a match this device plays on a pitch runs (OnlinePitch.throwLocked)
@@ -661,7 +661,7 @@ struct SettingsOver: View {
           }
         }
         .buttonStyle(WoodButton(side: 10)).fixedSize()
-        .accessibilityLabel("Shuffle your name")
+        .accessibilityLabel(gameText("Shuffle your name"))
         .accessibilityIdentifier("settings-name-shuffle")
       }
       .padding(.horizontal, 14).padding(.vertical, 8)
@@ -753,7 +753,7 @@ struct SettingsOver: View {
         try await model.account.signOut(everywhere: false)
       } catch {}
       // the device is signed out whatever the api said
-      said = "Signed out."
+      said = gameText("Signed out.")
     }
   }
 
