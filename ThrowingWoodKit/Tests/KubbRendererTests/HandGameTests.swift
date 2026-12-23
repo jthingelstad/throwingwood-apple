@@ -231,6 +231,29 @@ import Testing
     }
   }
 
+  @Test func gamepadDirectionNeedsNeutralBetweenPowerAndRelease() throws {
+    try temporary { defaults, dir in
+      let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      try g.begin(.init(mode: .practice))
+      let size = CGSize(width: 1920, height: 1080)
+      try g.direction(-1, at: 0.2, size: size)
+      try g.direction(0, at: 0.3, size: size)
+      #expect(!g.swinging)
+      try g.down(.controllerA, at: 1)
+      g.up(.controllerA)
+      try g.direction(1, at: 3.5, size: size)
+      #expect(g.hand?.step == .release)
+      try g.direction(-1, at: 4.5, size: size)
+      #expect(g.hand?.step == .release)
+      try g.direction(0, at: 4.6, size: size)
+      try g.direction(-1, at: 4.7, size: size)
+      try g.direction(0, at: 4.8, size: size)
+      #expect(g.board.playing)
+      try g.board.skipPlayback()
+      #expect(g.board.result?.down == 1)
+    }
+  }
+
   @Test func fullLengthOptionAndResignation() throws {
     try temporary { defaults, dir in
       defaults.set(true, forKey: HandGame.learned)
