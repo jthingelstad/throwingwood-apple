@@ -1648,7 +1648,11 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     let control = current ? controller.control : JSONText(#"{"sides":[],"cpu":false}"#)
     // (engine 1.7.0) the control changes only between throws: never while one is computed
-    if board.need != nil, control != .null, control != displayControl, !board.inFlight {
+    // A throw taken over from a player who went away: a host's control names both sides all
+    // along, so its text does not change, yet the engine must hear it to leave the dial that
+    // player showed for this device's own (4.1.1), and the board still holds theirs.
+    let takenOver = !wasActing && board.acceptsInput && board.need?.kind == "throw" && shownAim != nil
+    if board.need != nil, control != .null, control != displayControl || takenOver, !board.inFlight {
       if board.need?.cpu == true, !boardBusy,
         (try JSONNode.parse(control))["cpu"]?.bool == true
       {
@@ -1658,7 +1662,8 @@ public enum LobbyEntry: Identifiable, Equatable {
       displayControl = control
       // the throw to go's need names the baton this device throws from the control
       // (engine 1.4.0, `controlFor`): a stand-in given a team-mate's baton throws it now
-      if board.need?.kind == "togo" { try board.controlChanged() }
+      if board.need?.kind == "togo" || takenOver { try board.controlChanged() }
+      if takenOver { shownAim = nil }
     }
     board.runsComputer = caughtUp && (try? JSONNode.parse(control)["cpu"]?.bool) == true
     // with no side in the match this board watches (the watcher's view and free camera)
