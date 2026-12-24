@@ -66,6 +66,24 @@ Names are made from the game's own words, or typed by a signed-in player and che
 
 `kubb,lawn game,baton,king,viking chess,backyard,throw,timing,multiplayer,badges,pitch,emotes`
 
+### What's New in 3.3.0
+
+4,000 · 913 now · **Approved** by Jamie, 2026-12-23, as an agent drafted it at his request.
+
+Sign in with Apple. Make a player in a tap, or link Apple to the one you have in Settings. You can hide your email, and add a second address as another way back in.
+
+Kubb Stacking. Turn it on in the options for the Backyard or a pitch of your own. When thrown kubbs touch in the opposing half, they stand together as a stack where they landed, so they are easier to knock down.
+
+A better look at your drill. The yellow spot shows where your kubb first lands, and dots show its flight.
+
+Bots send emotes. They react to the big moments, and they answer yours.
+
+Steadier games online. A throw made just as your connection drops still counts when you are back, and the game tells you when it is reconnecting.
+
+On iPad, Pitches is a grid of cards. Every badge has a new picture, larger text keeps every word, and VoiceOver can throw in practice.
+
+Friends on 3.2 can still join you. Kubb Stacking needs everyone on 3.3.
+
 ### What's New in 3.2.0
 
 4,000 · 1,438 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
@@ -229,6 +247,18 @@ Nine scenes, each its own ground and kubb set: Park, Beach, Camping, Tournament,
 100 · 96 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft). The live tvOS 2.0.0 shows the Vision Pro's keywords ("life size", "tabletop", "immersive") by mistake; the 3.2.0 draft holds these.
 
 `kubb,lawn game,party game,living room,viking chess,backyard,multiplayer,family,remote,scoreboard`
+
+### What's New in 3.3.0
+
+4,000 · 423 now · **Approved** by Jamie, 2026-12-23, as an agent drafted it at his request.
+
+Kubb Stacking. When a pitch plays with it and thrown kubbs touch in the opposing half, they stand together as a stack where they landed, so they are easier to knock down.
+
+Bots send emotes. They react to the big moments, and they answer the players.
+
+Easier to follow. The screen names the bot that is throwing, and tells you when a pitch is reconnecting.
+
+Phones on 3.2 can still join. Kubb Stacking needs everyone on 3.3.
 
 ### What's New in 3.2.0
 

@@ -848,13 +848,24 @@ struct SetRow: View {
   @Environment(\.dynamicTypeSize) private var type
 
   var body: some View {
+    let name = Text(label).font(bodyFont(16, .semibold, relativeTo: .body)).foregroundStyle(Color.woodInk)
+    let words = Text(value).font(bodyFont(16, .bold, relativeTo: .body)).foregroundStyle(Color.woodMuted)
+      .lineLimit(1).minimumScaleFactor(0.85).truncationMode(.middle)
+      .accessibilityIdentifier("\(id)-value")
     let face = HStack(spacing: 10) {
-      Text(label).font(bodyFont(16, .semibold, relativeTo: .body)).foregroundStyle(Color.woodInk)
+      // a value too long to sit beside its label (Apple's hidden addresses) goes under it
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 10) {
+          name.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+          words
+        }
+        VStack(alignment: .leading, spacing: 2) {
+          name
+          words
+        }
         .frame(maxWidth: .infinity, alignment: .leading)
-      Text(value).font(bodyFont(16, .bold, relativeTo: .body)).foregroundStyle(Color.woodMuted)
-        .lineLimit(1).minimumScaleFactor(0.85).truncationMode(.middle)
-        .layoutPriority(1)
-        .accessibilityIdentifier("\(id)-value")
+        .padding(.vertical, 8)
+      }
       if chevron { Chevron() }
     }
     .padding(.leading, 14).padding(.trailing, 12)
