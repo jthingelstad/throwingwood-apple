@@ -116,7 +116,7 @@ import XCTest
   /// Power Kubb from Home, resigned at once.
   private func losePower(_ app: XCUIApplication) {
     HomeAccountChipTests.pastTheOpening(app)
-    tap(app, "mode.power")
+    HomeModesTests.open(app, "power")
     tap(app, any(app, "hand.resume").exists ? "hand.resume" : "hand.start")
     XCTAssertTrue(any(app, "hand.menu").appears(within: 12))
     if any(app, "hand.skipBot").exists { tap(app, "hand.skipBot") }

@@ -40,8 +40,10 @@ struct TVModeStage: View {
                 MoveKeyframe(still ? 0 : from * 1400)
                 LinearKeyframe(0, duration: ModeLook.slideTime, timingCurve: ModeLook.slide)
               }
+              // the whole row, so that Up from PLAY comes to the picture and not past it
+              .frame(maxWidth: .infinity).remoteSection()
           }
-          card
+          card.frame(maxWidth: .infinity).remoteSection()
         }
         .frame(maxWidth: .infinity)
         edge(1)
@@ -114,7 +116,7 @@ struct TVModeStage: View {
         ModeArt(mode: mode, width: 270)
         if mode.locked { LockPlate() }
         TVPop(text: mode.name, size: 60)
-        Text(mode.line).font(bigText(28, .bold)).foregroundStyle(Color.displayPaper)
+        OutlinedLine(text: mode.line, font: bigText(28, .bold), line: 4)
       }
       .padding(.horizontal, 30).padding(.vertical, 6)
       .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.displayPaper, lineWidth: focused ? 6 : 0))
@@ -193,11 +195,14 @@ struct TVModePicker: View {
     }
     .padding(.horizontal, 20).padding(.vertical, 10)
     .onRemoteExit { done(nil) }
+    .defaultFocus($focus, shown)
     .task {
-      for ms in [30, 250, 600] {
-        try? await Task.sleep(for: .milliseconds(ms))
-        if focus == nil { focus = shown }
-      }
+      // the system's own first pick is the first tile
+      focus = shown
+      try? await Task.sleep(for: .milliseconds(80))
+      focus = shown
+      try? await Task.sleep(for: .milliseconds(500))
+      if focus == nil { focus = shown }
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("tv-modes-all")

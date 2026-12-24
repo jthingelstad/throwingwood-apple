@@ -114,8 +114,7 @@ import XCTest
     func open() {
       app.launch()
       HomeAccountChipTests.pastTheOpening(app)
-      XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
-      tap("mode." + mode)
+      HomeModesTests.open(app, mode)
       XCTAssertTrue(control("hand.start").waitForExistence(timeout: 30) || control("hand.resume").exists)
       if let game { tap("hand.mode." + game) }
     }
@@ -185,9 +184,7 @@ import XCTest
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    let row = app.descendants(matching: .any)["mode-locked.power"].firstMatch
-    XCTAssertTrue(row.waitForExistence(timeout: 16))
-    for _ in 0..<4 where !row.isHittable { app.swipeUp(velocity: .slow) }
+    let row = HomeModesTests.list(app, "power", locked: true)
     let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     shot.name = "look-locked-\(language)\(text == nil ? "" : "-large")"
     shot.lifetime = .keepAlways

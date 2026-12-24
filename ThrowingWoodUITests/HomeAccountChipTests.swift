@@ -12,6 +12,7 @@ import XCTest
     let app = XCUIApplication()
     if let kept { app.launchEnvironment["KEPT_MATCH_REVIEW"] = kept.uuidString }
     app.launchEnvironment["SOCIAL"] = "accounts"
+    app.launchEnvironment["HOME_MODE"] = "kubb"
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
     }
@@ -75,7 +76,7 @@ import XCTest
     XCTAssertFalse(any("menu-throw-pick").waitForExistence(timeout: 1), "× closes it")
     save("settings-page")
     app.buttons["settings-back"].tap()
-    XCTAssertTrue(app.descendants(matching: .any)["look-hello"].appears(within: 5), "back to PLAY")
+    XCTAssertTrue(app.buttons["look-backyard-play"].appears(within: 5), "back to PLAY")
     // a tab picked over Settings closes it
     gear.tap()
     XCTAssertTrue(any("settings-title").appears(within: 5))
@@ -185,6 +186,7 @@ import XCTest
     app.launchEnvironment["CHIPS_REVIEW"] = "locker"
     app.launchEnvironment["PICK_REVIEW"] = "list"
     app.launchEnvironment["HOME_TAB"] = "play"
+    app.launchEnvironment["HOME_MODE"] = "kubb"
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
     }

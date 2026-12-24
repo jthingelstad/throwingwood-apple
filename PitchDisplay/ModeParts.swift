@@ -87,6 +87,24 @@ struct ArrowMark: View {
   }
 }
 
+/// Words that read over any scenery: ink on a paper outline.
+struct OutlinedLine: View {
+  let text: String
+  let font: Font
+  var line: CGFloat = 2.5
+  var body: some View {
+    let face = Text(text).font(font).multilineTextAlignment(.center)
+    ZStack {
+      ForEach(0..<16, id: \.self) { i in
+        let turn = Double(i) * .pi / 8
+        face.foregroundStyle(Color.displayPaper).offset(x: line * cos(turn), y: line * sin(turn))
+      }
+      face.foregroundStyle(Color.displayInk)
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
 extension HomeModePick {
   /// The app's own. The UI tests and the review pictures start where HOME_MODE says.
   static func launched() -> HomeModePick {

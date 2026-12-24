@@ -1112,6 +1112,8 @@ struct HomeChipLine: View {
             .frame(minHeight: TW.touch).contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
+        // a finger's height, on a line that stands as close as the web's
+        .padding(.vertical, -10)
         .accessibilityIdentifier("look-chipline")
       } else {
         HStack(spacing: 6) {

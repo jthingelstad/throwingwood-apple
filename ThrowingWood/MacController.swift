@@ -142,7 +142,8 @@ import SwiftUI
     }
     switch action {
     case .select: input.activate()
-    case .move(let axis, let x, let y) where axis != .stand: input.moveFocus(dx: x, dy: y)
+    case .move(let axis, let x, let y) where axis != .stand:
+      if !input.turnModes(dx: x, dy: y) { input.moveFocus(dx: x, dy: y) }
     case .next, .previous:
       guard model.screen == .home, model.macUnobstructed, !model.settingsOver, model.homePath.isEmpty,
         let index = model.homeTabs.firstIndex(of: model.shownTab) else { return }

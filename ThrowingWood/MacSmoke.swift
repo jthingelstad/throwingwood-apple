@@ -172,6 +172,20 @@ import UIKit
       try await press(pad.leftShoulder)
       guard model.shownTab == .play else { throw Failure.bumper }
       try await Task.sleep(for: .milliseconds(400))
+      // the modes on Home: the pad's Left and Right change them, round the end
+      func pushRight() async throws {
+        pad.dpad.setValueForXAxis(1, yAxis: 0)
+        try await Task.sleep(for: .milliseconds(100))
+        pad.dpad.setValueForXAxis(0, yAxis: 0)
+        try await Task.sleep(for: .milliseconds(900))
+      }
+      let modes = HomeModes.list(access: model.modes, player: nil)
+      model.homeMode.choose(modes[0])
+      for next in modes.dropFirst() + modes.prefix(1) {
+        try await pushRight()
+        guard model.homeMode.shown(in: modes).id == next.id else { throw Failure.modes }
+        try capture("home-" + next.id)
+      }
       _ = tester.perform(NSSelectorFromString("settings"))
       try await Task.sleep(for: .milliseconds(400))
       guard model.settingsOver else { throw Failure.settings }
@@ -324,7 +338,7 @@ import UIKit
 
   private enum Failure: Error {
     case endpoints, home, signIn, account, signOut, board, throwing, menu
-    case stance, restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger, scroll
+    case modes, stance, restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger, scroll
   }
 }
 #endif

@@ -24,7 +24,7 @@ import XCTest
     }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    tap("mode.speed")
+    HomeModesTests.open(app, "speed")
     if !control("hand.start").waitForExistence(timeout: 5) { tap("hand.resume") } else { tap("hand.start") }
     XCTAssertTrue(control("hand.board").waitForExistence(timeout: 15))
     let status = control("hand.status")
