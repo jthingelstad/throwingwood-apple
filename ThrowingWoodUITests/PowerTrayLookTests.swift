@@ -49,7 +49,7 @@ import XCTest
     app.launchEnvironment = ["SOCIAL": "accounts", "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1"]
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    tap(app, "mode.power")
+    HomeModesTests.open(app, "power")
     tap(app, "hand.resume")
     XCTAssertTrue(control(app, "hand.shop").waitForExistence(timeout: 20))
     Thread.sleep(forTimeInterval: 1.5)

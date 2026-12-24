@@ -83,7 +83,8 @@ import XCTest
   private func launch(_ api: Api, _ env: [String: String]) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
-    app.launchEnvironment = ["PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1", "API_DEV_PORT": api.port]
+    app.launchEnvironment = ["PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1", "API_DEV_PORT": api.port,
+                             "MODE_SAVES_REVIEW": UUID().uuidString]
     app.launchEnvironment.merge(env) { $1 }
     app.launch()
     return app

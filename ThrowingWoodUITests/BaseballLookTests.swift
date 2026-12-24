@@ -18,6 +18,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
     app.launchEnvironment["SOCIAL"] = "accounts"
+    app.launchEnvironment["MODE_SAVES_REVIEW"] = UUID().uuidString
     app.launchEnvironment["TW_TEST_THROW"] = "best"
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
