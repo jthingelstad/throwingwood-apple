@@ -685,7 +685,7 @@ public struct ModeGameView: View {
         }.accessibilityLabel(replay.ended ? gameText("REPLAY") : replay.playing ? gameText("Pause") : gameText("PLAY"))
         Button { shell.run { try replay.nextThrow() } } label: { Image(systemName: "forward.end.fill") }
           .accessibilityLabel(gameText("NEXT THROW"))
-        Button(String(Int(replay.speed)) + "×") { replay.nextSpeed() }
+        Button { replay.nextSpeed() } label: { Text(verbatim: String(Int(replay.speed))) + TimesSign.text }
       }.frame(maxWidth: 490 * HandScale.of)
     }.padding(12).buttonStyle(HandButton())
   }
@@ -784,9 +784,10 @@ public struct ModeGameView: View {
               HStack {
                 ForEach(0..<5, id: \.self) { col in
                   let point = area.spot(column: col, row: row)
-                  Button(point == nil ? "×" : "●") {
+                  Button {
                     if let point { purchase(game, move.id, at: point) }
-                  }.accessibilityLabel(label + " " + (point.map { coordinate($0.x, $0.y) } ?? "×"))
+                  } label: { point == nil ? TimesSign.text : Text(verbatim: "●") }
+                  .accessibilityLabel(label + " " + (point.map { coordinate($0.x, $0.y) } ?? "×"))
                     .buttonStyle(HandButton()).disabled(point == nil)
                 }
               }
@@ -1252,6 +1253,14 @@ extension EnvironmentValues {
   fileprivate var handCard: Bool {
     get { self[HandCardKey.self] }
     set { self[HandCardKey.self] = newValue }
+  }
+}
+
+/// The × of a hand button. Londrina's own is an x in a box, which reads as a missing
+/// character, so this one is Inter's, at the size `HandLook` gives the rest.
+@MainActor private enum TimesSign {
+  static var text: Text {
+    Text(verbatim: "×").font(.custom("Inter", size: 21 * HandScale.of, relativeTo: .headline).weight(.black))
   }
 }
 
