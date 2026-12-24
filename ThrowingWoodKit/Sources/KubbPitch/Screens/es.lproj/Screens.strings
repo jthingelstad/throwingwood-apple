@@ -1934,6 +1934,7 @@
 "This copy of the game has no pitch server, so friends cannot join this pitch. You can still play the computer." = "Esta copia del juego no tiene servidor de campos, así que tus amigos no pueden unirse a este campo. Puedes jugar contra la computadora.";
 "This device" = "Este dispositivo";
 "This device kept the icon it had." = "Este dispositivo conservó el icono que tenía.";
+"This display shows Kubb only. Open {0} in the game to watch this pitch." = "Esta pantalla solo muestra Kubb. Abre {0} en el juego para ver este campo.";
 "This game" = "Esta partida";
 "This game cannot go on" = "Esta partida no puede continuar";
 "This game could not be counted." = "No se pudo contabilizar esta partida.";

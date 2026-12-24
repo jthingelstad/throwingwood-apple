@@ -22,6 +22,23 @@ import Testing
     #expect(watcher.retry(moved.link, stage: .noGame) == nil)
   }
 
+  /// A TV watching Kubb goes with the group only when it can watch the mode.
+  @Test func aWatcherFollowsAGroupToAModeItMayWatch() async throws {
+    let source = try #require(PitchLink("k7mpq2rstwxy")).observing(true)
+    let target = try #require(PitchMove(code: "kjk4t4fuewp2", variant: "speed", from: source, current: nil))
+    func api(_ body: String, status: Int = 200) -> AccountAPI {
+      AccountAPI(base: URL(string: "http://127.0.0.1:8798/api/")!, appVersion: "4.0.0", session: MemoryAccountSession(),
+        fetch: { (Data(body.utf8), HTTPURLResponse(url: $0.url!, statusCode: status, httpVersion: nil,
+          headerFields: ["Content-Type": "application/json"])!) })
+    }
+    let real = api(#"{"pitch":{"code":"kjk4t4fuewp2","mode":"invite","variant":"speed","scene":"speedway","game":"kingrace"}}"#)
+    #expect(await PitchMove.follows(target, signedIn: true, offers: { $0 == "speed" }, api: real))
+    #expect(await !PitchMove.follows(target, signedIn: false, offers: { _ in true }, api: real))
+    #expect(await !PitchMove.follows(target, signedIn: true, offers: { _ in false }, api: real))
+    #expect(await !PitchMove.follows(nil, signedIn: true, offers: { _ in true }, api: real))
+    #expect(await !PitchMove.follows(target, signedIn: true, offers: { _ in true }, api: api("{}", status: 503)))
+  }
+
   @Test func onlyASeparateSupportedPitchGetsTheWatcher() throws {
     let source = try #require(PitchLink("k7mpq2rstwxy")).observing(true)
     let target = "kjk4t4fuewp2"

@@ -210,7 +210,7 @@ two throws of a turn, as on the iPhone's THROW button). The TV's match takes no 
 
 **The latency check** (`LatencyCheck`). A TV shows the picture late, and a click judged
 on the meter as it is drawn would always be late by that much. Before the first throw on
-a TV the check runs by itself; CHECK THE REMOTE in Settings runs it again. The arm
+a TV, the lesson's and a mode's too, the check runs by itself; CHECK THE REMOTE in Settings runs it again. The arm
 sweeps past the solid mark 8 times at the throw's 400 degrees a second, and the player
 clicks as it crosses. The correction is the median of the last 6 clicks' lateness (the
 first two are for the feel), never under 0 or over 250 ms. When the clicks' middle spread
@@ -248,7 +248,8 @@ there that you can just come up and start playing a game as you wish."
    and round again. A match runs one to eight minutes, about five (eight seeds measured: without the
    limit biting, Pro against Pro ran up to 24 minutes, so it is 8 turns). At the same time the TV
    makes the kiosk's pitch (below).
-2. **The screensaver.** After 20 s with no press on the remote (`KioskTune.idle`) the menu
+2. **The screensaver.** After 20 s with no press on the remote (`KioskTune.idle`), never while the
+   sign-in code waits for a phone (`KioskFront`), the menu
    fades out over 0.8 s, and only the match remains, with in the lower left a small paper card:
    "Play now", the pitch's QR code and `play.throwingwood.com/p/<code>` under it; the game's name
    small in the top right; a quiet REPLAY in the top left while a replay plays; nothing else.
