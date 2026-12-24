@@ -11,6 +11,9 @@ Store Connect gets exactly what is here, and nothing that is not.
 - **Agents don't write or polish the prose.** When something here stops being true, an
   agent adds a line starting **Check:** under the field's status line, saying what changed,
   and leaves the sentence for Jamie. Delete the Check line once the field is right. The facts to write from are in [LISTING.md](LISTING.md).
+- **Translations** are agents' work since 2026-12-24, one file a language beside this one
+  (`APP-STORE-TEXT.<code>.md`: da, de, es, fr, nl, sv). The English here stays Jamie's. When a
+  field here changes, its translations follow.
 - **One paragraph is one line.** Lines are not wrapped here, so the text copies into App
   Store Connect as it is; a blank line is a paragraph break there.
 - Apple's limits: name and subtitle 30 characters, promotional text 170, keywords 100
