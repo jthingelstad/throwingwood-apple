@@ -1471,7 +1471,7 @@ private struct HandInfo: Equatable {
 
   init(lag: TimeInterval, launch: ModeLaunch? = nil) {
     self.launch = launch
-    ledger = launch.map(ModeLedger.init)
+    ledger = launch.map { ModeLedger($0) }
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     self.version = version
     let api = AccountAPI(base: URL(string: "http://127.0.0.1")!, appVersion: version, session: MemoryAccountSession())
