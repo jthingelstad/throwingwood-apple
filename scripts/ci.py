@@ -116,6 +116,13 @@ def source_suites(path):
     return {candidate} if candidate in declared()[module] else {module}
 
 
+# Scripts no build or test on a pull request's Macs runs. scripts/test-ci.py, on Linux,
+# checks the release ones.
+RELEASE_ONLY = {"scripts/" + name for name in (
+    "asc.swift", "check-apple-signin.py", "check-mac-export.py", "check-release.py", "local-check.sh",
+    "release-status.sh", "screen-words.py", "testflight.sh", "test-watch.sh")}
+# What plays the screen tests on a Mac (docs/AGENT-REFERENCE.md "Continuous integration").
+SCREEN_TOOLS = ("scripts/smoke_device.py", "scripts/ui-lane.sh", "scripts/ui_record.py")
 DISPLAY_APPS = ("ThrowingWoodTV/", "ThrowingWoodTVUITests/", "PitchDisplay/")
 
 
@@ -123,13 +130,16 @@ def anchored(names):
     return rf"(^|\.)({'|'.join(sorted(names))})(\.|/)"
 
 
-# Each suite's seconds on a CI runner: its serial time on a Mac (`swift test --no-parallel
-# --xunit-output`, 2026-12-21) times its module's CI factor (engine 0.74, pitch 1.5,
-# renderer 2.0, measured from the kit runners' own times). A suite not listed costs 1.
+# Each suite's seconds alone on a Mac (`swift test --no-parallel`, 2026-12-24; its
+# "Suite X passed after" line). A suite not listed costs 1; one that is gone is ignored.
 COSTS = Path(__file__).with_name("kit-costs.json")
-SHARD_SECONDS = 240  # a runner's share: with its ~2 minutes of set-up and build, under five
-SHARDS_MAX = 4  # kit runners at most: the account has five macOS runners for every job
-VENDOR_SECONDS = 120  # the sync rollback test, packed like a suite onto one kit runner
+# Most of the kit's tests queue for one process's main actor, so one `swift test` leaves
+# most of a runner idle: a runner plays its suites in LANES processes side by side
+# (scripts/kit-tests.sh).
+LANES = 3
+RUNNER_SECONDS = 300  # a kit runner's share of those seconds, over its lanes
+KIT_RUNNERS_MAX = 3  # the account has five macOS runners for every job
+VENDOR_SECONDS = 90  # the sync rollback test, a lane's work on one kit runner
 
 
 @lru_cache(maxsize=1)
@@ -137,30 +147,38 @@ def costs():
     return json.loads(COSTS.read_text())
 
 
-def kit_shards(suites, vendor=False):
-    """A selection that takes in a whole test module (the broad run, a test helper's change)
-    and costs more than one runner's share runs on up to four runners at once: its suites
-    (and the sync rollback test, when it runs) packed heaviest first into the runner with
-    the least so far, each runner its own disjoint list. Anything else stays on one runner
-    (an empty list). Each part is (filter, runs the rollback test)."""
-    if not suites & MODULES:
-        return []
-    module = {name: target for target, names in declared().items() for name in names}
-    chosen = sorted((n for n in module if n in suites or module[n] in suites),
-                    key=lambda n: (-costs().get(n, 1), n))
-    cost = {n: costs().get(n, 1) for n in chosen}
-    if vendor:
-        cost[None] = VENDOR_SECONDS
-    total = sum(cost.values())
-    count = min(SHARDS_MAX, -(-total // SHARD_SECONDS))
-    if count < 2:
-        return []
-    bins = [[0, set()] for _ in range(count)]
-    for name in sorted(cost, key=lambda n: (-cost[n], n or "")):
+def packed(cost, count):
+    """The items of `cost` in `count` disjoint sets: heaviest first, each into the
+    lightest so far."""
+    bins = [[0, []] for _ in range(count)]
+    for name in sorted(cost, key=lambda n: (-cost[n], n)):
         least = min(bins, key=lambda b: b[0])
         least[0] += cost[name]
-        least[1].add(name)
-    return [(anchored(names - {None}), None in names) for _, names in bins]
+        least[1].append(name)
+    return [names for _, names in bins if names]
+
+
+def kit_runners(suites, vendor=False):
+    """A selection's kit runners. Each is its lanes' test filters and whether it runs the
+    sync rollback test; together the lanes are exactly the selection, no suite twice."""
+    module = {name: target for target, names in declared().items() for name in names}
+    chosen = {n: costs().get(n, 1) for n in module if n in suites or module[n] in suites}
+    whole = suites & MODULES
+    if not whole:
+        chosen = {n: costs().get(n, 1) for n in suites}
+    if vendor:
+        chosen[""] = VENDOR_SECONDS
+    count = min(KIT_RUNNERS_MAX, max(1, -(-sum(chosen.values()) // RUNNER_SECONDS)))
+    runners = []
+    for names in packed(chosen, count):
+        rollback = "" in names
+        lanes = packed({n: chosen[n] for n in names if n}, LANES)
+        runners.append(dict(lanes=[anchored(lane) for lane in lanes], vendor=rollback))
+    if whole:
+        # A module's tests outside any suite, which no suite's name selects:
+        # "KubbPitchTests.name()", where a suite's is "KubbPitchTests.Suite/name()".
+        runners[-1]["lanes"][-1] += rf"|^({'|'.join(sorted(whole))})\.[^./]+\("
+    return runners
 
 
 def plan(paths, broad=False):
@@ -184,9 +202,7 @@ def plan(paths, broad=False):
                     "ThrowingWood/MacCommands.swift", "ThrowingWood/MacControls.swift",
                     "ThrowingWood/MacController.swift"):
             targets.add("macOS")
-        elif path in ("scripts/iphone-ui.sh", "scripts/wait-for-job.sh", "scripts/smoke_device.py"):
-            # The two-runner UI path, and the device choice every simulator job uses.
-            targets.update(ALL if path == "scripts/smoke_device.py" else {"iOS"})
+        elif path in SCREEN_TOOLS:
             ui.add("*")
         elif path.startswith(("ThrowingWood/", "ThrowingWoodUITests/")):
             if path.startswith("ThrowingWood/"):
@@ -208,7 +224,8 @@ def plan(paths, broad=False):
                 suites.update(names or [path.split("/")[2]])
             elif "/Fixtures/conformance/" not in path and not path.endswith("/Fixtures/words.json"):
                 suites.update(readers(path) or [path.split("/")[2]])
-        elif path.startswith(("docs/", "tools/")) or path in ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh"):
+        elif path.startswith(("docs/", "tools/")) or path in RELEASE_ONLY or path in (
+                "scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh"):
             continue
         else:
             targets.update(ALL)
@@ -219,16 +236,17 @@ def plan(paths, broad=False):
                         ui.update(covering)
     if vendor(paths, broad):
         targets.add("kit")  # the sync rollback test runs in the kit job
-    unknown = (suites | tag("fullMatch")) - MODULES - set.union(*declared().values())
+    unknown = suites - MODULES - set.union(*declared().values())
     if unknown:
-        raise ValueError("No Swift suite declared for " + ", ".join(sorted(unknown)))
+        # A comment or tag that names a suite that is gone: run more, never fail.
+        print("::warning::No Swift suite declared for " + ", ".join(sorted(unknown))
+              + ": every kit suite runs", file=sys.stderr)
+        suites = (suites - unknown) | MODULES
     names = "|".join(sorted(suites))
-    # A TV app change runs its smoke test: the TV app has no other UI test
-    # on a pull request (the release suite runs all of them).
-    smoke = broad or any(p in (".github/workflows/test.yml", "scripts/smoke_device.py")
-                         or p.startswith(DISPLAY_APPS) for p in paths)
+    # A TV app change plays the TV's start screen (the release suite plays all its tests).
+    smoke = broad or any(p.startswith(DISPLAY_APPS + SCREEN_TOOLS) for p in paths)
     return dict(docs=docs, targets=sorted(targets), suites=names, smoke=smoke, vendor=vendor(paths, broad),
-                swift_filter=anchored(suites), kit_shards=kit_shards(suites, vendor(paths, broad)),
+                swift_filter=anchored(suites), kit_runners=kit_runners(suites, vendor(paths, broad)),
                 ui=sorted(ui))
 
 
@@ -243,47 +261,32 @@ def vendor(paths, broad=False):
     return broad or not paths or any(p.startswith(VENDOR) for p in paths)
 
 
-# The longest iPhone suites, about five minutes each on a CI runner. After a slow
-# nine minute build two of them do not fit one runner's 20 minutes (#441), so together they
-# are shared out as a larger run is, one on each.
-LONG_UI = {"DevelopmentGameTests", "ModeLookTests", "ProfileRowsTests"}
-
-
-def iphone_groups(ui):
-    """Use one runner for small selections. Share one build for larger runs."""
-    def only(names):
-        return ["-only-testing:ThrowingWoodUITests/" + name for name in names]
-
-    if "*" in ui:
-        # Roughly half of the full suite by duration. The second runner takes
-        # the complement, so new and renamed tests are always included.
-        first = ["BackyardTests", "PitchCardPageTests", "ProfileRowsTests"]
-        return [only(first), ["-skip-testing:ThrowingWoodUITests/" + name for name in first]]
-    if len(ui) >= 5 or len(LONG_UI & set(ui)) > 1:
-        ui = sorted(ui, key=lambda name: (name not in LONG_UI, name))
-        return [only(ui[::2]), only(ui[1::2])]
-    return [only(ui)] if ui else []
+def screen_tests(selection):
+    """What scripts/ui-lane.sh changed plays on a Mac before a merge: a list of (target,
+    xcodebuild flags). No flags is the whole bundle."""
+    lanes = []
+    ui = selection["ui"]
+    if ui:
+        lanes.append(("iOS", [] if "*" in ui else [f"-only-testing:ThrowingWoodUITests/{s}" for s in ui]))
+    if selection["smoke"]:
+        lanes.append(("tvOS", ["-only-testing:ThrowingWoodTVUITests/StartTests"]))
+    return lanes
 
 
 def workflow(selection):
-    groups = iphone_groups(selection["ui"])
     targets = selection["targets"]
-    # The Mac build has a runner of its own: on the kit's runner its two to three minutes
-    # came after the kit's, and a KubbPitch change's job ran six minutes, not three.
-    other = [t for t in targets if t != "iOS"]
-    # Each kit runner's suites, by its part of the target ("kit", or "kit:1" and on).
-    kit = {"kit": selection.get("swift_filter", "")}
-    vendor_part = "kit"
-    shards = selection.get("kit_shards") or []
-    if shards and "kit" in other:
-        i = other.index("kit")
-        names = [f"kit:{n}" for n in range(1, len(shards) + 1)]
-        other[i:i + 1] = names
-        kit = {name: f for name, (f, _) in zip(names, shards)}
-        vendor_part = next((name for name, (_, v) in zip(names, shards) if v), names[0])
-    return dict(other=other, kit_filters=kit, vendor_part=vendor_part,
-                iphone="none" if "iOS" not in targets else ("build", "test", "split")[len(groups)],
-                groups=[dict(number=i, flags=g) for i, g in enumerate(groups, 1)])
+    mac = []
+    if "kit" in targets:
+        kit = selection["kit_runners"]
+        mac += [dict(name="kit" if len(kit) == 1 else f"kit {n}", kit=runner, apps="")
+                for n, runner in enumerate(kit, 1)]
+    # The apps share a runner, since each starts from the base branch's saved build. All
+    # three together mean the kit or a build setting changed: more to compile, two runners.
+    apps = [t for t in ("iOS", "macOS", "tvOS") if t in targets]
+    for share in [apps[:1], apps[1:]] if len(apps) == 3 else [apps]:
+        if share:
+            mac.append(dict(name=" and ".join(share), kit=None, apps=" ".join(share)))
+    return dict(mac=mac, screens=bool(screen_tests(selection)))
 
 
 if __name__ == "__main__":

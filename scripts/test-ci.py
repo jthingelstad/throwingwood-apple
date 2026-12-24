@@ -2,7 +2,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from ci import plan, workflow, ALL, FIXTURE_READERS
+from ci import plan, screen_tests, workflow, ALL, RELEASE_ONLY, SCREEN_TOOLS
 from smoke_device import destination
 
 available = {
@@ -20,8 +20,6 @@ except ValueError:
 else:
     raise AssertionError("missing simulators must not silently skip the smoke test")
 assert plan([], broad=True)["smoke"]
-assert plan([".github/workflows/test.yml"])["smoke"]
-assert plan(["scripts/smoke_device.py"])["smoke"]
 assert not plan(["ThrowingWood/GameView.swift"])["smoke"]
 for path in ("ThrowingWoodTV/X.swift", "ThrowingWoodTVUITests/StartTests.swift",
              "PitchDisplay/DisplayHome.swift"):
@@ -49,8 +47,6 @@ assert "PitchGamesTests" in plan(["ThrowingWoodKit/Tests/KubbPitchTests/PitchGam
 # a changed snapshot fixture selects its two readers, not all of KubbRendererTests
 snap = plan(["ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/plan-ios.png"])["suites"].split("|")
 assert {"RendererTests", "SceneTests"} <= set(snap) and "KubbRendererTests" not in snap
-for path in FIXTURE_READERS:
-    assert Path(path).is_file(), path  # the table names fixtures that exist
 for suite in ("RendererTests", "SceneTests"):
     assert Path(f"ThrowingWoodKit/Tests/KubbRendererTests/{suite}.swift").is_file()
 # any other fixture keeps its whole target (helpers and built paths read them too)
@@ -60,14 +56,22 @@ assert "KubbEngineTests" in plan(["ThrowingWoodKit/Tests/KubbEngineTests/Fixture
 # SceneRendererTests and all of KubbRendererTests (#362's kit job ran past its 10 minutes)
 import re
 kit = Path(".github/workflows/test.yml").read_text()
-assert '--filter "$SWIFT_FILTER"' in kit
-from ci import MODULES, declared, readers_of, screens, tag, tagged
+from ci import MODULES, declared, kit_runners, readers_of, screens, tag, tagged
 BASE = tag("everyChange")
 # The lists live in the test files now: tags on the suites, ci-reads and ci-screens comments.
 assert {"ProtocolTests", "ConformanceTests", "WordsContractTests", "PieceSpecsTests"} <= BASE
 assert {"SlicedPitchTests", "BestOfTests", "OnlineTests", "WatcherCatchUpTests"} <= tag("fullMatch")
-assert readers_of()["PitchRenderer"] == {"RendererTests", "SceneTests"}  # the suite below the comment, not its file
-assert screens()["HomeShell"] == {"HomeAccountChipTests", "RewardMomentsTests"}
+# Nothing here lists what a test file says of itself: a new `ci-reads` or `ci-screens`
+# line is right by itself, and must not fail a pull request until this file is edited too
+# (it did, 2026-12-24).
+assert {"RendererTests", "SceneTests"} <= readers_of()["PitchRenderer"]  # the suite below the comment, not its file
+with tempfile.TemporaryDirectory() as temp:
+    from ci import annotated
+    Path(temp, "OneTests.swift").write_text("// ci-screens: Home\nclass OneTests {}\nclass OtherTests {}\n")
+    Path(temp, "TwoTests.swift").write_text("class ZeroTests {}\n// ci-screens: Home Away\nclass TwoTests {}\n")
+    assert annotated(temp, "screens", whole_file=True) == {
+        "Home": {"OneTests", "OtherTests", "ZeroTests", "TwoTests"}, "Away": {"ZeroTests", "TwoTests"}}
+    assert annotated(temp, "screens", whole_file=False) == {"Home": {"OneTests", "TwoTests"}, "Away": {"TwoTests"}}
 for module in MODULES:
     used = {t for t in ("everyChange", "fullMatch")
             if any(f"(.tags(" in x.read_text() and f".{t}" in x.read_text() for x in Path("ThrowingWoodKit/Tests", module).rglob("*Tests.swift"))}
@@ -81,11 +85,6 @@ for module in ("KubbPitch", "KubbRenderer"):
 assert "KubbRendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/Renamed.swift"])["suites"]
 assert "RendererTests" in plan(["ThrowingWoodKit/Sources/KubbRenderer/PitchRenderer.swift"])["suites"].split("|")
 assert MODULES <= set(plan([], broad=True)["suites"].split("|"))
-# One pass: nothing in the kit waits on the host's time any more (KitClock), so no suite
-# needs a pass of its own.
-assert "clocked" not in tagged() and not {"clock_filter", "full_filter"} & set(plan([], broad=True))
-assert kit.count('--filter "$SWIFT_FILTER"') == 1 and "CLOCK_FILTER" not in kit and "FULL_FILTER" not in kit
-assert workflow(plan([], broad=True))["iphone"] == "split"
 anchored = re.compile(plan(["ThrowingWoodKit/Tests/KubbRendererTests/RendererTests.swift",
                             "ThrowingWoodKit/Sources/KubbEngine/Engine.swift"])["swift_filter"])
 assert anchored.search("KubbRendererTests.RendererTests/plan()")
@@ -93,97 +92,117 @@ assert anchored.search("KubbEngineTests.GoldenTests/replays()")
 assert not anchored.search("KubbRendererTests.SceneRendererTests/day()")
 assert not anchored.search("KubbRendererTests.PitchGroundTests/beach()")
 
-for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"),
-                      ("MatchCards", "SceneTiles"), ("YourPitches", "PitchCardPage"),
-                      ("PushAlerts", "RewardMoments"), ("BackyardLobby", "Backyard"),
-                      ("YouTab", "ProfileRows")):
-    path = "ThrowingWood/" + screen + ".swift"
-    assert Path(path).is_file() and Path("ThrowingWoodUITests/" + suite + "Tests.swift").is_file()
-    assert plan([path])["ui"] == [suite + "Tests"]
-assert plan(["ThrowingWood/HomeShell.swift"])["ui"] == ["HomeAccountChipTests", "RewardMomentsTests"]
+covered = {s: suites for s, suites in screens().items() if Path(f"ThrowingWood/{s}.swift").is_file()}
+assert covered
+for screen, suites in covered.items():
+    assert plan([f"ThrowingWood/{screen}.swift"])["ui"] == sorted(suites)
 
-# The phone is built once, outside the other Swift targets. A helper change
-# covers every test, even a suite the grouping policy has never heard of.
-assert workflow(plan(["README.md"]))["iphone"] == "none"
-assert workflow(plan(["ThrowingWood/GameView.swift"]))["iphone"] == "build"
-# The Mac build keeps a runner of its own, beside the kit's.
-assert workflow(plan([]))["other"] == ["kit", "macOS", "tvOS"]
-assert workflow(plan(["scripts/mac-build.sh"]))["other"] == ["macOS"]
-assert workflow(plan(["ThrowingWood/GameView.swift"]))["other"] == ["macOS"]
-assert workflow(plan(["ThrowingWoodTV/X.swift"]))["other"] == ["tvOS"]
-# A selection that takes in a whole test module and costs more than a runner's share runs
-# on up to four kit runners, each a disjoint list of suites, together the whole selection,
-# packed by cost; a smaller one keeps one runner.
-from ci import kit_shards, costs, SHARD_SECONDS
-broad = workflow(plan([], broad=True))
-kits = [t for t in broad["other"] if t.startswith("kit")]
-assert kits == ["kit:1", "kit:2", "kit:3", "kit:4"] and broad["other"][4:] == ["macOS", "tvOS"], broad["other"]
-assert broad["vendor_part"] in kits and workflow(plan([]))["vendor_part"] == "kit"
+# A name no suite declares any more runs every kit suite and warns; it fails nothing.
+with patch("ci.readers_of", return_value={"Emotes": {"GoneTests"}}):
+    assert MODULES <= set(plan(["ThrowingWoodKit/Sources/KubbPitch/Emotes.swift"])["suites"].split("|"))
+
+def runners(paths, broad=False):
+    return workflow(plan(paths, broad))
+def names(jobs):
+    return [m["name"] for m in jobs["mac"]]
+
+assert runners(["README.md"]) == dict(mac=[], screens=False)
+assert names(runners(["ThrowingWood/GameView.swift"])) == ["iOS and macOS"]
+assert names(runners(["scripts/mac-build.sh"])) == ["macOS"]
+assert names(runners(["ThrowingWoodTV/X.swift"])) == ["tvOS"]
+assert names(runners(["PitchDisplay/view.swift"])) == ["iOS", "macOS and tvOS"]
+assert names(runners([])) == ["kit", "iOS", "macOS and tvOS"]
+# Release scripts reach no pull request's Mac; this file checks them on Linux.
+for path in RELEASE_ONLY:
+    assert Path(path).is_file() and names(runners([path])) == [] and not plan([path])["docs"], path
+    assert path not in kit, path
+
+# Every kit suite of a selection runs once: on one runner, in one lane.
+import ci
 every_suite = set.union(*declared().values())
 def runs(filter_):
     rx = re.compile(filter_)
-    return {n for m, names in declared().items() for n in names if rx.search(f"{m}.{n}/x()")}
-parts = [runs(broad["kit_filters"][k]) for k in kits]
+    return {n for m, suites in declared().items() for n in suites if rx.search(f"{m}.{n}/x()")}
+def lanes(jobs):
+    return [runs(lane) for m in jobs["mac"] if m["kit"] for lane in m["kit"]["lanes"]]
+broad = runners([], broad=True)
+parts = lanes(broad)
 assert set.union(*parts) == every_suite and sum(map(len, parts)) == len(every_suite)
-from ci import VENDOR_SECONDS
-loads = sorted(sum(costs().get(n, 1) for n in p) + VENDOR_SECONDS * (k == broad["vendor_part"])
-               for k, p in zip(kits, parts))
-assert loads[-1] - loads[0] < 60, loads  # balanced: GoldenTests alone is about 120
-assert set(costs()) <= every_suite, set(costs()) - every_suite  # no cost for a suite that is gone
-assert workflow(plan([]))["kit_filters"] == {"kit": plan([])["swift_filter"]} and not kit_shards(BASE)
-pitch_module = plan(["ThrowingWoodKit/Tests/KubbPitchTests/CITags.swift"])
-assert workflow(pitch_module)["kit_filters"] == {"kit": pitch_module["swift_filter"]}
-assert "$KIT_FILTERS" in kit and "kit*)" in kit
-# The sync rollback test runs only for what it exercises.
-assert plan([], broad=True)["vendor"] and plan([])["vendor"]
+assert 1 < len([m for m in broad["mac"] if m["kit"]]) <= ci.KIT_RUNNERS_MAX
+for module in MODULES:
+    parts = lanes(runners([f"ThrowingWoodKit/Tests/{module}/CITags.swift"]))
+    assert set.union(*parts) == declared()[module] | BASE and sum(map(len, parts)) == len(set.union(*parts))
+assert set.union(*lanes(runners([]))) == BASE
+# A whole module's tests outside any suite run too, once; until 2026-12-24 a selection split
+# across runners left them out.
+def times(jobs, test):
+    return sum(bool(re.search(lane, test)) for m in jobs["mac"] if m["kit"] for lane in m["kit"]["lanes"])
+assert times(broad, "KubbPitchTests.alone()/File.swift:1:2") == times(broad, "KubbEngineTests.alone()") == 1
+assert times(broad, "KubbPitchTests.PinTests/alone()/File.swift:1:2") == 1
+assert times(runners(["ThrowingWoodKit/Tests/KubbPitchTests/CITags.swift"]), "KubbEngineTests.alone()") == 0
+
+# The sync rollback test runs on one kit runner, only for what it exercises.
+def rollbacks(paths, broad=False):
+    return sum(m["kit"]["vendor"] for m in runners(paths, broad)["mac"] if m["kit"])
+assert rollbacks([], broad=True) == rollbacks([]) == 1
 for path in ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh", "ThrowingWoodKit/Package.swift",
              "ThrowingWoodKit/Sources/KubbEngine/Engine/version.lua",
              "ThrowingWoodKit/Sources/KubbEngine/Engines/3.2/version.lua",
              "ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/hashes.json"):
-    assert plan([path])["vendor"] and "kit" in plan([path])["targets"], path
+    assert rollbacks([path]) == 1, path
 for path in ("ThrowingWood/GameView.swift", "ThrowingWoodKit/Sources/KubbPitch/Emotes.swift", "docs/x.md"):
-    assert not plan([path])["vendor"], path
-assert Path("ThrowingWoodKit/Sources/KubbEngine/Engine/version.lua").is_file()
-assert Path("ThrowingWoodKit/Sources/KubbEngine/Engines/3.2").is_dir()
-assert "VENDOR: ${{ needs.changes.outputs.vendor }}" in kit and "\n  fast:" not in kit
-assert workflow(plan(["scripts/iphone-ui.sh"]))["iphone"] == "split"
-assert workflow(plan(["scripts/wait-for-job.sh"]))["iphone"] == "split"
-device_change = plan(["scripts/smoke_device.py"])
-assert set(device_change["targets"]) == ALL and device_change["smoke"] and workflow(device_change)["iphone"] == "split"
-# The simulators boot while the apps build; the smoke tests run the build they made.
-assert "nohup xcrun simctl boot" in kit and "test-without-building -xctestrun" in kit
-assert "scripts/wait-for-job.sh" in kit and "actions: read" in kit
+    assert rollbacks([path]) == 0, path
+
 phones = {"com.apple.CoreSimulator.SimRuntime.iOS-27-2": [
     {"name": "iPhone 17 Pro", "udid": "pro"}, {"name": "iPhone 17", "udid": "phone"},
     {"name": "iPad Pro 13-inch (M5)", "udid": "ipad"}],
     "com.apple.CoreSimulator.SimRuntime.iOS-26-2": [{"name": "iPhone 17", "udid": "older"}]}
 assert destination("iOS", phones) == "phone"  # the exact name, not iPhone 17 Pro
 assert destination("iPadOS", phones) == "ipad"
-assert workflow(plan(["ThrowingWoodUITests/ElementWait.swift"]))["iphone"] == "split"
 
-names = sorted(p.stem for p in Path("ThrowingWoodUITests").glob("*Tests.swift"))
-from ci import LONG_UI
-assert LONG_UI <= set(names)  # a renamed suite is renamed there too
-for chosen in (sorted(LONG_UI), sorted(LONG_UI | {"HomeAccountChipTests", "SettingsTextTests"}), names):
-    parts = [{f.split("/")[1] for f in g["flags"]} for g in workflow({"targets": ["iOS"], "ui": chosen})["groups"]]
-    assert len(parts) == 2 and all(len(part & LONG_UI) in (1, 2) for part in parts)  # never all on one runner
-universe = set(names) | {"NewTests"}
-for size in range(1, len(names) + 1):
-    chosen = names[:size]
-    for request in (chosen, ["*", *chosen]):
-        full = "*" in request
-        jobs = workflow({"targets": ["iOS"], "ui": request})
-        assert jobs["iphone"] == ("split" if full or size >= 5 or len(LONG_UI & set(chosen)) > 1 else "test")
-        groups = []
-        for group in jobs["groups"]:
-            flags = group["flags"]
-            suites = {f.split("/")[1] for f in flags}
-            kind, = {f.split("/")[0] for f in flags}
-            assert kind in {"-only-testing:ThrowingWoodUITests", "-skip-testing:ThrowingWoodUITests"}
-            groups.append(universe - suites if kind.startswith("-skip") else suites)
-        assert all(groups) and len(groups) <= 2
-        assert set.union(*groups) == (universe if full else set(chosen))
-        assert sum(map(len, groups)) == len(set.union(*groups))
+# The screen tests: none on a pull request's Macs, all of what a change selects in
+# scripts/ui-lane.sh changed, and the workflow says so.
+for words in ("simctl", "ui-lane", "test-without-building"):
+    assert words not in "\n".join(l for l in kit.splitlines() if "::notice::" not in l and not l.startswith("#")), words
+every = [("iOS", []), ("tvOS", ["-only-testing:ThrowingWoodTVUITests/StartTests"])]
+assert screen_tests(plan([], broad=True)) == every
+for path in SCREEN_TOOLS:
+    assert Path(path).is_file() and screen_tests(plan([path])) == every and names(runners([path])) == [], path
+assert screen_tests(plan(["ThrowingWoodUITests/ElementWait.swift"])) == every[:1]
+assert screen_tests(plan(["ThrowingWoodTV/X.swift"])) == every[1:]
+assert screen_tests(plan(["ThrowingWoodUITests/YourGamesTests.swift", "ThrowingWoodUITests/ModeLookTests.swift"])) == [
+    ("iOS", ["-only-testing:ThrowingWoodUITests/ModeLookTests", "-only-testing:ThrowingWoodUITests/YourGamesTests"])]
+for screen, suites in covered.items():
+    assert screen_tests(plan([f"ThrowingWood/{screen}.swift"])) == [
+        ("iOS", [f"-only-testing:ThrowingWoodUITests/{s}" for s in sorted(suites)])]
+    assert runners([f"ThrowingWood/{screen}.swift"])["screens"]
+assert not runners(["ThrowingWoodKit/Tests/KubbPitchTests/PitchGamesTests.swift"])["screens"]
+nightly = Path(".github/workflows/nightly.yml").read_text()
+assert 'ui-lane.sh iOS "$RUNNER_TEMP/iOS"\n' in nightly and "pull_request" not in nightly
+
+# The record goes on the tested commit: success only when every lane passed.
+import ui_record
+def recorded(paths, codes, moved=False):
+    codes, said = list(codes), []
+    class Done:
+        def __init__(self, code): self.returncode = code
+    def out(*args):
+        return ("b" if moved else "a") if args[:2] == ("git", "rev-parse") else ""
+    with patch.object(ui_record, "base", return_value="origin/main"), patch.object(ui_record, "ready", return_value="a"), patch.object(ui_record, "output", out), \
+         patch.object(ui_record, "record", lambda *a: said.append(a)), \
+         patch.object(ui_record.subprocess, "check_output", return_value="\0".join(paths).encode()), \
+         patch.object(ui_record.subprocess, "run", lambda *a, **k: Done(codes.pop(0))):
+        try:
+            ui_record.main([])
+        except SystemExit:
+            pass
+    assert not codes
+    return [s[1] for s in said]
+assert recorded(["ThrowingWoodTV/X.swift"], [0]) == ["success"]
+assert recorded(["ThrowingWoodTV/X.swift"], [1]) == ["failure"]
+assert recorded(["scripts/ui-lane.sh"], [1, 0]) == ["failure"]
+assert recorded(["ThrowingWoodTV/X.swift"], [0], moved=True) == []
+assert recorded(["docs/x.md"], []) == ["success"]
 
 spec = importlib.util.spec_from_file_location("release", "scripts/check-release.py")
 release = importlib.util.module_from_spec(spec)

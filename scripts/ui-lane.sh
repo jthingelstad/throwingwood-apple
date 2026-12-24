@@ -4,7 +4,8 @@
 # on exit, pass or fail, unless it was already booted before the lane began.
 #
 #   scripts/ui-lane.sh <iOS|iPadOS|tvOS> <derived data> [xcodebuild test flags...]
-#
+#   scripts/ui-lane.sh changed [--all]    what this branch's changes need, recorded on
+#                                          its commit (scripts/ui_record.py)
 #
 # With no flags the whole UI bundle runs. A run that passes nothing (every test skipped)
 # fails. On tvOS with no flags, the suites that need tools/tv-crossplay.mjs run each with a
@@ -13,6 +14,7 @@
 # they are skipped and the lane says so. Everything stays on 127.0.0.1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ ${1:-} == changed ]]; then shift; exec python3 -B scripts/ui_record.py "$@"; fi
 target=${1:?target} dd=${2:?derived data}
 shift 2
 case $target in
@@ -43,6 +45,20 @@ xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
   CODE_SIGNING_ALLOWED=NO build-for-testing
 runs=("$dd"/Build/Products/"$scheme"_"$products"*.xctestrun)
 [[ ${#runs[@]} == 1 && -f ${runs[0]} ]] || { say "expected one $scheme test run in $dd"; exit 1; }
+# On GitHub's small runners no video of each test: recording one takes a good part of the
+# three cores. A failed test keeps its screenshots.
+if [[ ${CI:-} == true ]]; then
+  python3 - "${runs[0]}" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], "rb") as file:
+    run = plistlib.load(file)
+for target in run.values():
+    if target.get("IsUITestBundle"):
+        target["PreferredScreenCaptureFormat"] = "screenshots"
+with open(sys.argv[1], "wb") as file:
+    plistlib.dump(run, file)
+PY
+fi
 xcrun simctl bootstatus "$device" -b >/dev/null
 wait 2>/dev/null || true
 
