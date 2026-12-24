@@ -481,7 +481,13 @@ public final class PitchSession {
   /// only the held raise camera keeps the free camera off.)
   public var freeOn: Bool { scene.wide && scene.stillZoom == nil && camera.kind != "raise" && freeCamera.lens != nil }
   /// The camera the pitch is drawn through: the free camera's in the wide view.
-  public var shownCamera: Camera { freeOn ? freeCamera.camera(camera) : camera }
+  public var shownCamera: Camera {
+    if let whole, camera.kind == nil, !scene.wide { return whole }
+    return freeOn ? freeCamera.camera(camera) : camera
+  }
+  /// The whole pitch, drawn in place of the thrower's own cameras while it is set
+  /// (WholePitch.swift). Drawing only: the engine is not told.
+  var whole: Camera? { didSet { revision += 1 } }
   /// This board shows a match it has no side in (OnlinePitch sets it): it watches, in
   /// the watcher's wide view where the screen allows (`watchWide`).
   public var watching = false

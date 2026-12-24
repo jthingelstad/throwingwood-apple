@@ -67,6 +67,8 @@ public struct ModeGameView: View {
   @State private var shop = false
   @State private var history = false
   @State private var buyID: String?
+  /// Power's tray of moves, and the move being put on the pitch (PowerTray, PowerAim).
+  @State private var pick = PowerPick()
   @State private var waiting: PitchController.Recovery?
   @State private var shell: HandShell
   @State private var shared = false
@@ -83,6 +85,16 @@ public struct ModeGameView: View {
   @Environment(\.displayScale) private var scale
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.accessibilityReduceMotion) private var reduced
+  @Environment(\.accessibilityVoiceOverEnabled) private var spoken
+  /// Power's moves as a card of buttons, not the tray and a tap on the pitch: where there
+  /// is no touch or pointer (the remote steps through the card), and for VoiceOver.
+  private var listed: Bool {
+    #if os(tvOS)
+    true
+    #else
+    spoken
+    #endif
+  }
 
   #if DEBUG
   public init(lag: TimeInterval = 0) {
@@ -286,6 +298,7 @@ public struct ModeGameView: View {
     else if resigning { resigning = false }
     else if shop { shop = false; buyID = nil; shell.resume() }
     else if shell.game?.replay != nil { shell.leave() }
+    else if let game = shell.game, pick.back(game) { shell.refresh() }
     else if history { history = false }
     else if let room = shell.room, room.online.stage != .match {
       #if os(tvOS)
@@ -732,7 +745,7 @@ public struct ModeGameView: View {
         Button(gameText("END THE GAME")) { waiting = nil; shell.resume() }.buttonStyle(HandButton())
       }
       if game.power != nil && game.canThrow {
-        Button(gameText("Power")) { shop = true }.buttonStyle(HandButton())
+        Button(gameText("Power")) { if listed { shop = true } else { shell.resume(); pick.show(game) } }.buttonStyle(HandButton())
       }
       if feedback != nil && !shell.info.lesson && game.board.need != nil {
         Button(gameText("Send feedback")) {
@@ -849,24 +862,19 @@ public struct ModeGameView: View {
   }
 
   #if !os(tvOS)
-  /// Both sides' power at the left, over the buttons. A tap opens the moves on your throw.
-  private func meters(_ game: HandGame, _ power: PowerScore) -> some View {
-    let me = shell.room?.side ?? "A"
-    let mine = shell.info.canThrow && !shell.info.swinging && game.board.need?.kind == "throw"
-    return GeometryReader { area in
-      let box = area.frame(in: .global), wide = box.width > box.height
-      // under the score and, upright, the emote button; over the bottom row
-      let top = max(0, foot - box.minY) + (wide ? 4 : 62)
-      let room = box.height - 70 - top - 36 - 44
-      Button { shell.pause(); shop = true } label: {
-        PowerMeters(power: power, me: me, tall: min(230, max(64, room)), ready: mine && power.moves.contains { $0.ok })
-      }
-      .buttonStyle(MeterButton())
-      .disabled(!mine)
-      .accessibilityLabel(gameText("Power") + " \(power.power[me] ?? 0)")
-      .accessibilityIdentifier("hand.shop")
-      .padding(.leading, wide ? 74 : 10).padding(.bottom, 70)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+  /// Both sides' power at the left, over the buttons. A tap slides the tray of moves out
+  /// beside it on your throw, over the pitch (PowerTray.swift); a move that goes on the
+  /// pitch is then aimed there (PowerAim.swift). VoiceOver keeps the card.
+  @ViewBuilder private func meters(_ game: HandGame, _ power: PowerScore) -> some View {
+    let mark: PowerMark = { main, press in AnyView(HandMarker(main: main, trigger: press)) }
+    if pick.aiming {
+      PowerAim(game: game, pick: pick, top: foot, done: { shell.refresh() }, mark: mark).environment(\.handCard, true)
+    } else {
+      PowerLayer(
+        power: power, me: shell.room?.side ?? "A", can: game.canSpend, pick: pick, foot: foot, game: game,
+        open: { if listed { shell.pause(); shop = true } else { pick.show(game) } },
+        bought: { id in purchase(game, id) }, mark: mark
+      ).environment(\.handCard, pick.open)
     }
   }
   #endif
@@ -880,7 +888,6 @@ public struct ModeGameView: View {
           RaceCount(race: race, clock: { game.clock.ms }).position(x: area.size.width / 2, y: area.size.height * 0.36)
         }.allowsHitTesting(false)
       }
-      if let power = game.power, !info.lesson, !info.over { meters(game, power) }
       #endif
       VStack(spacing: 4) {
         HStack(alignment: .top, spacing: 8) {
@@ -1076,6 +1083,10 @@ public struct ModeGameView: View {
           if current === shell.soloEmotes { current.local = nil }
         }
       }
+      #if !os(tvOS)
+      // over the rest: the open tray's shade takes the pitch's touches, an aimed move the screen's
+      if let power = game.power, !info.lesson, !info.over { meters(game, power) }
+      #endif
     }
   }
 }
@@ -1327,13 +1338,6 @@ private struct HandFace: View {
       // after the outline, so that it grows with the button
       .scaleEffect(focused ? 1.02 : 1)
       .contentShape(Rectangle())
-  }
-}
-
-/// The power meters as a button: they read the same while nothing can be bought.
-private struct MeterButton: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label.offset(x: configuration.isPressed ? 2 : 0, y: configuration.isPressed ? 2 : 0)
   }
 }
 

@@ -1371,6 +1371,8 @@
 "Popcorn Kubb" = "Popcorn Kubb";
 "Power" = "Power";
 "Power moves" = "Power moves";
+"Power {0} to {1}" = "Power {0} to {1}";
+"Power: you have {0}, they have {1}.{2}" = "Power: you have {0}, they have {1}.{2}";
 "Practice" = "Practice";
 "Practice pitch. " = "Practice pitch. ";
 "Practice. {0}" = "Practice. {0}";
@@ -2446,6 +2448,7 @@
 "last game {0}" = "last game {0}";
 "last one {0}" = "last one {0}";
 "last week" = "last week";
+"leaves {0}" = "leaves {0}";
 "left" = "left";
 "less than 0.01" = "less than 0.01";
 "level" = "level";
@@ -2615,6 +2618,7 @@
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link.";
 "{0} left the race" = "{0} left the race";
 "{0} matches today earn chips." = "{0} matches today earn chips.";
+"{0} more" = "{0} more";
 "{0} more chip games today" = "{0} more chip games today";
 "{0} more matches earn chips today." = "{0} more matches earn chips today.";
 "{0} more to {1}" = "{0} more to {1}";
@@ -2659,6 +2663,7 @@
 "{0} seats free" = "{0} seats free";
 "{0} seats open: tap to fill" = "{0} seats open: tap to fill";
 "{0} sets these." = "{0} sets these.";
+"{0} spent {1}" = "{0} spent {1}";
 "{0} standing" = "{0} standing";
 "{0} starts the game" = "{0} starts the game";
 "{0} streak" = "{0} streak";
@@ -2721,6 +2726,7 @@
 "{0}, player" = "{0}, player";
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} of {2} in {3}";
+"{0}. Try again" = "{0}. Try again";
 "{0}. Your profile" = "{0}. Your profile";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} of 5 kubbs down";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} of 5 kubbs down, {2} batons{3}";

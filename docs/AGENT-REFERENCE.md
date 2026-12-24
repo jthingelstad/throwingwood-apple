@@ -228,6 +228,18 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   `PitchField.swift`), each scene's ground colours and the flat pieces' tones
   (`wood.palette`, `ScenePalette.swift`, `PiecePaint.of`), the web's values (Jamie,
   2026-12-05), and the king's crown depth (`kingNotch`, measured from the engine's king). Never keep a copy in Swift: a colour, line or model changes in kubb-engine.
+- **Power Kubb's moves** are the web's `src/modes/power/hud.js`: the meter is a button
+  (`PowerDock`, `hand.shop`) that slides a tray of moves out beside it over the pitch
+  (`PowerTray.swift`; one column, two on a low screen), and a move that is put on the
+  pitch is aimed by a tap on it (`PowerAim.swift`) through the web's whole-pitch camera
+  (`WholePitch.swift`, the web's `game/pitch-view.js`, drawing only). The engine says
+  which moves there are, what each costs, whether it may be bought and where it may go;
+  a refused spot says the engine's reason. The icons, the tray's colours and its timings
+  are the web's own, written by `scripts/vendor-power-art.sh sync` from a pinned web
+  commit into `KubbRenderer/PowerArt/` (`look.json` lists each file's hash;
+  `PowerTrayTests` checks them): never type one in Swift. Apple TV and VoiceOver keep
+  the card of buttons (`shopCard`): the remote has no pointer, and the card is the list
+  VoiceOver reads. Pictures for a look: `PowerTrayLookTests` (on request).
 - **The 1.0 design** (`ThrowingWood/Design.swift`, the day's `SceneSkin`): ink `#16130f`,
   paper, marigold the one go colour per screen, violet Team B; 3 pt ink lines, radius 6
   on controls and 8 on cards; Londrina Solid for titles, buttons and flags, Inter for the

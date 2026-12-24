@@ -34,7 +34,7 @@ public struct Camera: Decodable, Sendable {
   /// (its `shot`, the angle, is not needed to draw it). All three are fitted to the `setView` box and drawn in the
   /// letterbox fit (`fitted`).
   var kind: String? = nil
-  var fitted: Bool { kind == "end" || kind == "raise" || kind == "watch" }
+  var fitted: Bool { kind == "end" || kind == "raise" || kind == "watch" || kind == WholePitch.kind }
   var eye: V3 { V3(px, py, pz) }
   var forward: V3 { V3(fx, fy, fz) }
   var right: V3 { V3(rx, ry, rz) }

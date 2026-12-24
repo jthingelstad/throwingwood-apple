@@ -1371,6 +1371,8 @@
 "Popcorn Kubb" = "Kubb de palomitas";
 "Power" = "Potencia";
 "Power moves" = "Jugadas especiales";
+"Power {0} to {1}" = "Potencia de {0} a {1}";
+"Power: you have {0}, they have {1}.{2}" = "Potencia: tú tienes {0} y tu rival {1}.{2}";
 "Practice" = "Práctica";
 "Practice pitch. " = "Campo de práctica. ";
 "Practice. {0}" = "Práctica. {0}";
@@ -2446,6 +2448,7 @@
 "last game {0}" = "última partida {0}";
 "last one {0}" = "última partida {0}";
 "last week" = "la semana pasada";
+"leaves {0}" = "quedan {0}";
 "left" = "izquierda";
 "less than 0.01" = "menos de 0,01";
 "level" = "nivel";
@@ -2615,6 +2618,7 @@
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} saldrá de este campo y no podrá volver a unirse. Los demás podrán seguir uniéndose con el enlace.";
 "{0} left the race" = "{0} abandonó la carrera";
 "{0} matches today earn chips." = "Hoy puedes ganar fichas en {0} partidas.";
+"{0} more" = "{0} más";
 "{0} more chip games today" = "{0} partidas más con fichas hoy";
 "{0} more matches earn chips today." = "Hoy puedes ganar fichas en {0} partidas más.";
 "{0} more to {1}" = "{0} más para llegar a {1}";
@@ -2659,6 +2663,7 @@
 "{0} seats free" = "{0} plazas libres";
 "{0} seats open: tap to fill" = "{0} plazas libres: toca para ocuparlas";
 "{0} sets these." = "{0} configura estas opciones.";
+"{0} spent {1}" = "{0} gastó {1}";
 "{0} standing" = "{0} por los kubbs en pie";
 "{0} starts the game" = "{0} inicia la partida";
 "{0} streak" = "{0} por la racha";
@@ -2721,6 +2726,7 @@
 "{0}, player" = "{0}, jugador";
 "{0}, {1} chips" = "{0}, {1} fichas";
 "{0}, {1} of {2} in {3}" = "{0}, {1} de {2} en {3}";
+"{0}. Try again" = "{0}. Vuelve a intentarlo";
 "{0}. Your profile" = "{0}. Tu perfil";
 "{0}: {1} of 5 kubbs down" = "{0} · {1} de 5 kubbs derribados";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0} · {1} de 5 kubbs derribados · Palos {2}{3}";

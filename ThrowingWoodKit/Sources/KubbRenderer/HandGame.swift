@@ -199,7 +199,15 @@ struct BaseballScore: Decodable, Equatable {
     return board.aimed(scene, device: lesson == nil ? level : "easy", swinging: swinging)
   }
 
-  var canThrow: Bool { active && playable && board.canAim && !awaitingLanding && clock.canThrow(race) }
+  /// Power's tray is out, or a bought move is being put on the pitch (PowerPick): no throw
+  /// starts meanwhile.
+  var spotting = false
+  /// Power may be spent: this player's throw, not yet swung.
+  var canSpend: Bool { ready && !swinging && board.need?.kind == "throw" }
+  /// Why the engine refused the last action, in its own word (Power's `why`).
+  private(set) var refusal: String?
+  var canThrow: Bool { ready && !spotting }
+  private var ready: Bool { active && playable && board.canAim && !awaitingLanding && clock.canThrow(race) }
   var choosing: Bool {
     playable && board.acceptsInput && !board.playing && !board.saying && board.need?.kind == "variant" && board.need?.cpu == false
   }
@@ -352,7 +360,8 @@ struct BaseballScore: Decodable, Equatable {
   }
 
   func buy(_ id: String, kubb: String? = nil, at point: CGPoint? = nil) throws {
-    guard playable, canThrow, !swinging, power?.moves.contains(where: { $0.id == id && $0.ok }) == true
+    refusal = nil
+    guard playable, ready, !swinging, power?.moves.contains(where: { $0.id == id && $0.ok }) == true
     else { throw Failure.refused }
     var fields: [(String, JS)] = [("type", .string("variant")), ("act", .string("buy")), ("move", .string(id))]
     if let kubb { fields.append(("kubb", .string(kubb))) }
@@ -365,7 +374,10 @@ struct BaseballScore: Decodable, Equatable {
   private func apply(_ action: JSONText) throws {
     if let online { return try online.act(JSONText(board.stamped(action.text))) }
     let out = try JSONNode.parse(board.engine.call("apply", json: action.text))
-    guard out["ok"]?.bool == true else { throw Failure.refused }
+    guard out["ok"]?.bool == true else {
+      refusal = out["why"]?.string
+      throw Failure.refused
+    }
     try board.committed(action)
     try board.adopt(board.read("view"))
   }

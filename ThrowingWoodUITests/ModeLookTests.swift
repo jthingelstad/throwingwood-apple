@@ -157,7 +157,18 @@ import XCTest
       Thread.sleep(forTimeInterval: 0.4)
     }
     picture("play")
-    if mode == "power" { XCTAssertTrue(control("hand.shop").exists) }
+    if mode == "power" {
+      // the meter slides the tray of moves out beside it, over the pitch, and takes it back
+      tap("hand.shop")
+      XCTAssertTrue(control("hand.tray").waitForExistence(timeout: 5))
+      XCTAssertTrue(control("hand.buy.bomb").exists)
+      XCTAssertFalse(control("hand.buy.bomb").isEnabled)
+      Thread.sleep(forTimeInterval: 0.6)
+      picture("tray")
+      tap("hand.shop")
+      XCTAssertTrue(control("hand.tray").waitForNonExistence(timeout: 5))
+      XCTAssertTrue(control("hand.board").waitForExistence(timeout: 5))
+    }
     resign {
       XCTAssertTrue(control("hand.standings").exists)
       picture("out")

@@ -817,6 +817,12 @@
   "{0} king": {"sv": "Kung ({0})", "de": "König ({0})", "es": "Rey ({0})", "da": "Konge ({0})", "fr": "Roi ({0})", "nl": "Koning ({0})"},
   "{0} kubb": {"sv": "Kubb ({0})", "de": "Kubb ({0})", "es": "Kubb ({0})", "da": "Kubb ({0})", "fr": "Kubb ({0})", "nl": "Kubb ({0})"},
   "{0} baton": {"sv": "Kastpinne ({0})", "de": "Wurfholz ({0})", "es": "Palo ({0})", "da": "Kastepind ({0})", "fr": "Bâton ({0})", "nl": "Werpstok ({0})"},
+  "leaves {0}": {"sv": "{0} kvar", "de": "{0} übrig", "es": "quedan {0}", "da": "{0} tilbage", "fr": "reste {0}", "nl": "{0} over"},
+  "{0} more": {"sv": "{0} till", "de": "noch {0}", "es": "{0} más", "da": "{0} mere", "fr": "encore {0}", "nl": "nog {0}"},
+  "{0}. Try again": {"sv": "{0}. Försök igen", "de": "{0}. Versuch es erneut", "es": "{0}. Vuelve a intentarlo", "da": "{0}. Prøv igen", "fr": "{0}. Réessaie", "nl": "{0}. Probeer opnieuw"},
+  "{0} spent {1}": {"sv": "{0} använde {1}", "de": "{0} hat {1} eingesetzt", "es": "{0} gastó {1}", "da": "{0} brugte {1}", "fr": "{0} a dépensé {1}", "nl": "{0} gebruikte {1}"},
+  "Power: you have {0}, they have {1}.{2}": {"sv": "Kraft: du har {0}, de har {1}.{2}", "de": "Kraft: Du hast {0}, die anderen haben {1}.{2}", "es": "Potencia: tú tienes {0} y tu rival {1}.{2}", "da": "Kraft: Du har {0}, modstanderen har {1}.{2}", "fr": "Puissance : toi {0}, l’adversaire {1}.{2}", "nl": "Kracht: jij hebt {0}, je tegenstander {1}.{2}"},
+  "Power {0} to {1}": {"sv": "Kraft {0} mot {1}", "de": "Kraft {0} zu {1}", "es": "Potencia de {0} a {1}", "da": "Kraft {0}-{1}", "fr": "Puissance {0} à {1}", "nl": "Kracht {0} tegen {1}"},
   "heading.Throw": {"sv": "Kast", "de": "Wurf", "es": "Lanzamiento", "da": "Kast", "fr": "Lancer", "nl": "Worp"},
   "More filters": {"sv": "Fler filter", "de": "Weitere Filter", "es": "Más filtros", "da": "Flere filtre", "fr": "Plus de filtres", "nl": "Meer filters"}
 }

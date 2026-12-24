@@ -1371,6 +1371,8 @@
 "Popcorn Kubb" = "Popcornkubb";
 "Power" = "Kraft";
 "Power moves" = "Krafttræk";
+"Power {0} to {1}" = "Kraft {0}-{1}";
+"Power: you have {0}, they have {1}.{2}" = "Kraft: Du har {0}, modstanderen har {1}.{2}";
 "Practice" = "Træn";
 "Practice pitch. " = "Træningsbane. ";
 "Practice. {0}" = "Træning. {0}";
@@ -2446,6 +2448,7 @@
 "last game {0}" = "seneste spil {0}";
 "last one {0}" = "seneste {0}";
 "last week" = "i sidste uge";
+"leaves {0}" = "{0} tilbage";
 "left" = "venstre";
 "less than 0.01" = "under 0,01";
 "level" = "niveau";
@@ -2615,6 +2618,7 @@
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} forlader banen og kan ikke komme tilbage. Alle andre kan stadig være med via linket.";
 "{0} left the race" = "{0} forlod løbet";
 "{0} matches today earn chips." = "{0} kampe giver chips i dag.";
+"{0} more" = "{0} mere";
 "{0} more chip games today" = "{0} spil mere med chips i dag";
 "{0} more matches earn chips today." = "{0} kampe mere giver chips i dag.";
 "{0} more to {1}" = "{0} mere til {1}";
@@ -2659,6 +2663,7 @@
 "{0} seats free" = "{0} ledige pladser";
 "{0} seats open: tap to fill" = "{0} ledige pladser: Tryk for at fylde dem";
 "{0} sets these." = "{0} vælger disse.";
+"{0} spent {1}" = "{0} brugte {1}";
 "{0} standing" = "{0} for stående kubber";
 "{0} starts the game" = "{0} starter spillet";
 "{0} streak" = "{0} for sejrsrækken";
@@ -2721,6 +2726,7 @@
 "{0}, player" = "{0}, spiller";
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} af {2} på {3}";
+"{0}. Try again" = "{0}. Prøv igen";
 "{0}. Your profile" = "{0}. Din profil";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} af 5 kubber væltet";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} af 5 kubber væltet, kastepinde: {2}{3}";
