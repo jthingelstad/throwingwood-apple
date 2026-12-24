@@ -372,7 +372,13 @@ struct BaseballScore: Decodable, Equatable {
   }
 
   private func apply(_ action: JSONText) throws {
-    if let online { return try online.act(JSONText(board.stamped(action.text))) }
+    if let online {
+      // an online game's board refuses as a solo one does: its reason is kept the same way
+      do { return try online.act(JSONText(board.stamped(action.text))) } catch {
+        refusal = online.refusedWhy
+        throw error
+      }
+    }
     let out = try JSONNode.parse(board.engine.call("apply", json: action.text))
     guard out["ok"]?.bool == true else {
       refusal = out["why"]?.string

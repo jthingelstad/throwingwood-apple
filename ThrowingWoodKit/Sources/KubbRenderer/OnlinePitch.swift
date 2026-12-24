@@ -1758,8 +1758,9 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   /// The board's answer to `action` (`apply`'s, whole or the sliced job's complete one) shown.
   private func landOnBoard(_ action: JSONText, _ text: String, raised: Int?) throws {
-    struct Applied: Decodable { let ok: Bool, recording: Recording? }
+    struct Applied: Decodable { let ok: Bool, why: String?, recording: Recording? }
     let out = try JSONDecoder().decode(Applied.self, from: Data(text.utf8))
+    refusedWhy = out.ok ? nil : out.why
     guard out.ok else { throw PitchError("refused") }
     board.dismissHandoff()
     if let recording = out.recording {
@@ -1775,8 +1776,12 @@ public enum LobbyEntry: Identifiable, Equatable {
   private func track(_ action: JSONText) {
     board.trail.append(action, snapshot: (try? board.engine.call("snapshot")) ?? board.trail.now)
   }
+  /// Why this board's engine refused the last action made here (its `why`: a code, for
+  /// the caller to say in its own words); nil when it took it.
+  public private(set) var refusedWhy: String?
   /// Scripted seats use the same release/placement submission as a gesture.
   public func act(_ action: JSONText) throws {
+    refusedWhy = nil
     guard board.acceptsInput, !board.playing, !board.raiseWatch.blocksInput else { throw PitchError("not-acting") }
     try applyOnBoard(action)
     try submit(action)
