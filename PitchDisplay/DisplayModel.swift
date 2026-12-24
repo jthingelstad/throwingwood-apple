@@ -274,7 +274,7 @@ import SwiftUI
     private(set) var play: TVPlay?
     var modeLaunch: ModeLaunch?
     @ObservationIgnored lazy var modes: ModeAccess = {
-      let access = ModeAccess(api: account.api)
+      let access = ModeAccess(api: account.api, begun: { HandMilestones.shared.begun })
       // the TV keeps no games; its lag is measured before the first throw on it
       access.upgraded(played: TVLatency.stored != nil, taught: HandMilestones.shared.taught)
       return access
@@ -287,18 +287,14 @@ import SwiftUI
       }, layer: { emotes, _ in AnyView(EmotePlacesView(emotes: emotes, spots: .tv).displayScaled()) })
     }
 
-    /// A mode's pitch by its code. The pitch server lets in only a signed-in player with
-    /// the mode, to watch too (PROTOCOL.md 4e), so what is missing is said here.
+    /// A mode's pitch by its code. The pitch server lets in only a signed-in player, to
+    /// watch too (PROTOCOL.md 4e), so that is said here. It refuses a paused mode itself.
     private func watchMode(_ id: String, link: PitchLink) {
       connecting = false
       screen = .start
       syncIdle()
-      guard accountsOn, let player = account.account else {
+      guard accountsOn, account.account != nil else {
         notice = gameText("Sign in on this TV to watch this pitch.")
-        return
-      }
-      guard modes.allowed(id, for: player) else {
-        notice = gameText("This pitch plays a game mode your account does not have yet. Play Kubb with everyone at play.throwingwood.com.")
         return
       }
       mode(id, link: link)

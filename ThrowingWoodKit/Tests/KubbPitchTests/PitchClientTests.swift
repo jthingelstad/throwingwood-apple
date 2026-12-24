@@ -463,13 +463,13 @@ func fastTiming() -> PitchClient.Timing {
     try await eventually { pitch.outbox.map(\.id) == ["act-1"] }
   }
 
-  /// A mode the account does not have: final, with the server's reason, which has words.
+  /// A paused mode: final, and said as the web says it, for a start and a join.
   @Test func aJoinRefusedForTheAccountKeepsItsReason() async throws {
     let error = PitchError("variant", "English.", re: "join", why: "account")
-    #expect(RefusalWords.join(error)?.hasPrefix("This pitch plays a game mode your account does not have yet.") == true)
+    #expect(RefusalWords.join(error) == "This mode is currently unavailable.")
     #expect(RefusalWords.join(PitchError("variant", re: "join", why: "expired")) == nil)
     #expect(RefusalWords.join(PitchError("variant")) == nil && RefusalWords.join(PitchError("full", why: "account")) == nil)
-    #expect(RefusalWords.start(PitchError("variant", re: "start", why: "account"))?.hasPrefix("A player here no longer has") == true)
+    #expect(RefusalWords.start(PitchError("variant", re: "start", why: "account")) == "This mode is currently unavailable.")
     #expect(RefusalWords.start(PitchError("options"))?.contains("an option yours does not know") == true)
     #expect(RefusalWords.start(PitchError("not-host")) == nil)
 

@@ -378,17 +378,9 @@ struct BadgesTab: View {
   @State private var badgesFor: String?
   @State private var shown: String?
   @State private var groups: [ModeBadgeGroup] = []
-  @State private var groupsFor: ModeOwner?
+  @State private var groupsFor: String?
 
-  private struct ModeOwner: Equatable {
-    let id: String
-    let modes: Set<String>
-  }
-
-  private var owner: ModeOwner? {
-    guard model.badgesShown, let a = model.account.account, !a.modes.isEmpty else { return nil }
-    return ModeOwner(id: a.id, modes: a.modes)
-  }
+  private var owner: String? { model.badgesShown ? model.account.account?.id : nil }
   private var modeGroups: [ModeBadgeGroup] {
     owner != nil && groupsFor == owner ? groups : []
   }

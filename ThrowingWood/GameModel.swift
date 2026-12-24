@@ -211,19 +211,20 @@ import UIKit
 
   var modeLaunch: ModeLaunch?
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
-    save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil })
+    save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
+    begun: { HandMilestones.shared.begun })
   private var linkTask: Task<Void, Never>?
   var otherGameOpen = false
   private(set) var takingGroup = false
   private(set) var waitingForGroup = false
 
   /// Everyone who was on the pitch may follow an invitation. Only its
-  /// current host can offer a move, and never to a resume-only mode.
+  /// current host, signed in, can offer a move, and never to a paused mode.
   var groupGames: [String] {
     _ = onlineRevision
-    guard let pitch = online, pitch.mayMove, let player = account.account,
+    guard let pitch = online, pitch.mayMove, account.account != nil,
           !update.blocksOnline else { return [] }
-    return ["baseball", "speed", "power"].filter { modes.allowed($0, for: player) }
+    return ModeAccess.modes.filter(modes.offers)
   }
 
   func takeGroup(_ id: String) {
@@ -251,7 +252,7 @@ import UIKit
   private func followMove(_ target: PitchMove?, from source: OnlinePitch) {
     guard online === source else { return }
     guard let target, target.variant.map({ id in
-      account.account.map { modes.allowed(id, for: $0) } ?? false
+      account.account != nil && modes.offers(id)
     }) != false else {
       notice = gameText("The others went to play something else")
       return

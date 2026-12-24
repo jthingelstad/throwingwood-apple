@@ -32,11 +32,13 @@ swift test --package-path ThrowingWoodKit --filter ScreenWordsTests
 
 ## Hand control for 4.x
 
-The normal 4.0 application starts on 4.1. Complete an ordinary game to
-discover modes on Home. The local API can advertise public modes with
-KUBB_DEV_PUBLIC_MODES=baseball,speed,power. A valid public list is kept for
-offline play. A signed-in player uses the account’s grants, and an existing
-save can still resume after a mode closes. The TV watches shared modes and
+The normal 4.0 application starts on 4.1. Every player has every mode, signed in or not,
+online or offline (`ModeAccess`, the web's docs/MODES.md): only one that the last good
+`GET modes` named in `disabled` is held back, and that answer is kept on the device. A
+paused mode starts no new game or rematch. A save resumes, and the pitch server lets a
+player who has a seat finish the match. A brand-new player sees Kubb alone on Home until a
+throw, a finished lesson or game, or games on their account. The local API can pause modes
+with KUBB_DEV_DISABLED_MODES=power. The TV watches shared modes and
 plays local games. A player may invite a friend or resume from Your games
 on iPhone, iPad or Mac. An observer never advances a turn. For a test run:
 

@@ -150,6 +150,8 @@ public struct ModeGameView: View {
         openPitch(.host, code: nil)
       }
     }
+    // paused since? Asked again before a game and before the next one
+    .task(id: shell.info.over) { if launch?.lesson == false { await launch?.access.refresh() } }
     .onDisappear { shell.leave() }
     .onChange(of: shell.info.canMove) { _, allowed in if !allowed { other = false } }
     .onChange(of: shell.busy ? nil : shell.departure) { _, change in
@@ -157,7 +159,7 @@ public struct ModeGameView: View {
       shell.departure = nil
       guard let destination = change.move, let room = shell.room, let launch,
             let api = launch.client, let move,
-            destination.variant.map({ launch.access.allowed($0, for: launch.player) }) != false
+            destination.variant.map({ launch.access.offers($0) }) != false
       else { stayed = true; return }
       shell.request {
         try await destination.verify(api: api)
@@ -271,7 +273,7 @@ public struct ModeGameView: View {
           .font(.subheadline)
       }
       if !saved && launch?.canStart == false {
-        Text(gameText("This mode is currently unavailable."))
+        Text(RefusalWords.paused)
       } else {
       if !saved {
         if mode == .baseball {
@@ -296,7 +298,7 @@ public struct ModeGameView: View {
         shell.run {
           if saved { try game.resume(mode) }
           else {
-            guard launch?.canStart != false else { throw PitchError("variant") }
+            guard launch?.canStart != false else { throw PitchError.paused }
             if !mode.racing {
               if launch != nil && game.level != level { AppCounter.shared.count(.action(.handLevelChanged)) }
               game.defaults.set(level, forKey: HandGame.levelKey)
@@ -379,7 +381,9 @@ public struct ModeGameView: View {
             enter(.join, link: previous)
           }.accessibilityIdentifier("hand.shared.resume")
         }
-        if local.enabled, launch?.canStart != false {
+        if launch?.canStart == false {
+          Text(RefusalWords.paused)
+        } else {
           if mode == .baseball {
             option(gameText("Innings"), id: "innings", values: Array(6...9), selected: $innings) { String($0) }
           }
@@ -402,9 +406,7 @@ public struct ModeGameView: View {
             Button(gameText("Join")) { enter(.join) }.accessibilityIdentifier("hand.join")
           }
           #endif
-          if local.enabled {
-            Button(gameText("Watch")) { enter(.watch) }.accessibilityIdentifier("hand.watch")
-          }
+          Button(gameText("Watch")) { enter(.watch) }.accessibilityIdentifier("hand.watch")
         }
       } else {
         Text(local.sent ? gameText("Enter the six digits we sent to \(local.email).") : local.email)
@@ -449,7 +451,7 @@ public struct ModeGameView: View {
     guard let local = shell.local else { return }
     shell.request {
       guard role == .host || code != nil else { throw PitchError("no-pitch") }
-      guard role != .host || launch?.canStart != false else { throw PitchError("variant") }
+      guard role != .host || launch?.canStart != false else { throw PitchError.paused }
       let room = try await open(local, role: role, link: code)
       guard !Task.isCancelled else { room.close(); return }
       if let launch {
@@ -482,9 +484,9 @@ public struct ModeGameView: View {
   }
 
   private var destinations: [String] {
-    guard let launch, let player = launch.player, move != nil, shell.info.canMove else { return [] }
+    guard let launch, launch.player != nil, move != nil, shell.info.canMove else { return [] }
     return ["kubb", "baseball", "speed", "power"].filter {
-      $0 != launch.variant && ($0 == "kubb" || launch.access.allowed($0, for: player))
+      $0 != launch.variant && ($0 == "kubb" || launch.access.offers($0))
     }
   }
 
@@ -834,7 +836,7 @@ public struct ModeGameView: View {
               }
             }
             if let payment = shell.payment { Text(payment).font(.subheadline.bold()) }
-            if let room = shell.room, room.enabled, room.side != nil, launch?.canStart != false {
+            if let room = shell.room, room.side != nil, launch?.canStart != false {
               Button(gameText("Play again")) { shell.request { try await room.rematch() } }
                 .disabled(!info.rematch).buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.rematch")
             }

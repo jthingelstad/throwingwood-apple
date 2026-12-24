@@ -143,29 +143,72 @@ import Testing
     }
   }
 
-  @Test func modeDiscoveryAndKillSwitch() throws {
+  /// Every mode for everybody, but the ones the last good `GET modes` paused (the web's
+  /// tests/game/modes-availability.test.mjs).
+  @Test func everyModeIsOfferedUnlessPaused() throws {
     try temporary { defaults, _ in
       let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
                            session: MemoryAccountSession())
-      let access = ModeAccess(api: api, defaults: defaults)
-      let player = try #require(Account.read(JSONNode.parse(#"{"id":"123","email":"local@test.invalid","modes":["power"]}"#)))
-      #expect(api.request("pitch").value(forHTTPHeaderField: "x-throwing-wood-modes") == "4.1")
-      #expect(access.allowed("power", for: player))
-      #expect(!access.allowed("power", for: nil))
-      access.update(Data(#"{"engine":"4.1","public":["speed"],"disabled":[],"beta":["power"]}"#.utf8))
-      #expect(ModeLaunch.choices(access: access, player: nil).isEmpty)
-      access.finished()
-      #expect(ModeLaunch.choices(access: access, player: nil).contains("speed"))
-      let cached = ModeAccess(api: api, defaults: defaults)
-      #expect(cached.allowed("speed", for: nil))
-      #expect(!cached.allowed("power", for: nil))
-      for invalid in ["4.2", "3.3"] {
-        cached.update(Data(#"{"engine":"\#(invalid)","public":["power"],"disabled":[],"beta":[]}"#.utf8))
-        #expect(!cached.allowed("power", for: nil))
+      for path in ["account", "account/card", "pitches"] {
+        #expect(api.request(path).value(forHTTPHeaderField: "x-throwing-wood-modes") == "4.1")
       }
-      cached.update(Data(#"{"engine":"4.1","public":["speed"],"disabled":["speed","power"],"beta":["power"]}"#.utf8))
-      #expect(!cached.allowed("power", for: player))
-      #expect(!cached.allowed("speed", for: nil))
+      let access = ModeAccess(api: api, defaults: defaults)
+      let player = Account(id: "123", email: "local@test.invalid", newsletter: false, card: nil)
+      // nothing heard yet
+      #expect(ModeAccess.modes.allSatisfy(access.offers))
+      #expect(!access.offers("kubb") && !access.offers("lesson"))
+      // a brand-new player sees Kubb alone
+      #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults).isEmpty)
+      #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults).isEmpty)
+      access.finished()
+      #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults) == ModeAccess.modes)
+      #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults) == ModeAccess.modes)
+      // not in `public` hides nothing; `disabled` does, for a signed-in player too
+      access.update(Data(#"{"engine":"4.1","public":["speed"],"disabled":[],"beta":["power"]}"#.utf8))
+      #expect(ModeAccess.modes.allSatisfy(access.offers))
+      access.update(Data(#"{"engine":"4.1","public":["speed","power"],"disabled":["power"],"beta":["power"]}"#.utf8))
+      #expect(access.paused("power") && !access.offers("power"))
+      #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults) == ["baseball", "speed"])
+      // the pause is kept on the device, through an answer that is no good
+      let later = ModeAccess(api: api, defaults: defaults)
+      for bad in [#"{"engine":"4.2","public":[],"disabled":[],"beta":[]}"#, #"{"error":"not-found"}"#, "<html>"] {
+        later.update(Data(bad.utf8))
+        #expect(later.paused("power"))
+      }
+      // the last pitch this player was on stays within reach while its mode is paused
+      defaults.set("k7mpq2rstwxy", forKey: "com.throwingwood.modes.power.123")
+      #expect(ModeLaunch.choices(access: later, player: player, defaults: defaults).contains("power"))
+      #expect(!ModeLaunch.choices(access: later, player: nil, defaults: defaults).contains("power"))
+      later.update(Data(#"{"engine":"4.1","public":["speed","power"],"disabled":[],"beta":["power"]}"#.utf8))
+      #expect(later.offers("power"))
+    }
+  }
+
+  @Test func aFirstThrowLessonOrMatchShowsTheModes() throws {
+    let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
+                         session: MemoryAccountSession())
+    let ways: [(String, @MainActor (HandMilestones, UserDefaults) -> Void, Bool)] = [
+      ("nothing", { _, _ in }, false),
+      ("a lesson skipped", { m, _ in m.lesson(skipped: true) }, false),
+      ("a lesson finished", { m, _ in m.lesson(skipped: false) }, true),
+      ("a throw", { m, _ in _ = m.released() }, true),
+      ("a match", { m, _ in m.finished() }, true),
+    ]
+    for (name, play, shown) in ways {
+      try temporary { defaults, _ in
+        defaults.removeObject(forKey: HandGame.learned)
+        let hand = HandMilestones(defaults: defaults) { _ in }
+        let access = ModeAccess(api: api, defaults: defaults, begun: { hand.begun })
+        #expect(!access.returning)
+        play(hand, defaults)
+        #expect(access.returning == shown, "\(name)")
+        #expect(HandMilestones(defaults: defaults) { _ in }.begun == shown, "\(name), kept")
+      }
+    }
+    // thrown before 4.0
+    try temporary { defaults, _ in
+      defaults.set(3, forKey: "pitch.throwsMade")
+      #expect(HandMilestones(defaults: defaults) { _ in }.begun)
     }
   }
 
