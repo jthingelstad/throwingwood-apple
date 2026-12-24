@@ -533,7 +533,7 @@ struct SettingsButton: View {
     Button(action: model.openSettings) {
       Text(gameText("Settings"))
     }
-    .accessibilityHint(gameText("Your name, sound, haptics and app icon"))
+    .accessibilityHint(FeedbackSettings.offersHaptics ? gameText("Your name, sound, haptics and app icon") : "")
   }
 }
 
@@ -603,7 +603,9 @@ struct SettingsOver: View {
     LanguageRow(language: model.account.language).modifier(SetSection())
     section(SettingsTabWords.device, id: "settings-device") {
       row(onOff(SettingsTabWords.sound, id: "mute", model.feedback.sound) { model.feedback.sound = $0 }, first: true)
-      row(onOff(SettingsTabWords.haptics, id: "haptics", model.feedback.haptics) { model.feedback.haptics = $0 })
+      if FeedbackSettings.offersHaptics {
+        row(onOff(SettingsTabWords.haptics, id: "haptics", model.feedback.haptics) { model.feedback.haptics = $0 })
+      }
       if icon.available {
         SetRow(label: SettingsTabWords.appIcon, value: SceneID.entry(icon.icon.scene).name, id: "settings-icon") {
           icons = true

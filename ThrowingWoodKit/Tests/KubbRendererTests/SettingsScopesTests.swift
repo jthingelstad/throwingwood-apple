@@ -62,6 +62,11 @@ import Testing
     ] {
       #expect(over.contains(c), "Settings over the tabs has \(c)")
     }
+    // a Mac cannot play a haptic: both switches are behind the one check
+    let feedback = try body("GameFeedback.swift", "FeedbackSettings")
+    #expect(feedback.contains("#if targetEnvironment(macCatalyst)\n      false"))
+    #expect(feedback.contains("if Self.offersHaptics {\n        FormRow(gameText(\"Haptics\"))"))
+    #expect(over.contains("if FeedbackSettings.offersHaptics {\n        row(onOff(SettingsTabWords.haptics"))
     // You is a tab of its own, with nothing from Settings on it but the row that opens it
     let you = try body("YouTab.swift", "YouTab")
     #expect(you.contains("model.openSettings()") && !you.contains("DeviceRows(") && !you.contains("feedback."))
