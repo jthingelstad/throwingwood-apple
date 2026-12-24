@@ -71,7 +71,66 @@ import XCTest
     tap("resume")
     XCTAssertTrue(element("board").waitForExistence(timeout: 8))
     XCTAssertFalse(element("skipLesson").exists)
-    XCTAssertTrue(element("status").label.contains("Baseball Kubb"))
+    XCTAssertTrue(element("status").label.contains("The lag"))
+  }
+
+  /// The score, the throw and the end card, in English and in German's longer words.
+  func testBaseballsScoreAndEnd() throws { try baseball("en", batting: "at bat", final: "Six full innings|resigned") }
+  func testBaseballsScoreAndEndInGerman() throws { try baseball("de", batting: "am Schlag", final: "Aufgabe") }
+
+  private func baseball(_ language: String, batting: String, final: String) throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-TW4", "-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
+    app.launchEnvironment["TW4_TEST_GAME"] = UUID().uuidString
+    for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
+    func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)["hand." + id].firstMatch }
+    func tap(_ id: String) {
+      let control = element(id)
+      XCTAssertTrue(control.waitForExistence(timeout: 12), id)
+      control.tap()
+    }
+    func picture(_ name: String) {
+      let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      shot.name = "baseball-\(language)-\(name)"
+      shot.lifetime = .keepAlways
+      add(shot)
+    }
+    app.launch()
+    tap("mode.baseball")
+    tap("start")
+    if element("skipLesson").waitForExistence(timeout: 4) { tap("skipLesson") }
+    XCTAssertTrue(element("board").waitForExistence(timeout: 12))
+    picture("lag")
+    // Throw and pass over the computer's throws until this side bats.
+    let end = Date().addingTimeInterval(120)
+    while Date() < end, !(element("board").exists && element("status").label.contains(batting)) {
+      if element("batFirst").exists { picture("choose"); tap("batFirst") }
+      else if element("skipBot").exists { element("skipBot").tap() }
+      else if element("board").exists {
+        element("board").tap()
+        Thread.sleep(forTimeInterval: 2.1)
+        if element("board").exists { element("board").tap() }
+        Thread.sleep(forTimeInterval: 0.8)
+        if element("board").exists { element("board").tap() }
+      } else { Thread.sleep(forTimeInterval: 0.5) }
+    }
+    XCTAssertTrue(element("status").label.contains(batting), element("status").label)
+    picture("bat")
+    element("board").tap()
+    Thread.sleep(forTimeInterval: 1.6)
+    picture("power")
+    tap("menu")
+    tap("resign")
+    XCTAssertTrue(element("endTitle").waitForExistence(timeout: 12))
+    XCTAssertTrue(final.split(separator: "|").contains { word in
+      app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", String(word))).firstMatch.exists
+    })
+    XCTAssertTrue(element("lineScore").exists)
+    XCTAssertTrue(element("boxScore").exists)
+    picture("end")
+    app.swipeUp()
+    picture("end-foot")
   }
 
   func testNewPitchOffersTheLessonBeforeCreation() {

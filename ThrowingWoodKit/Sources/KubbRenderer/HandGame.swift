@@ -50,12 +50,30 @@ struct PowerScore: Decodable {
 }
 
 /// Read from need().variant, never reconstructed from hits in the client.
-struct BaseballScore: Decodable {
-  struct Line: Decodable { let R, K, LS: Int }
+struct BaseballScore: Decodable, Equatable {
+  struct Line: Decodable, Equatable {
+    let R, K, LS: Int
+    /// Runs by inning, nil for one not played.
+    var innings: [Int?]?
+    func runs(_ inning: Int) -> Int? {
+      guard let innings, innings.indices.contains(inning - 1) else { return nil }
+      return innings[inning - 1]
+    }
+  }
+  struct Box: Decodable, Equatable { let batons, hits, runs, kings, strikeouts, left: Int }
+  struct ThrowOff: Decodable, Equatable {
+    let round: Int
+    var A, B: String?
+    func said(_ side: String) -> String? { side == "A" ? A : B }
+  }
   let id, phase, half, away: String
   let rev, inning, innings, batonsLeft, strikes: Int
   let unlimited: Bool?
   let line: [String: Line]
+  var box: [String: Box]?
+  /// Who won the lag, while they choose; how the game ended.
+  var chooser, how: String?
+  var throwoff: ThrowOff?
 }
 
 /// Solo 4.x play. The same session used by the normal pitch owns the scene,
