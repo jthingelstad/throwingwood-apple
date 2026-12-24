@@ -43,6 +43,22 @@ import Testing
     #expect(PickFilter.tv.contains(.near) == false && PickFilter.tv.count == 9)
   }
 
+  /// The web's `FILTERS` and `FILTERS_SHOWN` (src/net/pitch-list.js): three in the joined
+  /// bar, the rest in MORE's card, and MORE says the one of its own that is picked.
+  @Test func threeFiltersInTheBarAndTheRestUnderMore() {
+    #expect(PickFilter.allCases.map(\.rawValue) == ["all", "playing", "yours", "need", "following", "played", "house", "near", "new", "scene"])
+    #expect(PickFilter.bar == [.all, .playing, .yours])
+    #expect(PickFilter.more == [.need, .following, .played, .house, .near, .new, .scene])
+    #expect(PickFilter.bar.map(\.words) == ["All", "Playing", "Yours"])
+    #expect(PickFilter.more.map(\.words) == ["Need players", "Following", "Played on", "House", "Near me", "New", "By scene"])
+    #expect(PickFilter.bar.allSatisfy { !$0.isMore } && PickFilter.more.allSatisfy(\.isMore))
+    #expect(PickFilter.moreWords(.all) == "More" && PickFilter.moreWords(.yours) == "More")
+    #expect(PickFilter.moreWords(.near) == "Near me" && PickFilter.moreWords(.scene) == "By scene")
+    #expect(PickWords.moreTitle == "More filters")
+    // the TV's column keeps the same order without Near me
+    #expect(PickFilter.tv.prefix(4) == [.all, .playing, .yours, .need])
+  }
+
   @Test func aWideScreensCardSaysWhatTheLineLeavesOut() throws {
     func card(_ json: String) throws -> PitchRow.Card {
       try row(json).card(sceneName: Self.sceneName, now: now, calendar: cal)

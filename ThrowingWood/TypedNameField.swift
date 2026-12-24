@@ -20,11 +20,15 @@ import SwiftUI
   }
   private(set) var said = TypedWords.hint
   private(set) var suggestions: [String] = []
+  /// What the field says with nothing typed, in place of the usual hint (the web's
+  /// `hint`: Make a pitch says what an empty name means).
+  let hint: String?
 
-  init(names: Names, kind: TypedKind, text: String = "") {
+  init(names: Names, kind: TypedKind, text: String = "", hint: String? = nil) {
     self.names = names
     self.kind = kind
     self.text = text
+    self.hint = hint
     live()
   }
 
@@ -34,7 +38,7 @@ import SwiftUI
   }
   private func live() {
     suggestions = []
-    said = TypedWords.live(shape)
+    said = shape == nil ? (hint ?? TypedWords.hint) : TypedWords.live(shape)
   }
   /// The clean text, or nil when it does not pass the shape.
   var clean: String? {
@@ -66,11 +70,13 @@ struct TypedNameField: View {
   /// Focused as it appears (the card's TYPE A NAME); not on the making card, where the
   /// name is optional and the keyboard would cover the scene.
   var focusFirst = true
+  /// The empty field's example, in place of the kind's own prompt (the web's `placeholder`).
+  var placeholder: String? = nil
   @FocusState private var focused: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      TextField(TypedWords.placeholder(model.kind), text: $model.text)
+      TextField(placeholder ?? TypedWords.placeholder(model.kind), text: $model.text)
         .font(bodyFont(18, relativeTo: .body))
         .textInputAutocapitalization(.words)
         .autocorrectionDisabled()
