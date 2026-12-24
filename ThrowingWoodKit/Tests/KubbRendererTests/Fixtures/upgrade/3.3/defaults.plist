@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>guestBackyardGames</key>
+	<data>
+	W3sidnMiOlsiUHJvIEJvdCJdLCJ3b24iOnRydWUsImtleSI6IjBiYWRmMDBkIiwid2l0
+	aCI6W10sIm1lc3NhZ2UiOiJ7fSIsImF0IjoxNzk4MDAwMDAwMDAwLCJzY2VuZSI6ImJl
+	YWNoIn1d
+	</data>
+	<key>guestBackyardSeen</key>
+	<array>
+		<string>0badf00d</string>
+	</array>
+	<key>kubb.member</key>
+	<string>p_upgrade</string>
+	<key>pitch.cpuSpeed</key>
+	<integer>2</integer>
+	<key>pitch.haptics</key>
+	<false/>
+	<key>pitch.hostOptions</key>
+	<dict>
+		<key>raising</key>
+		<string>auto</string>
+		<key>scene</key>
+		<string>mars</string>
+	</dict>
+	<key>pitch.name</key>
+	<string>Mighty Maple</string>
+	<key>pitch.onlineGames</key>
+	<data>
+	W3sibmFtZXMiOnsiQiI6Ikx1Y2t5IExhcmNoIiwiQSI6Ik1pZ2h0eSBNYXBsZSJ9LCJu
+	IjoyLCJzaWRlIjoiQiIsIm9mIjoxLCJhdCI6MTc5ODAwMDcwMDAwMCwiY29kZSI6ImFi
+	Y2RlZmdoamttbiJ9LHsibmFtZXMiOnsiQSI6Ik1pZ2h0eSBNYXBsZSIsIkIiOiJMdWNr
+	eSBMYXJjaCJ9LCJzaWRlIjoiQSIsIm9mIjoxLCJuIjoxLCJhdCI6MTc5ODAwMDAwMDAw
+	MCwid2lubmVyIjoiQSIsImVuZCI6MTc5ODAwMDYwMDAwMCwiY29kZSI6ImFiY2RlZmdo
+	amttbiJ9XQ==
+	</data>
+	<key>pitch.practiceScene</key>
+	<string>snow</string>
+	<key>pitch.sound</key>
+	<false/>
+	<key>pitch.throw</key>
+	<string>hard</string>
+	<key>pitch.throwsMade</key>
+	<integer>7</integer>
+	<key>solo.bots.A</key>
+	<array>
+		<string>club</string>
+	</array>
+	<key>solo.bots.B</key>
+	<array>
+		<string>pro</string>
+		<string>beginner</string>
+	</array>
+	<key>solo.option.computer</key>
+	<string>pro</string>
+	<key>solo.option.opening</key>
+	<string>2-4-6</string>
+	<key>solo.option.raising</key>
+	<string>hand</string>
+	<key>solo.option.scene</key>
+	<string>beach</string>
+	<key>solo.option.set</key>
+	<string>classic</string>
+	<key>solo.option.stacking</key>
+	<string>off</string>
+	<key>solo.option.surface</key>
+	<string>sand</string>
+	<key>solo.option.togo</key>
+	<string>off</string>
+	<key>solo.option.wind</key>
+	<string>light</string>
+</dict>
+</plist>

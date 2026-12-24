@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>guestBackyardGames</key>
+	<data>
+	W3sidnMiOlsiUHJvIEJvdCJdLCJzY2VuZSI6ImJlYWNoIiwia2V5IjoiMGJhZGYwMGQi
+	LCJ3b24iOnRydWUsImF0IjoxNzk4MDAwMDAwMDAwLCJ3aXRoIjpbXSwibWVzc2FnZSI6
+	Int9In1d
+	</data>
+	<key>guestBackyardSeen</key>
+	<array>
+		<string>0badf00d</string>
+	</array>
+	<key>kubb.member</key>
+	<string>p_upgrade</string>
+	<key>pitch.cpuSpeed</key>
+	<integer>2</integer>
+	<key>pitch.haptics</key>
+	<false/>
+	<key>pitch.hostOptions</key>
+	<dict>
+		<key>raising</key>
+		<string>auto</string>
+		<key>scene</key>
+		<string>mars</string>
+	</dict>
+	<key>pitch.name</key>
+	<string>Mighty Maple</string>
+	<key>pitch.onlineGames</key>
+	<data>
+	W3siYXQiOjE3OTgwMDA3MDAwMDAsIm4iOjIsInNpZGUiOiJCIiwibmFtZXMiOnsiQiI6
+	Ikx1Y2t5IExhcmNoIiwiQSI6Ik1pZ2h0eSBNYXBsZSJ9LCJvZiI6MSwiY29kZSI6ImFi
+	Y2RlZmdoamttbiJ9LHsib2YiOjEsImVuZCI6MTc5ODAwMDYwMDAwMCwid2lubmVyIjoi
+	QSIsInNpZGUiOiJBIiwiYXQiOjE3OTgwMDAwMDAwMDAsIm4iOjEsIm5hbWVzIjp7IkEi
+	OiJNaWdodHkgTWFwbGUiLCJCIjoiTHVja3kgTGFyY2gifSwiY29kZSI6ImFiY2RlZmdo
+	amttbiJ9XQ==
+	</data>
+	<key>pitch.practiceScene</key>
+	<string>snow</string>
+	<key>pitch.sound</key>
+	<false/>
+	<key>pitch.throw</key>
+	<string>hard</string>
+	<key>pitch.throwsMade</key>
+	<integer>7</integer>
+	<key>solo.bots.A</key>
+	<array>
+		<string>club</string>
+	</array>
+	<key>solo.bots.B</key>
+	<array>
+		<string>pro</string>
+		<string>beginner</string>
+	</array>
+	<key>solo.option.computer</key>
+	<string>pro</string>
+	<key>solo.option.opening</key>
+	<string>2-4-6</string>
+	<key>solo.option.raising</key>
+	<string>hand</string>
+	<key>solo.option.scene</key>
+	<string>beach</string>
+	<key>solo.option.set</key>
+	<string>classic</string>
+	<key>solo.option.surface</key>
+	<string>sand</string>
+	<key>solo.option.togo</key>
+	<string>off</string>
+	<key>solo.option.wind</key>
+	<string>light</string>
+</dict>
+</plist>
