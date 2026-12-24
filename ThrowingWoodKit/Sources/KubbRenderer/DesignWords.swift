@@ -224,9 +224,10 @@ public enum VerdictWords {
   /// What VoiceOver says, once, the web's verdictSpeech: each off word a sentence,
   /// then the flag, then the on-target words ("Short. Miss. Arc on, steady, straight."),
   /// then where it came to rest when the engine says ("50 cm away.").
+  /// Words with capitals of their own hold a name, and keep them ("Mighty Maple wins the lag").
   public static func spoken(flag: String?, words: [ThrowResult.Verdict], rest: String? = nil) -> String {
     func sentence(_ s: String) -> String {
-      var l = s.lowercased()
+      var l = s.contains(where: \.isLowercase) ? s : s.lowercased()
       while l.hasSuffix("!") { l.removeLast() }
       return CountWords.sentence(l)
     }
