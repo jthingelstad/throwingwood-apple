@@ -2,14 +2,14 @@
 
 ## 4.0 candidate
 
-An app with a 4.x bundle version uses engine 4.1.1 for every new local
+An app with a 4.x bundle version uses engine 4.1.2 for every new local
 game and practice session. The compatibility catalog keeps 3.3.4 and 3.2.2.
 Use the original minor when reopening any save, pitch or replay. A shared
 Kubb game negotiates the newest common minor. The other modes require 4.1.
 If the 4.1 folder is missing the game cannot start.
 
 For compatibility with previous builds, the source directories keep their
-names: the default for 4.x is `DEVELOPMENT=v4.1.1` in `Engines/4.1`, with
+names: the default for 4.x is `DEVELOPMENT=v4.1.2` in `Engines/4.1`, with
 `TAG=v3.3.4` in `Engine` and `OLDER=(v3.2.2)` in `Engines/3.2`. The vendor
 script's `active-tag` reports the 4.1 pin for receipts. Check all three
 copies with `scripts/vendor-engine.sh check-artifact path/to/ThrowingWood.app`.

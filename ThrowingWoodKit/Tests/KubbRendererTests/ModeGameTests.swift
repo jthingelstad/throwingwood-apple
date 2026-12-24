@@ -320,7 +320,7 @@ import Testing
   func legacySavesResumeAndFinish(_ minor: String) throws {
     try temporary { _, dir in
       let catalog = try EngineCatalog.development()
-      #expect(catalog.versions == ["4.1.1", "3.3.4", "3.2.2"])
+      #expect(catalog.versions == ["4.1.2", "3.3.4", "3.2.2"])
       let old = try PitchSession(appVersion: "test", catalog: catalog)
       try old.useEngine(minor: minor)
       let save = MatchSave(file: dir.appending(path: "solo.json"))
