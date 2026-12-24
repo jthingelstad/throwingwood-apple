@@ -173,6 +173,16 @@ import XCTest
       picture(mode + "-pitch")
       XCTAssertFalse(control("emote-button").exists)
       tap("hand.menu")
+      if mode == "speed" {
+        // Send feedback over the game, and back to it
+        tap("hand.feedback")
+        XCTAssertTrue(app.buttons["CANCEL"].waitForExistence(timeout: 5), "the feedback card")
+        picture("feedback")
+        app.buttons["CANCEL"].tap()
+        XCTAssertTrue(control("hand.menu").waitForExistence(timeout: 5), "back in the game")
+        XCTAssertFalse(app.buttons["CANCEL"].exists)
+        if !control("hand.close").exists { tap("hand.menu") }
+      }
       tap("hand.close")
     }
     tap("look-practice")
