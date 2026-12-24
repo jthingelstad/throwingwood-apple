@@ -242,13 +242,28 @@ struct BaseballScore: Decodable, Equatable {
   func keepBrief() {
     guard online == nil, replay == nil, lesson == nil, let mode = current?.mode, mode != .practice else { return }
     let words = briefNow ?? ""
+    if board.need?.kind == "over" { listFinished(mode, words) }
     guard words != briefed, (try? words.write(to: briefFile(mode), atomically: true, encoding: .utf8)) != nil else { return }
     briefed = words
+  }
+  /// The finished game goes on this device's list for Games, once.
+  private var listed = false
+  private func listFinished(_ mode: Mode, _ words: String) {
+    guard !listed, let variant = mode.variant, let now = try? board.engine.hash(),
+      save(mode).finishedMatch()?.finalHash == now else { return }
+    listed = true
+    let rivals = race?.many == nil ? nil : race.map { $0.lanes.count - 1 }
+    let game = FinishedModeGame(id: now, at: Date(), brief: words, level: current?.computer, rivals: rivals)
+    ModeGamesStore.add(game, to: variant, in: directory)
   }
   private var briefNow: String? {
     if let score {
       let words = BaseballWords(score: score) { _ in "" }.brief
       return score.innings == 6 ? words : words + " · " + ScreenWords.shared.label("\(score.innings) innings")
+    }
+    if power != nil, board.need?.kind == "over" {
+      guard let won = board.need?.winner?.winner else { return nil }
+      return won == "A" ? GamesWords.youWon : GamesWords.youLost
     }
     if let power { return gameText("Power \(power.power["A"] ?? 0) to \(power.power["B"] ?? 0)") }
     return race?.brief
@@ -324,6 +339,7 @@ struct BaseballScore: Decodable, Equatable {
   private func launch(_ setup: Setup) throws {
     board.clearBlasts()
     moments.reset()
+    listed = false
     switch setup.mode {
     case .practice:
       try board.practice(throw: setup.level)
@@ -370,6 +386,7 @@ struct BaseballScore: Decodable, Equatable {
       !mode.racing || (snap["race"]?["game"]?.string == mode.rawValue)
     else { throw Failure.unsupported }
     moments.reset()
+    listed = false
     try board.restore(text, save: save(mode))
     clock.reset()
     current = Setup(mode: mode, saved: snap["opts"])
@@ -578,6 +595,7 @@ struct BaseballScore: Decodable, Equatable {
     online?.close()
     replay?.close()
     moments.reset()
+    listed = false
     lesson = nil
     current = nil
     awaitingLanding = false

@@ -9,6 +9,8 @@ import Foundation
 /// One of the home's tabs, in the bar's order (the web's `TAB_IDS`).
 public enum HomeTab: String, CaseIterable, Sendable, Hashable {
   case pitches, locker, play, badges, you
+  /// In Pitches' place while a game mode is picked.
+  case games
 }
 
 /// Who the bars show (the web's `who.state`): not heard yet (or accounts off), signed
@@ -23,9 +25,11 @@ public enum HomeTabs {
   /// The tabs a player has (the web's `tabsFor`, less what its switches keep off, the
   /// web's `tabsNow`): all five signed in, Pitches and PLAY otherwise. Badges goes with
   /// its switch; the Locker with badges, the chips shown and emotes (or the preview).
-  public static func tabs(_ who: HomeWho, badges: Bool = true, locker: Bool = true) -> [HomeTab] {
-    guard who.signedIn else { return [.pitches, .play] }
-    return HomeTab.allCases.filter { tab in
+  /// `games`: a mode is picked and open.
+  public static func tabs(_ who: HomeWho, badges: Bool = true, locker: Bool = true, games: Bool = false) -> [HomeTab] {
+    let first = games ? HomeTab.games : .pitches
+    guard who.signedIn else { return [first, .play] }
+    return [first, .locker, .play, .badges, .you].filter { tab in
       switch tab {
       case .badges: badges
       case .locker: badges && locker
@@ -37,7 +41,9 @@ public enum HomeTabs {
   /// The tab shown: the one asked for while the player has it, else PLAY (signed out
   /// from the You tab, a switch turned off).
   public static func shown(_ asked: HomeTab, in tabs: [HomeTab]) -> HomeTab {
-    tabs.contains(asked) ? asked : .play
+    if tabs.contains(asked) { return asked }
+    // Pitches and Games are one place
+    return asked == .pitches || asked == .games ? tabs.first { $0 == .pitches || $0 == .games } ?? .play : .play
   }
 
   /// The line under the Backyard's PLAY (the web's `chipLine`): a guest is asked to sign
@@ -71,6 +77,7 @@ public enum BarWords {
     case .play: gameText("PLAY")
     case .badges: gameText("Badges")
     case .you: gameText("You")
+    case .games: gameText("Games")
     }
   }
   /// Drawn in capitals (SIGN IN); the words are the head's, as Settings says them.

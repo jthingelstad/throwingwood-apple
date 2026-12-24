@@ -422,7 +422,10 @@ From 3.1 the home is the web's tabs (`HomeShell.swift`, the words and rules in K
   top corners, the tabs Pitches, Locker, PLAY, Badges and You signed in (Badges with its
   switch, the Locker with badges, the chips shown and emotes or the preview), Pitches and
   PLAY signed out. PLAY is the King's 76 pt medallion standing out of the bar; the chosen
-  tab is a wood plate. You carries your face and name.
+  tab is a wood plate. You carries your face and name. With a game mode picked, Pitches is
+  **Games** (`ModeGamesTab`, the kit's `ModeGames.swift`): the mode's games to finish, their
+  count on the tab, the finished ones (REPLAY for those kept on this device) and the turn
+  notices.
 - **PLAY** (`PlayTab`), the first tab: the Park at rest (`ParkStill`, the opening's camera
   at 2.94 s, lifted by a quarter of the height on a phone), the hello in a bubble ("Hej!
   Want a game?", "Back for more, <name>?"), the Backyard card (the bot's face, the line,

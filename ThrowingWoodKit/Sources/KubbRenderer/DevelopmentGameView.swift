@@ -188,6 +188,15 @@ public struct ModeGameView: View {
         #endif
       } else if launch.friend, shell.local != nil {
         shared = true
+      } else if let kept = launch.kept {
+        mode = kept
+        // any other stays on the card that says why it cannot go on
+        if shell.game?.kept(kept) == .resumable {
+          shell.run { do { try shell.game?.resume(kept) } catch { unread = kept; throw error } }
+        }
+      } else if let done = launch.replayed {
+        mode = done
+        shell.run { try shell.replay(done) }
       }
       #if DEBUG && targetEnvironment(macCatalyst)
       // the store's pictures (tools/store-mac.py): straight into the kept game
@@ -1700,6 +1709,7 @@ private struct HandInfo: Equatable {
       try? replaying.close()
       self.replaying = nil
       refresh()
+      if launch?.replayed != nil { launch?.exit(false, false) } // back to Games
     } else if let room {
       room.close()
       self.room = nil

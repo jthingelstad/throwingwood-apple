@@ -646,6 +646,7 @@
 "Final · Baseball Kubb · {0} innings" = "Slut · Baseball Kubb · {0} omgångar";
 "Final, on kings" = "Slutresultat, avgjort på kungar";
 "Final, throw-off" = "Slutresultat, särspel";
+"Final, {0} to {1}" = "Slutresultat, {0} mot {1}";
 "Find by tag" = "Sök med tagg";
 "Find it under Following on Pick a pitch." = "Du hittar den under Följer i Välj plan.";
 "Find it under Following." = "Du hittar den under Följer.";
@@ -708,6 +709,7 @@
 "Games" = "Spel";
 "Games and replays" = "Spel och repriser";
 "Games you play or watch show here, with who was in them and where." = "Här ser du spel du spelat eller tittat på, vilka som deltog och var.";
+"Games: {0} to finish" = "Spel: {0} att avsluta";
 "Germany Flag Bearer" = "Tysk fanbärare";
 "Get a note when it is your turn." = "Få en notis när det är din tur.";
 "Get a note when it is your turn. This setting applies to all your devices." = "Få en notis när det är din tur. Inställningen gäller på alla dina enheter.";
@@ -1069,6 +1071,7 @@
 "No game here. Nobody is playing on this pitch now." = "Ingen match här. Ingen spelar på den här planen nu.";
 "No games here for 90 days, so its stakes came up." = "Inget spel på 90 dagar. Planen har tagits bort.";
 "No games here for 90 days. Its games are kept, but no new game starts here. Start a pitch of your own." = "Inget spel på 90 dagar. Spelen sparas men inga nya kan startas här. Skapa en egen plan.";
+"No games of {0} yet." = "Inga spel i {0} än.";
 "No games yet" = "Inga spel än";
 "No house pitches right now." = "Inga planer från huset just nu.";
 "No match here" = "Ingen match här";
@@ -2336,6 +2339,8 @@
 "You pulled up stakes. Its games stay in each player's game log." = "Du tog bort planen. Spelen finns kvar i varje spelares historik.";
 "You put {0} out" = "Du slog ut {0}";
 "You send these in a match. Tap one to take it off." = "Dessa kan du skicka i en match. Tryck för att ta bort en.";
+"You vs {0}" = "Du mot {0}";
+"You vs {0} {1}s" = "Du mot {0} {1}tar";
 "You were signed out because your account signed in on another device." = "Du loggades ut eftersom ditt konto loggade in på en annan enhet.";
 "You were signed out. Sign in again to make this pitch." = "Du loggades ut. Logga in igen för att skapa planen.";
 "You win" = "Du vinner";
@@ -2530,6 +2535,7 @@
 "selected, " = "vald, ";
 "seven" = "sju";
 "six" = "sex";
+"somebody" = "någon";
 "sound index unavailable" = "ljudlistan är inte tillgänglig";
 "surface" = "underlag";
 "surfaces" = "underlag";
@@ -2732,6 +2738,7 @@
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} uppdatera Throwing Wood innan spelet kan börja.";
 "{0} {1} to {2}" = "{0} {1} mot {2}";
 "{0} {1}S FOR THEM." = "{0} TAR ÖVER: {1}.";
+"{0} · Old rules, no chips" = "{0} · Gamla regler, inga marker";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · nyaste först";
 "{0} · played here" = "{0} · spelade här";
@@ -2753,6 +2760,7 @@
 "{0}'s level" = "Nivå för {0}";
 "{0}'s pitch" = "Plan för {0}";
 "{0}'s time. {1}." = "Tid för {0}. {1}.";
+"{0}'s turn" = "På tur: {0}";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} av {3} i {4}";
 "{0}, game {1}" = "{0}, match {1}";
 "{0}, optional" = "{0}, valfritt";

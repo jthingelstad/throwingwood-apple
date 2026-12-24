@@ -229,6 +229,10 @@ import UIKit
   var keptWaits = false
   /// The mode Home shows (HomeModesView.swift).
   let homeMode = HomeModePick.launched()
+  /// The modes' games for their Games tab (ModeGamesTab.swift), and the mode picked on Home
+  /// when it is an open one: Games stands in Pitches' place then (HomeShell keeps it).
+  let modeGames = ModeGames()
+  var gamesMode: String?
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
     before: { HandMilestones.shared.played })
@@ -305,7 +309,7 @@ import UIKit
     }
   }
 
-  func showMode(_ id: String, link: PitchLink? = nil, friend: Bool = false, after: (@MainActor () -> Void)? = nil) {
+  func showMode(_ id: String, link: PitchLink? = nil, friend: Bool = false, resume: String? = nil, replay: String? = nil, after: (@MainActor () -> Void)? = nil) {
     guard link == nil || !update.blocksOnline else { screen = .onlineEntry; return }
     var lag: TimeInterval = 0
     #if targetEnvironment(macCatalyst)
@@ -322,6 +326,8 @@ import UIKit
         }
       }
     launch.friend = friend
+    launch.resume = resume
+    launch.replay = replay
     modeLaunch = launch
   }
 

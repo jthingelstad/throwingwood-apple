@@ -646,6 +646,7 @@
 "Final · Baseball Kubb · {0} innings" = "Slut · Baseball Kubb · {0} innings";
 "Final, on kings" = "Slutresultat, afgjort på konger";
 "Final, throw-off" = "Slutresultat, kastedyst";
+"Final, {0} to {1}" = "Slutresultat {0}-{1}";
 "Find by tag" = "Find med tag";
 "Find it under Following on Pick a pitch." = "Find den under Følger på Vælg en bane.";
 "Find it under Following." = "Find den under Følger.";
@@ -708,6 +709,7 @@
 "Games" = "Dine spil";
 "Games and replays" = "Spil og repriser";
 "Games you play or watch show here, with who was in them and where." = "Her vises spil, du har spillet eller set, hvem der var med, og hvor det var.";
+"Games: {0} to finish" = "Dine spil: {0} i gang";
 "Germany Flag Bearer" = "Tysk flagbærer";
 "Get a note when it is your turn." = "Få besked, når det er din tur.";
 "Get a note when it is your turn. This setting applies to all your devices." = "Få besked, når det er din tur. Indstillingen gælder alle dine enheder.";
@@ -1069,6 +1071,7 @@
 "No game here. Nobody is playing on this pitch now." = "Intet spil her. Ingen spiller på banen lige nu.";
 "No games here for 90 days, so its stakes came up." = "Ingen spil her i 90 dage, så hjørnepindene er trukket op.";
 "No games here for 90 days. Its games are kept, but no new game starts here. Start a pitch of your own." = "Ingen spil her i 90 dage. Spillene er gemt, men der kan ikke startes nye her. Lav din egen bane.";
+"No games of {0} yet." = "Ingen spil i {0} endnu.";
 "No games yet" = "Ingen spil endnu";
 "No house pitches right now." = "Ingen husbaner lige nu.";
 "No match here" = "Ingen kamp her";
@@ -2336,6 +2339,8 @@
 "You pulled up stakes. Its games stay in each player's game log." = "Du har fjernet banen. Dens spil bliver i hver spillers historik.";
 "You put {0} out" = "Du slog {0} ud";
 "You send these in a match. Tap one to take it off." = "Dem her kan du sende i en kamp. Tryk på en for at fjerne den.";
+"You vs {0}" = "Du mod {0}";
+"You vs {0} {1}s" = "Du mod {0} {1}ter";
 "You were signed out because your account signed in on another device." = "Du blev logget ud, fordi din konto loggede ind på en anden enhed.";
 "You were signed out. Sign in again to make this pitch." = "Du blev logget ud. Log ind igen for at lave banen.";
 "You win" = "Du vinder";
@@ -2530,6 +2535,7 @@
 "selected, " = "valgt, ";
 "seven" = "syv";
 "six" = "seks";
+"somebody" = "nogen";
 "sound index unavailable" = "lydlisten er ikke tilgængelig";
 "surface" = "underlag";
 "surfaces" = "underlag";
@@ -2732,6 +2738,7 @@
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} opdatere Throwing Wood, før I kan begynde.";
 "{0} {1} to {2}" = "{0} {1}-{2}";
 "{0} {1}S FOR THEM." = "{0} TAGER OVER: {1}.";
+"{0} · Old rules, no chips" = "{0} · Gamle regler, ingen chips";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · nyeste først";
 "{0} · played here" = "{0} · har spillet her";
@@ -2753,6 +2760,7 @@
 "{0}'s level" = "Niveau for {0}";
 "{0}'s pitch" = "Banen hos {0}";
 "{0}'s time. {1}." = "Tid for {0}. {1}.";
+"{0}'s turn" = "{0} har turen";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} af {3} på {4}";
 "{0}, game {1}" = "{0}, spil {1}";
 "{0}, optional" = "{0}, valgfrit";

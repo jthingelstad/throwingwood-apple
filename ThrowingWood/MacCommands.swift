@@ -71,7 +71,7 @@ extension GameModel {
     let live = onPitch && pitch?.handoff == nil && pitch?.need?.winner == nil
     switch command {
     case .play, .practice: return home
-    case .pitches: return home && homeTabs.contains(.pitches)
+    case .pitches: return home // Games stands there in a mode
     case .controls: return home || atPitchMenu || live || (screen == .home && settingsOver) || screen == .settings
     case .settings, .howTo: return home || atPitchMenu || live
     case .score: return screen == .menu || (live && screen == .match)

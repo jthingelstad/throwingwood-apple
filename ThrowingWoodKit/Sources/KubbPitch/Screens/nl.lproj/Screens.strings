@@ -646,6 +646,7 @@
 "Final · Baseball Kubb · {0} innings" = "Eindstand · Baseball Kubb · {0} innings";
 "Final, on kings" = "Eindstand, op koningen";
 "Final, throw-off" = "Eindstand, beslissende worpen";
+"Final, {0} to {1}" = "Eindstand, {0} tegen {1}";
 "Find by tag" = "Zoeken op tag";
 "Find it under Following on Pick a pitch." = "Je vindt het onder Gevolgd bij Kies een veld.";
 "Find it under Following." = "Je vindt het onder Gevolgd.";
@@ -708,6 +709,7 @@
 "Games" = "Partijen";
 "Games and replays" = "Partijen en herhalingen";
 "Games you play or watch show here, with who was in them and where." = "Partijen die je speelt of bekijkt, zie je hier, met wie er meedeed en waar.";
+"Games: {0} to finish" = "Partijen: nog {0} bezig";
 "Germany Flag Bearer" = "Vlaggendrager Duitsland";
 "Get a note when it is your turn." = "Krijg een melding als je aan de beurt bent.";
 "Get a note when it is your turn. This setting applies to all your devices." = "Krijg een melding als je aan de beurt bent. Deze instelling geldt voor al je apparaten.";
@@ -1069,6 +1071,7 @@
 "No game here. Nobody is playing on this pitch now." = "Geen partij hier. Op dit veld speelt nu niemand.";
 "No games here for 90 days, so its stakes came up." = "Er is hier 90 dagen geen partij geweest, dus de paaltjes zijn opgeruimd.";
 "No games here for 90 days. Its games are kept, but no new game starts here. Start a pitch of your own." = "Hier is 90 dagen niet gespeeld. De partijen blijven bewaard, maar er begint hier geen nieuwe meer. Maak zelf een veld.";
+"No games of {0} yet." = "Nog geen partijen {0}.";
 "No games yet" = "Nog geen partijen";
 "No house pitches right now." = "Nu geen velden van het huis.";
 "No match here" = "Geen partij hier";
@@ -2336,6 +2339,8 @@
 "You pulled up stakes. Its games stay in each player's game log." = "Je hebt het veld opgeruimd. De partijen blijven in het logboek van elke speler staan.";
 "You put {0} out" = "Jij schakelde {0} uit";
 "You send these in a match. Tap one to take it off." = "Deze stuur je tijdens een partij. Tik er een aan om die weg te halen.";
+"You vs {0}" = "Jij tegen {0}";
+"You vs {0} {1}s" = "Jij tegen {0} {1}s";
 "You were signed out because your account signed in on another device." = "Je bent uitgelogd omdat je account op een ander apparaat is ingelogd.";
 "You were signed out. Sign in again to make this pitch." = "Je bent uitgelogd. Log opnieuw in om dit veld te maken.";
 "You win" = "Jij wint";
@@ -2530,6 +2535,7 @@
 "selected, " = "geselecteerd, ";
 "seven" = "zeven";
 "six" = "zes";
+"somebody" = "iemand";
 "sound index unavailable" = "geluidenlijst niet beschikbaar";
 "surface" = "ondergrond";
 "surfaces" = "ondergronden";
@@ -2732,6 +2738,7 @@
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} Throwing Wood bijwerken voordat jullie op dit veld kunnen beginnen.";
 "{0} {1} to {2}" = "{0} met {1} tegen {2}";
 "{0} {1}S FOR THEM." = "{0} VALT IN: {1}.";
+"{0} · Old rules, no chips" = "{0} · Oude regels, geen chips";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · nieuwste eerst";
 "{0} · played here" = "{0} · speelden hier";
@@ -2753,6 +2760,7 @@
 "{0}'s level" = "Niveau van {0}";
 "{0}'s pitch" = "Het veld van {0}";
 "{0}'s time. {1}." = "Tijd van {0}. {1}.";
+"{0}'s turn" = "{0} is aan de beurt";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} van {3} in {4}";
 "{0}, game {1}" = "{0}, partij {1}";
 "{0}, optional" = "{0}, niet verplicht";

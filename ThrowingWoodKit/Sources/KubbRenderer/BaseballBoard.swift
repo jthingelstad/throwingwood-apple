@@ -36,6 +36,7 @@ struct BaseballWords {
     switch score.phase {
     case "lag", "choose": return gameText("The lag")
     case "throwoff": return gameText("Throw-off, \(runs)")
+    case "over": return gameText("Final, \(score.line["A"]?.R ?? 0) to \(score.line["B"]?.R ?? 0)")
     default:
       let half = score.half == "bottom" ? gameText("Bottom") : gameText("Top")
       return gameText("\(half) of the \(Self.ordinal(score.inning)), \(runs)")

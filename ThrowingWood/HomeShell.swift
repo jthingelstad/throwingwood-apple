@@ -41,10 +41,11 @@ extension GameModel {
   }
 
   /// The tabs there are (the web's `tabsNow`): Badges with its switch; the Locker with
-  /// badges, the chips shown and emotes (or the account's preview).
+  /// badges, the chips shown and emotes (or the account's preview); Games for Pitches in a
+  /// mode.
   var homeTabs: [HomeTab] {
     let locker = shownChips.map { socialOn(.emotes) || $0.preview } ?? false
-    return HomeTabs.tabs(homeWho, badges: badgesShown, locker: locker)
+    return HomeTabs.tabs(homeWho, badges: badgesShown, locker: locker, games: gamesMode != nil)
   }
 
   /// The tab on the screen: the one asked for while it is there, else PLAY.
@@ -150,6 +151,7 @@ struct HomeShell: View {
 
   var body: some View {
     let modes = HomeModes.list(access: model.modes, player: model.account.player)
+    let now = model.homeMode.shown(in: modes), picked = now.isKubb || now.locked ? nil : now.id
     GeometryReader { g in
       let i = g.safeAreaInsets
       #if targetEnvironment(macCatalyst)
@@ -175,7 +177,7 @@ struct HomeShell: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        if !wide { GameBar(model: model, tab: tab, paperBehind: tab != .play || model.settingsOver) }
+        if !wide { GameBar(model: model, tab: tab, paperBehind: (tab != .play && tab != .games) || model.settingsOver) }
       }
       .background { backdrop(tab, modes: modes, wide: wide, sky: model.settingsOver) }
       .accessibilityHidden(
@@ -201,6 +203,10 @@ struct HomeShell: View {
       over = nil
     }
     .onChange(of: modes, initial: true) { _, now in model.homeMode.opened(now) }
+    .onChange(of: picked, initial: true) { _, now in model.gamesMode = now }
+    .task(id: GamesKey(player: model.account.player?.id, home: model.modeLaunch == nil, modes: modes)) {
+      if model.modeLaunch == nil { await model.loadModeGames(modes) }
+    }
     .accessibilityElement(children: .contain)
     .task(id: ChipsKey(model)) {
       await model.loadHomeChips()
@@ -228,6 +234,13 @@ struct HomeShell: View {
       #endif
     }
     .accessibilityIdentifier("home")
+  }
+
+  /// When the modes' games are asked for: another player or modes, and Home again.
+  private struct GamesKey: Equatable {
+    let player: String?
+    let home: Bool
+    let modes: [HomeMode]
   }
 
   /// What the chips' load depends on: the account and whether badges are on.
@@ -275,6 +288,8 @@ struct HomeShell: View {
       } content: {
         PickAPitch(model: model, wide: wide)
       }
+    case .games:
+      ModeGamesTab(model: model, mode: model.homeMode.shown(in: modes))
     case .locker:
       LockerTab(model: model, locker: locker, wide: wide)
     case .badges:
@@ -581,6 +596,7 @@ private struct TopBar: View {
 
 @MainActor private func tabLabel(_ tab: HomeTab, _ model: GameModel) -> String {
   let words = tabWords(tab, model)
+  if tab == .games { return ModeGamesWords.label(model.gamesToFinish) }
   return tab == .you && model.homeWho == .signedIn ? BarWords.youLabel(words) : words
 }
 
@@ -596,6 +612,8 @@ private struct TabArt: View {
       AvatarPicture(king: "day-king", size: px).clipShape(Circle())
     case .pitches:
       PitchArt(height: px)
+    case .games:
+      GamesArt(height: px)
     case .locker:
       ChipArt(size: px)
     case .badges:
@@ -674,6 +692,9 @@ private struct GameBar: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.black).offset(y: 4))
         }
       }
+      .overlay(alignment: .top) {
+        if t == .games { GamesCount(n: model.gamesToFinish).frame(width: 0, alignment: .leading).offset(x: 6, y: -8) }
+      }
       .padding(.bottom, on ? 4 : 0)
     }
   }
@@ -718,6 +739,7 @@ private struct WideBar: View {
             TabArt(tab: t, model: model, px: t == .play ? 44 : 36)
             Text(tabWords(t, model)).font(displayFont(19, relativeTo: .headline)).lineLimit(1)
               .frame(maxWidth: 160)
+            if t == .games { GamesCount(n: model.gamesToFinish) }
           }
           .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
           .padding(.leading, t == .play ? 4 : 8).padding(.trailing, t == .play ? 18 : 16)

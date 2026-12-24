@@ -646,6 +646,7 @@
 "Final · Baseball Kubb · {0} innings" = "Score final · Baseball Kubb · {0} manches";
 "Final, on kings" = "Final, aux rois";
 "Final, throw-off" = "Final, au départage";
+"Final, {0} to {1}" = "Score final, {0} à {1}";
 "Find by tag" = "Chercher par tag";
 "Find it under Following on Pick a pitch." = "Retrouve-le sous Suivis dans Choisir un terrain.";
 "Find it under Following." = "Retrouve-le sous Suivis.";
@@ -708,6 +709,7 @@
 "Games" = "Parties";
 "Games and replays" = "Parties et replays";
 "Games you play or watch show here, with who was in them and where." = "Les parties que tu joues ou regardes s’affichent ici, avec qui y était et où.";
+"Games: {0} to finish" = "Parties : {0} à finir";
 "Germany Flag Bearer" = "Porte-drapeau de l’Allemagne";
 "Get a note when it is your turn." = "Reçois un message quand c’est ton tour.";
 "Get a note when it is your turn. This setting applies to all your devices." = "Reçois un message quand c’est ton tour. Ce réglage s’applique à tous tes appareils.";
@@ -1069,6 +1071,7 @@
 "No game here. Nobody is playing on this pitch now." = "Pas de partie ici. Personne ne joue sur ce terrain en ce moment.";
 "No games here for 90 days, so its stakes came up." = "Aucune partie ici depuis 90 jours : ses piquets ont été retirés.";
 "No games here for 90 days. Its games are kept, but no new game starts here. Start a pitch of your own." = "Aucune partie ici depuis 90 jours. Ses parties sont gardées, mais on ne peut plus en commencer. Crée ton propre terrain.";
+"No games of {0} yet." = "Pas encore de partie de {0}.";
 "No games yet" = "Pas encore de partie";
 "No house pitches right now." = "Pas de terrains de la maison pour l’instant.";
 "No match here" = "Pas de partie ici";
@@ -2336,6 +2339,8 @@
 "You pulled up stakes. Its games stay in each player's game log." = "Terrain démonté. Ses parties restent dans l’historique de chaque joueur.";
 "You put {0} out" = "Tu as éliminé {0}";
 "You send these in a match. Tap one to take it off." = "Tu envoies celles-ci pendant une partie. Touches-en une pour l’enlever.";
+"You vs {0}" = "Toi contre {0}";
+"You vs {0} {1}s" = "Toi contre {0} adversaires ({1})";
 "You were signed out because your account signed in on another device." = "Ta session a été fermée, car ton compte s’est connecté sur un autre appareil.";
 "You were signed out. Sign in again to make this pitch." = "Ta session a été fermée. Reconnecte-toi pour créer ce terrain.";
 "You win" = "Tu gagnes";
@@ -2530,6 +2535,7 @@
 "selected, " = "sélectionné, ";
 "seven" = "sept";
 "six" = "six";
+"somebody" = "quelqu’un";
 "sound index unavailable" = "index des sons indisponible";
 "surface" = "surface";
 "surfaces" = "surfaces";
@@ -2732,6 +2738,7 @@
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} mettre à jour Throwing Wood avant de pouvoir commencer sur ce terrain.";
 "{0} {1} to {2}" = "{0} {1} à {2}";
 "{0} {1}S FOR THEM." = "{0} PREND LE RELAIS : {1}.";
+"{0} · Old rules, no chips" = "{0} · Anciennes règles, pas de jetons";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · les plus récents d’abord";
 "{0} · played here" = "{0} · a joué ici";
@@ -2753,6 +2760,7 @@
 "{0}'s level" = "Niveau : {0}";
 "{0}'s pitch" = "Chez {0}";
 "{0}'s time. {1}." = "Temps : {0}. {1}.";
+"{0}'s turn" = "À {0} de jouer";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} sur {3}, {4}";
 "{0}, game {1}" = "{0}, partie {1}";
 "{0}, optional" = "{0}, facultatif";
