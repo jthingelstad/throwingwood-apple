@@ -406,18 +406,32 @@ private struct Logo: View {
   }
 }
 
-/// The chip (the site's chips counter art, the Locker's); a wooden coin until it comes.
-struct ChipArt: View {
-  var size: CGFloat = 34
-  private let store = EmoteStore.shared
+/// The wood chip's picture alone (`Art.chip`), at a file this screen never enlarges.
+struct ChipPicture: View {
+  var kind: Art.Chip = .counter
+  let size: CGFloat
+  @Environment(\.displayScale) private var scale
   var body: some View {
-    ZStack {
-      Circle().fill(HomeLook.wood).overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 2))
-      EmoteArt(url: store.catalog?.chipCounter, store: store)
+    Group {
+      if let image = Art.chip(kind, points: size, scale: scale) {
+        Image(decorative: image, scale: scale).resizable().interpolation(.high).scaledToFit()
+      }
     }
     .frame(width: size, height: size)
     .accessibilityHidden(true)
-    .task { await store.load() }
+  }
+}
+
+/// The chip on its wooden coin.
+struct ChipArt: View {
+  var size: CGFloat = 34
+  var body: some View {
+    ZStack {
+      Circle().fill(HomeLook.wood).overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 2))
+      ChipPicture(size: size)
+    }
+    .frame(width: size, height: size)
+    .accessibilityHidden(true)
   }
 }
 

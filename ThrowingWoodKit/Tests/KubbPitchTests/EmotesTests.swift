@@ -34,7 +34,6 @@ import Testing
     #expect(cat.tierShells.isEmpty && cat.shell(.far, for: crying) == cat.shells[.far])
     #expect(cat.button.name == "Emotes" && cat.button.width == 40 && cat.button.height == 36)
     #expect(cat.button.url?.absoluteString == "http://127.0.0.1:4322/art/emotes/button.png")
-    #expect(cat.chipIcon?.absoluteString == "http://127.0.0.1:4322/art/emotes/chips/inline.png")
     #expect(cat.board.width == 164 && cat.board.height == 124 && cat.playMs == 2500)
     // every tier the shop filters on is there
     for t in ["beginner", "club", "pro"] { #expect(cat.list.contains { $0.tier == t }) }

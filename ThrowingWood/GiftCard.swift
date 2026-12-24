@@ -201,7 +201,7 @@ struct GiftCard: View {
   @ViewBuilder private func chips(_ g: GiftView.Item) -> some View {
     ZStack {
       Circle().fill(Color.woodBaton).overlay(Circle().strokeBorder(Color.woodInk, lineWidth: TW.line))
-      EmoteArt(url: store.catalog?.chipCounter, store: store).frame(width: 72, height: 72)
+      ChipPicture(size: 72)
     }
     .frame(width: 120, height: 120)
     .modifier(PopIn())
@@ -275,7 +275,7 @@ struct GiftCard: View {
         if let e {
           EmoteArt(url: e.still, store: store).frame(width: 54, height: 41)
         } else {
-          EmoteArt(url: store.catalog?.chipCounter, store: store).frame(width: 36, height: 36)
+          ChipPicture(size: 36)
         }
         shape.stroke(Color.woodInk, lineWidth: TW.chipLine)
       }
