@@ -220,7 +220,11 @@ import UIKit
   /// what is under way.
   func isOn(_ feature: RemoteFeature) -> Bool { settings?.isOn(feature) ?? true }
 
-  var modeLaunch: ModeLaunch?
+  var modeLaunch: ModeLaunch? { didSet { feedback.onPitch = feelsPitch } }
+  /// A pitch is what the screen shows: Kubb's own, or a mode's over whatever is under it.
+  var feelsPitch: Bool { screen.usesFeedback || modeLaunch != nil }
+  /// RESIGN was pressed in the menu, and its question stands in the menu's place.
+  var askingResign = false
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
     begun: { HandMilestones.shared.begun })
@@ -345,7 +349,8 @@ import UIKit
       if !Self.offlineCandidate, screen == .home || screen == .onlineEntry, oldValue != .home && oldValue != .onlineEntry {
         checkForUpdate()
       }
-      feedback.onPitch = screen.usesFeedback
+      if screen != .menu { askingResign = false }
+      feedback.onPitch = feelsPitch
       syncNeighbours()
       countScreen()
     }
@@ -644,7 +649,7 @@ import UIKit
       return
     }
     defer {
-      feedback.onPitch = screen.usesFeedback
+      feedback.onPitch = feelsPitch
       countScreen()
     }
     if Self.appleEnabled {

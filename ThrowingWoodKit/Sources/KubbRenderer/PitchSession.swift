@@ -1129,6 +1129,16 @@ public final class PitchSession {
     return directGuide(draw: draw, finish: finish, course: course).compactMap(p.project)
   }
 
+  /// The pitch as the thrower sees it, without the arc where their throw level hides it.
+  /// A watched aim and an older engine's throw keep theirs. `device`: the level kept here.
+  public func aimed(_ scene: PitchScene, device: String, swinging: Bool) -> PitchScene {
+    guard scene.arc != nil, dial.timing != nil, canAim || swinging,
+      !ThrowChoice.showsArc(level: ThrowChoice.timed(for: need, device: device), swinging: swinging) else { return scene }
+    var shown = scene
+    shown.arc = nil
+    return shown
+  }
+
   public var directPlannedDraw: Double { (plannedBack ?? DirectStroke.drawDegrees) / DirectStroke.drawDegrees }
 
   public func directGuide(draw: Double, finish: Double, course: Double) -> [SIMD3<Double>] {

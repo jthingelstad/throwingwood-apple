@@ -8,6 +8,9 @@ public enum PitchSound: Equatable, Sendable {
   /// Wood meeting the floor where the floor has a voice of its own (`Surface.landingVoice`):
   /// the Court's foam and Techno's grid; the natural grounds stay silent, as on the web.
   case land(Surface, gain: Double)
+  /// A race's count: 3, 2, 1, the web's `zap` in any scene, then GO's chord.
+  case count(gain: Double)
+  case go
 }
 
 /// The voice a surface gives wood landing on it (PitchAudio): none on the natural ground
@@ -66,6 +69,8 @@ public enum PitchHaptic: Equatable, Sendable {
   /// A ring on Techno's floor (a ground impact in a scene that rings): a light, crisp tick.
   case impact(Double)
   case king, win, handoff
+  /// GO in a race.
+  case go
 
   public var pulses: [Pulse] {
     switch self {
@@ -78,6 +83,7 @@ public enum PitchHaptic: Equatable, Sendable {
     case .king: [Pulse(0, 0.90, 0.32), Pulse(0.085, 0.66, 0.18)]
     case .win: [Pulse(0, 0.40, 0.45), Pulse(0.095, 0.72, 0.70)]
     case .handoff: [Pulse(0, 0.32, 0.4)]
+    case .go: [Pulse(0, 0.70, 0.5)]
     }
   }
 }

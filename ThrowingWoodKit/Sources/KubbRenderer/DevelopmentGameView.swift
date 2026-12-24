@@ -52,6 +52,12 @@ public struct ModeGameView: View {
   /// Kubb's own score strip, for a mode scored as Kubb is. Nil (a TV): the words.
   public typealias Strip = @MainActor (ModeStrip) -> AnyView
   private let strip: Strip?
+  /// Joins a board to the app's Sound and Haptics, as Kubb's own is. Every board a mode
+  /// plays on goes through it: a game here, a shared pitch and a replay.
+  public typealias Feel = @MainActor (PitchSession) -> Void
+  private let feel: Feel?
+  /// RESIGN was pressed, and the question stands in the menu's place.
+  @State private var resigning = false
   /// The foot of what stands at the top left, in the screen's points.
   @State private var foot: CGFloat = 0
   @State private var report: PitchReport?
@@ -85,6 +91,7 @@ public struct ModeGameView: View {
     move = nil
     feedback = nil
     strip = nil
+    feel = nil
     let model = HandShell(lag: lag)
     _shell = State(initialValue: model)
     _level = State(initialValue: model.game?.level ?? "easy")
@@ -93,12 +100,13 @@ public struct ModeGameView: View {
   #endif
 
   public init(launch: ModeLaunch, emotes: ModeEmoteDisplay? = nil, move: (@MainActor (PitchMove) -> Void)? = nil,
-              feedback: Feedback? = nil, strip: Strip? = nil) {
+              feedback: Feedback? = nil, strip: Strip? = nil, feel: Feel? = nil) {
     self.launch = launch
     self.emotes = emotes
     self.move = move
     self.feedback = feedback
     self.strip = strip
+    self.feel = feel
     let model = HandShell(lag: launch.lag, launch: launch)
     _shell = State(initialValue: model)
     _mode = State(initialValue: launch.variant == "speed" ? .kingrace : HandGame.Mode(rawValue: launch.variant) ?? .practice)
@@ -120,6 +128,7 @@ public struct ModeGameView: View {
           } else if let room = shell.room, let prompt = shell.info.prompt, waiting != prompt {
             recovery(room, prompt: prompt)
           } else if shop { shopCard(game) }
+          else if shell.paused, resigning, offersResign(game) { resign(game) }
           else if shell.paused { pause(game) }
           else { play(game) }
         } else if history, let ledger = shell.ledger {
@@ -224,7 +233,12 @@ public struct ModeGameView: View {
       } else if shell.live && shell.room == nil { shell.pause() }
     }
     // a playback and a pitch entered again bring boards of their own
-    .onChange(of: shell.game.map(ObjectIdentifier.init)) { _, _ in shell.game?.board.reduceMotion = reduced }
+    .onChange(of: shell.game.map(ObjectIdentifier.init), initial: true) { _, _ in
+      guard let board = shell.game?.board else { return }
+      board.reduceMotion = reduced
+      feel?(board)
+    }
+    .onChange(of: shell.paused) { _, paused in if !paused { resigning = false } }
     .onChange(of: reduced, initial: true) { _, value in shell.game?.board.reduceMotion = value }
     .disabled(shell.busy)
     .overlay {
@@ -269,6 +283,7 @@ public struct ModeGameView: View {
     }
     guard report == nil else { return }
     if other { other = false }
+    else if resigning { resigning = false }
     else if shop { shop = false; buyID = nil; shell.resume() }
     else if shell.game?.replay != nil { shell.leave() }
     else if history { history = false }
@@ -735,16 +750,33 @@ public struct ModeGameView: View {
         shell.leave()
         launch?.exit(false, false)
       }.buttonStyle(HandButton()).accessibilityIdentifier("hand.close")
-      if game.board.need != nil && game.board.need?.kind != "over" && shell.room?.offersResign != false {
-        Button(gameText("RESIGN")) {
-          shell.run {
-            if let room = shell.room { try room.resign() }
-            else if game.race != nil { try game.clock.resign(game: game, side: "A") }
-            else { try game.board.resign() }
-            shell.resume()
-          }
-        }.buttonStyle(HandButton()).disabled(!shell.info.resign).accessibilityIdentifier("hand.resign")
+      if offersResign(game) {
+        Button(gameText("RESIGN")) { resigning = true }
+          .buttonStyle(HandButton()).disabled(!shell.info.resign).accessibilityIdentifier("hand.resign")
       }
+    }
+  }
+
+  private func offersResign(_ game: HandGame) -> Bool {
+    game.board.need != nil && game.board.need?.kind != "over" && shell.room?.offersResign != false
+  }
+
+  /// RESIGN asks first, in the menu's own place (the web's src/ui/menu.js `askResign`), so a
+  /// race against the computer stays held and a shared pitch's game goes on behind it.
+  private func resign(_ game: HandGame) -> some View {
+    HandCard {
+      Text(gameText("Resign this game?")).font(.title.bold()).accessibilityAddTraits(.isHeader)
+      Text(gameText("This cannot be undone."))
+      Button(gameText("KEEP PLAYING")) { shell.resume() }
+        .buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.resign.no")
+      Button(gameText("RESIGN")) {
+        shell.run {
+          if let room = shell.room { try room.resign() }
+          else if game.race != nil { try game.clock.resign(game: game, side: "A") }
+          else { try game.board.resign() }
+          shell.resume()
+        }
+      }.buttonStyle(HandButton()).disabled(!shell.info.resign).accessibilityIdentifier("hand.resign.yes")
     }
   }
 
@@ -1879,6 +1911,9 @@ extension Notification.Name {
   private var throwing: UITouch?
   private var pad: GCController?
   private var voiceCue: String?
+  /// Toppling the king (KingMoment): the picture shakes, KING! over it.
+  private var king = KingMoment.Clock()
+  private let kingWord = KingWordView()
   private var safe: ScreenInsets {
     ScreenInsets(top: safeAreaInsets.top, left: safeAreaInsets.left, bottom: safeAreaInsets.bottom, right: safeAreaInsets.right)
   }
@@ -1894,6 +1929,7 @@ extension Notification.Name {
     #endif
     backgroundColor = .black
     isAccessibilityElement = false
+    addSubview(kingWord)
     NotificationCenter.default.addObserver(self, selector: #selector(padsChanged), name: .GCControllerDidConnect, object: nil)
     NotificationCenter.default.addObserver(self, selector: #selector(padsChanged), name: .GCControllerDidDisconnect, object: nil)
   }
@@ -2000,6 +2036,7 @@ extension Notification.Name {
     throwing = nil
     aiming = nil
     steer = .zero
+    showKing()
   }
   private func release() {
     clearPad()
@@ -2026,18 +2063,27 @@ extension Notification.Name {
       }
       try game.tick(dt: delta, at: now)
     }
+    showKing()
     #if os(tvOS)
     letGo()
     #endif
     setNeedsDisplay()
   }
 
+  private func showKing() {
+    let now = CACurrentMediaTime(), open = running && !shell.paused
+    king.sync(count: board.kingMoments, now: now, visible: open && window != nil)
+    kingWord.show(open ? king.word(now: now, reduced: board.reduceMotion) : nil, in: bounds.size, skin: SceneSkin.of(board.scene.look))
+  }
+
   override func draw(_ rect: CGRect) {
     guard let c = UIGraphicsGetCurrentContext() else { return }
     let now = CACurrentMediaTime()
     let scene = game.picture(selected: selection, aiming: running && !shell.paused)
-    PitchRenderer.draw(in: c, size: bounds.size, camera: board.shownCamera, scene: scene,
-                       effects: board.effects, time: board.lookTime, reduced: board.reduceMotion, scenery: true)
+    king.shaken(c, size: bounds.size, now: now, reduced: board.reduceMotion) {
+      PitchRenderer.draw(in: c, size: bounds.size, camera: board.shownCamera, scene: scene,
+                         effects: board.effects, time: board.lookTime, reduced: board.reduceMotion, scenery: true)
+    }
     if running && !shell.paused && game.raising { drawEnds(in: c) }
     guard running && !shell.paused && game.canThrow else { return }
     // Keep a full-pitch reference next to the zoomed aim. The hand still

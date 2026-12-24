@@ -41,6 +41,11 @@ public enum ThrowChoice {
     else { return device }
     return player.throw ?? standard
   }
+  /// The aim's arc on a timed hand's throw (the web's `hideArc`, src/game/game.js): Easy
+  /// always shows it, Standard until the swing starts, Hard never.
+  static func showsArc(level: String, swinging: Bool) -> Bool {
+    level == "easy" || level != "hard" && !swinging
+  }
   /// "Easy", "Standard", "Hard": a value the engine does not know reads as Standard.
   public static func name(_ v: String?) -> String {
     choices.first { $0.id == v }?.name ?? gameText("Standard")

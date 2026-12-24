@@ -1,17 +1,17 @@
-import KubbRenderer
+#if canImport(UIKit)
 import UIKit
 
 // Toppling the king (web 3.1.29, KingMoment in the kit): the word KING! over the pitch and
 // the picture's shake, for every board that draws a session's playback (the iPhone and
-// iPad's BoardView, the TV's own match and the pitch display). The board keeps a
+// iPad's BoardView, a mode's HandBoard, the TV's own match and the pitch display). The board keeps a
 // `KingMoment.Clock`, syncs it each frame and asks for frames while it is `live`.
 
 /// KING! in the verdict flag's style, larger: an ink box, paper letters, Londrina Solid,
 /// tilted 3°, its centre 38% down the board. Not touchable and not read by VoiceOver.
-@MainActor final class KingWordView: UIView {
+@MainActor public final class KingWordView: UIView {
   private let label = UILabel()
 
-  init() {
+  public init() {
     super.init(frame: .zero)
     isUserInteractionEnabled = false
     isAccessibilityElement = false
@@ -30,7 +30,7 @@ import UIKit
 
   /// Shows the word at its pose on a board of `size` (hidden for nil), in the scene's ink
   /// and paper.
-  func show(_ pose: (scale: Double, opacity: Double, degrees: Double)?, in size: CGSize, skin: SceneSkin) {
+  public func show(_ pose: (scale: Double, opacity: Double, degrees: Double)?, in size: CGSize, skin: SceneSkin) {
     guard let pose, size.width > 0 else {
       if !isHidden { isHidden = true }
       return
@@ -66,7 +66,7 @@ extension UIColor {
 extension KingMoment.Clock {
   /// Draws `body` (the picture, not the controls over it) shaken as the moment says, about
   /// the board's centre, grown so no edge shows.
-  func shaken(_ ctx: CGContext, size: CGSize, now: Double, reduced: Bool, _ body: () -> Void) {
+  public func shaken(_ ctx: CGContext, size: CGSize, now: Double, reduced: Bool, _ body: () -> Void) {
     guard let s = shake(now: now, reduced: reduced) else { return body() }
     ctx.saveGState()
     ctx.translateBy(x: size.width / 2 + s.x, y: size.height / 2 + s.y)
@@ -76,3 +76,4 @@ extension KingMoment.Clock {
     ctx.restoreGState()
   }
 }
+#endif

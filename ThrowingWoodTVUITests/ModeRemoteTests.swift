@@ -82,6 +82,11 @@ import XCTest
     XCTAssertTrue(resign.waitForExistence(timeout: 10))
     reach(app, resign, "RESIGN")
     XCUIRemote.shared.press(.select)
+    let sure = app.buttons["hand.resign.yes"]
+    XCTAssertTrue(sure.waitForExistence(timeout: 10), "RESIGN asks first")
+    reach(app, app.buttons["hand.resign.no"], "KEEP PLAYING")
+    reach(app, sure, "RESIGN, asked")
+    XCUIRemote.shared.press(.select)
     ended(app, press: app.buttons[press], within: 330)
     if press == "Home" {
       XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 30), "Home")

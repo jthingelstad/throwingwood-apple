@@ -197,7 +197,7 @@ struct DisplayRoot: View {
     #if os(tvOS)
     .fullScreenCover(isPresented: $model.modeLaunch.presentsMode) {
       if let launch = model.modeLaunch {
-        ModeGameView(launch: launch, emotes: model.modeEmotes) { [weak model = self.model] target in
+        ModeGameView(launch: launch, emotes: model.modeEmotes, move: { [weak model = self.model] target in
           guard let model, model.modeLaunch?.id == launch.id, target.link.observe else { return }
           if let id = target.variant {
             model.mode(id, link: target.link)
@@ -205,7 +205,7 @@ struct DisplayRoot: View {
             model.modeLaunch = nil
             model.followGroup(watcher)
           }
-        }
+        }, feel: { [weak model = self.model] in model?.attachSound($0, mode: true) })
         .id(launch.id) // A moved spectator opens a new room in the same cover.
         .focusProbed()
       }

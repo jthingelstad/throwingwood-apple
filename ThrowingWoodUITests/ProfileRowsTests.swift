@@ -328,6 +328,7 @@ import XCTest
     XCTAssertTrue(menu.appears(within: 12))
     menu.tap()
     app.buttons["RESIGN"].tap()
+    app.buttons["resign-yes"].tap()
     wait(for: [posted], timeout: 15)
     // Hold the response until Replay owns the visible board. DONE must
     // restore the original match's card with the late reward, without reposting.

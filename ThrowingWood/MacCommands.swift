@@ -110,7 +110,7 @@ extension GameModel {
       case .practice: screen = .practiceMenu
       case .match: screen = .menu
       case .practiceMenu: screen = .practice
-      case .menu: screen = .match
+      case .menu: if askingResign { askingResign = false } else { screen = .match }
       case .home:
         if !homePath.isEmpty { popPage() } else { closeSettingsOver() }
       case .options: home()
