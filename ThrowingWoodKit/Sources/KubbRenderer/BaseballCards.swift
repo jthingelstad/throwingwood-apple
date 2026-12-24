@@ -136,7 +136,7 @@ private struct Eyebrow: View {
 struct BaseballHalfCard: View {
   let half: BaseballHalf
   let size: CGSize
-  let reading: Bool
+  let reading, kept: Bool
   let box: () -> Void
   let go: () -> Void
   @State private var full = false
@@ -166,7 +166,7 @@ struct BaseballHalfCard: View {
         Button(action: go) {
           Text(half.go).frame(maxWidth: .infinity, minHeight: 48 * HandScale.of)
             .background(alignment: .leading) {
-              if !reading {
+              if !kept {
                 Rectangle().fill(.white.opacity(0.45)).scaleEffect(x: full ? 1 : 0, anchor: .leading).padding(.horizontal, -6)
               }
             }
@@ -178,6 +178,7 @@ struct BaseballHalfCard: View {
       .textCase(.uppercase)
     }
     .defaultFocus($going, true)
+    .onChange(of: reading) { if !reading { going = true } }
     .onAppear {
       going = true
       withAnimation(.linear(duration: Double(half.ms) / 1000)) { full = true }
@@ -313,8 +314,10 @@ struct BaseballOverlay: View {
           }
         case .half(let event):
           if let half = words(shown).halfCard(event, need: need) {
-            BaseballHalfCard(half: half, size: size, reading: moments.reading, box: { moments.read(true) }, go: { moments.skip() })
+            BaseballHalfCard(half: half, size: size, reading: moments.reading, kept: moments.kept, box: { moments.read(true) }, go: { moments.skip() })
               .id(shown.id)
+              // the keys and a controller go to the page over it
+              .disabled(moments.reading)
               .accessibilityHidden(moments.reading)
             if moments.reading {
               BaseballBoxPage(score: shown.score, names: names, status: words(shown).status(nil), size: size) { moments.read(false) }
