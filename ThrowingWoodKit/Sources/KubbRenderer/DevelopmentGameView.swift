@@ -888,7 +888,7 @@ public struct ModeGameView: View {
             .accessibilityIdentifier("hand.status")
             .allowsHitTesting(false)
             // away under a card that says it all, as on the web
-            .opacity(info.drawn && (info.ended || info.choose) ? 0 : 1)
+            .opacity(info.drawn && info.ended ? 0 : 1)
             .accessibilityHidden(info.drawn && info.ended)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shell.header = $0; foot = $0.maxY }
           Spacer(minLength: 0)
@@ -994,73 +994,68 @@ public struct ModeGameView: View {
           .accessibilityIdentifier("hand.countdown")
       }
       #endif
-      if info.choose || info.ended {
+      if info.choose {
+        BaseballChoice { first in shell.run { try game.bat(first: first) } }
+      } else if info.score != nil, !info.lesson {
+        BaseballOverlay(moments: game.moments, need: game.board.need, names: info.names)
+      }
+      if info.ended {
         HandCard {
-          if info.choose {
-            Text(gameText("You won the opening throw. Choose when to bat.")).font(.headline)
-            Button(gameText("Bat first")) { shell.run { try game.bat(first: true) } }
-              .buttonStyle(HandButton(active: true, main: true))
-              .accessibilityIdentifier("hand.batFirst")
-            Button(gameText("Bat last")) { shell.run { try game.bat(first: false) } }
-              .buttonStyle(HandButton())
-              .accessibilityIdentifier("hand.batLast")
-          } else {
-            if let score = info.score {
-              Text(score.innings == 6 ? gameText("Final · Baseball Kubb") : gameText("Final · Baseball Kubb · \(score.innings) innings"))
-                .font(.footnote.bold())
-            }
-            Text(info.title).font(.title.bold()).accessibilityAddTraits(.isHeader).accessibilityIdentifier("hand.endTitle")
-            if let detail = info.detail { Text(detail).fixedSize(horizontal: false, vertical: true) }
-            if let score = info.score {
-              BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
-            }
-            if let power = game.power, power.totals != nil {
-              PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names)
-            }
-            #if os(tvOS)
-            if let race = game.race {
-              Text(gameText("Final standings")).font(.headline)
-              ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
-                if let lane = race.lanes[id] {
-                  HStack {
-                    Text("\(i + 1). " + lane.shownName).bold(id == race.lane)
-                    Spacer()
-                    if let cracks = lane.cracks { Text(gameText("Cracks") + " \(cracks)") }
-                    else { Text(lane.time.map { RaceClock.shown($0) } ?? "\(race.kubbs - lane.left)/\(race.kubbs)") }
-                  }
+          if let score = info.score {
+            Text(score.innings == 6 ? gameText("Final · Baseball Kubb") : gameText("Final · Baseball Kubb · \(score.innings) innings"))
+              .font(.footnote.bold())
+          }
+          Text(info.title).font(.title.bold()).accessibilityAddTraits(.isHeader).accessibilityIdentifier("hand.endTitle")
+          if let detail = info.detail { Text(detail).fixedSize(horizontal: false, vertical: true) }
+          if let score = info.score {
+            BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
+          }
+          if let power = game.power, power.totals != nil {
+            PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names)
+          }
+          #if os(tvOS)
+          if let race = game.race {
+            Text(gameText("Final standings")).font(.headline)
+            ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
+              if let lane = race.lanes[id] {
+                HStack {
+                  Text("\(i + 1). " + lane.shownName).bold(id == race.lane)
+                  Spacer()
+                  if let cracks = lane.cracks { Text(gameText("Cracks") + " \(cracks)") }
+                  else { Text(lane.time.map { RaceClock.shown($0) } ?? "\(race.kubbs - lane.left)/\(race.kubbs)") }
                 }
               }
             }
-            #else
-            if let race = info.race {
-              RaceFinal(race: race, me: info.lane, best: shell.best, placed: shell.placed, early: info.early)
-              if info.early {
-                Text(shell.waiting ? gameText("Finishing the race…") : gameText("The others finish the race."))
-                  .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("hand.finishing")
-              }
-            }
-            #endif
-            if let payment = shell.payment { Text(payment).font(.subheadline.bold()) }
-            if let guest = shell.guest {
-              Text(guest).font(.subheadline.bold())
-              Button(gameText("SIGN IN")) { shell.leave(); launch?.exit(false, true) }
-                .buttonStyle(HandButton()).accessibilityIdentifier("hand.guestSignIn")
-            }
-            if let room = shell.room, room.side != nil, launch?.canStart != false {
-              Button(gameText("Play again")) { shell.request { try await room.rematch() } }
-                .disabled(!info.rematch).buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.rematch")
-            }
-            let again = shell.room == nil && game.replay == nil && launch?.canStart != false
-            if again {
-              Button(gameText("Play again")) { shell.once { shell.playAgain() } }
-                .disabled(shell.waiting)
-                .buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.again")
-            }
-            switchButton
-            Button(gameText("Home")) { shell.once { shell.leave(); launch?.exit(false, false) } }
-              .disabled(shell.waiting)
-              .buttonStyle(HandButton(active: shell.room == nil && !again, main: shell.room == nil && !again))
           }
+          #else
+          if let race = info.race {
+            RaceFinal(race: race, me: info.lane, best: shell.best, placed: shell.placed, early: info.early)
+            if info.early {
+              Text(shell.waiting ? gameText("Finishing the race…") : gameText("The others finish the race."))
+                .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("hand.finishing")
+            }
+          }
+          #endif
+          if let payment = shell.payment { Text(payment).font(.subheadline.bold()) }
+          if let guest = shell.guest {
+            Text(guest).font(.subheadline.bold())
+            Button(gameText("SIGN IN")) { shell.leave(); launch?.exit(false, true) }
+              .buttonStyle(HandButton()).accessibilityIdentifier("hand.guestSignIn")
+          }
+          if let room = shell.room, room.side != nil, launch?.canStart != false {
+            Button(gameText("Play again")) { shell.request { try await room.rematch() } }
+              .disabled(!info.rematch).buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.rematch")
+          }
+          let again = shell.room == nil && game.replay == nil && launch?.canStart != false
+          if again {
+            Button(gameText("Play again")) { shell.once { shell.playAgain() } }
+              .disabled(shell.waiting)
+              .buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.again")
+          }
+          switchButton
+          Button(gameText("Home")) { shell.once { shell.leave(); launch?.exit(false, false) } }
+            .disabled(shell.waiting)
+            .buttonStyle(HandButton(active: shell.room == nil && !again, main: shell.room == nil && !again))
         }
       }
       if let emotes, !info.lesson, launch?.player != nil {
@@ -1167,13 +1162,13 @@ private struct HandCard<Content: View>: View {
 private var handPaper: Color { Color(red: 0.99, green: 0.97, blue: 0.91) }
 #if os(tvOS)
 /// The system moves the TV's focus.
-private struct HandButton: ButtonStyle {
+struct HandButton: ButtonStyle {
   var active = false, main = false
   func makeBody(configuration: Configuration) -> some View { HandLook(active: active).makeBody(configuration: configuration) }
 }
 #else
 /// `main`: what Return, Space or a controller's A does before another button is chosen.
-private struct HandButton: PrimitiveButtonStyle {
+struct HandButton: PrimitiveButtonStyle {
   var active = false, main = false
   func makeBody(configuration: Configuration) -> some View {
     Button(configuration).buttonStyle(HandLook(active: active))
@@ -1282,7 +1277,7 @@ extension EnvironmentValues {
     get { self[HandFocusKey.self] }
     set { self[HandFocusKey.self] = newValue }
   }
-  fileprivate var handCard: Bool {
+  var handCard: Bool {
     get { self[HandCardKey.self] }
     set { self[HandCardKey.self] = newValue }
   }
@@ -1412,12 +1407,14 @@ private struct HandInfo: Equatable {
   var early = false
   var ended: Bool { over || early }
   /// Something other than a throw is to be pressed: a card, or the buttons at the foot.
-  var asks: Bool { !canThrow && (choose || ended || raising || punish || bot) }
+  var asks: Bool { !canThrow && (choose || ended || raising || punish || bot || card) }
   var step: HandThrow.Step = .throw
   var prompt: PitchController.Recovery?
   var hint = ""
   var live = false, canThrow = false, swinging = false, lesson = false
   var bot = false, raising = false, punish = false, choose = false, over = false
+  /// Baseball's card between halves is up, or one of its words.
+  var card = false, held = false
   var speed = 1, misses = 0, rematch = false, canMove = false
   var resign = false
 }
@@ -1431,11 +1428,7 @@ private struct HandInfo: Equatable {
   /// Where the header stands on the screen; the board draws its map under it.
   @ObservationIgnored var header = CGRect.zero
   /// Baseball's opening throw picks who chooses when to bat, not who throws first.
-  var lagWords: String? {
-    guard let score = info.score, score.phase == "play", let result = game?.board.result, result.togo == true,
-      let winner = result.first else { return nil }
-    return BaseballWords(score: score) { [names = info.names] in names[$0] ?? "" }.lag(wonBy: winner)
-  }
+  var lagPlayed: Bool { info.score?.phase == "play" && game?.board.result?.togo == true }
   var departure: ModeDeparture?
   private(set) var waiting = false
   private var afterwards: (() -> Void)?
@@ -1681,7 +1674,10 @@ private struct HandInfo: Equatable {
     state.step = game.hand?.step ?? .throw
     state.hint = game.cue(at: CACurrentMediaTime(), words: words) ?? ""
     state.lesson = game.lesson != nil
-    state.over = !board.playing && board.need?.kind == "over"
+    // the last word is said before the end card
+    state.held = board.saying
+    state.card = game.moments.card
+    state.over = !board.playing && !state.held && board.need?.kind == "over"
     #if !os(tvOS)
     state.early = !state.over && room == nil && game.replay == nil && game.race?.many != nil
       && game.race?.computersOnly == true && (info.early || !board.playing)
@@ -1740,7 +1736,7 @@ private struct HandInfo: Equatable {
       }
     }
     state.choose = game.choosing
-    state.bot = board.computerTurn
+    state.bot = board.computerTurn && !state.held
     state.speed = board.cpuSpeed
     state.misses = game.fumbles
     state.raising = game.raising
@@ -2106,7 +2102,8 @@ extension Notification.Name {
     let hint = game.cue(at: now, words: words)
     if hint != voiceCue, let hint { HandSpeech.post(cue: hint, swinging: picture != nil) }
     voiceCue = hint
-    let tip = picture == nil ? shell.lagWords ?? board.result?.headline ?? hint : hint
+    // the lag's own words are "Play ball!" and the line under it
+    let tip = picture == nil && !shell.lagPlayed ? board.result?.headline ?? hint : hint
     if let tip {
       let beside = picture != nil && button.minX - safe.left > 160
       let widest = 440 * HandScale.of
@@ -2272,7 +2269,9 @@ extension Notification.Name {
         continue
       }
       if key.keyCode == .keyboardEscape {
-        if hearsBack { shell.backs += 1 }
+        if hearsBack, !shell.paused, game.moments.reading { game.moments.read(false) }
+        else if hearsBack, !shell.paused, game.moments.skip() { continue }
+        else if hearsBack { shell.backs += 1 }
       } else if blocked {
         super.pressesBegan([press], with: event)
       } else if let way = arrow(press) {
@@ -2292,6 +2291,7 @@ extension Notification.Name {
     guard running else { super.pressesBegan(presses, with: event); return }
     for press in presses {
       if press.key?.keyCode == .keyboardEscape || press.type == .menu { shell.pause(); continue }
+      if !shell.paused, !game.moments.card, press.type == .select, game.moments.skip() { continue }
       guard !shell.paused, let button = key(press), game.canThrow else {
         super.pressesBegan([press], with: event)
         continue

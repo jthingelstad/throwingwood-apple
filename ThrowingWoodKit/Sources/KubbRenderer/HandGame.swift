@@ -90,6 +90,8 @@ struct BaseballScore: Decodable, Equatable {
   /// Who won the lag, while they choose; how the game ended.
   var chooser, how: String?
   var throwoff: ThrowOff?
+  /// What the last throw or choice caused (BaseballMoments).
+  var events: Events?
 }
 
 /// Solo 4.x play. The same session used by the normal pitch owns the scene,
@@ -164,6 +166,12 @@ struct BaseballScore: Decodable, Equatable {
       && !online.observing && board.need?.variant?.id == online.pitch.variant
   }
   let clock = RaceClock()
+  /// Baseball's words over the pitch and its card between halves: the game waits for them.
+  let moments = BaseballMoments()
+  private var saying: Bool {
+    if !board.playing { moments.see(score, need: board.need) }
+    return moments.holding
+  }
   var race: RaceScore? { board.need?.variant?.race }
 
   func venue(selected: Mode) -> Mode {
@@ -193,7 +201,7 @@ struct BaseballScore: Decodable, Equatable {
 
   var canThrow: Bool { active && playable && board.canAim && !awaitingLanding && clock.canThrow(race) }
   var choosing: Bool {
-    playable && board.acceptsInput && !board.playing && board.need?.kind == "variant" && board.need?.cpu == false
+    playable && board.acceptsInput && !board.playing && !board.saying && board.need?.kind == "variant" && board.need?.cpu == false
   }
 
   init(
@@ -210,6 +218,7 @@ struct BaseballScore: Decodable, Equatable {
     self.defaults = defaults
     self.directory = directory
     self.lag = lag
+    if replay == nil { board.holds = { [weak self] in self?.saying == true } }
   }
 
   func save(_ mode: Mode) -> MatchSave {
@@ -281,6 +290,7 @@ struct BaseballScore: Decodable, Equatable {
 
   private func launch(_ setup: Setup) throws {
     board.clearBlasts()
+    moments.reset()
     switch setup.mode {
     case .practice:
       try board.practice(throw: setup.level)
@@ -326,6 +336,7 @@ struct BaseballScore: Decodable, Equatable {
       snap["opts"]?["variant"]?.string == mode.variant,
       !mode.racing || (snap["race"]?["game"]?.string == mode.rawValue)
     else { throw Failure.unsupported }
+    moments.reset()
     try board.restore(text, save: save(mode))
     clock.reset()
     current = Setup(mode: mode, saved: snap["opts"])
@@ -366,6 +377,7 @@ struct BaseballScore: Decodable, Equatable {
       return
     }
     guard active else { return }
+    moments.tick(dt)
     if race != nil {
       // Lanes use their own frame pump instead of OnlinePitch.tick.
       if let online { online.emotes.frame(now: online.clock.ms) }
@@ -383,7 +395,7 @@ struct BaseballScore: Decodable, Equatable {
       return
     }
     if let event = hand?.expire(through: now) { try handle(event, at: now) }
-    if !board.playing, board.need?.kind == "variant", board.need?.cpu == true {
+    if !board.playing, !board.saying, board.need?.kind == "variant", board.need?.cpu == true {
       let result = try JSONNode.parse(board.engine.call("frame", json: board.stamped("{}")))
       guard let action = result["action"], action["type"]?.string == "variant" else { throw Failure.refused }
       try board.committed(action.raw)
@@ -521,6 +533,7 @@ struct BaseballScore: Decodable, Equatable {
     try pause()
     online?.close()
     replay?.close()
+    moments.reset()
     lesson = nil
     current = nil
     awaitingLanding = false

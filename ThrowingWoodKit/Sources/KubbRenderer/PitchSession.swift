@@ -387,7 +387,7 @@ public final class PitchSession {
   var knockAge = Double.infinity
   public var cancelFeedback: (() -> Void)?
   public var canAim: Bool {
-    acceptsInput && !playing && handoff == nil && !raiseShowing
+    !saying && acceptsInput && !playing && handoff == nil && !raiseShowing
       && (need == nil || (need?.kind == "throw" && need?.cpu == false) || togoToThrow)
   }
   /// A baton to go this device throws now (engine 1.4.0): the need names the side whose
@@ -437,6 +437,10 @@ public final class PitchSession {
   public internal(set) var openPlate: TrayPlate?
   /// A throw plays, or one is in flight (being computed, drawn as far as it goes).
   public var playing: Bool { playback != nil || flight != nil }
+  /// A mode says something over the pitch and the game stands still for it (BaseballMoments):
+  /// no aim, no computer, no raise, and what comes in from others waits.
+  var holds: (() -> Bool)?
+  var saying: Bool { holds?() == true }
   /// How far the throw playing is through its recording, 0 to 1 (nil: none plays). The
   /// review tools' frozen moments of a watched throw.
   public var playbackProgress: Double? {
@@ -1323,6 +1327,7 @@ public final class PitchSession {
   }
 
   private func tickAim(_ dt: Double) throws -> Bool {
+    if saying { return false }
     var changed = try applySlide()
     if try applyStand() { changed = true }
     if held == nil && peekLeft > 0 { peekLeft = max(0, peekLeft - dt) }

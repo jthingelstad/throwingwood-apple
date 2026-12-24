@@ -32,6 +32,7 @@
 "+1 chip" = "+1 chip";
 "+1 run · +1 king" = "+1 point · +1 konge";
 "+{0} chips" = "+{0} chips";
+"+{0} · {1} this inning" = "+{0} · {1} i denne inning";
 ", drive" = ", lavt kast";
 ", king down" = ", kongen væltet";
 ", king open" = ", kongen fri";
@@ -1099,6 +1100,7 @@
 "No profile yet. Make one so players see your name and king." = "Ingen profil endnu. Lav en, så andre kan se dit navn og din konge.";
 "No regulars yet." = "Ingen stamspillere endnu.";
 "No run" = "Intet point";
+"No runs for {0} this half." = "Ingen point til {0} i denne halvinning.";
 "No score sheet:" = "Intet scorekort:";
 "No signal." = "Intet signal.";
 "No such pitch" = "Banen findes ikke";
@@ -1142,6 +1144,7 @@
 "Nothing has that tag." = "Intet har det tag.";
 "Nothing is lost from anyone's game log." = "Intet går tabt fra nogens historik.";
 "Nothing painted" = "Intet malet";
+"Nothing to inkast. {0} bats right away." = "Intet at kaste ind. {0} slår med det samme.";
 "Nothing to use it on" = "Intet at bruge det på";
 "Nothing wasted" = "Intet spild";
 "OFF" = "FRA";
@@ -1182,6 +1185,7 @@
 "One by one the other five batons fly away. The last one freezes in the spotlight and sweats." = "En efter en flyver de andre fem pinde væk. Den sidste stivner i rampelyset og sveder.";
 "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble." = "Et lille fnis bliver til tre store grin. Kubben hopper helt ud af boblen.";
 "One crack left" = "Én revne tilbage";
+"One field kubb was left standing. It joins {0}’s baseline." = "En feltkubb blev stående. Den flyttes til baglinjen hos {0}.";
 "One game" = "Ét spil";
 "One more baton this turn" = "En ekstra kastepind i denne tur";
 "One more baton this turn." = "En ekstra kastepind i denne tur.";
@@ -1460,9 +1464,11 @@
 "Right" = "Højre";
 "Right stick" = "Højre styrepind";
 "Rivals" = "Modstandere";
+"Round {0}" = "Runde {0}";
 "Run It Back" = "En gang til";
 "Run!" = "Point!";
 "Runs" = "Point";
+"Runs and kings are level. One baton each at the other baseline, {0} first. A hit beats a miss." = "Lige mange point og konger. En kastepind hver mod den anden baglinje, {0} først. En træffer slår en forbier.";
 "SAVE" = "GEM";
 "SCORE SHEET" = "SCOREKORT";
 "SCREENSAVER SOUND" = "LYD PÅ SKÆRMSKÅNER";
@@ -1703,6 +1709,7 @@
 "Stops one baton dead on the kubb you pick." = "Stopper en kastepind helt ved den kubb, du vælger.";
 "Strike Three" = "Tredje strike";
 "Strike two" = "Anden strike";
+"Strike {0}" = "Strike {0}";
 "Strikes" = "Strikes";
 "Strong" = "Stærk";
 "Supercharged" = "Superladet";
@@ -1860,6 +1867,7 @@
 "The kept game could not be resumed:" = "Det gemte spil kunne ikke genoptages:";
 "The kept match could not be resumed:" = "Den gemte kamp kunne ikke genoptages:";
 "The king" = "Kongen";
+"The king fell before its time: {0} gets a run and a king, and the pitch stands again." = "Kongen faldt for tidligt. {0} får et point og en konge, og banen stilles op igen.";
 "The king fell before your {0} kubbs" = "Kongen faldt før dine {0} kubber";
 "The king fell too soon" = "Kongen faldt for tidligt";
 "The king fills the power meter and shorts out." = "Kongen fylder kraftmåleren og kortslutter.";
@@ -2063,8 +2071,10 @@
 "Throws" = "Kast";
 "Ticked" = "Markeret";
 "Tied after six" = "Uafgjort efter seks innings";
+"Tied after {0}" = "Uafgjort efter {0} innings";
 "Tied {0} to {1} after {2}, and level on kings. Settled in round {3}." = "Uafgjort {0}-{1} efter {2} innings, og lige mange konger. Afgjort i runde {3}.";
 "Tied {0} to {1} after {2}. {3} to {4} settles it." = "Uafgjort {0}-{1} efter {2} innings. {3} mod {4} afgør det.";
+"Tied. The next run wins it for {0}. No limit on batons." = "Uafgjort. Det næste point giver {0} sejren. Ingen grænse for kastepinde.";
 "Tight drill" = "Tæt indkast";
 "Tilt" = "Tilt";
 "Tilt leans the baton to steer it through a group." = "Tilt gør kastepinden skrå, så den kan styres gennem en gruppe.";
@@ -2377,6 +2387,8 @@
 "are" = "er";
 "at the king" = "MOD KONGEN";
 "away" = "væk";
+"baseball.Away" = "Ude";
+"baseball.Home" = "Hjemme";
 "baton" = "kastepind";
 "batons" = "kastepinde";
 "beginner" = "begynder";
@@ -2488,6 +2500,8 @@
 "ready" = "klar";
 "resigned on turn {0}" = "gav op i tur {0}";
 "right" = "højre";
+"run" = "point";
+"runs" = "point";
 "scene" = "kulisse";
 "scenes" = "kulisser";
 "season" = "sæson";
@@ -2562,6 +2576,7 @@
 "{0} behind" = "{0} bagud";
 "{0} beta bonus" = "{0} i betabonus";
 "{0} bots" = "{0} botter";
+"{0} can win it with a hit" = "{0} kan vinde med en træffer";
 "{0} chip games today" = "{0} spil med chips i dag";
 "{0} chips" = "{0} chips";
 "{0} chips. Open the Locker" = "{0} chips. Åbn skabet";
@@ -2571,9 +2586,12 @@
 "{0} degrees down" = "{0} grader nedad";
 "{0} degrees {1}" = "{0} grader {1}";
 "{0} disconnected." = "{0} er frakoblet.";
+"{0} field kubbs were left standing. They join {1}’s baseline." = "{0} feltkubber blev stående. De flyttes til baglinjen hos {1}.";
+"{0} for {1} this half." = "{0} til {1} i denne halvinning.";
 "{0} full innings." = "{0} hele innings.";
 "{0} games" = "{0} spil";
 "{0} games with you" = "{0} spil med dig";
+"{0} gets a run and a king" = "{0} får et point og en konge";
 "{0} had {1} {2} left." = "{0} havde {1} {2} tilbage.";
 "{0} has changed since you started it. Start a new one to play by the rules as they are now." = "{0} er ændret, siden du begyndte. Start et nyt spil for at spille efter de nye regler.";
 "{0} has not thrown for a week" = "{0} har ikke kastet i en uge";
@@ -2582,6 +2600,7 @@
 "{0} in air" = "{0} i luften";
 "{0} in the air" = "{0} i luften";
 "{0} in the field" = "{0} i feltet";
+"{0} inkasts {1}, then bats." = "{0} kaster {1} ind og slår derefter.";
 "{0} innings" = "{0} innings";
 "{0} is away. It is their turn: it keeps for a week." = "{0} er væk. Turen venter i en uge.";
 "{0} is choosing to bat first or last." = "{0} vælger, om de slår først eller sidst.";
@@ -2602,10 +2621,13 @@
 "{0} moves down." = "{0} rykker ned.";
 "{0} moves to {1}." = "{0} skifter til {1}.";
 "{0} moves up." = "{0} rykker op.";
+"{0} needs one to stay in it" = "{0} skal ramme for at blive i spillet";
+"{0} needs {1} to tie and {2} to win. No limit on batons." = "{0} mangler {1} for at udligne og {2} for at vinde. Ingen grænse for kastepinde.";
 "{0} now plays at {1}." = "{0} spiller nu på niveau {1}.";
 "{0} numbers typed" = "{0} tal skrevet";
 "{0} of 3 strikes" = "{0} af 3 strikes";
 "{0} of 8" = "{0} af 8";
+"{0} of the {1}" = "{0} af {1} inning";
 "{0} of {1}" = "{0} AF {1}";
 "{0} of {1} badges started" = "{0} af {1} mærker påbegyndt";
 "{0} of {1} cracks" = "{0} af {1} revner";
@@ -2660,6 +2682,7 @@
 "{0} win" = "{0} for sejren";
 "{0} wins" = "{0} vinder";
 "{0} wins in a row" = "{0} sejre i træk";
+"{0} wins it in the last inning" = "{0} afgør det i sidste inning";
 "{0} with {1}" = "{0} med {1}";
 "{0} won" = "{0} vandt";
 "{0} won the lag" = "{0} vandt startkastet";
@@ -2684,6 +2707,7 @@
 "{0} · {1} raises" = "{0} · {1} rejser kubber";
 "{0} · {1}, at the king" = "{0} · {1}, mod kongen";
 "{0} · {1}, one strike to go" = "{0} · {1}, én strike tilbage";
+"{0}!" = "{0}!";
 "{0}'s best move took {1} kubbs" = "Det bedste træk fra {0} væltede {1} kubber";
 "{0}'s bomb took the king" = "Bomben fra {0} væltede kongen";
 "{0}'s bomb took the king too soon" = "Bomben fra {0} væltede kongen for tidligt";
