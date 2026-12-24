@@ -39,6 +39,10 @@ import UserNotifications
   /// The app launched (AppDelegate): alerts come through here.
   func launched() {
     UNUserNotificationCenter.current().delegate = self
+    #if targetEnvironment(simulator)
+      // NOTICE_REVIEW=<pitch code>: launched by a tap on that pitch's alert
+      if let code = ProcessInfo.processInfo.environment["NOTICE_REVIEW"], !code.isEmpty { tapped(code) }
+    #endif
   }
 
   /// The model is ready: open a pitch an alert was tapped for, and while signed in with

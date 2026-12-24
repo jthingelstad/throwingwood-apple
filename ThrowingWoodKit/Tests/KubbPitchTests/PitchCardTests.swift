@@ -134,4 +134,17 @@ import Testing
     let beach = p.withScene("beach")
     #expect(beach.scene == "beach" && beach.name == "Kelp Cove" && beach.faded == nil)
   }
+
+  /// A pitch with a PIN that has not let this player in (web #881): both answers say so, and
+  /// a refused follow says why.
+  @Test func aHiddenPitchSaysWhy() throws {
+    #expect(try Self.record(#""playersHidden":true"#).playersHidden)
+    #expect(try Self.record(#""playersHidden":true"#).withScene("snow").playersHidden)
+    #expect(try !Self.record(#""pin":true"#).playersHidden)
+    #expect(PitchPlayersPage.read(try JSONNode.parse(#"{"players":[],"total":0,"next":null,"hidden":true}"#)).hidden)
+    #expect(LobbyFollow.refused("pin") == "This pitch has a PIN. Play here first, then follow it.")
+    #expect(LobbyFollow.refused("taken-off") == "The host took you off this pitch, so you can't follow it.")
+    #expect(WatchWords.refusal("pin") == LobbyFollow.refused("pin"))
+    #expect(LobbyFollow.refused(nil) == "Couldn't do that. Try again.")
+  }
 }

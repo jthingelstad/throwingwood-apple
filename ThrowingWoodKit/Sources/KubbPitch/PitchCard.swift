@@ -86,6 +86,8 @@ public enum PitchCardWords {
   public static var playedHere: String { gameText("Played here") }
   public static func players(_ n: Int) -> String { n == 1 ? gameText("1 player") : gameText("\(n) players") }
   public static var playedNone: String { gameText("Nobody signed in has played here yet.") }
+  /// In the list's place while the pitch hides who plays there.
+  public static var playedHidden: String { gameText("This pitch has a PIN. Play here to see who else does.") }
   public static var you: String { gameText("You") }
   public static func seeAll(_ n: Int) -> String { gameText("SEE ALL \(n)") }
   public static func playedTitle(_ name: String) -> String { gameText("\(name) · played here") }
@@ -103,6 +105,17 @@ public enum PitchCardWords {
   public static var unfollow: String { gameText("UNFOLLOW") }
   public static var followTooMany: String { gameText("You follow 50 pitches, the most there can be. Unfollow one first.") }
   public static var followFailed: String { gameText("Couldn't do that. Try again.") }
+  public static var followPin: String { gameText("This pitch has a PIN. Play here first, then follow it.") }
+  public static var followOff: String { gameText("The host took you off this pitch, so you can't follow it.") }
+  /// Why a follow was refused, by the api's code.
+  public static func followRefused(_ code: String?) -> String {
+    switch code {
+    case "too-many": followTooMany
+    case "pin": followPin
+    case "taken-off": followOff
+    default: followFailed
+    }
+  }
   public static var yours: String { gameText("You made this pitch") }
   public static func scene(_ name: String) -> String { gameText("Scene: \(name)") }
   public static var sceneNote: String { gameText("A new scene starts with the next game.") }

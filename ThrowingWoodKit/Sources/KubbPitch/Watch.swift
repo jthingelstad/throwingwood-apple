@@ -197,6 +197,7 @@ public enum WatchWords {
     [
       "too-many": gameText("You follow 50 pitches already. Unfollow one first."),
       "signed-out": gameText("Sign in to follow this pitch."),
+      "pin": LobbyWords.followPin, "taken-off": LobbyWords.followOff,
       "slow-down": gameText("Too many changes. Wait a few minutes and try again."),
     ]
   }
@@ -229,6 +230,6 @@ public enum LobbyFollow {
   }
 
   public static func refused(_ code: String?) -> String {
-    code == "too-many" ? LobbyWords.followTooMany : LobbyWords.followFailed
+    PitchCardWords.followRefused(code)
   }
 }

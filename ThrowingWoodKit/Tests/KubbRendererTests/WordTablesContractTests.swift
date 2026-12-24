@@ -94,7 +94,8 @@ import Testing
         "changeScene": PitchCardWords.changeScene, "done": PitchCardWords.done,
         "fadedText": PitchCardWords.fadedText, "fadedTitle": PitchCardWords.fadedTitle,
         "failed": PitchCardWords.failed, "fixed": PitchCardWords.fixed, "follow": PitchCardWords.follow,
-        "followFailed": PitchCardWords.followFailed, "followTooMany": PitchCardWords.followTooMany,
+        "followFailed": PitchCardWords.followFailed, "followOff": PitchCardWords.followOff,
+        "followPin": PitchCardWords.followPin, "playedHidden": PitchCardWords.playedHidden, "followTooMany": PitchCardWords.followTooMany,
         "following": PitchCardWords.following, "followingNote": PitchCardWords.followingNote,
         "kicker": PitchCardWords.kicker, "loading": PitchCardWords.loading, "madeBy": PitchCardWords.madeBy,
         "madeItRow": PitchCardWords.madeItRow, "none": PitchCardWords.none,
@@ -130,11 +131,6 @@ import Testing
           "invite": PitchCardWords.mode(.invite), "open": PitchCardWords.mode(.open),
           "nearby": PitchCardWords.mode(.nearby),
         ]
-      ],
-      notHere: [
-        "followOff": "gap: a refused FOLLOW says only that it did not work (found by this contract, 2026-12-24)",
-        "followPin": "gap: a refused FOLLOW says only that it did not work (found by this contract, 2026-12-24)",
-        "playedHidden": "gap: the card shows no reason for a hidden list yet (found by this contract, 2026-12-24)",
       ]),
     "you": Table(
       plain: [

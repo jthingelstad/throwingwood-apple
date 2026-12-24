@@ -45,6 +45,9 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
   public var fadesAt: Int? = nil
   /// (3.0) The pitch's most used emotes, as the api gave them (Most used here).
   public var emotes: [EmoteCount] = []
+  /// `GET pitch/<code>` only: it has a PIN and has not let this player in, so the api names
+  /// nobody who plays there and refuses a follow.
+  public var playersHidden = false
   public var id: String { code }
 
   public struct Maker: Equatable, Sendable {
@@ -78,7 +81,7 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
       code: code, name: name, scene: scene, mode: mode, open: open, quick: quick, listed: listed, pin: pin, mine: mine,
       pinCode: pinCode, point: point, made: made, last: last, faded: faded,
       games: games, regulars: regulars, played: played, followed: followed, plays: plays, players: players,
-      tag: tag, maker: maker, yourGames: yourGames, on: on, fadesAt: fadesAt, emotes: emotes)
+      tag: tag, maker: maker, yourGames: yourGames, on: on, fadesAt: fadesAt, emotes: emotes, playersHidden: playersHidden)
   }
 
   /// `needsCode` false: a card that may carry no code (a tag's answer for an Invite only
@@ -108,7 +111,8 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
       },
       yourGames: node["you"]?["games"]?.int.map { max(0, $0) },
       on: (node["on"]?.int ?? node["on"]?["players"]?.int.map { $0 + (node["on"]?["watchers"]?.int ?? 0) }).map { max(0, $0) },
-      fadesAt: ms("fadesAt").flatMap { $0 > 0 ? $0 : nil }, emotes: EmoteCount.list(node["emotes"]))
+      fadesAt: ms("fadesAt").flatMap { $0 > 0 ? $0 : nil }, emotes: EmoteCount.list(node["emotes"]),
+      playersHidden: flag("playersHidden"))
   }
 }
 
@@ -243,8 +247,10 @@ public struct PitchPlayersPage: Equatable, Sendable {
   public var players: [Row]
   public var total: Int
   public var next: String?
-  public init(players: [Row] = [], total: Int = 0, next: String? = nil) {
-    (self.players, self.total, self.next) = (players, total, next)
+  /// The pitch has a PIN and has not let this player in (`PitchRecord.playersHidden`).
+  public var hidden: Bool
+  public init(players: [Row] = [], total: Int = 0, next: String? = nil, hidden: Bool = false) {
+    (self.players, self.total, self.next, self.hidden) = (players, total, next, hidden)
   }
   public static func read(_ a: JSONNode) -> PitchPlayersPage {
     PitchPlayersPage(
@@ -254,7 +260,8 @@ public struct PitchPlayersPage: Equatable, Sendable {
           name: name, king: p["king"]?.string, tag: Tags.read(p["tag"]?.string), games: max(0, p["games"]?.int ?? 0),
           last: p["last"]?.int ?? p["last"]?.double.map { Int($0) }, maker: p["maker"]?.bool == true,
           you: p["you"]?.bool == true)
-      }, total: max(0, a["total"]?.int ?? 0), next: a["next"]?.string.flatMap { $0.isEmpty ? nil : $0 })
+      }, total: max(0, a["total"]?.int ?? 0), next: a["next"]?.string.flatMap { $0.isEmpty ? nil : $0 },
+      hidden: a["hidden"]?.bool == true)
   }
 }
 
