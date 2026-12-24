@@ -110,6 +110,12 @@ extension RaceScore {
   func reset() { anchor = nil; saved = nil; previous = nil; ms = 0 }
   func pause() { if anchor != nil { saved = ms; anchor = nil } }
 
+  /// The race's own time: it stands still where the race ended, though this clock runs on.
+  func raced(_ score: RaceScore) -> Int {
+    guard score.phase == "over" else { return ms }
+    return previous ?? max(0, score.lanes.values.map(\.clock).max() ?? 0)
+  }
+
   func canThrow(_ score: RaceScore?) -> Bool {
     guard let score else { return true }
     guard let lane = score.lane, let me = score.lanes[lane] else { return false }

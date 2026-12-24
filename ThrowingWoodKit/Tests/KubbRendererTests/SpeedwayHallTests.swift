@@ -18,12 +18,38 @@ import Testing
 
   @Test func lightsFollowTheCountAndGoDarkAgain() throws {
     var board = SpeedBoard(try RaceBoardTests.race(), at: 0)
-    #expect(board.lit == 0)  // a race that is over
+    #expect(board.over && board.lit == 0)
+    board.over = false
     board.countdown = 3000
     for (now, lit) in [(-3000, 1), (-2000, 2), (-1000, 3), (-1, 3), (0, 4), (3000, 4), (3001, 0)] {
       board.now = now
       #expect(board.lit == lit, "\(now)")
     }
+  }
+
+  /// A lane without a finish keeps the time the race ended at, and its lights stay dark.
+  @Test func aRaceGivenUpKeepsItsTime() throws {
+    let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let suite = UUID().uuidString, defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: dir) }
+    defaults.set(true, forKey: HandGame.learned)
+    let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+    try game.begin(.init(mode: .kingrace, seed: 7))
+    func run(_ from: Double, _ to: Double) throws {
+      for t in stride(from: from, to: to, by: 0.05) { try game.tick(dt: 0.05, at: t) }
+    }
+    try run(0, 11)
+    let score = try #require(game.race)
+    let lane = try #require(score.lane)
+    #expect(score.phase == "race")
+    try game.clock.resign(game: game, side: lane)
+    #expect(game.race?.phase == "over")
+    let first = try #require(game.picture(selected: .kingrace, aiming: false).speedBoard)
+    try run(11, 14)
+    let later = try #require(game.picture(selected: .kingrace, aiming: false).speedBoard)
+    #expect(first.mine == nil && first.lit == 0 && first.now > 7000 && first.now < 9000)
+    #expect(later == first)
+    try game.close()
   }
 
   /// The hall stands behind a race on every shape of screen, and only there.

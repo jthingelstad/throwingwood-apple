@@ -107,6 +107,8 @@ struct SpeedBoard: Equatable, Decodable, Sendable {
   /// ms since GO, below nothing while the count runs.
   var now: Int
   var countdown: Int
+  /// The lights are dark once a race is over, however short it was.
+  var over = false
   /// King Race: a lane that is done shows its own time.
   var mine: Int?, theirs: Int?
   /// Kubb 99: how many are still in, of how many.
@@ -114,7 +116,8 @@ struct SpeedBoard: Equatable, Decodable, Sendable {
 
   init(_ race: RaceScore, at now: Int) {
     let me = race.lane ?? "A"
-    self.now = race.phase == "over" ? SpeedwayHall.lightsFor + 1 : now
+    self.now = now
+    over = race.phase == "over"
     countdown = race.countdown
     if race.many == nil {
       (mine, theirs) = (race.lanes[me]?.time, race.lanes[race.other(me)]?.time)
@@ -125,7 +128,7 @@ struct SpeedBoard: Equatable, Decodable, Sendable {
 
   /// How many lights are lit: 0 dark, 1 to 3 in the count, 4 green.
   var lit: Int {
-    if now > SpeedwayHall.lightsFor { return 0 }
+    if over || now > SpeedwayHall.lightsFor { return 0 }
     if now >= 0 { return 4 }
     return min(3, max(1, (now + countdown) * 3 / max(1, countdown) + 1))
   }
@@ -180,7 +183,7 @@ extension Painter {
     #if os(tvOS)
     let said = false
     #else
-    let said = board?.still != nil && (board?.now ?? 0) > S.lightsFor
+    let said = board?.still != nil && board?.lit == 0
     #endif
     for n in S.lanes where n != 0 || !said {
       timingBoard(n, at: V3(fx(Double(n) * S.spacing), fy(12.2), 0), board, turned: turned)
