@@ -91,7 +91,7 @@ if [[ $# -gt 0 ]]; then
 fi
 if [[ $target == iPadOS ]]; then
   # The phone lane runs the bundle; an iPad adds the tests only its width reaches.
-  pass ipad -only-testing:"$bundle/HomeAccountChipTests"
+  pass ipad -only-testing:"$bundle/HomeAccountChipTests" -only-testing:"$bundle/HomeModesTests"
   verdict
 fi
 if [[ $target != tvOS ]]; then

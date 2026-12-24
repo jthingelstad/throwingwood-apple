@@ -103,7 +103,7 @@ import XCTest
     try ready()
     let app = try launch(scene, as: "solo-modes/" + mode)
     HomeAccountChipTests.pastTheOpening(app)
-    tap(app, "mode." + card)
+    HomeModesTests.open(app, card)
     if mode == "many" { tap(app, "hand.mode.many") }
     tap(app, "hand.resume")
     return app
@@ -158,7 +158,7 @@ import XCTest
     app.terminate()
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    XCTAssertTrue(control(app, "mode.baseball").waitForExistence(timeout: 20))
+    XCTAssertTrue(control(app, "modes-now").waitForExistence(timeout: 20))
     take("home")
     for tab in ["Locker", "Badges"] {
       let button = app.buttons[tab].firstMatch

@@ -3,22 +3,22 @@ import XCTest
 /// Each mode from Home with Select alone, no arrow first. A race's countdown and every baton
 /// in the air leave Menu with the focus, and the board has to have it back for the next throw.
 @MainActor final class ModeRemoteTests: XCTestCase {
-  func testKingRaceThrowsWithSelect() throws { try play("Speed", "kingrace") }
-  func testKubb99ThrowsWithSelect() throws { try play("Speed", "many") }
-  func testBaseballWhenYouWinTheOpeningThrow() throws { try play("Baseball", "baseball", opening: "won") }
-  func testBaseballWhenYouLoseTheOpeningThrow() throws { try play("Baseball", "baseball", opening: "lost") }
-  func testPowerThrowsWithSelect() throws { try play("Power", "power") }
+  func testKingRaceThrowsWithSelect() throws { try play("speed", "kingrace") }
+  func testKubb99ThrowsWithSelect() throws { try play("speed", "many") }
+  func testBaseballWhenYouWinTheOpeningThrow() throws { try play("baseball", "baseball", opening: "won") }
+  func testBaseballWhenYouLoseTheOpeningThrow() throws { try play("baseball", "baseball", opening: "lost") }
+  func testPowerThrowsWithSelect() throws { try play("power", "power") }
 
   // Each card after a throw, while the board still has the remote: the saved games are one
   // throw away from it (RemoteSavesTests writes and checks them).
   func testBaseballsEndCard() throws {
-    let app = try resumed("Baseball", "baseball", "baseball-end")
+    let app = try resumed("baseball", "baseball", "baseball-end")
     throwOnce(app)
     ended(app, press: app.buttons["hand.again"])
     XCTAssertTrue(ready(app), "the next game")
   }
   func testPowersEndCard() throws {
-    let app = try resumed("Power", "power", "power-end")
+    let app = try resumed("power", "power", "power-end")
     throwOnce(app)
     ended(app, press: app.buttons["Home"])
     XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 30), "Home")
@@ -27,7 +27,7 @@ import XCTest
 
   /// The raising is over and one kubb, out twice, is left to put down.
   func testPlace() throws {
-    let app = try resumed("Power", "power", "power-place")
+    let app = try resumed("power", "power", "power-place")
     let all = app.buttons["AUTO ALL"], place = app.buttons["PLACE"]
     XCTAssertTrue(all.waitForExistence(timeout: 30), "AUTO ALL")
     reach(app, all, "AUTO ALL")
@@ -39,7 +39,7 @@ import XCTest
   }
 
   func testPowersMoves() throws {
-    let app = try resumed("Power", "power", "power-moves")
+    let app = try resumed("power", "power", "power-moves")
     XCTAssertTrue(ready(app))
     XCUIRemote.shared.press(.menu)
     let power = app.buttons["Power"]
@@ -56,7 +56,7 @@ import XCTest
   }
 
   func testThePauseCardsButtons() throws {
-    let app = try resumed("Power", "power", "power-moves")
+    let app = try resumed("power", "power", "power-moves")
     XCTAssertTrue(ready(app))
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(app.buttons["hand.close"].waitForExistence(timeout: 10))
@@ -75,7 +75,7 @@ import XCTest
   private func resignedRace(_ mode: String, press: String) throws {
     let app = tvApp()
     try fresh(app, mode)
-    open(app, "Speed", mode, "start")
+    open(app, "speed", mode, "start")
     XCTAssertTrue(ready(app))
     XCUIRemote.shared.press(.menu)
     let resign = app.buttons["hand.resign"]
@@ -97,7 +97,7 @@ import XCTest
 
   /// A button at the foot of the pitch, straight after a throw.
   private func foot(_ save: String, _ label: String) throws {
-    let app = try resumed("Power", "power", save)
+    let app = try resumed("power", "power", save)
     throwOnce(app)
     let button = app.buttons[label]
     XCTAssertTrue(button.waitForExistence(timeout: 90), label)
@@ -161,6 +161,7 @@ import XCTest
       "-pitch.upgradeAsked", "YES", "-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
+    openModes(app)
     let locked = app.descendants(matching: .any)["tv-locked-power"].firstMatch
     XCTAssertTrue(locked.waitForExistence(timeout: 30))
     XCTAssertTrue(locked.label.contains("Finish a game of Kubb to open this mode."))
@@ -219,8 +220,9 @@ import XCTest
     app.launchArguments = ["-pitch.finishedGame", "YES", "-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
-    var way = [(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch, row)]
-    if row == "Speed" { way.append((app.buttons["hand.mode." + mode], mode)) }
+    openModes(app)
+    var way = [(app.buttons["tv-" + row], row), (app.buttons["tv-mode-play"], "PLAY")]
+    if row == "speed" { way.append((app.buttons["hand.mode." + mode], mode)) }
     way.append((app.buttons["hand." + button], button))
     for (target, name) in way {
       XCTAssertTrue(target.waitForExistence(timeout: 30), name)
