@@ -21,6 +21,57 @@ import XCTest
     play("power", shot: "power", text: "UICTContentSizeCategoryAccessibilityXL", parts: ["hand.power"])
   }
 
+  /// A finished game played again, both sides' throws.
+  func testKingRaceReplay() throws { try onRequest(); replay("speed") }
+  func testPowerReplay() throws { try onRequest(); replay("power") }
+
+  private func replay(_ mode: String) {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
+    for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
+    func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    func tap(_ id: String) {
+      XCTAssertTrue(control(id).waitForExistence(timeout: 16), id)
+      for _ in 0..<4 where !control(id).isHittable { app.swipeUp(velocity: .slow) }
+      control(id).tap()
+    }
+    func leave() {
+      let end = Date().addingTimeInterval(40)
+      while Date() < end, !control("hand.endTitle").waitForExistence(timeout: 1) {
+        if control("hand.resign").exists, control("hand.resign").isHittable { control("hand.resign").tap() }
+        else if control("hand.menu").exists, control("hand.menu").isHittable { control("hand.menu").tap() }
+      }
+      XCTAssertTrue(control("hand.endTitle").exists)
+    }
+    func open() {
+      app.launch()
+      HomeAccountChipTests.pastTheOpening(app)
+      tap("mode." + mode)
+    }
+    open()
+    if control("hand.resume").waitForExistence(timeout: 3) { tap("hand.resume"); leave(); app.terminate(); open() }
+    tap("hand.start")
+    XCTAssertTrue(control("hand.status").waitForExistence(timeout: 12))
+    Thread.sleep(forTimeInterval: 4)
+    for wait in [2.1, 0.8, 9] {
+      if control("hand.board").exists { control("hand.board").tap() }
+      Thread.sleep(forTimeInterval: wait)
+    }
+    leave()
+    app.terminate()
+    open()
+    tap("hand.replay")
+    for n in 1...12 {
+      Thread.sleep(forTimeInterval: 1.2)
+      let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      shot.name = "look-replay-\(mode)-" + String(format: "%02d", n)
+      shot.lifetime = .keepAlways
+      add(shot)
+    }
+    XCTAssertEqual(app.alerts.count, 0)
+  }
+
   private func onRequest() throws {
     try XCTSkipIf(ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] == nil, "pictures, on request")
   }

@@ -240,6 +240,7 @@ public final class SoloReplay {
     let watched = !rushing && board.need?.kind == "raise" && kind(of: action) == "raise"
     let raised = watched ? board.raiseEnd(of: action) : nil
     settle = true
+    board.replayLane = (try? JSONNode.parse(action.text))?["lane"]?.string
     if board.slices {
       let text = try board.engine.call("replayStep", json: Engine.slicing("{}", ms: board.sliceBudgetMs))
       if (try? JSONNode.parse(text))?["inFlight"]?.bool == true {

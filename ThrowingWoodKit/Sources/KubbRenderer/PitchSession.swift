@@ -1483,6 +1483,8 @@ public final class PitchSession {
 
   /// A throw come to rest: its verdict shown, and counted once (`landings`).
   public var handCounts: HandMilestones?
+  /// The lane whose throw a race's replay is playing (SoloReplay).
+  @ObservationIgnored var replayLane: String?
   private var trackingHand: Int?
 
   private func land(_ recording: Recording) {
@@ -1514,11 +1516,18 @@ public final class PitchSession {
     coachShort = Coach.shortDrive(power: result?.verdicts?.power, drive: playbackDrive)
   }
 
+  /// A replayed race's throw is drawn in the lane that made it: without a lane the engine shows
+  /// the player's own (its docs/CLIENTS.md, 4.0.3).
+  private func shownArgs(_ t: Double) -> String {
+    guard let lane = replayLane else { return #"{"t":\#(t)}"# }
+    return JS.object([("t", .number(t)), ("lane", .string(lane))]).ascii
+  }
+
   private func play(_ dt: Double) throws {
     guard var p = playback else { return }
     if !p.finished {
       let t = min(p.nextTime, p.recording.duration)
-      let shown: Shown = try read("showAt", #"{"t":\#(t)}"#)
+      let shown: Shown = try read("showAt", shownArgs(t))
       // the wide view's pieces come un-turned from the engine, and the side view's turned
       // into the player's frame; the recording's own are in the thrower's frame
       scene.items = scene.wide || sideViewOn ? (shown.items ?? p.pieces(at: t)) : p.pieces(at: t)
@@ -1697,7 +1706,7 @@ extension PitchSession {
   /// keeps the last picture while nothing is drawable).
   private func drawFlight(_ dt: Double) throws {
     guard var f = flight, f.shows else { return }
-    let shown: FlightShown = try read("showAt", #"{"t":\#(f.t)}"#)
+    let shown: FlightShown = try read("showAt", shownArgs(f.t))
     if shown.pending != true, let items = shown.items {
       scene.items = items
       scene.projectileIds = shown.projectileIds
