@@ -121,7 +121,8 @@ import XCTest
 
   private func ready(_ app: XCUIApplication) -> Bool {
     let board = app.descendants(matching: .any)["hand.board"].firstMatch
-    return eventually(60) { board.exists && board.label == "THROW" }
+    // a bot's whole turn comes first in some of these: six batons, about ten seconds each
+    return eventually(150) { board.exists && board.label == "THROW" }
   }
 
   private func throwOnce(_ app: XCUIApplication) {
