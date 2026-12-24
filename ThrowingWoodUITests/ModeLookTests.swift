@@ -76,34 +76,6 @@ import XCTest
     XCTAssertEqual(app.alerts.count, 0)
   }
 
-  /// A brand-new player's Home, on an app just installed: the modes locked, and a tap on one
-  /// starts nothing.
-  func testHomeOfANewPlayer() throws { try onRequest(); locked("en") }
-  func testHomeOfANewPlayerInGerman() throws { try onRequest(); locked("de") }
-  func testHomeOfANewPlayerInLargeText() throws { try onRequest(); locked("en", text: "UICTContentSizeCategoryAccessibilityXL") }
-
-  private func locked(_ language: String, text: String? = nil) {
-    continueAfterFailure = false
-    let app = XCUIApplication()
-    app.launchArguments = ["-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
-    if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
-    app.launchEnvironment["SOCIAL"] = "accounts"
-    for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
-    app.launch()
-    HomeAccountChipTests.pastTheOpening(app)
-    let row = app.descendants(matching: .any)["mode-locked.power"].firstMatch
-    XCTAssertTrue(row.waitForExistence(timeout: 16))
-    for _ in 0..<4 where !row.isHittable { app.swipeUp(velocity: .slow) }
-    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    shot.name = "look-locked-\(language)\(text == nil ? "" : "-large")"
-    shot.lifetime = .keepAlways
-    add(shot)
-    row.tap()
-    XCTAssertFalse(app.descendants(matching: .any)["hand.start"].firstMatch.waitForExistence(timeout: 2))
-    XCTAssertTrue(row.exists)
-    XCTAssertFalse(app.descendants(matching: .any)["mode.power"].firstMatch.exists)
-  }
-
   private func onRequest() throws {
     try XCTSkipIf(ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] == nil, "pictures, on request")
   }
@@ -194,5 +166,33 @@ import XCTest
     XCTAssertTrue(control("hand.status").waitForExistence(timeout: 12))
     // a second Kubb 99 is left as it stands: its bots would take a minute more
     if game == nil { resign() }
+  }
+
+  /// A brand-new player's Home, on an app just installed: the modes locked, and a tap on one
+  /// starts nothing.
+  func testHomeOfANewPlayer() throws { try onRequest(); locked("en") }
+  func testHomeOfANewPlayerInGerman() throws { try onRequest(); locked("de") }
+  func testHomeOfANewPlayerInLargeText() throws { try onRequest(); locked("en", text: "UICTContentSizeCategoryAccessibilityXL") }
+
+  private func locked(_ language: String, text: String? = nil) {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
+    if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
+    app.launchEnvironment["SOCIAL"] = "accounts"
+    for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
+    app.launch()
+    HomeAccountChipTests.pastTheOpening(app)
+    let row = app.descendants(matching: .any)["mode-locked.power"].firstMatch
+    XCTAssertTrue(row.waitForExistence(timeout: 16))
+    for _ in 0..<4 where !row.isHittable { app.swipeUp(velocity: .slow) }
+    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    shot.name = "look-locked-\(language)\(text == nil ? "" : "-large")"
+    shot.lifetime = .keepAlways
+    add(shot)
+    row.tap()
+    XCTAssertFalse(app.descendants(matching: .any)["hand.start"].firstMatch.waitForExistence(timeout: 2))
+    XCTAssertTrue(row.exists)
+    XCTAssertFalse(app.descendants(matching: .any)["mode.power"].firstMatch.exists)
   }
 }
