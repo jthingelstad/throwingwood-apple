@@ -50,6 +50,7 @@ extension Optional where Wrapped == ModeLaunch {
   var needsProfile: Bool { player.map { $0.card == nil } == true }
   var canStart: Bool { lesson || access.offers(variant) }
   var title: String { Self.title(variant) }
+  var beta: Bool { access.isBeta(variant) }
 
   public init(variant: String, name: String, access: ModeAccess, account: AccountStore?,
               socket: URL, link: PitchLink? = nil, lag: TimeInterval = 0,
@@ -116,4 +117,9 @@ extension Optional where Wrapped == ModeLaunch {
   }
   public struct Row: Identifiable, Equatable, Sendable { public let id: String, locked: Bool }
   public nonisolated static var lockedLine: String { gameText("Finish a game of Kubb to open this mode.") }
+}
+
+extension ModeAccess {
+  /// Power Kubb is a beta in this release whatever the api says (the web's betaOnRelease).
+  func isBeta(_ id: String) -> Bool { id == "power" || list?.beta.contains(id) == true }
 }

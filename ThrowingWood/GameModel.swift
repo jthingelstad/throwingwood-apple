@@ -225,10 +225,10 @@ import UIKit
   var feelsPitch: Bool { screen.usesFeedback || modeLaunch != nil }
   /// RESIGN was pressed in the menu, and its question stands in the menu's place.
   var askingResign = false
-  /// The mode Home shows (HomeModesView.swift).
-  let homeMode = HomeModePick.launched()
   /// The kept match's card stands in the Backyard lobby's place (KeptMatchCard).
   var keptWaits = false
+  /// The mode Home shows (HomeModesView.swift).
+  let homeMode = HomeModePick.launched()
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
     before: { HandMilestones.shared.played })

@@ -813,6 +813,7 @@ struct DisplaySettingsCard: View {
   #if os(tvOS)
     /// About takes the card's place. An iPad's is in the app's own Settings.
     @State private var about = false
+    @State private var throwing = ThrowChoice.load(.standard)
   #endif
   var body: some View {
     #if os(tvOS)
@@ -842,6 +843,11 @@ struct DisplaySettingsCard: View {
             model.attractSound = $0 == "quiet"
           }
           #if os(tvOS)
+            // Easy, Standard or Hard, for every game thrown on this TV (the web's Settings)
+            setting(ThrowChoice.label, ThrowChoice.choices.map { ($0.id, $0.name) }, throwing) {
+              throwing = $0
+              ThrowChoice.keep($0, in: .standard)
+            }
             // the remote's lag, and CHECK THE REMOTE to measure it again (moved here from
             // the start screen in the 3.0 polish)
             HStack(spacing: 24) {
@@ -921,7 +927,7 @@ struct DisplaySettingsCard: View {
   }
 
   private static func settingID(_ label: String) -> String {
-    label == KioskWords.stayOn ? "kiosk" : "sound"
+    label == KioskWords.stayOn ? "kiosk" : label == ThrowChoice.label ? "throw" : "sound"
   }
   private func setting(
     _ label: String, _ choices: [(String, String)], _ value: String, pick: @escaping (String) -> Void

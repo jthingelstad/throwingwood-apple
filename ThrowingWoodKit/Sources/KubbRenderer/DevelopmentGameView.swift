@@ -79,7 +79,7 @@ public struct ModeGameView: View {
   @State private var invite = ""
   @State private var mode = HandGame.Mode.kubb
   @State private var bot = "beginner"
-  @State private var innings = 6
+  @State private var innings = ModeSetupCard.innings()
   @State private var level: String
   /// The mode whose kept game would not open.
   @State private var unread: HandGame.Mode?
@@ -157,6 +157,8 @@ public struct ModeGameView: View {
           })
         } else if shared, let local = shell.local {
           sharedSetup(local, game: game)
+        } else if let launch, !launch.lesson, startsFresh(game) {
+          newGame(game, launch)
         } else {
           setup(game)
         }
@@ -172,6 +174,8 @@ public struct ModeGameView: View {
     .onAppear {
       guard !entered, let launch else { return }
       entered = true
+      // of Speed's two games, the one that is waiting
+      if mode == .kingrace, let game = shell.game, game.kept(.kingrace) == .none, game.kept(.many) != .none { mode = .many }
       if launch.lesson {
         shell.run { try shell.solo?.begin(.init(mode: .practice, level: level), guide: true) }
       } else if launch.needsProfile, launch.link != nil {
@@ -330,6 +334,43 @@ public struct ModeGameView: View {
     }
   }
 
+  /// Nothing is kept that has to be asked about first, or NEW GAME was pressed.
+  private func startsFresh(_ game: HandGame) -> Bool {
+    launch?.canStart == true && (fresh || game.kept(mode) == .none && unread != mode)
+  }
+
+  private func newGame(_ game: HandGame, _ launch: ModeLaunch) -> some View {
+    // the replay and the games stand here until the mode has its Games tab
+    var links: [(id: String, name: String, open: () -> Void)] = []
+    if game.save(mode).finishedMatch()?.complete == true {
+      links.append(("hand.replay", gameText("REPLAY"), { shell.run { try shell.replay(mode) } }))
+    }
+    if shell.ledger?.signed == true { links.append(("hand.history", GamesWords.title, { history = true })) }
+    let shown = HomeMode(id: launch.variant, beta: launch.beta)
+    return ModeSetupCard(mode: shown, innings: $innings, links: links, start: { picked, computer in
+      // the other of Speed's games has one kept too: that is asked about first
+      if picked != mode, game.kept(picked) != .none {
+        mode = picked
+        fresh = false
+        return
+      }
+      mode = picked
+      shell.run { try begin(game, computer: computer, replacing: fresh) }
+    }, home: { launch.exit(false, false) })
+  }
+
+  /// A new game in `mode`; `replacing` one that is kept.
+  private func begin(_ game: HandGame, computer: String, replacing: Bool) throws {
+    guard launch?.canStart != false else { throw PitchError.paused }
+    if launch == nil, !mode.racing { game.defaults.set(level, forKey: HandGame.levelKey) }
+    if mode == .baseball { game.defaults.set(innings, forKey: ModeSetupCard.inningsKey) }
+    let name: String = try launch?.playerName ?? game.board.names.roll(NameKind.player)?.text ?? Names.playerDefault(1)
+    try game.begin(.init(mode: mode, name: name, level: mode.racing ? ThrowChoice.standard : launch == nil ? level : game.level,
+                         computer: computer, innings: innings), replacing: replacing)
+    unread = nil
+    fresh = false
+  }
+
   private func setup(_ game: HandGame) -> some View {
     let found = game.kept(mode), kept = found == .resumable && unread == mode ? .unread : found
     let saved = kept == .resumable && !fresh
@@ -379,7 +420,7 @@ public struct ModeGameView: View {
       if !saved && launch?.canStart == false {
         Text(RefusalWords.paused)
       } else {
-      if !saved {
+      if !saved, launch == nil {
         if mode == .baseball {
           option(gameText("Innings"), id: "innings", values: Array(6...9), selected: $innings) { String($0) }
         }
@@ -398,6 +439,7 @@ public struct ModeGameView: View {
           }
         }
       }
+      if saved || launch == nil {
       Button(saved ? gameText("Resume") + " · " + title : gameText("Play") + " · " + title) {
         shell.run {
           if saved {
@@ -407,23 +449,14 @@ public struct ModeGameView: View {
             }
           }
           else {
-            guard launch?.canStart != false else { throw PitchError.paused }
-            if !mode.racing {
-              if launch != nil && game.level != level { AppCounter.shared.count(.action(.handLevelChanged)) }
-              game.defaults.set(level, forKey: HandGame.levelKey)
-            }
-            let name: String = try launch?.playerName ?? game.board.names.roll(NameKind.player)?.text ?? Names.playerDefault(1)
-            try game.begin(.init(mode: mode, name: name, level: mode.racing ? ThrowChoice.standard : level,
-                                 computer: bot, innings: innings), replacing: kept == .unread || fresh)
-            if let launch, !launch.lesson { HomeModes.setLevel(bot, for: launch.variant) }
-            unread = nil
-            fresh = false
+            try begin(game, computer: bot, replacing: kept == .unread || fresh)
           }
         }
       }
       .buttonStyle(HandButton(active: true, main: true))
       .accessibilityIdentifier(saved ? "hand.resume" : "hand.start")
-      if saved, launch?.canStart != false {
+      }
+      if saved || launch != nil, launch?.canStart != false {
         Button(gameText("NEW GAME")) { fresh = true }
           .buttonStyle(HandButton()).accessibilityIdentifier("hand.fresh")
       }
@@ -828,6 +861,10 @@ public struct ModeGameView: View {
               Text("⚡ \(move.cost)").monospacedDigit()
             }
             Text(ScreenWords.shared.label(move.words)).font(.caption)
+            if !move.ok {
+              Text(PowerMoves.note(move, have: game.power?.power[side] ?? 0, can: true)).font(.subheadline.bold())
+                .accessibilityIdentifier("hand.why." + move.id)
+            }
           }
         }
         .accessibilityIdentifier("hand.buy." + move.id)
@@ -1213,7 +1250,7 @@ struct HandButton: PrimitiveButtonStyle {
   }
 }
 
-private struct HandMarker: UIViewRepresentable {
+struct HandMarker: UIViewRepresentable {
   let main: Bool
   let trigger: () -> Void
   @Environment(\.isEnabled) private var enabled
@@ -1233,7 +1270,7 @@ private struct HandMarker: UIViewRepresentable {
   static func dismantleUIView(_ view: HandTarget, coordinator: ()) { view.trigger = nil }
 }
 
-private final class HandTarget: UIView {
+final class HandTarget: UIView {
   var trigger: (() -> Void)?
   var main = false, card = false
   /// Thick black with a light line round it: one or the other shows on yellow, on cream and
@@ -1265,7 +1302,7 @@ private final class HandTarget: UIView {
 
 /// The buttons on screen, for a keyboard or a controller. A card's come first: while one
 /// is up, the ones behind it cannot be reached.
-@MainActor private final class HandFocus {
+@MainActor final class HandFocus {
   #if !os(tvOS)
   let buttons = NSHashTable<HandTarget>.weakObjects()
   private weak var chosen: HandTarget?
@@ -1307,10 +1344,10 @@ private final class HandTarget: UIView {
   #endif
 }
 
-private struct HandFocusKey: EnvironmentKey { static let defaultValue: HandFocus? = nil }
-private struct HandCardKey: EnvironmentKey { static let defaultValue = false }
+struct HandFocusKey: EnvironmentKey { static let defaultValue: HandFocus? = nil }
+struct HandCardKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
-  fileprivate var handFocus: HandFocus? {
+  var handFocus: HandFocus? {
     get { self[HandFocusKey.self] }
     set { self[HandFocusKey.self] = newValue }
   }

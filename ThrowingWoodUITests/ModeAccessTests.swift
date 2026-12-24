@@ -25,7 +25,7 @@ import XCTest
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
     HomeModesTests.open(app, "speed")
-    if !control("hand.start").waitForExistence(timeout: 5) { tap("hand.resume") } else { tap("hand.start") }
+    tap(control("hand.game.kingrace").waitForExistence(timeout: 5) ? "hand.game.kingrace" : "hand.resume")
     XCTAssertTrue(control("hand.board").waitForExistence(timeout: 15))
     let status = control("hand.status")
     XCTAssertLessThan(status.frame.maxY, app.windows.firstMatch.frame.height * 0.36, "the score covers the kubbs")

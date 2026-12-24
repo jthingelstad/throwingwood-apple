@@ -318,6 +318,7 @@
 "Baton stays level." = "Das Wurfholz bleibt waagerecht.";
 "Batons" = "Wurfhölzer";
 "Batons keep coming in the last inning" = "Im letzten Inning gibt es immer neue Wurfhölzer";
+"Batons keep coming until three strikes. Tied after {0}? Most kings wins, then a throw-off: one baton each, away first." = "Du wirfst weiter bis zum dritten Strike. Gleichstand nach {0} Innings? Dann gewinnt, wer mehr Könige hat. Sonst gibt es ein Stechen mit je einem Wurfholz, das Gastteam beginnt.";
 "Beach" = "Strand";
 "Beat the Pro bot" = "Besiege den Profibot";
 "Beat the Pro bot in different modes." = "Besiege den Profibot in verschiedenen Modi.";
@@ -1193,6 +1194,7 @@
 "One more baton this turn" = "Ein zusätzliches Wurfholz in diesem Zug";
 "One more baton this turn." = "Ein zusätzliches Wurfholz in diesem Zug.";
 "One more ends the half" = "Noch einer, dann ist die Hälfte vorbei";
+"One move a baton. The meter holds {0}. Topple the king early and you still lose, whatever knocked him over." = "Ein Kraftzug pro Wurfholz. Die Anzeige fasst {0}. Fällt der König zu früh, verlierst du trotzdem, egal, was ihn umgeworfen hat.";
 "One move a throw" = "Ein Kraftzug pro Wurf";
 "One of the first 100 players with an account." = "Einer der ersten 100 Spieler mit Konto.";
 "One of the first 25 players to make a pitch." = "Einer der ersten 25 Spieler, die ein Spielfeld erstellt haben.";
@@ -2351,6 +2353,7 @@
 "Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps." = "Deine Klicks waren ungleichmäßig. Vielleicht glättet der Fernseher das Bild. Aktiviere den Spielmodus in den Bildeinstellungen.";
 "Your emotes" = "Deine Emotes";
 "Your feedback" = "Dein Feedback";
+"Your field holds {0}. One more and your pitch cracks. {1} cracks and you are out." = "Auf dein Spielfeld passen {0} Kubbs. Einer mehr, und es reißt. Bei {1} Rissen bist du raus.";
 "Your first King Race time" = "Deine erste Zeit in King Race";
 "Your game is open in another tab" = "Dein Spiel ist in einem anderen Tab geöffnet";
 "Your game is waiting" = "Dein Spiel wartet";
@@ -2666,6 +2669,7 @@
 "{0} pitches. The ones you made come first." = "{0} Spielfelder. Deine eigenen stehen oben.";
 "{0} played" = "{0} fürs Spielen";
 "{0} players" = "{0} Spieler";
+"{0} players, each on their own pitch, all at once. The last one in wins." = "{0} Spieler gleichzeitig, alle auf dem eigenen Spielfeld. Wer zuletzt übrig bleibt, gewinnt.";
 "{0} playing" = "{0} spielen";
 "{0} plays as" = "{0} spielt als";
 "{0} punishment kubbs placed" = "{0} Strafkubbs platziert";
@@ -2746,6 +2750,7 @@
 "{0}. Show all modes" = "{0}. Alle Modi anzeigen";
 "{0}. Try again" = "{0}. Versuch es erneut";
 "{0}. Your profile" = "{0}. Dein Profil";
+"{0}: how well the computer plays" = "{0}: So gut spielt der Computer";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} von 5 Kubbs gefallen";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} von 5 Kubbs gefallen, Wurfhölzer: {2}{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} von 5 Kubbs gefallen, Wurfhölzer: {2}{3}";

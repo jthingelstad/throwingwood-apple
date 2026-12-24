@@ -194,7 +194,7 @@ enum TVPressSource { case controller, window, command }
     do {
       switch kind {
       case .practice(let scene):
-        try s.practice(scene: scene)
+        try s.practice(scene: scene, throw: ThrowChoice.load(.standard))
         AppCounter.shared.count(.action(.practiceStarted))
       case .match:
         try startMatch(s, name: name)
@@ -213,7 +213,7 @@ enum TVPressSource { case controller, window, command }
       recording = signedPlayer().map { CouchRecording(owner: $0) }
       chipsEarned = nil
       matchNumber += 1
-      try s.startCouchSolo(name: name, scene: scene, level: level, throw: nil, save: recording?.save)
+      try s.startCouchSolo(name: name, scene: scene, level: level, throw: ThrowChoice.load(.standard), save: recording?.save)
       AppCounter.shared.count(.action(.matchStartedSolo))
     case .practice, nil:
       return

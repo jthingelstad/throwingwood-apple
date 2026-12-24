@@ -318,6 +318,7 @@
 "Baton stays level." = "Kastpinnen förblir vågrät.";
 "Batons" = "Kastpinnar";
 "Batons keep coming in the last inning" = "Kastpinnarna tar inte slut i sista omgången";
+"Batons keep coming until three strikes. Tied after {0}? Most kings wins, then a throw-off: one baton each, away first." = "Kasta tills du har tre strikes. Lika efter {0} omgångar? Då vinner den med flest kungar. Är det fortfarande lika blir det särspel: en kastpinne var, bortalaget först.";
 "Beach" = "Strand";
 "Beat the Pro bot" = "Besegra proffsboten";
 "Beat the Pro bot in different modes." = "Besegra proffsboten i olika spellägen.";
@@ -1193,6 +1194,7 @@
 "One more baton this turn" = "En extra pinne den här omgången";
 "One more baton this turn." = "En extra pinne den här omgången.";
 "One more ends the half" = "En till så är halvomgången slut";
+"One move a baton. The meter holds {0}. Topple the king early and you still lose, whatever knocked him over." = "Ett drag per kastpinne. Mätaren rymmer {0}. Faller kungen för tidigt förlorar du, oavsett vad som fällde honom.";
 "One move a throw" = "Ett drag per kast";
 "One of the first 100 players with an account." = "En av de första 100 spelarna med konto.";
 "One of the first 25 players to make a pitch." = "En av de första 25 spelarna som skapade en plan.";
@@ -2351,6 +2353,7 @@
 "Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps." = "Klicken var ojämna. Tv:n kanske jämnar ut bilden. Prova spelläget i tv:ns bildinställningar.";
 "Your emotes" = "Dina reaktioner";
 "Your feedback" = "Dina synpunkter";
+"Your field holds {0}. One more and your pitch cracks. {1} cracks and you are out." = "Du har plats för {0} fältkubbar. En till och planen spricker. Vid {1} sprickor är du ute.";
 "Your first King Race time" = "Din första tid i King Race";
 "Your game is open in another tab" = "Spelet är öppet i en annan flik";
 "Your game is waiting" = "Ditt spel väntar";
@@ -2666,6 +2669,7 @@
 "{0} pitches. The ones you made come first." = "{0} planer. Dina egna visas först.";
 "{0} played" = "{0} för matchen";
 "{0} players" = "{0} spelare";
+"{0} players, each on their own pitch, all at once. The last one in wins." = "{0} spelare samtidigt, var och en på sin egen plan. Den som är kvar sist vinner.";
 "{0} playing" = "{0} spelar";
 "{0} plays as" = "{0} spelar som";
 "{0} punishment kubbs placed" = "{0} straffkubbar placerade";
@@ -2746,6 +2750,7 @@
 "{0}. Show all modes" = "{0}. Visa alla lägen";
 "{0}. Try again" = "{0}. Försök igen";
 "{0}. Your profile" = "{0}. Din profil";
+"{0}: how well the computer plays" = "{0}: hur bra datorn spelar";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} av 5 kubbar fällda";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} av 5 kubbar fällda, kastpinnar: {2}{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} av 5 kubbar fällda, kastpinnar: {2}{3}";

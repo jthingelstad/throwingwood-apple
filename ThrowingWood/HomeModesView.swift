@@ -11,6 +11,8 @@ import UIKit
 enum HomeOver: Equatable {
   case modes
   case levels(String)
+  /// How the mode plays.
+  case rules(String)
 }
 
 /// The picked mode's picture behind the home, one faded in over the one before it.
@@ -332,6 +334,22 @@ struct HomeOverLayer: View {
         LevelCard(level: HomeModes.level(id), wide: wide, close: close) { level in
           HomeModes.setLevel(level, for: id)
           close()
+        }
+      case .rules(let id):
+        GeometryReader { g in
+          ModeRules(id: id, card: g.size.width >= 700 && g.size.height >= 600) {
+            Button(action: close) {
+              Text(ModeRules<EmptyView>.gotIt).font(displayFont(26, relativeTo: .title2)).foregroundStyle(Color.woodOnGold)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .background(Color.woodGold, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+                .background(RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodInk).offset(x: 3, y: 3))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.gamePlain)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier("mode-rules-close")
+          }
         }
       }
     }

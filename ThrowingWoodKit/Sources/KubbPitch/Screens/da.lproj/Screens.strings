@@ -318,6 +318,7 @@
 "Baton stays level." = "Kastepinden holdes vandret.";
 "Batons" = "Kastepinde";
 "Batons keep coming in the last inning" = "Der kommer hele tiden nye kastepinde i sidste inning";
+"Batons keep coming until three strikes. Tied after {0}? Most kings wins, then a throw-off: one baton each, away first." = "Der kommer nye kastepinde, til du har tre strikes. Uafgjort efter {0} innings? Flest konger vinder, og ellers er der kastedyst: en kastepind til hver, udeholdet først.";
 "Beach" = "Strand";
 "Beat the Pro bot" = "Slå Pro-botten";
 "Beat the Pro bot in different modes." = "Slå Pro-botten i forskellige spiltyper.";
@@ -1193,6 +1194,7 @@
 "One more baton this turn" = "En ekstra kastepind i denne tur";
 "One more baton this turn." = "En ekstra kastepind i denne tur.";
 "One more ends the half" = "En mere afslutter halvinningen";
+"One move a baton. The meter holds {0}. Topple the king early and you still lose, whatever knocked him over." = "Ét træk pr. kastepind. Måleren rummer {0}. Vælter du kongen for tidligt, taber du stadig, uanset hvad der væltede ham.";
 "One move a throw" = "Ét træk pr. kast";
 "One of the first 100 players with an account." = "En af de første 100 spillere med en konto.";
 "One of the first 25 players to make a pitch." = "En af de første 25 spillere, der lavede en bane.";
@@ -2351,6 +2353,7 @@
 "Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps." = "Dine klik var ujævne. Tv'et udjævner måske billedet. Det hjælper at slå spiltilstand til i tv'ets billedindstillinger.";
 "Your emotes" = "Dine reaktioner";
 "Your feedback" = "Din feedback";
+"Your field holds {0}. One more and your pitch cracks. {1} cracks and you are out." = "Dit felt rummer {0}. En til, og din bane revner. Ved {1} revner er du ude.";
 "Your first King Race time" = "Din første tid i King Race";
 "Your game is open in another tab" = "Dit spil er åbent i en anden fane";
 "Your game is waiting" = "Dit spil venter";
@@ -2666,6 +2669,7 @@
 "{0} pitches. The ones you made come first." = "{0} baner. Dem, du har lavet, kommer først.";
 "{0} played" = "{0} for kampen";
 "{0} players" = "{0} spillere";
+"{0} players, each on their own pitch, all at once. The last one in wins." = "{0} spillere på hver sin bane, alle på én gang. Den sidste, der er tilbage, vinder.";
 "{0} playing" = "{0} spiller";
 "{0} plays as" = "Holdnavn: {0}";
 "{0} punishment kubbs placed" = "{0} strafkubber placeret";
@@ -2746,6 +2750,7 @@
 "{0}. Show all modes" = "{0}. Vis alle spiltyper";
 "{0}. Try again" = "{0}. Prøv igen";
 "{0}. Your profile" = "{0}. Din profil";
+"{0}: how well the computer plays" = "{0}: hvor godt computeren spiller";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} af 5 kubber væltet";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} af 5 kubber væltet, kastepinde: {2}{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} af 5 kubber væltet, kastepinde: {2}{3}";

@@ -250,8 +250,8 @@ import XCTest
     app.launch()
     openModes(app)
     var way = [(app.buttons["tv-" + row], row), (app.buttons["tv-mode-play"], "PLAY")]
-    if row == "speed" { way.append((app.buttons["hand.mode." + mode], mode)) }
-    way.append((app.buttons["hand." + button], button))
+    // Speed's new game is picked, and picking it starts it
+    way.append(row == "speed" && button == "start" ? (app.buttons["hand.game." + mode], mode) : (app.buttons["hand." + button], button))
     for (target, name) in way {
       XCTAssertTrue(target.waitForExistence(timeout: 30), name)
       reach(app, target, name)

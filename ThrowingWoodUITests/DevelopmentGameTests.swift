@@ -200,7 +200,7 @@ import XCTest
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
     HomeModesTests.open(app, "speed")
-    tap(control("hand.resume").exists ? "hand.resume" : "hand.start")
+    tap(control("hand.resume").waitForExistence(timeout: 3) ? "hand.resume" : "hand.game.kingrace")
     tap("emote-button")
     XCTAssertTrue(control("emote-picker").waitForExistence(timeout: 6))
     if port != nil {
@@ -245,11 +245,13 @@ import XCTest
     picture("home")
     for mode in ["speed", "many", "power"] {
       HomeModesTests.open(app, mode == "many" ? "speed" : mode)
-      if mode == "many" { tap("hand.mode.many") }
+      XCTAssertTrue(control("hand.exit").waitForExistence(timeout: 30))
+      if mode == "many", control("hand.mode.many").exists { tap("hand.mode.many") } // the race before it is waiting
       if mode == "power" { XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Beta'")).firstMatch.exists) }
       picture(mode + "-setup")
       if mode == "power" { app.typeKey(" ", modifierFlags: []) } // the setup's main button
-      else { tap(control("hand.resume").exists ? "hand.resume" : "hand.start") }
+      else if control("hand.resume").exists { tap("hand.resume") }
+      else { tap(mode == "speed" ? "hand.game.kingrace" : "hand.game.many") }
       XCTAssertTrue(control("hand.menu").waitForExistence(timeout: 8))
       if control("hand.skipBot").exists { tap("hand.skipBot") }
       XCTAssertTrue(control("hand.board").waitForExistence(timeout: 10))
