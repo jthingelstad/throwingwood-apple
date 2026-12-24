@@ -153,7 +153,9 @@ public enum PitchRenderer {
       return
     }
     if let power = scene.forge {
-      p.forge(power)
+      let t = reduced ? 0 : time
+      p.forgeGround(scene, time: t)
+      p.forgeScenery(power.levels, near: power.opponent == "A" ? "B" : "A", time: t)
       let blasts = scene.blasts ?? [], turned = scene.neighboursTurned
       p.scorches(blasts, turned: turned)
       if let marks = scene.marks { p.powerUnder(marks, items: scene.items, turned: turned) }

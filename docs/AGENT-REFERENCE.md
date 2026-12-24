@@ -251,6 +251,13 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   on the baton beside the hand, and the moves an earning brought within reach. A
   picture only: what a shield stops is the engine's. A throw's events are shown when its
   playback ends. Colours, sizes and timings come from `PowerArt/look.json`.
+- **The Forge** (`ForgeScene.swift`) is the web's `src/modes/power/forge.js`: floor,
+  rim, lava, crater wall, storm sky, embers, banners, and a furnace at each end whose
+  window fills with its side's fire as its meter does (`PitchScene.Furnace.levels`).
+  Its colours and sizes are `PowerArt/look.json`'s `forge` (forge.js `PAINT` and `tune`,
+  palette.js `TEAM`); the file holds the shapes only. `ForgeSceneTests` keeps its
+  pictures with `TW_FORGE_SHOTS=<folder>`. The pieces there are still the match's set,
+  not the web's iron one.
 - **The 1.0 design** (`ThrowingWood/Design.swift`, the day's `SceneSkin`): ink `#16130f`,
   paper, marigold the one go colour per screen, violet Team B; 3 pt ink lines, radius 6
   on controls and 8 on cards; Londrina Solid for titles, buttons and flags, Inter for the

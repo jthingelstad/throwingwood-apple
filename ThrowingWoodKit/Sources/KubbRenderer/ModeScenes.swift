@@ -5,8 +5,8 @@ import Foundation
 /// the play surface and projected by the same camera as the engine pieces.
 // The 4.1 modes name venues with no separate palette entries yet. The race hall's
 // colours are in SpeedwayColors.swift.
-// The Forge uses the tagged engine's neon and mars looks, including any served
-// replacements. Swift arranges the decorations but owns no colour table.
+// The Forge's little map uses the tagged engine's neon and mars looks, including any
+// served replacements; the Forge itself is ForgeScene.swift, in the web's colours.
 enum ModePaint {
   static let colors: [String: Int] = {
     guard let raw = try? WoodEngine.shared.call("wood.palette", [:]),
@@ -36,7 +36,7 @@ enum ModePaint {
 
 extension Painter {
   func finishMode(_ scene: PitchScene) {
-    pitchLines(scene, paint: scene.forge == nil ? SpeedwayColors.floorLine : ModePaint.beam)
+    pitchLines(scene, paint: scene.forge == nil ? SpeedwayColors.floorLine : Forge.paint("line"))
     marks(scene, track: (white, 0.25))
     modeArc(scene)
     // Keep the wood legible even when looking directly down the arc.
@@ -58,49 +58,5 @@ extension Painter {
       ctx.clip(using: .evenOdd)
     }
     trajectory(arc, ground: false, spot: scene.landingSpot)
-  }
-
-  private func panel(_ x: Double, _ y: Double, _ z: Double, _ width: Double, _ height: Double, _ paint: Int) {
-    let p = V3(x - width * 0.5, y, z)
-    let dx = V3(width, 0, 0), dz = V3(0, 0, height)
-    fill(poly([p, p + dx, p + dx + dz, p + dz]), paint)
-  }
-
-  /// Forge. Packed ash inside a ring of basalt, lava just beyond, with
-  /// the opposing furnace lit to its real current power.
-  func forge(_ furnace: PitchScene.Furnace) {
-    ctx.setFillColor(color(ModePaint.dark))
-    ctx.fill(projection.viewport)
-    let field = PitchField.plain
-    let middle = V3(0, field.center, 0)
-    for (radius, tone) in [(8.4, ModePaint.red), (8.1, ModePaint.flame), (7.6, ModePaint.amber),
-                           (7.48, ModePaint.stone), (7.20, ModePaint.dark), (6.85, ModePaint.ash)] {
-      fill(ring(middle, radius), tone)
-    }
-    for i in 0..<48 {
-      let a = Double(i) * Double.pi / 24
-      let x = 7.4 * cos(a), y = field.center + 7.4 * sin(a)
-      if y < 0 { continue }
-      let h = Double((i * 19 + 7) % 8) * 0.15 + 0.36
-      let p = poly([V3(x - 0.58, y, 0), V3(x - 0.51, y, h), V3(x + 0.2, y, h + 0.3),
-                    V3(x + 0.56, y, h * 0.73), V3(x + 0.6, y, 0)])
-      fill(p, i % 2 == 1 ? ModePaint.ash : ModePaint.dark)
-      stroke(p, ModePaint.stone, 1.6)
-    }
-    panel(0, 10.4, 0, 2.6, 1.65, ModePaint.dark)
-    panel(0, 10.32, 0.1, 2.38, 1.48, ModePaint.stone)
-    panel(0, 10.28, 0.18, 2.21, 1.22, ModePaint.dark)
-    panel(0, 10.24, 0.18, 2.21, 0.12 + furnace.heat, ModePaint.flame)
-    for i in -4...4 { panel(Double(i) * 0.25, 10.17, 0.14, 0.046, 1.26, ModePaint.stone) }
-    for sign in [-1.0, 1.0] {
-      let stripe = furnace.opponent == "A" ? ModePaint.amber : ModePaint.violet
-      let x = sign * 2.1
-      panel(x, 10.2, 0, 0.08, 2.3, ModePaint.dark)
-      fill(poly([V3(x - 0.35, 10.1, 2.24), V3(x + 0.35, 10.1, 2.24),
-                 V3(x + 0.35, 10.1, 1.2), V3(x, 10.1, 0.9), V3(x - 0.35, 10.1, 1.2)]), stripe)
-      panel(x, 10, 1.32, 0.1, 0.7, ModePaint.stone)
-      let edge = sign * (field.halfWidth + 0.16)
-      fill(quad(edge - 0.035, -0.2, edge + 0.035, field.length + 0.24), ModePaint.flame)
-    }
   }
 }

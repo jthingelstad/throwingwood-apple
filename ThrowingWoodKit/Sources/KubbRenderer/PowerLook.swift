@@ -19,6 +19,13 @@ enum PowerLook {
     let sizes: [String: Double]?
     /// How long each moment on the pitch lasts, s (fx.js `LIFE`).
     let life: [String: Double]?
+    /// The Forge's colours, each a list in the web's order, and its sizes (forge.js `PAINT`
+    /// and `tune`).
+    struct Forge: Decodable {
+      let colors: [String: [[Double]]]
+      let tune: [String: Double]
+    }
+    let forge: Forge?
   }
 
   static let folder = "PowerArt"

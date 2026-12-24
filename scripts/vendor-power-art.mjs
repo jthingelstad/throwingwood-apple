@@ -108,5 +108,54 @@ const life = {};
 for (const m of js(fx, /export const LIFE = \{([\s\S]*?)\n\};/, "LIFE")[1].matchAll(/^\s*(\w+): ([\d.]+),/gm)) life[m[1]] = Number(m[2]);
 for (const k of ["blast", "broke", "stood", "landed", "fall", "scorch"]) if (!(k in life)) fail(`LIFE.${k}`);
 
-const look = { web: ref, size: SIZE, icons, colors, shade, fire, tune, sizes, life };
+// ---------- the Forge ----------
+// forge.js's PAINT and tune as they are written, the ink of the place, the furnace's empty
+// window, and the two sides' colours (render/palette.js TEAM) on its crown and banners.
+// Every colour is a list, in the web's order.
+const forgeJs = fs.readFileSync(path.join(tmp, "forge.js"), "utf8");
+const palette = fs.readFileSync(path.join(tmp, "palette.js"), "utf8");
+const literal = (source, name) =>
+  new Function(`return (${js(source, new RegExp(`export const ${name} = (\\{[\\s\\S]*?\\n\\});`), name)[1]})`)();
+const P = literal(forgeJs, "PAINT");
+const list = (v, what) => {
+  const all = [].concat(v ?? fail(what));
+  if (!all.length || all.some((c) => typeof c !== "string")) fail(what);
+  return all.map(color);
+};
+const teams = js(palette, /export const TEAM = \{([\s\S]*?)\n\};/, "TEAM")[1];
+const team = (s) => {
+  const m = teams.match(new RegExp(`${s}: \\{ fill: "([^"]+)", deep: "([^"]+)"`)) ?? fail(`TEAM.${s}`);
+  return [color(m[1]), color(m[2])];
+};
+const forge = {
+  colors: {
+    pitch: list(P.ground?.pitch, "ground.pitch"),
+    rough: list(P.ground?.rough, "ground.rough"),
+    speck: list(P.ground?.speck, "ground.speck"),
+    haze: list(P.ground?.haze, "ground.haze"),
+    back: list(P.ground?.sky, "ground.sky"),
+    line: list(P.ground?.line, "ground.line"),
+    sky: list([P.sky?.top, P.sky?.low], "sky"),
+    cloud: list(P.cloud, "cloud"),
+    lava: list(P.lava, "lava"),
+    basalt: list(P.basalt, "basalt"),
+    glow: list(P.glow, "glow"),
+    crater: list(P.crater, "crater"),
+    iron: list(P.iron, "iron"),
+    ember: list(P.ember, "ember"),
+    fireA: list(P.fire?.A, "fire.A"),
+    fireB: list(P.fire?.B, "fire.B"),
+    ink: list(js(forgeJs, /const LINE = "([^"]+)"/, "LINE")[1], "LINE"),
+    window: list(js(forgeJs, /inked\(ctx, arch, "([^"]+)", null, 0\)/, "the furnace's window")[1], "window"),
+    teamA: team("A"),
+    teamB: team("B"),
+  },
+  tune: literal(forgeJs, "tune"),
+};
+for (const k of ["floor", "rim", "wall", "points", "embers", "furnace"])
+  if (typeof forge.tune[k] !== "number") fail(`forge tune.${k}`);
+for (const [k, n] of [["sky", 2], ["cloud", 2], ["lava", 3], ["basalt", 3], ["glow", 2], ["crater", 2], ["iron", 3], ["fireA", 3], ["fireB", 3]])
+  if (forge.colors[k].length !== n) fail(`the Forge's ${k}`);
+
+const look = { web: ref, size: SIZE, icons, colors, shade, fire, tune, sizes, life, forge };
 fs.writeFileSync(path.join(dest, "look.json"), JSON.stringify(look, null, 1) + "\n");
