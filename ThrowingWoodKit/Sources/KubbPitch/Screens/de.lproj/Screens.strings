@@ -36,7 +36,6 @@
 ", king open" = ", König frei";
 ", plays this side if nobody joins it" = ", spielt für diese Seite, wenn niemand beitritt";
 ", selected" = ", ausgewählt";
-". Your games, card and chips stay with this player." = ". Deine Spiele, deine Karte und deine Chips bleiben bei diesem Spieler.";
 "1 BADGE" = "1 ABZEICHEN";
 "1 DOWN" = "1 GEFALLEN";
 "1 chip" = "1 Chip";
@@ -67,8 +66,6 @@
 "8 innings" = "8 Innings";
 "9 innings" = "9 Innings";
 ": {0} {1} {2} standing, {3} {4}" = ": {0} {1} {2} stehen, {3} {4}";
-"? Apple will open this player on other devices." = "? Apple öffnet diesen Spieler auf anderen Geräten.";
-"? This signs out devices that use" = "? Damit meldest du Geräte ab, die Folgendes verwenden";
 "A DRIVE NEEDS MORE POWER." = "EIN FLACHWURF BRAUCHT MEHR KRAFT.";
 "A GIFT FROM THROWING WOOD" = "EIN GESCHENK VON THROWING WOOD";
 "A Kid bot plays Team {0}." = "Ein Kinder-Bot spielt für Team {0}.";
@@ -763,6 +760,7 @@
 "IN" = "DRIN";
 "IN FOR NOW" = "VORERST DRIN";
 "INVITE BY LINK" = "PER LINK EINLADEN";
+"IS CHOOSING" = "WÄHLT";
 "If it helps, paint where it happened on the pitch." = "Wenn es hilft, markiere auf dem Spielfeld, wo es passiert ist.";
 "In the ring" = "Im Ring";
 "Inkast" = "Einwurf";
@@ -779,6 +777,7 @@
 "It ducks a flying baton, checks that it is safe and blows an enormous raspberry." = "Duckt sich vor einem Wurfholz, schaut sich um und streckt prustend die Zunge heraus.";
 "It is Kubb, and what you do on the pitch fills your meter. Spend it on a move before you throw." = "Du spielst Kubb und füllst dabei deine Kraftanzeige. Setze die Kraft vor dem Wurf für einen Spielzug ein.";
 "It was close." = "Das war knapp.";
+"It was made on a newer version of the game, so it cannot go on in this one. It stays on this device until the newer version is open here again. You can play another match now." = "Sie wurde in einer neueren Version gestartet und kann in dieser nicht fortgesetzt werden. Sie bleibt auf diesem Gerät gespeichert. Sobald hier wieder die neuere Version geöffnet ist, kannst du sie fortsetzen. Du kannst jetzt eine andere Partie spielen.";
 "Its eyes light up and the baton kicks from side to side to a shower of notes." = "Mit leuchtenden Augen kickt das Wurfholz im Notenregen hin und her.";
 "Its spot is kept to about 1 km. Others see only how far away it is." = "Der Ort wird auf etwa 1 km genau gespeichert. Andere sehen nur die Entfernung.";
 "JOIN" = "BEITRETEN";
@@ -1189,6 +1188,7 @@
 "Open seat" = "Freier Platz";
 "Open somewhere else" = "Woanders geöffnet";
 "Open somewhere else." = "Woanders geöffnet.";
+"Open this game on the device you threw on. If you cannot, you can end the game. It will not count." = "Öffne dieses Spiel auf dem Gerät, auf dem du geworfen hast. Geht das nicht, kannst du das Spiel beenden. Es zählt dann nicht.";
 "Open, and listed near its place. Anyone close by can find it and join." = "Offen und in der Nähe des Orts sichtbar. Wer in der Nähe ist, kann das Feld finden und beitreten.";
 "Open, nearby" = "Offen, in der Nähe";
 "Opening" = "Eröffnung";
@@ -1272,6 +1272,7 @@
 "Photo finish" = "Fotofinish";
 "Pick a city from the list." = "Wähle eine Stadt aus der Liste.";
 "Pick a game" = "Spiel wählen";
+"Pick a king to save." = "Wähle einen König, um zu speichern.";
 "Pick a name for your side." = "Wähle einen Namen für dein Team.";
 "Pick a name the game makes." = "Wähle einen Namensvorschlag des Spiels.";
 "Pick a scene" = "Kulisse wählen";
@@ -1828,12 +1829,13 @@
 "The game file" = "Die Spieldatei";
 "The game is about to start." = "Das Spiel beginnt gleich.";
 "The game shows here when it starts." = "Das Spiel erscheint hier, sobald es beginnt.";
-"The game starts when they open it. Leave any time: it waits in Games." = "Das Spiel beginnt, sobald sie es öffnen. Du kannst jederzeit gehen. Es wartet unter „Spiele“ auf dich.";
+"The game starts when they open it and sign in. Leave any time: it waits in Games." = "Das Spiel beginnt, sobald sie den Link öffnen und sich anmelden. Du kannst jederzeit gehen. Es wartet unter „Spiele“ auf dich.";
 "The game stopped" = "Das Spiel wurde unterbrochen";
 "The game you had going could not be read on this device. Start a new one." = "Dein laufendes Spiel konnte auf diesem Gerät nicht gelesen werden. Starte ein neues.";
 "The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device." = "Spiele auf einem Spielfeld mit diesem Gerät, neueste zuerst. Jedes Spiel hat einen Link zum erneuten Ansehen oder Teilen. Die Liste bleibt auf diesem Gerät.";
 "The hardest real ground in the game, and the easiest to read." = "Der härteste natürliche Boden im Spiel und der am leichtesten einzuschätzende.";
 "The host starts the game" = "Der Gastgeber startet das Spiel";
+"The host took you off this pitch, so you can't follow it." = "Der Gastgeber hat dich vom Spielfeld entfernt. Du kannst dem Spielfeld nicht folgen.";
 "The host took you off this pitch." = "Der Gastgeber hat dich vom Spielfeld entfernt.";
 "The iPhone did not share your location. Allow it in Settings, or add a city to your profile in Settings to search from it." = "Dein iPhone hat deinen Standort nicht geteilt. Erlaube das in den Einstellungen oder füge dort deinem Profil eine Stadt als Suchort hinzu.";
 "The iPhone did not share your location. Allow it in Settings, or pick a town." = "Dein iPhone hat deinen Standort nicht geteilt. Erlaube es in den Einstellungen oder wähle einen Ort.";
@@ -1962,6 +1964,8 @@
 "This pitch" = "Dieses Spielfeld";
 "This pitch has a PIN. Ask the host." = "Dieses Spielfeld hat eine PIN. Frag den Gastgeber.";
 "This pitch has a PIN. Only the device that set it can show it." = "Dieses Feld hat eine PIN. Nur das Gerät, auf dem sie festgelegt wurde, kann sie anzeigen.";
+"This pitch has a PIN. Play here first, then follow it." = "Dieses Spielfeld hat eine PIN. Spiel zuerst hier, dann kannst du ihm folgen.";
+"This pitch has a PIN. Play here to see who else does." = "Dieses Spielfeld hat eine PIN. Spiel hier, um zu sehen, wer noch hier spielt.";
 "This pitch has a PIN. Type four numbers to change it, or CLEAR." = "Dieses Spielfeld hat eine PIN. Gib vier neue Ziffern ein oder wähle LÖSCHEN.";
 "This pitch has a PIN. Watch it from a phone." = "Dieses Spielfeld hat eine PIN. Schau auf einem Handy zu.";
 "This pitch has faded." = "Dieses Spielfeld ist verschwunden.";
@@ -2163,6 +2167,7 @@
 "Waiting for the host to start the match." = "Warte, bis der Gastgeber das Spiel startet.";
 "Waiting for the host to start the next match." = "Warte, bis der Gastgeber das nächste Spiel startet.";
 "Waiting for the others" = "Warte auf die anderen";
+"Waiting for {0}" = "Warte auf {0}";
 "Waiting for {0} to start the match." = "Warte, bis {0} das Spiel startet.";
 "Walk-Off" = "Siegpunkt";
 "Walk-off" = "Siegpunkt";
@@ -2236,9 +2241,11 @@
 "Write what you would like to tell us." = "Schreib uns, was du uns mitteilen möchtest.";
 "Wrong End" = "Falsches Ende";
 "YOU ARE WATCHING THIS MATCH." = "DU SCHAUST DIESEM SPIEL ZU.";
+"YOU RESIGNED. THE GAME ENDS ON YOUR TURN." = "DU HAST AUFGEGEBEN. DAS SPIEL ENDET, WENN DU DRAN BIST.";
 "YOU {0} FOR THEM." = "DU ÜBERNIMMST: {0}.";
 "YOUR BASELINE" = "DEINE GRUNDLINIE";
 "YOUR CHIPS" = "DEINE CHIPS";
+"YOUR CHOICE" = "DEINE WAHL";
 "YOUR ONLINE GAMES" = "DEINE ONLINE-SPIELE";
 "YOUR PITCHES" = "DEINE SPIELFELDER";
 "YOUR RAISE" = "DEINE KUBBS AUFSTELLEN";
@@ -2271,6 +2278,7 @@
 "You left the race" = "Du hast das Rennen verlassen";
 "You lost" = "Du hast verloren";
 "You made this pitch" = "Du hast dieses Feld erstellt";
+"You need a free account to play together." = "Zum gemeinsamen Spielen brauchst du ein kostenloses Konto.";
 "You played {0}" = "Deine Spiele: {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "Du hast das Feld abgebaut. Die Spiele bleiben im Spielverlauf aller Beteiligten.";
 "You send these in a match. Tap one to take it off." = "Diese schickst du im Spiel. Tippe auf ein Emote, um es zu entfernen.";
@@ -2304,6 +2312,7 @@
 "Your location could not be found just now. Try again, or pick a town." = "Dein Standort wurde nicht gefunden. Versuche es erneut oder wähle eine Stadt.";
 "Your location could not be found just now. Try again." = "Dein Standort wurde nicht gefunden. Versuche es erneut.";
 "Your location, to about 1 km" = "Dein Standort auf etwa 1 km genau";
+"Your match is still kept" = "Deine Partie bleibt gespeichert";
 "Your match is waiting" = "Deine Partie wartet";
 "Your name" = "Dein Name";
 "Your name for now" = "Dein aktueller Name";
@@ -2311,6 +2320,7 @@
 "Your name, sound, haptics and app icon" = "Name, Ton, Haptik und App-Symbol";
 "Your next baton is twice as long." = "Dein nächstes Wurfholz ist doppelt so lang.";
 "Your online games" = "Deine Online-Spiele";
+"Your opening throw is on another device" = "Dein Eröffnungswurf ist auf einem anderen Gerät";
 "Your pitches" = "Deine Spielfelder";
 "Your place has been opened on another connection." = "Dein Platz wurde über eine andere Verbindung geöffnet.";
 "Your profile" = "Dein Profil";
@@ -2501,6 +2511,7 @@
 "{0} OF {1}" = "{0} VON {1}";
 "{0} OUT: THROW AGAIN" = "{0} IM AUS: ERNEUT WERFEN";
 "{0} PUNISHMENT KUBBS" = "{0} STRAFKUBBS";
+"{0} RESIGNED. THE GAME ENDS ON THEIR TURN." = "{0} HAT AUFGEGEBEN. DAS SPIEL ENDET, WENN DIESE SEITE DRAN IST.";
 "{0} and {1} more playing" = "{0} und {1} weitere spielen";
 "{0} at {1}" = "{0} um {1}";
 "{0} badge, {1}" = "Abzeichen {0}, {1}";

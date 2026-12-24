@@ -306,6 +306,43 @@ import Foundation
     }
   }
 
+  /// A new card for a mode's pitch that refused the one shown, or none (`renewCard`).
+  public enum CardRenewed: Sendable {
+    case card
+    /// The api did not answer: asked for again after the backoff.
+    case later
+    /// Another device of the account is the one in use.
+    case elsewhere
+    /// There is no card to have (signed out).
+    case none
+  }
+  /// Asked when a mode's pitch refuses a join for its card (PROTOCOL.md section 4e), then
+  /// joined again (the web's `renew`). Without it such a refusal is final.
+  public var renewCard: (@MainActor () async -> CardRenewed)?
+  /// New cards refused since the last join taken, and how many are tried (the web's CARD_ASKS).
+  private var cardAsks = 0
+  private static let cardTries = 3
+
+  private func renewAndRejoin(_ refused: PitchError, _ renew: @escaping @MainActor () async -> CardRenewed) {
+    guard cardAsks < Self.cardTries else { return close(as: .closed, error: refused) }
+    joinTimer?.cancel()
+    let gen = generation
+    Task { [weak self] in
+      let got = await renew()
+      guard let self, self.generation == gen, !self.stopped else { return }
+      switch got {
+      case .card:
+        self.cardAsks += 1
+        self.disconnected(gen, now: self.cardAsks == 1)
+      case .later: self.disconnected(gen)
+      case .elsewhere:
+        self.elsewhere = true
+        self.close(as: .closed, error: PitchError("elsewhere"))
+      case .none: self.close(as: .closed, error: refused)
+      }
+    }
+  }
+
   public func connect() {
     guard stopped, status != .replaced, finalError == nil else { return }
     stopped = false
@@ -597,6 +634,7 @@ import Foundation
       if t == "joined" {
         joinTimer?.cancel()
         attempt = 0
+        cardAsks = 0
         limits = msg["limits"]
         paymentMade = msg["made"]?.int.flatMap { $0 > 0 ? $0 : nil }
         // revision 2, the only one the pitch takes (2026-12-01): every `joined` carries
@@ -745,6 +783,11 @@ import Foundation
         let ask = PinAsk.of(msg)
         pinAsked = ask
         emit(.pinAsk(ask))
+        return
+      }
+      if error.code == "variant", variant != nil, !joined, let renewCard,
+        let why = error.why, why != "account", why != "other" {
+        renewAndRejoin(error, renewCard)
         return
       }
       if error.code == "faded" && !joined {

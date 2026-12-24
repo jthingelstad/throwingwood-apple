@@ -10,7 +10,6 @@ import Observation
   let online: OnlinePitch
   let hand: HandGame
   let accountID: String
-  private let cards: CardKeeper
   private var begunFor: Int?
   private var starting = false
   private var closed = false
@@ -42,11 +41,10 @@ import Observation
     }
   }
 
-  private init(
-    online: OnlinePitch, cards: CardKeeper, accountID: String, lag: TimeInterval, defaults: UserDefaults
+  init(
+    online: OnlinePitch, accountID: String, lag: TimeInterval, defaults: UserDefaults
   ) throws {
     self.online = online
-    self.cards = cards
     self.accountID = accountID
     hand = try HandGame(appVersion: online.appVersion, defaults: defaults,
                         directory: .temporaryDirectory, lag: lag, online: online)
@@ -107,19 +105,12 @@ import Observation
       name: name, throw: id == "speed" ? ThrowChoice.standard : level, appVersion: version, store: ObserverMemberIDStore(),
       observerStore: ObserverMemberIDStore(), defaults: defaults, identities: identities, reveals: reveals,
       catalog: catalog, variant: variant,
-      cards: PitchCards(current: { keeper.current() }, renew: { await keeper.renew() }))
-    let room = try BaseballPitch(online: game, cards: keeper, accountID: accountID, lag: lag, defaults: defaults)
+      cards: PitchCards(current: { keeper.current() }, renew: { await keeper.renew() },
+                        elsewhere: { keeper.elsewhere }, none: { keeper.none }))
+    let room = try BaseballPitch(online: game, accountID: accountID, lag: lag, defaults: defaults)
     do {
       configure?(game)
-      game.connect()
-      try await room.waitForJoin()
-      if game.stage == .lobby, !watch {
-        if role == .host, id == "baseball", innings != 6 { try await room.chooseInnings(innings) }
-        try await room.takeSeat()
-      }
-      try Task.checkCancellation()
-      game.changed = { [weak room] in room?.fill() }
-      room.fill()
+      try await room.enter(innings: role == .host && id == "baseball" ? innings : 6)
       return room
     } catch {
       game.close()
@@ -127,7 +118,20 @@ import Observation
     }
   }
 
-  private func waitForJoin() async throws {
+  /// Onto the pitch: joined, seated, and the next game begun by itself.
+  func enter(innings: Int = 6) async throws {
+    online.connect()
+    try await waitForJoin()
+    if online.stage == .lobby, !online.observing {
+      if innings != 6 { try await chooseInnings(innings) }
+      try await takeSeat()
+    }
+    try Task.checkCancellation()
+    online.changed = { [weak self] in self?.fill() }
+    fill()
+  }
+
+  func waitForJoin() async throws {
     let until = ContinuousClock.now + .seconds(12)
     while ContinuousClock.now < until {
       switch online.stage {
@@ -178,17 +182,34 @@ import Observation
     guard innings == n else { throw PitchError("options") }
   }
 
-  /// Like src/modes/pitch.js fill(), start just once per lobby number.
+  /// Who a race waits for: a racer with a place who is not here (the web's `missing`). A
+  /// mode that takes turns starts without them.
+  var waitingFor: String? {
+    guard online.pitch.variant == "speed", online.stage == .lobby, online.pitch.status == .open else { return nil }
+    let seated = ["A", "B"].map { online.players($0) }
+    guard seated.allSatisfy({ !$0.isEmpty }) else { return nil }
+    return seated.joined().lazy.compactMap(\.member).first { !$0.connected && !$0.you }?.name
+  }
+
+  /// Like src/modes/pitch.js fill(), start just once per lobby number, and again once a
+  /// racer who was away is back.
   private func fill() {
     guard !closed, !starting, !online.observing, online.isHost, online.stage == .lobby,
       online.pitch.status == .open, online.canStart, !online.players("A").isEmpty, !online.players("B").isEmpty
     else { return }
+    guard waitingFor == nil else {
+      begunFor = nil
+      refused = false
+      return
+    }
     let n = document?["n"]?.int ?? 0
     guard begunFor != n else { return }
     begunFor = n
     Task { [weak self] in
       guard let self, !self.closed, self.online.stage == .lobby else { return }
       do { try await self.start() } catch { self.refused = true }
+      // a racer went as it started: it begins by itself once they are back
+      self.fill()
     }
   }
 
@@ -260,10 +281,11 @@ import Observation
     try? hand.interrupt()
     online.background()
   }
-  func foreground() async throws {
-    guard !closed, await cards.ensure() != nil, !closed else { throw PitchError("no-card") }
+  /// As Kubb's: the socket first, and it goes on trying by itself. A card gone old
+  /// meanwhile is renewed when the pitch asks for one (`PitchClient.renewCard`).
+  func foreground() {
+    guard !closed else { return }
     online.foreground()
-    try await waitForJoin()
   }
   func close() {
     closed = true

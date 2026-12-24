@@ -57,15 +57,19 @@ public struct PitchCards {
   public let ready: (@MainActor () async -> String?)?
   /// The api's last answer was that another device of the account is in use (web 3.2.25).
   public let elsewhere: @MainActor () -> Bool
+  /// The api said there is no card to have (signed out).
+  public let none: @MainActor () -> Bool
   public static let waitFor: Duration = .seconds(3)
   public init(
     current: @escaping @MainActor () -> String?, renew: @escaping @MainActor () async -> String?,
-    ready: (@MainActor () async -> String?)? = nil, elsewhere: @escaping @MainActor () -> Bool = { false }
+    ready: (@MainActor () async -> String?)? = nil, elsewhere: @escaping @MainActor () -> Bool = { false },
+    none: @escaping @MainActor () -> Bool = { false }
   ) {
     self.current = current
     self.renew = renew
     self.ready = ready
     self.elsewhere = elsewhere
+    self.none = none
   }
 }
 
@@ -639,6 +643,13 @@ public enum LobbyEntry: Identifiable, Equatable {
         let token = cards.current()
         last.pitch?.followCardName(token)
         return token
+      }
+      client.renewCard = {
+        if let token = await cards.renew() {
+          last.pitch?.followCardName(token)
+          return .card
+        }
+        return cards.elsewhere() ? .elsewhere : cards.none() ? .none : .later
       }
       client.onCard = { [weak client] taken, why in
         guard let client else { return }

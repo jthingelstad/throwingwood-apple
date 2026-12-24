@@ -172,6 +172,9 @@ import Foundation
   /// `tw1.<name>.<king>.<country>` (`tw1.expired...` is out of date); a real pitch checks
   /// a mac. Nil: taken; else the refusal's `why`.
   var cardRefusal: (String) -> String? = { $0.hasPrefix("tw1.expired") ? "expired" : nil }
+  /// A game mode's pitch (section 4e): a join with no card, or one `cardRefusal` names, is
+  /// refused `variant` with `why`, and no member is made.
+  var isMode = false
   /// The PIN (PROTOCOL.md section 4c; the Worker's `PITCH_PIN` switch, on here): the
   /// pitch's PIN (a real pitch keeps only a salted hash), wrong tries from this one place,
   /// and when a place that tried five times may try again.
@@ -464,6 +467,11 @@ import Foundation
           ("re", .string("join")),
           ("pitch", .object([("name", .string(faded.name)), ("scene", .string(faded.scene))])),
         ]))
+    }
+    if isMode, let why = msg["card"]?.string.map(cardRefusal) ?? "card" {
+      return link.push(.object([
+        ("t", .string("error")), ("code", .string("variant")), ("why", .string(why)), ("message", .string(why)), ("re", .string("join")),
+      ]))
     }
     if kicked.contains(id) {
       return link.push(.object([("t", .string("error")), ("code", .string("replaced")), ("message", .string("replaced")), ("re", .string("join")), ("why", .string("kicked"))]))
