@@ -938,27 +938,47 @@ struct PlayTab: View {
     } else {
       HStack(spacing: 10) { friend; practice }
     }
-    let variants = ModeLaunch.choices(access: model.modes, player: model.account.player)
-    if !variants.isEmpty {
+    let rows = ModeLaunch.home(access: model.modes, player: model.account.player)
+    if !rows.isEmpty {
       VStack(spacing: 6) {
-        ForEach(variants, id: \.self) { id in
-          Button { model.showMode(id) } label: {
-            HStack {
-              Image(systemName: id == "speed" ? "timer" : id == "power" ? "bolt.fill" : "baseball.fill")
-                .frame(minWidth: 28)
-              Text(ModeLaunch.title(id)).font(.headline)
-              Spacer()
-              Image(systemName: "chevron.right")
-            }
-            .foregroundStyle(Color.woodInk)
-            .padding(.horizontal, 14).frame(minHeight: 46)
-            .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.woodInk, lineWidth: 2))
+        ForEach(rows) { row in
+          if row.locked {
+            ModeRow(id: row.id, locked: true)
+              .accessibilityElement(children: .ignore)
+              .accessibilityLabel(ModeLaunch.title(row.id) + ". " + ModeLaunch.lockedLine)
+              .accessibilityIdentifier("mode-locked." + row.id)
+          } else {
+            Button { model.showMode(row.id) } label: { ModeRow(id: row.id, locked: false) }
+              .accessibilityIdentifier("mode." + row.id)
           }
-          .accessibilityIdentifier("mode." + id)
         }
       }
     }
+  }
+}
+
+/// A mode on Home. A brand-new player's has a lock and what opens it, and nothing to press.
+private struct ModeRow: View {
+  let id: String
+  let locked: Bool
+  var body: some View {
+    HStack {
+      Image(systemName: id == "speed" ? "timer" : id == "power" ? "bolt.fill" : "baseball.fill")
+        .frame(minWidth: 28)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(ModeLaunch.title(id)).font(.headline)
+        if locked {
+          Text(ModeLaunch.lockedLine).font(bodyFont(14, relativeTo: .footnote))
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      Spacer()
+      Image(systemName: locked ? "lock.fill" : "chevron.right")
+    }
+    .foregroundStyle(locked ? Color.woodMuted : Color.woodInk)
+    .padding(.horizontal, 14).padding(.vertical, locked ? 6 : 0).frame(minHeight: 46)
+    .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 10))
+    .overlay(RoundedRectangle(cornerRadius: 10).stroke(locked ? Color.woodMuted : Color.woodInk, lineWidth: 2))
   }
 }
 

@@ -319,10 +319,16 @@ struct DisplayStart: View {
             .focused($focus, equals: .other("tv-play-computer"))
           .accessibilityIdentifier("tv-play-computer")
           }
-          ForEach(ModeLaunch.choices(access: model.modes, player: model.account.player), id: \.self) { id in
-            DisplayLink(title: ModeLaunch.title(id)) { model.mode(id) }
-              .focused($focus, equals: .other("tv-" + id))
-              .accessibilityIdentifier("tv-" + id)
+          ForEach(ModeLaunch.home(access: model.modes, player: model.account.player)) { row in
+            if row.locked {
+              LockedMode(id: row.id)
+                .focused($focus, equals: .other("tv-locked-" + row.id))
+                .accessibilityIdentifier("tv-locked-" + row.id)
+            } else {
+              DisplayLink(title: ModeLaunch.title(row.id)) { model.mode(row.id) }
+                .focused($focus, equals: .other("tv-" + row.id))
+                .accessibilityIdentifier("tv-" + row.id)
+            }
           }
         #endif
         if listOn { states }
@@ -1045,3 +1051,34 @@ struct KingShape: Shape {
     return p
   }
 }
+
+#if os(tvOS)
+/// A mode a brand-new player cannot open yet: its name, a lock and what opens it. The remote
+/// reaches it, so that it can be read, and a press starts nothing.
+private struct LockedMode: View {
+  let id: String
+  var body: some View {
+    Button {} label: { Words(id: id) }
+      .buttonStyle(BareButton())
+      .accessibilityLabel(ModeLaunch.title(id) + ". " + ModeLaunch.lockedLine)
+      .accessibilityRemoveTraits(.isButton)
+  }
+  private struct Words: View {
+    let id: String
+    @Environment(\.isFocused) private var focused
+    var body: some View {
+      VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 12) {
+          Image(systemName: "lock.fill")
+          Text(ModeLaunch.title(id))
+        }
+        .font(bigDisplay(30))
+        Text(ModeLaunch.lockedLine).font(bigText(24, .semibold)).fixedSize(horizontal: false, vertical: true)
+      }
+      .foregroundStyle(Color.displayInk).opacity(focused ? 1 : 0.6)
+      .padding(.horizontal, 12).padding(.vertical, 6)
+      .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.displayInk, lineWidth: focused ? 5 : 0))
+    }
+  }
+}
+#endif

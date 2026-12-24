@@ -1402,7 +1402,8 @@ import UIKit
     }
     run {
       let thrown: Bool
-      if pitch.dial.timing != nil {
+      let byHand = pitch.dial.timing != nil
+      if byHand {
         let hand = HandThrow.Hand(back: back, stop: stop)
         thrown = try model.online?.applyHand(hand, contact: contact) ?? pitch.applyHand(hand, contact: contact)
       } else {
@@ -1410,7 +1411,9 @@ import UIKit
           ?? pitch.applyTimedThrow(back: back, stop: stop, contact: contact)
       }
       nudge.pressEnded(thrown: thrown)
-      if thrown { UserDefaults.standard.set(nudge.thrown, forKey: "pitch.throwsMade") }
+      // the 3.x throw's count: one with the hand does not add to it (the web's game.js), and
+      // Home reads it as a player from before 4.0
+      if thrown, !byHand { UserDefaults.standard.set(nudge.thrown, forKey: "pitch.throwsMade") }
     }
     meterChanged = true
     wake()

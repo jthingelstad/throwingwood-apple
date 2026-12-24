@@ -150,6 +150,31 @@ import XCTest
   }
 
   /// `opening`: who wins Baseball's opening throw (HandGame.testThrow), never left to chance.
+  /// A brand-new TV shows the modes locked. The remote reaches one, and Select starts nothing.
+  func testANewPlayersModesAreLocked() throws {
+    continueAfterFailure = false
+    let app = tvApp()
+    app.terminate()
+    for mode in ["baseball", "kingrace", "many", "power"] { try clear(mode) }  // a saved game keeps its mode open
+    // asked already, or the measured lag would count this TV as one from before 4.0
+    app.launchArguments = ["-pitch.finishedGame", "NO", "-pitch.handFinished", "NO", "-pitch.throwsMade", "0",
+      "-pitch.upgradeAsked", "YES", "-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
+    for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
+    app.launch()
+    let locked = app.descendants(matching: .any)["tv-locked-power"].firstMatch
+    XCTAssertTrue(locked.waitForExistence(timeout: 30))
+    XCTAssertTrue(locked.label.contains("Finish a game of Kubb to open this mode."))
+    XCTAssertTrue(focus(app, on: locked))
+    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    shot.name = "look-locked-tv"
+    shot.lifetime = .keepAlways
+    add(shot)
+    XCUIRemote.shared.press(.select)
+    XCTAssertFalse(app.descendants(matching: .any)["hand.start"].firstMatch.waitForExistence(timeout: 3))
+    XCTAssertTrue(locked.exists)
+    XCTAssertFalse(app.descendants(matching: .any)["tv-power"].firstMatch.exists)
+  }
+
   private func play(_ row: String, _ mode: String, opening: String? = nil) throws {
     continueAfterFailure = false
     let app = tvApp()
@@ -170,9 +195,12 @@ import XCTest
   private func fresh(_ app: XCUIApplication, _ mode: String) throws {
     continueAfterFailure = false
     app.terminate()
-    if let kept = try appFolder()?.appending(path: "Library/Caches/solo-modes/\(mode).json") {
-      try? FileManager.default.removeItem(at: kept)
-    }
+    try clear(mode)
+  }
+
+  private func clear(_ mode: String) throws {
+    guard let kept = try appFolder()?.appending(path: "Library/Caches/solo-modes/\(mode).json") else { return }
+    try? FileManager.default.removeItem(at: kept)
   }
 
   /// The simulator's folder for the app, where a game left by an earlier run may be kept.

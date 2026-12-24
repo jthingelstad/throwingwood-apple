@@ -98,4 +98,20 @@ extension Optional where Wrapped == ModeLaunch {
         || player.map { BaseballPlayer.recent(id, owner: $0.id, defaults: defaults) != nil } == true
     }
   }
+
+  /// What a brand-new player's Home shows with a lock, beside `choices`: every other mode a
+  /// returning player would be offered. A paused one is left out.
+  public static func locked(access: ModeAccess, player: Account?, defaults: UserDefaults = .standard) -> [String] {
+    guard !access.returning else { return [] }
+    let open = choices(access: access, player: player, defaults: defaults)
+    return ModeAccess.modes.filter { access.offers($0) && !open.contains($0) }
+  }
+  /// Home's rows, in their one order, open and locked.
+  public static func home(access: ModeAccess, player: Account?, defaults: UserDefaults = .standard) -> [Row] {
+    let open = choices(access: access, player: player, defaults: defaults)
+    let shut = locked(access: access, player: player, defaults: defaults)
+    return ModeAccess.modes.filter { open.contains($0) || shut.contains($0) }.map { Row(id: $0, locked: shut.contains($0)) }
+  }
+  public struct Row: Identifiable, Equatable, Sendable { public let id: String, locked: Bool }
+  public static var lockedLine: String { gameText("Finish a game of Kubb to open this mode.") }
 }

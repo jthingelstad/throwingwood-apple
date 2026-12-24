@@ -45,8 +45,10 @@ The normal 4.0 application starts on 4.1. Every player has every mode, signed in
 online or offline (`ModeAccess`, the web's docs/MODES.md): only one that the last good
 `GET modes` named in `disabled` is held back, and that answer is kept on the device. A
 paused mode starts no new game or rematch. A save resumes, and the pitch server lets a
-player who has a seat finish the match. A brand-new player sees Kubb alone on Home until a
-throw, a finished lesson or game, or games on their account. The local API can pause modes
+player who has a seat finish the match. A brand-new player's Home shows the other modes
+locked, each with "Finish a game of Kubb to open this mode.", until a finished match of any
+mode, a throw made before 4.0, or games on their account (the web's docs/MODES.md "Who may
+open one"). A throw or a lesson with 4.0's hand opens nothing; a link or an invitation does. The local API can pause modes
 with KUBB_DEV_DISABLED_MODES=power. The TV watches shared modes and
 plays local games. A player may invite a friend or resume from Your games
 on iPhone, iPad or Mac. An observer never advances a turn. For a test run:

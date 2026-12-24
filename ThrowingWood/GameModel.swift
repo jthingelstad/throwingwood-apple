@@ -227,7 +227,7 @@ import UIKit
   var askingResign = false
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
-    begun: { HandMilestones.shared.begun })
+    before: { HandMilestones.shared.played })
   private var linkTask: Task<Void, Never>?
   var otherGameOpen = false
   private(set) var takingGroup = false
@@ -1159,7 +1159,7 @@ import UIKit
       // the welcome's review picture (FIRST_VISIT=1)
       if ProcessInfo.processInfo.environment["FIRST_VISIT"] == "1" { return true }
     #endif
-    return UserDefaults.standard.integer(forKey: "pitch.throwsMade") == 0
+    return HandMilestones.shared.firstVisit
   }
   /// Join with a code (2.1.2, the Arriving board): the whole code or a pasted link
   /// (`JoinCode`), a pitch link as it is (an observer's, one game's); false when it reads
