@@ -69,6 +69,9 @@ FIXTURE_READERS = {f"ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/{name}{suf
                    for name in SNAPSHOTS for suffix in (".json", "-ios.png")}
 
 
+FIXTURE_READERS.update({f"ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/upgrade/{version}/{name}": {"UpgradeTests"}
+                        for version in ("3.2", "3.3")
+                        for name in ("defaults.plist", "solo-match.json", "solo-match-trail.jsonl", "solo-match-finished.json")})
 FIXTURE_READERS["ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/pitch-transition.json"] = {"TwoEnginesTests"}
 
 
