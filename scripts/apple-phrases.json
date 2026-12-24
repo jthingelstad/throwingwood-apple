@@ -1,4 +1,5 @@
 {
+  "Sign in on this TV to watch this pitch.": {"sv": "Logga in på denna TV för att titta på den här planen.", "de": "Melde dich auf diesem TV an, um bei diesem Spielfeld zuzuschauen.", "es": "Inicia sesión en esta TV para ver este campo."},
   "{0} has not thrown for a week": {"sv": "{0} har inte kastat på en vecka", "de": "{0} hat seit einer Woche nicht geworfen", "es": "{0} lleva una semana sin lanzar"},
   "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned.": {"sv": "Du kan vänta eller avsluta matchen nu. Det räknas som en vinst för dig, som om {0} hade gett upp.", "de": "Du kannst weiter warten oder die Partie jetzt beenden. Sie zählt als Sieg für dich, als hätte {0} aufgegeben.", "es": "Puedes seguir esperando o terminar la partida ahora. La victoria será tuya, como si {0} se hubiera rendido."},
   "Pause": {"sv": "Paus", "de": "Pause", "es": "Pausa"},

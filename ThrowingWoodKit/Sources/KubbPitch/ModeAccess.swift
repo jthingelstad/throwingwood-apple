@@ -38,6 +38,12 @@ import Observation
     defaults.set(true, forKey: "pitch.finishedGame")
   }
 
+  /// An app from before 4.0 on this device kept no finished games (the TV's): one that has
+  /// thrown here (`played`) before the 4.0 lesson (`taught`) counts as returning, once.
+  public func upgraded(played: Bool, taught: Bool) {
+    if played, !taught, !returning { finished() }
+  }
+
   public func refresh() async {
     revision += 1
     let request = revision

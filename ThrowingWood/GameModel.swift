@@ -1069,32 +1069,22 @@ import UIKit
     linkTask = Task { [weak self] in
       guard let self else { return }
       do {
-        let record = try await account.api.send("pitch/" + link.code, query: [.init(name: "variant", value: "any")],
-                                                notFound: "no-pitch")
+        // no answer about an ordinary link opens Kubb (PitchDoor): an api that is down
+        // never keeps players off a pitch
+        let door = try await PitchDoor.find(link.code, named: variant, api: account.api)
         guard !Task.isCancelled else { return }
-        guard let pitch = PitchRecord.read(record["pitch"]), pitch.code == link.code else {
-          screen = .invalidLink
-          return
+        switch door {
+        case .kubb: joinKubb(link, linkPin: linkPin)
+        case .none: screen = .invalidLink
+        case .mode(let mode):
+          if !account.signedIn, !(await self.signIn()) { return }
+          guard !Task.isCancelled else { return }
+          if online != nil { leaveOnline() }
+          showMode(mode, link: link)
         }
-        guard let mode = record["pitch"]?["variant"]?.string else {
-          if variant == nil { joinKubb(link, linkPin: linkPin) } else { screen = .invalidLink }
-          return
-        }
-        guard ["baseball", "power", "speed"].contains(mode), variant == nil || variant == mode else {
-          self.screen = .invalidLink
-          return
-        }
-        if !account.signedIn, !(await self.signIn()) { return }
-        guard !Task.isCancelled else { return }
-        if online != nil { leaveOnline() }
-        showMode(mode, link: link)
       } catch {
         guard !Task.isCancelled else { return }
-        // Only a 404 can be an unrecorded pitch from before 3.0. A lost
-        // connection never falls through to opening a Kubb socket.
-        if (error as? PitchError)?.code == "no-pitch" {
-          if variant == nil { joinKubb(link, linkPin: linkPin) } else { screen = .invalidLink }
-        } else { notice = AccountWords.of(error) }
+        notice = AccountWords.of(error)
       }
     }
   }

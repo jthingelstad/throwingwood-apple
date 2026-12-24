@@ -273,13 +273,37 @@ import SwiftUI
     /// The TV's own practice or match, or the latency check alone, while `screen` is `.play`.
     private(set) var play: TVPlay?
     var modeLaunch: ModeLaunch?
-    @ObservationIgnored lazy var modes = ModeAccess(api: account.api)
+    @ObservationIgnored lazy var modes: ModeAccess = {
+      let access = ModeAccess(api: account.api)
+      // the TV keeps no games; its lag is measured before the first throw on it
+      access.upgraded(played: TVLatency.stored != nil, taught: HandMilestones.shared.taught)
+      return access
+    }()
 
     var modeEmotes: ModeEmoteDisplay {
       ModeEmoteDisplay(enabled: { [weak self] in self?.emotesShown == true }, configure: { [weak self] emotes in
         emotes.soundOn = { [weak self] in self?.emoteSound == true }
         emotes.soundOut = { [weak self] in self?.emote($0) }
       }, layer: { emotes, _ in AnyView(EmotePlacesView(emotes: emotes, spots: .tv).displayScaled()) })
+    }
+
+    /// A mode's pitch by its code. The pitch server lets in only a signed-in player with
+    /// the mode, to watch too (PROTOCOL.md 4e), so what is missing is said here.
+    private func watchMode(_ id: String, link: PitchLink) {
+      connecting = false
+      screen = .start
+      syncIdle()
+      guard accountsOn, let player = account.account else {
+        notice = gameText("Sign in on this TV to watch this pitch.")
+        return
+      }
+      guard modes.allowed(id, for: player) else {
+        notice = gameText("This pitch plays a game mode your account does not have yet. Play Kubb with everyone at play.throwingwood.com.")
+        return
+      }
+      mode(id, link: link)
+      // someone typed it: a pitch with nobody on it says so at once
+      modeLaunch?.followingHost = false
     }
 
     func mode(_ variant: String, link: PitchLink? = nil, after: TVPlay.Kind? = nil) {
@@ -433,7 +457,7 @@ import SwiftUI
       notice = gameText("Enter a Throwing Wood pitch code or link.")
       return
     }
-    enter(link.observing(true), create: false)
+    enter(link.observing(true), create: false, asks: true)
   }
 
   /// A code as someone types what a screen shows: in fours ("k7mp q2rs twxy", as the TV
@@ -468,7 +492,7 @@ import SwiftUI
 
   private func enter(
     _ link: PitchLink?, create: Bool, quickScene: String? = nil, given: PitchMade? = nil, pin: String? = nil,
-    watcher: PitchMove.Watcher? = nil
+    watcher: PitchMove.Watcher? = nil, asks: Bool = false
   ) {
     request?.cancel()
     groupWatcher = watcher
@@ -503,6 +527,18 @@ import SwiftUI
           guard !Task.isCancelled else { return }
         }
         guard let link else { throw PitchError("make-failed") }
+        #if os(tvOS)
+          if asks {
+            // a code says nothing of its game: the api does
+            let door = try await PitchDoor.find(link.code, api: account.api)
+            guard !Task.isCancelled else { return }
+            switch door {
+            case .kubb: break
+            case .none: throw PitchError("no-pitch")
+            case .mode(let id): return watchMode(id, link: link)
+            }
+          }
+        #endif
         let game = try OnlinePitch(
           url: server, link: link, create: create, name: try deviceName(),
           appVersion: Self.version, api: PitchAPI(base: PitchEndpoints.api, appVersion: Self.version),
