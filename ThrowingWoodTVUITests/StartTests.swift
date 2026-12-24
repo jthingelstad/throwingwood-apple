@@ -1,6 +1,27 @@
 import XCTest
 
 final class StartTests: XCTestCase {
+  // On subsequent tvOS simulator launches XCTest can report no focused
+  // button even though arrows and Select still work. In that case drive
+  // from the edge of the menu. Each caller checks the result of Select.
+  @MainActor private func select(_ target: XCUIElement, in app: XCUIApplication, fromEdge: () -> Void) {
+    if app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists {
+      XCTAssertTrue(focus(app, on: target))
+    } else {
+      fromEdge()
+    }
+    XCUIRemote.shared.press(.select)
+  }
+
+  @MainActor private func settings(_ app: XCUIApplication) {
+    let gear = app.buttons["display-settings"]
+    XCTAssertTrue(gear.waitForExistence(timeout: 20))
+    select(gear, in: app) {
+      for _ in 0..<10 { XCUIRemote.shared.press(.up) }
+      XCUIRemote.shared.press(.right)
+    }
+  }
+
   @MainActor func testSpanishLanguageChoiceOnTV() {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(es-ES, en-US)", "-AppleLocale", "es_ES"]
@@ -8,14 +29,21 @@ final class StartTests: XCTestCase {
       app.launchEnvironment[service] = "1"
     }
     app.launch()
-    let gear = app.buttons["display-settings"]
-    guard gear.waitForExistence(timeout: 20) && focus(app, on: gear) else { return XCTFail("Settings unreachable") }
-    XCUIRemote.shared.press(.select)
+    settings(app)
     let spanish = app.buttons["setting-language-es"]
     guard spanish.waitForExistence(timeout: 10) else { return XCTFail("Spanish missing from TV Settings") }
     XCTAssertEqual(spanish.label, "Español")
     XCTAssertEqual(app.buttons["setting-language-auto"].label, "Automático")
-    XCTAssertTrue(focus(app, on: spanish))
+    select(spanish, in: app) {
+      for _ in 0..<6 { XCUIRemote.shared.press(.up) }
+      for _ in 0..<5 { XCUIRemote.shared.press(.right) }
+    }
+    XCTAssertTrue(eventually(5) { spanish.isSelected })
+    let automatic = app.buttons["setting-language-auto"]
+    select(automatic, in: app) {
+      for _ in 0..<5 { XCUIRemote.shared.press(.left) }
+    }
+    XCTAssertTrue(eventually(5) { automatic.isSelected })
   }
 
   /// The start screen is Pick a pitch (the 3.0 polish, the TV board): the filters down the
@@ -34,9 +62,7 @@ final class StartTests: XCTestCase {
     XCTAssertTrue(app.buttons["tv-practice"].exists)
     XCTAssertTrue(app.buttons["tv-enter-code"].exists)
     XCTAssertFalse(app.buttons["tv-check-remote"].exists, "CHECK THE REMOTE is in Settings")
-    let gear = app.buttons["display-settings"]
-    XCTAssertTrue(focus(app, on: gear))
-    XCUIRemote.shared.press(.select)
+    settings(app)
     XCTAssertTrue(app.buttons["tv-check-remote"].waitForExistence(timeout: 10))
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(eventually(10) { !app.buttons["tv-check-remote"].exists })
@@ -60,8 +86,11 @@ final class StartTests: XCTestCase {
     XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Join'")).count, 0, "the TV never joins")
 
     let enter = app.buttons["tv-enter-code"]
-    XCTAssertTrue(focus(app, on: enter))
-    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(enter.exists)
+    select(enter, in: app) {
+      for _ in 0..<10 { XCUIRemote.shared.press(.down) }
+      XCUIRemote.shared.press(.up)
+    }
     let field = app.textFields["tv-code-field"]
     XCTAssertTrue(field.waitForExistence(timeout: 10))
     let watch = app.buttons["tv-code-watch"]
