@@ -41,10 +41,7 @@ import XCTest
     defer { XCUIDevice.shared.orientation = .portrait }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    let mode = control("mode.baseball")
-    XCTAssertTrue(mode.waitForExistence(timeout: 16))
-    for _ in 0..<4 where !mode.isHittable { app.swipeUp(velocity: .slow) }
-    mode.tap()
+    HomeModesTests.open(app, "baseball")
     // a game an earlier test left behind goes on; a new one asks when to bat
     XCTAssertTrue(until(12) { control("hand.start").exists || control("hand.resume").exists })
     let fresh = !control("hand.resume").exists

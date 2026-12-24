@@ -11,6 +11,8 @@ import XCTest
     if let size { app.launchArguments = ["-UIPreferredContentSizeCategoryName", size] }
     app.launchEnvironment["MATCH_REVIEW"] = "options"
     app.launchEnvironment["REVIEW_SCENE"] = scene
+    // Home remembers the mode another test left it on, and the Backyard is Kubb's
+    app.launchEnvironment["HOME_MODE"] = "kubb"
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
     }
