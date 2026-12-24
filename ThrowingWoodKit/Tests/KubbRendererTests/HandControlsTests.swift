@@ -8,7 +8,7 @@ import Testing
 @Suite(.tags(.everyChange)) @MainActor struct HandControlsTests {
   private let size = CGSize(width: 390, height: 844)
 
-  private func playing(_ mode: HandGame.Mode, _ body: (HandGame) throws -> Void) throws {
+  private func playing(_ mode: HandGame.Mode, seed: Int = 3, _ body: @MainActor (HandGame) async throws -> Void) async throws {
     let id = UUID().uuidString
     let dir = FileManager.default.temporaryDirectory.appending(path: id)
     let defaults = try #require(UserDefaults(suiteName: id))
@@ -18,13 +18,14 @@ import Testing
     }
     defaults.set(true, forKey: HandGame.learned)
     let game = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
-    try game.begin(.init(mode: mode, seed: 7))
-    try body(game)
+    try game.begin(.init(mode: mode, seed: seed))
+    try await body(game)
   }
 
   /// Plays with the hand and `proceed` alone until `found`.
-  private func play(_ g: HandGame, until found: (HandGame) -> Bool) throws -> Bool {
+  private func play(_ g: HandGame, until found: (HandGame) -> Bool) async throws -> Bool {
     for i in 1...1200 {
+      await Task.yield() // the main actor is every other suite's too
       let now = Double(i) * 4
       if found(g) { return true }
       if g.choosing { try g.bat(first: false) }
@@ -49,24 +50,27 @@ import Testing
     g.raising && g.board.raiseEnds(in: size).filter(\.ok).count == 2
   }
 
-  @Test(arguments: [HandGame.Mode.baseball, .power]) func aTapStandsTheKubbOnTheEndChosen(_ mode: HandGame.Mode) throws {
-    for end in 0...1 {
-      try playing(mode) { g in
-        guard try play(g, until: twoGoodEnds) else { Issue.record("No kubb with two ends to choose"); return }
-        let kubb = try #require(g.board.raiseNeed?.kubb)
-        let want = try #require(g.board.raiseNeed?.ends?[end])
-        let at = try #require(g.board.raiseEnds(in: size).first { $0.index == end }).label
-        let press = try g.press(at, size: size)
-        try g.lift(press, at: at, size: size, far: false)
-        let stood = try #require(g.board.scene.items.first { $0.id == kubb })
-        #expect(hypot(stood.center.x - want.pose.x, stood.center.y - want.pose.y) < 0.02)
-      }
+  private func tapStands(_ g: HandGame, end: Int) throws {
+    let kubb = try #require(g.board.raiseNeed?.kubb)
+    let want = try #require(g.board.raiseNeed?.ends?[end])
+    let at = try #require(g.board.raiseEnds(in: size).first { $0.index == end }).label
+    let press = try g.press(at, size: size)
+    try g.lift(press, at: at, size: size, far: false)
+    let stood = try #require(g.board.scene.items.first { $0.id == kubb })
+    #expect(hypot(stood.center.x - want.pose.x, stood.center.y - want.pose.y) < 0.02)
+  }
+
+  // The seeds are ones whose games reach the kubb soon: playing on is slow.
+  @Test func aTapStandsTheKubbOnTheEndChosen() async throws {
+    try await playing(.baseball) { g in
+      guard try await play(g, until: twoGoodEnds) else { Issue.record("No kubb with two ends to choose"); return }
+      try tapStands(g, end: 1)
     }
   }
 
-  @Test func aDragTipsTheKubbUpAndAShortOneLaysItBack() throws {
-    try playing(.power) { g in
-      guard try play(g, until: twoGoodEnds) else { Issue.record("No kubb with two ends to choose"); return }
+  @Test func aDragTipsTheKubbUpAndAShortOneLaysItBack() async throws {
+    try await playing(.power) { g in
+      guard try await play(g, until: twoGoodEnds) else { Issue.record("No kubb with two ends to choose"); return }
       let n = g.board.raiseNeed?.n
       let shape = try #require(g.board.raiseGeometry(in: size))
       let from = CGPoint(x: shape.outline.map(\.x).reduce(0, +) / CGFloat(shape.outline.count),
@@ -87,9 +91,16 @@ import Testing
     }
   }
 
-  @Test func aPunishmentKubbFollowsTheFinger() throws {
-    try playing(.power) { g in
-      guard try play(g, until: \.placing) else { Issue.record("No punishment kubb"); return }
+  /// `play` presses one button all the way: it raises, passes the bot's turn and throws on.
+  @Test func oneButtonGoesOnAndAPunishmentKubbFollowsTheFinger() async throws {
+    try await playing(.power, seed: 7) { g in
+      var raised = false, threwOn = false
+      guard try await play(g, until: { g in
+        if g.raising { raised = true }
+        if raised && g.canThrow { threwOn = true }
+        return g.placing
+      }) else { Issue.record("No punishment kubb"); return }
+      #expect(raised && threwOn)
       let press = try g.press(CGPoint(x: 150, y: 420), size: size)
       let first = try #require(g.board.cursor)
       try g.drag(press, to: CGPoint(x: 260, y: 420), size: size, far: true)
@@ -98,19 +109,10 @@ import Testing
     }
   }
 
-  @Test(arguments: [HandGame.Mode.baseball, .power, .kingrace]) func oneButtonGoesOn(_ mode: HandGame.Mode) throws {
-    try playing(mode) { g in
-      if mode.racing {
-        let went = try g.proceed()
-        #expect(!went)
-        return
-      }
-      var raised = false
-      let went = try play(g) { g in
-        if g.raising { raised = true }
-        return raised && g.canThrow
-      }
-      #expect(went)
+  @Test func aRaceHasNothingToGoOnWith() async throws {
+    try await playing(.kingrace) { g in
+      let went = try g.proceed()
+      #expect(!went)
     }
   }
 

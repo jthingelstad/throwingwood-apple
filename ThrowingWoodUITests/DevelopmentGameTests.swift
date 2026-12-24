@@ -184,6 +184,7 @@ import XCTest
         XCTAssertFalse(app.buttons["CANCEL"].exists)
         // The keyboard is the game's again after the field had it: Esc closes the menu and
         // opens it, and the arrows and Return choose Continue.
+        Thread.sleep(forTimeInterval: 2) // the card has gone; the board takes the keyboard after it
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(control("hand.feedback").waitForNonExistence(timeout: 5), "Esc closes the menu")
         app.typeKey(.escape, modifierFlags: [])
