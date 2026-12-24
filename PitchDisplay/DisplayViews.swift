@@ -282,6 +282,15 @@ struct DisplayPitch: View {
         default: DisplayStatus(model: model, text: DisplayWords.status(game), ends: ends(game)).displayScaled()
         }
         }
+        if !model.notice.isEmpty {
+          VStack {
+            DisplayPlate { Text(model.notice).font(bigText(30, .bold)).foregroundStyle(Color.displayInk) }
+              .accessibilityIdentifier("pitch-notice")
+            Spacer()
+          }
+          .padding(.top, 54)
+          .displayScaled()
+        }
       } else {
         DisplayStatus(model: model, text: model.notice.isEmpty ? gameText("Connecting to the pitch…") : model.notice, ends: !model.notice.isEmpty)
           .displayScaled()

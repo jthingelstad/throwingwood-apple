@@ -112,8 +112,8 @@ struct TVSetupList: View {
           .accessibilityAddTraits(on ? .isSelected : [])
           .accessibilityIdentifier("tv-setup-\(r)")
         }
-        Text(TVPlayWords.aimHelp + " · " + TVPlayWords.setupHelp).font(bigText(16)).lineLimit(1)
-          .minimumScaleFactor(0.7)
+        Text(TVPlayWords.aimHelp + " · " + TVPlayWords.setupHelp).font(bigText(18)).lineLimit(3)
+          .fixedSize(horizontal: false, vertical: true)
           .foregroundStyle(Color.displayInk).opacity(0.85)
           .padding(.horizontal, 14).padding(.vertical, 8)
       }

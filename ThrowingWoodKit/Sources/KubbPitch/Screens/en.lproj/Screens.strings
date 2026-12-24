@@ -1934,6 +1934,7 @@
 "This copy of the game has no pitch server, so friends cannot join this pitch. You can still play the computer." = "This copy of the game has no pitch server, so friends cannot join this pitch. You can still play the computer.";
 "This device" = "This device";
 "This device kept the icon it had." = "This device kept the icon it had.";
+"This display shows Kubb only. Open {0} in the game to watch this pitch." = "This display shows Kubb only. Open {0} in the game to watch this pitch.";
 "This game" = "This game";
 "This game cannot go on" = "This game cannot go on";
 "This game could not be counted." = "This game could not be counted.";

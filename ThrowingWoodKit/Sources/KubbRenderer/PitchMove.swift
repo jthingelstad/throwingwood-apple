@@ -40,6 +40,16 @@ public struct PitchMove: Equatable, Sendable {
     }
   }
 
+  /// Whether a follower goes where the group went: signed in and offered the mode, with the
+  /// new pitch's own record agreeing. False (or no destination at all): say that the others
+  /// went, and stay.
+  @MainActor public static func follows(
+    _ target: PitchMove?, signedIn: Bool, offers: (String) -> Bool, api: AccountAPI
+  ) async -> Bool {
+    guard let target, target.variant.map({ signedIn && offers($0) }) != false else { return false }
+    return (try? await target.verify(api: api)) != nil
+  }
+
   @MainActor public func verify(api: AccountAPI) async throws {
     let answer = try await api.send("pitch/\(link.code)", query: [.init(name: "variant", value: "any")])
     guard matches(answer["pitch"]) else { throw PitchError("no-pitch") }

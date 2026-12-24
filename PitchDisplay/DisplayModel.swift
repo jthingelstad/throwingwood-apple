@@ -165,6 +165,17 @@ import SwiftUI
   private var guestCards: PitchCards? {
     socialOn(.pitches) ? PitchCards(current: { nil }, renew: { nil }) : nil
   }
+  /// A signed-in TV watches with its account's card, a watcher's: the pitch server sends
+  /// the group's next game only to a card that has the mode (PROTOCOL.md section 5 "move").
+  /// It never makes this TV the account's device in use. A pitch it hosts stays a guest's.
+  private func cards(for link: PitchLink) -> PitchCards? {
+    guard link.observe, accountsOn, account.signedIn, socialOn(.pitches) else { return guestCards }
+    let keeper = CardKeeper(api: account.api)
+    keeper.use(pitch: link.code, watch: true)
+    return PitchCards(
+      current: { keeper.current() }, renew: { await keeper.renew() }, ready: { @MainActor in await keeper.ensure() },
+      elsewhere: { keeper.elsewhere })
+  }
   /// A caught error to the api's `report` (ErrorReporter: release device builds, within
   /// its caps, while versions.json's `errorReports` is on).
   private func reportError(_ error: Error, fileID: String = #fileID, line: Int = #line) {
@@ -311,6 +322,8 @@ import SwiftUI
     }
 
     func mode(_ variant: String, link: PitchLink? = nil, after: TVPlay.Kind? = nil) {
+      // a watcher throws nothing, so this TV's lag does not matter
+      if link == nil, checkedFirst({ $0.mode(variant, after: after) }) { return }
       remote()
       let name = account.player?.card?.name ?? Names.playerDefault(1)
       var launch = ModeLaunch(variant: variant, name: name, access: modes, account: nil, socket: server,
@@ -336,9 +349,23 @@ import SwiftUI
     /// PLAY THE COMPUTER: a match against the computer at `playLevel`.
     func playComputer() { startPlay(.match(scene: attract?.scene ?? "day", level: playLevel)) }
     /// CHECK THE REMOTE: the latency check on its own, then the start again.
-    func calibrate() { startPlay(nil) }
+    func calibrate() {
+      afterCheck = nil
+      startPlay(nil)
+    }
+
+    /// What waits for this TV's first latency check: its lag is measured before the first
+    /// throw on it, the lesson's and a mode's as well.
+    @ObservationIgnored private var afterCheck: ((DisplayModel) -> Void)?
+    private func checkedFirst(_ next: @escaping (DisplayModel) -> Void) -> Bool {
+      guard TVLatency.stored == nil else { return false }
+      startPlay(nil)
+      afterCheck = next
+      return true
+    }
 
     private func startPlay(_ kind: TVPlay.Kind?) {
+      if let kind, checkedFirst({ $0.startPlay(kind) }) { return }
       if let kind, !HandMilestones.shared.taught {
         mode("lesson", after: kind)
         return
@@ -389,6 +416,10 @@ import SwiftUI
       play?.end()
       play = nil
       if screen == .play { backToStart() }
+      // Menu on an unfinished check goes to the start, as before; the next try checks again
+      let next = afterCheck
+      afterCheck = nil
+      if TVLatency.stored != nil { next?(self) }
     }
   #endif
 
@@ -444,6 +475,35 @@ import SwiftUI
   func followGroup(_ watcher: PitchMove.Watcher) {
     remote()
     enter(watcher.link, create: false, watcher: watcher)
+  }
+
+  /// The host took the group to another game: this display goes too where it can, and says
+  /// so where it cannot (a signed-out TV, an iPad's or a Mac's display).
+  private func groupMoved(_ target: PitchMove?, from game: OnlinePitch) {
+    guard online === game else { return }
+    let owner = account.account?.id
+    Task {
+      #if os(tvOS)
+        let goes = await PitchMove.follows(
+          target, signedIn: accountsOn && account.signedIn, offers: { modes.offers($0) }, api: account.api)
+        guard online === game, screen == .pitch, owner == account.account?.id else { return }
+        if goes, let target, let id = target.variant {
+          off(toScreensaver: false)
+          mode(id, link: target.link)
+          return
+        }
+      #endif
+      say(gameText("The others went to play something else"))
+    }
+  }
+
+  /// A line over the pitch for a while.
+  private func say(_ line: String) {
+    notice = line
+    Task {
+      try? await Task.sleep(for: .seconds(20))
+      if notice == line { notice = "" }
+    }
   }
 
   func retryGroup(_ game: OnlinePitch, next: PitchMove.Watcher) async {
@@ -531,23 +591,31 @@ import SwiftUI
           guard !Task.isCancelled else { return }
         }
         guard let link else { throw PitchError("make-failed") }
-        #if os(tvOS)
-          if asks {
-            // a code says nothing of its game: the api does
-            let door = try await PitchDoor.find(link.code, api: account.api)
-            guard !Task.isCancelled else { return }
-            switch door {
-            case .kubb: break
-            case .none: throw PitchError("no-pitch")
-            case .mode(let id): return watchMode(id, link: link)
-            }
+        if asks {
+          // a code says nothing of its game: the api does
+          let door = try await PitchDoor.find(link.code, api: account.api)
+          guard !Task.isCancelled else { return }
+          switch door {
+          case .kubb: break
+          case .none: throw PitchError("no-pitch")
+          case .mode(let id):
+            #if os(tvOS)
+              return watchMode(id, link: link)
+            #else
+              // this display draws Kubb alone; the pitch server would only say "update"
+              notice = gameText("This display shows Kubb only. Open \(ModeLaunch.title(id)) in the game to watch this pitch.")
+              screen = .start
+              syncIdle()
+              return
+            #endif
           }
-        #endif
+        }
         let game = try OnlinePitch(
           url: server, link: link, create: create, name: try deviceName(),
           appVersion: Self.version, api: PitchAPI(base: PitchEndpoints.api, appVersion: Self.version),
-          identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared, cards: guestCards,
+          identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared, cards: cards(for: link),
           made: made, madePin: pin)
+        if link.observe { game.onMove = { [weak self, weak game] target in game.map { self?.groupMoved(target, from: $0) } } }
         // faces beside names (3.0, web #403)
         game.facesOn = socialOn(.pitches)
         attachSound(game.board)

@@ -1934,6 +1934,7 @@
 "This copy of the game has no pitch server, so friends cannot join this pitch. You can still play the computer." = "Den här versionen har ingen spelserver, så vänner kan inte gå med. Du kan fortfarande spela mot datorn.";
 "This device" = "Den här enheten";
 "This device kept the icon it had." = "Enheten behöll sin tidigare symbol.";
+"This display shows Kubb only. Open {0} in the game to watch this pitch." = "Den här skärmen visar bara Kubb. Öppna {0} i spelet för att titta på den här planen.";
 "This game" = "Det här spelet";
 "This game cannot go on" = "Spelet kan inte fortsätta";
 "This game could not be counted." = "Spelet kunde inte räknas.";
