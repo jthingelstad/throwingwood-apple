@@ -7,46 +7,46 @@ import KubbPitch
 /// app, so the kit's tests hold them.
 public enum TVHomeWords {
   public static let title = "Throwing Wood"
-  public static let practice = "PRACTICE"
-  public static let checkRemote = "CHECK THE REMOTE"
+  public static var practice: String { gameText("PRACTICE") }
+  public static var checkRemote: String { gameText("CHECK THE REMOTE") }
   /// The kiosk's two switches, behind a quiet link beside CHECK THE REMOTE (the board's
   /// home has no room for them).
-  public static let settings = "SETTINGS"
+  public static var settings: String { gameText("SETTINGS") }
   /// A pitch not on the list (its code read out, or the list switched off).
   /// The scene picker's go button from START A PITCH HERE and PRACTICE (PLAY A BOT's is
   /// SceneWords.play: "PLAY SNOW").
-  public static func startOn(_ name: String) -> String { "START ON \(name.uppercased())" }
-  public static func practiceOn(_ name: String) -> String { "PRACTICE ON \(name.uppercased())" }
+  public static func startOn(_ name: String) -> String { gameText("START ON \(name.uppercased())") }
+  public static func practiceOn(_ name: String) -> String { gameText("PRACTICE ON \(name.uppercased())") }
   /// The picker's bot level row, from PLAY A BOT.
-  public static let whoYouPlay = "WHO YOU PLAY"
+  public static var whoYouPlay: String { gameText("WHO YOU PLAY") }
 
   // Pick a pitch on the TV (3.0 polish, the TV board; PickWords has the rest)
   /// The one boxed button under the filters: a Quick Pitch hosted here, scene first.
-  public static let newPitch = "NEW PITCH"
+  public static var newPitch: String { gameText("NEW PITCH") }
   /// A row's word: the TV watches any pitch and hosts its owner's own; it never joins.
-  public static let watch = "WATCH"
-  public static let hostOwn = "HOST"
+  public static var watch: String { gameText("WATCH") }
+  public static var hostOwn: String { gameText("HOST") }
   /// HOST on a pitch whose record could not be had (no network, or it faded meanwhile).
-  public static let cannotHost = "Can't open that pitch here right now. Try again in a moment."
-  public static let play = "PLAY"
+  public static var cannotHost: String { gameText("Can't open that pitch here right now. Try again in a moment.") }
+  public static var play: String { gameText("PLAY") }
   /// Enter a code: twelve boxes and the TV's keyboard, then WATCH (no PIN step: the TV
   /// never asks for one).
-  public static let codeLabel = "CODE"
-  public static let codeLine = "The twelve letters on a friend's pitch card. The TV keyboard comes up underneath."
+  public static var codeLabel: String { gameText("CODE") }
+  public static var codeLine: String { gameText("The twelve letters on a friend's pitch card. The TV keyboard comes up underneath.") }
 
 }
 
 /// The TV lobby's words (the Devices board's "Apple TV · the lobby"; its seats and pill
 /// are the web's 3.1 lobby, `LobbyWords`).
 public enum TVLobbyBoardWords {
-  public static let start = "START"
-  public static let openSeat = "Open seat"
+  public static var start: String { gameText("START") }
+  public static var openSeat: String { gameText("Open seat") }
   /// The host's open seat: SELECT adds a Club bot there.
-  public static let addBot = "Add a bot"
+  public static var addBot: String { gameText("Add a bot") }
   /// Under the bot that plays a side nobody has taken.
-  public static let playsUnlessJoined = "plays if nobody joins"
-  public static let scan = "Scan to join with your phone"
-  public static let leave = "LEAVE PITCH"
+  public static var playsUnlessJoined: String { gameText("plays if nobody joins") }
+  public static var scan: String { gameText("Scan to join with your phone") }
+  public static var leave: String { gameText("LEAVE PITCH") }
   /// The bot that plays a side nobody has taken: "Club Bot" (the engine's empty-side
   /// computer, at the pitch's level), shown before the match as that side's player.
   public static func emptySideBot(_ level: String?) -> String { SeatWords.botName(level) }
@@ -60,23 +60,23 @@ public enum TVLobbyBoardWords {
 public enum TVPinWords {
   /// "FROSTY LANTERN · JOIN ON YOUR PHONE", or the second half alone.
   public static func kicker(_ pitchName: String?) -> String {
-    (pitchName.map { $0.uppercased() + " · " } ?? "") + "JOIN ON YOUR PHONE"
+    (pitchName.map { $0.uppercased() + " · " } ?? "") + gameText("JOIN ON YOUR PHONE")
   }
   /// "PIN 4827".
-  public static func pin(_ digits: String) -> String { "PIN \(digits)" }
-  public static let hiddenPin = "PIN · · · ·"
-  public static let line = "Scan the code, then type the PIN."
-  public static let hiddenLine = "Scan the code, then ask for the PIN."
+  public static func pin(_ digits: String) -> String { gameText("PIN \(digits)") }
+  public static var hiddenPin: String { gameText("PIN · · · ·") }
+  public static var line: String { gameText("Scan the code, then type the PIN.") }
+  public static var hiddenLine: String { gameText("Scan the code, then ask for the PIN.") }
   /// A PIN this TV did not set (another device was host, or this TV joined again).
-  public static let notKnown = "This pitch has a PIN. Ask the host."
-  public static let show = "SHOW PIN"
-  public static let hide = "HIDE PIN"
-  public static let add = "ADD A PIN"
-  public static let fresh = "NEW PIN"
-  public static let clear = "CLEAR PIN"
-  public static let addLine = "Anyone new needs the code and a PIN this TV picks. People already here stay."
+  public static var notKnown: String { gameText("This pitch has a PIN. Ask the host.") }
+  public static var show: String { gameText("SHOW PIN") }
+  public static var hide: String { gameText("HIDE PIN") }
+  public static var add: String { gameText("ADD A PIN") }
+  public static var fresh: String { gameText("NEW PIN") }
+  public static var clear: String { gameText("CLEAR PIN") }
+  public static var addLine: String { gameText("Anyone new needs the code and a PIN this TV picks. People already here stay.") }
   /// A pitch this TV watches that asks for a PIN: the TV never types one.
-  public static let watchRefused = "This pitch has a PIN. Watch it from a phone."
+  public static var watchRefused: String { gameText("This pitch has a PIN. Watch it from a phone.") }
 }
 
 /// The join card's PIN block as the TV shows it: whether the remote has hidden it, and

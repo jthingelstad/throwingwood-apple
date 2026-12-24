@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -17,7 +18,7 @@ struct HowToCard: View {
 
   private var nextTitle: String {
     guard last else { return HowToThrow.next }
-    return model.howToReturn == .match ? HowToThrow.play : "DONE"
+    return model.howToReturn == .match ? HowToThrow.play : gameText("DONE")
   }
 
   var body: some View {
@@ -25,7 +26,7 @@ struct HowToCard: View {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(HowToThrow.title).cardTitle().accessibilityAddTraits(.isHeader)
         #if targetEnvironment(macCatalyst)
-        Text("Drag or use arrows to aim. Click or press Space for each step. Move with W A S D, adjust arc with R / F and tilt or spin with Q / E. Esc opens the menu.")
+        Text(gameText("Drag or use arrows to aim. Click or press Space for each step. Move with W A S D, adjust arc with R / F and tilt or spin with Q / E. Esc opens the menu."))
           .font(bodyFont(16)).foregroundStyle(Color.woodInk).fixedSize(horizontal: false, vertical: true)
         #endif
         if screen.wide {

@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import Observation
 import SwiftUI
@@ -15,7 +16,7 @@ import UIKit
   }
   var available: Bool { UIApplication.shared.supportsAlternateIcons }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// The review pictures: the icon a review launch asks for (`REVIEW_APP_ICON`, a
     /// scene id), chosen as a player would once the card is on screen.
     func reviewChoice() async {
@@ -82,11 +83,11 @@ struct AppIconSettings: View {
   var body: some View {
     if choice.available {
       VStack(alignment: .leading, spacing: 6) {
-        Text("App icon").labelStyle().foregroundStyle(Color.woodInk).accessibilityHidden(true)
+        Text(gameText("App icon")).labelStyle().foregroundStyle(Color.woodInk).accessibilityHidden(true)
         tiles
-        if choice.refused { Text("This device kept the icon it had.").helperText() }
+        if choice.refused { Text(gameText("This device kept the icon it had.")).helperText() }
       }
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         .task { await choice.reviewChoice() }
       #endif
     }
@@ -117,7 +118,7 @@ struct AppIconSettings: View {
       }
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("App icon")
+    .accessibilityLabel(gameText("App icon"))
   }
 
   private func tile(_ icon: AppIconArt.Icon, index: Int, count: Int) -> some View {

@@ -11,10 +11,8 @@ available = {
         {"name": "Apple TV 4K (3rd generation)", "udid": "tv"},
         {"name": "Apple TV 4K (3rd generation) (at 1080p)", "udid": "hd"},
         {"name": "Apple TV 4K (4th generation)", "udid": "missing", "isAvailable": False}],
-    "com.apple.CoreSimulator.SimRuntime.xrOS-26-5": [{"name": "Apple Vision Pro", "udid": "vision"}],
 }
 assert destination("tvOS", available) == "tv"
-assert destination("visionOS", available) == "vision"
 try:
     destination("tvOS", {})
 except ValueError:
@@ -28,15 +26,13 @@ assert not plan(["ThrowingWood/GameView.swift"])["smoke"]
 for path in ("ThrowingWoodTV/X.swift", "ThrowingWoodTVUITests/StartTests.swift",
              "PitchDisplay/DisplayHome.swift"):
     assert plan([path])["smoke"], path
-for path in ("ThrowingWoodVision/Game.swift", "ThrowingWoodVisionUITests/VisionTests.swift"):
-    assert not plan([path])["smoke"], path  # frozen
 assert not plan(["ThrowingWoodKit/Sources/KubbPitch/Emotes.swift"])["smoke"]
 
 assert plan(["docs/test.md"])["targets"] == []
 assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["tvOS"]
-# visionOS is frozen: nothing builds the headset app, whatever changes
 assert "visionOS" not in ALL
-assert plan(["ThrowingWoodVision/X.swift", "ThrowingWoodVisionUITests/VisionTests.swift"])["targets"] == []
+assert "ThrowingWoodVision" not in Path("ThrowingWood.xcodeproj/project.pbxproj").read_text()
+assert not Path("ThrowingWood.xcodeproj/xcshareddata/xcschemes/ThrowingWoodVision.xcscheme").exists()
 assert "visionOS" not in plan([], broad=True)["targets"]
 assert set(plan(["PitchDisplay/view.swift"])["targets"]) == {"iOS", "tvOS", "macOS"}
 assert plan(["ThrowingWood/GameView.swift"])["targets"] == ["iOS", "macOS"]
@@ -71,7 +67,7 @@ BASE = tag("everyChange")
 assert {"ProtocolTests", "ConformanceTests", "WordsContractTests", "PieceSpecsTests"} <= BASE
 assert {"SlicedPitchTests", "BestOfTests", "OnlineTests", "WatcherCatchUpTests"} <= tag("fullMatch")
 assert readers_of()["PitchRenderer"] == {"RendererTests", "SceneTests"}  # the suite below the comment, not its file
-assert screens()["HomeShell"] == {"HomeAccountChipTests"}
+assert screens()["HomeShell"] == {"HomeAccountChipTests", "RewardMomentsTests"}
 for module in MODULES:
     used = {t for t in ("everyChange", "fullMatch")
             if any(f"(.tags(" in x.read_text() and f".{t}" in x.read_text() for x in Path("ThrowingWoodKit/Tests", module).rglob("*Tests.swift"))}
@@ -99,11 +95,12 @@ assert not anchored.search("KubbRendererTests.PitchGroundTests/beach()")
 
 for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"),
                       ("MatchCards", "SceneTiles"), ("YourPitches", "PitchCardPage"),
-                      ("HomeShell", "HomeAccountChip"), ("BackyardLobby", "Backyard"),
+                      ("PushAlerts", "RewardMoments"), ("BackyardLobby", "Backyard"),
                       ("YouTab", "ProfileRows")):
     path = "ThrowingWood/" + screen + ".swift"
     assert Path(path).is_file() and Path("ThrowingWoodUITests/" + suite + "Tests.swift").is_file()
     assert plan([path])["ui"] == [suite + "Tests"]
+assert plan(["ThrowingWood/HomeShell.swift"])["ui"] == ["HomeAccountChipTests", "RewardMomentsTests"]
 
 # The phone is built once, outside the other Swift targets. A helper change
 # covers every test, even a suite the grouping policy has never heard of.
@@ -165,13 +162,18 @@ assert destination("iPadOS", phones) == "ipad"
 assert workflow(plan(["ThrowingWoodUITests/ElementWait.swift"]))["iphone"] == "split"
 
 names = sorted(p.stem for p in Path("ThrowingWoodUITests").glob("*Tests.swift"))
+from ci import LONG_UI
+assert LONG_UI <= set(names)  # a renamed suite is renamed there too
+for chosen in (sorted(LONG_UI), sorted(LONG_UI | {"HomeAccountChipTests", "SettingsTextTests"}), names):
+    parts = [{f.split("/")[1] for f in g["flags"]} for g in workflow({"targets": ["iOS"], "ui": chosen})["groups"]]
+    assert len(parts) == 2 and all(len(part & LONG_UI) in (1, 2) for part in parts)  # never all on one runner
 universe = set(names) | {"NewTests"}
 for size in range(1, len(names) + 1):
     chosen = names[:size]
     for request in (chosen, ["*", *chosen]):
         full = "*" in request
         jobs = workflow({"targets": ["iOS"], "ui": request})
-        assert jobs["iphone"] == ("split" if full or size >= 5 else "test")
+        assert jobs["iphone"] == ("split" if full or size >= 5 or len(LONG_UI & set(chosen)) > 1 else "test")
         groups = []
         for group in jobs["groups"]:
             flags = group["flags"]
@@ -245,6 +247,42 @@ def check_signin_inputs(platform):
 
 for platform in ["iOS", "macOS"]:
     check_signin_inputs(platform)
+
+# The exported Mac app: the App Store's signature, never the archive's development one.
+spec = importlib.util.spec_from_file_location("macexport", "scripts/check-mac-export.py")
+mac_export = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mac_export)
+
+def mac_export_error(arch=None, authority="Apple Distribution: Example", profile=None, changed=None):
+    good = {**plistlib.loads(mac_export.ENTITLEMENTS.read_bytes()), **dict.fromkeys(mac_export.PUSH, "production"),
+            "com.apple.application-identifier": "TEAM." + mac_export.APP}
+
+    def read(args, **kwargs):
+        if args[0] == "security":
+            return plistlib.dumps({"Entitlements": {mac_export.SIGN_IN: ["Default"]}, **(profile or {})})
+        this = args[args.index("--arch") + 1]
+        if "-dvv" in args:
+            return f"Identifier=x\nAuthority={authority}\nAuthority=Apple Root CA\n".encode()
+        signed = {**good, **(changed or {})} if this == arch else good
+        return plistlib.dumps({key: value for key, value in signed.items() if value is not None})
+
+    try:
+        mac_export.check(Path("Game.app"), read)
+    except ValueError as error:
+        return str(error)
+
+assert mac_export_error() is None
+assert "distribution" in mac_export_error(authority="Apple Development: Example")
+assert "named devices" in mac_export_error(profile={"ProvisionedDevices": ["one"]})
+assert "Sign in with Apple" in mac_export_error(profile={"Entitlements": {}})
+for arch in ("arm64", "x86_64"):
+    for key, value, words in [("get-task-allow", True, "debugging"), ("aps-environment", "development", "push"),
+                              (mac_export.SIGN_IN, None, mac_export.SIGN_IN),
+                              ("com.apple.security.app-sandbox", None, "app-sandbox"),
+                              ("com.apple.application-identifier", "TEAM.other", "identifier")]:
+        error = mac_export_error(arch, changed={key: value})
+        assert error and words in error and error.endswith(arch), (arch, key, error)
+
 # The release status is posted once, and a rerun restores one a failed post left missing.
 import os, stat, subprocess
 def release_status(existing, post_fails=False):
@@ -273,11 +311,15 @@ for existing in ("", "failure", "pending"):
 code, posts, err = release_status("", post_fails=True)
 assert code == 1 and len(posts) == 1 and "Restore the release record" in err
 flight = Path("scripts/testflight.sh").read_text()
+# A Mac build is internal only unless --external says otherwise, and never uploads unchecked.
+assert flight.index("check-mac-export.py") < flight.rindex("xcodebuild -exportArchive")
+for args in (["--mac", "--external", "--archive-only"], ["--mac", "--all"]):
+    assert subprocess.run(["scripts/testflight.sh", *args], capture_output=True).returncode == 64, args
 taken = flight.index("already has $platform build")
 assert flight.index("scripts/release-status.sh", taken) < flight.index("exit 0", taken)
 assert flight.rstrip().endswith('scripts/release-status.sh "$repo" "$sha" "$version" "$build"')
 # The release suite runs the whole kit, Debug and optimized, each in one watched pass.
 check = Path("scripts/local-check.sh").read_text()
 assert check.count("scripts/test-watch.sh swift test") == 2 and "--filter" not in check
-assert "ui-lane.sh visionOS" not in check  # frozen: the release suite runs no Vision lane
+assert "ui-lane.sh visionOS" not in check
 print("CI plan, release reuse, release status and Apple sign-in checks passed")

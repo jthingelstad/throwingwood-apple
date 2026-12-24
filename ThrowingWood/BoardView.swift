@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import UIKit
 
@@ -41,14 +42,14 @@ import UIKit
   /// it for a second; the controls drawn over the pitch stay still.
   private var king = KingMoment.Clock()
   private let kingWord = KingWordView()
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var reviewNudge: Double?
     /// The ring frozen at this time for the POWER and RELEASE stills.
     private var reviewNow: TimeInterval?
     /// A review still with the finger held on the meter (wind, drivemeterwound).
     private var reviewHeld = false
   #endif
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var reviewReady = false, signalled = false
     private let reviewMode = ProcessInfo.processInfo.environment["PITCH_REVIEW"]
     private let matchReview = ProcessInfo.processInfo.environment["MATCH_REVIEW"]
@@ -66,23 +67,24 @@ import UIKit
     var timingRate: Int { window?.windowScene?.screen.maximumFramesPerSecond ?? 60 }
   #endif
 
-  static let practiceWords =
-    "Practice pitch. " + MeterPlace.howTo
+  static func practiceWords(hand: Bool) -> String {
+    gameText("Practice pitch. ") + (hand ? MeterWords.spokenHand : MeterPlace.howTo)
+  }
 
   /// What VoiceOver reads for the pitch: only where the pitch itself is the screen
   /// (practice). In a match its drawn controls are read through MatchScreen's readers, in
   /// order; behind home, a card or a lobby it is scenery, and no element at all.
   override var isAccessibilityElement: Bool {
-    get { Self.spoken(model.screen) != nil }
+    get { Self.spoken(model.screen, hand: pitch.throwsHand) != nil }
     set {}
   }
   override var accessibilityLabel: String? {
-    get { Self.spoken(model.screen) }
+    get { Self.spoken(model.screen, hand: pitch.throwsHand) }
     set {}
   }
-  static func spoken(_ screen: GameModel.Screen) -> String? {
+  static func spoken(_ screen: GameModel.Screen, hand: Bool) -> String? {
     switch screen {
-    case .practice: practiceWords
+    case .practice: practiceWords(hand: hand)
     default: nil
     }
   }
@@ -138,7 +140,7 @@ import UIKit
   static let calmRate = CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
   private var calmed = false
   private func calm(_ on: Bool) {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if matchReview == "neighbourstiming" { return }  // measured at the full rate
     #endif
     guard on != calmed, let display else { return }
@@ -148,7 +150,7 @@ import UIKit
   func wake() {
     nudgeWake?.invalidate()
     nudgeWake = nil
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewReady && (matchReview != nil || (reviewMode != nil && reviewMode != "timing")) {
         return
       }
@@ -216,7 +218,7 @@ import UIKit
     let now = link.targetTimestamp
     let dt = previous.map { now - $0 } ?? (now - link.timestamp)
     previous = now
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if ProcessInfo.processInfo.environment["ONLINE_REVIEW"] == "flight", pitch.playing {
         if !reviewReady {
           reviewReady = true
@@ -376,7 +378,7 @@ import UIKit
         if mode != "timing" { return }
       }
     #endif
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       let start = CACurrentMediaTime()
       if reviewMode == "timing", pitch.result != nil { timing.finish() }
     #endif
@@ -406,7 +408,10 @@ import UIKit
       #if targetEnvironment(macCatalyst)
       judged -= model.mac.correction
       #endif
-      if let c = input.late(at: judged, now: CACurrentMediaTime()) { letGo(c) }
+      if let c = input.late(at: judged, now: CACurrentMediaTime()) {
+        if pitch.dial.timing != nil { model.count(.handLetDown) }
+        letGo(c)
+      }
       publishStep()
       stepNudge()
       let kingLive = stepKing()
@@ -423,7 +428,7 @@ import UIKit
         if pitch.playing { gesture = nil }
         model.refresh()
         setNeedsDisplay()
-        #if targetEnvironment(simulator)
+        #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
           if reviewMode == "timing", pitch.playing, pitch.result == nil { timing.tick(start) }
         #endif
       } else if gesture == nil && !pitch.playing && pitch.result == nil && !pitch.wantsFrames && !neighboursLive {
@@ -549,7 +554,7 @@ import UIKit
     setNeedsDisplay()
   }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var lastReviewLayout = ""
     /// The review's layout on a phone on its side, for the review tools: the safe
     /// area iOS gives, the meter, the plan block's place and the minimap, in
@@ -624,7 +629,7 @@ import UIKit
     guard let ctx = UIGraphicsGetCurrentContext() else { return }
     syncWide()
     syncRail()
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       let start = CACurrentMediaTime()
       defer { if reviewMode == "timing" { timing.draw(start) } }
     #endif
@@ -658,7 +663,7 @@ import UIKit
         neighbours: backdrop ? nil : model.neighbours.drawn(turned: pitch.scene.neighboursTurned),
         scenery: true)
     }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if matchReview == "neighbourstiming" { neighbourTiming.frame(board: self, look: look, reduced: reduced) }
       if reviewMode != nil || matchReview != nil { writeReviewLayout() }
       if let mode = reviewMode, matchReview == nil, reviewReady, !signalled, model.error == nil,
@@ -753,8 +758,8 @@ import UIKit
     // The tap's held display (its arm 1.2 s, gone at 1.6 s) stays up while the throw
     // flies, as on the web (Codex on PR 143: the flight starts at the tap, so drawn only
     // under the guard below it vanished at once); never over a watched raise or the
-    // hand-off.
-    if pitch.playing, model.screen == .practice || model.screen == .match, !pitch.raiseShowing, !pitch.wideOn,
+    // hand-off. The old ring's alone: a hand's throw never had this meter on screen.
+    if pitch.playing, !pitch.throwsHand, model.screen == .practice || model.screen == .match, !pitch.raiseShowing, !pitch.wideOn,
       pitch.handoff == nil, let bar = hudShown()
     {
       let timed = timedDial(linear: true)
@@ -777,14 +782,24 @@ import UIKit
       let watching = model.screen == .match && pitch.need?.aims == true && !pitch.canAim
       let distance = watching ? nil : MeterWords.distance(pitch.distance)
       var press = false
-      if watching {
-        let team = pitch.need?.side == "B"
-        let bar = homeBar
-        let d = pitch.dial
-        ThrowHud.draw(ctx, bar, d, alpha: ThrowHud.tune.watchAlpha, mono: skin.mono)
-        hud.hudWords(
-          bar, d, lines: [ThrowHud.watchWords], width: bounds.width, alpha: ThrowHud.tune.watchAlpha,
-          fill: skin.mono ? .white : UIColor(team ? skin.teamB : skin.teamA))
+      if pitch.dial.timing != nil {
+        if pitch.canAim, let frame = input.hand?.frame(at: CACurrentMediaTime()) {
+          let box = HandOverlay.bounds(size: bounds.size, safe: insets, side: model.meter.side,
+                                       over: model.throwButton(size: bounds.size, safe: insets))
+          HandOverlay.draw(in: ctx, bounds: box, frame: frame, piece: pitch.projectile == "kubb" ? .kubb : .baton,
+                           words: .selected, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+        }
+      } else if watching {
+        // the old ring's alone: a hand's throw shows another's turn no meter, as on the web
+        if !pitch.throwsHand {
+          let team = pitch.need?.side == "B"
+          let bar = homeBar
+          let d = pitch.dial
+          ThrowHud.draw(ctx, bar, d, alpha: ThrowHud.tune.watchAlpha, mono: skin.mono)
+          hud.hudWords(
+            bar, d, lines: [ThrowHud.watchWords], width: bounds.width, alpha: ThrowHud.tune.watchAlpha,
+            fill: skin.mono ? .white : UIColor(team ? skin.teamB : skin.teamA))
+        }
       } else if let bar = hudShown() {
         let d = timed.dial
         ThrowHud.draw(ctx, bar.g, d, alpha: bar.alpha, mono: skin.mono)
@@ -884,6 +899,7 @@ import UIKit
   /// BATON or NEXT KUBB while the last throw's flag shows between two of a turn.
   var buttonWords: String? {
     if let words = input.buttonWords(now: CACurrentMediaTime()) { return words }
+    if pitch.dial.timing != nil { return HandWords.selected.button(.throw) }
     if let next = TimedThrow.nextWords(flag: pitch.result?.flag, railN: pitch.railN, projectile: pitch.projectile) {
       return next
     }
@@ -1272,6 +1288,7 @@ import UIKit
       case .thrown(let back, let stop, let contact):
         release(back: back, stop: stop, contact: contact)
       case .letDown(let contact):
+        if pitch.dial.timing != nil { model.count(.handLetDown) }
         letGo(contact)
         wake()
       case .swing, nil:
@@ -1291,7 +1308,7 @@ import UIKit
     stepNudge()
     nudge.input()
     guard let contact = pitch.beginMeterInput() else { return }
-    input.start(at: time, level: model.timedThrowLevel, contact: contact)
+    input.start(at: time, level: model.timedThrowLevel, contact: contact, dial: pitch.dial)
     nudge.meterPressed()
     publishStep()
     wake()
@@ -1384,9 +1401,14 @@ import UIKit
       return
     }
     run {
-      let thrown =
-        try model.online?.applyTimedThrow(back: back, stop: stop, contact: contact)
-        ?? pitch.applyTimedThrow(back: back, stop: stop, contact: contact)
+      let thrown: Bool
+      if pitch.dial.timing != nil {
+        let hand = HandThrow.Hand(back: back, stop: stop)
+        thrown = try model.online?.applyHand(hand, contact: contact) ?? pitch.applyHand(hand, contact: contact)
+      } else {
+        thrown = try model.online?.applyTimedThrow(back: back, stop: stop, contact: contact)
+          ?? pitch.applyTimedThrow(back: back, stop: stop, contact: contact)
+      }
       nudge.pressEnded(thrown: thrown)
       if thrown { UserDefaults.standard.set(nudge.thrown, forKey: "pitch.throwsMade") }
     }
@@ -1400,14 +1422,14 @@ import UIKit
     return nudgeShow.show && nudgeShow.alpha > 0 ? nudgeShow.t : nil
   }
   private var ghostReduced: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewGhost, ProcessInfo.processInfo.environment["NUDGE_STILL"] != nil { return true }
     #endif
     return UIAccessibility.isReduceMotionEnabled
   }
   private var reviewGhost: Bool { reviewNudgeAt != nil }
   private var reviewNudgeAt: Double? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       return reviewNudge
     #else
       return nil
@@ -1417,7 +1439,7 @@ import UIKit
   /// The heads-up display's bar at its home and its alpha: while the ring runs (or a
   /// review still holds it), and while the tap's arm is held and fading.
   private func hudShown() -> (g: LinearMeter, alpha: CGFloat)? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewHeld { return (homeBar, 1) }
     #endif
     return input.hudAlpha(now: CACurrentMediaTime()).map { (homeBar, $0) }
@@ -1427,7 +1449,7 @@ import UIKit
   /// last tap's arm and words a moment after it, else the engine's (the web's timedDial).
   private func timedDial(linear: Bool) -> (dial: DialState, prompt: String?) {
     var now = CACurrentMediaTime()
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let t = reviewNow { now = t }
     #endif
     let (shown, words) = input.dial(pitch.dial, now: now)
@@ -1562,7 +1584,7 @@ import UIKit
     wake()
   }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// Review stills use the actual pitch, dial input, clock and drawing layers.
     private func prepareReview(_ mode: String) throws {
       guard ["aim", "flight", "rest", "timing", "wind", "beside", "marks", "nudge", "power", "release", "slide"].contains(mode)

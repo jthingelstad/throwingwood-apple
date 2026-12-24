@@ -1,9 +1,7 @@
 # Throwing Wood for Apple platforms: agent guide
 
 Kubb: Throwing Wood for iPhone, iPad and Mac (Mac Catalyst, ThrowingWoodMac,
-docs/DISTRIBUTION.md), plus two more apps from the same package: the
-Apple TV app (`ThrowingWoodTV`; docs/TVOS.md) and the Apple Vision Pro app
-(`ThrowingWoodVision`, a solo game; docs/VISIONOS.md), **frozen** since 2026-12-21. The game itself is
+docs/DISTRIBUTION.md), and the Apple TV app (`ThrowingWoodTV`). The game itself is
 [kubb-engine](https://github.com/jthingelstad/kubb-engine), the Lua rules, physics and
 session the web (throwingwood.com, repository `throwingwood-web`) and the Playdate run
 too. **The web is the reference client**: its words, numbers, layout and protocol come
@@ -25,10 +23,8 @@ here means the same heading there.
 - **Pull requests only**; rebase merges. Codex reviews each one: fix or answer every
   finding. Jamie's standing approval: merge your own pull request once CI is green and
   Codex is handled.
-- **visionOS is frozen** (Jamie, 2026-12-21). No work on `ThrowingWoodVision` or
-  `ThrowingWoodVisionUITests`, no visionOS builds, uploads or simulator runs. Leave the
-  code in place; do not delete it and do not fix it when a kit change breaks it. CI and
-  `scripts/testflight.sh` skip it. Only Jamie lifts the freeze.
+- **Apple Vision Pro** retired on the 4.0 line. Keep the shipping 3.2 app and
+  its store record intact. [Historical source](docs/VISIONOS.md) stays in Git.
 - **Releases.** `scripts/testflight.sh` has standing approval to sign and upload to
   TestFlight from Otto (Jamie's Mac). Jamie submits for Beta and App Review, manages tester
   groups, price and account settings, and approves any install on a physical device.

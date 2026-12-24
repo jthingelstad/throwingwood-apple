@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 import UIKit
@@ -21,7 +22,7 @@ struct TVPlayScreen: View {
       .focusEffectDisabled()
       .focused($focused)
       .onAppear { focused = true }
-      .accessibilityLabel(play.kind == nil ? TVPlayWords.checkTitle : "The pitch")
+      .accessibilityLabel(play.kind == nil ? TVPlayWords.checkTitle : gameText("The pitch"))
       if play.check == nil, play.kind != nil {
         TVPlayHeader(play: play)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -71,7 +72,7 @@ struct TVPlayHeader: View {
       if !play.title.isEmpty { Text(play.title).font(bigDisplay(30)) }
       if let counts = play.counts { Text(counts).font(bigText(20, .bold)) }
       if !play.line.isEmpty { Text(play.line).font(bigText(22, .semibold)) }
-      if let chips = play.chipsEarned { Text("+\(chips) chips").font(bigText(22, .semibold)) }
+      if let chips = play.chipsEarned { Text(gameText("+\(chips) chips")).font(bigText(22, .semibold)) }
       if !play.help.isEmpty { Text(play.help).font(bigText(20)).opacity(0.85) }
     }
     .foregroundStyle(Color.displayInk)
@@ -111,8 +112,8 @@ struct TVSetupList: View {
           .accessibilityAddTraits(on ? .isSelected : [])
           .accessibilityIdentifier("tv-setup-\(r)")
         }
-        Text(TVPlayWords.aimHelp + " · " + TVPlayWords.setupHelp).font(bigText(16)).lineLimit(1)
-          .minimumScaleFactor(0.7)
+        Text(TVPlayWords.aimHelp + " · " + TVPlayWords.setupHelp).font(bigText(18)).lineLimit(3)
+          .fixedSize(horizontal: false, vertical: true)
           .foregroundStyle(Color.displayInk).opacity(0.85)
           .padding(.horizontal, 14).padding(.vertical, 8)
       }
@@ -144,7 +145,15 @@ struct TVPlayHud: View {
             }
           }
           .opacity(shown.alpha)
-          TVMeter(dial: shown.dial, alpha: shown.alpha)
+          if shown.dial.timing == nil { TVMeter(dial: shown.dial, alpha: shown.alpha) }
+          else if let frame = play.hand?.frame(at: TVPlay.now()) {
+            Canvas { context, size in
+              context.withCGContext { cg in
+                HandOverlay.draw(in: cg, bounds: CGRect(origin: .zero, size: size), frame: frame,
+                                 piece: play.session?.projectile == "kubb" ? .kubb : .baton, words: .selected)
+              }
+            }.frame(width: 400, height: 400)
+          }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(shown.words.joined(separator: ", "))

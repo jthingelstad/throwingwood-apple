@@ -45,6 +45,9 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
   public var fadesAt: Int? = nil
   /// (3.0) The pitch's most used emotes, as the api gave them (Most used here).
   public var emotes: [EmoteCount] = []
+  /// `GET pitch/<code>` only: it has a PIN and has not let this player in, so the api names
+  /// nobody who plays there and refuses a follow.
+  public var playersHidden = false
   public var id: String { code }
 
   public struct Maker: Equatable, Sendable {
@@ -78,7 +81,7 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
       code: code, name: name, scene: scene, mode: mode, open: open, quick: quick, listed: listed, pin: pin, mine: mine,
       pinCode: pinCode, point: point, made: made, last: last, faded: faded,
       games: games, regulars: regulars, played: played, followed: followed, plays: plays, players: players,
-      tag: tag, maker: maker, yourGames: yourGames, on: on, fadesAt: fadesAt, emotes: emotes)
+      tag: tag, maker: maker, yourGames: yourGames, on: on, fadesAt: fadesAt, emotes: emotes, playersHidden: playersHidden)
   }
 
   /// `needsCode` false: a card that may carry no code (a tag's answer for an Invite only
@@ -108,7 +111,8 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
       },
       yourGames: node["you"]?["games"]?.int.map { max(0, $0) },
       on: (node["on"]?.int ?? node["on"]?["players"]?.int.map { $0 + (node["on"]?["watchers"]?.int ?? 0) }).map { max(0, $0) },
-      fadesAt: ms("fadesAt").flatMap { $0 > 0 ? $0 : nil }, emotes: EmoteCount.list(node["emotes"]))
+      fadesAt: ms("fadesAt").flatMap { $0 > 0 ? $0 : nil }, emotes: EmoteCount.list(node["emotes"]),
+      playersHidden: flag("playersHidden"))
   }
 }
 
@@ -243,8 +247,10 @@ public struct PitchPlayersPage: Equatable, Sendable {
   public var players: [Row]
   public var total: Int
   public var next: String?
-  public init(players: [Row] = [], total: Int = 0, next: String? = nil) {
-    (self.players, self.total, self.next) = (players, total, next)
+  /// The pitch has a PIN and has not let this player in (`PitchRecord.playersHidden`).
+  public var hidden: Bool
+  public init(players: [Row] = [], total: Int = 0, next: String? = nil, hidden: Bool = false) {
+    (self.players, self.total, self.next, self.hidden) = (players, total, next, hidden)
   }
   public static func read(_ a: JSONNode) -> PitchPlayersPage {
     PitchPlayersPage(
@@ -254,40 +260,45 @@ public struct PitchPlayersPage: Equatable, Sendable {
           name: name, king: p["king"]?.string, tag: Tags.read(p["tag"]?.string), games: max(0, p["games"]?.int ?? 0),
           last: p["last"]?.int ?? p["last"]?.double.map { Int($0) }, maker: p["maker"]?.bool == true,
           you: p["you"]?.bool == true)
-      }, total: max(0, a["total"]?.int ?? 0), next: a["next"]?.string.flatMap { $0.isEmpty ? nil : $0 })
+      }, total: max(0, a["total"]?.int ?? 0), next: a["next"]?.string.flatMap { $0.isEmpty ? nil : $0 },
+      hidden: a["hidden"]?.bool == true)
   }
 }
 
 /// The making card's words (the web's src/ui/make-pitch.js `MAKE_WORDS`), word for word.
 public enum MakeWords {
-  public static let kicker = "NEW PITCH"
-  public static let title = "Make your pitch"
-  public static let lead = "Pick these once. They stay with the pitch. The game's options are in the lobby."
-  public static let scene = "Scene"
-  public static let name = "Name"
-  public static let mode = "Who can find it"
-  public static let pin = "PIN to get in"
+  public static var kicker: String { gameText("NEW PITCH") }
+  public static var title: String { gameText("Make your pitch") }
+  public static var lead: String { gameText("Pick these once. They stay with the pitch. The game's options are in the lobby.") }
+  public static var scene: String { gameText("Scene") }
+  public static var name: String { gameText("Name") }
+  public static var mode: String { gameText("Who can find it") }
+  public static var pin: String { gameText("PIN to get in") }
   /// Under the typed name (3.0, web #408): an empty one is none.
-  public static let nameNote = "Leave it empty and the pitch goes by its tag."
-  public static let pinNote =
-    "Leave it empty and anyone with the link gets in. With four numbers here, anyone new needs the link and the PIN."
-  public static let badPin = "A PIN is four numbers. Or leave it empty."
-  public static let make = "MAKE THE PITCH"
-  public static let making = "MAKING…"
-  public static let cancel = "CANCEL"
-  public static let failed = "Could not reach the server. Check the connection and try again."
-  public static let quick = "Quick Pitch"
-  public static let quickNote =
-    "For the friends you send the link to. It ends a day after everyone leaves. Sign in to make a pitch that lasts: open to others, nearby, or with a PIN."
-  public static let signIn = "SIGN IN"
-  public static let notSignedIn = "Not signed in. You can still start a Quick Pitch."
+  public static var nameNote: String { gameText("Leave it empty and the pitch goes by its tag.") }
+  public static var pinNote: String {
+    gameText("Leave it empty and anyone with the link gets in. With four numbers here, anyone new needs the link and the PIN.")
+  }
+  public static var badPin: String { gameText("A PIN is four numbers. Or leave it empty.") }
+  public static var make: String { gameText("MAKE THE PITCH") }
+  public static var making: String { gameText("MAKING…") }
+  public static var cancel: String { gameText("CANCEL") }
+  public static var failed: String { gameText("Could not reach the server. Check the connection and try again.") }
+  public static var quick: String { gameText("Quick Pitch") }
+  public static var quickNote: String {
+    gameText("For the friends you send the link to. It ends a day after everyone leaves. Sign in to make a pitch that lasts: open to others, nearby, or with a PIN.")
+  }
+  public static var signIn: String { gameText("SIGN IN") }
+  public static var notSignedIn: String { gameText("Not signed in. You can still start a Quick Pitch.") }
   /// The api's answers to MAKE THE PITCH the card says itself.
-  public static let errors: [String: String] = [
-    "make-signed-out": "You were signed out. Sign in again to make this pitch.",
-    "make-failed": "Couldn't make the pitch. Try again.",
-    "bad-pin": "A PIN is four numbers. Or leave it empty.",
-    "slow-down": "Lots of new pitches from here just now. Wait a while and try again.",
-  ]
+  public static var errors: [String: String] {
+    [
+      "make-signed-out": gameText("You were signed out. Sign in again to make this pitch."),
+      "make-failed": gameText("Couldn't make the pitch. Try again."),
+      "bad-pin": gameText("A PIN is four numbers. Or leave it empty."),
+      "slow-down": gameText("Lots of new pitches from here just now. Wait a while and try again."),
+    ]
+  }
   /// The web's `makeError`: the api's refusal as the card's own code.
   public static func error(_ error: Error) -> PitchError {
     let code = (error as? PitchError)?.code
@@ -310,19 +321,19 @@ public enum MakeWords {
 /// its maker pulled up stakes) or a Quick Pitch from yesterday.
 public enum GoneWords {
   public enum Why: String, Sendable { case closed, faded, quick }
-  public static let back = "BACK"
-  public static let title = "This pitch is gone."
+  public static var back: String { gameText("BACK") }
+  public static var title: String { gameText("This pitch is gone.") }
   public static func why(_ why: Why) -> String {
     switch why {
-    case .closed: "Nobody played on it for 30 days, so its stakes came up."
-    case .faded: "No games here for 90 days, so its stakes came up."
-    case .quick: "A Quick Pitch lasts a day, so its stakes came up."
+    case .closed: gameText("Nobody played on it for 30 days, so its stakes came up.")
+    case .faded: gameText("No games here for 90 days, so its stakes came up.")
+    case .quick: gameText("A Quick Pitch lasts a day, so its stakes came up.")
     }
   }
-  public static let more = "Here are pitches with a game on."
+  public static var more: String { gameText("Here are pitches with a game on.") }
   /// The line under the title: why, and (anyone but its maker) where to go instead.
   public static func line(_ why: Why, mine: Bool) -> String { mine ? Self.why(why) : "\(Self.why(why)) \(more)" }
-  public static let pick = "PICK A PITCH"
-  public static let openAgain = "OPEN AGAIN"
-  public static let failed = "It did not open. Try again in a moment."
+  public static var pick: String { gameText("PICK A PITCH") }
+  public static var openAgain: String { gameText("OPEN AGAIN") }
+  public static var failed: String { gameText("It did not open. Try again in a moment.") }
 }

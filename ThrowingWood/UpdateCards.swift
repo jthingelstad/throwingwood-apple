@@ -22,7 +22,7 @@ extension GameModel {
   /// ONLINE; UpdateCheck keeps to a few asks a day), and shows what it says. Quiet on
   /// every failure: what was shown stays.
   func checkForUpdate() {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = Self.reviewUpdate {
         update = review
         return
@@ -49,7 +49,7 @@ extension GameModel {
     UIApplication.shared.open(PitchConfiguration.appStore)
   }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// The review pictures' state (`UPDATE_REVIEW`: available, online or keep), with no ask.
     static var reviewUpdate: UpdateState? {
       switch ProcessInfo.processInfo.environment["UPDATE_REVIEW"] {

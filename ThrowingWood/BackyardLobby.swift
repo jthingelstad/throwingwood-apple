@@ -63,12 +63,12 @@ struct BackyardLobby: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("options")
-    .alert("You have an unfinished match", isPresented: $confirmNewMatch) {
-      Button("Resume") { model.solo() }
-      Button("New Match", role: .destructive) { model.start(throw: throwNow) }
-      Button("Cancel", role: .cancel) {}
+    .alert(gameText("You have an unfinished match"), isPresented: $confirmNewMatch) {
+      Button(gameText("Resume")) { model.solo() }
+      Button(gameText("New Match"), role: .destructive) { model.start(throw: throwNow) }
+      Button(gameText("Cancel"), role: .cancel) {}
     } message: {
-      Text("Starting a new match will replace your saved game.")
+      Text(gameText("Starting a new match will replace your saved game."))
     }
     .sheet(item: $sheet) { s in sheetView(s) }
     .fullScreenCover(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } })) {
@@ -140,7 +140,7 @@ struct BackyardLobby: View {
   // MARK: the teams
 
   private var teams: some View {
-    let names = lineup.names
+    let names = lineup.displayNames
     return VStack(alignment: .leading, spacing: 12) {
       TeamBox(side: "A", title: BackyardWords.teamA) {
         BackyardSeat(face: youFace, name: model.playedName, you: BackyardWords.you, first: true) {
@@ -263,7 +263,7 @@ struct BackyardLobby: View {
       }
     case .level(let side, let i):
       let list = side == "A" ? lineup.a : lineup.b
-      let names = side == "A" ? lineup.names.a : lineup.names.b
+      let names = side == "A" ? lineup.displayNames.a : lineup.displayNames.b
       if list.indices.contains(i) {
         PickSheet(
           kicker: side == "A" ? BackyardWords.teamA : BackyardWords.teamB, title: names[i],

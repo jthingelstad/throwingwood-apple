@@ -280,28 +280,28 @@ struct NameWordSheet: View {
 
 /// The Settings card's words (the web's SETTINGS_TEXT).
 enum SettingsWords {
-  static let title = "Settings"
+  static var title: String { gameText("Settings") }
   /// Your profile's page title (web 3.0.8: a page of its own, from the face).
-  static let profileTitle = "Your profile"
-  static let kept = "Kept on this device. Game options are in each game's lobby."
+  static var profileTitle: String { gameText("Your profile") }
+  static var kept: String { gameText("Kept on this device. Game options are in each game's lobby.") }
   /// The device's rows' heading (web 3.0.8, the Settings board).
-  static let device = "This device"
+  static var device: String { gameText("This device") }
   /// A guest's generated name (the Settings board; the web's guestNameRow).
-  static let nameForNow = "Your name for now"
-  static let shuffle = "SHUFFLE"
-  static let nameNote = "A name we picked for you. Players see it on the pitch."
+  static var nameForNow: String { gameText("Your name for now") }
+  static var shuffle: String { gameText("SHUFFLE") }
+  static var nameNote: String { gameText("A name we picked for you. Players see it on the pitch.") }
   /// Under the Throw row (the web's THROW_NOTE).
-  static let throwNote = "Easy swings slower. Hard has smaller targets."
+  static var throwNote: String { gameText("Easy swings slower. Hard has smaller targets.") }
 }
 
 /// The words of the You row (the web's SETTINGS_TEXT).
 enum YouRowWords {
   /// Under a signed-in player's name, where a guest's would be changed.
-  static let fromProfile = "From your profile."
+  static var fromProfile: String { gameText("From your profile.") }
   /// Under a guest's name where it is shown, not picked (Jamie, 2026-12-10: a guest
   /// changes their name only in Settings).
-  static let inSettings = "Change your name in Settings."
-  static let settings = "SETTINGS"
+  static var inSettings: String { gameText("Change your name in Settings.") }
+  static var settings: String { gameText("SETTINGS") }
 }
 
 /// A name as plain text (never picked here), the line under it, and SETTINGS where a guest
@@ -329,7 +329,7 @@ struct YouName: View {
       Text(note).helperText()
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Your name")
+    .accessibilityLabel(gameText("Your name"))
   }
 
   private var name: some View {
@@ -343,7 +343,7 @@ struct YouName: View {
     if let settings {
       Button(YouRowWords.settings, action: settings).buttonStyle(WoodButton())
         .lineLimit(1).fixedSize()
-        .accessibilityHint("Change your name in Settings")
+        .accessibilityHint(gameText("Change your name in Settings"))
         .accessibilityIdentifier("you-settings")
     }
   }
@@ -354,7 +354,7 @@ struct YouName: View {
 /// screen's line, the match and pitch menus and the practice menu. Nothing about one game is here: those
 /// are the game's options (the solo options, the practice menu, the lobby). The 1.0
 /// design: the name picker (2.1.2, the Names board), Sound, Haptics, one muted line,
-/// the version at the foot and DONE, go, at the bottom right. The Meter and Meter side
+/// About at the foot (the version is in it) and DONE, go, at the bottom right. The Meter and Meter side
 /// rows went with the timed throw, the one throw (the owner, 2026-12-03).
 /// App icon follows them: the home screen's icon, a tile per scene's king (the owner's
 /// direction, 2026-11-22).
@@ -363,27 +363,74 @@ struct YouName: View {
 /// profile and the game settings should be two diff things"), on its own page.
 struct SettingsCard: View {
   @Bindable var model: GameModel
-  @Environment(\.dynamicTypeSize) private var type
-  @Environment(\.screenGeometry) private var screen
+  @State private var about = false
+  @State private var wrong = false
   var body: some View {
-    let footInRows = FootInRows.at(type, wide: screen.wide)
     CardScreen(width: 420) {
       VStack(alignment: .leading, spacing: 10) {
         Text(SettingsWords.title).cardTitle().accessibilityIdentifier("settings-title")
-        DeviceRows(model: model)
-        if footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label) }
+        DeviceRows(model: model, wrong: { wrong = true })
+        Button(AboutWords.title) { about = true }.buttonStyle(MenuRowStyle())
+          .accessibilityIdentifier("settings-about")
+      }
+      .sheet(isPresented: $about) {
+        VStack(alignment: .leading, spacing: 12) {
+          Text(AboutWords.title).cardTitle().accessibilityAddTraits(.isHeader)
+          AboutRows(model: model)
+          HStack {
+            Spacer()
+            QuietButton(gameText("DONE")) { about = false }
+          }
+        }
+        .padding(20)
+        .presentationDetents([.medium])
+        .presentationBackground(Color.woodPaper)
+      }
+      .sheet(isPresented: $wrong) {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 12) {
+            Text(TranslationReport.title).cardTitle().accessibilityAddTraits(.isHeader)
+            TranslationReport(model: model) { wrong = false }
+          }
+          .padding(20)
+        }
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Color.woodPaper)
       }
     } buttons: {
       ButtonRow {
-        if !footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label) }
+        EmptyView()
       } trailing: {
         Button {
           model.screen = model.settingsReturn
         } label: {
-          Text("DONE").frame(minWidth: 96)
+          Text(gameText("DONE")).frame(minWidth: 96)
         }
         .buttonStyle(WoodButton(accent: true))
       }
+    }
+  }
+}
+
+/// What About holds, in the page's card and the match card's sheet.
+struct AboutRows: View {
+  let model: GameModel
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text(AboutWords.name).font(displayFont(24, relativeTo: .title2)).foregroundStyle(Color.woodInk)
+        .accessibilityIdentifier("about-name")
+      if let label = model.pitch?.versionLabel ?? AboutWords.version(app: GameModel.version) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(label.text)
+          ForEach(label.detail, id: \.self) { Text($0) }
+        }
+        .font(bodyFont(16)).foregroundStyle(Color.woodMuted)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("about-version")
+      }
+      Text(AboutWords.credit).font(bodyFont(16)).foregroundStyle(Color.woodInk)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityIdentifier("about-credit")
     }
   }
 }
@@ -393,6 +440,7 @@ struct SettingsCard: View {
 /// "This device": Sound, Haptics, Throw and the app icon.
 struct DeviceRows: View {
   @Bindable var model: GameModel
+  let wrong: () -> Void
   @State private var icon = AppIconChoice()
   @State private var icons = false
   var body: some View {
@@ -401,12 +449,13 @@ struct DeviceRows: View {
       GuestNameRow(model: model)
       Rule().padding(.top, 4)
     }
+    LanguageRow(language: model.account.language, wrong: wrong)
     Text(SettingsWords.device).font(displayFont(24, relativeTo: .title2)).foregroundStyle(Color.woodInk)
       .accessibilityAddTraits(.isHeader).accessibilityIdentifier("settings-heading")
       .padding(.top, 4)
     FeedbackSettings(feedback: model.feedback)
     #if targetEnvironment(macCatalyst)
-    Button("Controls & timing") { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
+    Button(gameText("Controls & timing")) { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
     #endif
     // the throw a person starts each game with (the web's Throw row); a lobby changes it
     // for one game
@@ -414,7 +463,7 @@ struct DeviceRows: View {
     Text(model.online?.throwLocked == true ? LobbyWords.throwLocked : SettingsWords.throwNote).helperText()
     if icon.available {
       // one row, the picker in a short sheet (the Settings board)
-      FormRow("App icon") { _ in
+      FormRow(gameText("App icon")) { _ in
         Button {
           icons = true
         } label: {
@@ -425,7 +474,7 @@ struct DeviceRows: View {
           .frame(minWidth: 120)
         }
         .buttonStyle(WoodButton(side: 10))
-        .accessibilityLabel("App icon, \(SceneID.entry(icon.icon.scene).name)")
+        .accessibilityLabel(gameText("App icon, \(SceneID.entry(icon.icon.scene).name)"))
         .accessibilityIdentifier("settings-icon")
       }
       .sheet(isPresented: $icons) {
@@ -433,7 +482,7 @@ struct DeviceRows: View {
           AppIconSettings(choice: icon)
           HStack {
             Spacer()
-            QuietButton("DONE") { icons = false }
+            QuietButton(gameText("DONE")) { icons = false }
           }
         }
         .padding(20)
@@ -485,7 +534,7 @@ struct GuestNameRow: View {
       }
     }
     .buttonStyle(WoodButton(side: 10))
-    .accessibilityLabel("Shuffle your name")
+    .accessibilityLabel(gameText("Shuffle your name"))
     .accessibilityIdentifier("settings-name-shuffle")
   }
 }
@@ -495,9 +544,9 @@ struct SettingsButton: View {
   let model: GameModel
   var body: some View {
     Button(action: model.openSettings) {
-      Text("Settings")
+      Text(gameText("Settings"))
     }
-    .accessibilityHint("Your name, sound, haptics and app icon")
+    .accessibilityHint(FeedbackSettings.offersHaptics ? gameText("Your name, sound, haptics and app icon") : "")
   }
 }
 
@@ -505,13 +554,15 @@ struct SettingsButton: View {
 
 /// Settings over the tabs, from the gear or You's "Settings and account": on the sky with
 /// the round back, sections of rows, a centred card of choices for a row, the account's
-/// rows and buttons, and the version at the foot.
+/// rows and buttons, and About at the foot.
 struct SettingsOver: View {
   @Bindable var model: GameModel
   /// Over the tabs on a wide screen (the bar at the top): the page's head as the tabs'.
   var wide = false
   @State private var pick: Pick?
   @State private var icons = false
+  @State private var about = false
+  @State private var wrong = false
   @State private var icon = AppIconChoice()
   @State private var busy = false
   @State private var said = ""
@@ -551,6 +602,12 @@ struct SettingsOver: View {
         OverCard(title: pick.label, id: "\(pick.id)-pick", close: { self.pick = nil }) { choices(pick) }
       } else if icons {
         OverCard(id: "settings-icon-pick", width: 440, close: { icons = false }) { AppIconSettings(choice: icon) }
+      } else if about {
+        OverCard(title: AboutWords.title, id: "about", close: { about = false }) { AboutRows(model: model) }
+      } else if wrong {
+        OverCard(title: TranslationReport.title, id: "settings-wrong-card", width: 440, close: { wrong = false }) {
+          TranslationReport(model: model) { wrong = false }
+        }
       }
     }
     .toolbar(.hidden, for: .navigationBar)
@@ -561,9 +618,12 @@ struct SettingsOver: View {
 
   @ViewBuilder private var sections: some View {
     if model.profileName == nil { guestName }
+    LanguageRow(language: model.account.language) { wrong = true }.modifier(SetSection())
     section(SettingsTabWords.device, id: "settings-device") {
       row(onOff(SettingsTabWords.sound, id: "mute", model.feedback.sound) { model.feedback.sound = $0 }, first: true)
-      row(onOff(SettingsTabWords.haptics, id: "haptics", model.feedback.haptics) { model.feedback.haptics = $0 })
+      if FeedbackSettings.offersHaptics {
+        row(onOff(SettingsTabWords.haptics, id: "haptics", model.feedback.haptics) { model.feedback.haptics = $0 })
+      }
       if icon.available {
         SetRow(label: SettingsTabWords.appIcon, value: SceneID.entry(icon.icon.scene).name, id: "settings-icon") {
           icons = true
@@ -571,7 +631,7 @@ struct SettingsOver: View {
       }
     }
     #if targetEnvironment(macCatalyst)
-    Button("Controls & timing") { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
+    Button(gameText("Controls & timing")) { model.macCommand(.controls) }.buttonStyle(MenuRowStyle())
     #endif
     section(SettingsTabWords.games, id: "settings-games") {
       // locked while a match this device plays on a pitch runs (OnlinePitch.throwLocked)
@@ -594,18 +654,14 @@ struct SettingsOver: View {
     if let account = model.account.account { signedIn(account) }
     let line = said.isEmpty ? (model.signOutAllFailed ?? (model.account.endedElsewhere ? AccountWords.endedElsewhere : "")) : said
     AccountStatus(text: line)
+    SetRow(label: AboutWords.title, value: "", id: "settings-about", rule: false) { about = true }
+      .modifier(SetSection())
     // Apple asks for the policy inside the app (App Review 5.1.1); signed out too
     Link(destination: Self.privacy) {
-      Text("Privacy policy").font(bodyFont(14, .semibold, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
+      Text(gameText("Privacy policy")).font(bodyFont(14, .semibold, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
         .underline().padding(.horizontal, 8).frame(minHeight: TW.touch).contentShape(Rectangle())
     }
     .accessibilityIdentifier("settings-privacy")
-    if let label = model.pitch?.versionLabel {
-      Text(label.text).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .accessibilityIdentifier("settings-version")
-    }
   }
 
   @ViewBuilder private func signedIn(_ account: Account) -> some View {
@@ -616,7 +672,7 @@ struct SettingsOver: View {
         action: nil)
       if model.appleLink || model.appleSignIn || model.socialOn(.accountRecovery) || model.socialOn(.steamPair)
         || !account.manageable(model.socialOn).isEmpty {
-        SetRow(label: "Sign-in methods", value: account.methodsLabel, id: "account-methods") {
+        SetRow(label: gameText("Sign-in methods"), value: account.methodsLabel, id: "account-methods") {
           model.accountSheet = .methods(account.id)
         }
       }
@@ -624,6 +680,29 @@ struct SettingsOver: View {
         onOff(SettingsTabWords.newsletter, id: "account-newsletter", account.newsletter) { on in
           run { try await model.account.setNewsletter(on) }
         })
+      if let on = account.turnNotices {
+        row(Pick(
+          label: gameText("Turn reminders"), id: "account-turn-notices",
+          choices: [("on", SettingsTabWords.on), ("off", SettingsTabWords.off)],
+          value: on ? "on" : "off",
+          note: gameText("Get a note when it is your turn. This setting applies to all your devices.")
+        ) { choice in
+          run {
+            let enable = choice == "on"
+            if enable { await PushAlerts.shared.ask() }
+            try await model.account.setTurnNotices(enable, player: account.id)
+          }
+        })
+        if on && PushAlerts.shared.canAsk {
+          SetRow(label: gameText("Allow notifications here"), value: "", id: "account-turn-device") {
+            Task { await PushAlerts.shared.ask() }
+          }
+        } else if on && PushAlerts.shared.refused {
+          Text(gameText("Allow notifications for Throwing Wood in Settings to get reminders here."))
+            .helperText().frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14).padding(.bottom, 10)
+        }
+      }
       SetRow(label: SettingsTabWords.download, value: "", id: "account-download") { download() }
     }
     HStack(spacing: 12) {
@@ -668,7 +747,7 @@ struct SettingsOver: View {
           }
         }
         .buttonStyle(WoodButton(side: 10)).fixedSize()
-        .accessibilityLabel("Shuffle your name")
+        .accessibilityLabel(gameText("Shuffle your name"))
         .accessibilityIdentifier("settings-name-shuffle")
       }
       .padding(.horizontal, 14).padding(.vertical, 8)
@@ -760,7 +839,7 @@ struct SettingsOver: View {
         try await model.account.signOut(everywhere: false)
       } catch {}
       // the device is signed out whatever the api said
-      said = "Signed out."
+      said = gameText("Signed out.")
     }
   }
 
@@ -786,7 +865,7 @@ private struct SetSection: ViewModifier {
 }
 
 /// One row: the label, the value, the chevron; a wood rule above every row but the first.
-private struct SetRow: View {
+struct SetRow: View {
   let label: String
   let value: String
   let id: String
@@ -809,8 +888,8 @@ private struct SetRow: View {
           words
         }
         VStack(alignment: .leading, spacing: 2) {
-          name
-          words
+          name.fixedSize(horizontal: false, vertical: true)
+          if !value.isEmpty { words }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 8)

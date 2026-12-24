@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -55,7 +56,7 @@ struct SliderPlate<Body: View>: View {
       .frame(maxWidth: .infinity, minHeight: Tray.band + TW.line).background(Color.woodHeader)
     if let close {
       Button(action: close) { words.contentShape(Rectangle()) }.buttonStyle(.gamePlain)
-        .accessibilityLabel("Close")
+        .accessibilityLabel(gameText("Close"))
     } else {
       words
     }
@@ -168,7 +169,7 @@ struct ArcSlider: View {
     .heldSliderCancels(touching: touching, dragging: $dragging) { slide(0, .cancel) }
     .opacity(enabled ? 1 : 0.5)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Arc")
+    .accessibilityLabel(gameText("Arc"))
     .accessibilityValue(valueText)
     .accessibilityHint(hint)
     .accessibilityAdjustableAction { direction in
@@ -212,7 +213,7 @@ struct ArcSlider: View {
 /// the web hides it under 44 px at 10 px; the app's words are never under 14 pt, so it
 /// needs a taller part.
 enum ArcDrive {
-  static let word = "DRIVE"
+  static var word: String { gameText("DRIVE") }
   static let wordFrom: CGFloat = 54
 }
 
@@ -266,7 +267,7 @@ struct SideSlider: View {
     .animation(.easeOut(duration: 0.12), value: held == nil)
     .opacity(enabled ? 1 : 0.5)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(kubb ? "Spin" : "Tilt")
+    .accessibilityLabel(kubb ? gameText("Spin") : gameText("Tilt"))
     .accessibilityValue(PlanScale.sideValueText(value, kubb: kubb))
     .accessibilityHint(hint)
     .accessibilityAdjustableAction { direction in
@@ -312,7 +313,7 @@ struct StandPlate: View {
   /// The run (the ground shown) inside the body, as the web's `inset: 6px 8px`.
   private let insetX: CGFloat = 8, insetY: CGFloat = 6
   var body: some View {
-    SliderPlate(title: "STAND", width: width, height: height, close: close) {
+    SliderPlate(title: gameText("STAND"), width: width, height: height, close: close) {
       Canvas { ctx, size in
         let run = CGRect(x: insetX, y: insetY, width: size.width - insetX * 2, height: size.height - insetY * 2)
         func y(_ f: Double) -> CGFloat { run.minY + run.height * f }
@@ -364,9 +365,9 @@ struct StandPlate: View {
     .heldSliderCancels(touching: touching, dragging: $dragging) { stand(0, 0, .cancel) }
     .opacity(enabled ? 1 : 0.5)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Where you stand")
+    .accessibilityLabel(gameText("Where you stand"))
     .accessibilityValue(valueText)
-    .accessibilityHint("Adjust to step along the line; the actions step forward and back.")
+    .accessibilityHint(gameText("Adjust to step along the line; the actions step forward and back."))
     .accessibilityAdjustableAction { direction in
       switch direction {
       case .increment: step(StandPad.keyStep, 0)
@@ -375,10 +376,10 @@ struct StandPlate: View {
       }
     }
     .accessibilityActions {
-      Button("Step left") { step(-StandPad.keyStep, 0) }
-      Button("Step right") { step(StandPad.keyStep, 0) }
-      Button("Step forward") { step(0, StandPad.keyStep) }
-      Button("Step back") { step(0, -StandPad.keyStep) }
+      Button(gameText("Step left")) { step(-StandPad.keyStep, 0) }
+      Button(gameText("Step right")) { step(StandPad.keyStep, 0) }
+      Button(gameText("Step forward")) { step(0, StandPad.keyStep) }
+      Button(gameText("Step back")) { step(0, -StandPad.keyStep) }
     }
   }
 

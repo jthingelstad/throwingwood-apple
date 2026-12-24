@@ -35,7 +35,7 @@ import Observation
   }
 
   /// CHANGE: "Change your name", "Change Team A's name".
-  public var changeLabel: String { "Change " + NamePickerModel.lower(label) }
+  public var changeLabel: String { gameText("Change ") + NamePickerModel.lower(label) }
 
   /// A picker for CHANGE's sheet, on the name as it is.
   public func picker() -> NamePickerModel {

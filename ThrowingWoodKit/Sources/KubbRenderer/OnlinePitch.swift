@@ -57,15 +57,19 @@ public struct PitchCards {
   public let ready: (@MainActor () async -> String?)?
   /// The api's last answer was that another device of the account is in use (web 3.2.25).
   public let elsewhere: @MainActor () -> Bool
+  /// The api said there is no card to have (signed out).
+  public let none: @MainActor () -> Bool
   public static let waitFor: Duration = .seconds(3)
   public init(
     current: @escaping @MainActor () -> String?, renew: @escaping @MainActor () async -> String?,
-    ready: (@MainActor () async -> String?)? = nil, elsewhere: @escaping @MainActor () -> Bool = { false }
+    ready: (@MainActor () async -> String?)? = nil, elsewhere: @escaping @MainActor () -> Bool = { false },
+    none: @escaping @MainActor () -> Bool = { false }
   ) {
     self.current = current
     self.renew = renew
     self.ready = ready
     self.elsewhere = elsewhere
+    self.none = none
   }
 }
 
@@ -242,7 +246,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   public var pitchTitle: String? { pitchName ?? pitchTag }
   /// Each side's team name as shown (the document's `teamNames` when it passes, else
   /// "Team A" / "Team B"): a side of several plays under it, and the lobby shows PLAYS AS.
-  public private(set) var teamNames: [String: String] = ["A": "Team A", "B": "Team B"]
+  public private(set) var teamNames: [String: String] = ["A": gameText("Team A"), "B": gameText("Team B")]
   public private(set) var options: [String: String] = [:]
   /// The rows the lobby offers: the lobby engine's card for the room's scene
   /// (`pitch.optionRows({ scene })`, since 0.14): Scene first, a Surface row only where
@@ -402,7 +406,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     return PitchGames.tonight(games, now: Int(now.timeIntervalSince1970 * 1000)).map(PitchGames.tonightWords)
   }
   /// The scene's name for THIS PITCH'S GAMES' head.
-  public var lobbySceneName: String { SceneID.catalogue.first { $0.id == lobbyScene }?.name ?? "Park" }
+  public var lobbySceneName: String { SceneID.catalogue.first { $0.id == lobbyScene }?.name ?? gameText("Park") }
   /// A side's name in a games line as a screen shows it: the match's "Computer" is "Bot".
   public static func shownSide(_ name: String) -> String { SeatWords.shown(name, level: nil) }
   /// The host's answer to PLAY AGAIN (the document's `again`, engine 1.13.1): starts the
@@ -480,6 +484,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// This member's own action was submitted during the current tick.
   private var released = false
   private var displayControl: JSONText?
+  private var displayedRace = 0
   private var displayedMatch: Int?
   private(set) var displayedSeq = 0
   /// The action number the board shows (the local cross-play probe waits on it).
@@ -552,6 +557,34 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// (3.0) Emotes on this pitch: the picker's, the button's and the three places'
   /// (`PitchEmotes`).
   public let emotes: PitchEmotes
+  /// nil destination means others have gone to play a mode we cannot enter.
+  public var onMove: (@MainActor (PitchMove?) -> Void)? {
+    didSet { pitch.moves = onMove != nil }
+  }
+  public var mayMove: Bool {
+    guard !ended, onMove != nil, !observing, isHost, houseLevel == nil,
+          pitch.status == .open, pitch.isJoined, pitch.speaksCards,
+          pitch.joinedRevision >= PitchClient.revisionCards else { return false }
+    return stage == .lobby || (stage == .match && board.need?.kind == "over" && !controller.pending)
+  }
+  private var moving = false
+  public func move(to variant: String?, api: AccountAPI) async throws -> PitchMove {
+    guard mayMove, !moving, variant != pitch.variant,
+          variant == nil || PitchClient.modeScenes[variant ?? ""] != nil else { throw PitchError("not-host") }
+    moving = true
+    defer { moving = false }
+    let result = try await api.send("pitches", method: "POST",
+      body: .object([("mode", .string("invite"))] +
+        (variant.map { [("variant", .string($0))] } ?? [("scene", .string("day"))]) +
+        (variant == "speed" ? [("game", .string("kingrace"))] : [])))
+    guard let code = result["pitch"]?["code"]?.string,
+          let move = PitchMove(code: code, variant: variant, from: link, current: pitch.variant),
+          move.matches(result["pitch"]) else { throw PitchError("no-pitch") }
+    try Task.checkCancellation()
+    guard mayMove else { throw PitchError("not-host") }
+    try await pitch.moveEveryone(code: code, variant: variant)
+    return move
+  }
   /// (3.0) The signed card's name, when it is a typed one, goes on the pitch in place of
   /// the device's (`PitchController.cardName`); a generated card name is the device's.
   func followCardName(_ token: String?) {
@@ -566,7 +599,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     observerStore: any MemberIDStore = ObserverMemberIDStore.shared,
     timing: PitchClient.Timing = .init(), defaults: UserDefaults = .standard,
     api: PitchAPI? = nil, identities: (any PitchIdentityStore)? = nil, reveals: (any PitchRevealStore)? = nil,
-    factory: PitchClient.Factory? = nil, catalog: EngineCatalog = .bundled,
+    factory: PitchClient.Factory? = nil, catalog: EngineCatalog = .bundled, baseball: Bool = false, variant: String? = nil,
     cards: PitchCards? = nil, made: PitchMade? = nil, madePin: String? = nil, linkPin: String? = nil,
     clock: any KitClock = SystemClock()
   ) throws {
@@ -596,7 +629,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       // a watcher joins with an id of its own, never the player's: a member's role is
       // fixed while it is on the pitch
       store: store.joining(observing: link.observe, observer: observerStore),
-      observing: link.observe, create: create, timing: timing, identities: identities, clock: clock,
+      observing: link.observe, create: create, baseball: baseball, variant: variant, timing: timing, identities: identities, clock: clock,
       factory: factory ?? { WebSocketTransport(request: $0) })
     // revision 3 (2.1): the signed-in player's card on every join (PROTOCOL.md 3b)
     self.cards = cards
@@ -610,6 +643,13 @@ public enum LobbyEntry: Identifiable, Equatable {
         let token = cards.current()
         last.pitch?.followCardName(token)
         return token
+      }
+      client.renewCard = {
+        if let token = await cards.renew() {
+          last.pitch?.followCardName(token)
+          return .card
+        }
+        return cards.elsewhere() ? .elsewhere : cards.none() ? .none : .later
       }
       client.onCard = { [weak client] taken, why in
         guard let client else { return }
@@ -632,6 +672,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     client.carryPin(carried)
     controller = try PitchController(pitch: client, engines: engines)
     // (engine 1.7.0) the pitch's engine computes throws a slice a frame, pumped by `tick`
+    if variant == "speed" { controller.lanes = LanePitch(pitch: client, engine: board.engine) }
     controller.slicing = true
     controller.revealStore = reveals
     try controller.setMe(name: self.name, throw: level)
@@ -863,7 +904,7 @@ public enum LobbyEntry: Identifiable, Equatable {
               var kept = Self.keptOptions(defaults)
               kept["games"] = nil
               try await controller.prepareLobby(options: kept, made: made)
-            } catch { if !ended && !suspended { note = "Could not prepare the lobby." } }
+            } catch { if !ended && !suspended { note = gameText("Could not prepare the lobby.") } }
           }
         } else if pitch.version == 0 && pitch.isHost && pitch.document == .null {
           if observing {
@@ -885,7 +926,7 @@ public enum LobbyEntry: Identifiable, Equatable {
               kept["games"] = nil
               // no name: nothing is spun (web #408), and the pitch goes by its tag
               try await controller.prepareLobby(options: kept)
-            } catch { if !ended && !suspended { note = "Could not prepare the lobby." } }
+            } catch { if !ended && !suspended { note = gameText("Could not prepare the lobby.") } }
           }
         }
         firstJoin = false
@@ -924,6 +965,15 @@ public enum LobbyEntry: Identifiable, Equatable {
           // an emote refused (PROTOCOL.md section 5 "emote"): nothing said
           emotes.refused(m["code"]?.string)
           return
+        case "move":
+          guard let onMove, pitch.moves, houseLevel == nil, let host = pitch.host, m["m"]?.string == host,
+                let destination = m["to"] else { return }
+          if destination.raw == .null { onMove(nil); return }
+          guard let code = destination.string, m["variant"]?.string != nil || (m["variant"]?.raw ?? .null) == .null,
+                let move = PitchMove(code: code, variant: m["variant"]?.string, from: link, current: pitch.variant)
+          else { return }
+          onMove(move)
+          return
         case "emote":
           // someone else's (unstamped, only to a join that said `emotes: 1`)
           guard let from = m["m"]?.string, let id = m["id"]?.string else { return }
@@ -955,6 +1005,10 @@ public enum LobbyEntry: Identifiable, Equatable {
     if pitch.document != .null { hadLobby = true }
     isOpen = doc["open"]?.bool == true
     houseLevel = PitchNaming.houseLevel(doc)
+    if pitch.variant != nil, controller.state == .versionMismatch, doc["started"]?.bool == true {
+      stage = .update
+      return
+    }
     if controller.state == .namesRefused, doc["started"]?.bool == true {
       stage = .namesRefused
       return
@@ -983,6 +1037,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     if let m = controller.match, doc["started"]?.bool == true {
       stage = .match
+      if controller.lanes != nil { return }
       // the faces of the players as the match starts, or as it is joined or reloaded
       // mid-match (a resync of the same match keeps the ones taken)
       if facesOn, facesMatch != m["n"]?.int {
@@ -1019,7 +1074,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     members = pitch.members.compactMap { m in
       guard let id = m["id"]?.string else { return nil }
       return PitchMember(
-        id: id, name: shown[id] ?? "Someone",
+        id: id, name: shown[id] ?? gameText("Someone"),
         connected: m["connected"]?.bool == true, host: pitch.host == id, you: id == pitch.you,
         side: a.contains(id) ? "A" : b.contains(id) ? "B" : nil,
         throwLevel: takesThrow
@@ -1104,13 +1159,13 @@ public enum LobbyEntry: Identifiable, Equatable {
     // everyone sees what it will play as (the web's rollTeamNames)
     if isHost, !observing { Task { [weak self] in _ = try? await self?.controller.rollTeamNames() } }
     // and keeps the throw to go's setting in a document that lacks it (the web's keepTogo)
-    if isHost, !observing {
+    if pitch.variant == nil, isHost, !observing {
       let kept = Self.keptOptions(defaults)
       Task { [weak self] in _ = try? await self?.controller.keepTogo(kept: kept) }
     }
     // PLAY AGAIN or NEXT GAME pressed by any player (engine 1.13.1): the host starts the
     // next match with the same teams and options, once a match number
-    if isHost, !observing, l["again"]?.bool == true, let n = l["n"]?.int, againFor != n {
+    if pitch.variant == nil, isHost, !observing, l["again"]?.bool == true, let n = l["n"]?.int, againFor != n {
       againFor = n
       if canStart, lineupRefusal == nil {
         Task { @MainActor [weak self] in
@@ -1146,7 +1201,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       players: members.filter { !$0.you && ($0.side != nil || $0.host) }.map(\.id),
       host: isHost && !observing,
       isNewer: { newer[$0] ?? false },
-      name: { id in members.first { $0.id == id }?.name ?? "Someone" })
+      name: { id in members.first { $0.id == id }?.name ?? gameText("Someone") })
   }
   /// A seated player's card when the host carries no engine this build does: newer or
   /// older by the newest each carries.
@@ -1252,7 +1307,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       row.set(text)
       return row
     }
-    let row = NameRowModel(names: controller.names, kind: .team, text: text, label: "Team \(side)'s name")
+    let row = NameRowModel(names: controller.names, kind: .team, text: text, label: gameText("Team \(side)'s name"))
     row.onChange = { [weak self] t in
       Task { [weak self] in try? await self?.teamName(side, t) }
     }
@@ -1268,7 +1323,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   public func addComputer(_ side: String, level: String = "club") async throws {
     guard isHost, !observing else { return }
     guard let id = try await controller.addComputer(side: side, level: level) else {
-      if players(side).count >= teamMax { note = "Team \(side) is full." }
+      if players(side).count >= teamMax { note = gameText("Team \(side) is full.") }
       return
     }
     try refreshPitch()
@@ -1318,7 +1373,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       try refreshPitch()
       say(name, .across(side))
     } else if full {
-      note = "Team \(side) is full."
+      note = gameText("Team \(side) is full.")
       changed?()
     }
   }
@@ -1370,7 +1425,13 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   @discardableResult public func start(seed: Int, at: JSONText) async throws -> Bool {
     note = ""
-    let started = try await controller.start(seed: seed, at: at)
+    let started: Bool
+    do { started = try await controller.start(seed: seed, at: at) }
+    catch let error as PitchError {
+      guard let words = RefusalWords.start(error) else { throw error }
+      note = words
+      return false
+    }
     // the host's START is answered `ok`, not `start`: its document event came before the
     // controller held the match, so the pitch is taken up here
     if started, !ended { try refreshPitch() }
@@ -1380,7 +1441,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     } else if !started, let mismatch = controller.mismatch {
       let m = try JSONNode.parse(mismatch)
       let ids = (m["differ"]?.items ?? []) + (m["unknown"]?.items ?? [])
-      let who = ids.map { id in members.first { $0.id == id.string }?.name ?? "Someone" }
+      let who = ids.map { id in members.first { $0.id == id.string }?.name ?? gameText("Someone") }
       let chosen = try controller.roomEngine()
       note = chosen["engine"]?.string == nil ? try blocked(chosen) : VersionWords.another(who)
     }
@@ -1567,6 +1628,20 @@ public enum LobbyEntry: Identifiable, Equatable {
     board.trail = ReportTrail(snapshot: snap)
   }
   private func seat() throws {
+    if let lanes = controller.lanes {
+      board.acceptsInput = lanes.side != nil && pitch.status == .open && !suspended && !ended && !lanes.ended
+      displayedSeq = lanes.sequence
+      if lanes.generation != displayedRace {
+        displayedRace = lanes.generation
+        board.resetPresentation()
+        if lanes.n != nil {
+          let view: ViewOutput = try board.read("view")
+          board.need = view.need
+          try board.adopt(view)
+        }
+      }
+      return
+    }
     let current =
       stage == .match && controller.state == .match && pitch.status == .open && !suspended && !ended
     // what a watched raise allows comes from one place (RaiseWatch, docs/ONLINE.md "A
@@ -1584,7 +1659,11 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     let control = current ? controller.control : JSONText(#"{"sides":[],"cpu":false}"#)
     // (engine 1.7.0) the control changes only between throws: never while one is computed
-    if board.need != nil, control != .null, control != displayControl, !board.inFlight {
+    // A throw taken over from a player who went away: a host's control names both sides all
+    // along, so its text does not change, yet the engine must hear it to leave the dial that
+    // player showed for this device's own (4.1.1), and the board still holds theirs.
+    let takenOver = !wasActing && board.acceptsInput && board.need?.kind == "throw" && shownAim != nil
+    if board.need != nil, control != .null, control != displayControl || takenOver, !board.inFlight {
       if board.need?.cpu == true, !boardBusy,
         (try JSONNode.parse(control))["cpu"]?.bool == true
       {
@@ -1594,7 +1673,8 @@ public enum LobbyEntry: Identifiable, Equatable {
       displayControl = control
       // the throw to go's need names the baton this device throws from the control
       // (engine 1.4.0, `controlFor`): a stand-in given a team-mate's baton throws it now
-      if board.need?.kind == "togo" { try board.controlChanged() }
+      if board.need?.kind == "togo" || takenOver { try board.controlChanged() }
+      if takenOver { shownAim = nil }
     }
     board.runsComputer = caughtUp && (try? JSONNode.parse(control)["cpu"]?.bool) == true
     // with no side in the match this board watches (the watcher's view and free camera)
@@ -1735,7 +1815,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     case .failure:
       if let latest = controller.match { try? restore(latest) }
       try? seat()
-      note = "The pitch did not take that. Try again."
+      note = gameText("The pitch did not take that. Try again.")
     }
     changed?()
   }
@@ -1799,6 +1879,11 @@ public enum LobbyEntry: Identifiable, Equatable {
   ) throws -> Bool {
     guard board.isMeterContact(contact) else { return false }
     return try withReleaseAim { try board.applyStroke(phase, offset: offset, time: time, contact: contact) }
+  }
+
+  @discardableResult public func applyHand(_ hand: HandThrow.Hand, contact: UInt64) throws -> Bool {
+    guard board.dial.timing != nil, board.isMeterContact(contact) else { return false }
+    return try withReleaseAim { try board.applyHand(hand, contact: contact) }
   }
 
   @discardableResult public func applyTimedThrow(back: Double, stop: Double, contact: UInt64) throws -> Bool {

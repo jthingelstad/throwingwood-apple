@@ -17,21 +17,40 @@ import SwiftUI
   enum PitchesState: Equatable { case looking, shown, failed }
   private(set) var pitchesState = PitchesState.looking
   @ObservationIgnored let api: AccountAPI
+  @ObservationIgnored let language: LanguageSettings
 
   init(appVersion: String) {
     api = AccountAPI(base: PitchEndpoints.api, appVersion: appVersion, session: KeychainAccountSession.shared)
     // the TV's session is apart from the one device in use (API.md "The device in use")
+    language = LanguageSettings(api: api)
     api.inUse = false
+    if api.holdsSession { expected = KeptAccount.load() }
+    language.didSave = { [weak self] saved in
+      guard let self, let current = self.account, current.id == saved.id else { return }
+      self.account = self.language.preservingLanguage(in: current)
+    }
     // the session ended elsewhere (one sign-in at a time: another TV signed in): signed out
     api.onSignedOut = { [weak self] in
-      self?.account = nil
+      self?.setSession(nil)
       self?.pitches = []
     }
   }
 
+  private func setSession(_ next: Account?) {
+    language.replaceSession(next)
+    account = next
+    expected = nil
+    KeptAccount.save(next)
+  }
+
+  /// Who the kept session was last for, until the api answers.
+  private var expected: Account?
+  /// The player on this TV, before the api has answered too (AccountStore.player).
+  var player: Account? { account ?? expected }
+
   var signedIn: Bool { account != nil }
 
-  @ObservationIgnored private let recordings = SoloRecordings()
+  @ObservationIgnored private let recordings = SoloRecordings.shared
   private var send: WatchCalls.Send {
     { [api] path, method, body in try await api.send(path, method: method, body: body) }
   }
@@ -49,13 +68,18 @@ import SwiftUI
   /// Who the kept session is (asks nothing without one).
   func refresh() async {
     guard api.holdsSession else {
-      account = nil
+      setSession(nil)
       return
     }
-    if let a = try? await api.me() {
-      account = a
+    let session = language.session
+    let revision = language.revision
+    let refreshed = try? await api.me()
+    guard language.session == session else { return }
+    if let refreshed {
+      account = language.refreshed(refreshed, since: revision)
+      KeptAccount.save(refreshed)
       await recordings.retry(current: { self.account?.id }, using: send)
-    } else if !api.holdsSession { account = nil }
+    } else if !api.holdsSession { setSession(nil) }
   }
 
   /// SIGN IN THIS TV: a code, polled until a phone confirms it.
@@ -71,20 +95,20 @@ import SwiftUI
   func newCode() { signIn?.begin() }
   /// The card closed; a confirmed sign-in is the account now.
   func endSignIn() {
-    if case .signedIn(let a)? = signIn?.stage { account = a }
+    if case .signedIn(let a)? = signIn?.stage, account?.id != a.id { setSession(a) }
     signIn?.stop()
     signIn = nil
   }
   /// Seen from the card: signed in while it shows.
   func takeSignIn() {
-    if case .signedIn(let a)? = signIn?.stage { account = a }
+    if case .signedIn(let a)? = signIn?.stage, account?.id != a.id { setSession(a) }
   }
 
   /// SIGN OUT: this TV only; the session goes whatever the api says.
   func signOut() async {
     try? await api.signOut()
     guard !api.holdsSession else { return }
-    account = nil
+    setSession(nil)
     pitches = []
   }
 
@@ -106,7 +130,7 @@ import SwiftUI
     } catch is CancellationError {
       return
     } catch {
-      if !api.holdsSession { account = nil }
+      if !api.holdsSession { setSession(nil) }
       pitchesState = .failed
     }
   }
@@ -131,11 +155,11 @@ struct TVSignInCard: View {
           Text(TVSignInWords.title).font(bigDisplay(64)).foregroundStyle(Color.displayInk)
           content
           HStack(spacing: 24) {
-            if account.signIn?.stage == .expired {
+            if again {
               DisplayButton(title: TVSignInWords.newCode, go: true) { account.newCode() }
                 .accessibilityIdentifier("tv-signin-new")
             }
-            DisplayButton(title: TVSignInWords.close, go: account.signIn?.stage != .expired, action: close)
+            DisplayButton(title: TVSignInWords.close, go: !again, action: close)
               .focused($focused)
               .accessibilityIdentifier("tv-signin-close")
           }
@@ -146,6 +170,14 @@ struct TVSignInCard: View {
     .onAppear { focused = true }
     .onRemoteExit(close)
     .onChange(of: account.signIn?.stage) { _, _ in account.takeSignIn() }
+  }
+
+  /// The code ran out, or could not be had: a new one can be asked for.
+  private var again: Bool {
+    switch account.signIn?.stage {
+    case .expired?, .failed?: true
+    default: false
+    }
   }
 
   @ViewBuilder private var content: some View {

@@ -103,6 +103,30 @@ func fastTiming() -> PitchClient.Timing {
         == "wss://example.test/pitch/ws?pitch=abcdefghjk")
   }
 
+  @Test func aMoveAckIsUnstampedAndNeverAdvancesThePitch() async throws {
+    let t = MockTransport()
+    let pitch = try makeClient({ _ in t }, store: MemoryID("Native_Member"))
+    defer { pitch.close() }
+    pitch.speaksCards = true
+    pitch.moves = true
+    pitch.connect()
+    try await eventually { !t.sent.isEmpty }
+    #expect(t.sent[0]["moves"]?.int == 1)
+    t.push(#"{"t":"joined","pitch":"abcdefghjk","you":"Native_Member","role":"player","host":"Native_Member","s":5,"ts":1,"members":[],"v":0,"by":null,"doc":null,"match":null,"rev":3,"key":"KeyOfNativeMemberKeyOfNativeMembe"}"#)
+    try await pitch.ready()
+    t.onSend = { [weak t] msg in
+      guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
+      t?.push(#"{"t":"ok","re":"move","id":"\#(id)","moved":2,"stayed":1}"#)
+    }
+    try await pitch.moveEveryone(code: "k7mpq2rstwxy", variant: "baseball")
+    #expect(t.sent.last?["variant"]?.string == "baseball")
+    t.push(#"{"t":"host","host":"Another_Player","s":6}"#)
+    try await eventually { pitch.host == "Another_Player" }
+    await #expect(throws: PitchError("not-host")) {
+      try await pitch.moveEveryone(code: "k7mpq2rstwxy", variant: "speed")
+    }
+  }
+
   @Test func aCodeThatIsNotAPitchCodeIsRefusedBeforeAnySocket() {
     #expect(throws: PitchError("bad-pitch")) { _ = try makeClient({ _ in MockTransport() }, code: "ABC") }
   }
@@ -437,6 +461,28 @@ func fastTiming() -> PitchClient.Timing {
     try await eventually { pitch.outbox.count == 3 }
     sockets[0].push(#"{"t":"refused","id":"act-2","n":1,"seq":2,"why":"seq","head":{"n":1,"seq":0,"h":"h0"}}"#)
     try await eventually { pitch.outbox.map(\.id) == ["act-1"] }
+  }
+
+  /// A paused mode: final, and said as the web says it, for a start and a join.
+  @Test func aJoinRefusedForTheAccountKeepsItsReason() async throws {
+    let error = PitchError("variant", "English.", re: "join", why: "account")
+    #expect(RefusalWords.join(error) == "This mode is currently unavailable.")
+    #expect(RefusalWords.join(PitchError("variant", re: "join", why: "expired")) == nil)
+    #expect(RefusalWords.join(PitchError("variant")) == nil && RefusalWords.join(PitchError("full", why: "account")) == nil)
+    #expect(RefusalWords.start(PitchError("variant", re: "start", why: "account")) == "This mode is currently unavailable.")
+    #expect(RefusalWords.start(PitchError("options"))?.contains("an option yours does not know") == true)
+    #expect(RefusalWords.start(PitchError("not-host")) == nil)
+
+    let socket = MockTransport()
+    let pitch = try PitchClient(
+      url: URL(string: "ws://127.0.0.1:1")!, pitch: "k7mpq2rstwxy", appVersion: "4.0.0", store: MemoryID(),
+      variant: "power", timing: fastTiming(), factory: { _ in socket })
+    defer { pitch.close() }
+    pitch.connect()
+    try await eventually { !socket.sent.isEmpty }
+    socket.push(#"{"t":"error","re":"join","code":"variant","why":"account","variant":"power","message":"English."}"#)
+    try await eventually { pitch.status == .closed }
+    #expect(pitch.finalError == error)
   }
 
   /// A join refused for now (not in the web's FINAL list) is tried again; one refused for

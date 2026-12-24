@@ -354,8 +354,8 @@ struct SceneTests {
 
   /// PITCH_SCENE_TIMING=1: each scene's draw of a practice throw at 3x, every
   /// frame into a phone-sized bitmap, timed (not in CI: it only prints).
-  @Test func sceneDrawTiming() throws {
-    guard ProcessInfo.processInfo.environment["PITCH_SCENE_TIMING"] != nil else { return }
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["PITCH_SCENE_TIMING"] != nil, "a measurement, on request"))
+  func sceneDrawTiming() throws {
     for look in ["day", "night", "neon"] {
       let pitch = try PracticePitch(appVersion: "test")
       pitch.useLook(look, reduced: false)

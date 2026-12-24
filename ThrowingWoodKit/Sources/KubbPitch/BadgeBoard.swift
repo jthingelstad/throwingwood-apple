@@ -152,6 +152,8 @@ public struct BadgeList: Sendable, Equatable {
 public struct BoardBadge: Sendable, Equatable, Identifiable {
   public let id, family, name: String
   public let words: String?
+  public var displayName: String { ScreenWords.shared.label(name) }
+  public var detail: String? { words.map(ScreenWords.shared.label) }
   public var kind: String = "play"
   /// Its levels in order (three, or `one`).
   public var steps: [String] = Badges.levels
@@ -225,7 +227,7 @@ public struct BadgeBoard: Sendable, Equatable {
     let order = list.families.isEmpty ? badges.map(\.family).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } } : list.families
     families = order.compactMap { f in
       let these = badges.filter { $0.family == f }
-      return these.isEmpty ? nil : Family(id: f, name: (list.familyNames[f] ?? f).uppercased(), badges: these)
+      return these.isEmpty ? nil : Family(id: f, name: ScreenWords.shared.label(list.familyNames[f] ?? f).uppercased(), badges: these)
     }
   }
 
@@ -301,28 +303,28 @@ public struct BadgeBoard: Sendable, Equatable {
 
 /// The board's and the moment's words, the web's BADGE_TEXT and MOMENT_TEXT.
 public enum BadgeWords {
-  public static let title = "Badges"
-  public static let done = "DONE"
-  public static let back = "BADGES"
-  public static let all = "ALL BADGES"
-  public static let row = "BADGES"
-  public static let notYet = "Not yet"
+  public static var title: String { gameText("Badges") }
+  public static var done: String { gameText("DONE") }
+  public static var back: String { gameText("BADGES") }
+  public static var all: String { gameText("ALL BADGES") }
+  public static var row: String { gameText("BADGES") }
+  public static var notYet: String { gameText("Not yet") }
   /// A one-level badge's level (`levelNames.one`).
-  public static let gotIt = "Got it"
-  public static let reached = "Reached"
-  public static let allThree = "All three levels"
-  public static let none = "No badges yet. Play a match to start one."
-  public static let newLevel = "NEW LEVEL"
-  public static let newLevels = "NEW LEVELS"
-  public static let closer = "ALSO CLOSER"
-  public static let signIn = "SIGN IN TO KEEP THESE"
+  public static var gotIt: String { gameText("Got it") }
+  public static var reached: String { gameText("Reached") }
+  public static var allThree: String { gameText("All three levels") }
+  public static var none: String { gameText("No badges yet. Play a match to start one.") }
+  public static var newLevel: String { gameText("NEW LEVEL") }
+  public static var newLevels: String { gameText("NEW LEVELS") }
+  public static var closer: String { gameText("ALSO CLOSER") }
+  public static var signIn: String { gameText("SIGN IN TO KEEP THESE") }
 
-  public static func levels(_ n: Int, of: Int) -> String { "\(n) of \(of) levels" }
-  public static func started(_ n: Int, of: Int) -> String { "\(n) of \(of) badges started" }
+  public static func levels(_ n: Int, of: Int) -> String { gameText("\(n) of \(of) levels") }
+  public static func started(_ n: Int, of: Int) -> String { gameText("\(n) of \(of) badges started") }
   public static func toNext(_ n: Int, _ at: Int, _ level: String) -> String {
-    "\(n) of \(at) to \(Badges.levelNames[level] ?? level)"
+    gameText("\(n) of \(at) to \(Badges.levelNames[level] ?? level)")
   }
-  public static func more(_ n: Int, _ level: String) -> String { "\(n) more to \(Badges.levelNames[level] ?? level)" }
+  public static func more(_ n: Int, _ level: String) -> String { gameText("\(n) more to \(Badges.levelNames[level] ?? level)") }
   /// "Beginner", or "Not yet" for no level.
   public static func level(_ level: Int) -> String {
     level > 0 ? Badges.levelNames[Badges.levels[level - 1]] ?? "" : notYet
@@ -334,16 +336,26 @@ public enum BadgeWords {
   /// What a row says under a badge with no way left to show: "Got it" (or its words while
   /// not yet) for a one-level badge, else "25 doubles · all three levels".
   public static func done(_ b: BoardBadge) -> String {
-    b.oneLevel ? (b.level > 0 ? gotIt : b.words ?? "") : "\(count(b.id, b.count)) · \(allThree.lowercased())"
+    b.oneLevel ? (b.level > 0 ? gotIt : b.detail ?? "") : "\(count(b.id, b.count)) · \(allThree.lowercased())"
   }
   /// "Double · Club"
   public static func title(_ name: String, _ level: String) -> String { "\(name) · \(Badges.levelNames[level] ?? level)" }
   /// "Your 20th double."
-  public static func nth(_ n: Int, _ unit: String) -> String { "Your \(ordinal(n)) \(unit)." }
+  public static func nth(_ n: Int, _ unit: String) -> String { gameText("Your \(ordinal(n)) \(unit).") }
   /// "The bar starts again toward Pro."
-  public static func again(_ level: String) -> String { "The bar starts again toward \(Badges.levelNames[level] ?? level)." }
+  public static func again(_ level: String) -> String { gameText("The bar starts again toward \(Badges.levelNames[level] ?? level).") }
 
   public static func ordinal(_ n: Int) -> String {
+    switch ScreenWords.shared.language.rawValue {
+    // "Tu doble n.º 20" and "Tu victoria n.º 20" share the same number label.
+    case "es", "fr": return String(n)
+    case "de", "da": return "\(n)."
+    case "nl": return "\(n)e"
+    case "sv":
+      let suffix = [1, 2].contains(n % 10) && ![11, 12].contains(n % 100) ? "a" : "e"
+      return "\(n):\(suffix)"
+    default: break
+    }
     let t = n % 100
     let s = (11...13).contains(t) ? "th" : ["th", "st", "nd", "rd"].indices.contains(n % 10) ? ["th", "st", "nd", "rd"][n % 10] : "th"
     return "\(n)\(s)"
@@ -364,7 +376,7 @@ public enum BadgeWords {
   /// "25 doubles", "1 double", or the number alone for a badge with no words.
   public static func count(_ id: String, _ n: Int) -> String {
     guard let u = units[id] else { return "\(n)" }
-    return "\(n) \(n == 1 ? u.0 : u.1)"
+    return "\(n) \(ScreenWords.shared.label(n == 1 ? u.0 : u.1))"
   }
 
   /// "Reached 21 Nov" from the api's seconds; "Reached" without a day.
@@ -373,8 +385,72 @@ public enum BadgeWords {
     // a row the api kept in milliseconds before 2026-12-10
     if seconds > 1e11 { seconds /= 1000 }
     let f = DateFormatter()
-    f.locale = Locale(identifier: "en_GB")
+    f.locale = ScreenWords.shared.locale(english: "en_GB")
     f.dateFormat = "d MMM"
     return "\(reached) \(f.string(from: Date(timeIntervalSince1970: seconds)))"
+  }
+}
+
+/// Private mode achievements from GET account/badges?variant=any. Kubb's
+/// totals, ranks, profile cards and Next card deliberately stay separate.
+public struct ModeBadgeGroup: Sendable, Equatable, Identifiable {
+  public let id, name: String
+  public let badges: [BoardBadge]
+  public var displayName: String { ScreenWords.shared.label(name) }
+  public var earned: Int { badges.filter { $0.level > 0 }.count }
+
+  public static func read(_ reply: JSONNode) -> [ModeBadgeGroup] {
+    var seen = Set<String>()
+    var families = Set<String>()
+    let rows = reply["badges"]?.items ?? []
+    return (reply["groups"]?.items ?? []).compactMap { group in
+      guard let id = group["id"]?.string, Badges.isId(id), families.insert(id).inserted,
+            let title = group["name"]?.string, !title.isEmpty else { return nil }
+      let badges: [BoardBadge] = rows.compactMap { row in
+        guard row["group"]?.string == id,
+              let key = row["id"]?.string, Badges.isId(key),
+              let name = row["name"]?.string, !name.isEmpty,
+              let words = row["words"]?.string else { return nil }
+        let targets = Badges.levels.map { row["levels"]?[$0]?.int }
+        guard targets.allSatisfy({ ($0 ?? 0) > 0 }), seen.insert(key).inserted else { return nil }
+        // The server grants each level. A lower count can be better, and
+        // crossing a threshold before verification must not grant a badge.
+        let index = row["level"]?.string.flatMap { Badges.levels.firstIndex(of: $0) }
+        var dates = [String: Double]()
+        for step in Badges.levels { dates[step] = row["earned"]?[step]?.double }
+        return BoardBadge(id: key, family: id, name: name, words: words,
+                          kind: row["best"]?.bool == true ? "mode-best" : "mode",
+                          levels: targets, count: max(0, row["count"]?.int ?? 0),
+                          level: index.map { $0 + 1 } ?? 0, earned: dates)
+      }
+      return badges.isEmpty ? nil : ModeBadgeGroup(id: id, name: title, badges: badges)
+    }
+  }
+
+  /// Never fetch an arbitrary URL supplied in an account reply.
+  public static func icon(_ id: String, level: String, px: Double) -> String? {
+    guard Badges.isId(id), Badges.levels.contains(level) else { return nil }
+    let size = [64, 128, 256, 512].first { Double($0) >= px } ?? 512
+    return "/art/modes/\(id)-\(level)-\(size).png"
+  }
+}
+
+extension BoardBadge {
+  public var modeBadge: Bool { kind == "mode" || best }
+  public var best: Bool { kind == "mode-best" }
+  public var bestLine: String {
+    guard count > 0 else { return BadgeWords.notYet }
+    return gameText("Best · \(count) batons")
+  }
+  /// What a level asks: "25 doubles", or where fewer is better "12 batons or fewer".
+  public func target(_ n: Int) -> String {
+    best ? gameText("\(n) \(gameText("batons")) or fewer") : BadgeWords.count(id, n)
+  }
+}
+
+extension AccountAPI {
+  public func modeBadges() async throws -> [ModeBadgeGroup] {
+    let reply = try await send("account/badges", query: [URLQueryItem(name: "variant", value: "any")])
+    return ModeBadgeGroup.read(reply)
   }
 }

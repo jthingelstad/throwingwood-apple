@@ -7,6 +7,8 @@ public struct DialState: Decodable, Equatable, Sendable {
   public let phase: String
   public let arm, crank, back, deadDeg, overDeg: Double
   public internal(set) var timedStopMax: Double?
+  /// Only a 4.x dial supplies the hand. Older releases keep their existing input.
+  public internal(set) var timing: HandTiming?
   public let powerLo, powerHi, releaseLo, releaseHi, lastBack, lastStop: Double?
   public struct Crossing: Decodable, Equatable, Sendable {
     public let band, edge: String
@@ -157,15 +159,22 @@ public final class PitchSession {
   private(set) var clockStart: MatchClock.Start?
   /// The device's clock, which a test may set.
   var clockNow: () -> Date = Date.init
+  var actionClock: (MatchClock.Start?, Date) -> JS? = { MatchClock.stamp(on: $0, now: $1) }
   /// An action's `at` now on the match's clock (engine 0.18.0, docs/MATCH.md "A match's
   /// length"): nil outside a match and for a start with no offset.
-  func stamp() -> JS? { need == nil ? nil : MatchClock.stamp(on: clockStart, now: clockNow()) }
+  func stamp() -> JS? { need == nil ? nil : actionClock(clockStart, clockNow()) }
   /// An action this device makes (a raise, a punishment kubb, a resignation), or a `frame`
   /// call's input, with the match's stamp: every one goes through here.
   func stamped(_ json: String) -> String { MatchClock.adding(stamp(), to: json) }
   /// The engine this session runs on now: the newest, or the one a match belongs to
   /// (`useEngine(minor:)`).
   public private(set) var engine: Engine
+  /// This pitch throws with the hand (4.1), not the older engines' ring: what is drawn while
+  /// a throw flies and what VoiceOver says of the control follow it.
+  public var throwsHand: Bool { engine.minor == "4.1" }
+  /// The chips 1 THROW, 2 POWER, 3 RELEASE stand by the older throw alone: the hand's own
+  /// marks say them (the web's hud.js, `!st.throwHand`).
+  public var showsSteps: Bool { !throwsHand }
   /// The newest engine's full version (its `engineVersion`), whatever this session runs now.
   public let newestVersion: String
   /// One Lua state per major.minor this session has run, made the first time.
@@ -393,7 +402,7 @@ public final class PitchSession {
     let owe = n.owe ?? [n.thrown?["A"] == true ? "B" : "A"]
     guard !owe.isEmpty else { return nil }
     let names = shownTogo(n.teams ?? [:])
-    return owe.map { names[$0] ?? "Team \($0)" }
+    return owe.map { names[$0] ?? gameText("Team \($0)") }
   }
   /// The throw to go's sides as a screen shows them: the match's "Computer" is its level's
   /// bot ("CLUB BOT GOES FIRST", "Mighty Maple 0.42 m · Club Bot 1.03 m"; 2.1's "bot" for
@@ -831,6 +840,11 @@ public final class PitchSession {
     scene.farFrameY =
       (v.need.kind == "throw" || v.need.kind == "togo") ? (PitchProjection.farFrame(v.camera) ?? far) : far
     scene.frameSide = viewFrame(of: v.need)
+    scene.baseballAway = v.need.variant?.baseball?.away
+    scene.speedLane = v.need.variant?.race?.lane ?? (v.need.variant?.id == "speed" ? "A" : nil)
+    scene.forge = v.need.variant?.power.map(PitchScene.Furnace.init)
+    if scene.forge == nil { blasts.clear() }
+    scene.blasts = blasts.list.isEmpty ? nil : blasts.list
     dial = v.dial
     adoptAim(v)
     if need != nil {
@@ -905,6 +919,7 @@ public final class PitchSession {
   }
 
   func resetPresentation() {
+    trackingHand = nil
     raiseFromThrower = false
     cancelFeedback?()
     // what replaces the match takes its job with it (`new`, `restore`): nothing to land
@@ -1059,6 +1074,21 @@ public final class PitchSession {
     if meterNeedsDisarm { try disarmInput() }
     defer { meterContact = nil }
     return try applyAimFrame(TimedThrow.frame(back: back, stop: stop), inputFrame: true) == "release"
+  }
+
+  /// A measured 4.x hand is one engine input. Legacy throws continue to
+  /// supply touch samples. Both use the same flight, recording and save path.
+  @discardableResult public func applyHand(_ hand: HandThrow.Hand, contact: UInt64, lesson: Bool = false) throws -> Bool {
+    guard dial.timing != nil, isMeterContact(contact), hand.back.isFinite, hand.stop.isFinite else { return false }
+    defer { meterContact = nil }
+    let json = #"{"dt":0.016666666666666666,"hand":{"back":\#(hand.back),"stop":\#(hand.stop)}}"#
+    // The next aim may already be on screen when frame returns.
+    let live = !lesson && engine.minor == "4.1" && !watching && !swingsReplay &&
+      projectile == "baton" && need?.kid != true && need?.kind != "togo" &&
+      need?.cpu != true && need?.variant?.race == nil
+    let released = try applyAimFrame(json, inputFrame: true) == "release"
+    if live && released { trackingHand = handCounts?.released() }
+    return released
   }
 
   /// The displayed aim frame before a Direct contact can move the auto stance.
@@ -1266,10 +1296,20 @@ public final class PitchSession {
       return true
     }
     // the dust of the last throw settles while the next is aimed
-    let settling = effects?.active == true
+    var settling = effects?.active == true
     if settling { effects?.tick(dt) }
+    if burn(dt) { settling = true }
     let changed = try tickAim(dt)
     return changed || settling || eased
+  }
+
+  /// The Bomb Batons' fires and scorches, by real time.
+  private var blasts = PowerBlasts()
+  func clearBlasts() { blasts.clear() }
+  private func burn(_ dt: Double) -> Bool {
+    let burning = blasts.tick(dt)
+    scene.blasts = blasts.list.isEmpty ? nil : blasts.list
+    return burning
   }
 
   private func tickAim(_ dt: Double) throws -> Bool {
@@ -1400,6 +1440,7 @@ public final class PitchSession {
     }
     playback = p
     effects?.watch(recording)
+    blasts.watch(recording)
     result = nil
     scene.arc = nil
     scene.marker = nil
@@ -1414,6 +1455,10 @@ public final class PitchSession {
     cancelFeedback?()
     // a throw already at rest was counted as it landed
     if !p.finished || result == nil { land(p.recording) }
+    // a bomb skipped over still goes off
+    if let blast = p.recording.result.blast {
+      blasts.observe(scene.wide ? scene.items : p.pieces(at: blast.t), blast.t, turned: scene.neighboursTurned)
+    }
     bursts = []
     playback = nil
     playedOut()
@@ -1437,10 +1482,15 @@ public final class PitchSession {
   }
 
   /// A throw come to rest: its verdict shown, and counted once (`landings`).
+  public var handCounts: HandMilestones?
+  private var trackingHand: Int?
+
   private func land(_ recording: Recording) {
     result = shownResult(recording.result)
     resultAge = 0
     noteOwnResult()
+    if let trackingHand, playbackLocal { handCounts?.landed(trackingHand, result: recording.result) }
+    trackingHand = nil
     landings += 1
     settled += 1
   }
@@ -1478,6 +1528,7 @@ public final class PitchSession {
       scene.spins = SpinTune.spins(from: p.lastShown, to: scene.items)
       p.lastShown = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
       effects?.observe(scene.items, t)
+      blasts.observe(scene.items, t, turned: scene.neighboursTurned)
       slow = shown.speed < 0.99
       // the other side's throw from the player's end (engine 1.4.1) follows the projectile;
       // Reduce Motion holds its first frame's camera, which frames the whole throw
@@ -1522,6 +1573,7 @@ public final class PitchSession {
         room: scene.railRoom)
     }
     p.realTime += dt
+    _ = burn(dt)
     if p.rest >= Pacing.restAfterThrow && bursts.isEmpty {
       playback = nil
       playedOut()

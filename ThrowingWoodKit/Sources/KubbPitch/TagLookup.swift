@@ -150,32 +150,32 @@ extension AccountAPI {
 
 /// The tag screen's and Find by tag's words (the web's `TAG_PAGE_TEXT`, `FIND_TAG_TEXT`).
 public enum TagWords {
-  public static let kicker = ["player": "PLAYER", "pitch": "PITCH", "game": "GAME"]
-  public static let loading = "Looking up the tag..."
-  public static let none = "Nothing has that tag."
-  public static let bad = "That is not a tag."
+  public static var kicker: [String: String] { ["player": gameText("PLAYER"), "pitch": gameText("PITCH"), "game": gameText("GAME")] }
+  public static var loading: String { gameText("Looking up the tag...") }
+  public static var none: String { gameText("Nothing has that tag.") }
+  public static var bad: String { gameText("That is not a tag.") }
   public static var slow: String { AccountWords.byCode["slow-down"] ?? "" }
-  public static let failed = "Couldn't look up the tag. Check the connection and try again."
-  public static let off = "Looking up tags is not open yet."
-  public static let tryAgain = "TRY AGAIN"
-  public static let aPlayer = "A player"
-  public static let aGuest = "Guest"
-  public static let regularsNone = "No regulars yet."
-  public static let join = "JOIN"
-  public static let players = "PLAYERS"
-  public static let playedOn = "PLAYED ON"
-  public static let sharedMatch = "A shared match, on no pitch"
-  public static let watch = "WATCH"
-  public static let expired = "This match is no longer available for replay."
-  public static let over = "Match over"
-  public static func team(_ t: String) -> String { "Team \(t)" }
-  public static func won(_ name: String) -> String { "\(name) won" }
-  public static func game(_ n: Int?) -> String { n.map { "Game \($0)" } ?? "A game" }
-  public static func turns(_ t: Int) -> String { t == 1 ? "1 turn" : "\(t) turns" }
+  public static var failed: String { gameText("Couldn't look up the tag. Check the connection and try again.") }
+  public static var off: String { gameText("Looking up tags is not open yet.") }
+  public static var tryAgain: String { gameText("TRY AGAIN") }
+  public static var aPlayer: String { gameText("A player") }
+  public static var aGuest: String { gameText("Guest") }
+  public static var regularsNone: String { gameText("No regulars yet.") }
+  public static var join: String { gameText("JOIN") }
+  public static var players: String { gameText("PLAYERS") }
+  public static var playedOn: String { gameText("PLAYED ON") }
+  public static var sharedMatch: String { gameText("A shared match, on no pitch") }
+  public static var watch: String { gameText("WATCH") }
+  public static var expired: String { gameText("This match is no longer available for replay.") }
+  public static var over: String { gameText("Match over") }
+  public static func team(_ t: String) -> String { gameText("Team \(t)") }
+  public static func won(_ name: String) -> String { gameText("\(name) won") }
+  public static func game(_ n: Int?) -> String { n.map { gameText("Game \($0)") } ?? gameText("A game") }
+  public static func turns(_ t: Int) -> String { t == 1 ? gameText("1 turn") : gameText("\(t) turns") }
   /// "12 Dec 2026" (the web's `dayOf`, en-GB).
   public static func day(ms: Int, timeZone: TimeZone = .current) -> String {
     let f = DateFormatter()
-    f.locale = Locale(identifier: "en_GB")
+    f.locale = ScreenWords.shared.locale(english: "en_GB")
     f.timeZone = timeZone
     f.dateFormat = "d MMM yyyy"
     return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
@@ -187,8 +187,8 @@ public enum TagWords {
   }
 
   // Find by tag
-  public static let findLabel = "Find by tag"
+  public static var findLabel: String { gameText("Find by tag") }
   public static let findPlaceholder = "#K7QM3RXT"
-  public static let find = "FIND"
-  public static let findBad = "That is not a tag. A tag is # and 8 letters and numbers, like #K7QM3RXT."
+  public static var find: String { gameText("FIND") }
+  public static var findBad: String { gameText("That is not a tag. A tag is # and 8 letters and numbers, like #K7QM3RXT.") }
 }

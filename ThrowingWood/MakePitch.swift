@@ -16,6 +16,14 @@ import SwiftUI
 extension GameModel {
   /// START A PITCH: the making card where the record makes pitches, else a pitch as before.
   func startPitch() {
+    // Only the explicit new-pitch action teaches. An incoming link, a
+    // resumed match or a group move enters directly, even on first use.
+    if HandMilestones.shared.shouldGuidePitch(creating: true, minor: Self.newestEngine?.minor) {
+      showMode("lesson") { [weak self] in self?.makeNewPitch() }
+    } else { makeNewPitch() }
+  }
+
+  private func makeNewPitch() {
     if recordMaking {
       making = MakingState(scene: lastPitchScene)
       makingReturn = screen
@@ -205,7 +213,7 @@ struct MakePitchCard: View {
     Rule()
     (Text(MakeWords.pin) + Text(" " + PinWords.optional).foregroundStyle(Color.woodMuted))
       .labelStyle()
-      .accessibilityLabel("\(MakeWords.pin), optional")
+      .accessibilityLabel(gameText("\(MakeWords.pin), optional"))
     TextField(PinWords.none, text: Binding(get: { state.pin }, set: { state.pin = $0 }),
       prompt: Text(PinWords.noPin).foregroundStyle(Color.woodMuted))
       .keyboardType(.numberPad).autocorrectionDisabled()
@@ -236,7 +244,7 @@ struct MakePitchCard: View {
       HStack {
         Text(town.text).font(bodyFont(16, .bold)).fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 4)
-        Button("CHANGE") {
+        Button(gameText("CHANGE")) {
           self.town = nil
           state.point = nil
           search = ""

@@ -2,6 +2,138 @@
 
 Practice opens on grass, in Park; the practice menu picks a scene, which brings its own surface and set (engine 1.10.0: no surface picker). Tap the pitch to put the circle there (a tap on or beside a standing kubb aims at it), or drag anywhere to place it exactly. On iPhone and iPad a baton drag keeps its final point on lift. The circular lens looks down at 65° from the player’s side, showing 45 cm across at the selected ground point, with a line from the stance. On 3.2 an amber ! marks a fallen kubb the previous miss struck first if it remains in the approach. The symbol stays inside the rim when the obstruction is outside the view. Walk sideways or change ARC to try another angle. A slow drag over standing wood moves 2 mm per point, easing to 10 mm per point at full speed or on open ground. Inkasts keep their usual movement. To throw, pull down anywhere for distance, let go to start the swing and tap on the solid mark (the timed throw, "The meter" below). The striped band is the backswing and the solid band the release (each with ink end-marks, so they read apart without their colours). Practice takes batons and the engine's `pointer` tune.
 
+## Screen language on 4.x
+
+The phone, iPad, Mac Catalyst and Apple TV observe the active account or guest
+language. A second display shares that choice. Changing it redraws the labels
+in place without restarting the current game. Keep an observed label computed.
+A static stored string would keep whatever language it first saw.
+
+Use `gameText("Move \(name) up")` for authored copy. The template key is
+`Move {0} up`. Values stay separate so even a name matching a key or containing
+braces is preserved. For a label from an engine or art catalog, translate it
+at presentation with `ScreenWords.shared.label`. Keep raw IDs, event codes,
+network payloads, review inputs, names and text from other players out of
+lookups. A missing data label displays its own text. The OS picks the
+language of the iPhone, iPad and Mac location request from the app
+bundle’s localized `InfoPlist.strings`, independent of the account.
+
+The app uses native tables generated from the [4.x web phrases](https://github.com/jthingelstad/throwingwood-web/pull/801)
+and `scripts/apple-phrases.json` for Apple copy and context. A standalone
+check verifies all seven bundled tables, source templates and arguments.
+With a 4.x web checkout, compare against the shared dictionary as well.
+
+```sh
+python3 scripts/screen-words.py "$WEB_SOURCE"
+python3 scripts/screen-words.py "$WEB_SOURCE" --check
+python3 scripts/screen-words.py --check
+swift test --package-path ThrowingWoodKit --filter ScreenWordsTests
+```
+
+One English word that other languages say in two ways takes a sense:
+`gameText("Throw", sense: "heading")` reads the key `heading.Throw`, a noun, and
+`gameText("Throw")` the verb. Its words are in `scripts/apple-phrases.json`.
+
+Danish, French and Dutch went live with 4.0 without native readers, so Settings asks a
+player in any language but English whether a translation sounds wrong. What they type goes
+as `feedback` with `mode: "settings"` and the language; every other report names the
+language too.
+
+## Hand control for 4.x
+
+The normal 4.0 application starts on 4.1. Every player has every mode, signed in or not,
+online or offline (`ModeAccess`, the web's docs/MODES.md): only one that the last good
+`GET modes` named in `disabled` is held back, and that answer is kept on the device. A
+paused mode starts no new game or rematch. A save resumes, and the pitch server lets a
+player who has a seat finish the match. A brand-new player sees Kubb alone on Home until a
+throw, a finished lesson or game, or games on their account. The local API can pause modes
+with KUBB_DEV_DISABLED_MODES=power. The TV watches shared modes and
+plays local games. A player may invite a friend or resume from Your games
+on iPhone, iPad or Mac. An observer never advances a turn. For a test run:
+
+- Launch the normal scheme against the local services. Finish or resign an
+  ordinary game, then return Home. Try the guided hand, automatic language
+  and explicit English, Swedish, German or Spanish. Resume a previous 3.2 or 3.3
+  save before starting a new game to verify the older input is preserved.
+- In Speed Kubb race to the king locally or with a friend, or play Kubb 99
+  with seven bots. In Power Kubb (Beta), buy a move on your turn. Close
+  and reopen each game. Finish it and play the last solo recording.
+- In the lobby or at a confirmed finish, choose Play something else as host.
+  Check the player and spectator enter the same new pitch in their old roles.
+  The original pitch keeps its history and its own game rules.
+- With emotes enabled, open the picker while aiming or watching. The first
+  page shows favorites and later pages show the remaining owned emotes.
+  A local match shows a bubble here only. A pitch broadcasts to the other
+  joined players and watchers, including the receive-only TV display.
+  DevelopmentGameTests/testOwnedModeEmotes also sends from the second page
+  when TEST_RUNNER_MODE_EMOTES_PORT points to the local web catalog.
+- Signed mode results appear under Your games after server verification.
+  The server checks each game before awarding chips. Guest saves and
+  recordings stay local and separate from every signed-in account.
+- Run ModeGameTests and the simulator DevelopmentGameTests.testModesFromHome.
+  The latter exercises the actual Home while offline, including the public
+  cache, Speed, Kubb 99, Power and the ordinary Practice hand.
+
+For isolated fixture work, Debug also accepts -TW4 on iPhone, iPad,
+Mac Catalyst and Apple TV. It opens a local test board, offline unless
+[shared Baseball](#shared-baseball-on-loopback) is enabled. Release
+builds omit this launch shortcut.
+
+1. Choose Baseball Kubb, six to nine innings, your throw level and a bot.
+   Start the game. The first throw waits at white and gold, then the same
+   field kubb is set up for a live throw. Skip starts the game immediately.
+   How to throw repeats the lesson before opening regular practice.
+2. Aim on the pitch. Use the throw button, Space, Return, a controller's
+   A or right trigger, or Select on the Siri Remote. Press at white and
+   again at gold. TV uses the saved latency measurement. Left and right
+   step between targets. On TV use Play/Pause to skip the lesson and
+   Menu to pause. The winner of the opening throw picks a batting
+   order. Speed and skip are available on a bot turn.
+3. Pause and choose Close. Relaunch with the same argument and choose
+   the same mode, then Resume. Baseball and Kubb have independent local
+   saves and action logs under `development-solo`. A lesson or Practice
+   cannot replace either save. tvOS keeps these in its purgeable caches.
+
+The kit owns the session, hand and input. The shipped 3.x views keep their
+existing throw. A caller can create a `HandThrow` only when the dial supplies `timing`.
+Use one value per aim and pass the TV's measured lag in seconds at creation.
+
+- Feed button-down events to `press` with the input timestamp in uptime seconds.
+  Use the THROW hit test for the first touch. Send every up edge to `lift`.
+  While `aimLocked`, the entire touch surface and the entire remote pad count.
+  A pause, focus loss, second finger or turn change calls `interrupt`.
+- Read `frame(at:)` for the display and use `HandOverlay.draw` over the pitch.
+  Pass `HandWords.button` and `cue` to the button and its spoken hint. The
+  lesson waits at both marks. The display clock never advances the input.
+- Once queued presses through a time have been delivered, `expire(through:)`
+  lets down a missed swing. A let-down keeps the baton. Only a `release`
+  event carries the measured `hand` for the engine. Send it once.
+
+The native tests also use the [4.1 checkpoints](https://github.com/jthingelstad/throwingwood-web/pull/798).
+`HandGameTests` plays the measured inputs through the development engine,
+checks each action hash and reloads the snapshot in a new engine. To test the
+private preview recording on the same host, set `TW_BASEBALL_40_DIR` to
+an exported tree of the engine tag v4.0.18. That engine is never bundled.
+
+The reference is the [web Baseball fixture and messages](https://github.com/jthingelstad/throwingwood-web/pull/797)
+for engine 4.0.18. With that web checkout in `$WEB_SOURCE`, refresh the
+fixture and generate the Apple String Catalog together on a Mac with Xcode.
+Commit both the source catalog and the native tables the Apple compiler
+writes to `Localization`. This also supports SwiftPM versions that copy a
+raw catalog into the bundle without compiling it.
+
+```sh
+cp "$WEB_SOURCE/tests/fixtures/baseball-hand-4.1.json" ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/
+cp "$WEB_SOURCE/tests/fixtures/baseball-hand.json" ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/
+python3 scripts/hand-catalog.py "$WEB_SOURCE"
+python3 scripts/hand-catalog.py "$WEB_SOURCE" --check
+swift test --package-path ThrowingWoodKit --filter HandThrowTests
+```
+
+Set `SCENE_LOOKS_OUT` to a directory to save pictures of the hand over a
+practice pitch. These tests use the reference dial and expected angles.
+The paired 4.x engine and the app views remain separate integration work.
+
 ## Picture and clock
 
 `KubbRenderer.PitchRenderer.draw(in:size:camera:scene:)` takes a top-left-origin Core Graphics context. Size is in points. The renderer saves and restores the caller's graphics state. The model retains the seeded ground texture, the default stakes and the committed ground mesh between frames. A render never calls Lua.
@@ -35,7 +167,7 @@ The dark stripe next to the former flight dial is the airborne baton's hard grou
 The web's 3.1 look (web #473 and #484; layout.js `layoutFor` with `barParts` and `linearBox`, hud.js, look-parts.jsx, game.css), number for number. `MatchLook.tall` (KubbRenderer) gives the frames and `MatchLookTests` hold them to the web's; the app places its views on them.
 
 - **The score strip** (`ScoreStrip`, the web's GScore board) is 10 pt under the safe top, 12 in: one paper plate (64 tall, at most 312 wide, 3 pt ink line, radius 10, a 3 pt hard shadow) with your face (40, a 3 pt marigold ring), your name (Londrina 17) and your kubbs standing as pips (10 pt squares, radius 2, 7 wide when more than five; white where a kubb is down), "vs", the other side's (violet), then MENU round beside it (48, three bars), and under them the status pill: the scene's ink, radius 14, Londrina 15 in its paper (a light pill at Night and in Neon, as the web's `.strip-pill`), the thrower's name and the turn's line ("Mighty Maple · TURN 1 · BATON 1 OF 2"). Your side is always at the left; a side of several is "Us" or "Them". VoiceOver reads the counts as numbers, then the pill, then Menu. Practice shows your face and "Practice" alone, its pill "Practice · BATONS · 5 BASE KUBBS" (KUBBS while drilling), and the corner row under it at the left (BATONS | KUBBS, RESET; "Practice" under "On its side: the rail"). At a match's end the strip stays without its pill, MENU live above the end card; on its side the strip stands beside the minimap ("On its side: the rail", below).
-- **The steps** (`ThrowSteps`): 1 THROW, 2 POWER, 3 RELEASE, chips 30 tall and 6 apart, 8 pt under the pill at the left, at most 150 wide and short of the minimap; the one now marigold, the ones done ticked. Shown while this player aims, nothing flies, and no verdict or slider is up. While they show, the words under the pill (the throw to go's, the wind, the king's warning) stand under them, not beside them (`WideLayout.verdictBand(_:under:)`, the web's 3.2.2).
+- **The steps** (`ThrowSteps`): 1 THROW, 2 POWER, 3 RELEASE, chips 30 tall and 6 apart, 8 pt under the pill at the left, at most 150 wide and short of the minimap; the one now marigold, the ones done ticked. Shown for the older throw alone (`PitchSession.showsSteps`: the 4.x hand's own marks say the steps, as on the web, and VoiceOver hears each from the THROW button and as it comes), while this player aims, nothing flies, and no verdict or slider is up. While they show, the words under the pill (the throw to go's, the wind, the king's warning) stand under them, not beside them (`WideLayout.verdictBand(_:under:)`, the web's 3.2.2).
 - **The minimap** stays under the pill's right end (`WideLayout.uprightMinimap`), in practice too.
 - **The throw tray** is the bottom 80 pt over the safe bottom, with no ground of its own: the pitch runs to the screen's edge and each control carries its own plate (`SceneSkin.lookPlate`, ink #16130f at 0.82 by day, the scene's paper at 0.85 at Night and in Neon, black in Black & White; words in `lookPlateInk`; at Night and in Neon the hint gets a 2 pt `lookHintEdge`). It is not shown over a raise or punishment, a hand-off or the end. In it, centred in its top 72: ARC and TILT (or SPIN) as two closed plates of 58 x 48, 8 apart, 12 in from the left (paper outline 2 pt, radius 8; the word Inter bold 11, the value Londrina 19, the slide's arrows in paper); the hint, which is the THROW button (44 tall, radius 22, paper, marigold for POWER and RELEASE, Londrina 18, WATCH while watching), from the plates to the emote button; the emote button (56, round paper) at the right, dimmed during the swing. An open plate grows up from its own place to under the strip, ARC 86 wide and TILT or SPIN 200, moved in to stay 12 pt inside the screen (`TrayFrames.row`, the web's plateRow and keepOn). A press on the tray's empty ground does nothing (`lookBand`). SKIP and the bot's speed stand 12 pt over the tray. Meter side Left mirrors it all (`MatchLook.Tall.mirror`); the iPhone keeps the bar at the right, so it is for the layout's tests only.
 - **The bar's home** is the web's linearBox: 0.2 of the width (64 to 96), 0.47 of the height (at least 390 where there is the room, at most 450), from 9.8 under the minimap to 7 over the band, its body's outer edge in line with the minimap's.
@@ -687,3 +819,48 @@ Minnesota-painted set. No engine this build carries offers a Minnesota scene; it
 drawing stays, unreachable (docs/ENGINES.md).
 The default practice session can supply a ground grid without an explicit scene id.
 The renderer accepts that grid on the first launch before a scene has been selected.
+
+## Shared Baseball on loopback
+
+1. In a web checkout on `integration/4`, start the local API, pitch server
+   and staged game with the web repo's dependencies installed.
+
+   ```sh
+   KUBB_STAGE_4=true KUBB_NODE_PITCH=1 KUBB_DEV_MODES=baseball npm run dev
+   ```
+
+2. In the Debug scheme use the launch argument `-TW4`, environment variable
+   `TW_SHARED_PORT=8797` and optionally `TW_SHARED_PLAY_PORT=4322` to share
+   a local web link. Without the latter, Share gives the pitch code. The API
+   uses the same port as the socket unless `TW_SHARED_API_PORT` is set.
+   Each test player uses a different `TW_SHARED_PLAYER` (1–99, default 1).
+   All three addresses are fixed to 127.0.0.1.
+3. Pick Baseball Kubb and Play a friend. On TV, pick Watch a pitch. Send
+   the sign-in code to the displayed example.invalid address, then enter the
+   six digits printed by the local server. It sends no mail. The app creates
+   a card with a generated name if needed. The test session, pitch keys and
+   reveals have separate development Keychain services. An unsigned simulator
+   without Keychain access can require a new code and USE HERE on relaunch.
+4. Choose six to nine innings and New pitch. On a second client, enter
+   the code or paste the link and choose Join. Watch keeps the observer out
+   of the teams. A seated pair starts automatically. Both players throw at
+   the king with the hand. The winner chooses the batting order. The score
+   includes the half inning, total innings, runs, batons and strikes.
+5. Close from the menu, return to Play a friend and choose Resume while the
+   local server is still running. The pitch holds the match. The game never
+   writes to a solo save. Play again starts a new opening on the same pitch.
+
+For automated mixed games, the optional Swift Testing peer uses the same
+`BaseballPitch`, actor, seat, engine and hand as the UI. Start the loopback
+coordinator first. Use its control port in this command.
+
+```sh
+TW_SHARED_URL=http://127.0.0.1:PORT/apple swift test --package-path ThrowingWoodKit --filter BaseballPeerTests
+```
+
+The peer polls this address for a command and posts one reply. It accepts
+`host`, `join`, `watch`, `state`, `throw`, `choose`, `raise`, `punish`,
+`reconnect`, `resign`, `rematch`, `close` and `stop`. Only local test
+sessions are accepted. A throw presses the hand three times with the dial's
+actual timing. A deliberate miss releases early. The peer skips playback
+between requests without changing the recorded actions.

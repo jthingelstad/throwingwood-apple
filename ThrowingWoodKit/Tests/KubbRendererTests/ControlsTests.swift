@@ -347,9 +347,9 @@ import simd
     }
   }
 
-  @Test func developmentPieceProfileTapAim() throws {
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["KUBB_FIELD_PRACTICE"] == "1", "needs KUBB_FIELD_PRACTICE=1 and the trial engine it was written for (KUBB_DEVELOPMENT_ENGINE)"))
+  func developmentPieceProfileTapAim() throws {
     let env = ProcessInfo.processInfo.environment
-    guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
     let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
     let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
     let app = try PitchSession(appVersion: "test", catalog: catalog)
@@ -926,7 +926,7 @@ import simd
   /// Writes Fixtures/solo/raise-refused.json: the first raise of the seed 5 match
   /// (invented teams North and South, pass and play) where the rules refuse one end,
   /// for the review picture of a refused tap. Run with TW_WRITE_RAISE_FIXTURE=refused.
-  @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_WRITE_RAISE_FIXTURE"] == "refused"))
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_WRITE_RAISE_FIXTURE"] == "refused", "writes a fixture, on request"))
   func writeRaiseRefusedFixture() throws {
     let acts = try realRaises()
     for nth in 0..<16 {
@@ -945,7 +945,7 @@ import simd
   /// Writes Fixtures/solo/raise-many.json: the first raise of two or more kubbs
   /// for side A in a synthetic match (no names but You and Computer). Run with
   /// TW_WRITE_RAISE_FIXTURE=1; the planner engine throws for side A.
-  @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_WRITE_RAISE_FIXTURE"] == "1"))
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_WRITE_RAISE_FIXTURE"] == "1", "writes a fixture, on request"))
   func writeRaiseManyFixture() throws {
     let match = try Engine(appVersion: "test"), planner = try Engine(appVersion: "test")
     for seed in 1001..<1040 {
@@ -1004,7 +1004,7 @@ import simd
   /// Writes Fixtures/solo/inkast.json: side A about to throw the first of two or more
   /// kubbs in a synthetic match (no names but You and Computer), engine 0.9. Run with
   /// TW_WRITE_INKAST_FIXTURE=1; the planner engine throws for side A.
-  @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_WRITE_INKAST_FIXTURE"] == "1"))
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_WRITE_INKAST_FIXTURE"] == "1", "writes a fixture, on request"))
   func writeInkastFixture() throws {
     let match = try Engine(appVersion: "test"), planner = try Engine(appVersion: "test")
     for seed in 1001..<1040 {

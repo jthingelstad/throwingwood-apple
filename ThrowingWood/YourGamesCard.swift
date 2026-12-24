@@ -136,7 +136,7 @@ struct YourGamesPage: View {
     if first { status = "" }
     do {
       let page: PlayedGamesPage
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if let review = GamesReview.page(first ? nil : next) {
           page = review
         } else {
@@ -256,7 +256,7 @@ struct YourGamesPage: View {
 /// pitch games that ended today, from the kept list (`OnlineGames`), newest first.
 @MainActor enum GuestGames {
   static func today(now: Date = Date(), calendar: Calendar = .current) -> [OnlineGame] {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = GamesReview.guest() { return review }
     #endif
     return OnlineGames.list().filter { g in
@@ -267,7 +267,7 @@ struct YourGamesPage: View {
 
   /// Today's Backyard games played as a guest on this device.
   static func backyard(now: Date = Date()) -> [GuestBackyardGame] {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = GamesReview.backyard() { return review }
     #endif
     return GuestBackyardGames().today(now: now)
@@ -278,7 +278,7 @@ struct YourGamesPage: View {
   /// "Team B", as `OnlineGameWords.teams` says it).
   static func row(_ g: OnlineGame, passes: (String) -> Bool) -> PlayedGame {
     let other = g.side == "A" ? "B" : g.side == "B" ? "A" : nil
-    let them = other.map { k in [PlayedGame.Person(name: g.names[k].flatMap { passes($0) ? $0 : nil } ?? "Team \(k)")] } ?? []
+    let them = other.map { k in [PlayedGame.Person(name: g.names[k].flatMap { passes($0) ? $0 : nil } ?? gameText("Team \(k)"))] } ?? []
     let won: Bool? = g.winner == nil || g.side == nil ? nil : g.winner == g.side
     return PlayedGame(tag: nil, at: g.end ?? g.at, kind: .pitch, won: won, vs: them)
   }
@@ -418,7 +418,7 @@ struct OneGamePage: View {
 
   /// A seat as a row says them: a bot by its name, a deleted account by its tag.
   private static func name(_ p: TagGame.Seat) -> String {
-    if p.bot { return p.name ?? "Bot" }
+    if p.bot { return p.name ?? gameText("Bot") }
     if p.gone { return p.tag ?? TagWords.aPlayer }
     return p.name ?? p.tag ?? TagWords.aGuest
   }
@@ -477,7 +477,7 @@ struct OneGamePage: View {
       return
     }
     var outcome: TagOutcome?
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       outcome = GamesReview.lookUp(tag)
     #endif
     if outcome == nil { outcome = await model.account.api.lookUpTag(tag) }
@@ -486,7 +486,7 @@ struct OneGamePage: View {
       return
     }
     if let code = game.pitch?.code {
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         record = GamesReview.record(code)
       #endif
       if record == nil { record = (try? await model.account.api.pitchRecord(code: code)) ?? nil }
@@ -495,7 +495,7 @@ struct OneGamePage: View {
     status = ""
     // FOLLOW for a lasting pitch you do not follow yet, signed in
     if let code, model.account.signedIn, model.socialOn(.pitches), record?.quick != true {
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if GamesReview.mode != nil {
           follows = false
           return
@@ -508,7 +508,7 @@ struct OneGamePage: View {
   private func follow() async {
     guard let code else { return }
     following = true
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if GamesReview.mode != nil { return }
     #endif
     do {
@@ -519,7 +519,7 @@ struct OneGamePage: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// GAMES_REVIEW (simulator only, with REVIEW_ACCOUNT and SOCIAL=accounts,pitches): Your
   /// games with invented games and people, no api asked. `log`: the log and its games;
   /// `empty`: no games yet; `guest`: a guest's games of today, two on pitches and one in the Backyard.
@@ -539,7 +539,7 @@ struct OneGamePage: View {
       }
       let who = { (names: [String]) -> JS in
         .array(names.map { n in
-          n.hasSuffix(" Bot")
+          n.hasSuffix(gameText(" Bot"))
             ? .object([("name", .string(n)), ("bot", .string(n.split(separator: " ")[0].lowercased()))])
             : .object([
               ("name", .string(n)), ("king", .string("snow-king")),
@@ -556,7 +556,7 @@ struct OneGamePage: View {
       let games: [JS] = [
         g("#G4MEZ7WX", now - 3_600_000, "pitch", true, p("Frosty Lantern", "#PB4CDF6G", "snow", "b4cdf6ghjk2m", false),
           ["Kai Halvorsen"], ["Jo Berg", "Noor Haddad"]),
-        g("#G7KQ2MXA", now - 5_400_000, "device", true, nil, [], ["Club Bot"]),
+        g("#G7KQ2MXA", now - 5_400_000, "device", true, nil, [], [gameText("Club Bot")]),
         g("#G9RT3WQP", now - day, "pitch", false, p("Kelp Cove", "#PK7MPQ2R", "beach", "k7mpq2rstwxz", false), [], ["Sam Ortiz"]),
         g("#G2PM5PQ9", now - 2 * day, "pitch", true, p(nil, "#PM5PQ9BJ", "day", nil, false), [], ["Brave Birch"]),
         g("#G3XD8ZNR", now - 4 * day, "watched", nil, p("Cup Final", "#PX9RTV3W", "night", nil, true), [], ["Ana Moreau", "Lukas Brandt"]),
@@ -611,7 +611,7 @@ struct OneGamePage: View {
       guard mode == "guest" else { return nil }
       return [
         GuestBackyardGame(
-          at: now - 4_500_000, won: false, vs: ["Pro Bot", "Pro Bot 2"], with: ["Club Bot"], scene: "night",
+          at: now - 4_500_000, won: false, vs: [gameText("Pro Bot"), "Pro Bot 2"], with: [gameText("Club Bot")], scene: "night",
           key: nil, message: nil)
       ]
     }

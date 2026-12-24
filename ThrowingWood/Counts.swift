@@ -69,6 +69,8 @@ extension GameModel {
       countedSoloOpen = false
     }
     if kidMatchShown || online?.kidPitch == true { return }
+    modes.finished()
+    if pitch?.engine.minor == "4.1" { HandMilestones.shared.finished() }
     count(online == nil ? .matchFinishedSolo : .matchFinishedOnline)
   }
 }

@@ -18,6 +18,7 @@ public struct MatchReceipt: Sendable {
 /// Keep signed recordings separate from transferable guest games. Reserve before
 /// requesting the badge baseline so activation cannot race the initial POST.
 @MainActor public final class SoloRecordings {
+  public static let shared = SoloRecordings()
   public struct Game: Codable, Sendable {
     fileprivate let token: UUID
     fileprivate let owner: String
@@ -25,6 +26,10 @@ public struct MatchReceipt: Sendable {
     fileprivate let at: Date
     fileprivate var attempts: Int
   }
+
+  /// What says nothing of the game itself: no connection, a slow or busy api, an ask given
+  /// up. The game waits, for its day, and none of these is one of its two tries.
+  static let passing: Set<String> = ["closed", "timeout", "unavailable", "failed", "slow-down"]
 
   private let defaults: UserDefaults
   private let key = "pitch.pendingSolo"
@@ -55,6 +60,10 @@ public struct MatchReceipt: Sendable {
   }
 
   public func send(_ game: Game, current: String?, using call: WatchCalls.Send) async -> JSONNode? {
+    try? await attempt(game, current: current, using: call)
+  }
+
+  public func attempt(_ game: Game, current: String?, using call: WatchCalls.Send) async throws -> JSONNode? {
     defer { sending.remove(game.token) }
     guard current == game.owner else { return nil }
     let body = JS.object([("g", .raw(JSONText(game.message))), ("forAccount", .string(game.owner))])
@@ -65,11 +74,14 @@ public struct MatchReceipt: Sendable {
     } catch {
       var list = games
       if let i = list.firstIndex(where: { $0.token == game.token }) {
-        list[i].attempts += 1
-        if list[i].attempts >= 2 { list.remove(at: i) }
+        let code = (error as? PitchError)?.code ?? ""
+        if !(error is CancellationError), !Self.passing.contains(code) { list[i].attempts += 1 }
+        if list[i].attempts >= 2 || ["variant", "bad-message", "too-big", "bad-variant"].contains(code) {
+          list.remove(at: i)
+        }
         games = list
       }
-      return nil
+      throw error
     }
   }
 

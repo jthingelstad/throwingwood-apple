@@ -1,5 +1,5 @@
 import XCTest
-// ci-screens: HomeShell
+// ci-screens: HomeShell Settings
 
 /// The home's top bar signed out (3.1, the web's TopBar): SIGN IN sits between the logo
 /// and the gear, clear of both at the default and the largest text sizes, and opens the
@@ -7,8 +7,10 @@ import XCTest
 /// bar at the foot has Pitches and PLAY. Every service points at port 1, so nothing leaves the simulator.
 /// `TEST_RUNNER_TW_SHOTS_DIR=<folder>` on the xcodebuild line also saves the pictures.
 @MainActor final class HomeAccountChipTests: XCTestCase {
-  private func home(accessibilitySize: Bool) -> XCUIApplication {
+  /// `kept`: a match file of the test's own, so its game is not there for the next test.
+  private func home(accessibilitySize: Bool, kept: UUID? = nil) -> XCUIApplication {
     let app = XCUIApplication()
+    if let kept { app.launchEnvironment["KEPT_MATCH_REVIEW"] = kept.uuidString }
     app.launchEnvironment["SOCIAL"] = "accounts"
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
@@ -82,6 +84,28 @@ import XCTest
     XCTAssertFalse(any("settings-title").exists, "Settings closed")
   }
 
+  /// About, the row at the foot of Settings: the name, the version and Baseball's credit.
+  func testAboutOpensFromTheFootOfSettings() {
+    let app = home(accessibilitySize: false)
+    let any = { (id: String) in app.descendants(matching: .any)[id] }
+    XCTAssertTrue(app.buttons["home-settings"].appears(within: 15))
+    app.buttons["home-settings"].tap()
+    XCTAssertTrue(any("settings-title").appears(within: 5))
+    let row = app.buttons["settings-about"]
+    // clear of the tab bar, which it scrolls under (and is called hittable there)
+    let bar = any("look-gamebar")
+    for _ in 0..<4 where !row.isHittable || (bar.exists && row.frame.maxY > bar.frame.minY) { app.swipeUp() }
+    XCTAssertEqual(row.label, "About")
+    row.tap()
+    XCTAssertTrue(any("about-name").appears(within: 5), "About opens")
+    XCTAssertTrue(any("about-version").exists)
+    XCTAssertEqual(any("about-credit").label, "Baseball Kubb was created by Andy Terveer.")
+    save("about")
+    app.buttons["about-close"].tap()
+    XCTAssertFalse(any("about-name").waitForExistence(timeout: 1), "× closes it")
+    XCTAssertTrue(any("settings-title").exists, "back on Settings")
+  }
+
   func testSignedOutHasPitchesAndPlay() {
     let app = home(accessibilitySize: false)
     let play = app.buttons["look-backyard-play"]
@@ -99,6 +123,35 @@ import XCTest
     save("pitches")
     app.buttons["tab-play"].tap()
     XCTAssertTrue(play.appears(within: 5), "back to PLAY")
+  }
+
+  /// A Backyard game left with HOME: the button that goes on with it says so, and the app
+  /// opens on Home the next time, not in the game.
+  func testAGameLeftIsOfferedOnHome() {
+    let kept = UUID()
+    var app = home(accessibilitySize: false, kept: kept)
+    func play() -> XCUIElement { app.buttons["look-backyard-play"] }
+    XCTAssertTrue(play().appears(within: 15))
+    play().tap()
+    let skip = app.buttons["hand.skipLesson"]
+    if skip.waitForExistence(timeout: 6) { skip.tap() }
+    let menu = app.buttons["Menu"]
+    XCTAssertTrue(menu.appears(within: 15), "the match")
+    menu.tap()
+    app.buttons["HOME"].firstMatch.tap()
+    XCTAssertTrue(play().appears(within: 10))
+    XCTAssertEqual(play().label, "Resume, Backyard")
+    save("left-game")
+    app.terminate()
+    app = home(accessibilitySize: false, kept: kept)
+    XCTAssertTrue(play().appears(within: 15), "Home, not the game")
+    XCTAssertEqual(play().label, "Resume, Backyard")
+    play().tap()
+    XCTAssertTrue(app.buttons["Menu"].appears(within: 15), "the same game goes on")
+    // closed in the middle of it, the app opens in it again
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(app.buttons["Menu"].appears(within: 20))
   }
 
   /// A window as wide as the web's WIDE_QUERY (an iPad on its side): one bar at the top

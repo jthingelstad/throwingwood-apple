@@ -20,15 +20,16 @@ struct BadgeCoin: View {
   var steps: [String] = Badges.levels
   /// Not yet as the Badges tab draws it (the web's `.lk-badge.not`): grey and faint, no ring.
   var faded = false
+  var modeBadge = false
   var body: some View {
     let at = steps[max(0, min(steps.count, level) - 1)]
     ZStack {
       if level > 0 {
-        BadgeIcon(badge: badge, level: at, size: size)
+        BadgeIcon(badge: badge, level: at, size: size, modeBadge: modeBadge)
       } else if faded {
-        BadgeIcon(badge: badge, level: at, size: size).grayscale(1).opacity(0.35)
+        BadgeIcon(badge: badge, level: at, size: size, modeBadge: modeBadge).grayscale(1).opacity(0.35)
       } else {
-        BadgeIcon(badge: badge, level: at, size: size).grayscale(1).opacity(0.6)
+        BadgeIcon(badge: badge, level: at, size: size, modeBadge: modeBadge).grayscale(1).opacity(0.6)
         Circle().strokeBorder(Color.woodInk, style: StrokeStyle(lineWidth: 3, dash: [6, 4]))
           .frame(width: size + 8, height: size + 8)
       }
@@ -147,7 +148,7 @@ struct BadgesList: View {
         BadgeCoin(badge: b.id, level: b.level, size: 52, steps: b.steps)
         VStack(alignment: .leading, spacing: 5) {
           HStack(spacing: 8) {
-            Text(b.name).font(bodyFont(15, .bold)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(b.displayName).font(bodyFont(15, .bold)).frame(maxWidth: .infinity, alignment: .leading)
             BadgePips(level: b.level, count: b.steps.count)
           }
           if !b.oneLevel { BadgeBar(pct: p.pct) }
@@ -162,8 +163,8 @@ struct BadgesList: View {
     }
     .buttonStyle(.gamePlain)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(b.name), \(BadgeWords.level(b))")
-    .accessibilityValue(p.toNext ?? (b.oneLevel ? (b.words ?? "") : BadgeWords.allThree))
+    .accessibilityLabel("\(b.displayName), \(BadgeWords.level(b))")
+    .accessibilityValue(p.toNext ?? (b.oneLevel ? (b.detail ?? "") : BadgeWords.allThree))
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("badges-item-\(b.id)")
   }
@@ -177,9 +178,9 @@ struct BadgeDetail: View {
     let b = badge
     let p = BadgeBoard.progress(b)
     VStack(spacing: 12) {
-      BadgeCoin(badge: b.id, level: b.level, size: 148, steps: b.steps)
-      Text(b.name).cardTitle().multilineTextAlignment(.center)
-      if let words = b.words { Text(words).font(bodyFont(16)).multilineTextAlignment(.center) }
+      BadgeCoin(badge: b.id, level: b.level, size: 148, steps: b.steps, modeBadge: b.modeBadge)
+      Text(b.displayName).cardTitle().multilineTextAlignment(.center)
+      if let words = b.detail { Text(words).font(bodyFont(16)).multilineTextAlignment(.center) }
       BadgePips(level: b.level, size: 14, count: b.steps.count)
       Text(BadgeWords.level(b)).font(displayFont(24, relativeTo: .title2))
       if b.oneLevel {
@@ -198,22 +199,26 @@ struct BadgeDetail: View {
   /// The way to the next level with the counts, and each level with what it takes and
   /// when it came.
   @ViewBuilder private func way(_ b: BoardBadge, _ p: BadgeProgress) -> some View {
-      VStack(alignment: .leading, spacing: 6) {
-        if b.level < b.steps.count { BadgeBar(pct: p.pct, big: true) }
-        HStack {
-          (Text("\(b.count)").bold() + Text(String(BadgeWords.count(b.id, b.count).drop { $0.isNumber })))
-          Spacer(minLength: 8)
-          Text(p.more ?? BadgeWords.allThree).foregroundStyle(Color.woodMuted)
+      if b.best {
+        Text(b.bestLine).font(bodyFont(16))
+      } else {
+        VStack(alignment: .leading, spacing: 6) {
+          if b.level < b.steps.count { BadgeBar(pct: p.pct, big: true) }
+          HStack {
+            (Text("\(b.count)").bold() + Text(String(BadgeWords.count(b.id, b.count).drop { $0.isNumber })))
+            Spacer(minLength: 8)
+            Text(p.more ?? BadgeWords.allThree).foregroundStyle(Color.woodMuted)
+          }
+          .font(bodyFont(14))
         }
-        .font(bodyFont(14))
+        .frame(maxWidth: .infinity)
       }
-      .frame(maxWidth: .infinity)
       VStack(spacing: 0) {
         ForEach(Array(b.steps.enumerated()), id: \.offset) { i, name in
           let got = b.level > i
           HStack(spacing: 10) {
             (Text(Badges.levelNames[name] ?? name).bold()
-              + Text((i < b.levels.count ? b.levels[i] : nil).map { " · \(BadgeWords.count(b.id, $0))" } ?? ""))
+              + Text((i < b.levels.count ? b.levels[i] : nil).map { " · \(b.target($0))" } ?? ""))
             Spacer(minLength: 8)
             Text(got ? BadgeWords.reachedOn(b.earned[name]) : BadgeWords.notYet)
           }
@@ -269,7 +274,7 @@ struct BadgesRow: View {
     _ model: GameModel, wait: Bool = false, onFresh: (@MainActor () -> Void)? = nil
   ) async throws -> MyBadges? {
     guard model.badgesShown, model.account.account != nil else { return nil }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = BadgesReview.mine() { return review }
     #endif
     Task { await BadgeDefs.check.ask() }
@@ -296,7 +301,8 @@ struct BadgesRow: View {
             } label: {
               VStack(spacing: 4) {
                 BadgeCoin(badge: b.id, level: b.level, size: 62, steps: b.steps)
-                Text(b.name).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
+                Text(b.displayName).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
+                  .lineLimit(b.displayName.contains(" ") ? nil : 1).minimumScaleFactor(0.7)
                   .fixedSize(horizontal: false, vertical: true)
                 Text(BadgeWords.level(b)).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
               }
@@ -306,7 +312,7 @@ struct BadgesRow: View {
             }
             .buttonStyle(.gamePlain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(b.name), \(BadgeWords.level(b))")
+            .accessibilityLabel("\(b.displayName), \(BadgeWords.level(b))")
             .accessibilityAddTraits(.isButton)
           }
           ForEach(newest.count..<4, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
@@ -318,7 +324,7 @@ struct BadgesRow: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The review pictures' badges (simulator only, BADGES_REVIEW=1): the board's example
   /// player, 25 doubles at Club, 3 triples, 9 played, 4 wins and a run of 2.
   @MainActor enum BadgesReview {
@@ -336,17 +342,17 @@ struct BadgesRow: View {
           icon: "/art/badges/\(id)-{level}-{size}.png")
       }
       let extra = [
-        over("pitchMaker", "together", "Pitch maker", "Make a pitch for your crew.", "count", [1, 5, 20]),
-        over("pitchHopper", "rhythm", "Pitch hopper", "Play a match on lots of different pitches.", "count", [3, 10, 30]),
-        over("usNationals", "special", "US Nationals 2027", "Play on the Tournament scene July 9 to 11, 2027, the days of the US National Kubb Championship.", "event", [1]),
-        over("firstHundred", "special", "First 100", "One of the first 100 players with an account.", "first", [1]),
-        over("firstMakers", "special", "First 25 makers", "One of the first 25 players to make a pitch.", "first", [1]),
-        over("tester", "special", "Tester", "Play a match on a test build of the app. Thanks for the help!", "build", [1]),
+        over("pitchMaker", "together", gameText("Pitch maker"), gameText("Make a pitch for your crew."), "count", [1, 5, 20]),
+        over("pitchHopper", "rhythm", gameText("Pitch hopper"), gameText("Play a match on lots of different pitches."), "count", [3, 10, 30]),
+        over("usNationals", "special", "US Nationals 2027", gameText("Play on the Tournament scene July 9 to 11, 2027, the days of the US National Kubb Championship."), "event", [1]),
+        over("firstHundred", "special", gameText("First 100"), gameText("One of the first 100 players with an account."), "first", [1]),
+        over("firstMakers", "special", gameText("First 25 makers"), gameText("One of the first 25 players to make a pitch."), "first", [1]),
+        over("tester", "special", gameText("Tester"), gameText("Play a match on a test build of the app. Thanks for the help!"), "build", [1]),
       ]
       BadgeDefs.hold(
         BadgeList(
           badges: engine.badges + extra, families: engine.families + ["special"],
-          familyNames: engine.familyNames.merging(["special": "Special"]) { $1 }))
+          familyNames: engine.familyNames.merging(["special": gameText("Special")]) { $1 }))
     }
     static func mine() -> MyBadges? {
       guard on else { return nil }

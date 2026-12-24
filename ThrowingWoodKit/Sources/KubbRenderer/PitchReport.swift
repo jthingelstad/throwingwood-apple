@@ -166,8 +166,12 @@ public struct PitchReport {
     var typed = typed
     if let painted { typed.append(("paint", painted)) }
     let shown = painted == nil ? pieces : candidates.map(\.pose)
-    // what goes first to fit: the history, the pieces (never when painted), the after
-    let drops = ["history", "pieces", "after"].filter { painted == nil || $0 != "pieces" }
+    // what goes first to fit: the history, the pieces (never when painted), the after, and
+    // in a game mode's match last the before (a late race of eight lanes is too big alone)
+    let moded = fields.contains { $0.0 == "variant" }
+    let drops = ["history", "pieces", "after", "before"].filter {
+      (painted == nil || $0 != "pieces") && (moded || $0 != "before")
+    }
     for pass in 0...drops.count {
       let cut = Set(drops.prefix(pass))
       var contents = fields
@@ -179,7 +183,7 @@ public struct PitchReport {
             "snapshots",
             .object([
               ("start", !cut.contains("history") ? trail.start.map(JS.string) ?? .null : .null),
-              ("before", trail.before.map(JS.string) ?? .null),
+              ("before", !cut.contains("before") ? trail.before.map(JS.string) ?? .null : .null),
               ("now", !cut.contains("after") ? .string(now) : .null),
             ])
           ),
@@ -211,6 +215,53 @@ public struct PitchReport {
       if pass < drops.count { dropped.append(drops[pass]) }
     }
     throw PitchError("too-big")
+  }
+}
+
+extension PitchReport {
+  /// Feedback sent from Settings with no game: a translation that sounds wrong (the web's
+  /// captureSettings, src/net/report.js). Only the text, the language, the build and the
+  /// size of the screen.
+  public static func settings(
+    _ text: String, language: GameLanguage, version: String, size: CGSize, scale: Double, now: Date = Date()
+  ) throws -> JSONText {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { throw PitchError("empty-report") }
+    return JS.object([
+      ("mode", .string("settings")), ("client", .string(ApiNames.client)),
+      ("language", .string(language.rawValue)),
+      ("at", .int(Int(now.timeIntervalSince1970 * 1000))),
+      ("build", build(version: version, label: nil)), ("viewport", viewport(size, scale: scale)),
+      ("kind", .string("feedback")),
+      ("text", .string(String(trimmed.unicodeScalars.prefix(feedbackChars)))),
+    ]).json
+  }
+
+  /// `label` is what the player sees in the menu, `0.2 (0.8.1)`; `number` the build's.
+  fileprivate static func build(version: String, label: String?) -> JS {
+    .object([
+      ("version", .string(version)), ("label", label.map(JS.string) ?? .null),
+      ("number", VersionLabel.bundleBuild.map(JS.string) ?? .null),
+      (
+        "commit",
+        (Bundle.main.object(forInfoDictionaryKey: "ThrowingWoodCommit") as? String).map(JS.string) ?? .null
+      ),
+      ("lua", .null),
+    ])
+  }
+
+  fileprivate static func viewport(_ size: CGSize, scale: Double) -> JS {
+    .object([
+      ("w", .int(Int(size.width.rounded()))), ("h", .int(Int(size.height.rounded()))),
+      ("dpr", .number(scale)),
+    ])
+  }
+}
+
+extension HandGame {
+  /// The game as it stands, a shared pitch's with its pitch.
+  func captureReport(size: CGSize, scale: Double) throws -> PitchReport {
+    try online?.captureReport(size: size, scale: scale) ?? board.captureReport(size: size, scale: scale)
   }
 }
 
@@ -252,29 +303,11 @@ extension PitchSession {
     var fields: [(String, JS)] = [
       ("mode", .string(online != nil ? "pitch" : (trail.now == nil ? "practice" : "solo"))),
       ("client", .string(ApiNames.client)),
+      ("language", .string(ScreenWords.shared.language.rawValue)),
       ("engine", .string(engine.engineVersion)),
       ("at", .int(Int(Date().timeIntervalSince1970 * 1000))),
-      (
-        "build",
-        .object([
-          ("version", .string(appVersion)),
-          // what the player sees in the menu, `0.2 (0.8.1)`, and the build number
-          ("label", .string(versionLabel.text)),
-          ("number", VersionLabel.bundleBuild.map(JS.string) ?? .null),
-          (
-            "commit",
-            (Bundle.main.object(forInfoDictionaryKey: "ThrowingWoodCommit") as? String).map(
-              JS.string) ?? .null
-          ), ("lua", .null),
-        ])
-      ),
-      (
-        "viewport",
-        .object([
-          ("w", .int(Int(size.width.rounded()))), ("h", .int(Int(size.height.rounded()))),
-          ("dpr", .number(scale)),
-        ])
-      ),
+      ("build", PitchReport.build(version: appVersion, label: versionLabel.text)),
+      ("viewport", PitchReport.viewport(size, scale: scale)),
       ("phase", .string(phase)), ("need", .object(summary)),
       ("level", .raw(view["aim"]?["plan"]?["level"]?.raw ?? .null)),
       ("last", .raw(trail.actions.last ?? .null)),
@@ -301,7 +334,13 @@ extension PitchSession {
       ids.insert(pitch.you)
     }
     if let snapshot = trail.now {
-      fields.append(("options", .raw(try JSONNode.parse(snapshot)["opts"]?.raw ?? .null)))
+      let opts = try JSONNode.parse(snapshot)["opts"]
+      fields.append(("options", .raw(opts?.raw ?? .null)))
+      // a game mode's match names the mode, and which of its games; neither for Kubb
+      if let variant = opts?["variant"]?.string {
+        fields.append(("variant", .string(variant)))
+        if let game = opts?["game"]?.string { fields.append(("game", .string(game))) }
+      }
       if online != nil {
         for snap in Set([trail.start, trail.before, trail.now].compactMap { $0 }) {
           for team in try JSONNode.parse(snap)["opts"]?["teams"]?.members ?? [] {

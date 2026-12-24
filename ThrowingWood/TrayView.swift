@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -58,9 +59,9 @@ struct TrayView: View {
         Color.clear
           .frame(width: 1, height: 1)
           .accessibilityElement()
-          .accessibilityLabel("Stand")
+          .accessibilityLabel(gameText("Stand"))
           .accessibilityValue(pitch.standValueText)
-          .accessibilityHint("Swipe up or down to move along the line.")
+          .accessibilityHint(gameText("Swipe up or down to move along the line."))
           .accessibilityAdjustableAction { direction in
             let s = direction == .increment ? 1 : (direction == .decrement ? -1 : 0)
             guard s != 0 else { return }
@@ -71,7 +72,7 @@ struct TrayView: View {
       if let p = pitch.openPlate, let f = open {
         opened(p, f)
           // VoiceOver cannot tap outside: the open plate closes from its own actions
-          .accessibilityAction(named: "Close") { tap(nil) }
+          .accessibilityAction(named: gameText("Close")) { tap(nil) }
           .frame(width: f.width, height: f.height, alignment: .bottom)
           .offset(x: f.minX, y: f.minY)
           .accessibilitySortPriority(4)
@@ -79,7 +80,7 @@ struct TrayView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Throw set-up")
+    .accessibilityLabel(gameText("Throw set-up"))
   }
 
   private func tap(_ p: TrayPlate?) { model.perform { try pitch.tapPlate(p) } }
@@ -199,7 +200,7 @@ struct TrayView: View {
     .accessibilityLabel(spokenName(p))
     .accessibilityValue(spokenValue(p))
     .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-    .accessibilityHint(selected ? "Closes it." : "Opens it large. Swipe up or down to adjust.")
+    .accessibilityHint(selected ? gameText("Closes it.") : gameText("Opens it large. Swipe up or down to adjust."))
     .accessibilityAdjustableAction { direction in
       let s = direction == .increment ? 1 : (direction == .decrement ? -1 : 0)
       guard s != 0 else { return }
@@ -217,14 +218,14 @@ struct TrayView: View {
     switch p {
     case .arc: pitch.arcTitle
     case .tilt: PlanScale.sideLabel(pitch.sideStep ?? 0, kubb: pitch.throwsKubb)
-    case .stand: "STAND"
+    case .stand: gameText("STAND")
     }
   }
   private func spokenName(_ p: TrayPlate) -> String {
     switch p {
-    case .arc: "Arc"
-    case .tilt: pitch.throwsKubb ? "Spin" : "Tilt"
-    case .stand: "Stand"
+    case .arc: gameText("Arc")
+    case .tilt: pitch.throwsKubb ? gameText("Spin") : gameText("Tilt")
+    case .stand: gameText("Stand")
     }
   }
   private func spokenValue(_ p: TrayPlate) -> String {
@@ -324,7 +325,7 @@ struct TrayView: View {
       ArcSlider(
         place: pitch.arcPlace, held: pitch.held == .arc ? pitch.heldFraction : nil,
         title: pitch.arcTitle,
-        valueText: PlanScale.arcValueText(loft: pitch.loft, drive: pitch.isDrive, name: "Arc "),
+        valueText: PlanScale.arcValueText(loft: pitch.loft, drive: pitch.isDrive, name: gameText("Arc ")),
         hint: PlanScale.arcHint(kubb: pitch.throwsKubb), drive: pitch.driveFraction,
         marks: pitch.arcMarks(run:),
         enabled: enabled,

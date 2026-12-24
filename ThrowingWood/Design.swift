@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -175,7 +176,7 @@ struct Segmented<Value: Hashable>: View {
 extension Segmented where Value == Bool {
   /// On and Off, as Sound and Haptics are.
   init(onOff label: String, value: Binding<Bool>, full: Bool = false) {
-    self.init(label: label, choices: [(true, "On"), (false, "Off")], value: value, full: full)
+    self.init(label: label, choices: [(true, gameText("On")), (false, gameText("Off"))], value: value, full: full)
   }
 }
 
@@ -254,6 +255,14 @@ struct CardScreen<Rows: View, Buttons: View>: View {
   /// (a phone on its side with the keyboard up), the button row scrolls under them.
   @State private var room: CGFloat = .infinity
   @State private var buttonsHeight: CGFloat = 0
+  /// A Mac's scroll bar stays in view and takes the card's own edge, not the rows'.
+  private var barRoom: CGFloat {
+    #if targetEnvironment(macCatalyst)
+      16
+    #else
+      0
+    #endif
+  }
   var body: some View {
     let upright = !screen.wide
     let phone = UIDevice.current.userInterfaceIdiom == .phone
@@ -279,7 +288,9 @@ struct CardScreen<Rows: View, Buttons: View>: View {
                   .environment(\.cardShort, !pinned)
                 if !pinned { buttonRow(upright: upright) }
               }
+              .padding(.trailing, barRoom)
             }
+            .padding(.trailing, -barRoom)
             .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(Self.anchor)
             // no fade where the rows are short: it would fall on the line being typed
             .modifier(MoreBelow(fades: pinned))
@@ -339,7 +350,7 @@ extension CardScreen {
   /// Where a card's scrolling rows open: the top, or the foot for a review picture of
   /// a card's last rows (`REVIEW_CARD_FOOT`, the simulator only).
   static var anchor: UnitPoint {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if ProcessInfo.processInfo.environment["REVIEW_CARD_FOOT"] != nil { return .bottom }
     #endif
     return .top

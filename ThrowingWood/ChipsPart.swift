@@ -30,6 +30,8 @@ struct ChipsPart: View {
           .font(displayFont(28, relativeTo: .title2)).foregroundStyle(Color.woodInk)
           .accessibilityIdentifier("chips-balance")
       }
+      // with the modes' days under it, Kubb's own is named too
+      if !chips.modes.isEmpty { Text("Kubb").font(bodyFont(16, .semibold)).foregroundStyle(Color.woodInk) }
       HStack(alignment: .bottom, spacing: 12) {
         if falls {
           FallingChipsKubbs(chips: chips)
@@ -40,8 +42,19 @@ struct ChipsPart: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       .padding(.top, 4).padding(.bottom, 6)
-      let recent = Array(chips.recent.prefix(MyChips.listed))
-      if recent.isEmpty {
+      ForEach(chips.modes) { mode in
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Text(ChipsWords.modeName(mode.id) ?? "").font(bodyFont(16, .semibold)).foregroundStyle(Color.woodInk)
+          Spacer(minLength: 8)
+          Text(LockerWords.today(left: mode.left, of: mode.of, paid: mode.paid)).helperText()
+            .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("chips-mode-\(mode.id)")
+      }
+      let recent = Array(chips.newest.prefix(MyChips.listed))
+      if recent.isEmpty, chips.balance == 0 {
         Text(ChipsWords.empty).helperText().accessibilityIdentifier("chips-empty")
       } else {
         ForEach(Array(recent.enumerated()), id: \.offset) { n, p in
@@ -192,7 +205,7 @@ struct ChipsRow: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The review pictures' chips (simulator only, CHIPS_REVIEW, with REVIEW_ACCOUNT and
   /// SOCIAL=accounts,badges,chips to show them): `1` a day part way (two of five paid, a
   /// run of 3), `locker` the same with the Locker review's 1,340, `down` all five paid,

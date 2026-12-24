@@ -1,4 +1,5 @@
 import KubbPitch
+import KubbRenderer
 import SwiftUI
 import UIKit
 
@@ -19,7 +20,15 @@ struct ThrowingWoodApp: App {
   }
   var body: some Scene {
     WindowGroup {
+      #if DEBUG
+      if ProcessInfo.processInfo.arguments.contains("-TW4") {
+        DevelopmentGameView()
+      } else {
+        GameView()
+      }
+      #else
       GameView()
+      #endif
     }
     #if targetEnvironment(macCatalyst)
     .commands { MacGameCommands() }

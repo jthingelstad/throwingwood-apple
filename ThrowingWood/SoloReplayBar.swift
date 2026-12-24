@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbEngine
 import KubbRenderer
 import SwiftUI
@@ -57,7 +58,7 @@ struct SoloReplayBar: View {
   private var head: some View {
     HStack(alignment: .top, spacing: 12) {
       VStack(alignment: .leading, spacing: 2) {
-        Text("REPLAY").font(.caption.bold()).tracking(1.5)
+        Text(gameText("REPLAY")).font(.caption.bold()).tracking(1.5)
         Text(replay.info.count).font(bodyFont(15, .semibold)).monospacedDigit()
           .accessibilityIdentifier("replay-count")
         if replay.info.differs {
@@ -66,7 +67,7 @@ struct SoloReplayBar: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      Button { model.closeReplay() } label: { Text("DONE") }
+      Button { model.closeReplay() } label: { Text(gameText("DONE")) }
         .buttonStyle(WoodButton(side: 12))
         .accessibilityIdentifier("replay-close")
     }
@@ -77,30 +78,30 @@ struct SoloReplayBar: View {
   @ViewBuilder private var foot: some View {
     if replay.ended {
       Button { model.replayRun { try $0.load() } } label: {
-        Text("REPLAY AGAIN").font(displayFont(24)).frame(maxWidth: .infinity, minHeight: 60 - 2 * TW.line)
+        Text(gameText("REPLAY AGAIN")).font(displayFont(24)).frame(maxWidth: .infinity, minHeight: 60 - 2 * TW.line)
       }
       .buttonStyle(WoodButton(accent: true))
       .accessibilityIdentifier("replay-again")
       .frame(maxWidth: 560)
     } else {
       HStack(spacing: 8) {
-        Button { model.replayRun { try $0.back() } } label: { Text("BACK").frame(maxWidth: .infinity) }
+        Button { model.replayRun { try $0.back() } } label: { Text(gameText("BACK")).frame(maxWidth: .infinity) }
           .buttonStyle(WoodButton(side: 8))
           .accessibilityIdentifier("replay-back")
-          .accessibilityHint("The start of the previous turn")
+          .accessibilityHint(gameText("The start of the previous turn"))
         Button { replay.setPlaying(!replay.playing) } label: {
-          Text(replay.playing ? "PAUSE" : "PLAY").frame(maxWidth: .infinity)
+          Text(replay.playing ? gameText("PAUSE") : gameText("PLAY")).frame(maxWidth: .infinity)
         }
         .buttonStyle(WoodButton(side: 8))
         .accessibilityIdentifier("replay-play")
         Button { model.replayRun { try $0.nextThrow() } } label: {
-          Text("NEXT THROW").fixedSize().frame(maxWidth: .infinity)
+          Text(gameText("NEXT THROW")).fixedSize().frame(maxWidth: .infinity)
         }
         .buttonStyle(WoodButton(side: 8))
         .accessibilityIdentifier("replay-next")
         Button { replay.nextSpeed() } label: { Text("\(Int(replay.speed))x").frame(minWidth: 40) }
           .buttonStyle(WoodButton(side: 8))
-          .accessibilityLabel("Speed \(Int(replay.speed)) times")
+          .accessibilityLabel(gameText("Speed \(Int(replay.speed)) times"))
           .accessibilityIdentifier("replay-speed")
       }
       .lineLimit(1).minimumScaleFactor(0.8)

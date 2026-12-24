@@ -55,7 +55,7 @@ import Foundation
   }
   public func save(_ snapshot: KeptAnswers.Snapshot) {
     guard let data = try? JSONEncoder().encode(snapshot) else { return }
-    #if os(iOS) || os(tvOS) || os(visionOS)
+    #if os(iOS) || os(tvOS)
       try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     #else
       try? data.write(to: url, options: [.atomic])
@@ -74,7 +74,7 @@ import Foundation
   /// The calls a tab opens on, kept by their path (the web's `cached: true` callers):
   /// the account, chips, badges, the account's pitches and its emotes. Pick a pitch's
   /// first pages are kept by `listKey`.
-  public nonisolated static let kept: Set<String> = [account, "account/chips", "account/badges", "account/pitches", "account/emotes"]
+  public nonisolated static let kept: Set<String> = [account, "account/chips", ChipsCalls.every, "account/badges", "account/pitches", "account/emotes"]
   public nonisolated static func keeps(_ path: String) -> Bool { kept.contains(path) }
 
   /// What is kept on the device: whose answers they are, and each answer with when it was

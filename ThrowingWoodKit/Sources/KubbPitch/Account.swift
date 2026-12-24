@@ -67,6 +67,10 @@ public struct Account: Equatable, Sendable {
   public var recoveryEmail: String?
   public var emailDisabled = false
   public var appleInactive = false
+  public var language: GameLanguage?
+  public var deviceLanguage: GameLanguage?
+  /// Omitted when this account has no modes. This choice follows the player.
+  public var turnNotices: Bool?
 
   public init(
     id: String, email: String, newsletter: Bool, card: AccountCard?, tag: String? = nil, emotes: [EmoteCount] = []
@@ -79,7 +83,7 @@ public struct Account: Equatable, Sendable {
     self.emotes = emotes
   }
 
-  static func read(_ node: JSONNode?) -> Account? {
+  package static func read(_ node: JSONNode?) -> Account? {
     guard let node, node.kind == .object, let id = node["id"]?.string, let email = node["email"]?.string
     else { return nil }
     var account = Account(
@@ -89,6 +93,9 @@ public struct Account: Equatable, Sendable {
     account.recoveryEmail = node["recoveryEmail"]?.string
     account.emailDisabled = node["emailDisabled"]?.bool == true
     account.appleInactive = node["appleInactive"]?.bool == true
+    account.turnNotices = node["turnNotices"]?.bool
+    account.language = node["language"]?.string.flatMap(GameLanguage.init(rawValue:))
+    account.deviceLanguage = node["deviceLanguage"]?.string.flatMap(GameLanguage.init(rawValue:))
     return account
   }
 }
@@ -132,22 +139,24 @@ public struct SteamPairCode: Equatable, Sendable {
 
 /// The api's error codes in the game's words (the web's ACCOUNT_WORDS).
 public enum AccountWords {
-  public static let byCode: [String: String] = [
-    "bad-email": "That does not look like an email address.",
-    "not-13": "Accounts are for players 13 and older.",
-    "turnstile": "The check did not go through. Try again.",
-    "slow-down": "Too many tries. Wait a few minutes and try again.",
-    "expired": "That code or link has run out. Send a new one.",
-    "bad-code": "That code is not right. Check the mail and try again.",
-    "signed-out": "You are signed out.",
-    "bad-name": "That name cannot be used. Shuffle for another.",
-    "bad-king": "Pick one of the kings.",
-    "bad-city": "Pick a city from the list.",
-    "accounts-off": "Accounts are not open yet.",
-  ]
-  public static let unreachable = "Could not reach the server. Check the connection and try again."
+  public static var byCode: [String: String] {
+    [
+      "bad-email": gameText("That does not look like an email address."),
+      "not-13": gameText("Accounts are for players 13 and older."),
+      "turnstile": gameText("The check did not go through. Try again."),
+      "slow-down": gameText("Too many tries. Wait a few minutes and try again."),
+      "expired": gameText("That code or link has run out. Send a new one."),
+      "bad-code": gameText("That code is not right. Check the mail and try again."),
+      "signed-out": gameText("You are signed out."),
+      "bad-name": gameText("That name cannot be used. Shuffle for another."),
+      "bad-king": gameText("Pick one of the kings."),
+      "bad-city": gameText("Pick a city from the list."),
+      "accounts-off": gameText("Accounts are not open yet."),
+    ]
+  }
+  public static var unreachable: String { gameText("Could not reach the server. Check the connection and try again.") }
   /// One sign-in at a time (API.md): this device was signed out by a sign-in elsewhere.
-  public static let endedElsewhere = "You were signed out because your account signed in on another device."
+  public static var endedElsewhere: String { gameText("You were signed out because your account signed in on another device.") }
   public static func of(_ error: Error) -> String {
     (error as? PitchError).flatMap { byCode[$0.code] } ?? unreachable
   }
@@ -348,6 +357,10 @@ public enum AccountCookie {
   public var sessionCookie: String? { session.load().map { "\($0.name)=\($0.value)" } }
 
   func request(_ call: String, method: String = "GET", query: [URLQueryItem] = [], body: JS? = nil) -> URLRequest {
+    // a call through `WatchCalls.Send` carries its query in its path ("account/chips?variant=any")
+    let named = call.split(separator: "?", maxSplits: 1).map(String.init)
+    let call = named.first ?? call
+    let query = named.count > 1 ? (URLComponents(string: "?" + named[1])?.queryItems ?? []) + query : query
     var parts = URLComponents(url: base.appendingPathComponent(call), resolvingAgainstBaseURL: false)!
     if !query.isEmpty { parts.queryItems = query }
     var request = URLRequest(url: parts.url!)
@@ -355,6 +368,7 @@ public enum AccountCookie {
     request.timeoutInterval = timeout
     request.httpShouldHandleCookies = false
     request.setValue("ThrowingWood/\(appVersion) (ios)", forHTTPHeaderField: "User-Agent")
+    if appVersion.hasPrefix("4.") { request.setValue("4.1", forHTTPHeaderField: "x-throwing-wood-modes") }
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     if let kept = session.load() { request.setValue("\(kept.name)=\(kept.value)", forHTTPHeaderField: "Cookie") }
     // a TestFlight build says so on its signed-in calls, for the Tester badge (API.md "Badges")
@@ -374,7 +388,11 @@ public enum AccountCookie {
     if let body {
       if method == "GET" { request.httpMethod = "POST" }
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-      request.httpBody = Data(body.ascii.utf8)
+      if appVersion.hasPrefix("4."), call == "account/device", method == "PUT", case .object(let fields) = body {
+        request.httpBody = Data(JS.object(fields + [("modeTurns", .bool(true))]).ascii.utf8)
+      } else {
+        request.httpBody = Data(body.ascii.utf8)
+      }
     }
     return request
   }
@@ -456,6 +474,10 @@ public enum AccountCookie {
     return try JSONNode.parse("{}")
   }
 
+  /// A game was checked, or a gift taken, with no write from here to say so: the kept chips
+  /// and badges are asked for again.
+  public func forgetKept() { kept.forget(keeping: [KeptAnswers.account]) }
+
   /// A request's call, as the api names it ("account/chips"): its path under `base`.
   func callName(_ request: URLRequest) -> String {
     let path = request.url?.path ?? ""
@@ -491,13 +513,16 @@ public enum AccountCookie {
 
   /// `POST account/start`: mail a link and a six-digit code. `turnstile` is Cloudflare's
   /// token where the app has one; the api checks it (observe mode refuses nothing).
-  public func start(email: String, newsletter: Bool, turnstile: String? = nil, existing: Bool = false) async throws {
+  public func start(email: String, newsletter: Bool, turnstile: String? = nil, existing: Bool = false,
+    language: GameLanguage? = nil) async throws {
     var fields: [(String, JS)] = [
       ("email", .string(email.trimmingCharacters(in: .whitespacesAndNewlines))),
     ]
     if let turnstile, !turnstile.isEmpty { fields.append(("turnstile", .string(turnstile))) }
     fields.append(("newsletter", .bool(newsletter)))
     if existing { fields.append(("intent", .string("existing"))) }
+    // the mail's language, for an address the api has none for (API.md "Language")
+    if let language { fields.append(("language", .string(language.rawValue))) }
     try await call(request("account/start", method: "POST", body: .object(fields)))
   }
 
@@ -560,6 +585,11 @@ public enum AccountCookie {
     guard text.count >= 2 else { return [] }
     let reply = try await call(request("places", query: [URLQueryItem(name: "q", value: String(text.prefix(60)))]))
     return Array(reply["places"]?.items.compactMap(AccountCity.read).prefix(8) ?? [])
+  }
+
+  /// This switch affects every registered device. Following pitches is unchanged.
+  public func setTurnNotices(_ on: Bool) async throws -> Account {
+    try account(try await call(request("account/turn-notices", method: "PUT", body: .object([("on", .bool(on))]))))
   }
 
   /// `PUT account/newsletter { on }`.
@@ -632,7 +662,7 @@ public enum AccountCookie {
   private var expires = Date.distantPast
   private var asking: Task<String?, Never>?
   /// The api said there is no card to have (signed out, no card, accounts off).
-  private var none = false
+  public private(set) var none = false
   /// The api's last answer was that another device of the account is the one in use
   /// (`409 active-elsewhere`, API.md "The device in use"): no card until USE HERE. Not
   /// `none`: the next join asks again.

@@ -299,7 +299,9 @@ extension PitchSession {
     // a throw in flight completes first: the engine takes no action until it has
     try finishFlight()
     guard need != nil, need?.kind != "over" else { return }
-    let action = JSONText(stamped(#"{"type":"resign","side":"A"}"#))
+    let action = JSONText(stamped(need?.variant == nil
+      ? #"{"type":"resign","side":"A"}"#
+      : #"{"type":"resign","side":"A","now":true}"#))
     let r: PlacementCheck = try read("apply", action.text)
     guard r.ok else { return }
     // against the computer the match ends now, whatever is playing (endResignation)

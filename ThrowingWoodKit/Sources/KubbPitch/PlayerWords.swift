@@ -5,23 +5,25 @@ import Foundation
 // from a card; the sheet is the app's PlayerSheet.swift.
 
 public enum PlayerWords {
-  public static let close = "CLOSE"
-  public static let view = "VIEW PROFILE"
-  public static let done = "DONE"
-  public static let kicker = "PLAYER"
-  public static let badges = "BADGES"
-  public static func team(_ side: String) -> String { "Team \(side)" }
+  public static var close: String { gameText("CLOSE") }
+  public static var view: String { gameText("VIEW PROFILE") }
+  public static var done: String { gameText("DONE") }
+  public static var kicker: String { gameText("PLAYER") }
+  public static var badges: String { gameText("BADGES") }
+  public static func team(_ side: String) -> String { gameText("Team \(side)") }
   /// "31 levels of badges", or "No badges yet" (the web's #409).
-  public static func levels(_ n: Int) -> String { n > 0 ? "\(n) \(n == 1 ? "level" : "levels") of badges" : "No badges yet" }
-  public static func levelsOf(_ n: Int, _ of: Int) -> String { "\(n) of \(of) levels" }
-  public static let guest = "Guest · no profile yet"
-  public static let plays: [String: String] = [
-    "beginner": "Plays like a beginner",
-    "club": "Plays like a club player",
-    "pro": "Plays like a pro",
-  ]
+  public static func levels(_ n: Int) -> String { n > 0 ? gameText("\(n) \(n == 1 ? gameText("level") : gameText("levels")) of badges") : gameText("No badges yet") }
+  public static func levelsOf(_ n: Int, _ of: Int) -> String { gameText("\(n) of \(of) levels") }
+  public static var guest: String { gameText("Guest · no profile yet") }
+  public static var plays: [String: String] {
+    [
+      "beginner": gameText("Plays like a beginner"),
+      "club": gameText("Plays like a club player"),
+      "pro": gameText("Plays like a pro"),
+    ]
+  }
   /// "Open Salty Moss's profile": what a name's button says to VoiceOver.
-  public static func openLabel(_ name: String) -> String { "\(name), player" }
+  public static func openLabel(_ name: String) -> String { gameText("\(name), player") }
 
   /// "Beach king · Göteborg, Sweden": the avatar's name, then the card's place.
   public static func cardLine(avatar: String?, card: MemberCard) -> String {

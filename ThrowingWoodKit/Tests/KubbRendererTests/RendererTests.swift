@@ -69,8 +69,9 @@ struct RendererTests {
   }
 
   // An optional local build exercises the untagged contract without touching Vendor.
-  @Test func developmentPieceProfile() throws {
-    guard let folder = ProcessInfo.processInfo.environment["KUBB_DEVELOPMENT_ENGINE"] else { return }
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["KUBB_DEVELOPMENT_ENGINE"] != nil, "needs the trial engine it was written for (KUBB_DEVELOPMENT_ENGINE)"))
+  func developmentPieceProfile() throws {
+    let folder = try #require(ProcessInfo.processInfo.environment["KUBB_DEVELOPMENT_ENGINE"])
     let engine = try Engine(directory: URL(fileURLWithPath: folder), appVersion: "test")
     let profiles = try #require(engine.geometry)
     let kubb = try #require(profiles["kubb"])
@@ -245,10 +246,9 @@ struct RendererTests {
 
   /// Exercise STAND, ARC and the displayed bands through the phone's session.
   /// Compare the first strike in Apple playback with an independent checkpoint replay.
-  @Test(arguments: [1.0, 1.5, 1.8, 2.0])
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["KUBB_FIELD_PRACTICE"] == "1", "needs KUBB_FIELD_PRACTICE=1 and the trial engine it was written for (KUBB_DEVELOPMENT_ENGINE)"), arguments: [1.0, 1.5, 1.8, 2.0])
   func developmentPieceProfileSession(distance: Double) throws {
     let env = ProcessInfo.processInfo.environment
-    guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
     let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
     let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
     let pitch = try PitchSession(appVersion: "test", catalog: catalog)
@@ -346,6 +346,7 @@ struct RendererTests {
       #expect(pitch.result == recorded.result)
       #expect(pitch.scene.geometry?["kubb"]?.outline == profile.outline)
       let report = try pitch.captureReport(size: CGSize(width: 390, height: 844), scale: 3)
+      #expect(report.fields.contains { $0.0 == "language" && $0.1 == .string("en") })
       let checkpoint = try #require(report.practiceBefore)
       let replay = try Engine(minor: nil, appVersion: "test", catalog: catalog)
       _ = try replay.call("setImpacts", json: #"{"on":true}"#)

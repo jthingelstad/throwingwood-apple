@@ -41,44 +41,45 @@ public struct PinAsk: Equatable, Sendable {
 
 /// The PIN's words, the web's `PIN_WORDS`, word for word.
 public enum PinWords {
-  public static let back = "BACK"
+  public static var back: String { gameText("BACK") }
   public static let label = "PIN"
-  public static let title = "A pitch with a PIN"
+  public static var title: String { gameText("A pitch with a PIN") }
   /// The pitch's line under its name (the Join board): "Beach · PIN · Sam playing".
   public static func line(_ scene: String?, host: String?) -> String {
-    [scene, "PIN", host.map { "\($0) playing" }].compactMap { $0 }.joined(separator: " · ")
+    [scene, "PIN", host.map { gameText("\($0) playing") }].compactMap { $0 }.joined(separator: " · ")
   }
   public static func has(_ host: String?) -> String {
-    host.map { "Ask \($0) for it." } ?? "Ask the host for it."
+    host.map { gameText("Ask \($0) for it.") } ?? gameText("Ask the host for it.")
   }
   /// A wrong PIN (the boxes shake): the same words whoever's pitch it is.
-  public static func wrong(_ host: String? = nil) -> String { "That is not it." }
+  public static func wrong(_ host: String? = nil) -> String { gameText("That is not it.") }
   public static func wait(_ minutes: Int) -> String {
-    "Too many tries. Try again in \(minutes) minute\(minutes == 1 ? "" : "s")."
+    minutes == 1 ? gameText("Too many tries. Try again in 1 minute.") : gameText("Too many tries. Try again in \(minutes) minutes.")
   }
   /// `wait`'s minutes from the retry's ms (ten minutes when the pitch named none).
   public static func waitMinutes(_ retry: Int?) -> Int { max(1, Int((Double(retry ?? 600_000) / 60_000).rounded(.up))) }
-  public static let join = "JOIN"
-  public static let watch = "JUST WATCH"
-  public static let cancel = "CANCEL"
+  public static var join: String { gameText("JOIN") }
+  public static var watch: String { gameText("JUST WATCH") }
+  public static var cancel: String { gameText("CANCEL") }
   /// The four boxes, to VoiceOver.
-  public static let boxes = "PIN, four numbers"
-  public static let delete = "Delete"
+  public static var boxes: String { gameText("PIN, four numbers") }
+  public static var delete: String { gameText("Delete") }
   /// The pad's delete key, as drawn.
-  public static let deleteKey = "DELETE"
-  public static let rowTitle = "PIN to get in"
-  public static let optional = "(optional)"
-  public static let none = "None"
+  public static var deleteKey: String { gameText("DELETE") }
+  public static var rowTitle: String { gameText("PIN to get in") }
+  public static var optional: String { gameText("(optional)") }
+  public static var none: String { gameText("None") }
   /// The lobby's row with no PIN, and the empty field's prompt: plain words, not the
   /// PIN's figures (the web's #409, `noPin`; QA 2026-12-10: "None" looked switched off)
-  public static let noPin = "No PIN"
-  public static let save = "SAVE"
-  public static let clear = "CLEAR"
-  public static let rowNoteOff =
-    "Leave it empty and anyone with the link gets in. With four numbers here, anyone new needs the link and the PIN. People already here stay."
-  public static let rowNoteOn = "Anyone new needs the link and this PIN. People already here stay."
-  public static let rowHas = "This pitch has a PIN. Ask the host."
-  public static let rowHasHost = "This pitch has a PIN. Type four numbers to change it, or CLEAR."
+  public static var noPin: String { gameText("No PIN") }
+  public static var save: String { gameText("SAVE") }
+  public static var clear: String { gameText("CLEAR") }
+  public static var rowNoteOff: String {
+    gameText("Leave it empty and anyone with the link gets in. With four numbers here, anyone new needs the link and the PIN. People already here stay.")
+  }
+  public static var rowNoteOn: String { gameText("Anyone new needs the link and this PIN. People already here stay.") }
+  public static var rowHas: String { gameText("This pitch has a PIN. Ask the host.") }
+  public static var rowHasHost: String { gameText("This pitch has a PIN. Type four numbers to change it, or CLEAR.") }
   /// Playing now's mark after a pitch with a PIN, after its lock.
   public static let playingNow = "PIN"
 
@@ -92,12 +93,12 @@ public enum PinWords {
   /// 3.0, a pitch whose PIN is its record's (the web's pin.js read-only row, since the
   /// PIN is set when the pitch is made): None or ••••, SHOW and HIDE only on the device
   /// that made it, and these notes.
-  public static let show = "SHOW"
-  public static let hide = "HIDE"
+  public static var show: String { gameText("SHOW") }
+  public static var hide: String { gameText("HIDE") }
   public static let hidden = "••••"
-  public static let fixedNoteNone = "Anyone with the link gets in."
-  public static let fixedNoteOn = "Anyone new needs the link and this PIN."
-  public static let fixedHasHost = "This pitch has a PIN. Only the device that set it can show it."
+  public static var fixedNoteNone: String { gameText("Anyone with the link gets in.") }
+  public static var fixedNoteOn: String { gameText("Anyone new needs the link and this PIN.") }
+  public static var fixedHasHost: String { gameText("This pitch has a PIN. Only the device that set it can show it.") }
   public static func fixedRowNote(host: Bool, on: Bool, mine: String?) -> String {
     !on ? fixedNoteNone : mine != nil ? fixedNoteOn : host ? fixedHasHost : rowHas
   }

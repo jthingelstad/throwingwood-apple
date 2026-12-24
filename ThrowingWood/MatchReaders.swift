@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import QuartzCore
 import SwiftUI
@@ -35,7 +36,7 @@ struct MeterReader: View {
             .accessibilitySortPriority(2)
         }
         element(frames.meter)
-          .accessibilityLabel(MeterWords.spokenMeter(watching: watching))
+          .accessibilityLabel(MeterWords.spokenMeter(watching: watching, hand: pitch.throwsHand))
           .accessibilitySortPriority(1)
         if !watching {
           // the THROW button BoardView draws (web 3.1.15): THROW, then POWER, then RELEASE
@@ -46,10 +47,13 @@ struct MeterReader: View {
           Color.clear.frame(width: b.width, height: b.height)
             .offset(x: b.minX, y: b.minY)
             .accessibilityElement()
-            .accessibilityLabel(CountWords.sentence((model.throwStep ?? "throw").lowercased()))
+            .accessibilityLabel(MeterWords.spokenStep(model.throwStep))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("throw-button")
             .accessibilityAction { model.throwPress?(CACurrentMediaTime()) }
+            // the pitch takes a finger to aim, which VoiceOver has not got
+            .accessibilityAction(named: gameText("Aim left")) { aim(-1) }
+            .accessibilityAction(named: gameText("Aim right")) { aim(1) }
             .accessibilitySortPriority(3)
         }
       }
@@ -58,6 +62,13 @@ struct MeterReader: View {
     .ignoresSafeArea()
     .allowsHitTesting(false)
     .accessibilityElement(children: .contain)
+  }
+
+  /// To the next kubb that way across the screen, as Page Up and Page Down.
+  private func aim(_ step: Int) {
+    guard model.throwStep == nil || model.throwStep == "throw" else { return }
+    model.perform { try pitch.stepTarget(step, size: screen.size) }
+    if let words = pitch.spokenAim { AccessibilityNotification.Announcement(words).post() }
   }
 
   private func element(_ f: CGRect) -> some View {

@@ -144,6 +144,19 @@ public enum PitchRenderer {
     // its own look keeps its exact terrain, including practice with an unnamed pitch.
     let scene = shown == SceneID.shown(scene.look) ? scene : scene.dressed(shown)
     let p = Painter(ctx: context, projection: scene.projection(size, camera))
+    if scene.speedLane != nil {
+      p.speedway(scene.speedBoard, turned: scene.neighboursTurned)
+      p.finishMode(scene)
+      return
+    }
+    if let power = scene.forge {
+      p.forge(power)
+      let blasts = scene.blasts ?? [], turned = scene.neighboursTurned
+      p.scorches(blasts, turned: turned)
+      p.finishMode(scene)
+      p.fires(blasts, turned: turned, reduced: reduced)
+      return
+    }
     if scene.surface == .foam || scene.surface == .regolith {
       p.venue(
         scene, reduced: reduced, time: reduced ? 0 : time, scenery: scenery,
@@ -176,13 +189,15 @@ public enum PitchRenderer {
       let t = reduced ? 0 : time
       p.ground(scene, sky: { l, r in p.parkSky(l, r, time: t, still: reduced) })
       p.parkThings()
+      if let away = scene.baseballAway { p.ballpark(away: away, scene: scene) }
     } else {
       p.ground(scene)
     }
     p.marks(scene)
     p.kidCones(scene)
+    if scene.baseballAway != nil { p.modeArc(scene) }
     p.pieces(scene)
-    if let arc = scene.arc { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
+    if let arc = scene.arc, scene.baseballAway == nil { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 }
 
@@ -331,13 +346,17 @@ extension Painter {
       for x in [-2.5, -0.5, 1.5] { fill(quad(x, 0, x + 1, 8), g.stripe) }
     }
     terrainPatches()
+    pitchLines(scene, paint: g.line)
+  }
+
+  func pitchLines(_ scene: PitchScene, paint: Int) {
     // the lines are the engine's (`wood.field`, 1.13.8): the sidelines, the baselines, the
     // centre line's dashes, the advantage line's and a Kid match's
     let field = PitchField.field(advantageY: scene.advantageY, kidY: scene.shownKidY)
     let w = field.lineWidth / 2
     func stripe(_ x: Double, _ y: Double, _ X: Double, _ Y: Double) {
-      fill(quad(x - w, y - w, X + w, Y + w), g.line)
-      stroke(groundLine(V3(x, y, 0), V3(X, Y, 0)), g.line, 0.6 * projection.k)
+      fill(quad(x - w, y - w, X + w, Y + w), paint)
+      stroke(groundLine(V3(x, y, 0), V3(X, Y, 0)), paint, 0.6 * projection.k)
     }
     let plain = PitchField.plain.lines.count
     for (i, l) in field.lines.enumerated() {

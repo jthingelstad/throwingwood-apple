@@ -7,12 +7,16 @@ import XCTest
 /// PITCH_CARD_REVIEW, CHIPS_REVIEW) and services use port 1 or a loopback fixture, so nothing leaves
 /// the simulator. TW_SHOTS_DIR keeps a picture of each screen.
 @MainActor final class ProfileRowsTests: XCTestCase {
-  private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false, linked: String? = nil, more: [String: String] = [:]) -> XCUIApplication {
+  private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false,
+                      modeBadges: Bool = false, linked: String? = nil, more: [String: String] = [:],
+                      arguments: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
+    app.launchArguments += arguments
     app.launchEnvironment["SOCIAL"] = social
     app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
     app.launchEnvironment["BADGES_REVIEW"] = "1"
     app.launchEnvironment["PITCH_CARD_REVIEW"] = "many"
+    if modeBadges { app.launchEnvironment["REVIEW_MODE_BADGES"] = "1" }
     if let linked { app.launchEnvironment["REVIEW_LINKED"] = linked }
     if let chips { app.launchEnvironment["CHIPS_REVIEW"] = chips }
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
@@ -84,8 +88,11 @@ import XCTest
     for _ in 0..<6 where !clearOfBar(delete) { app.swipeUp() }
     XCTAssertTrue(clearOfBar(everywhere), "SIGN OUT EVERYWHERE is visible in Settings")
     XCTAssertTrue(clearOfBar(delete), "DELETE ACCOUNT is too")
-    XCTAssertTrue(any("settings-privacy").isHittable, "the privacy policy is in the app")
+    // the privacy policy is the last thing there, under About
+    for _ in 0..<4 where !clearOfBar(any("settings-privacy")) { app.swipeUp() }
+    XCTAssertTrue(clearOfBar(any("settings-privacy")), "the privacy policy is in the app")
     save("settings-foot")
+    for _ in 0..<4 where !everywhere.isHittable { app.swipeDown() }
     everywhere.tap()
     XCTAssertTrue(app.buttons["signout-all-no"].appears(within: 5), "it asks first")
     app.buttons["signout-all-no"].tap()
@@ -105,6 +112,38 @@ import XCTest
     save("badge-card")
     app.buttons["badge-card-close"].tap()
     XCTAssertFalse(any("badge-card").waitForExistence(timeout: 1), "× closes it")
+  }
+
+  func testModeBadgesAndTurnNotices() throws {
+    let listener = try fixture()
+    defer { listener.cancel() }
+    let port = try XCTUnwrap(listener.port).rawValue
+    let app = launch("accounts,badges,pitches", port: String(port), modeBadges: true, arguments: ["-pitch.finishedGame", "YES"])
+    let any = { (id: String) in app.descendants(matching: .any)[id] }
+    let you = app.buttons["home-account"]
+    guard you.appears(within: 15) else { return XCTFail("Signed-in player missing") }
+    you.tap()
+    any("you-settings-row").tap()
+    let reminders = app.buttons["account-turn-notices"]
+    XCTAssertTrue(reminders.appears(within: 5))
+    reminders.tap()
+    XCTAssertTrue(any("account-turn-notices-pick").appears(within: 5))
+    save("mode-reminders")
+    app.buttons["account-turn-notices-pick-close"].tap()
+    app.buttons["settings-back"].tap()
+    any("you-badges").tap()
+    let badge = app.buttons["badges-item-nothingWasted"]
+    // clear of the tab bar, which takes the taps over it
+    let bar = any("look-gamebar").frame
+    for _ in 0..<10 where !badge.isHittable || badge.frame.maxY > bar.minY { app.swipeUp() }
+    guard badge.isHittable else { return XCTFail("Mode badge missing from Badges") }
+    XCTAssertTrue(any("mode-badges-kingrace").exists)
+    save("mode-badges")
+    badge.tap()
+    XCTAssertTrue(any("badge-detail-nothingWasted").appears(within: 5))
+    save("mode-badge-detail")
+    app.buttons["badge-card-close"].tap()
+    XCTAssertFalse(any("badge-card").waitForExistence(timeout: 1))
   }
 
   /// Linking open and recovery not: a linked Apple can still be managed (web #816).
@@ -152,6 +191,31 @@ import XCTest
     XCTAssertFalse(needed.exists)
   }
 
+  /// A mode's shared pitch takes a player by their profile, so one who has none is told so
+  /// and brought to the card, not told to check the connection. LATER comes back to the mode.
+  func testAModesPitchAsksForAProfileFirst() throws {
+    let listener = try fixture()
+    defer { listener.cancel() }
+    let port = try XCTUnwrap(listener.port?.rawValue)
+    let app = launch("accounts,pitches", port: String(port), more: ["REVIEW_CARD": "none"], arguments: ["-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"])
+    let any = { (id: String) in app.descendants(matching: .any)[id].firstMatch }
+    func ask(_ from: String) {
+      XCTAssertTrue(any("hand.makeProfile").appears(within: 10), from)
+      XCTAssertTrue(any("hand.noProfile").exists, from)
+      XCTAssertFalse(any("hand.join").exists, from)
+      XCTAssertFalse(app.alerts.firstMatch.exists, from)
+    }
+    app.open(URL(string: "https://play.throwingwood.com/p/cpfn6uwazzzz")!)
+    ask("a friend's link")
+    save("mode-link-no-profile")
+    any("hand.makeProfile").tap()
+    XCTAssertTrue(app.staticTexts["card-king-needed"].appears(within: 5), "the profile's card")
+    app.buttons["LATER"].tap()
+    ask("after LATER")
+    any("hand.back").tap()
+    XCTAssertTrue(any("hand.start").appears(within: 5), "the computer needs no profile")
+  }
+
   /// Chips (3.0) in the Locker: hidden while social.chips is off, shown when it is on, or
   /// with it off for an account the api marks `preview`.
   func testChipsShowWithTheSwitchOrAPreview() {
@@ -197,6 +261,15 @@ import XCTest
           }
           // A synthetic receipt exercises rendering independently of payout rules.
           body = #"{"ok":true,"reward":{"amount":42,"balance":321}}"#
+        } else if request.hasPrefix("GET /api/account/badges?variant=any ") {
+          body = """
+            {"groups":[{"id":"kingrace","name":"King Race"}],"badges":[
+              {"id":"nothingWasted","group":"kingrace","name":"Nothing wasted","best":true,
+               "words":"Use fewer batons.","levels":{"beginner":20,"club":14,"pro":9},
+               "count":12,"level":"club","earned":{"club":123}}]}
+            """
+        } else if request.hasPrefix("GET /api/pitch/cpfn6uwazzzz?") {
+          body = #"{"pitch":{"code":"cpfn6uwazzzz","variant":"baseball","scene":"day"}}"#
         } else if request.hasPrefix("GET /api/account/badges ") {
           body = #"{"badges":[],"levels":0,"adornment":0}"#
         } else if request.hasPrefix("GET /art/emotes/catalog.json") {
@@ -244,6 +317,13 @@ import XCTest
     app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'seg-Throw for first-' AND label ==[c] 'Off'")).firstMatch.tap()
     app.buttons["by-options-sheet-close"].tap()
     app.buttons["start"].tap()
+    // A clean installation opens the guided hand before this match. Its
+    // Menu is a different control and cannot resign the pending game.
+    let skip = app.buttons["hand.skipLesson"]
+    if skip.waitForExistence(timeout: 6) {
+      skip.tap()
+      XCTAssertTrue(skip.waitForNonExistence(timeout: 5))
+    }
     let menu = app.buttons["Menu"]
     XCTAssertTrue(menu.appears(within: 12))
     menu.tap()

@@ -60,7 +60,7 @@ import Testing
     "throwLocked": LobbyWords.throwLocked, "follow": LobbyWords.follow, "following": LobbyWords.following,
     "followOn": LobbyWords.followOn, "followQuiet": LobbyWords.followQuiet,
     "followTooMany": LobbyWords.followTooMany, "followFailed": LobbyWords.followFailed,
-    "unfollowed": LobbyWords.unfollowed,
+    "unfollowed": LobbyWords.unfollowed, "followPin": LobbyWords.followPin, "followOff": LobbyWords.followOff,
     "newerValue": LobbyWords.newerValue,
   ]
 

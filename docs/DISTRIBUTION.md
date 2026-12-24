@@ -3,8 +3,7 @@
 ## A release across Apple platforms
 
 Run `scripts/testflight.sh --all --external` from one clean commit on main. The batch
-pins the commit and runs iOS and tvOS in order (visionOS is frozen since 2026-12-21:
-`--visionos` refuses; docs/VISIONOS.md). A repeat skips builds already
+pins the commit and runs iOS and tvOS in order. A repeat skips builds already
 reported by App Store Connect, and posts the `release-tests` status on the commit if a
 failed post left it missing (`scripts/release-status.sh`, which posts only when it is not
 already success), so `full.yml` accepts the commit. Each archive must still carry the
@@ -38,6 +37,9 @@ The `ThrowingWoodMac` scheme uses the iPhone and iPad target through Mac Catalys
 own sandbox and archive. It shares the Apple app's social switches and iOS online
 version policy. Keep online compatibility in sync when scheduling separate releases.
 
+Its first App Store release is 4.0: [the checklist](store/MAC-RELEASE.md) has what the code,
+App Store Connect and Jamie still owe it, and the screenshot plan.
+
 - `scripts/mac-build.sh --check` builds the host Mac in Debug with an isolated ID.
   CI selects it for shared game changes and Mac inputs. No simulator is needed.
 - `scripts/mac-build.sh --smoke` ad hoc signs that Debug build for local execution.
@@ -55,6 +57,11 @@ version policy. Keep online compatibility in sync when scheduling separate relea
   entitlements, then uploads to the existing app. Use `--mac --archive-only` for
   a local signed archive with existing profiles. Mac stays separate from `--all`.
   Verify the build under macOS in TestFlight and confirm internal availability.
+  Before a Mac upload the script exports a local copy and `scripts/check-mac-export.py`
+  checks its App Store signature: production push, no debugging, Sign in with Apple and
+  the sandbox, on both architectures.
+- `scripts/testflight.sh --mac --external` makes a build the App Store and outside
+  testers can take. An internal build can never be promoted, so the release needs this one.
 
 Click the pitch or press Space or Return for THROW, POWER and RELEASE. Drag or
 use arrows to aim. W A S D move stance, and so does a sideways scroll (a trackpad's
@@ -81,6 +88,10 @@ the sideways and shift-wheel scrolls through AppKit), a simulated controller and
 loopback account fixtures. The full-screen transition needs an
 active desktop. On hardware, check pointer feedback, a paired controller and a
 round trip through full screen during a game.
+
+A Debug Mac build opens the simulator's review fixtures (`MATCH_REVIEW` and the other
+`_REVIEW` settings), for the store pictures. They read the fixture from the Mac's temporary
+folder and write `review-ready` there. A Release build has none of them.
 
 Before distribution, confirm the Mac platform record, sandbox, associated domains,
 push, provisioning and store products on the signing machine. Test a signed build for
@@ -705,6 +716,21 @@ search, not kept) and a pitch's place (kept with the place, told only to its mak
 (`PrivacyManifestTests`). An account is deleted in the app (DELETE ACCOUNT on
 Your profile), as App Review requires of an app that makes one. The Apple TV and
 Vision Pro apps make no account.
+
+### 4.0 privacy check
+
+Check the signed build and policy against the account service before release.
+A guest’s language override stays local. A signed-in selection and the last
+supported device language are private account data for displaying the game
+and sending translated messages. Automatic clears the explicit override.
+See `KubbPitch/LanguageSettings.swift`. Check device notification registration
+and mode turn preferences separately from that language selection.
+
+Signed-in mode results can enter account history and award badges. Check the
+gameplay disclosure for those records as well as ordinary shared pitches.
+The [hand counters](ANALYTICS.md) report fixed events, including separate
+first-hit ranges. They carry no account, throw input or free text. Verify
+the release build, linked data and purposes before updating store answers.
 
 ### Sign in with Apple privacy check
 

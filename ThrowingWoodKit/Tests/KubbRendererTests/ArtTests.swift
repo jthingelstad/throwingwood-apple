@@ -47,6 +47,22 @@ import Testing
     #expect(all[24...].map(\.name) == ["Techno king", "Techno kubb A", "Techno kubb B", "Techno baton"])
   }
 
+  /// The chip, everywhere it is drawn, at 2x and 3x: never a file smaller than its place.
+  @Test func theChipIsNeverEnlarged() throws {
+    for scale: CGFloat in [1, 2, 3] {
+      for points: CGFloat in [22, 34, 36, 38, 40, 44, 64, 72] {
+        let c = try #require(Art.chip(points: points, scale: scale))
+        #expect(CGFloat(c.width) >= points * scale, "\(points) at \(scale)x")
+      }
+      for points: CGFloat in [16, 22, 26] {
+        let c = try #require(Art.chip(.inline, points: points, scale: scale))
+        #expect(CGFloat(c.width) >= points * scale, "\(points) at \(scale)x, beside a price")
+      }
+    }
+    #expect(Art.chip(points: 72, scale: 3)?.width == 288)
+    #expect(Art.chip(points: 22, scale: 3)?.width == 72)
+  }
+
   @Test func theSmallestFileThatCovers() throws {
     #expect(Art.size(for: 32 * 3) == 128)
     #expect(Art.size(for: 148 * 3) == 512)

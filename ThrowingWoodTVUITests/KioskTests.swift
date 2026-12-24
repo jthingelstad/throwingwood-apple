@@ -88,7 +88,7 @@ final class KioskTests: XCTestCase {
   /// Launch to a kiosk match and back, twice, then a pitch server that dies and comes back.
   @MainActor func testScreensaverToKioskMatchAndBack() async throws {
     let initial = try await peer()
-    let app = XCUIApplication()
+    let app = tvApp()
     app.launchEnvironment["PITCH_DEV_PORT"] = String(initial.port)
     app.launchEnvironment["API_DEV_PORT"] = String(initial.port)
     app.launchEnvironment["TV_PITCH_PROBE"] = "1"
@@ -111,7 +111,7 @@ final class KioskTests: XCTestCase {
     // 2. any press brings the menu back at once, and presses nothing in it
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(eventually(5) { !cover.exists && host.isEnabled })
-    let woke = eventually(6) { host.hasFocus }
+    let woke = eventually(6) { focused(host, in: app) }
     shot("03-woken")
     XCTAssertTrue(woke, "NEW PITCH has the focus after the wake")
     XCTAssertFalse(app.staticTexts["pitch-code"].exists, "the press only woke the menu")

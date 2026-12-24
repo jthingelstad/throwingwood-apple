@@ -10,7 +10,7 @@ extension EnvironmentValues {
 /// design's word there), filling its cell.
 struct ReportButton: View {
   let model: GameModel
-  var title = "SEND FEEDBACK"
+  var title = gameText("SEND FEEDBACK")
   @Environment(\.reportViewport) private var size
   @Environment(\.displayScale) private var scale
 
@@ -38,23 +38,29 @@ struct ReportCard: View {
   enum Kind: String, CaseIterable, Identifiable {
     case `throw`, feedback
     var id: String { rawValue }
-    var label: String { self == .throw ? "A throw looked wrong" : "Something else" }
+    var label: String { self == .throw ? gameText("A throw looked wrong") : gameText("Something else") }
   }
 
-  static let throwNote =
-    "This sends what you typed with this game as it stands (its options, names and throws), so the throw can be played again and tested. It is kept privately and not published."
-  static let feedbackNote =
-    "This sends what you typed with this game as it stands (its options, names and throws). It is kept privately and not published."
-  static let failures = [
-    "too-many": "Too many sent at once. Try again in a moment.",
-    "too-big": "That is too long to send.",
-    "timeout": "The server did not answer.",
-    "uncertain": "The server did not answer.",
-    "closed": "The server could not be reached.",
-    "unavailable": "Feedback cannot be sent from here.",
-  ]
+  static var throwNote: String {
+    gameText("This sends what you typed with this game as it stands (its options, names and throws), so the throw can be played again and tested. It is kept privately and not published.")
+  }
+  static var feedbackNote: String {
+    gameText("This sends what you typed with this game as it stands (its options, names and throws). It is kept privately and not published.")
+  }
+  static var failures: [String: String] {
+    [
+      "too-many": gameText("Too many sent at once. Try again in a moment."),
+      "too-big": gameText("That is too long to send."),
+      "timeout": gameText("The server did not answer."),
+      "uncertain": gameText("The server did not answer."),
+      "closed": gameText("The server could not be reached."),
+      "unavailable": gameText("Feedback cannot be sent from here."),
+    ]
+  }
 
   let model: GameModel, report: PitchReport
+  /// Closes the card where a game mode shows it, over its own screens.
+  var done: (@MainActor () -> Void)?
   @State private var kind: Kind
   @State private var happened = ""
   @State private var should = ""
@@ -65,11 +71,12 @@ struct ReportCard: View {
   @State private var status = ""
   @FocusState private var typing: String?
 
-  init(model: GameModel, report: PitchReport, kind: Kind? = nil) {
+  init(model: GameModel, report: PitchReport, kind: Kind? = nil, done: (@MainActor () -> Void)? = nil) {
     self.model = model
+    self.done = done
     self.report = report
     _kind = State(initialValue: kind ?? (report.hasLastThrow ? .throw : .feedback))
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       // the "painted" review: a stroke over the near kubbs and a dab at the far ones
       if ProcessInfo.processInfo.environment["MATCH_REVIEW"] == "painted" {
         _paint = State(
@@ -94,22 +101,22 @@ struct ReportCard: View {
     // on its side (about 390 pt tall) they stay in view while the rows above them scroll
     CardScreen(width: UIDevice.current.userInterfaceIdiom == .pad ? 560 : 760) {
       VStack(alignment: .leading, spacing: 12) {
-        Text("Send feedback").cardTitle()
+        Text(gameText("Send feedback")).cardTitle()
         if sent {
-          Text("Sent, thank you.")
+          Text(gameText("Sent, thank you."))
         } else {
           Segmented(
-            label: "What is it about?", choices: Kind.allCases.map { ($0, $0.label) }, value: $kind, full: true
+            label: gameText("What is it about?"), choices: Kind.allCases.map { ($0, $0.label) }, value: $kind, full: true
           ).disabled(sending)
             .onChange(of: kind) { status = "" }
           if kind == .throw {
-            field("What happened?", $happened, limit: PitchReport.answerChars, lines: 2...5)
-            field("What should have happened?", $should, limit: PitchReport.answerChars, lines: 2...5)
+            field(gameText("What happened?"), $happened, limit: PitchReport.answerChars, lines: 2...5)
+            field(gameText("What should have happened?"), $should, limit: PitchReport.answerChars, lines: 2...5)
           } else {
             field(
-              "What would you like to tell us?", $text, limit: PitchReport.feedbackChars,
+              gameText("What would you like to tell us?"), $text, limit: PitchReport.feedbackChars,
               lines: 4...8,
-              hint: "A problem, an idea, something you liked or did not. Anything.")
+              hint: gameText("A problem, an idea, something you liked or did not. Anything."))
           }
           if !report.candidates.isEmpty {
             PaintPicture(pieces: report.candidates, paint: $paint, disabled: sending)
@@ -119,7 +126,7 @@ struct ReportCard: View {
       }
     } buttons: {
       if sent {
-        Button("BACK TO THE PITCH", action: close).buttonStyle(WoodButton())
+        Button(gameText("BACK TO THE PITCH"), action: close).buttonStyle(WoodButton())
       } else {
         VStack(alignment: .leading, spacing: 10) {
           // over the buttons, where it is seen: the card scrolls, and its foot is under
@@ -129,8 +136,8 @@ struct ReportCard: View {
               .accessibilityIdentifier("report-status")
           }
           HStack {
-            Button(sending ? "SENDING…" : "SEND", action: send).disabled(sending || !ready)
-            Button("CANCEL", action: close).disabled(sending)
+            Button(sending ? gameText("SENDING…") : gameText("SEND"), action: send).disabled(sending || !ready)
+            Button(gameText("CANCEL"), action: close).disabled(sending)
           }.buttonStyle(WoodButton())
         }
       }
@@ -140,7 +147,7 @@ struct ReportCard: View {
     .toolbar {
       ToolbarItemGroup(placement: .keyboard) {
         Spacer()
-        Button("Done") { typing = nil }.font(bodyFont(17, .bold))
+        Button(gameText("Done")) { typing = nil }.font(bodyFont(17, .bold))
       }
     }
   }
@@ -160,13 +167,14 @@ struct ReportCard: View {
         sent = true
         model.count(.feedbackSent)
       } catch {
-        let why = (error as? PitchError).flatMap { Self.failures[$0.code] } ?? "Try again in a moment."
-        status = "\(kind == .throw ? "The report" : "Your feedback") was not sent. \(why)"
+        let why = (error as? PitchError).flatMap { Self.failures[$0.code] } ?? gameText("Try again in a moment.")
+        status = gameText("\(kind == .throw ? gameText("The report") : gameText("Your feedback")) was not sent. \(why)")
       }
     }
   }
 
   private func close() {
+    if let done { return done() }
     model.report = nil
     model.screen = model.reportReturn
   }
@@ -177,6 +185,83 @@ struct ReportCard: View {
   ) -> some View {
     ReportField(
       label: label, value: value, limit: limit, lines: lines, hint: hint, typing: $typing, sending: sending)
+  }
+}
+
+/// The feedback card over a game mode's board, which is a screen of its own: the room and
+/// colours GameView gives the card over Kubb.
+struct ModeFeedback: View {
+  let model: GameModel, report: PitchReport
+  let done: @MainActor () -> Void
+
+  var body: some View {
+    GeometryReader { g in
+      let i = g.safeAreaInsets
+      ReportCard(model: model, report: report, done: done)
+        .environment(\.reportViewport, g.size)
+        .environment(\.screenGeometry, ScreenGeometry(
+          size: CGSize(width: g.size.width + i.leading + i.trailing, height: g.size.height + i.top + i.bottom),
+          safe: ScreenInsets(top: i.top, left: i.leading, bottom: i.bottom, right: i.trailing)))
+        .environment(\.colorScheme, SkinStore.shared.skin.light ? .light : .dark)
+    }
+  }
+}
+
+/// What Settings opens from "Does a translation sound wrong? Tell us.": one box, sent as
+/// feedback with the language and no game (PitchReport.settings).
+struct TranslationReport: View {
+  static var title: String { gameText("Send feedback") }
+
+  let model: GameModel
+  let done: () -> Void
+  @State private var text = ""
+  @State private var sending = false
+  @State private var sent = false
+  @State private var status = ""
+  @FocusState private var typing: String?
+  @Environment(\.displayScale) private var scale
+  @Environment(\.screenGeometry) private var screen
+
+  private var ready: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      if sent {
+        Text(gameText("Sent, thank you.")).accessibilityIdentifier("settings-wrong-sent")
+        Button(gameText("DONE"), action: done).buttonStyle(WoodButton())
+      } else {
+        ReportField(
+          label: gameText("Which words are wrong, and what would you say instead?"), value: $text,
+          limit: PitchReport.feedbackChars, lines: 4...8, hint: nil, typing: $typing, sending: sending)
+        Text(gameText("This sends what you typed, your language and the game's version. It is kept privately and not published."))
+          .font(bodyFont(14, relativeTo: .footnote)).fixedSize(horizontal: false, vertical: true)
+        if !status.isEmpty {
+          Text(status).font(bodyFont(15, .bold)).fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("settings-wrong-status")
+        }
+        Button(sending ? gameText("SENDING…") : gameText("SEND"), action: send)
+          .buttonStyle(WoodButton()).disabled(sending || !ready)
+          .accessibilityIdentifier("settings-wrong-send")
+      }
+    }
+  }
+
+  private func send() {
+    sending = true
+    Task {
+      defer { sending = false }
+      do {
+        try await PitchConfiguration.client.report(
+          PitchReport.settings(
+            text, language: model.account.language.effective, version: GameModel.version,
+            size: screen.size, scale: scale))
+        sent = true
+        model.count(.feedbackSent)
+      } catch {
+        let why = (error as? PitchError).flatMap { ReportCard.failures[$0.code] } ?? gameText("Try again in a moment.")
+        status = gameText("\(gameText("Your feedback")) was not sent. \(why)")
+      }
+    }
   }
 }
 

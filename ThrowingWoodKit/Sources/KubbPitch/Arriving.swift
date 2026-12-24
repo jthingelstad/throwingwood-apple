@@ -4,25 +4,25 @@ import Foundation
 /// welcome a device that has never played sees before the lobby, the pitch first, in the
 /// web's `WELCOME_WORDS`.
 public enum WelcomeWords {
-  public static let back = "BACK"
-  public static let title = "Jump in as a guest?"
-  public static let titleSignedIn = "Jump in?"
-  public static let picked = "A name we picked for you."
-  public static let yours = "Your profile's name."
-  public static let join = "PLAY AS GUEST"
-  public static let joinSignedIn = "PLAY"
-  public static let signIn = "SIGN IN"
+  public static var back: String { gameText("BACK") }
+  public static var title: String { gameText("Jump in as a guest?") }
+  public static var titleSignedIn: String { gameText("Jump in?") }
+  public static var picked: String { gameText("A name we picked for you.") }
+  public static var yours: String { gameText("Your profile's name.") }
+  public static var join: String { gameText("PLAY AS GUEST") }
+  public static var joinSignedIn: String { gameText("PLAY") }
+  public static var signIn: String { gameText("SIGN IN") }
   public static func why(_ pitch: String?) -> String {
-    pitch.map { "Sign in to keep this game, earn badges and follow \($0)." }
-      ?? "Sign in to keep this game and earn badges."
+    pitch.map { gameText("Sign in to keep this game, earn badges and follow \($0).") }
+      ?? gameText("Sign in to keep this game and earn badges.")
   }
   public static let pin = "PIN"
   public static func playing(_ names: [String]) -> String {
-    names.count > 2 ? "\(names[0]) and \(names.count - 1) more playing" : "\(names.joined(separator: " and ")) playing"
+    names.count > 2 ? gameText("\(names[0]) and \(names.count - 1) more playing") : gameText("\(names.joined(separator: gameText(" and "))) playing")
   }
-  public static func hosting(_ host: String) -> String { "\(host)'s pitch" }
-  public static let watch = "JUST WATCH"
-  public static let howto = "HOW TO THROW"
+  public static func hosting(_ host: String) -> String { gameText("\(host)'s pitch") }
+  public static var watch: String { gameText("JUST WATCH") }
+  public static var howto: String { gameText("HOW TO THROW") }
   /// "Beach · PIN · Sam playing" (the web's `arrivingLine`): the scene, PIN when it has
   /// one, then who is on a side, else whose pitch it is.
   public static func line(scene: String?, pin: Bool, people: [String], host: String?) -> String {
@@ -36,16 +36,16 @@ public enum WelcomeWords {
 
 /// Join with a code (the Arriving board's third phone; the web's `JOIN_WORDS`).
 public enum JoinWords {
-  public static let title = "Join with a code"
-  public static let lead = "The code at the end of the host's link, or paste the whole link."
-  public static let label = "Pitch code or link"
-  public static let join = "JOIN"
-  public static let cancel = "CANCEL"
-  public static let wrong = "No pitch with that code. Check the letters, or paste the whole link."
-  public static func found(_ code: String) -> String { "Pitch \(code.uppercased())" }
+  public static var title: String { gameText("Join with a code") }
+  public static var lead: String { gameText("The code at the end of the host's link, or paste the whole link.") }
+  public static var label: String { gameText("Pitch code or link") }
+  public static var join: String { gameText("JOIN") }
+  public static var cancel: String { gameText("CANCEL") }
+  public static var wrong: String { gameText("No pitch with that code. Check the letters, or paste the whole link.") }
+  public static func found(_ code: String) -> String { gameText("Pitch \(code.uppercased())") }
   /// The home's door to it, and the not-found card's.
-  public static let open = "JOIN WITH A CODE"
-  public static let another = "JOIN ANOTHER"
+  public static var open: String { gameText("JOIN WITH A CODE") }
+  public static var another: String { gameText("JOIN ANOTHER") }
 }
 
 /// The pitch code in what was typed or pasted (the web's `readCode`): a code as the host

@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 /// The timed throw on a phone, iPad or Mac, as one button (the web's throwButton and
@@ -29,6 +30,9 @@ public struct TimedThrowInput: Equatable, Sendable {
   }
 
   /// The running ring (nil: nothing runs) and its meter contact.
+  // A 4.1 pitch supplies timing for this specific aim. A 3.x pitch
+  // still runs its original stroke, even after a switch between games.
+  public private(set) var hand: HandThrow?
   public private(set) var stroke: TimedThrow?
   public private(set) var contact: UInt64?
   public private(set) var last: Last?
@@ -38,10 +42,10 @@ public struct TimedThrowInput: Equatable, Sendable {
 
   public init() {}
 
-  public var running: Bool { stroke != nil }
+  public var running: Bool { stroke != nil || hand?.aimLocked == true }
   /// The step for the emotes to dim (the web's look-swing): "power" while the ring drops,
   /// "release" while it sweeps, nil otherwise.
-  public var step: String? { stroke.map { $0.phase == .descent ? "power" : "release" } }
+  public var step: String? { hand?.step?.rawValue ?? stroke.map { $0.phase == .descent ? "power" : "release" } }
 
   /// THROW may start a ring now: not within half a second of a let-down, so a fumbled
   /// swing's next tap starts nothing.
@@ -52,8 +56,12 @@ public struct TimedThrowInput: Equatable, Sendable {
 
   /// THROW, at the touch's `time`, on the meter contact the pitch gave: the ring starts
   /// down and the last words go.
-  public mutating func start(at time: TimeInterval, level: String?, contact: UInt64) {
-    stroke = TimedThrow(descentAt: time, level: level)
+  public mutating func start(at time: TimeInterval, level: String?, contact: UInt64, dial: DialState? = nil) {
+    hand = dial.flatMap { HandThrow(dial: $0) }
+    if hand != nil {
+      _ = hand?.press(.primaryClick, at: time)
+      hand?.lift(.primaryClick)
+    } else { stroke = TimedThrow(descentAt: time, level: level) }
     self.contact = contact
     last = nil
   }
@@ -62,6 +70,20 @@ public struct TimedThrowInput: Equatable, Sendable {
   /// the sweep), judged against the pitch's `dial`; `now` stamps the words it leaves.
   /// Nil when nothing runs.
   public mutating func tap(at time: TimeInterval, dial: DialState, now: TimeInterval) -> Tap? {
+    if hand != nil, let contact {
+      let event = hand?.press(.primaryClick, at: time)
+      hand?.lift(.primaryClick)
+      switch event {
+      case .letDown(let why):
+        end(Last(words: HandWords.selected.cue(why), back: 0, stop: nil, at: now))
+        return .letDown(contact: contact)
+      case .release(let measured):
+        end(Last(words: nil, back: measured.back, stop: measured.stop, at: now))
+        return .thrown(back: measured.back, stop: measured.stop, contact: contact)
+      case .swinging: return .swing
+      default: return nil
+      }
+    }
     guard var s = stroke, let contact else { return nil }
     if s.phase == .descent {
       switch s.powerTap(at: time, dial: dial) {
@@ -87,6 +109,10 @@ public struct TimedThrowInput: Equatable, Sendable {
   /// swing past twelve o'clock or the ring at the bottom with no tap lets the throw down
   /// (TOO LATE). Returns the contact to let go.
   public mutating func late(at time: TimeInterval, now: TimeInterval) -> UInt64? {
+    if let contact, case .letDown(let reason) = hand?.expire(through: time) {
+      end(Last(words: HandWords.selected.cue(reason), back: 0, stop: nil, at: now))
+      return contact
+    }
     guard let s = stroke, let contact, s.late(at: time) else { return nil }
     end(Last(words: TimedThrow.words(.late, offMs: nil), back: s.back, stop: nil, at: now))
     return contact
@@ -96,16 +122,18 @@ public struct TimedThrowInput: Equatable, Sendable {
   /// nothing is said. Returns the contact to let go.
   @discardableResult public mutating func drop() -> UInt64? {
     defer {
+      hand = nil
       stroke = nil
       contact = nil
     }
-    return stroke == nil ? nil : contact
+    return running ? contact : nil
   }
 
   /// The last words gone at once (two fingers walk the stance).
   public mutating func forget() { last = nil }
 
   private mutating func end(_ l: Last) {
+    hand = nil
     stroke = nil
     contact = nil
     last = l
@@ -116,7 +144,8 @@ public struct TimedThrowInput: Equatable, Sendable {
   /// The button's words while the ring runs or the last tap's words still show (POWER,
   /// RELEASE, TOO EARLY, the timing); nil: the button's own words.
   public func buttonWords(now: TimeInterval) -> String? {
-    if let s = stroke { return s.phase == .descent ? "POWER" : "RELEASE" }
+    if let step = hand?.step { return HandWords.selected.button(step) }
+    if let s = stroke { return s.phase == .descent ? gameText("POWER") : gameText("RELEASE") }
     if let last, let words = last.words, now - last.at < ThrowHud.tune.words { return words }
     return nil
   }

@@ -33,11 +33,11 @@ public final class SoloReplay {
     /// The web's count line (src/replay/player.js `render`): "TURN 3  ·  THROW 5 OF 41".
     public var count: String {
       let shown = max(1, min(throwCount, thrown))
-      return "TURN \(turn)  ·  THROW \(throwCount > 0 ? shown : 0) OF \(throwCount)"
+      return gameText("TURN \(turn)  ·  THROW \(throwCount > 0 ? shown : 0) OF \(throwCount)")
     }
   }
   /// The web's words (src/replay/player.js `DIFFERS`).
-  public static let differs = "This replay may differ from the match as played."
+  public static var differs: String { gameText("This replay may differ from the match as played.") }
 
   public let board: PitchSession
   public let match: FinishedSoloMatch

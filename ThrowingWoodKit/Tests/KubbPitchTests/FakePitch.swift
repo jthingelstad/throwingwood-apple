@@ -132,6 +132,8 @@ import Foundation
 
   let code: String
   var links: [Link] = []
+  /// The next start is refused with this code (PROTOCOL.md section 4e).
+  var refuseStart: String?
   var members: [String: Member] = [:]
   var s = 0
   var host: String?
@@ -170,6 +172,9 @@ import Foundation
   /// `tw1.<name>.<king>.<country>` (`tw1.expired...` is out of date); a real pitch checks
   /// a mac. Nil: taken; else the refusal's `why`.
   var cardRefusal: (String) -> String? = { $0.hasPrefix("tw1.expired") ? "expired" : nil }
+  /// A game mode's pitch (section 4e): a join with no card, or one `cardRefusal` names, is
+  /// refused `variant` with `why`, and no member is made.
+  var isMode = false
   /// The PIN (PROTOCOL.md section 4c; the Worker's `PITCH_PIN` switch, on here): the
   /// pitch's PIN (a real pitch keeps only a salted hash), wrong tries from this one place,
   /// and when a place that tried five times may try again.
@@ -344,6 +349,7 @@ import Foundation
       link.push(.object([("t", .string("ok")), ("re", .string("set")), ("id", .raw(msg["id"]!.raw)), ("v", .int(v)), ("s", .int(s)), ("ts", .int(ts))]))
     case "start":
       guard id == host else { return error(link, "not-host", re: "start", id: msg["id"]) }
+      if let code = refuseStart { return error(link, code, re: "start", id: msg["id"]) }
       let n = (match?.n ?? 0) + 1
       guard msg["n"]?.int == n else { return error(link, "bad-match", re: "start", id: msg["id"]) }
       guard msg["base"]?.int == v else { return no(link, msg) }
@@ -461,6 +467,11 @@ import Foundation
           ("re", .string("join")),
           ("pitch", .object([("name", .string(faded.name)), ("scene", .string(faded.scene))])),
         ]))
+    }
+    if isMode, let why = msg["card"]?.string.map(cardRefusal) ?? "card" {
+      return link.push(.object([
+        ("t", .string("error")), ("code", .string("variant")), ("why", .string(why)), ("message", .string(why)), ("re", .string("join")),
+      ]))
     }
     if kicked.contains(id) {
       return link.push(.object([("t", .string("error")), ("code", .string("replaced")), ("message", .string("replaced")), ("re", .string("join")), ("why", .string("kicked"))]))

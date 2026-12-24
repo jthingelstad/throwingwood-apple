@@ -53,6 +53,11 @@ set -euo pipefail
 # a pitch that plays on it and a kept solo match made on it.
 TAG=v3.3.4
 OLDER=(v3.2.2)
+# Development solo only. Not advertised by the normal catalog or used to
+# migrate a saved game. The resource and corpus use the same checks as OLDER.
+DEVELOPMENT=v4.1.2
+beside=(${OLDER[@]+"${OLDER[@]}"})
+if [[ -n $DEVELOPMENT ]]; then beside+=("$DEVELOPMENT"); fi
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 source_dir=${KUBB_ENGINE_SOURCE:-$root/../kubb-engine}
@@ -73,13 +78,15 @@ golden_dir() { [[ $1 == "$TAG" ]] && echo "$2/golden" || echo "$2/engines/$(mino
 # code is rebuilt from source, so Engine.carried takes an older engine only when this
 # list names it.
 supported_swift() {
-  local list="" tag
+  local list="" tag development=nil
+  if [[ -n $DEVELOPMENT ]]; then development="\"$(minor_of "$DEVELOPMENT")\""; fi
   for tag in ${OLDER[@]+"${OLDER[@]}"}; do list+="${list:+, }\"$(minor_of "$tag")\""; done
   cat <<SWIFT
 // Written by scripts/vendor-engine.sh sync from its OLDER (never by hand): the older
 // engine this build carries beside the newest, by major.minor (docs/ENGINES.md).
 extension Engine {
   static let supportedOlder: [String] = [$list]
+  static let developmentMinor: String? = $development
 }
 SWIFT
 }
@@ -105,14 +112,18 @@ stage_engine() {
   commit=$(git -C "$source_dir" rev-parse --verify --quiet "refs/tags/$tag^{commit}") || {
     echo "$source_dir has no tag $tag; fetch its tags first." >&2; exit 1;
   }
+  local paths=("${engine_paths[@]}")
+  if [[ $tag == "$DEVELOPMENT" ]]; then paths+=(modes); fi
   mkdir -p "$engine" "$golden"
   # Blobs straight from the tag's tree: no working tree, no filters.
-  git -C "$source_dir" ls-tree -r --name-only "$commit" -- "${engine_paths[@]}" > "$stage/files"
+  git -C "$source_dir" ls-tree -r --name-only "$commit" -- "${paths[@]}" > "$stage/files"
   while IFS= read -r path; do
+    # The modes tree also holds authoring notes, outside the release manifest.
+    if [[ $path == modes/* && $path != *.lua ]]; then continue; fi
     mkdir -p "$engine/$(dirname "$path")"
     git -C "$source_dir" cat-file blob "$commit:$path" > "$engine/$path"
   done < "$stage/files"
-  for path in "${engine_paths[@]}"; do
+  for path in "${paths[@]}"; do
     [[ -e $engine/$path ]] || { echo "missing from $tag: $path" >&2; exit 1; }
   done
   for f in "${golden_files[@]}"; do
@@ -166,6 +177,12 @@ check_engine() {
 # OLDER is the previous release's engine: at most one, a minor below TAG's.
 check_older() {
   local tag
+  if [[ -n $DEVELOPMENT ]]; then
+    [[ $(minor_of "$DEVELOPMENT") != "$(minor_of "$TAG")" ]] || fail "DEVELOPMENT duplicates TAG"
+    for tag in ${OLDER[@]+"${OLDER[@]}"}; do
+      [[ $(minor_of "$tag") != "$(minor_of "$DEVELOPMENT")" ]] || fail "DEVELOPMENT duplicates OLDER"
+    done
+  fi
   (( ${#OLDER[@]} <= 1 )) || fail "OLDER names ${#OLDER[@]} engines; the app carries the previous release's alone"
   for tag in ${OLDER[@]+"${OLDER[@]}"}; do
     [[ $(minor_of "$tag") != "$(minor_of "$TAG")" ]] || fail "OLDER $tag is TAG's own minor"
@@ -174,10 +191,10 @@ check_older() {
   done
 }
 
-# Whether OLDER names the engine of major.minor $1.
+# Whether OLDER or DEVELOPMENT names the engine of major.minor $1.
 pinned() {
   local tag
-  for tag in ${OLDER[@]+"${OLDER[@]}"}; do [[ $(minor_of "$tag") == "$1" ]] && return 0; done
+  for tag in ${beside[@]+"${beside[@]}"}; do [[ $(minor_of "$tag") == "$1" ]] && return 0; done
   return 1
 }
 
@@ -187,9 +204,9 @@ fail() { echo "$*" >&2; status=1; }
 check_package() {
   [[ -f $root/ThrowingWoodKit/Package.swift ]] || { fail "missing: Package.swift"; return; }
   if grep -Eq '^[^/]*\.copy\("Engines"\)' "$root/ThrowingWoodKit/Package.swift"; then
-    (( ${#OLDER[@]} > 0 )) || fail "Package.swift copies Engines, but OLDER names no engine"
+    (( ${#beside[@]} > 0 )) || fail "Package.swift copies Engines, but OLDER names no engine"
   else
-    (( ${#OLDER[@]} == 0 )) || fail "OLDER names ${OLDER[*]}, but Package.swift does not copy Engines"
+    (( ${#beside[@]} == 0 )) || fail "OLDER names ${beside[*]}, but Package.swift does not copy Engines"
   fi
 }
 
@@ -213,6 +230,12 @@ finish_sync() {
 }
 
 case "${1:-}" in
+  active-tag)
+    case "$(cat "$root/VERSION")" in
+      4.*) echo "${DEVELOPMENT:?4.x needs its pinned engine}" ;;
+      *) echo "$TAG" ;;
+    esac
+    ;;
   sync)
     check_older
     [[ $status == 0 ]] || exit "$status"
@@ -224,7 +247,7 @@ case "${1:-}" in
     # sources and fixtures staged apart: Engines/ and engines/ are one name on a
     # case-insensitive volume
     mkdir "$stage/src" "$stage/fix"
-    for tag in "$TAG" ${OLDER[@]+"${OLDER[@]}"}; do
+    for tag in "$TAG" ${beside[@]+"${beside[@]}"}; do
       stage_engine "$tag" "$(engine_dir "$tag" "$stage/src")" "$(golden_dir "$tag" "$stage/fix")"
       check_engine "$tag" "$(engine_dir "$tag" "$stage/src")" "$(golden_dir "$tag" "$stage/fix")"
     done
@@ -241,7 +264,7 @@ case "${1:-}" in
     done
     mv "$stage/src/Engine" "$engine"
     mv "$stage/fix/golden" "$golden"
-    if (( ${#OLDER[@]} > 0 )); then
+    if (( ${#beside[@]} > 0 )); then
       mv "$stage/src/Engines" "$sources/Engines"
       mv "$stage/fix/engines" "$fixtures/engines"
     fi
@@ -249,7 +272,7 @@ case "${1:-}" in
     ;;
   check)
     check_older
-    for tag in "$TAG" ${OLDER[@]+"${OLDER[@]}"}; do
+    for tag in "$TAG" ${beside[@]+"${beside[@]}"}; do
       check_engine "$tag" "$(engine_dir "$tag" "$sources")" "$(golden_dir "$tag" "$fixtures")"
     done
     # No engine folder or corpus beside them that OLDER does not name.
@@ -257,7 +280,7 @@ case "${1:-}" in
       [[ -d $d ]] || continue
       for f in "$d"/*; do
         [[ -e $f ]] || continue
-        pinned "$(basename "$f")" || fail "older engine: ${f#"$root"/} is not in OLDER (run sync)"
+        pinned "$(basename "$f")" || fail "older engine: ${f#"$root"/} is not in OLDER or DEVELOPMENT (run sync)"
       done
     done
     if [[ ! -f $supported ]]; then
@@ -281,12 +304,12 @@ case "${1:-}" in
       if [[ -d $resources/Engines ]]; then
         for f in "$resources/Engines"/* "$resources/Engines"/.[!.]*; do
           [[ -e $f ]] || continue
-          pinned "$(basename "$f")" || fail "older engine $(basename "$f") in $bundle is not in OLDER"
+          pinned "$(basename "$f")" || fail "older engine $(basename "$f") in $bundle is not in OLDER or DEVELOPMENT"
         done
       elif [[ -e $resources/Engines ]]; then
         fail "older engines in $bundle"
       fi
-      for tag in ${OLDER[@]+"${OLDER[@]}"}; do
+      for tag in ${beside[@]+"${beside[@]}"}; do
         diff -qr "$sources/Engines/$(minor_of "$tag")" "$resources/Engines/$(minor_of "$tag")" ||
           fail "engine $(minor_of "$tag") in $bundle differs from vendored $tag"
       done
@@ -294,7 +317,7 @@ case "${1:-}" in
     exit $status
     ;;
   *)
-    echo "usage: scripts/vendor-engine.sh sync | check | check-artifact path" >&2
+    echo "usage: scripts/vendor-engine.sh sync | check | active-tag | check-artifact path" >&2
     exit 64
     ;;
 esac

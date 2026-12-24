@@ -16,7 +16,7 @@ let localPitchServer: URL? = {
   return url
 }()
 
-@Suite(.enabled(if: localPitchServer != nil), .serialized) @MainActor
+@Suite(.enabled(if: localPitchServer != nil, "needs a local pitch server (PITCH_LOCAL_URL)"), .serialized) @MainActor
 struct LocalPitchServerTests {
   static func code() -> String {
     String((0..<10).map { _ in "23456789abcdefghjkmnpqrstuvwxyz".randomElement()! })

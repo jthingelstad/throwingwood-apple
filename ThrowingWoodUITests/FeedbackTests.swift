@@ -11,6 +11,7 @@ import XCTest
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
     }
+    app.launchArguments += ["-pitch.handTaught", "YES"]
     app.launch()
     let open = app.buttons["Feedback"]
     XCTAssertTrue(open.appears(within: 15))

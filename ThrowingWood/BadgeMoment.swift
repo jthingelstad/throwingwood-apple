@@ -94,7 +94,7 @@ extension GameModel {
   /// from the player's side (Team A's first seat), the bots by name. Only while accounts
   /// are on and nobody is signed in.
   private func keepGuestGame() {
-    guard online == nil, sealed == nil, screen == .match, account.isOn, account.account == nil,
+    guard online == nil, sealed == nil, screen == .match, account.isOn, account.player == nil,
       pitch?.need?.kind == "over", let found = save.finishedMatch(), found.complete, let key = found.finalHash
     else { return }
     let won: Bool? = found.winner == "A" ? true : found.winner == "B" ? false : nil
@@ -155,10 +155,11 @@ extension GameModel {
   func dropMoment() {
     endBadges = nil
     endChips = nil
+    playedLive = online
     // Read at match start. Once the server verifies, a fresh list could
     // already include this game and the local preview would count it twice.
     guard badgesShown, let online, !online.observing, !online.kidPitch,
-      let n = online.controller.head?.n, let owner = account.account?.id,
+      let n = online.controller.head?.n, let owner = account.player?.id,
       Badges.engineHas(online.controller.engine.engineVersion)
     else { badgeStart = nil; return }
     let key = "\(online.link.code)#\(n)"
@@ -177,7 +178,7 @@ extension GameModel {
       key = startSoloMoment()
     }
     // a guest: the strip at once (the web's `strip()` when the account is known)
-    if let key, account.account == nil, endBadges?.key != key { endBadges = EndBadges(key: key, guest: true) }
+    if let key, account.player == nil, endBadges?.key != key { endBadges = EndBadges(key: key, guest: true) }
   }
 
   // REPLAY has its own board. A late receipt or badge belongs to the finished
@@ -198,26 +199,26 @@ extension GameModel {
     // the name the match was played under: the profile's for a signed-in player
     let deviceName = playedName
     let names = pitch?.names
-    let owner = store.account?.id
+    let owner = store.player?.id
     let queue = recordings
     let game = owner.map { queue.begin(owner: $0, message: Self.soloGame(found).ascii) }
     Task { @MainActor [weak self] in
       let who = await BadgeCalls(send: store.api.sendCall).momentSelf(signedIn: owner != nil)
       if let game {
-        guard let answer = await queue.send(game, current: store.account?.id, using: store.api.sendCall),
-          store.account?.id == owner else { return }
+        guard let answer = await queue.send(game, current: store.player?.id, using: store.api.sendCall),
+          store.player?.id == owner else { return }
         if let self, let tag = answer["tag"]?.string, self.keepsSoloCard(key) { self.keptGame = (key, tag) }
         // the chips row first: the answer is all it needs (paid at once from `final`), and
         // the card's renewal is another call that may wait behind the api's check
         if let self, self.chipsAsked, let paid = MatchReceipt.read(answer),
-          (self.socialOn(.chips) || paid.preview), store.account?.id == owner,
+          (self.socialOn(.chips) || paid.preview), store.player?.id == owner,
           self.keepsSoloCard(key)
         {
           self.endChips = EndChips(key: key, amount: paid.amount, balance: paid.balance)
         }
         await store.cards.renew()
       }
-      guard let who, store.account?.id == owner, who.guest == (owner == nil) else { return }
+      guard let who, store.player?.id == owner, who.guest == (owner == nil) else { return }
       let shown = names.map { $0.valid(.player, deviceName).ok } == true ? deviceName : (found.name ?? deviceName)
       let seat = MomentSeat(
         name: shown, king: store.account?.card?.king, me: true,
@@ -225,7 +226,7 @@ extension GameModel {
       let cards = await Self.work(
         engine: found.engine, app: GameModel.version, inputs: inputs, where: "device", players: [seat])
       // still this match's winner card: not a rematch started meanwhile
-      guard let self, store.account?.id == owner, self.keepsSoloCard(key) else { return }
+      guard let self, store.player?.id == owner, self.keepsSoloCard(key) else { return }
       self.show(cards, key: key)
     }
     return key
@@ -239,10 +240,13 @@ extension GameModel {
     let key = "\(online.link.code)#\(n)"
     guard momentFor != key else { return nil }
     momentFor = key
+    // opened again after it ended (Your games, the pitch's link): it was paid and its badges
+    // counted then, so a signed-in player's card says neither again, as on the web
+    guard playedLive === online || account.player == nil else { return nil }
     let code = online.link.code
     let engine = controller.engine.engineVersion
     let store = account
-    let owner = store.account?.id
+    let owner = store.player?.id
     let before = badgeStart?.key == key ? badgeStart : nil
     if let owner, chipsAsked { startPitchChips(code: code, n: n, key: key, owner: owner) }
     Task { @MainActor [weak self] in
@@ -268,7 +272,7 @@ extension GameModel {
       } else {
         baseline = await BadgeCalls(send: store.api.sendCall).momentSelf(signedIn: owner != nil)
       }
-      guard let who = baseline, store.account?.id == owner else { return }
+      guard let who = baseline, store.player?.id == owner else { return }
       let mine = who.mine
       var seats: [MomentSeat] = []
       for side in ["A", "B"] {
@@ -296,7 +300,7 @@ extension GameModel {
         engine: engine, app: GameModel.version, inputs: inputs, where: "pitch", players: seats)
       // still this match's end card, MENU, Settings or a share over it included (the web's
       // `mode === "match"`; the solo row's `keepsEndCard`)
-      guard let self, store.account?.id == owner, self.momentFor == key, self.pitchCardIs(code: code, n: n)
+      guard let self, store.player?.id == owner, self.momentFor == key, self.pitchCardIs(code: code, n: n)
       else { return }
       self.show(cards, key: key)
     }
@@ -310,7 +314,7 @@ extension GameModel {
 
   /// Still match `n` of pitch `code`'s end card, for the account that played it.
   private func pitchChipsFor(_ key: String, code: String, n: Int, owner: String) -> Bool {
-    account.account?.id == owner && momentFor == key && pitchCardIs(code: code, n: n)
+    account.player?.id == owner && momentFor == key && pitchCardIs(code: code, n: n)
   }
 
   /// The chips match `n` of pitch `code` paid, on its end card once the api has verified it

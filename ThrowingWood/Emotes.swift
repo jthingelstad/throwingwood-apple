@@ -27,7 +27,7 @@ extension GameModel {
   /// The pitch's emotes, this device's own match's with no pitch, or the review
   /// pictures'. A shared match opened by its code (watched from its kept replay) has none.
   var emotes: PitchEmotes? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let reviewEmotes { return reviewEmotes }
     #endif
     if let online { return online.emotes }
@@ -38,7 +38,7 @@ extension GameModel {
   /// Never hidden for this device's own aim: a tap on it or in the picker is not a touch
   /// on the pitch, so it never starts, moves or lets go a throw.
   var emoteMay: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewEmotes != nil { return true }
     #endif
     return emotes?.may == true
@@ -58,9 +58,15 @@ extension GameModel {
   /// nothing (made once, with the model).
   func wireLocalEmotes() {
     let emotes = localEmotes
+    configurePlayerEmotes(emotes)
+    wireBotEmotes(emotes)
+    emotes.turn(emotesShown)
+  }
+
+  private func configurePlayerEmotes(_ emotes: PitchEmotes) {
     emotes.loadMine = { [weak self] in
       guard let self, account.isOn, account.signedIn else { return nil }
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if let review = EmoteReview.mine() { return review }
       #endif
       return try await EmotesCalls(send: account.api.sendCall).mine()
@@ -68,8 +74,6 @@ extension GameModel {
     emotes.signedIn = { [weak self] in self.map { $0.account.isOn && $0.account.signedIn } ?? false }
     emotes.soundOn = { [weak self] in self?.feedback.emoteSound == true }
     emotes.soundOut = { [weak self] cue in self?.feedback.emote(cue) }
-    wireBotEmotes(emotes)
-    emotes.turn(emotesShown)
   }
 
   // MARK: The bots' emotes (engine 3.2.1 `banter`; docs/EMOTES.md "Bots")
@@ -172,7 +176,7 @@ extension GameModel {
   func emotesFavSaved(_ mine: MyEmotes) {
     online?.emotes.favSaved(mine)
     localEmotes.favSaved(mine)
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       reviewEmotes?.favSaved(mine)
     #endif
   }
@@ -182,7 +186,7 @@ extension GameModel {
   func emotesBought() {
     online?.emotes.bought()
     localEmotes.bought()
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       reviewEmotes?.bought()
     #endif
   }
@@ -205,6 +209,53 @@ struct EmoteLayer: View {
     .accessibilitySortPriority(4)
     if open, model.emoteOpen, model.emoteMay {
       EmotePicker(model: model, emotes: emotes).accessibilitySortPriority(30)
+    }
+  }
+}
+
+// A mode has its own pitch or local board, independent of any Kubb
+// session underneath its full-screen cover. Use the same picker and
+// limiter. The bubble layer never consumes an aiming or throwing gesture.
+extension GameModel {
+  var modeEmotes: ModeEmoteDisplay {
+    ModeEmoteDisplay(enabled: { [weak self] in self?.emotesShown == true }, configure: { [weak self] emotes in
+      self?.configurePlayerEmotes(emotes)
+    }, layer: { [weak self] emotes, swinging, foot in
+      guard let self else { return AnyView(EmptyView()) }
+      return AnyView(ModeReactions(model: self, emotes: emotes, swinging: swinging, foot: foot))
+    })
+  }
+}
+
+private struct ModeReactions: View {
+  let model: GameModel
+  let emotes: PitchEmotes
+  let swinging: Bool
+  /// How far down the screen the score reaches: the button stands under it.
+  let foot: CGFloat
+  var body: some View {
+    GeometryReader { geometry in
+      let under = foot - geometry.frame(in: .global).minY + 6
+      let screen = ScreenGeometry(size: geometry.size)
+      ZStack(alignment: .topLeading) {
+        EmotePlacesView(emotes: emotes,
+          spots: .phone(size: screen.size, safe: screen.safe, upright: !screen.wide, headerBottom: nil))
+        if emotes.buttonShown {
+          EmoteButton(model: model, emotes: emotes, round: true)
+            .opacity(swinging ? EmoteTune.swingDim : 1)
+            .padding(.leading, 10).padding(.top, max(screen.wide ? 74 : 105, under))
+          if model.emoteOpen {
+            EmotePicker(model: model, emotes: emotes)
+              .environment(\.screenGeometry, screen)
+              .accessibilitySortPriority(30)
+          }
+        }
+      }
+    }
+    .onAppear { model.feedback.onPitch = true }
+    .onDisappear {
+      model.emoteOpen = false
+      model.feedback.onPitch = model.screen.usesFeedback
     }
   }
 }
@@ -451,6 +502,8 @@ struct EmotePicker: View {
                 .frame(width: inner, alignment: .top)
                 .opacity(i == shown ? 1 : 0)
                 .allowsHitTesting(i == shown)
+                // Keep each tile addressable inside the named page.
+                .accessibilityElement(children: .contain)
                 .accessibilityHidden(i != shown)
                 .accessibilityIdentifier(i == 0 ? "emote-quick" : "emote-page-\(i)")
             }
@@ -555,7 +608,7 @@ struct EmotePicker: View {
       EmoteTileArt(emote: e, cat: cat, store: emotes.store).contentShape(Rectangle())
     }
     .buttonStyle(EmotePress())
-    .accessibilityLabel(e?.name ?? id)
+    .accessibilityLabel(e?.displayName ?? id)
     .accessibilityIdentifier("emote-tile-\(id)")
   }
 }
@@ -632,7 +685,7 @@ struct MostUsedSection: View {
         .frame(maxWidth: .infinity)
         .background(EmoteLook.grass)
         .clipShape(RoundedRectangle(cornerRadius: 10))
-      Text(e?.name ?? x.id).font(bodyFont(14, .heavy, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
+      Text(e?.displayName ?? x.id).font(bodyFont(14, .heavy, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
         .lineLimit(1).truncationMode(.tail)
         .padding(.top, 4)
       Text(EmoteWords.times(x.count)).font(bodyFont(14, .bold, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
@@ -644,7 +697,7 @@ struct MostUsedSection: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The review pictures' emotes (simulator only, EMOTES_REVIEW with REVIEW_ACCOUNT): an
   /// invented account's, never a real one's. `EMOTES_REVIEW=full` has eight favorites;
   /// `EMOTE_PAGE` opens the Locker as a review asks (`LockerReview`).

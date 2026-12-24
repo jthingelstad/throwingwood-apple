@@ -165,6 +165,17 @@ import SwiftUI
   private var guestCards: PitchCards? {
     socialOn(.pitches) ? PitchCards(current: { nil }, renew: { nil }) : nil
   }
+  /// A signed-in TV watches with its account's card, a watcher's: the pitch server sends
+  /// the group's next game only to a card that has the mode (PROTOCOL.md section 5 "move").
+  /// It never makes this TV the account's device in use. A pitch it hosts stays a guest's.
+  private func cards(for link: PitchLink) -> PitchCards? {
+    guard link.observe, accountsOn, account.signedIn, socialOn(.pitches) else { return guestCards }
+    let keeper = CardKeeper(api: account.api)
+    keeper.use(pitch: link.code, watch: true)
+    return PitchCards(
+      current: { keeper.current() }, renew: { await keeper.renew() }, ready: { @MainActor in await keeper.ensure() },
+      elsewhere: { keeper.elsewhere })
+  }
   /// A caught error to the api's `report` (ErrorReporter: release device builds, within
   /// its caps, while versions.json's `errorReports` is on).
   private func reportError(_ error: Error, fileID: String = #fileID, line: Int = #line) {
@@ -228,6 +239,7 @@ import SwiftUI
   static let quietLevel: Float = 0.35
   /// What the UI test reads of the attract match: "<scene> <begun> <finished> <given up>".
   private(set) var attractProbe = ""
+  @ObservationIgnored private var lastFront = KioskFront.menu
   @ObservationIgnored private var idle = KioskIdle(now: DisplayModel.now())
   @ObservationIgnored private var keeper = KioskPitchKeeper()
   @ObservationIgnored private var countdown = KioskCountdown()
@@ -272,6 +284,60 @@ import SwiftUI
 
     /// The TV's own practice or match, or the latency check alone, while `screen` is `.play`.
     private(set) var play: TVPlay?
+    var modeLaunch: ModeLaunch? {
+      didSet {
+        guard (modeLaunch == nil) != (oldValue == nil) else { return }
+        if modeLaunch != nil { suspendKiosk() }
+        remote()  // leaving it is someone here: the menu, not the screensaver
+        syncIdle()
+      }
+    }
+    @ObservationIgnored lazy var modes: ModeAccess = {
+      let access = ModeAccess(api: account.api, begun: { HandMilestones.shared.begun })
+      // the TV keeps no games; its lag is measured before the first throw on it
+      access.upgraded(played: TVLatency.stored != nil, taught: HandMilestones.shared.taught)
+      return access
+    }()
+
+    var modeEmotes: ModeEmoteDisplay {
+      ModeEmoteDisplay(enabled: { [weak self] in self?.emotesShown == true }, configure: { [weak self] emotes in
+        emotes.soundOn = { [weak self] in self?.emoteSound == true }
+        emotes.soundOut = { [weak self] in self?.emote($0) }
+      }, layer: { emotes, _ in AnyView(EmotePlacesView(emotes: emotes, spots: .tv).displayScaled()) })
+    }
+
+    /// A mode's pitch by its code. The pitch server lets in only a signed-in player, to
+    /// watch too (PROTOCOL.md 4e), so that is said here. It refuses a paused mode itself.
+    private func watchMode(_ id: String, link: PitchLink) {
+      connecting = false
+      screen = .start
+      syncIdle()
+      guard accountsOn, account.player != nil else {
+        notice = gameText("Sign in on this TV to watch this pitch.")
+        return
+      }
+      mode(id, link: link)
+      // someone typed it: a pitch with nobody on it says so at once
+      modeLaunch?.followingHost = false
+    }
+
+    func mode(_ variant: String, link: PitchLink? = nil, after: TVPlay.Kind? = nil) {
+      // a watcher throws nothing, so this TV's lag does not matter
+      if link == nil, checkedFirst({ $0.mode(variant, after: after) }) { return }
+      remote()
+      let name = account.player?.card?.name ?? Names.playerDefault(1)
+      var launch = ModeLaunch(variant: variant, name: name, access: modes, account: nil, socket: server,
+                              link: link, lag: TVLatency.stored ?? 0) { [weak self] learned, _ in
+        self?.modeLaunch = nil
+        if learned, let after { self?.startPlay(after) }
+      }
+      launch.followingHost = link != nil
+      launch.display(api: account.api, language: account.language) { [weak self] in
+        guard let self, self.accountsOn else { return nil }
+        return self.account.player
+      }
+      modeLaunch = launch
+    }
     /// The computer's level for PLAY THE COMPUTER, kept on this TV.
     var playLevel: String {
       didSet { UserDefaults.standard.set(playLevel, forKey: Self.playLevelKey) }
@@ -283,9 +349,27 @@ import SwiftUI
     /// PLAY THE COMPUTER: a match against the computer at `playLevel`.
     func playComputer() { startPlay(.match(scene: attract?.scene ?? "day", level: playLevel)) }
     /// CHECK THE REMOTE: the latency check on its own, then the start again.
-    func calibrate() { startPlay(nil) }
+    func calibrate() {
+      afterCheck = nil
+      startPlay(nil)
+    }
+
+    /// What waits for this TV's first latency check: its lag is measured before the first
+    /// throw on it, the lesson's and a mode's as well.
+    @ObservationIgnored private var afterCheck: ((DisplayModel) -> Void)?
+    private func checkedFirst(_ next: @escaping (DisplayModel) -> Void) -> Bool {
+      guard TVLatency.stored == nil else { return false }
+      startPlay(nil)
+      afterCheck = next
+      return true
+    }
 
     private func startPlay(_ kind: TVPlay.Kind?) {
+      if let kind, checkedFirst({ $0.startPlay(kind) }) { return }
+      if let kind, !HandMilestones.shared.taught {
+        mode("lesson", after: kind)
+        return
+      }
       remote()
       notice = ""
       var session: PitchSession?
@@ -294,6 +378,7 @@ import SwiftUI
           session = try PitchSession(appVersion: Self.version)
           // a turn's hand-off is a status cue, never a card to wait on (the web's, 1.33.0)
           session?.handoffCues = true
+          session?.handCounts = .shared
         } catch {
           notice = error.localizedDescription
           ErrorReporter.shared.report(error, mode: kind?.isMatch == false ? .practice : .solo)
@@ -301,6 +386,7 @@ import SwiftUI
         }
       }
       let p = TVPlay(kind: kind, session: session) { [weak self] in self?.endPlay() }
+      p.finished = { [weak self] in self?.modes.finished() }
       p.signedPlayer = { [weak self] in
         guard let self, self.accountsOn, self.socialOn(.badges) else { return nil }
         return self.account.account?.id
@@ -330,6 +416,10 @@ import SwiftUI
       play?.end()
       play = nil
       if screen == .play { backToStart() }
+      // Menu on an unfinished check goes to the start, as before; the next try checks again
+      let next = afterCheck
+      afterCheck = nil
+      if TVLatency.stored != nil { next?(self) }
     }
   #endif
 
@@ -380,14 +470,58 @@ import SwiftUI
     return (link, PitchMade(record: record, making: making))
   }
 
+  private(set) var groupWatcher: PitchMove.Watcher?
+
+  func followGroup(_ watcher: PitchMove.Watcher) {
+    remote()
+    enter(watcher.link, create: false, watcher: watcher)
+  }
+
+  /// The host took the group to another game: this display goes too where it can, and says
+  /// so where it cannot (a signed-out TV, an iPad's or a Mac's display).
+  private func groupMoved(_ target: PitchMove?, from game: OnlinePitch) {
+    guard online === game else { return }
+    let owner = account.account?.id
+    Task {
+      #if os(tvOS)
+        let goes = await PitchMove.follows(
+          target, signedIn: accountsOn && account.signedIn, offers: { modes.offers($0) }, api: account.api)
+        guard online === game, screen == .pitch, owner == account.account?.id else { return }
+        if goes, let target, let id = target.variant {
+          off(toScreensaver: false)
+          mode(id, link: target.link)
+          return
+        }
+      #endif
+      say(gameText("The others went to play something else"))
+    }
+  }
+
+  /// A line over the pitch for a while.
+  private func say(_ line: String) {
+    notice = line
+    Task {
+      try? await Task.sleep(for: .seconds(20))
+      if notice == line { notice = "" }
+    }
+  }
+
+  func retryGroup(_ game: OnlinePitch, next: PitchMove.Watcher) async {
+    let owner = account.account?.id
+    do { try await Task.sleep(for: .seconds(3)) } catch { return }
+    guard !Task.isCancelled, online === game, screen == .pitch, owner == account.account?.id,
+          groupWatcher?.retry(game.link, stage: game.stage) == next else { return }
+    enter(next.link, create: false, watcher: next)
+  }
+
   /// "Watch": an open game, or a code, as an observer.
   func watch(_ input: String) {
     remote()
     guard let link = PitchLink(Self.typed(input)) else {
-      notice = "Enter a Throwing Wood pitch code or link."
+      notice = gameText("Enter a Throwing Wood pitch code or link.")
       return
     }
-    enter(link.observing(true), create: false)
+    enter(link.observing(true), create: false, asks: true)
   }
 
   /// A code as someone types what a screen shows: in fours ("k7mp q2rs twxy", as the TV
@@ -415,12 +549,17 @@ import SwiftUI
 
   /// The TV's account (3.0, the TV only; docs/TVOS.md "Signing in").
   let account = DisplayAccount(appVersion: DisplayModel.version)
+  // The iPad display shares the game app's account. TV has its own session.
+  var sharedLanguage: LanguageSettings?
+  var language: LanguageSettings { sharedLanguage ?? account.language }
   var accountsOn: Bool { DisplayDevice.isTV && socialOn(.accounts) }
 
   private func enter(
-    _ link: PitchLink?, create: Bool, quickScene: String? = nil, given: PitchMade? = nil, pin: String? = nil
+    _ link: PitchLink?, create: Bool, quickScene: String? = nil, given: PitchMade? = nil, pin: String? = nil,
+    watcher: PitchMove.Watcher? = nil, asks: Bool = false
   ) {
     request?.cancel()
+    groupWatcher = watcher
     let previous = online
     online = nil
     pinState = TVPinState()
@@ -452,11 +591,31 @@ import SwiftUI
           guard !Task.isCancelled else { return }
         }
         guard let link else { throw PitchError("make-failed") }
+        if asks {
+          // a code says nothing of its game: the api does
+          let door = try await PitchDoor.find(link.code, api: account.api)
+          guard !Task.isCancelled else { return }
+          switch door {
+          case .kubb: break
+          case .none: throw PitchError("no-pitch")
+          case .mode(let id):
+            #if os(tvOS)
+              return watchMode(id, link: link)
+            #else
+              // this display draws Kubb alone; the pitch server would only say "update"
+              notice = gameText("This display shows Kubb only. Open \(ModeLaunch.title(id)) in the game to watch this pitch.")
+              screen = .start
+              syncIdle()
+              return
+            #endif
+          }
+        }
         let game = try OnlinePitch(
           url: server, link: link, create: create, name: try deviceName(),
           appVersion: Self.version, api: PitchAPI(base: PitchEndpoints.api, appVersion: Self.version),
-          identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared, cards: guestCards,
+          identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared, cards: cards(for: link),
           made: made, madePin: pin)
+        if link.observe { game.onMove = { [weak self, weak game] target in game.map { self?.groupMoved(target, from: $0) } } }
         // faces beside names (3.0, web #403)
         game.facesOn = socialOn(.pitches)
         attachSound(game.board)
@@ -511,6 +670,7 @@ import SwiftUI
   /// pressed LEAVE), or straight to the screensaver (a kiosk pitch nobody is on now).
   private func off(toScreensaver: Bool) {
     request?.cancel()
+    groupWatcher = nil
     let game = online
     online = nil
     replay = nil
@@ -531,6 +691,7 @@ import SwiftUI
   /// who scanned its code (`kiosk`), or taken over by START A PITCH.
   private func show(_ game: OnlinePitch, kiosk: Bool) {
     request?.cancel()
+    groupWatcher = nil
     kioskPitch = nil
     kioskCode = nil
     online = game
@@ -566,7 +727,7 @@ import SwiftUI
         }
       } catch {
         reportError(error)
-        game.note = "Could not start the match."
+        game.note = gameText("Could not start the match.")
       }
       // not started (the lineup changed under it, a refusal): a kiosk counts down again
       countdown = KioskCountdown()
@@ -594,7 +755,7 @@ import SwiftUI
   private func seat(_ change: @escaping (OnlinePitch) async throws -> Void) {
     guard let game = online, game.isHost, !game.observing else { return }
     Task {
-      do { try await change(game) } catch { game.note = "Could not change the bots." }
+      do { try await change(game) } catch { game.note = gameText("Could not change the bots.") }
     }
   }
 
@@ -608,7 +769,7 @@ import SwiftUI
     replay = nil
     recorder.clear()
     Task {
-      do { try await game.playAgain(true) } catch { game.note = "Could not go back to the lobby." }
+      do { try await game.playAgain(true) } catch { game.note = gameText("Could not go back to the lobby.") }
     }
   }
 
@@ -619,7 +780,7 @@ import SwiftUI
     replay = nil
     recorder.clear()
     Task {
-      do { try await game.rematch() } catch { game.note = "Could not go back to the lobby." }
+      do { try await game.rematch() } catch { game.note = gameText("Could not go back to the lobby.") }
     }
   }
 
@@ -788,7 +949,15 @@ import SwiftUI
   /// touched), nor on the start screen while the TV stays on as a kiosk.
   private func syncIdle() {
     guard !closed else { return }
-    UIApplication.shared.isIdleTimerDisabled = active && (screen == .pitch || screen == .play || (screen == .start && kioskOn))
+    UIApplication.shared.isIdleTimerDisabled = active && (screen != .start || front.awake(kiosk: kioskOn))
+  }
+
+  /// What stands in front of the start screen's menu.
+  private var front: KioskFront {
+    #if os(tvOS)
+      if modeLaunch != nil { return .mode }
+    #endif
+    return account.signIn?.waiting == true ? .signIn : .menu
   }
 
   /// The mix's level: the attract match's quiet (or silent) sound on the start screen, a
@@ -856,14 +1025,19 @@ import SwiftUI
       if old == .start { attractReplay = nil }
       // another screen: the kiosk pitch's socket goes until the start screen is back (it is
       // the same member then, as after the Apple TV sleeps)
-      if let p = kioskPitch, !kioskSuspended {
-        p.background()
-        kioskSuspended = true
-      }
-      kioskCode = nil
+      suspendKiosk()
       audio?.silence()
       syncLevel()
     }
+  }
+
+  /// The screensaver's pitch lets go of its socket, and shows no code.
+  private func suspendKiosk() {
+    if let p = kioskPitch, !kioskSuspended {
+      p.background()
+      kioskSuspended = true
+    }
+    kioskCode = nil
   }
 
   /// The kiosk's clock, four times a second while the app is active.
@@ -893,7 +1067,12 @@ import SwiftUI
     let now = Self.now()
     switch screen {
     case .start:
-      if menuShown, Self.review == nil, idle.idle(now) {
+      let front = front
+      if front != lastFront { lastFront = front; syncIdle() }
+      let faded = idle.idle(now, behind: front)
+      // a pitch the api was still making when the mode opened is let go of here
+      guard front.keepsPitch else { suspendKiosk(); return }
+      if menuShown, Self.review == nil, faded {
         menuShown = false
         picking = nil
         KioskEvents.note(.attractStarted)
@@ -1092,7 +1271,7 @@ import SwiftUI
       return nil
     }
     board.onFeedback = { [weak self, weak board] cue in
-      guard let self, active, screen == .start, attractSound, attractReplay == nil, let s = cue.sound else { return }
+      guard let self, active, screen == .start, front != .mode, attractSound, attractReplay == nil, let s = cue.sound else { return }
       audio?.play(s, scene: board?.scene.look, calm: UIAccessibility.isReduceMotionEnabled)
     }
     board.cancelFeedback = { [weak self] in self?.audio?.silence() }
@@ -1280,7 +1459,7 @@ struct Broadcast: Equatable {
       watching: false, thrower: need.setup?.thrower)
     if let r = board.result, !board.inFlight { flag = r.headline }
     self.handoff = handoff
-    self.replay = replay.map { $0.headline ?? "Replay" }
+    self.replay = replay.map { $0.headline ?? gameText("Replay") }
     // a replay has the screen to itself: the live turn's words come back after it
     if replay != nil {
       thrower = nil

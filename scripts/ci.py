@@ -8,7 +8,6 @@ import re
 import subprocess
 import sys
 
-# visionOS is frozen (Jamie, 2026-12-21): CI builds no ThrowingWoodVision target.
 ALL = {"kit", "iOS", "tvOS", "macOS"}
 TESTS = Path("ThrowingWoodKit/Tests")
 # A suite's tags, read from its @Suite(.tags(...)) (each test target's CITags.swift):
@@ -70,6 +69,9 @@ FIXTURE_READERS = {f"ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/{name}{suf
                    for name in SNAPSHOTS for suffix in (".json", "-ios.png")}
 
 
+FIXTURE_READERS.update({f"ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/upgrade/{version}/{name}": {"UpgradeTests"}
+                        for version in ("3.2", "3.3")
+                        for name in ("defaults.plist", "solo-match.json", "solo-match-trail.jsonl", "solo-match-finished.json")})
 FIXTURE_READERS["ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/pitch-transition.json"] = {"TwoEnginesTests"}
 
 
@@ -197,8 +199,6 @@ def plan(paths, broad=False):
                 ui.update(screens()[stem])
         elif path.startswith(("ThrowingWoodTV/", "ThrowingWoodTVUITests/")):
             targets.add("tvOS")
-        elif path.startswith(("ThrowingWoodVision/", "ThrowingWoodVisionUITests/")):
-            continue  # frozen: the headset app is kept, not built
         elif path.startswith("PitchDisplay/"):
             targets.update(("iOS", "tvOS", "macOS"))
         elif path.startswith("ThrowingWoodKit/Tests/"):
@@ -243,6 +243,12 @@ def vendor(paths, broad=False):
     return broad or not paths or any(p.startswith(VENDOR) for p in paths)
 
 
+# The longest iPhone suites, about five minutes each on a CI runner. After a slow
+# nine minute build two of them do not fit one runner's 20 minutes (#441), so together they
+# are shared out as a larger run is, one on each.
+LONG_UI = {"DevelopmentGameTests", "ModeLookTests", "ProfileRowsTests"}
+
+
 def iphone_groups(ui):
     """Use one runner for small selections. Share one build for larger runs."""
     def only(names):
@@ -253,7 +259,8 @@ def iphone_groups(ui):
         # the complement, so new and renamed tests are always included.
         first = ["BackyardTests", "PitchCardPageTests", "ProfileRowsTests"]
         return [only(first), ["-skip-testing:ThrowingWoodUITests/" + name for name in first]]
-    if len(ui) >= 5:
+    if len(ui) >= 5 or len(LONG_UI & set(ui)) > 1:
+        ui = sorted(ui, key=lambda name: (name not in LONG_UI, name))
         return [only(ui[::2]), only(ui[1::2])]
     return [only(ui)] if ui else []
 

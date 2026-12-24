@@ -170,8 +170,8 @@ struct WoodShapeTests {
     #expect(Paint.order.first == "classic")
     // the flat king's notches are measured from the engine's king (wood.crownCut 0.073)
     #expect(abs(kingNotch - (1 - 0.073)) < 1e-4)
-    #expect(SpatialPalette.setName("usa") == "USA" && SpatialPalette.setName("nasa") == "NASA")
-    #expect(SpatialPalette.setName("unknown") == "unknown")
+    #expect(Paint.names["usa"] == "USA" && Paint.names["nasa"] == "NASA")
+    #expect(Paint.names["unknown"] == nil)
   }
 
   @Test func scenesPaintTheirEdgesOnTheChamfers() throws {
@@ -182,8 +182,8 @@ struct WoodShapeTests {
     #expect(bw.sides.at(u: face, v: 0.5) == 0xffffff)
     let neon = try piece("kubb", "usa", "neon", "B")
     #expect(neon.light == .unlit)
-    #expect(neon.sides.at(u: chamfer, v: 0.5) == SpatialPalette.technoTeam["B"])
-    #expect(neon.sides.at(u: face, v: 0.5) != SpatialPalette.technoTeam["B"])
+    #expect(neon.sides.at(u: chamfer, v: 0.5) == Neon.team["B"]?.lit)
+    #expect(neon.sides.at(u: face, v: 0.5) != Neon.team["B"]?.lit)
     let baton = try piece("baton", "usa", "neon")
     #expect(baton.sides.width == 4 && baton.top == nil)
   }

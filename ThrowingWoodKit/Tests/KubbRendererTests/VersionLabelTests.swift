@@ -33,5 +33,6 @@ import Testing
     #expect(label.also == Array(Engine.carriedVersions.dropFirst()))
     #expect(label.detail.contains("Also plays " + label.also.joined(separator: ", ")) == !label.also.isEmpty)
     #expect(!label.text.contains("build"))
+    #expect(AboutWords.version(app: "0.2") == label, "About without a board says the same")
   }
 }

@@ -1,3 +1,4 @@
+import KubbPitch
 import KubbRenderer
 import SwiftUI
 
@@ -26,28 +27,14 @@ struct ScoreStrip: View {
   var pillLine: String = ""
   /// The counts spoken ("Kubbs standing: Mighty Maple 5, Club Bot 5").
   var counts: String? = nil
-  let menu: () -> Void
+  /// Nil: no menu button (a mode has its own).
+  let menu: (() -> Void)?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 6) {
         plate.frame(maxWidth: 312)
-        Button(action: menu) {
-          VStack(spacing: 3) {
-            ForEach(0..<3, id: \.self) { _ in
-              RoundedRectangle(cornerRadius: 2).fill(Color.woodInk).frame(width: 18, height: 3)
-            }
-          }
-          .frame(width: 48, height: 48)
-          .background(Circle().fill(Color.woodPaper))
-          .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: TW.line))
-          .background(Circle().fill(Color.woodInk).offset(x: 3, y: 3))
-          .frame(width: TW.touch, height: TW.touch)
-          .contentShape(Circle())
-        }
-        .buttonStyle(.gamePlain)
-        .accessibilityLabel(HeaderWords.menuLabel)
-        .accessibilityIdentifier("menu")
+        if let menu { menuButton(menu) }
         Spacer(minLength: 0)
       }
       if !pillName.isEmpty || !pillLine.isEmpty {
@@ -57,12 +44,31 @@ struct ScoreStrip: View {
     .dynamicTypeSize(.xSmall ... .accessibility1)
   }
 
+  private func menuButton(_ menu: @escaping () -> Void) -> some View {
+    Button(action: menu) {
+      VStack(spacing: 3) {
+        ForEach(0..<3, id: \.self) { _ in
+          RoundedRectangle(cornerRadius: 2).fill(Color.woodInk).frame(width: 18, height: 3)
+        }
+      }
+      .frame(width: 48, height: 48)
+      .background(Circle().fill(Color.woodPaper))
+      .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: TW.line))
+      .background(Circle().fill(Color.woodInk).offset(x: 3, y: 3))
+      .frame(width: TW.touch, height: TW.touch)
+      .contentShape(Circle())
+    }
+    .buttonStyle(.gamePlain)
+    .accessibilityLabel(HeaderWords.menuLabel)
+    .accessibilityIdentifier("menu")
+  }
+
   private var plate: some View {
     HStack(spacing: 6) {
       face(us)
       side(us, trailing: false)
       if let them {
-        Text("vs").font(.custom("LondrinaSolid-Black", size: 15)).foregroundStyle(Color.woodMuted)
+        Text(gameText("vs")).font(.custom("LondrinaSolid-Black", size: 15)).foregroundStyle(Color.woodMuted)
           .accessibilityHidden(true)
         side(them, trailing: true)
         face(them)
@@ -75,7 +81,7 @@ struct ScoreStrip: View {
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
     .background(RoundedRectangle(cornerRadius: 10).fill(Color.woodInk).offset(x: 3, y: 3))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(counts ?? ([us.name, them?.name].compactMap { $0 }.joined(separator: " versus ")))
+    .accessibilityLabel(counts ?? ([us.name, them?.name].compactMap { $0 }.joined(separator: gameText(" versus "))))
     .accessibilityIdentifier("score-strip")
   }
 
@@ -92,7 +98,8 @@ struct ScoreStrip: View {
   private func side(_ s: StripSide, trailing: Bool) -> some View {
     VStack(alignment: trailing ? .trailing : .leading, spacing: 4) {
       Text(s.name).font(.custom("LondrinaSolid-Black", size: 17)).foregroundStyle(Color.woodInk)
-        .lineLimit(1).truncationMode(.tail)
+        // a long name ("Bot · Nybörjare") is set smaller before it is cut
+        .lineLimit(1).minimumScaleFactor(menu == nil ? 0.5 : 0.7).truncationMode(.tail)
       if let advantage = s.advantage {
         Text(advantage).font(.system(size: 14, weight: .heavy)).foregroundStyle(Color.woodInk)
           .lineLimit(1).minimumScaleFactor(0.7)
@@ -130,6 +137,15 @@ struct ScoreStrip: View {
   }
 }
 
+extension ScoreStrip {
+  /// A mode's score, scored as Kubb is.
+  init(_ s: ModeStrip) {
+    func side(_ x: ModeStrip.Side) -> StripSide { StripSide(name: x.name, face: x.face, team: x.team, pips: x.pips) }
+    self.init(us: side(s.us), them: side(s.them), pillFace: s.pillFace, pillName: s.pillName, pillLine: s.pillLine,
+              counts: s.counts, menu: nil)
+  }
+}
+
 /// The throw's steps (the web's LookSteps, the MReady and WPower boards): 1 THROW, 2 POWER,
 /// 3 RELEASE as numbered chips in a column under the strip, the one now marigold and the
 /// ones done ticked. `now`: "throw", "power" or "release".
@@ -138,7 +154,7 @@ struct ThrowSteps: View {
   /// In the rail (a wide screen): a row that wraps, the chips on their own dark ground
   /// (SceneSkin.lookPlate, the web's .look-steps.row).
   var row = false
-  static let words = ["THROW", "POWER", "RELEASE"]
+  static var words: [String] { [gameText("THROW"), gameText("POWER"), gameText("RELEASE")] }
   private static let keys = ["throw", "power", "release"]
   var body: some View {
     let at = Self.keys.firstIndex(of: now) ?? 0
@@ -161,7 +177,7 @@ struct ThrowSteps: View {
     .dynamicTypeSize(.xSmall ... .large)
     .allowsHitTesting(false)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Step \(at + 1) of 3, \(Self.words[at].lowercased())")
+    .accessibilityLabel(gameText("Step \(at + 1) of 3, \(Self.words[at].lowercased())"))
     .accessibilityIdentifier("look-steps")
   }
 
@@ -258,9 +274,9 @@ struct PracticeLook: View {
   private var strip: some View {
     let line = !screen.wide && pitch.canAim ? pitch.advantageText : nil
     return ScoreStrip(
-      us: StripSide(name: "Practice", face: myFace, team: "A", pips: nil, advantage: line), them: nil,
-      pillName: "Practice", pillLine: Self.line(railAt: pitch.railAt, drill: pitch.drilling),
-      counts: line.map { "Practice. \($0)" }
+      us: StripSide(name: gameText("Practice"), face: myFace, team: "A", pips: nil, advantage: line), them: nil,
+      pillName: gameText("Practice"), pillLine: Self.line(railAt: pitch.railAt, drill: pitch.drilling),
+      counts: line.map { gameText("Practice. \($0)") }
     ) { model.screen = .practiceMenu }
   }
 
@@ -336,7 +352,7 @@ struct PracticeLook: View {
     }
     ZStack(alignment: .topLeading) {
       Color.clear
-      if pitch.canAim, !model.playing, model.result == nil, let steps {
+      if pitch.showsSteps, pitch.canAim, !model.playing, model.result == nil, let steps {
         ThrowSteps(now: model.throwStep ?? "throw", row: row)
           .frame(width: row ? steps.width : nil, alignment: .topLeading)
           .offset(x: steps.minX, y: steps.minY)
@@ -367,9 +383,9 @@ struct PracticeLook: View {
   /// drilling, and railCount): "BATONS · 5 BASE KUBBS", "BATONS · 2 FIELD KUBBS",
   /// "KUBBS · AT THE KING". It says the same word as the corner row's pressed button.
   static func line(railAt: String?, drill: Bool = false) -> String {
-    var line = drill ? "KUBBS" : "BATONS"
+    var line = drill ? gameText("KUBBS") : gameText("BATONS")
     if let r = railAt, r.hasPrefix("BASE "), let n = Int(r.dropFirst(5)) {
-      line += " · \(n) BASE \(n == 1 ? "KUBB" : "KUBBS")"
+      line += gameText(" · \(n) BASE \(n == 1 ? gameText("KUBB") : gameText("KUBBS"))")
     } else if let at = HeaderWords.aimsAt(railAt) {
       line += " · " + at.uppercased()
     }
@@ -393,18 +409,18 @@ struct CornerRow: View {
     let on = pitch.drilling
     HStack(alignment: .top, spacing: 8 - 2 * CornerPlate.reach) {
       HStack(spacing: -TW.line - 2 * CornerPlate.reach) {
-        Button("BATONS") { act { try pitch.practiceDrill(false) } }
+        Button(gameText("BATONS")) { act { try pitch.practiceDrill(false) } }
           .buttonStyle(CornerPlate(pressedOn: !on, edge: .leading))
           .accessibilityAddTraits(!on ? .isSelected : [])
           .accessibilityIdentifier("batons")
-        Button("KUBBS") { act { try pitch.practiceDrill(true) } }
+        Button(gameText("KUBBS")) { act { try pitch.practiceDrill(true) } }
           .buttonStyle(CornerPlate(pressedOn: on, edge: .trailing))
           .accessibilityAddTraits(on ? .isSelected : [])
           .accessibilityIdentifier("drill")
       }
       .accessibilityElement(children: .contain)
-      .accessibilityLabel("Throw")
-      Button("RESET") { act { try pitch.practiceReset() } }
+      .accessibilityLabel(gameText("Throw", sense: "heading"))
+      Button(gameText("RESET")) { act { try pitch.practiceReset() } }
         .buttonStyle(CornerPlate(pressedOn: false, edge: nil))
         .accessibilityIdentifier("reset")
     }

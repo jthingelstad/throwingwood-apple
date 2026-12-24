@@ -161,7 +161,6 @@ jobs:
               ;;
             tvOS)
               # Its own derived data: the smoke test runs this very build.
-              # (visionOS is frozen, 2026-12-21: scripts/ci.py never selects it.)
               xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme ThrowingWoodTV \
                 -destination "generic/platform=$part Simulator" -derivedDataPath "$RUNNER_TEMP/$part" \
                 CODE_SIGNING_ALLOWED=NO build-for-testing

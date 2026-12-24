@@ -1,0 +1,113 @@
+import XCTest
+// ci-screens: DevelopmentGameView
+
+/// Speed and Power as they are played: the score over the pitch, the throw, and the end
+/// card with its way back in. Every service points at port 1, so nothing leaves the
+/// simulator. German and large text are for looking at, minutes long, and run only on
+/// request: `TEST_RUNNER_TW_MODE_PICTURES=1` in xcodebuild's environment.
+@MainActor final class ModeLookTests: XCTestCase {
+  func testKingRace() { play("speed", shot: "race", parts: ["hand.raceTime"]) }
+  func testKingRaceInGerman() throws { try onRequest(); play("speed", shot: "race", "de", parts: ["hand.raceTime"]) }
+  func testKubb99() { play("speed", shot: "many", game: "many", parts: ["hand.standings"]) }
+  func testKubb99InGerman() throws { try onRequest(); play("speed", shot: "many", "de", game: "many", parts: ["hand.standings"]) }
+  func testKubb99InLargeText() throws {
+    try onRequest()
+    play("speed", shot: "many", game: "many", text: "UICTContentSizeCategoryAccessibilityXL", parts: ["hand.standings"])
+  }
+  func testPower() { play("power", shot: "power", parts: ["hand.power"]) }
+  func testPowerInGerman() throws { try onRequest(); play("power", shot: "power", "de", parts: ["hand.power"]) }
+  func testPowerInLargeText() throws {
+    try onRequest()
+    play("power", shot: "power", text: "UICTContentSizeCategoryAccessibilityXL", parts: ["hand.power"])
+  }
+
+  private func onRequest() throws {
+    try XCTSkipIf(ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] == nil, "pictures, on request")
+  }
+
+  private func play(_ mode: String, shot: String, _ language: String = "en", game: String? = nil, text: String? = nil,
+                    parts: [String]) {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
+    if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
+    app.launchEnvironment["SOCIAL"] = "accounts"
+    for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
+    func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    func tap(_ id: String) {
+      let element = control(id)
+      XCTAssertTrue(element.waitForExistence(timeout: 12), id)
+      // up to it, and back where the swipe went past
+      for i in 0..<6 where !element.isHittable { if i < 3 { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) } }
+      XCTAssertTrue(element.isHittable, id)
+      element.tap()
+    }
+    func picture(_ name: String) {
+      let shotPicture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      shotPicture.name = "look-\(shot)-\(language)\(text == nil ? "" : "-large")-\(name)"
+      shotPicture.lifetime = .keepAlways
+      add(shotPicture)
+    }
+    func swing() {
+      control("hand.board").tap()
+      Thread.sleep(forTimeInterval: 2.1)
+      if control("hand.board").exists { control("hand.board").tap() }
+      Thread.sleep(forTimeInterval: 0.8)
+      if control("hand.board").exists { control("hand.board").tap() }
+    }
+    func open() {
+      app.launch()
+      HomeAccountChipTests.pastTheOpening(app)
+      XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
+      tap("mode." + mode)
+      XCTAssertTrue(control("hand.start").waitForExistence(timeout: 8) || control("hand.resume").exists)
+      if let game { tap("hand.mode." + game) }
+    }
+    // out of Kubb 99 the end shows at once, and again when the others are done
+    func resign(_ out: () -> Void = {}) {
+      // The race runs on, and may end on its own here. A hosted runner once found the menu
+      // out of reach for a moment too: look again, for half a minute at most.
+      let end = Date().addingTimeInterval(30)
+      while Date() < end, !control("hand.endTitle").waitForExistence(timeout: 1) {
+        if control("hand.resign").exists, control("hand.resign").isHittable { control("hand.resign").tap() }
+        else if control("hand.menu").exists, control("hand.menu").isHittable { control("hand.menu").tap() }
+      }
+      XCTAssertTrue(control("hand.endTitle").waitForExistence(timeout: 20))
+      guard control("hand.finishing").exists else { return }
+      out()
+      XCTAssertTrue(control("hand.finishing").waitForNonExistence(timeout: 120))
+    }
+    open()
+    // a game an earlier test left behind
+    if control("hand.resume").exists { tap("hand.resume"); resign(); app.terminate(); open() }
+    picture("setup")
+    tap("hand.start")
+    Thread.sleep(forTimeInterval: 1.2)
+    picture("start")
+    XCTAssertTrue(control("hand.status").waitForExistence(timeout: 12))
+    let end = Date().addingTimeInterval(45)
+    var thrown = 0
+    while Date() < end, thrown < 3 {
+      if control("hand.skipBot").exists { control("hand.skipBot").tap() }
+      else if control("hand.board").exists { swing(); thrown += 1; Thread.sleep(forTimeInterval: 1); picture("throw\(thrown)") }
+      else { Thread.sleep(forTimeInterval: 0.5) }
+    }
+    XCTAssertGreaterThan(thrown, 0)
+    while Date() < end, !control("hand.board").exists {
+      if control("hand.skipBot").exists { control("hand.skipBot").tap() }
+      Thread.sleep(forTimeInterval: 0.4)
+    }
+    picture("play")
+    if mode == "power" { XCTAssertTrue(control("hand.shop").exists) }
+    resign {
+      XCTAssertTrue(control("hand.standings").exists)
+      picture("out")
+    }
+    for part in parts { XCTAssertTrue(control(part).exists, part) }
+    picture("end")
+    tap("hand.again")
+    XCTAssertTrue(control("hand.status").waitForExistence(timeout: 12))
+    // a second Kubb 99 is left as it stands: its bots would take a minute more
+    if game == nil { resign() }
+  }
+}

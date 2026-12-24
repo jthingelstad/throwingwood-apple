@@ -101,3 +101,35 @@ import Testing
     #expect(mine.known["double"] == BadgeCount(25, 2))
   }
 }
+
+@Suite @MainActor struct ModeBadgeTests {
+  @Test func separatePrivateGroupsUseAccountCountsAndLowerIsBetter() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["GET /api/account/badges"] = .init(body: """
+      {"groups":[{"id":"kingrace","name":"King Race"},{"id":"across","name":"Across the modes"}],
+       "badges":[
+         {"id":"nothingWasted","group":"kingrace","name":"Nothing wasted","best":true,"words":"Use fewer batons.",
+          "levels":{"beginner":20,"club":14,"pro":9},"count":12,"level":"club","earned":{"club":123}},
+         {"id":"grandSlam","group":"across","name":"Grand slam","words":"Win in each game.",
+          "levels":{"beginner":1,"club":10,"pro":50},"count":2},
+         {"id":"../bad","group":"across","name":"Bad","words":"X","levels":{"beginner":1,"club":2,"pro":3}}
+       ]}
+      """)
+    let api = AccountAPI(base: URL(string: "http://127.0.0.1:8798/api/")!, appVersion: "4.0.0",
+                         session: MemoryAccountSession(), fetch: fake.fetch)
+    let groups = try await api.modeBadges()
+    #expect(fake.requests.first?.url?.query == "variant=any")
+    #expect(groups.map(\.earned) == [1, 0])
+    let best = try #require(groups.first?.badges.first)
+    #expect(best.level == 2 && best.earned["club"] == 123)
+    #expect(best.best && best.levels == [20, 14, 9])
+    #expect(BadgeBoard.tileLine(best).contains("12"))
+    #expect(!BadgeBoard.tileLine(best).contains("9"))
+    let ordinary = try #require(groups.last?.badges.first)
+    #expect(groups.last?.badges.count == 1)
+    #expect(ordinary.modeBadge && !ordinary.best && ordinary.level == 0)
+    #expect(ModeBadgeGroup.icon("../bad", level: "club", px: 75) == nil)
+    #expect(ModeBadgeGroup.icon("grandSlam", level: "../pro", px: 75) == nil)
+    #expect(ModeBadgeGroup.icon("grandSlam", level: "club", px: 75) == "/art/modes/grandSlam-club-128.png")
+  }
+}

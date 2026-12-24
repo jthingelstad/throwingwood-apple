@@ -62,9 +62,7 @@ extension GameModel {
   /// at once (Codex on #290).
   func noteChipsBalance(_ balance: Int) {
     guard let c = homeChips, c.balance != balance else { return }
-    homeChips = MyChips(
-      balance: balance, paid: c.paid, of: c.of, streak: c.streak, recent: c.recent, preview: c.preview,
-      until: c.until)
+    homeChips = c.with(balance: balance)
   }
 
   /// The api's chips for the bars and PLAY: nil signed out or while badges are off; a
@@ -74,7 +72,7 @@ extension GameModel {
       homeChips = nil
       return
     }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = ChipsReview.mine() {
         homeChips = review
         noteEmotesPreview(review)
@@ -85,12 +83,23 @@ extension GameModel {
       // the kept chips at once, asked again behind them (KeptAnswers)
       let got = try await ChipsCalls(
         send: account.api.keptSend { [weak self] in Task { await self?.loadHomeChips() } }
-      ).mine()
+      ).mine(every: true)
       guard account.account?.id == id else { return }
       homeChips = got
       if let got { noteEmotesPreview(got) }
     } catch {}
     prefetchTabs(id)
+  }
+
+  /// Home is back from a game mode: the chips asked for afresh, and again for the game that
+  /// ended just now, which the api checks some seconds after (nothing tells the app).
+  func modeClosed(waits: [Double] = [0, 8, 25]) async {
+    for wait in waits {
+      try? await Task.sleep(for: .seconds(wait))
+      guard !Task.isCancelled, modeLaunch == nil, account.signedIn else { return }
+      account.api.forgetKept()
+      await loadHomeChips()
+    }
   }
 
   /// The You and Badges tabs' answers, asked once the home has its chips, one after the
@@ -110,7 +119,7 @@ extension GameModel {
 /// Whose tabs were asked for ahead.
 @MainActor enum TabPrefetch { static var done: String? }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The tab the simulator opens on: HOME_TAB, else Pitches for the reviews of Pick a
   /// pitch and the pages it pushes, else PLAY.
   @MainActor enum HomeTabReview {
@@ -132,6 +141,8 @@ struct HomeShell: View {
   @Environment(\.scenePhase) private var phase
   /// The app left the front while the home was up.
   @State private var wasAway = false
+  /// A game mode was open over the home (its lesson aside).
+  @State private var playedMode = false
   /// The Locker's state, here so its card dims the bars too.
   @State private var locker = LockerModel()
 
@@ -185,6 +196,10 @@ struct HomeShell: View {
       // bootHome)
       await model.loadGifts()
     }
+    .task(id: model.modeLaunch == nil) {
+      if model.modeLaunch == nil, playedMode { await model.modeClosed() }
+      playedMode = model.modeLaunch?.lesson == false
+    }
     // a home left open for days still hears of a gift (the web's visibilitychange)
     .onChange(of: phase) { _, now in
       guard now == .active else { return wasAway = true }
@@ -193,7 +208,7 @@ struct HomeShell: View {
       Task { await model.loadGifts() }
     }
     .onAppear {
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if !HomeTabReview.done {
           HomeTabReview.done = true
           if let t = HomeTabReview.start { model.homeTab = t }
@@ -304,6 +319,9 @@ struct TabPage<Action: View, Content: View>: View {
     if wide {
       VStack(alignment: .leading, spacing: 0) {
         top.padding(.horizontal, 26).padding(.top, 22).padding(.bottom, 12)
+          // a head of its own (You) stands over the page's centred column
+          .frame(maxWidth: head == nil ? .infinity : 1100 + 20)
+          .frame(maxWidth: .infinity)
         content().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .background(Color.woodPaper)
@@ -406,18 +424,34 @@ private struct Logo: View {
   }
 }
 
-/// The chip (the site's chips counter art, the Locker's); a wooden coin until it comes.
-struct ChipArt: View {
-  var size: CGFloat = 34
-  private let store = EmoteStore.shared
+/// The wood chip's picture alone (`Art.chip`), at a file this screen never enlarges.
+struct ChipPicture: View {
+  var kind: Art.Chip = .counter
+  let size: CGFloat
+  @Environment(\.displayScale) private var scale
   var body: some View {
-    ZStack {
-      Circle().fill(HomeLook.wood).overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 2))
-      EmoteArt(url: store.catalog?.chipCounter, store: store)
+    Group {
+      if let image = Art.chip(kind, points: size, scale: scale) {
+        Image(decorative: image, scale: scale).resizable().interpolation(.high).scaledToFit()
+      }
     }
     .frame(width: size, height: size)
     .accessibilityHidden(true)
-    .task { await store.load() }
+  }
+}
+
+/// The chip on its wooden coin.
+struct ChipArt: View {
+  var size: CGFloat = 34
+  var body: some View {
+    ZStack {
+      Circle().fill(HomeLook.wood).overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 2))
+      ChipPicture(size: size)
+    }
+    .frame(width: size, height: size)
+    .accessibilityHidden(true)
+    // the emotes' catalog, asked as the home shows: the gift card and the Locker wait for it
+    .task { await EmoteStore.shared.load() }
   }
 }
 
@@ -473,7 +507,7 @@ private struct SignInButton: View {
     .buttonStyle(.gamePlain)
     .fixedSize(horizontal: true, vertical: false)
     .accessibilityLabel(BarWords.signIn)
-    .accessibilityHint("Optional. Keeps your profile.")
+    .accessibilityHint(gameText("Optional. Keeps your profile."))
     .accessibilityIdentifier("home-signin")
   }
 }
@@ -821,7 +855,9 @@ struct PlayTab: View {
   let wide: Bool
 
   var body: some View {
-    let hello = PlayWords.hello(model.homeWho == .signedIn ? model.account.account?.card?.name : nil)
+    // "Back for more" is for somebody who has played before, not an account made just now
+    let hello = PlayWords.hello(
+      model.homeWho == .signedIn && model.modes.returning ? model.account.account?.card?.name : nil)
     if wide {
       #if targetEnvironment(macCatalyst)
       // The desktop park has a centred play area below the account bar.
@@ -902,6 +938,27 @@ struct PlayTab: View {
     } else {
       HStack(spacing: 10) { friend; practice }
     }
+    let variants = ModeLaunch.choices(access: model.modes, player: model.account.player)
+    if !variants.isEmpty {
+      VStack(spacing: 6) {
+        ForEach(variants, id: \.self) { id in
+          Button { model.showMode(id) } label: {
+            HStack {
+              Image(systemName: id == "speed" ? "timer" : id == "power" ? "bolt.fill" : "baseball.fill")
+                .frame(minWidth: 28)
+              Text(ModeLaunch.title(id)).font(.headline)
+              Spacer()
+              Image(systemName: "chevron.right")
+            }
+            .foregroundStyle(Color.woodInk)
+            .padding(.horizontal, 14).frame(minHeight: 46)
+            .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.woodInk, lineWidth: 2))
+          }
+          .accessibilityIdentifier("mode." + id)
+        }
+      }
+    }
   }
 }
 
@@ -980,7 +1037,8 @@ private struct BackyardCard: View {
         .accessibilityIdentifier("look-backyard-change")
       }
       Button(action: model.playBackyard) {
-        Text(PlayWords.play).font(displayFont(wide ? 34 : 28, relativeTo: .title)).foregroundStyle(Color.woodOnGold)
+        Text(model.leftGame ? gameText("Resume").uppercased() : PlayWords.play)
+          .font(displayFont(wide ? 34 : 28, relativeTo: .title)).foregroundStyle(Color.woodOnGold)
           .lineLimit(1).minimumScaleFactor(0.6)
           .frame(maxWidth: .infinity, minHeight: wide ? 72 : 60)
           .background(Color.woodGold, in: RoundedRectangle(cornerRadius: TW.controlRadius))
@@ -989,7 +1047,7 @@ private struct BackyardCard: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(PressDown())
-      .accessibilityLabel(PlayWords.playLabel)
+      .accessibilityLabel(model.leftGame ? gameText("Resume") + ", " + PlayWords.backyard : PlayWords.playLabel)
       .accessibilityIdentifier("look-backyard-play")
       if let line = HomeTabs.chipLine(who, paid: chips?.paid, of: chips?.of) {
         if who == .out {
