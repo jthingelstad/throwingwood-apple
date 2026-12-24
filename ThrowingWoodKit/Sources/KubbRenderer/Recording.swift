@@ -11,8 +11,12 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
   public let flag, restText: String?
   var down: Int? = nil
   var legal: Bool? = nil
+  /// The piece the throw struck first, only whether there was one.
+  struct Hit: Decodable, Equatable, Sendable { init(from decoder: Decoder) throws {} }
+  var hit: Hit? = nil
   struct Words: Decodable, Equatable {
     let power, release, steady, side: String?
+    var powerV: Double? = nil, releaseV: Double? = nil, sideV: Double? = nil
   }
   let verdicts: Words?
   /// The match's ruling on the throw (the session's `ruling`, on a match's recording): its

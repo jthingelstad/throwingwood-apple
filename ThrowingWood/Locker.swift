@@ -51,7 +51,7 @@ enum LockerWant: Equatable {
   private var mineFrom = 0
   /// Whose emotes these are.
   private var loadedFor: String?
-  private weak var game: GameModel?
+  private(set) weak var game: GameModel?
   #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var reviewed = false
   #endif
@@ -762,6 +762,13 @@ private struct LockerCard: View {
         Text(said).font(bodyFont(15, .bold, relativeTo: .callout)).foregroundStyle(Color.woodInk)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("emote-buy-said")
+        // it stays after a try that failed, to be pressed again
+        if said == ActiveWords.shop || said == ActiveWords.failed {
+          // this device becomes the one in use; BUY is then pressed again, never for them
+          Button(ActiveWords.useHere, action: useHere)
+            .buttonStyle(WoodButton(side: 18)).fixedSize().disabled(busy)
+            .accessibilityIdentifier("emote-buy-use-here")
+        }
       }
     }
     .padding(16)
@@ -786,6 +793,15 @@ private struct LockerCard: View {
     .accessibilityLabel(e.displayName)
     .accessibilityIdentifier("emote-buy")
     .accessibilityAction(.escape) { locker.open = nil }
+  }
+
+  private func useHere() {
+    guard !busy, let model = locker.game else { return }
+    busy = true
+    Task { @MainActor in
+      said = await model.useThisDevice() ? "" : ActiveWords.failed
+      busy = false
+    }
   }
 
   private func buy() {

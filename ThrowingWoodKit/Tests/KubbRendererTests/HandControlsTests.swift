@@ -139,6 +139,11 @@ import Testing
     #expect(BusyBack.of(room: false, link: true) == .close)
     #expect(BusyBack.of(room: false, link: false) == .cancel)
     #expect(BusyBack.of(room: true, link: true) == .wait)
+    // Esc and B are heard then, though no other key is; never behind a sheet
+    #expect(BusyBack.heard(busy: true, presenting: false, over: false))
+    #expect(BusyBack.heard(busy: true, presenting: false, over: true))
+    #expect(!BusyBack.heard(busy: true, presenting: true, over: false))
+    #expect(!BusyBack.heard(busy: false, presenting: false, over: true))
   }
 
   /// The larger button on a TV still leaves the throw's picture clear above it.

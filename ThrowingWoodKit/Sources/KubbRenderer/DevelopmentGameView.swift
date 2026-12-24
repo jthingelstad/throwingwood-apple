@@ -2170,16 +2170,21 @@ extension Notification.Name {
     return true
   }
   private var blocked: Bool { shell.busy || presenting }
+  private var hearsBack: Bool {
+    BusyBack.heard(busy: shell.busy, presenting: presenting, over: shell.info.ended)
+  }
 
   override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-    guard listening, !blocked else { super.pressesBegan(presses, with: event); return }
+    guard listening, !presenting else { super.pressesBegan(presses, with: event); return }
     for press in presses {
       guard let key = press.key, key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty else {
         super.pressesBegan([press], with: event)
         continue
       }
       if key.keyCode == .keyboardEscape {
-        if !shell.info.ended { shell.backs += 1 }
+        if hearsBack { shell.backs += 1 }
+      } else if blocked {
+        super.pressesBegan([press], with: event)
       } else if let way = arrow(press) {
         if !steer(way), game.canThrow {
           shell.run { try game.direction(way.dx + way.dy < 0 ? -1 : 1, at: press.timestamp, size: bounds.size) }
@@ -2285,8 +2290,8 @@ extension Notification.Name {
     for control in [inputs.buttonB, inputs.buttonMenu] {
       control.pressedChangedHandler = { [weak self, weak device] _, _, down in
         MainActor.assumeIsolated {
-          guard down, let self, let device, self.pad === device, self.input.accepts(generation), !self.blocked,
-            !self.shell.info.ended else { return }
+          guard down, let self, let device, self.pad === device, self.input.accepts(generation),
+            self.hearsBack else { return }
           self.shell.backs += 1
         }
       }

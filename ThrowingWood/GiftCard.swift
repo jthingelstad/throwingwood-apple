@@ -284,6 +284,11 @@ struct GiftCard: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(e?.displayName ?? GiftWords.chips(g.chips)).font(displayFont(24, relativeTo: .title3))
           .fixedSize(horizontal: false, vertical: true)
+        // an emote with chips says both, as the card of one gift does
+        if e != nil, g.chips > 0 {
+          Text(GiftWords.chips(g.chips)).font(displayFont(18, relativeTo: .headline))
+            .fixedSize(horizontal: false, vertical: true)
+        }
         let note = GiftWords.note(g)
         if !note.isEmpty {
           Text(note).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.onLightMuted)

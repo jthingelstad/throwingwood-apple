@@ -128,6 +128,35 @@ import Testing
     }
   }
 
+  /// The lesson's own throw that misses says what to change, not the line before it again.
+  @Test func aLessonMissSaysWhatToChange() throws {
+    func says(_ power: Double, _ release: Double, side: Double = 0, down: Int = 0, hit: String = "null") throws -> String? {
+      let json = #"{"hit":\#(hit),"down":\#(down),"verdicts":{"power":"x","powerV":\#(power),"releaseV":\#(release),"sideV":\#(side)}}"#
+      return HandGame.correction(try JSONDecoder().decode(ThrowResult.self, from: Data(json.utf8)))
+    }
+    #expect(try says(-1, 0) == "short" && says(1, 0) == "long" && says(1, 1) == nil)
+    #expect(try says(0, -1, side: 1) == "right" && says(0, 1, side: -1) == "left")
+    #expect(try says(0, 0) == "aimAgain" && says(-1, 0, down: 1) == nil)
+    #expect(try says(0, 0, hit: "3") == nil && says(0, 0, hit: #""king""#) == nil)
+    try temporary { defaults, dir in
+      let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      try g.begin(.init(mode: .baseball, seed: 7))
+      try stroke(g, [1, 3.5, 4.7])
+      try g.board.skipPlayback()
+      try g.tick(dt: 1 / 60, at: 5)
+      let words = HandWords(languages: ["en"])
+      #expect(g.cue(at: 6, words: words) == words.message("timedHand.moving"))
+      try stroke(g, [12, 13.924, 14.614]) // a late release, which pulls it left
+      try #require(g.board.playing)
+      try g.board.skipPlayback()
+      try #require(g.board.result?.down == 0)
+      try g.tick(dt: 1 / 60, at: 15)
+      #expect(g.lesson == .repeatField && g.fumbles == 1)
+      #expect(g.cue(at: 20, words: words) == words.message("timedHand.left"))
+      try g.close()
+    }
+  }
+
   @Test func guidedFieldBotAndRelaunch() throws {
     try temporary { defaults, dir in
       let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)

@@ -382,7 +382,10 @@ struct BadgesTab: View {
 
   private var owner: String? { model.badgesShown ? model.account.account?.id : nil }
   private var modeGroups: [ModeBadgeGroup] {
-    owner != nil && groupsFor == owner ? groups : []
+    // none while Home shows Kubb alone, as on the web, but for those already earned
+    guard owner != nil, groupsFor == owner else { return [] }
+    let shown = !ModeLaunch.choices(access: model.modes, player: model.account.player).isEmpty
+    return groups.filter { shown || $0.earned > 0 }
   }
 
   private var board: BadgeBoard? {
