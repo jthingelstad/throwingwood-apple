@@ -179,9 +179,8 @@ import XCTest
         XCTAssertTrue(app.buttons["CANCEL"].waitForExistence(timeout: 5), "the feedback card")
         picture("feedback")
         app.buttons["CANCEL"].tap()
-        XCTAssertTrue(control("hand.menu").waitForExistence(timeout: 5), "back in the game")
+        XCTAssertTrue(control("hand.feedback").waitForExistence(timeout: 5), "back on the game's menu")
         XCTAssertFalse(app.buttons["CANCEL"].exists)
-        if !control("hand.close").exists { tap("hand.menu") }
       }
       tap("hand.close")
     }
