@@ -65,4 +65,20 @@ import Testing
       == "Mighty Maple wins the lag. Mighty Maple 1.06 m · Beginner Bot 1.33 m.")
     #expect(VerdictWords.spoken(flag: "SHORT!", words: [], rest: "50 CM AWAY") == "Short. 50 cm away.")
   }
+
+  @Test func eachStepOfTheAimIsHeard() throws {
+    let pitch = try PracticePitch(appVersion: "test")
+    let size = CGSize(width: 400, height: 860)
+    var heard: [String] = []
+    for _ in 0..<5 {
+      try pitch.stepTarget(1, size: size)
+      let at = try #require(pitch.scene.marker), words = try #require(pitch.spokenAim)
+      let p = pitch.scene.projection(size, pitch.camera)
+      let x = try #require(p.project(V3(at.x, at.y, 0))).x, middle = try #require(p.project(V3(0, at.y, 0))).x
+      #expect(words.contains("left") == (x < middle - 1), "\(words) at \(x) of \(middle)")
+      #expect(words.contains("right") == (x > middle + 1), "\(words) at \(x) of \(middle)")
+      heard.append(words)
+    }
+    #expect(Set(heard).count >= 3, "\(heard)")
+  }
 }
