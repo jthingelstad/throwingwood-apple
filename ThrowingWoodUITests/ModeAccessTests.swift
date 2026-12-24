@@ -15,7 +15,10 @@ import XCTest
     func tap(_ id: String) {
       let element = control(id)
       XCTAssertTrue(element.waitForExistence(timeout: 12), id)
-      for _ in 0..<8 where !element.isHittable { app.swipeUp() }
+      // a row whose edge shows behind the tab bar counts as hittable, and the tap misses it
+      let bar = control("look-gamebar")
+      func clear() -> Bool { element.isHittable && !(bar.exists && element.frame.midY > bar.frame.minY) }
+      for _ in 0..<8 where !clear() { app.swipeUp() }
       XCTAssertTrue(element.isHittable, id)
       element.tap()
     }
