@@ -40,6 +40,8 @@ import Testing
     #expect(words(try score(["half": "top"])).status(nil) == "Top 3rd · Club Bot at bat")
     #expect(words(try score(["strikes": 2])).status(nil) == "Bottom 3rd · Brave Birch, one strike to go")
     #expect(words(try score(["phase": "choose", "chooser": "B"])).status(nil) == "Club Bot won the lag")
+    #expect(words(try score()).lag(wonBy: "A") == "Brave Birch won the lag and bats last")
+    #expect(words(try score()).lag(wonBy: "B") == "Club Bot won the lag and bats first")
     let off = try score(["phase": "throwoff", "throwoff": ["round": 2, "A": NSNull(), "B": "hit"]])
     #expect(words(off).status(nil) == "Throw-off, round 2 · Brave Birch")
   }

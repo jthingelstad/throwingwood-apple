@@ -2408,6 +2408,7 @@
 "kubb" = "kubb";
 "kubb stacking" = "stapla kubbar";
 "kubbs" = "kubbar";
+"last" = "sist";
 "last game {0}" = "senaste match {0}";
 "last one {0}" = "senaste {0}";
 "last week" = "förra veckan";
@@ -2618,6 +2619,7 @@
 "{0} with {1}" = "{0} med {1}";
 "{0} won" = "{0} vann";
 "{0} won the lag" = "{0} vann öppningskastet";
+"{0} won the lag and bats {1}" = "{0} vann öppningskastet och slår {1}";
 "{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch." = "{0} {1} en nyare version av Throwing Wood än den här appen. {2} Tills dess kan {3} titta på.";
 "{0} {1} in, then {2} batons." = "{0} {1} in, sedan {2} kastpinnar.";
 "{0} {1} of badges" = "{0} märkes{1}";

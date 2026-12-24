@@ -798,6 +798,9 @@ public struct ModeGameView: View {
           HandHeader(info: info, short: shell.size.height < 640)
             .accessibilityIdentifier("hand.status")
             .allowsHitTesting(false)
+            // away under a card that says it all, as on the web
+            .opacity(info.score != nil && (info.over || info.choose) ? 0 : 1)
+            .accessibilityHidden(info.score != nil && info.over)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shell.header = $0 }
           Spacer(minLength: 0)
           #if !os(tvOS)
@@ -950,8 +953,14 @@ public struct ModeGameView: View {
               Button(gameText("Play again")) { shell.request { try await room.rematch() } }
                 .disabled(!info.rematch).buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.rematch")
             }
+            let again = shell.room == nil && game.replay == nil && launch?.canStart != false
+            if again {
+              Button(gameText("Play again")) { shell.playAgain() }
+                .buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.again")
+            }
             switchButton
-            Button(gameText("Home")) { shell.leave(); launch?.exit(false, false) }.buttonStyle(HandButton(active: shell.room == nil, main: shell.room == nil))
+            Button(gameText("Home")) { shell.leave(); launch?.exit(false, false) }
+              .buttonStyle(HandButton(active: shell.room == nil && !again, main: shell.room == nil && !again))
           }
         }
       }
@@ -1248,6 +1257,12 @@ private struct HandInfo: Equatable {
   let soloEmotes = PitchEmotes()
   /// Where the header stands on the screen; the board draws its map under it.
   @ObservationIgnored var header = CGRect.zero
+  /// Baseball's opening throw picks who chooses when to bat, not who throws first.
+  var lagWords: String? {
+    guard let score = info.score, score.phase == "play", let result = game?.board.result, result.togo == true,
+      let winner = result.first else { return nil }
+    return BaseballWords(score: score) { [names = info.names] in names[$0] ?? "" }.lag(wonBy: winner)
+  }
   var departure: ModeDeparture?
   private var recorded: String?
   private var finished = false
@@ -1385,6 +1400,14 @@ private struct HandInfo: Equatable {
       suspended = false
       refresh()
     } else { run { try game?.close() } }
+  }
+
+  /// The same game against the computer once more, from its end card.
+  func playAgain() {
+    guard room == nil, let game, game.replay == nil, var setup = game.current else { return }
+    (setup.seed, setup.start) = (nil, nil)
+    leave()
+    run { try game.begin(setup) }
   }
 
   func pause() {
@@ -1787,7 +1810,7 @@ extension Notification.Name {
       UIAccessibility.post(notification: .announcement, argument: hint)
     }
     voiceCue = hint
-    let tip = picture == nil ? board.result?.headline ?? hint : hint
+    let tip = picture == nil ? shell.lagWords ?? board.result?.headline ?? hint : hint
     if let tip {
       let beside = picture != nil && button.minX - safe.left > 160
       let widest = 440 * HandScale.of

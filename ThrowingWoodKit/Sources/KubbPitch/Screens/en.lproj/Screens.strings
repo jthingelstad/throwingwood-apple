@@ -2408,6 +2408,7 @@
 "kubb" = "kubb";
 "kubb stacking" = "kubb stacking";
 "kubbs" = "kubbs";
+"last" = "last";
 "last game {0}" = "last game {0}";
 "last one {0}" = "last one {0}";
 "last week" = "last week";
@@ -2618,6 +2619,7 @@
 "{0} with {1}" = "{0} with {1}";
 "{0} won" = "{0} won";
 "{0} won the lag" = "{0} won the lag";
+"{0} won the lag and bats {1}" = "{0} won the lag and bats {1}";
 "{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch." = "{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch.";
 "{0} {1} in, then {2} batons." = "{0} {1} in, then {2} batons.";
 "{0} {1} of badges" = "{0} {1} of badges";
