@@ -594,6 +594,12 @@ struct SettingsOver: View {
     if let account = model.account.account { signedIn(account) }
     let line = said.isEmpty ? (model.signOutAllFailed ?? (model.account.endedElsewhere ? AccountWords.endedElsewhere : "")) : said
     AccountStatus(text: line)
+    // Apple asks for the policy inside the app (App Review 5.1.1); signed out too
+    Link(destination: Self.privacy) {
+      Text("Privacy policy").font(bodyFont(14, .semibold, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
+        .underline().padding(.horizontal, 8).frame(minHeight: TW.touch).contentShape(Rectangle())
+    }
+    .accessibilityIdentifier("settings-privacy")
     if let label = model.pitch?.versionLabel {
       Text(label.text).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
         .multilineTextAlignment(.center)
@@ -640,6 +646,8 @@ struct SettingsOver: View {
     .buttonStyle(.gamePlain)
     .accessibilityIdentifier("account-delete")
   }
+
+  static let privacy = URL(string: "https://throwingwood.com/privacy/")!
 
   /// DELETE ACCOUNT's red (the web's `.lk-set-delete`).
   static let red = Color(red: 0xA8 / 255, green: 0x32 / 255, blue: 0x1E / 255)
