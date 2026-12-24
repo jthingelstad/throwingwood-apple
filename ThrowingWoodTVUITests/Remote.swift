@@ -20,6 +20,12 @@ import XCTest
   return now.exists ? now.frame : nil
 }
 
+/// What has the focus, for a failure's message: its frame and its type.
+@MainActor func focusName(_ app: XCUIApplication) -> String {
+  let probe = app.staticTexts["focus-probe"].firstMatch
+  return probe.exists ? probe.label : "no probe"
+}
+
 /// `target` has the focus: XCTest says so, or the focused item is where `target` is, at
 /// about its size. False with no focus anywhere.
 @MainActor func focused(_ target: XCUIElement, in app: XCUIApplication) -> Bool {
@@ -37,11 +43,19 @@ import XCTest
 /// across first.
 @MainActor func focus(_ app: XCUIApplication, on target: XCUIElement, tries: Int = 40) -> Bool {
   var last: CGRect?
-  for _ in 0..<tries {
+  let screen = app.frame, ways: [XCUIRemote.Button] = [.down, .up, .right, .left]
+  for i in 0..<tries {
     if focused(target, in: app) { return true }
     guard let a = focusedFrame(app), target.exists else {
       XCUIRemote.shared.press(.down)
       last = nil
+      continue
+    }
+    // something as big as the screen lies in no direction from the target: every arrow
+    if a.width >= screen.width * 0.9 && a.height >= screen.height * 0.9 {
+      XCUIRemote.shared.press(ways[i % 4])
+      last = nil
+      _ = eventually(0.4) { focusedFrame(app) != a }
       continue
     }
     let b = target.frame

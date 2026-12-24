@@ -5,18 +5,140 @@ import XCTest
 @MainActor final class ModeRemoteTests: XCTestCase {
   func testKingRaceThrowsWithSelect() throws { try play("Speed", "kingrace") }
   func testKubb99ThrowsWithSelect() throws { try play("Speed", "many") }
-  func testBaseballThrowsWithSelect() throws { try play("Baseball", "baseball") }
+  func testBaseballWhenYouWinTheOpeningThrow() throws { try play("Baseball", "baseball", opening: "won") }
+  func testBaseballWhenYouLoseTheOpeningThrow() throws { try play("Baseball", "baseball", opening: "lost") }
   func testPowerThrowsWithSelect() throws { try play("Power", "power") }
 
-  private func play(_ row: String, _ mode: String) throws {
+  // Each card after a throw, while the board still has the remote: the saved games are one
+  // throw away from it (RemoteSavesTests writes and checks them).
+  func testBaseballsEndCard() throws {
+    let app = try resumed("Baseball", "baseball", "baseball-end")
+    throwOnce(app)
+    ended(app, press: app.buttons["hand.again"])
+    XCTAssertTrue(ready(app), "the next game")
+  }
+  func testPowersEndCard() throws {
+    let app = try resumed("Power", "power", "power-end")
+    throwOnce(app)
+    ended(app, press: app.buttons["Home"])
+    XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 30), "Home")
+  }
+  func testAutoAll() throws { try foot("power-raise", "AUTO ALL") }
+
+  func testPowersMoves() throws {
+    let app = try resumed("Power", "power", "power-moves")
+    XCTAssertTrue(ready(app))
+    XCUIRemote.shared.press(.menu)
+    let power = app.buttons["Power"]
+    XCTAssertTrue(power.waitForExistence(timeout: 10))
+    reach(app, power, "Power, on the pause card")
+    XCUIRemote.shared.press(.select)
+    let move = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'hand.buy.' AND enabled == true")).firstMatch
+    XCTAssertTrue(move.waitForExistence(timeout: 10))
+    reach(app, move, "a move")
+    let back = app.buttons["Back"]
+    reach(app, back, "Back")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(ready(app), "after the moves")
+  }
+
+  func testThePauseCardsButtons() throws {
+    let app = try resumed("Power", "power", "power-moves")
+    XCTAssertTrue(ready(app))
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(app.buttons["hand.close"].waitForExistence(timeout: 10))
+    for (button, name) in [(app.buttons["hand.resign"], "RESIGN"), (app.buttons["hand.close"], "Close"), (app.buttons["Continue"], "Continue")] {
+      reach(app, button, name)
+    }
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(ready(app), "after Continue")
+    throwOnce(app)
+  }
+
+  func testKingRacesEndCard() throws { try resignedRace("kingrace", press: "hand.again") }
+  func testKubb99sEndCard() throws { try resignedRace("many", press: "Home") }
+
+  /// RESIGN on the pause card, then the race's end card.
+  private func resignedRace(_ mode: String, press: String) throws {
+    let app = tvApp()
+    try fresh(app, mode)
+    open(app, "Speed", mode, "start")
+    XCTAssertTrue(ready(app))
+    XCUIRemote.shared.press(.menu)
+    let resign = app.buttons["hand.resign"]
+    XCTAssertTrue(resign.waitForExistence(timeout: 10))
+    reach(app, resign, "RESIGN")
+    XCUIRemote.shared.press(.select)
+    ended(app, press: app.buttons[press], within: 330)
+    if press == "Home" {
+      XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 30), "Home")
+    } else {
+      XCTAssertTrue(ready(app), "the next race")
+    }
+  }
+
+  /// A button at the foot of the pitch, straight after a throw.
+  private func foot(_ save: String, _ label: String) throws {
+    let app = try resumed("Power", "power", save)
+    throwOnce(app)
+    let button = app.buttons[label]
+    XCTAssertTrue(button.waitForExistence(timeout: 90), label)
+    reach(app, button, label)
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(button.waitForNonExistence(timeout: 20), "\(label) was pressed")
+  }
+
+  private func ended(_ app: XCUIApplication, press: XCUIElement, within: Double = 90) {
+    XCTAssertTrue(app.descendants(matching: .any)["hand.endTitle"].firstMatch.waitForExistence(timeout: within), "the end card")
+    reach(app, app.buttons["hand.again"], "Play again")
+    reach(app, app.buttons["Home"], "Home")
+    reach(app, press, "the button pressed")
+    XCUIRemote.shared.press(.select)
+  }
+
+  private func reach(_ app: XCUIApplication, _ target: XCUIElement, _ name: String) {
+    let before = focusName(app)
+    XCTAssertTrue(focus(app, on: target), "\(name) at \(target.exists ? target.frame : .zero): the focus was on \(before), and is on \(focusName(app))")
+  }
+
+  private func ready(_ app: XCUIApplication) -> Bool {
+    let board = app.descendants(matching: .any)["hand.board"].firstMatch
+    return eventually(60) { board.exists && board.label == "THROW" }
+  }
+
+  private func throwOnce(_ app: XCUIApplication) {
+    XCTAssertTrue(ready(app))
+    let board = app.descendants(matching: .any)["hand.board"].firstMatch
+    Thread.sleep(forTimeInterval: 0.5)
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(3) { board.exists && ["POWER", "RELEASE"].contains(board.label) }, "Select throws: \(focusName(app))")
+    Thread.sleep(forTimeInterval: 0.6)
+    XCUIRemote.shared.press(.select)
+    Thread.sleep(forTimeInterval: 0.4)
+    XCUIRemote.shared.press(.select)
+  }
+
+  /// The app in a saved game of this bundle's, every throw short, or the one that fells the king.
+  private func resumed(_ row: String, _ mode: String, _ save: String) throws -> XCUIApplication {
+    let app = tvApp()
+    app.launchEnvironment["TW_TEST_THROW"] = save == "power-end" ? "best" : "short"
+    try fresh(app, mode)
+    let folder = try XCTUnwrap(try appFolder(), "the app's folder").appending(path: "Library/Caches/solo-modes")
+    let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: save, withExtension: "json"), save)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.copyItem(at: file, to: folder.appending(path: mode + ".json"))
+    open(app, row, mode, "resume")
+    return app
+  }
+
+  /// `opening`: who wins Baseball's opening throw (HandGame.testThrow), never left to chance.
+  private func play(_ row: String, _ mode: String, opening: String? = nil) throws {
     continueAfterFailure = false
     let app = tvApp()
-    app.terminate()
-    if let kept = try appFolder()?.appending(path: "Library/Caches/solo-modes/\(mode).json") {
-      try? FileManager.default.removeItem(at: kept)
-    }
+    app.launchEnvironment["TW_TEST_THROW"] = opening
+    try fresh(app, mode)
     open(app, row, mode, "start")
-    throwsOnSelect(app, "a new game")
+    throwsOnSelect(app, "a new game", asked: opening.map { $0 == "won" } ?? false)
     // Menu opens the pause card and closes it: the focus comes back from the card too.
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(app.buttons["hand.close"].waitForExistence(timeout: 10))
@@ -25,6 +147,14 @@ import XCTest
     app.terminate()
     open(app, row, mode, "resume")
     throwsOnSelect(app, "a saved game")
+  }
+
+  private func fresh(_ app: XCUIApplication, _ mode: String) throws {
+    continueAfterFailure = false
+    app.terminate()
+    if let kept = try appFolder()?.appending(path: "Library/Caches/solo-modes/\(mode).json") {
+      try? FileManager.default.removeItem(at: kept)
+    }
   }
 
   /// The simulator's folder for the app, where a game left by an earlier run may be kept.
@@ -48,21 +178,31 @@ import XCTest
     way.append((app.buttons["hand." + button], button))
     for (target, name) in way {
       XCTAssertTrue(target.waitForExistence(timeout: 30), name)
-      XCTAssertTrue(focus(app, on: target), name)
+      reach(app, target, name)
       XCUIRemote.shared.press(.select)
     }
   }
 
   /// Two batons, so that one has been in the air before the second.
-  private func throwsOnSelect(_ app: XCUIApplication, _ when: String) {
+  /// `asked`: the first of them wins Baseball's opening throw, and the card has to come.
+  private func throwsOnSelect(_ app: XCUIApplication, _ when: String, asked: Bool = false) {
     let board = app.descendants(matching: .any)["hand.board"].firstMatch
     for baton in 1...2 {
       // the winner of Baseball's opening throw is asked when to bat
       let bat = app.buttons["hand.batFirst"]
       let ready = { board.exists && board.label == "THROW" }
       XCTAssertTrue(eventually(60) { ready() || bat.exists }, "\(when), baton \(baton)")
+      XCTAssertEqual(bat.exists, asked && baton == 2, "the choice: \(when), baton \(baton)")
       if bat.exists {
-        XCTAssertTrue(focus(app, on: bat), "Bat first")
+        reach(app, bat, "Bat first")
+        reach(app, app.buttons["hand.batLast"], "Bat last")
+        // the pause card over it takes the focus, and gives it back
+        XCUIRemote.shared.press(.menu)
+        XCTAssertTrue(app.buttons["hand.close"].waitForExistence(timeout: 10))
+        reach(app, app.buttons["hand.close"], "Close, on the pause card")
+        XCUIRemote.shared.press(.menu)
+        XCTAssertTrue(bat.waitForExistence(timeout: 10))
+        reach(app, bat, "Bat first, after the pause card")
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(eventually(60, ready), "\(when), baton \(baton), after the choice")
       }

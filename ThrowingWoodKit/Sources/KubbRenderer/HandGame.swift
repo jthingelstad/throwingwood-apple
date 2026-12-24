@@ -287,7 +287,7 @@ struct BaseballScore: Decodable, Equatable {
       if !setup.mode.racing, let level = ThrowChoice.sent(setup.level) { person.append(("throw", .string(level))) }
       var options: [(String, JS)] = [
         ("mode", .string("match")), ("variant", .string(setup.mode.variant ?? "")),
-        ("seed", .int(setup.seed ?? Int.random(in: 0..<2_147_483_648))),
+        ("seed", .int(setup.seed ?? Self.testThrow?.seed ?? Int.random(in: 0..<2_147_483_648))),
         ("first", .string("B")), ("cpu", .string("B")), ("computer", .string(setup.computer)),
         ("start", setup.start ?? MatchClock.start()),
         ("teams", .object([
@@ -411,6 +411,29 @@ struct BaseballScore: Decodable, Equatable {
     held.remove(button)
     hand?.lift(button)
   }
+  /// A UI test says how a throw goes, however it was timed (`TW_TEST_THROW`, a Debug build
+  /// only): `won` or `lost`, the opening throw of a new game; `best` or `short`, every throw.
+  /// `pull` is the part of the meter's best pull the baton gets.
+  struct TestThrow {
+    let pull: Double, every: Bool
+    var seed: Int { 7 }
+    func hand(_ best: HandTiming) -> HandThrow.Hand { .init(back: best.back * pull, stop: best.stop) }
+  }
+  static func testThrow(_ name: String?) -> TestThrow? {
+    switch name {
+    case "won": .init(pull: 1, every: false)
+    case "lost": .init(pull: 0.6, every: false)
+    case "best": .init(pull: 1, every: true)
+    case "short": .init(pull: 0.6, every: true)
+    default: nil
+    }
+  }
+  #if DEBUG
+  private static let testThrow = testThrow(ProcessInfo.processInfo.environment["TW_TEST_THROW"])
+  #else
+  private static let testThrow: TestThrow? = nil
+  #endif
+
   private func handle(_ event: HandThrow.Event, at time: TimeInterval) throws {
     switch event {
     case .started:
@@ -424,7 +447,9 @@ struct BaseballScore: Decodable, Equatable {
       miss = (why, time)
       contact = nil
       try board.cancelInput()
-    case .release(let value):
+    case .release(let measured):
+      let test = Self.testThrow.flatMap { $0.every || board.togoToThrow ? $0 : nil }
+      let value = test.flatMap { t in board.dial.timing.map(t.hand) } ?? measured
       hand = nil
       defer { contact = nil }
       guard let contact else { throw Failure.refused }
