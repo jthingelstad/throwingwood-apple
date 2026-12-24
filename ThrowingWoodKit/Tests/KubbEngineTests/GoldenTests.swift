@@ -211,7 +211,7 @@ let appleLibmProof = ProcessInfo.processInfo.environment["KUBB_APPLE_LIBM_PROOF"
 
   /// The probe is worth something only where the platform's own libm differs
   /// from musl's on it, as Apple's does. A manual check, not CI.
-  @Test(.enabled(if: appleLibmProof)) func appleLibmDiffersOnTheProbe() {
+  @Test(.enabled(if: appleLibmProof, "a build with Apple's libm, by hand")) func appleLibmDiffersOnTheProbe() {
     func double(_ hex: String) -> Double { Double(bitPattern: UInt64(hex.dropFirst(2), radix: 16)!) }
     let platform: [String: (Double, Double) -> Double] = [
       "sin": { a, _ in Foundation.sin(a) }, "cos": { a, _ in Foundation.cos(a) },

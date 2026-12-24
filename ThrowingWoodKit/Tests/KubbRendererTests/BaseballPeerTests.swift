@@ -9,7 +9,7 @@ import Testing
 @MainActor struct BaseballPeerTests {
   nonisolated private static let control = ProcessInfo.processInfo.environment["TW_SHARED_URL"]
 
-  @Test(.enabled(if: control != nil))
+  @Test(.enabled(if: control != nil, "needs a local browser or Kotlin game (TW_SHARED_URL)"))
   func playSharedPitch() async throws {
     let signal = try #require(Self.control.flatMap(URL.init(string:)))
     let port = try #require(signal.port)
