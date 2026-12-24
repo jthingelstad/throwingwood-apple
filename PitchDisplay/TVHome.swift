@@ -170,6 +170,10 @@ struct TVHome: View {
         Spacer(minLength: 20)
         if !mode.locked && !mode.resumeOnly { tiles.frame(width: 500) }
       }
+      // the whole row, so that Down from the picture has somewhere to go (the start screen
+      // makes it the big button)
+      .frame(maxWidth: .infinity)
+      .remoteSection()
       .frame(maxHeight: .infinity, alignment: .bottom)
       .padding(.trailing, 6).padding(.bottom, 6)
     }
