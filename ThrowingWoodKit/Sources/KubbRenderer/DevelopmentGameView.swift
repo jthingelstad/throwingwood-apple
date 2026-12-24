@@ -1257,9 +1257,19 @@ extension EnvironmentValues {
 
 private struct HandLook: ButtonStyle {
   var active = false
-  @Environment(\.isFocused) private var focused
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label
+    HandFace(label: configuration.label, pressed: configuration.isPressed, active: active)
+  }
+}
+
+/// A view of its own, inside the button: Apple TV tells it which button has the focus, and
+/// would not tell a style that another style calls.
+private struct HandFace: View {
+  let label: ButtonStyleConfiguration.Label
+  let pressed, active: Bool
+  @Environment(\.isFocused) private var focused
+  var body: some View {
+    label
       .font(.custom("LondrinaSolid-Black", size: 21 * HandScale.of, relativeTo: .headline))
       .multilineTextAlignment(.center)
       .minimumScaleFactor(0.78)
@@ -1269,11 +1279,12 @@ private struct HandLook: ButtonStyle {
       .background(active ? Color(red: 1, green: 0.76, blue: 0.12) : handPaper,
                   in: RoundedRectangle(cornerRadius: 6))
       .overlay(RoundedRectangle(cornerRadius: 6).stroke(.black, lineWidth: 2.5))
-      .background(RoundedRectangle(cornerRadius: 6).fill(.black).offset(y: configuration.isPressed ? 0 : 2))
-      .offset(y: configuration.isPressed ? 2 : 0)
-      .scaleEffect(focused ? 1.08 : 1)
+      .background(RoundedRectangle(cornerRadius: 6).fill(.black).offset(y: pressed ? 0 : 2))
+      .offset(y: pressed ? 2 : 0)
       .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.black, lineWidth: focused ? 5 : 0))
       .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white, lineWidth: focused ? 3 : 0).padding(-3))
+      // after the outline, so that it grows with the button
+      .scaleEffect(focused ? 1.04 : 1)
       .contentShape(Rectangle())
   }
 }
