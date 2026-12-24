@@ -175,7 +175,16 @@ extension Painter {
         stroke(poly(box), paint.floorLine, 1.2)
       }
     }
-    for n in S.lanes { timingBoard(n, at: V3(fx(Double(n) * S.spacing), fy(12.2), 0), board, turned: turned) }
+    // Kubb 99's own board goes once its lights have: the tiles stand in front of it and say
+    // who is in. A TV has the room for both.
+    #if os(tvOS)
+    let said = false
+    #else
+    let said = board?.still != nil && (board?.now ?? 0) > S.lightsFor
+    #endif
+    for n in S.lanes where n != 0 || !said {
+      timingBoard(n, at: V3(fx(Double(n) * S.spacing), fy(12.2), 0), board, turned: turned)
+    }
   }
 
   /// One wall, standing from `a` to `b`: a path to a colour, of what is in the picture.
