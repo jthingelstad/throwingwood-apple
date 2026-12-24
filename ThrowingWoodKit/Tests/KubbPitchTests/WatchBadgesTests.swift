@@ -88,6 +88,67 @@ import Testing
     await #expect(throws: PitchError("bad-pitch")) { try await calls.watch("../account") }
   }
 
+  /// iOS hands the token over each time it is asked, and more than one thing asks after a
+  /// sign-in: one `PUT account/device` a sign-in, and one more after signing out and in.
+  @Test @MainActor func theDeviceIsRegisteredOncePerSignIn() async throws {
+    let name = "device-registration-\(UUID().uuidString)"
+    let store = try #require(UserDefaults(suiteName: name))
+    defer { store.removePersistentDomain(forName: name) }
+    let door = Door()
+    // slow enough that the second token comes while the first is on its way
+    let calls = WatchCalls { path, method, body in
+      let reply = try await door.send(path, method, body)
+      try await Task.sleep(for: .milliseconds(50))
+      return reply
+    }
+    let device = DeviceRegistration(store: store)
+    func signIn(_ player: String = "p1") async {
+      async let hook: Void = device.give(player: player, token: "ab01", sandbox: false, calls: calls) { true }
+      async let change: Void = device.give(player: player, token: "ab01", sandbox: false, calls: calls) { true }
+      _ = await (hook, change)
+    }
+    await signIn()
+    #expect(door.sent.map(\.method) == ["PUT"])
+    // the next launch asks again: the account has it
+    await DeviceRegistration(store: store).give(player: "p1", token: "ab01", sandbox: false, calls: calls) { true }
+    #expect(door.sent.map(\.method) == ["PUT"])
+
+    await device.takeOff(token: "ab01", calls: calls)
+    await signIn()
+    #expect(door.sent.map(\.method) == ["PUT", "DELETE", "PUT"], "registered again after signing back in")
+    #expect(door.sent.allSatisfy { $0.path == "account/device" })
+    // another account on this device, and a changed token, are registrations of their own
+    await signIn("p2")
+    await device.give(player: "p2", token: "cd02", sandbox: false, calls: calls) { true }
+    #expect(door.sent.count == 5)
+  }
+
+  /// A refused registration is not kept: it is sent the next time. Nor is one answered
+  /// after the player signed out.
+  @Test @MainActor func aRefusedOrLateRegistrationIsSentAgain() async throws {
+    let name = "device-registration-\(UUID().uuidString)"
+    let store = try #require(UserDefaults(suiteName: name))
+    defer { store.removePersistentDomain(forName: name) }
+    let door = Door()
+    door.refusals = [PitchError("server")]
+    let device = DeviceRegistration(store: store)
+    let calls = WatchCalls(send: door.send)
+    await device.give(player: "p1", token: "ab01", sandbox: false, calls: calls) { true }
+    await device.give(player: "p1", token: "ab01", sandbox: false, calls: calls) { true }
+    #expect(door.sent.count == 2)
+
+    let late = DeviceRegistration(store: store)
+    var here = true
+    let slow = WatchCalls { path, method, body in
+      let reply = try await door.send(path, method, body)
+      await MainActor.run { here = false }
+      return reply
+    }
+    await late.give(player: "p2", token: "ab01", sandbox: false, calls: slow) { here }
+    await late.give(player: "p2", token: "ab01", sandbox: false, calls: calls) { true }
+    #expect(door.sent.count == 4)
+  }
+
   @Test func pushTokensAndPayloads() {
     #expect(PushToken.hex(Data([0x00, 0xab, 0x10, 0xff])) == "00ab10ff")
     // the api's push: { aps: {...}, pitch } (backend/api/accounts-services.mjs apnsRequest)

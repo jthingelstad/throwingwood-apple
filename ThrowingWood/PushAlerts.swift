@@ -33,8 +33,8 @@ import UserNotifications
     get { UserDefaults.standard.string(forKey: Self.tokenKey) }
     set { UserDefaults.standard.set(newValue, forKey: Self.tokenKey) }
   }
-  /// The account the token was last given to, so a launch does not send it again.
-  private static let sentKey = "push.sentTo"
+  /// Which account has the token, so it is given once.
+  @ObservationIgnored private let registration = DeviceRegistration()
 
   /// The app launched (AppDelegate): alerts come through here.
   func launched() {
@@ -89,21 +89,12 @@ import UserNotifications
   /// APNs gave the device its token: to the signed-in account, unless it has it already.
   func registered(_ data: Data) {
     let hex = PushToken.hex(data)
-    let changed = token != hex
     token = hex
     guard let store = account, let id = store.account?.id else { return }
-    let sent = UserDefaults.standard.string(forKey: Self.sentKey)
-    let key = PushToken.registration(player: id, token: hex, sandbox: Self.sandbox)
-    guard changed || sent != key else { return }
     Task {
-      guard store.account?.id == id, token == hex else { return }
-      do {
-        try await WatchCalls(send: store.api.sendCall).register(token: hex, sandbox: Self.sandbox)
-        guard store.account?.id == id, token == hex else { return }
-        UserDefaults.standard.set(key, forKey: Self.sentKey)
-      } catch {
-        // sent again at the next launch
-      }
+      await registration.give(
+        player: id, token: hex, sandbox: Self.sandbox, calls: WatchCalls(send: store.api.sendCall)
+      ) { store.account?.id == id && token == hex }
     }
   }
 
@@ -111,8 +102,7 @@ import UserNotifications
   /// the account, so a signed-out device is told nothing more.
   func signingOut() async {
     guard let token, let store = account, store.account != nil else { return }
-    try? await WatchCalls(send: store.api.sendCall).forget(token: token)
-    UserDefaults.standard.removeObject(forKey: Self.sentKey)
+    await registration.takeOff(token: token, calls: WatchCalls(send: store.api.sendCall))
   }
 
   /// Whether this build's signature uses Apple's development push server (a build Xcode
@@ -173,7 +163,7 @@ extension GameModel {
     alerts.open = { [weak self] code in self?.join(PitchEndpoints.link(code).absoluteString) }
     alerts.showing = { [weak self] in self?.modeLaunch?.pitchCode ?? self?.online?.link.code }
     account.willSignOut.append { await PushAlerts.shared.signingOut() }
-    account.didSignIn.append { _ in Task { await PushAlerts.shared.refresh() } }
+    // a sign-in asks for the token where the account changes (GameView)
     alerts.ready()
   }
 }
