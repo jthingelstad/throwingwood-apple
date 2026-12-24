@@ -1,5 +1,5 @@
 import XCTest
-// ci-screens: BaseballCards
+// ci-screens: BaseballCards KubbRenderer
 
 /// Baseball's words over the pitch, its card between halves and the choice after the lag,
 /// as they are played. Every service points at port 1, so nothing leaves the simulator.

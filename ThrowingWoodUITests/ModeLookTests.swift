@@ -1,5 +1,5 @@
 import XCTest
-// ci-screens: DevelopmentGameView
+// ci-screens: DevelopmentGameView KubbRenderer
 
 /// Speed and Power as they are played: the score over the pitch, the throw, and the end
 /// card with its way back in. Every service points at port 1, so nothing leaves the

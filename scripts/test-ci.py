@@ -192,6 +192,13 @@ for screen, suites in covered.items():
         ("iOS", [f"-only-testing:ThrowingWoodUITests/{s}" for s in sorted(suites)])]
     assert runners([f"ThrowingWood/{screen}.swift"])["screens"]
 assert not runners(["ThrowingWoodKit/Tests/KubbPitchTests/PitchGamesTests.swift"])["screens"]
+# Drawing code that no screen test names plays the suites that show each mode; #491 repainted
+# the pitch and its record said "No screen test covers this change" (2026-12-24).
+looks = ["BaseballLookTests", "ModeLookTests"]
+for name in ("PitchRenderer", "HandGame", "BrandNew"):
+    assert plan([f"ThrowingWoodKit/Sources/KubbRenderer/{name}.swift"])["ui"] == looks, name
+assert plan(["ThrowingWoodKit/Sources/KubbRenderer/BaseballCards.swift"])["ui"] == ["BaseballLookTests"]
+assert plan(["ThrowingWoodKit/Sources/KubbPitch/Emotes.swift"])["ui"] == []
 nightly = Path(".github/workflows/nightly.yml").read_text()
 assert 'ui-lane.sh iOS "$RUNNER_TEMP/iOS"\n' in nightly and "pull_request" not in nightly
 
