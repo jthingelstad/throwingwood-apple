@@ -19,6 +19,14 @@ const places = {
     const file = "src/modes/baseball/ballpark.js";
     return { ...PARK, paper: PAPER, ink: INK, bulb: only(file, "lights"), cell: only(file, "board") };
   },
+  // Kubb 99: the lanes' colours, and the tints of a field that is full or nearly full
+  async kubb99() {
+    const { RIVALS, MINE } = await load("src/modes/speed/many-view.js");
+    const file = "src/modes/speed/field.js";
+    const tints = [...readFileSync(file, "utf8").matchAll(/left <= 0 \? "(#[0-9a-f]{6})" : "(#[0-9a-f]{6})"/g)];
+    if (tints.length !== 1) throw new Error(`vendor-places: ${file}: ${tints.length} tints; read the web's file and this script again`);
+    return { mine: MINE, rivals: RIVALS, full: tints[0][1], nearly: tints[0][2] };
+  },
 };
 
 const out = {};

@@ -1,6 +1,6 @@
 {
   "commit": "5264f2270856c4bf09523bd1c4f17d95061f66d5",
-  "sha256": "76574f95ba3c435674854ba989cefa2a02a36b7e9b96027abedc32c6b6d4eaaa",
+  "sha256": "eb1c65113df2d025fc998b5ae0ee1b31a9c36a77f8da2b045020ab3f71ae5c6c",
   "places": {
     "ballpark": {
       "sky": {
@@ -65,6 +65,20 @@
       "ink": "#16130f",
       "bulb": "#fff6d0",
       "cell": "#0f2412"
+    },
+    "kubb99": {
+      "mine": "#ffd23f",
+      "rivals": [
+        "#3b82f6",
+        "#f08a24",
+        "#8b5cf6",
+        "#12a5a0",
+        "#e64f9c",
+        "#8a5a3c",
+        "#64748b"
+      ],
+      "full": "#d8321f",
+      "nearly": "#f2a51a"
     }
   }
 }

@@ -187,9 +187,9 @@ import simd
 
 extension RaceScore {
   /// The rivals' colours in lane order; each always stands with the rival's number.
-  static let tones = [0x3b82f6, 0xf08a24, 0x8b5cf6, 0x12a5a0, 0xe64f9c, 0x8a5a3c, 0x64748b]
+  static let tones = ManyPaint.web?.rivals.map(\.rgb) ?? Array(SpeedwayColors.lanes.dropFirst())
   func tone(_ id: String, me: String) -> Int {
-    if id == me { return 0xffd23f }
+    if id == me { return ManyPaint.web?.mine.rgb ?? SpeedwayColors.lanes[0] }
     let others = lanes.keys.filter { $0 != me }.sorted()
     return Self.tones[(others.firstIndex(of: id) ?? 0) % Self.tones.count]
   }
@@ -385,6 +385,13 @@ struct ManyTips {
 
 // MARK: - Drawing
 
+/// Kubb 99's own colours, the web's (Places.json, "kubb99").
+struct ManyPaint: Decodable {
+  let mine, full, nearly: Places.Hex, rivals: [Places.Hex]
+  /// Read once. Without it the lanes take the hall's colours and the field has no tint.
+  static let web: ManyPaint? = (try? Places.read("kubb99")).flatMap { $0.rivals.isEmpty ? nil : $0 }
+}
+
 /// Your own field in Kubb 99, in the pitch's own frame (Team A's).
 struct SpeedField: Decodable, Sendable {
   struct Ring: Decodable, Sendable { let x, y, radius, alpha: Double, colour: Int }
@@ -415,16 +422,15 @@ extension Tones {
 }
 
 extension Painter {
-  /// Under the pieces: how full the field is, its cracks, and a ring where a kubb lands. The
-  /// tints are the header's own (RaceBoard), not the hall's.
+  /// Under the pieces: how full the field is, its cracks, and a ring where a kubb lands.
   func speedField(_ field: SpeedField, turned: Bool) {
     func p(_ x: Double, _ y: Double) -> V3 { turned ? V3(-x, 8 - y, 0) : V3(x, y, 0) }
-    let red = 0xd8321f, full = field.left <= 0
+    let paint = ManyPaint.web, full = field.left <= 0
     let alpha = field.flash > 0 ? 0.55 * field.flash : full ? 0.42 : field.left == 1 ? 0.2 : 0
     let half = turned ? quad(-2.5, 0, 2.5, 4) : quad(-2.5, 4, 2.5, 8)
-    if alpha > 0 { fill(half, field.flash > 0 || full ? red : 0xf2a51a, alpha: alpha) }
+    if alpha > 0, let paint { fill(half, (field.flash > 0 || full ? paint.full : paint.nearly).rgb, alpha: alpha) }
     // full: ruled off too, so it is not told by a tint alone
-    if full { stroke(half, red, 5) }
+    if full { stroke(half, paint?.full.rgb ?? ink, 5) }
     for crack in SpeedField.lines.prefix(field.cracks) {
       for line in crack { stroke(groundPath(line.map { p($0.0, $0.1) }, closed: false), ink, 3) }
     }
