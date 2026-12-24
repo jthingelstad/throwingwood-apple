@@ -225,13 +225,14 @@ extension SpeedwayHall {
       Piece(id: id, kind: kind, team: team, x: x, y: y, z: z, qw: 1, qx: 0, qy: 0, qz: 0)
     }
     let (near, far) = turned ? ("B", "A") : ("A", "B")
+    let field = PitchField.plain
     let kubbs = (1...5).flatMap { i in
-      [up("far\(i)", "kubb", far, Double(i - 3), 8, 0.075), up("near\(i)", "kubb", near, Double(i - 3), 0, 0.075)]
+      [up("far\(i)", "kubb", far, Double(i - 3), field.length, 0.075), up("near\(i)", "kubb", near, Double(i - 3), 0, 0.075)]
     }
-    return kubbs + [up("king", "king", nil, 0, 4, 0.15)]
+    return kubbs + [up("king", "king", nil, 0, field.center, 0.15)]
   }
-  static let stakes = [0.0, 4, 8].flatMap { y in
-    [-2.5, 2.5].map { Piece(id: "stake", kind: "stake", team: nil, x: $0, y: y, z: 0.075, qw: 1, qx: 0, qy: 0, qz: 0) }
+  static let stakes = PitchField.plain.stakes.map {
+    Piece(id: "stake", kind: "stake", team: nil, x: $0.x, y: $0.y, z: PitchField.plain.stakeHeight / 2, qw: 1, qx: 0, qy: 0, qz: 0)
   }
 }
 
