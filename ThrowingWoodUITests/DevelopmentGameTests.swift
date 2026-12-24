@@ -182,13 +182,9 @@ import XCTest
         app.buttons["CANCEL"].tap()
         XCTAssertTrue(control("hand.feedback").waitForExistence(timeout: 5), "back on the game's menu")
         XCTAssertFalse(app.buttons["CANCEL"].exists)
-        // The keyboard is the game's again after the field had it: Esc closes the menu and
-        // opens it, and the arrows and Return choose Continue.
+        // The keyboard is the game's again after the field had it: the arrows and Return
+        // choose Continue. (A simulated Esc never reaches an iPhone app, so it is not here.)
         Thread.sleep(forTimeInterval: 2) // the card has gone; the board takes the keyboard after it
-        app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(control("hand.feedback").waitForNonExistence(timeout: 5), "Esc closes the menu")
-        app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(control("hand.feedback").waitForExistence(timeout: 5), "Esc opens the menu")
         app.typeKey(.downArrow, modifierFlags: [])
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(control("hand.feedback").waitForNonExistence(timeout: 5), "Return presses Continue")

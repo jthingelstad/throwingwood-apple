@@ -143,6 +143,19 @@ import Testing
     }
   }
 
+  /// 4.0 measures the TV's lag before the lesson: somebody new who leaves the lesson then
+  /// is still new at the next launch.
+  @Test func aNewTVMeasuredBeforeItsLessonIsStillNew() throws {
+    let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
+                         session: MemoryAccountSession())
+    try temporary { defaults, _ in
+      ModeAccess(api: api, defaults: defaults).upgraded(played: false, taught: false)
+      let next = ModeAccess(api: api, defaults: defaults)
+      next.upgraded(played: true, taught: false)
+      #expect(!next.returning)
+    }
+  }
+
   /// Every mode for everybody, but the ones the last good `GET modes` paused (the web's
   /// tests/game/modes-availability.test.mjs).
   @Test func everyModeIsOfferedUnlessPaused() throws {
