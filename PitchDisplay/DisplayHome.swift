@@ -721,7 +721,7 @@ struct DisplaySettingsCard: View {
   var body: some View {
     #if os(tvOS)
       if about {
-        DisplayAboutCard(model: model) { about = false }
+        DisplayAboutCard { about = false }
       } else {
         settings
       }
@@ -851,7 +851,6 @@ struct DisplaySettingsCard: View {
 #if os(tvOS)
   /// About, from the foot of SETTINGS: DONE or Menu goes back to it.
   private struct DisplayAboutCard: View {
-    let model: DisplayModel
     let close: () -> Void
     @FocusState private var doneFocused: Bool
     var body: some View {
@@ -865,11 +864,8 @@ struct DisplaySettingsCard: View {
               Text(([label.text] + label.detail).joined(separator: "\n")).font(bigText(24))
                 .accessibilityIdentifier("about-version")
             }
-            if let credit = AboutWords.credit(
-              modes: ModeLaunch.choices(access: model.modes, player: model.account.account)) {
-              Text(credit).font(bigText(24)).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("about-credit")
-            }
+            Text(AboutWords.credit).font(bigText(24)).fixedSize(horizontal: false, vertical: true)
+              .accessibilityIdentifier("about-credit")
             DisplayButton(title: SceneWords.done, go: true, action: close)
               .focused($doneFocused)
               .accessibilityIdentifier("about-done")

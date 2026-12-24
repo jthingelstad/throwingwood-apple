@@ -82,35 +82,24 @@ import XCTest
     XCTAssertFalse(any("settings-title").exists, "Settings closed")
   }
 
-  /// About, the row at the foot of Settings: the name and version, and Baseball's credit
-  /// only for a player who has Baseball.
-  func testAboutNamesBaseballsMakerOnlyWithBaseball() {
-    for modes in [#"["speed"]"#, #"["speed","baseball"]"#] {
-      let saved = #"{"engine":"4.1","public":\#(modes),"disabled":[],"beta":[]}"#
-      let hex = saved.utf8.map { String(format: "%02x", $0) }.joined()
-      let app = XCUIApplication()
-      app.launchArguments = ["-pitch.finishedGame", "YES", "-AppleLanguages", "(en)",
-        "-pitch.publicModes.4.1.http://127.0.0.1:1/api/", "<" + hex + ">"]
-      app.launchEnvironment["SOCIAL"] = "accounts"
-      for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[service] = "1" }
-      app.launch()
-      Self.pastTheOpening(app)
-      let any = { (id: String) in app.descendants(matching: .any)[id] }
-      app.buttons["home-settings"].tap()
-      XCTAssertTrue(any("settings-title").appears(within: 5))
-      let row = app.buttons["settings-about"]
-      for _ in 0..<4 where !row.isHittable { app.swipeUp() }
-      XCTAssertEqual(row.label, "About")
-      row.tap()
-      XCTAssertTrue(any("about-name").appears(within: 5), "About opens")
-      XCTAssertTrue(any("about-version").exists)
-      XCTAssertEqual(any("about-credit").exists, modes.contains("baseball"))
-      save("about-" + (modes.contains("baseball") ? "baseball" : "plain"))
-      app.buttons["about-close"].tap()
-      XCTAssertFalse(any("about-name").waitForExistence(timeout: 1), "× closes it")
-      XCTAssertTrue(any("settings-title").exists, "back on Settings")
-      app.terminate()
-    }
+  /// About, the row at the foot of Settings: the name, the version and Baseball's credit.
+  func testAboutOpensFromTheFootOfSettings() {
+    let app = home(accessibilitySize: false)
+    let any = { (id: String) in app.descendants(matching: .any)[id] }
+    XCTAssertTrue(app.buttons["home-settings"].appears(within: 15))
+    app.buttons["home-settings"].tap()
+    XCTAssertTrue(any("settings-title").appears(within: 5))
+    let row = app.buttons["settings-about"]
+    for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+    XCTAssertEqual(row.label, "About")
+    row.tap()
+    XCTAssertTrue(any("about-name").appears(within: 5), "About opens")
+    XCTAssertTrue(any("about-version").exists)
+    XCTAssertEqual(any("about-credit").label, "Baseball Kubb was created by Andy Terveer.")
+    save("about")
+    app.buttons["about-close"].tap()
+    XCTAssertFalse(any("about-name").waitForExistence(timeout: 1), "× closes it")
+    XCTAssertTrue(any("settings-title").exists, "back on Settings")
   }
 
   func testSignedOutHasPitchesAndPlay() {

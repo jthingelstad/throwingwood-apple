@@ -7,11 +7,8 @@ import KubbPitch
   public static var title: String { gameText("About") }
   public static let name = "Throwing Wood"
 
-  /// The credit, only for a player the app shows Baseball to (`ModeLaunch.choices`, as Home
-  /// lists the modes): a mode nobody can see yet is never named.
-  public static func credit(modes: [String]) -> String? {
-    modes.contains("baseball") ? gameText("Baseball Kubb was created by Andy Terveer.") : nil
-  }
+  /// Shown to everyone: every player has every mode in 4.0.
+  public static var credit: String { gameText("Baseball Kubb was created by Andy Terveer.") }
 
   /// This build's label where no board is at hand (the Apple TV's Settings).
   public static func version(app: String) -> VersionLabel? {
