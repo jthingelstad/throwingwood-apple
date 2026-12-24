@@ -113,8 +113,9 @@ import Testing
           #""STEAM-K7QM-3RXT""#,  // the pairing code the Steam game shows, typed to link it
           #"gameText("Verification code")"#,  // the six digits mailed to the recovery address
           #""""#, "AccountText.cityPrompt", "AccountText.code", "AccountText.email", "JoinWords.label",
-          "PickWords.field", "PinWords.none", "PlaceWords.townPrompt",
-          "TagWords.findPlaceholder", "TypedWords.placeholder(model.kind)",
+          #""""#,  // the PIN's four boxes (MakePitch.swift)
+          "PickWords.field", "PlaceWords.townPrompt",
+          "TagWords.findPlaceholder", "placeholder ?? TypedWords.placeholder(model.kind)",
         ].sorted())
     #expect(try file("ThrowReport.swift").contains(#"TextField("", text: $value"#))
   }
