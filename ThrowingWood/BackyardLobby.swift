@@ -17,7 +17,6 @@ struct BackyardLobby: View {
   /// The level ADD A BOT ticks: the last one picked, Team B's first to start.
   @State private var lastPick: String?
   @State private var sheet: Sheet?
-  @State private var confirmNewMatch = false
   @State private var picking: [String: String]?
 
   enum Sheet: Identifiable {
@@ -63,13 +62,6 @@ struct BackyardLobby: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("options")
-    .alert(gameText("You have an unfinished match"), isPresented: $confirmNewMatch) {
-      Button(gameText("Resume")) { model.solo() }
-      Button(gameText("New Match"), role: .destructive) { model.start(throw: throwNow) }
-      Button(gameText("Cancel"), role: .cancel) {}
-    } message: {
-      Text(gameText("Starting a new match will replace your saved game."))
-    }
     .sheet(item: $sheet) { s in sheetView(s) }
     .fullScreenCover(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } })) {
       if let pitch = model.pitch, let row = sceneRow, let before = picking {
@@ -296,13 +288,7 @@ struct BackyardLobby: View {
   }
 
   private func play() {
-    model.perform {
-      if try model.save.holdsUnfinished() {
-        confirmNewMatch = true
-      } else {
-        model.start(throw: throwNow)
-      }
-    }
+    model.start(throw: throwNow)
   }
 }
 

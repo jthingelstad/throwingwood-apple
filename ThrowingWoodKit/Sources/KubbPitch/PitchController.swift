@@ -1528,6 +1528,16 @@ import KubbEngine
     return nameOf(actor)
   }
 
+  /// What everyone on the pitch reads once a side has resigned and the match waits for that
+  /// side's turn (the web's pitch.js `resignLine`); empty otherwise. `asked`: this device's
+  /// own, still behind the others' actions here.
+  public func resignLine(asked: String? = nil) -> String {
+    guard state == .match, let n = try? JSONNode.parse(need), n["kind"]?.string != "over",
+      let side = n["resignPending"]?.string ?? asked else { return "" }
+    if playingSide == side, (match?["players"]?[side]?.items.count ?? 0) <= 1 { return AwayWords.resigned }
+    return AwayWords.resigned((n["teams"]?[side]?.string ?? gameText("Team \(side)")).uppercased())
+  }
+
   public var actorDescription: String {
     guard let n = try? JSONNode.parse(need),
       let actor = try? pitchCall("shownActor", [("need", .raw(need)), ("ctx", context())]).string
@@ -2462,7 +2472,7 @@ import KubbEngine
   }
 
   package var stuckOpening: Bool {
-    guard pitch.variant == "power" || pitch.variant == "baseball", !observing, !pending,
+    guard pitch.variant == nil || pitch.variant == "power" || pitch.variant == "baseball", !observing, !pending,
       state == .match, !awaitingState, pitch.status == .open, job == nil,
       let n = try? JSONNode.parse(need), n["kind"]?.string == "togo",
       n["resignPending"]?.string != nil, let committed = n["blind"]?["committed"] else { return false }

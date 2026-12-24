@@ -840,6 +840,7 @@
 "King Race or Kubb 99" = "King Race eller Kubb 99";
 "King Shot" = "Kongekast";
 "King down early and you are out. Later on, each kubb sends more." = "Vælter du kongen for tidligt, er du ude. Senere sender hver kubb flere.";
+"King down in {0}" = "Kongen væltet på {0}";
 "King of the Woods" = "Skovens konge";
 "King on the rebound" = "Konge på returen";
 "King!" = "Konge!";
@@ -1234,8 +1235,10 @@
 "Out Twice" = "Ude to gange";
 "Out at" = "Røg ud";
 "Out of step" = "Ikke synkroniseret";
+"Out, {0} of {1} in" = "Ude, {0} af {1} tilbage";
 "Outta Here" = "Langt væk";
 "Over" = "Slut";
+"Over to {0}" = "Videre til {0}";
 "Overload" = "Overbelastet";
 "Owned" = "Ejet";
 "PAUSE" = "PAUSE";
@@ -1373,6 +1376,7 @@
 "Popcorn Kubb" = "Popcornkubb";
 "Power" = "Kraft";
 "Power moves" = "Krafttræk";
+"Power {0} to {1}" = "Kraft {0}-{1}";
 "Practice" = "Træn";
 "Practice pitch. " = "Træningsbane. ";
 "Practice. {0}" = "Træning. {0}";
@@ -2067,6 +2071,7 @@
 "Throw-off" = "Kastedyst";
 "Throw-off hit" = "Træffer i kastedyst";
 "Throw-off, round {0} · {1}" = "Kastedyst, runde {0} · {1}";
+"Throw-off, {0}" = "Kastedyst, {0}";
 "Thrower's" = "Kasterens";
 "Throwing Wood Support" = "Hjælp til Throwing Wood";
 "Throwing Wood player" = "Throwing Wood-spiller";
@@ -2393,7 +2398,9 @@
 "baseball.Away" = "Ude";
 "baseball.Home" = "Hjemme";
 "baton" = "kastepind";
+"baton {0}" = "kastepind {0}";
 "batons" = "kastepinde";
+"batons {0} to {1}" = "kastepind {0} til {1}";
 "beginner" = "begynder";
 "blocked" = "blokeret";
 "bot" = "bot";
@@ -2536,6 +2543,7 @@
 "triple" = "triple";
 "triples" = "triples";
 "turn" = "tur";
+"turn {0}" = "tur {0}";
 "turns" = "ture";
 "two" = "to";
 "us" = "os";
@@ -2632,9 +2640,12 @@
 "{0} of 3 strikes" = "{0} af 3 strikes";
 "{0} of 8" = "{0} af 8";
 "{0} of the {1}" = "{0} af {1} inning";
+"{0} of the {1}, {2}" = "{0} af {1} inning, {2}";
 "{0} of {1}" = "{0} AF {1}";
 "{0} of {1} badges started" = "{0} af {1} mærker påbegyndt";
 "{0} of {1} cracks" = "{0} af {1} revner";
+"{0} of {1} cracks, {2} of {3} in" = "{0} af {1} revner, {2} af {3} tilbage";
+"{0} of {1} down" = "{0} af {1} væltet";
 "{0} of {1} favorites" = "{0} af {1} favoritter";
 "{0} of {1} in" = "{0} af {1} tilbage";
 "{0} of {1} kubbs standing" = "{0} af {1} kubber står";
@@ -2673,6 +2684,7 @@
 "{0} throws" = "{0} KASTER";
 "{0} throws first" = "{0} kaster først";
 "{0} throws first · bot" = "{0} kaster først · bot";
+"{0} throws {1}" = "{0} kaster {1}";
 "{0} times" = "{0} gange";
 "{0} to {1}" = "{0}-{1}";
 "{0} took {1} field and {2} base kubbs." = "{0} væltede {1} feltkubber og {2} basekubber.";
@@ -2717,6 +2729,7 @@
 "{0}'s bomb took the king" = "Bomben fra {0} væltede kongen";
 "{0}'s bomb took the king too soon" = "Bomben fra {0} væltede kongen for tidligt";
 "{0}'s games" = "Spil på {0}";
+"{0}'s king is open" = "{0} kan gå efter kongen";
 "{0}'s level" = "Niveau for {0}";
 "{0}'s pitch" = "Banen hos {0}";
 "{0}'s time. {1}." = "Tid for {0}. {1}.";
@@ -2733,6 +2746,7 @@
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} af 5 kubber væltet, kastepinde: {2}{3}";
 "{0}: {1} plays" = "{0}: {1} spiller";
 "{0}: {1}. Choose another" = "{0}: {1}. Vælg et andet";
+"{0}{1}. Carry on where you left off, or start a new one." = "{0}{1}. Fortsæt, hvor du slap, eller start en ny.";
 "{0}’ turn" = "{0} har turen";
 "{0}’s turn" = "{0} har turen";
 "· CONNECTING" = "· FORBINDER";

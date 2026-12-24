@@ -840,6 +840,7 @@
 "King Race or Kubb 99" = "King Race o Kubb 99";
 "King Shot" = "Lanzamiento al rey";
 "King down early and you are out. Later on, each kubb sends more." = "Si el rey cae antes de tiempo, quedas fuera. Más adelante, cada kubb derribado envía más kubbs.";
+"King down in {0}" = "Rey derribado en {0}";
 "King of the Woods" = "Rey del bosque";
 "King on the rebound" = "Rey de rebote";
 "King!" = "¡Rey!";
@@ -1234,8 +1235,10 @@
 "Out Twice" = "Fuera dos veces";
 "Out at" = "Fuera en";
 "Out of step" = "Sin sincronizar";
+"Out, {0} of {1} in" = "Fuera, quedan {0} de {1}";
 "Outta Here" = "¡Fuera de aquí!";
 "Over" = "Fin";
+"Over to {0}" = "Le toca a {0}";
 "Overload" = "Sobrecarga";
 "Owned" = "En tu colección";
 "PAUSE" = "PAUSA";
@@ -1373,6 +1376,7 @@
 "Popcorn Kubb" = "Kubb de palomitas";
 "Power" = "Potencia";
 "Power moves" = "Jugadas especiales";
+"Power {0} to {1}" = "Potencia de {0} a {1}";
 "Practice" = "Práctica";
 "Practice pitch. " = "Campo de práctica. ";
 "Practice. {0}" = "Práctica. {0}";
@@ -2067,6 +2071,7 @@
 "Throw-off" = "Desempate";
 "Throw-off hit" = "Acierto en el desempate";
 "Throw-off, round {0} · {1}" = "Desempate, ronda {0} · {1}";
+"Throw-off, {0}" = "Desempate, {0}";
 "Thrower's" = "Del lanzador";
 "Throwing Wood Support" = "Ayuda de Throwing Wood";
 "Throwing Wood player" = "Jugador de Throwing Wood";
@@ -2393,7 +2398,9 @@
 "baseball.Away" = "Visitante";
 "baseball.Home" = "Local";
 "baton" = "palo";
+"baton {0}" = "palo {0}";
 "batons" = "palos";
+"batons {0} to {1}" = "de {0} a {1} palos";
 "beginner" = "principiante";
 "blocked" = "bloqueado";
 "bot" = "bot";
@@ -2536,6 +2543,7 @@
 "triple" = "triple";
 "triples" = "triples";
 "turn" = "turno";
+"turn {0}" = "turno {0}";
 "turns" = "turnos";
 "two" = "dos";
 "us" = "nosotros";
@@ -2632,9 +2640,12 @@
 "{0} of 3 strikes" = "{0} de 3 strikes";
 "{0} of 8" = "{0} de 8";
 "{0} of the {1}" = "{0} de la {1} entrada";
+"{0} of the {1}, {2}" = "{0} de la {1} entrada, {2}";
 "{0} of {1}" = "{0} de {1}";
 "{0} of {1} badges started" = "{0} de {1} insignias en curso";
 "{0} of {1} cracks" = "{0} de {1} grietas";
+"{0} of {1} cracks, {2} of {3} in" = "{0} de {1} grietas, quedan {2} de {3}";
+"{0} of {1} down" = "{0} de {1} derribados";
 "{0} of {1} favorites" = "{0} de {1} favoritos";
 "{0} of {1} in" = "Siguen en juego {0} de {1}";
 "{0} of {1} kubbs standing" = "{0} de {1} kubbs en pie";
@@ -2673,6 +2684,7 @@
 "{0} throws" = "{0} lanza";
 "{0} throws first" = "{0} lanza primero";
 "{0} throws first · bot" = "{0} lanza primero · bot";
+"{0} throws {1}" = "{0} lanza {1}";
 "{0} times" = "{0} veces";
 "{0} to {1}" = "{0} a {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} derribó {1} kubbs de campo y {2} de base.";
@@ -2717,6 +2729,7 @@
 "{0}'s bomb took the king" = "La bomba de {0} derribó al rey";
 "{0}'s bomb took the king too soon" = "La bomba de {0} derribó al rey antes de tiempo";
 "{0}'s games" = "Partidas de {0}";
+"{0}'s king is open" = "El rey de {0} quedó al descubierto";
 "{0}'s level" = "Nivel de {0}";
 "{0}'s pitch" = "Campo de {0}";
 "{0}'s time. {1}." = "Tiempo de {0}. {1}.";
@@ -2733,6 +2746,7 @@
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0} · {1} de 5 kubbs derribados · Palos {2}{3}";
 "{0}: {1} plays" = "{0}: juega {1}";
 "{0}: {1}. Choose another" = "{0}: {1}. Elige otra opción";
+"{0}{1}. Carry on where you left off, or start a new one." = "{0}{1}. Continúa donde lo dejaste o empieza una partida nueva.";
 "{0}’ turn" = "Turno de {0}";
 "{0}’s turn" = "Turno de {0}";
 "· CONNECTING" = "· CONECTANDO";

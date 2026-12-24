@@ -62,6 +62,21 @@ enum RaceWords {
   static func finishPlace(_ n: Int) -> String { ScreenWords.shared.language == .de ? String(n) : place(n) }
 }
 
+extension RaceScore {
+  /// The race in a few words, from your own lane (the web's speed/index.js `brief`).
+  var brief: String? {
+    guard let me = lanes[lane ?? "A"] else { return nil }
+    if let many {
+      let still = lanes.values.filter { $0.out == nil }.count
+      if me.out != nil { return gameText("Out, \(still) of \(lanes.count) in") }
+      return gameText("\(me.cracks ?? 0) of \(many.cracksOut) cracks, \(still) of \(lanes.count) in")
+    }
+    if let time = me.time { return gameText("King down in \(RaceWords.finish(time))") }
+    if me.out != nil { return gameText("Out") }
+    return gameText("\(min(kubbs, me.progress)) of \(kubbs) down")
+  }
+}
+
 extension RaceScore.Lane {
   var times: [Int] { splits?.items ?? [] }
   /// One for each baseline kubb down, one more for the king.

@@ -840,6 +840,7 @@
 "King Race or Kubb 99" = "King Race eller Kubb 99";
 "King Shot" = "Kungskast";
 "King down early and you are out. Later on, each kubb sends more." = "Faller kungen för tidigt är du ute. Längre fram i spelet skickar varje fälld kubb iväg fler.";
+"King down in {0}" = "Kungen föll på {0}";
 "King of the Woods" = "Skogens kung";
 "King on the rebound" = "Kung på studs";
 "King!" = "Kung!";
@@ -1234,8 +1235,10 @@
 "Out Twice" = "Ute två gånger";
 "Out at" = "Ute vid";
 "Out of step" = "Ur takt";
+"Out, {0} of {1} in" = "Ute, {0} av {1} kvar";
 "Outta Here" = "Borta!";
 "Over" = "Slut";
+"Over to {0}" = "Över till {0}";
 "Overload" = "Överbelastning";
 "Owned" = "Ägs";
 "PAUSE" = "PAUS";
@@ -1373,6 +1376,7 @@
 "Popcorn Kubb" = "Popcornkubb";
 "Power" = "Kraft";
 "Power moves" = "Kraftdrag";
+"Power {0} to {1}" = "Kraft {0} mot {1}";
 "Practice" = "Träna";
 "Practice pitch. " = "Träningsplan. ";
 "Practice. {0}" = "Träning. {0}";
@@ -2067,6 +2071,7 @@
 "Throw-off" = "Särspel";
 "Throw-off hit" = "Träff i särspel";
 "Throw-off, round {0} · {1}" = "Särspel, runda {0} · {1}";
+"Throw-off, {0}" = "Särspel, {0}";
 "Thrower's" = "Kastarens";
 "Throwing Wood Support" = "Hjälp med Throwing Wood";
 "Throwing Wood player" = "Throwing Wood-spelare";
@@ -2393,7 +2398,9 @@
 "baseball.Away" = "Borta";
 "baseball.Home" = "Hemma";
 "baton" = "kastpinne";
+"baton {0}" = "kastpinne {0}";
 "batons" = "kastpinnar";
+"batons {0} to {1}" = "kastpinnar {0} till {1}";
 "beginner" = "nybörjare";
 "blocked" = "blockerad";
 "bot" = "bot";
@@ -2536,6 +2543,7 @@
 "triple" = "trippel";
 "triples" = "tripplar";
 "turn" = "omgång";
+"turn {0}" = "omgång {0}";
 "turns" = "omgångar";
 "two" = "två";
 "us" = "oss";
@@ -2632,9 +2640,12 @@
 "{0} of 3 strikes" = "{0} av 3 strikes";
 "{0} of 8" = "{0} av 8";
 "{0} of the {1}" = "{0} av {1} omgången";
+"{0} of the {1}, {2}" = "{0} av {1} omgången, {2}";
 "{0} of {1}" = "{0} av {1}";
 "{0} of {1} badges started" = "{0} av {1} märken påbörjade";
 "{0} of {1} cracks" = "{0} av {1} sprickor";
+"{0} of {1} cracks, {2} of {3} in" = "{0} av {1} sprickor, {2} av {3} kvar";
+"{0} of {1} down" = "{0} av {1} fällda";
 "{0} of {1} favorites" = "{0} av {1} favoriter";
 "{0} of {1} in" = "{0} av {1} kvar";
 "{0} of {1} kubbs standing" = "{0} av {1} kubbar står";
@@ -2673,6 +2684,7 @@
 "{0} throws" = "{0} kastar";
 "{0} throws first" = "{0} kastar först";
 "{0} throws first · bot" = "{0} kastar först · bot";
+"{0} throws {1}" = "{0} kastar {1}";
 "{0} times" = "{0} gånger";
 "{0} to {1}" = "{0} till {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} fällde {1} fältkubbar och {2} baskubbar.";
@@ -2717,6 +2729,7 @@
 "{0}'s bomb took the king" = "Bomben från {0} fällde kungen";
 "{0}'s bomb took the king too soon" = "Bomben från {0} fällde kungen för tidigt";
 "{0}'s games" = "Matcher för {0}";
+"{0}'s king is open" = "Kungen är fri för {0}";
 "{0}'s level" = "Nivå för {0}";
 "{0}'s pitch" = "Plan för {0}";
 "{0}'s time. {1}." = "Tid för {0}. {1}.";
@@ -2733,6 +2746,7 @@
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} av 5 kubbar fällda, kastpinnar: {2}{3}";
 "{0}: {1} plays" = "{0}: {1} spelar";
 "{0}: {1}. Choose another" = "{0}: {1}. Välj ett annat";
+"{0}{1}. Carry on where you left off, or start a new one." = "{0}{1}. Fortsätt där du slutade eller börja om.";
 "{0}’ turn" = "Tur för {0}";
 "{0}’s turn" = "Tur för {0}";
 "· CONNECTING" = "· ANSLUTER";

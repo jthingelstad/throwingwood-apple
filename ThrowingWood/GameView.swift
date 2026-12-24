@@ -136,7 +136,8 @@ struct GameView: View {
               // pages it pushes
               PickHome(model: model)
               #endif
-            case .options: BackyardLobby(model: model)
+            case .options:
+              if model.keptWaits { KeptMatchCard(model: model) } else { BackyardLobby(model: model) }
             case .settings: SettingsCard(model: model)
             case .howTo: HowToCard(model: model)
             case .practiceMenu: PracticeMenu(model: model)
