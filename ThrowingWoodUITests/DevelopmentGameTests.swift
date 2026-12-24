@@ -163,7 +163,8 @@ import XCTest
       if mode == "many" { tap("hand.mode.many") }
       if mode == "power" { XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Beta'")).firstMatch.exists) }
       picture(mode + "-setup")
-      tap(control("hand.resume").exists ? "hand.resume" : "hand.start")
+      if mode == "power" { app.typeKey(.return, modifierFlags: []) } // the setup's main button
+      else { tap(control("hand.resume").exists ? "hand.resume" : "hand.start") }
       XCTAssertTrue(control("hand.menu").waitForExistence(timeout: 8))
       if control("hand.skipBot").exists { tap("hand.skipBot") }
       XCTAssertTrue(control("hand.board").waitForExistence(timeout: 10))
@@ -175,9 +176,22 @@ import XCTest
         tap("hand.feedback")
         XCTAssertTrue(app.buttons["CANCEL"].waitForExistence(timeout: 5), "the feedback card")
         picture("feedback")
+        let field = app.textFields.firstMatch.exists ? app.textFields.firstMatch : app.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "somewhere to write")
+        field.tap()
         app.buttons["CANCEL"].tap()
         XCTAssertTrue(control("hand.feedback").waitForExistence(timeout: 5), "back on the game's menu")
         XCTAssertFalse(app.buttons["CANCEL"].exists)
+        // The keyboard is the game's again after the field had it: Esc closes the menu and
+        // opens it, and the arrows and Return choose Continue.
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(control("hand.feedback").waitForNonExistence(timeout: 5), "Esc closes the menu")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(control("hand.feedback").waitForExistence(timeout: 5), "Esc opens the menu")
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(control("hand.feedback").waitForNonExistence(timeout: 5), "Return presses Continue")
+        tap("hand.menu")
       }
       tap("hand.close")
     }
