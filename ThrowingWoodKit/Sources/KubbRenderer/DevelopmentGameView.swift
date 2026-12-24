@@ -209,7 +209,15 @@ public struct ModeGameView: View {
     .onChange(of: shell.room != nil) { _, _ in shell.game?.board.reduceMotion = reduced }
     .onChange(of: reduced, initial: true) { _, value in shell.game?.board.reduceMotion = value }
     .disabled(shell.busy)
-    .overlay { if shell.busy { ProgressView().padding(16).background(.regularMaterial, in: Capsule()) } }
+    .overlay {
+      if shell.busy {
+        ProgressView().padding(16).background(.regularMaterial, in: Capsule())
+          #if os(tvOS)
+          // The remote's Menu goes to what has the focus, and everything else is disabled.
+          .focusable()
+          #endif
+      }
+    }
     .alert(ActiveWords.title, isPresented: $shell.elsewhere) {
       Button(ActiveWords.useHere) {
         shell.request {
@@ -233,7 +241,15 @@ public struct ModeGameView: View {
 
   /// Menu on the remote, Esc on a keyboard, B or Menu on a controller.
   private func back() {
-    guard !shell.busy, report == nil else { return }
+    if shell.busy {
+      switch BusyBack.of(room: shell.room != nil, link: launch?.link != nil) {
+      case .wait: break
+      case .cancel: shell.cancel()
+      case .close: shell.cancel(); launch?.exit(false, false)
+      }
+      return
+    }
+    guard report == nil else { return }
     if other { other = false }
     else if shop { shop = false; buyID = nil; shell.resume() }
     else if shell.game?.replay != nil { shell.leave() }
@@ -622,7 +638,7 @@ public struct ModeGameView: View {
         Text(replay.info.differs ? SoloReplay.differs : replay.info.count)
           .font(.headline).padding(10).foregroundStyle(.white).background(.black.opacity(0.8))
         Spacer()
-        Button(gameText("Back")) { shell.leave() }.frame(maxWidth: 140)
+        Button(gameText("Back")) { shell.leave() }.frame(maxWidth: 140 * HandScale.of)
       }
       Spacer()
       HStack {
@@ -637,7 +653,7 @@ public struct ModeGameView: View {
         Button { shell.run { try replay.nextThrow() } } label: { Image(systemName: "forward.end.fill") }
           .accessibilityLabel(gameText("NEXT THROW"))
         Button(String(Int(replay.speed)) + "×") { replay.nextSpeed() }
-      }.frame(maxWidth: 490)
+      }.frame(maxWidth: 490 * HandScale.of)
     }.padding(12).buttonStyle(HandButton())
   }
 
@@ -843,10 +859,10 @@ public struct ModeGameView: View {
                 Image(systemName: "chevron.right")
               }.accessibilityLabel(gameText("Aim right"))
             }
-            Spacer(minLength: info.canThrow ? 146 : 0)
+            Spacer(minLength: info.canThrow ? HandScale.button.width + 6 : 0)
           }
           .buttonStyle(HandButton())
-          .frame(maxWidth: 520)
+          .frame(maxWidth: 520 * HandScale.of)
           .frame(maxWidth: .infinity, alignment: .leading)
         }
       }
@@ -857,7 +873,7 @@ public struct ModeGameView: View {
       .disabled(info.canThrow)
       #endif
       if info.canThrow {
-        let button = ThrowHud.button
+        let button = HandScale.button
         Color.clear.frame(width: button.width, height: button.height)
           .accessibilityElement()
           .accessibilityLabel(shell.words.button(info.step))
@@ -1008,7 +1024,7 @@ private struct HandCard<Content: View>: View {
           .background(RoundedRectangle(cornerRadius: 10).fill(handPaper)
             .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: 4))
           .overlay(RoundedRectangle(cornerRadius: 10).stroke(.black, lineWidth: 3))
-          .frame(maxWidth: 610)
+          .frame(maxWidth: 610 * HandScale.of)
           .padding(14)
           .frame(maxWidth: .infinity)
       }
@@ -1130,12 +1146,12 @@ private struct HandLook: ButtonStyle {
   @Environment(\.isFocused) private var focused
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.custom("LondrinaSolid-Black", size: 21, relativeTo: .headline))
+      .font(.custom("LondrinaSolid-Black", size: 21 * HandScale.of, relativeTo: .headline))
       .multilineTextAlignment(.center)
       .minimumScaleFactor(0.78)
       .foregroundStyle(.black)
       .padding(.horizontal, 6)
-      .frame(maxWidth: .infinity, minHeight: 48)
+      .frame(maxWidth: .infinity, minHeight: 48 * HandScale.of)
       .background(active ? Color(red: 1, green: 0.76, blue: 0.12) : handPaper,
                   in: RoundedRectangle(cornerRadius: 6))
       .overlay(RoundedRectangle(cornerRadius: 6).stroke(.black, lineWidth: 2.5))
@@ -1275,6 +1291,13 @@ private struct HandInfo: Equatable {
   func foreground() {
     suspended = false
     room?.foreground()
+  }
+
+  /// Gives up what is being opened, and nothing else.
+  func cancel() {
+    work?.cancel()
+    departure = nil
+    retry = nil
   }
 
   func leave() {
@@ -1431,15 +1454,14 @@ private struct HandInfo: Equatable {
       let right = room?.online.sideName("B") ?? gameText("Bot")
       state.title = "\(half) \(score.inning)/\(score.innings)  ·  \(left) \(a) – \(b) \(right)"
       let unit = gameText(score.unlimited != true && score.batonsLeft == 1 ? "baton" : "batons")
-      let action = room?.online.turnLabel ?? (state.bot ? gameText("Bot throws") : gameText("Your throw"))
-      state.detail = (action.isEmpty ? gameText("Waiting for the others") : action) + " · "
+      state.detail = TurnWords.of(room: room?.online.turnLabel, bot: state.bot) + " · "
         + (score.unlimited == true ? "∞" : String(score.batonsLeft)) + " " + unit
         + " · " + gameText("Strikes") + " \(score.strikes)/3"
       if score.unlimited == true { state.detail! += "\n" + gameText("The last inning never runs dry: batons keep coming until three strikes.") }
     } else if board.need == nil {
       state.title = gameText("Practice")
     } else {
-      state.title = state.bot ? gameText("Bot throws") : gameText("Your throw")
+      state.title = TurnWords.of(room: room?.online.turnLabel, bot: state.bot)
       if board.need?.setup?.kingShot == true { state.detail = gameText("The king shot") }
       else if board.projectile == "kubb" { state.detail = gameText("Throw the kubb into their half") }
       else { state.detail = HeaderWords.aimsAt(board.railAt) }
@@ -1503,7 +1525,7 @@ extension Notification.Name {
   private var safe: ScreenInsets {
     ScreenInsets(top: safeAreaInsets.top, left: safeAreaInsets.left, bottom: safeAreaInsets.bottom, right: safeAreaInsets.right)
   }
-  private var button: CGRect { ThrowHud.throwButton(size: bounds.size, safe: safe) }
+  private var button: CGRect { ThrowHud.throwButton(size: bounds.size, safe: safe, button: HandScale.button) }
   private var board: PitchSession { game.board }
 
   init(shell: HandShell, game: HandGame) {
@@ -1655,7 +1677,7 @@ extension Notification.Name {
     }
     let words = shell.words
     let picture = game.hand?.frame(at: now)
-    let box = HandOverlay.bounds(size: bounds.size, safe: safe)
+    let box = HandOverlay.bounds(size: bounds.size, safe: safe, button: HandScale.button)
     HandOverlay.draw(in: c, bounds: box, frame: picture, piece: board.projectile == "kubb" ? .kubb : .baton,
                      words: words, reduceMotion: board.reduceMotion)
     let label = words.button(game.hand?.step ?? .throw)
@@ -1667,12 +1689,13 @@ extension Notification.Name {
     let tip = picture == nil ? board.result?.headline ?? hint : hint
     if let tip {
       let beside = picture != nil && button.minX - safe.left > 160
-      let maxWidth = beside ? min(440, button.minX - safe.left - 20) : min(bounds.width - safe.left - safe.right - 26, 440)
-      let font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+      let widest = 440 * HandScale.of
+      let maxWidth = beside ? min(widest, button.minX - safe.left - 20) : min(bounds.width - safe.left - safe.right - 26, widest)
+      let font = UIFont.systemFont(ofSize: 16 * HandScale.of, weight: .semibold)
       let paragraph = NSMutableParagraphStyle()
       paragraph.alignment = .center
       let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white, .paragraphStyle: paragraph]
-      let size = (tip as NSString).boundingRect(with: CGSize(width: maxWidth - 22, height: 80),
+      let size = (tip as NSString).boundingRect(with: CGSize(width: maxWidth - 22, height: 80 * HandScale.of),
         options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attrs, context: nil).integral.size
       let width = min(maxWidth, size.width + 22)
       let x = beside ? button.minX - width - 10 : (bounds.width - width) / 2
@@ -1688,7 +1711,7 @@ extension Notification.Name {
     UIColor.black.setStroke()
     shape.lineWidth = 3
     shape.stroke()
-    let font = UIFont(name: "LondrinaSolid-Black", size: 24) ?? .boldSystemFont(ofSize: 22)
+    let font = UIFont(name: "LondrinaSolid-Black", size: 24 * HandScale.of) ?? .boldSystemFont(ofSize: 22 * HandScale.of)
     let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black]
     let s = (label as NSString).size(withAttributes: attrs)
     (label as NSString).draw(at: CGPoint(x: button.midX - s.width / 2, y: button.midY - s.height / 2), withAttributes: attrs)
