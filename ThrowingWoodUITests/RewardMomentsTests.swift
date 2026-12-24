@@ -182,7 +182,9 @@ import XCTest
     let asked = app.textFields["signin-email"]
     XCTAssertFalse(asked.waitForExistence(timeout: 6), "signed in already")
     save("alert-cold")
-    XCTAssertTrue(app.staticTexts["Baseball Kubb"].firstMatch.exists, "the mode's own screen")
+    // the setup card writes the mode's name in capitals
+    XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Baseball Kubb'")).firstMatch.exists, "the mode's own screen")
+    XCTAssertTrue(any(app, "hand.exit").exists, "the mode's own screen")
     XCTAssertFalse(any(app, "hand.makeProfile").exists)
     XCTAssertFalse(app.alerts.firstMatch.exists, "no error over it")
   }
