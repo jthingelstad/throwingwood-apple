@@ -65,11 +65,14 @@ import XCTest
     }
     // out of Kubb 99 the end shows at once, and again when the others are done
     func resign(_ out: () -> Void = {}) {
-      if !control("hand.endTitle").waitForExistence(timeout: 1) {
-        tap("hand.menu")
-        tap("hand.resign")
-        XCTAssertTrue(control("hand.endTitle").waitForExistence(timeout: 20))
+      // The race runs on, and may end on its own here. A hosted runner once found the menu
+      // out of reach for a moment too: look again, for half a minute at most.
+      let end = Date().addingTimeInterval(30)
+      while Date() < end, !control("hand.endTitle").waitForExistence(timeout: 1) {
+        if control("hand.resign").exists, control("hand.resign").isHittable { control("hand.resign").tap() }
+        else if control("hand.menu").exists, control("hand.menu").isHittable { control("hand.menu").tap() }
       }
+      XCTAssertTrue(control("hand.endTitle").waitForExistence(timeout: 20))
       guard control("hand.finishing").exists else { return }
       out()
       XCTAssertTrue(control("hand.finishing").waitForNonExistence(timeout: 120))
