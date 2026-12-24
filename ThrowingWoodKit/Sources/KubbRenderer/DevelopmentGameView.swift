@@ -1079,12 +1079,28 @@ private struct HandMarker: UIViewRepresentable {
 private final class HandTarget: UIView {
   var trigger: (() -> Void)?
   var main = false, card = false
+  /// Thick black with a light line round it: one or the other shows on yellow, on cream and
+  /// on a dark scene.
+  private lazy var halo: CALayer = {
+    let line = CALayer()
+    line.borderColor = UIColor.white.cgColor
+    line.borderWidth = 3
+    line.cornerRadius = 10
+    layer.addSublayer(line)
+    return line
+  }()
   var chosen = false {
     didSet {
-      layer.borderColor = UIColor.systemBlue.cgColor
+      layer.borderColor = UIColor.black.cgColor
       layer.cornerRadius = 7
-      layer.borderWidth = chosen ? 4 : 0
+      layer.borderWidth = chosen ? 5 : 0
+      halo.isHidden = !chosen
     }
+  }
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    halo.frame = bounds.insetBy(dx: -3, dy: -3)
+    halo.isHidden = !chosen
   }
   var rect: CGRect { convert(bounds, to: nil) }
 }
@@ -1164,7 +1180,8 @@ private struct HandLook: ButtonStyle {
       .background(RoundedRectangle(cornerRadius: 6).fill(.black).offset(y: configuration.isPressed ? 0 : 2))
       .offset(y: configuration.isPressed ? 2 : 0)
       .scaleEffect(focused ? 1.08 : 1)
-      .overlay(RoundedRectangle(cornerRadius: 7).stroke(.blue, lineWidth: focused ? 4 : 0))
+      .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.black, lineWidth: focused ? 5 : 0))
+      .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white, lineWidth: focused ? 3 : 0).padding(-3))
       .contentShape(Rectangle())
   }
 }
