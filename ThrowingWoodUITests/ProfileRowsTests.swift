@@ -86,7 +86,11 @@ import XCTest
     for _ in 0..<6 where !clearOfBar(delete) { app.swipeUp() }
     XCTAssertTrue(clearOfBar(everywhere), "SIGN OUT EVERYWHERE is visible in Settings")
     XCTAssertTrue(clearOfBar(delete), "DELETE ACCOUNT is too")
+    // the privacy policy is the last thing there, under About
+    for _ in 0..<4 where !clearOfBar(any("settings-privacy")) { app.swipeUp() }
+    XCTAssertTrue(clearOfBar(any("settings-privacy")), "the privacy policy is in the app")
     save("settings-foot")
+    for _ in 0..<4 where !everywhere.isHittable { app.swipeDown() }
     everywhere.tap()
     XCTAssertTrue(app.buttons["signout-all-no"].appears(within: 5), "it asks first")
     app.buttons["signout-all-no"].tap()
