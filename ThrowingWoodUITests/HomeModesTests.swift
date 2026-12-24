@@ -19,6 +19,7 @@ import XCTest
     if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
     app.launchEnvironment["SOCIAL"] = "accounts"
     app.launchEnvironment["HOME_MODE"] = mode
+    app.launchEnvironment["MODE_SAVES_REVIEW"] = new ? UUID().uuidString : nil
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
@@ -124,7 +125,6 @@ import XCTest
     for id in ["mode-play", "mode-level", "mode-friend"] { XCTAssertFalse(control(id).exists, id) }
     picture("locked")
     control("modes-now").tap()
-    // no other test leaves a saved game of Baseball's, which would keep it open
     let locked = control("mode-locked.baseball")
     XCTAssertTrue(locked.waitForExistence(timeout: 5))
     XCTAssertTrue(locked.label.contains("Finish a game of Kubb to open this mode."))

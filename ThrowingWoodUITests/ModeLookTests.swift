@@ -185,6 +185,7 @@ import XCTest
     if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
     app.launchEnvironment["SOCIAL"] = "accounts"
     app.launchEnvironment["HOME_MODE"] = "kubb"
+    app.launchEnvironment["MODE_SAVES_REVIEW"] = UUID().uuidString
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
