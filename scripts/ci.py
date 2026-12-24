@@ -116,6 +116,28 @@ def source_suites(path):
     return {candidate} if candidate in declared()[module] else {module}
 
 
+# Folders outside the kit whose files some kit suites read as text (SettingsScopesTests lists
+# every text field in ThrowingWood/). Found in the test files, so a new reader needs no list.
+APP_FOLDERS = ("ThrowingWood", "ThrowingWoodTV", "PitchDisplay", "ThrowingWoodUITests", "ThrowingWoodTVUITests")
+
+
+@lru_cache(maxsize=1)
+def app_readers():
+    """Each app folder and the kit suites that read its files. A kit test reaches a file outside
+    its bundle only from its own #filePath, and names the folder in a string."""
+    found = {folder: set() for folder in APP_FOLDERS}
+    for file in TESTS.rglob("*.swift"):
+        text = file.read_text()
+        if "#filePath" not in text:
+            continue
+        suites = set(re.findall(r"\b(?:class|struct|enum)\s+(\w+Tests)\b", text))
+        for folder in APP_FOLDERS:
+            if re.search(rf'["/]{folder}["/]', text):
+                # a helper with no suite of its own may serve any suite of its target
+                found[folder].update(suites or {file.relative_to(TESTS).parts[0]})
+    return found
+
+
 # Scripts no build or test on a pull request's Macs runs. scripts/test-ci.py, on Linux,
 # checks the release ones.
 RELEASE_ONLY = {"scripts/" + name for name in (
@@ -196,6 +218,9 @@ def plan(paths, broad=False):
             continue
         docs = False
         stem = Path(path).stem
+        if reading := app_readers().get(path.split("/")[0]):
+            targets.add("kit")
+            suites.update(reading)
         if path in ("ThrowingWood/MacSmoke.swift", "Config/ThrowingWoodMac.entitlements",
                     "ThrowingWood.xcodeproj/xcshareddata/xcschemes/ThrowingWoodMac.xcscheme",
                     "scripts/mac-build.sh", "scripts/mac-smoke.py", "scripts/mac-menu-check.swift",

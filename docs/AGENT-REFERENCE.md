@@ -97,7 +97,9 @@ review steps.
   kit change, `fullMatch` plays whole matches. A
   `// ci-reads: PitchController` line above a suite runs it when that kit source changes;
   a `// ci-screens: HomeShell` line in a UI test file runs that file's suites when that
-  app file changes. Otherwise a source runs its declared `<stem>Tests`, then its whole
+  app file changes. A kit suite that reads the app's own files (through `#filePath`, as
+  `SettingsScopesTests` does) runs when a file in that app folder changes; the planner finds
+  those by itself. Otherwise a source runs its declared `<stem>Tests`, then its whole
   test module. Use the manual test workflow with broad enabled for all kit suites and
   every app's build, and the manual nightly workflow for the screen tests. A kit run is one parallel pass over its
   selection: no suite waits on the host's time (`KitClock`, below), so none
