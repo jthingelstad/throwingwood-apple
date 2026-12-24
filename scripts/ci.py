@@ -240,6 +240,12 @@ def vendor(paths, broad=False):
     return broad or not paths or any(p.startswith(VENDOR) for p in paths)
 
 
+# The two longest iPhone suites, about five minutes each on a CI runner. After a slow
+# nine minute build they do not both fit one runner's 20 minutes (#441), so together they
+# are shared out as a larger run is, one on each.
+LONG_UI = {"DevelopmentGameTests", "ProfileRowsTests"}
+
+
 def iphone_groups(ui):
     """Use one runner for small selections. Share one build for larger runs."""
     def only(names):
@@ -250,7 +256,8 @@ def iphone_groups(ui):
         # the complement, so new and renamed tests are always included.
         first = ["BackyardTests", "PitchCardPageTests", "ProfileRowsTests"]
         return [only(first), ["-skip-testing:ThrowingWoodUITests/" + name for name in first]]
-    if len(ui) >= 5:
+    if len(ui) >= 5 or LONG_UI <= set(ui):
+        ui = sorted(ui, key=lambda name: (name not in LONG_UI, name))
         return [only(ui[::2]), only(ui[1::2])]
     return [only(ui)] if ui else []
 
