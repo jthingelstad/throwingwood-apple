@@ -239,12 +239,6 @@ public struct ModeGameView: View {
     }
   }
 
-  /// Whose game Baseball is, quietly, before one starts (the web's How it plays page).
-  private var credit: some View {
-    Text(HandGame.baseballCredit).font(.caption).foregroundStyle(.secondary)
-      .accessibilityIdentifier("hand.credit")
-  }
-
   private func setup(_ game: HandGame) -> some View {
     let saved = mode != .practice && ((try? game.save(mode).holdsUnfinished()) == true)
     let choices: [HandGame.Mode] = launch == nil ? [.kubb, .baseball, .practice] : mode.racing ? [.kingrace, .many] : []
@@ -275,7 +269,6 @@ public struct ModeGameView: View {
       if mode == .baseball {
         Text(gameText("Each baseline kubb scores a run. Field kubbs score no runs."))
           .font(.subheadline)
-        credit
       }
       if !saved && launch?.canStart == false {
         Text(gameText("This mode is currently unavailable."))
@@ -534,11 +527,7 @@ public struct ModeGameView: View {
       case .connecting, .reconnecting:
         Text(gameText("Reconnecting…"))
       case .lobby:
-        if mode == .baseball {
-          Text(ScreenWords.shared.label("\(room.innings) innings"))
-          // a friend with a link comes straight here, past the start screen
-          credit
-        }
+        if mode == .baseball { Text(ScreenWords.shared.label("\(room.innings) innings")) }
         Text(room.online.link.code.uppercased()).font(.title2.monospaced().bold())
           .accessibilityIdentifier("hand.invite")
         switchButton

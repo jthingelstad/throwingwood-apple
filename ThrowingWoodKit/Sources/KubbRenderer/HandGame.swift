@@ -94,7 +94,6 @@ struct BaseballScore: Decodable {
   private var miss: (reason: HandThrow.Miss, at: TimeInterval)?
   private let lag: TimeInterval
   static let learned = "pitch.handTaught"
-  static var baseballCredit: String { gameText("Baseball Kubb was created by Andy Terveer.") }
   static let levelKey = "pitch.handLevel"
   var active: Bool { current != nil || replay != nil }
   var swinging: Bool { hand?.aimLocked == true }

@@ -16,7 +16,6 @@ import XCTest
       XCUIRemote.shared.press(.select)
     }
     choose("mode.baseball")
-    XCTAssertTrue(app.staticTexts["hand.credit"].waitForExistence(timeout: 5), "who made Baseball Kubb")
     choose("start")
     let board = app.descendants(matching: .any)["hand.board"].firstMatch
     XCTAssertTrue(board.waitForExistence(timeout: 15))

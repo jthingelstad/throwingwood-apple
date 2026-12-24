@@ -140,8 +140,9 @@ The web's 1.77.0 (`src/ui/playing-now.js`, `src/ui/pitch-card.js`; docs/MULTIPLA
   web's shell; a tab picked closes it, its back returns to the tab): white
   sections of rows, This device (Sound, Haptics, App
   icon), Your games (Throw), and signed in Account (Signed in as, Newsletter, Download my
-  data), SIGN OUT and EVERYWHERE (asks first), DELETE ACCOUNT, the version. A row with
-  choices opens a centred card of them, never a sheet. The web's Throw side has no
+  data), SIGN OUT and EVERYWHERE (asks first), DELETE ACCOUNT, then About (`AboutRows`,
+  `AboutWords`: the name, the version, and who made Baseball Kubb for a player who has
+  Baseball). A row with choices opens a centred card of them, never a sheet. The web's Throw side has no
   Apple setting yet.
 - **Your pitches** (3.0 polish, the YourPitches board; the web's `you.js` `yourPitches`):
   `YourPitchesPage`, pushed from You's Your pitches row (`HomePage.yourPitches`), from `GET
