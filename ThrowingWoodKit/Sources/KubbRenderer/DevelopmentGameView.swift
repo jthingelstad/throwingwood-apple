@@ -1536,7 +1536,7 @@ extension Notification.Name {
       if listening {
         padsChanged()
         // a card's text field can still have the keyboard while it fades out
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.claim() }
+        reclaim()
       } else { release() }
     } else if listening && !isFirstResponder {
       DispatchQueue.main.async { [weak self] in self?.claim() }
@@ -1560,6 +1560,14 @@ extension Notification.Name {
       } else if isFirstResponder {
         resignFirstResponder()
       }
+    }
+  }
+  /// A card can take a moment to go, longer on a slow device, and nothing says when it has.
+  private func reclaim(_ tries: Int = 20) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+      guard let self, listening, !isFirstResponder else { return }
+      claim()
+      if !isFirstResponder, tries > 1 { reclaim(tries - 1) }
     }
   }
   /// Takes the keyboard back after a text field or a card had it, but never from a field
