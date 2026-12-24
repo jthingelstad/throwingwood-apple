@@ -7,7 +7,7 @@ import XCTest
 /// PITCH_CARD_REVIEW, CHIPS_REVIEW) and services use port 1 or a loopback fixture, so nothing leaves
 /// the simulator. TW_SHOTS_DIR keeps a picture of each screen.
 @MainActor final class ProfileRowsTests: XCTestCase {
-  private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false, linked: String? = nil) -> XCUIApplication {
+  private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false, linked: String? = nil, more: [String: String] = [:]) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["SOCIAL"] = social
     app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
@@ -19,6 +19,7 @@ import XCTest
       app.launchEnvironment[service] = service == "PITCH_DEV_PORT" ? "1" : port
     }
     if backyard { app.launchEnvironment["MATCH_REVIEW"] = "options" }
+    app.launchEnvironment.merge(more) { $1 }
     app.launch()
     if !backyard { HomeAccountChipTests.pastTheOpening(app) }
     return app
@@ -105,8 +106,6 @@ import XCTest
     XCTAssertFalse(any("badge-card").waitForExistence(timeout: 1), "× closes it")
   }
 
-  /// Chips (3.0) in the Locker: hidden while social.chips is off, shown when it is on, or
-  /// with it off for an account the api marks `preview`.
   /// Linking open and recovery not: a linked Apple can still be managed (web #816).
   func testALinkedAppleIsManagedWithoutRecovery() {
     let app = launch("accounts,badges,appleLink", linked: "apple,steam")
@@ -121,6 +120,39 @@ import XCTest
     save("manage-apple")
   }
 
+  /// Apple's hidden addresses are long: "Signed in as" was squeezed to a column of single
+  /// letters beside one (Jamie, 2026-12-23).
+  func testAHiddenAddressLeavesItsLabelReadable() {
+    let app = launch("accounts", linked: "apple", more: ["REVIEW_EMAIL": "abcde12fgh@privaterelay.appleid.com"])
+    XCTAssertTrue(app.buttons["home-settings"].appears(within: 15))
+    app.buttons["home-settings"].tap()
+    let row = app.descendants(matching: .any)["account-email"]
+    XCTAssertTrue(row.appears(within: 5))
+    for _ in 0..<6 where !row.isHittable { app.swipeUp() }
+    save("hidden-address")
+    XCTAssertLessThan(row.frame.height, 90, "the label is on one line")
+  }
+
+  /// SAVE waits for an avatar, so the card says so until one is picked.
+  func testANewProfileSaysWhySaveIsOff() {
+    let app = launch("accounts", more: ["REVIEW_CARD": "none"])
+    XCTAssertTrue(app.buttons["home-make-card"].appears(within: 15))
+    app.buttons["home-make-card"].tap()
+    let make = app.buttons["MAKE YOUR PROFILE"]
+    if make.appears(within: 3) { make.tap() }
+    let needed = app.staticTexts["card-king-needed"]
+    XCTAssertTrue(needed.appears(within: 5), "it asks for an avatar")
+    XCTAssertFalse(app.buttons["card-save"].isEnabled)
+    save("new-profile")
+    let king = app.buttons["card-king-day"]
+    for _ in 0..<4 where !king.isHittable { app.swipeUp() }
+    king.tap()
+    XCTAssertTrue(app.buttons["card-save"].isEnabled, "picked, SAVE is on")
+    XCTAssertFalse(needed.exists)
+  }
+
+  /// Chips (3.0) in the Locker: hidden while social.chips is off, shown when it is on, or
+  /// with it off for an account the api marks `preview`.
   func testChipsShowWithTheSwitchOrAPreview() {
     for (social, review, shown) in [
       ("accounts,badges,emotes", "1", false), ("accounts,badges,chips,emotes", "1", true),

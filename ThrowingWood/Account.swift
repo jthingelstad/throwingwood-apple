@@ -61,6 +61,7 @@ enum AccountText {
     "Everyone on a pitch with you sees your profile. Players who are not regulars on your pitches see only your country."
   static let name = "Name"
   static let king = "Avatar"
+  static let kingNeeded = "Pick one to save your profile."
   static let city = "City"
   static let cityPrompt = "Search for your city"
   static let cityNone = "No city by that name. Try another spelling."
@@ -163,9 +164,12 @@ extension GameModel {
       // of an invented city: no api asked
       if let name = ProcessInfo.processInfo.environment["REVIEW_ACCOUNT"], !name.isEmpty {
         let city = AccountCity.read(try? JSONNode.parse(#"{"name":"Duluth","region":"Minnesota","country":"US"}"#))
+        // REVIEW_EMAIL: their address, as long as Apple's hidden ones; REVIEW_CARD=none: made
+        // a moment ago, with no profile yet
+        let env = ProcessInfo.processInfo.environment
         var player = Account(
-          id: "review", email: "player@example.com", newsletter: false,
-          card: AccountCard(name: name, king: "snow", city: city), tag: "#K7QM3RXT",
+          id: "review", email: env["REVIEW_EMAIL"] ?? "player@example.com", newsletter: false,
+          card: env["REVIEW_CARD"] == "none" ? nil : AccountCard(name: name, king: "snow", city: city), tag: "#K7QM3RXT",
           emotes: EmoteReview.mine() == nil
             ? [] : [EmoteCount(id: "on-fire", count: 12), EmoteCount(id: "ready", count: 7), EmoteCount(id: "crown-tip", count: 3)])
         // REVIEW_LINKED=apple,steam: the sign-in methods linked to it
@@ -552,6 +556,8 @@ struct PlayerCardEditor: View {
         }
         if typed != nil { TypedSwap(typing: $typing, id: "card-name-swap") }
         Text(AccountText.king).labelStyle().accessibilityHidden(true)
+        // why SAVE is off: the player exists already, the profile needs a face
+        if king == nil { Text(AccountText.kingNeeded).helperText().accessibilityIdentifier("card-king-needed") }
         kings
         Text(AccountText.city).labelStyle().accessibilityHidden(true)
         Text(AccountText.cityOptional).helperText()
