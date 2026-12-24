@@ -8,6 +8,8 @@ struct MacControls: ViewModifier {
   let model: GameModel
   @Environment(\.scenePhase) private var phase
   private var input: MacInput { model.mac }
+  /// The controller is this view's: the lesson and the modes bind it to their own board.
+  private var ordinary: Bool { phase == .active && model.modeLaunch == nil }
 
   func body(content: Content) -> some View {
     content
@@ -33,17 +35,26 @@ struct MacControls: ViewModifier {
         if input.showControls { MacControlsCard(input: input) }
       }
       .onChange(of: phase, initial: true) { _, phase in
-        if phase == .active { input.controller.connect(model) }
+        if ordinary { input.controller.reclaim(model) }
+        else if model.modeLaunch != nil { input.controller.stopRepeats() }
         else {
           input.controller.disconnect()
           input.timing = nil
         }
       }
       .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidConnect)) { _ in
-        if phase == .active { input.controller.connect(model) }
+        if ordinary { input.controller.connect(model) }
       }
       .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidDisconnect)) { _ in
-        if phase == .active { input.controller.connect(model) }
+        if ordinary { input.controller.connect(model) }
+      }
+      // back from a lesson or a mode: at once, and again when its board has let go (the cover
+      // closes after the launch has gone)
+      .onChange(of: model.modeLaunch == nil) { _, _ in
+        if ordinary { input.controller.reclaim(model) } else { input.controller.stopRepeats() }
+      }
+      .onReceive(NotificationCenter.default.publisher(for: .handLeftController)) { _ in
+        if ordinary { input.controller.reclaim(model) }
       }
       .onDisappear { input.controller.disconnect() }
       .onKeyPress(.escape, phases: .down) { _ in

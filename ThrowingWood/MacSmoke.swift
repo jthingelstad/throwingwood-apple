@@ -242,6 +242,22 @@ import UIKit
       guard model.screen == .settings else { throw Failure.settings }
       model.macCommand(.back)
       guard model.screen == .practiceMenu else { throw Failure.menu }
+      // How to Throw is the hand's lesson. Its board takes the pad and clears it as it goes
+      // (cleared here: it only takes a real one); ordinary Kubb has it back after.
+      input.controller.devices = { [gamepad] }
+      input.controller.connect(model)
+      model.macCommand(.howTo)
+      try await Task.sleep(for: .milliseconds(900))
+      guard model.modeLaunch?.lesson == true, model.screen == .practiceMenu else { throw Failure.menu }
+      pad.buttonA.pressedChangedHandler = nil
+      pad.rightTrigger.pressedChangedHandler = nil
+      pad.dpad.valueChangedHandler = nil
+      model.modeLaunch = nil
+      try await Task.sleep(for: .milliseconds(1200))
+      guard pad.buttonA.pressedChangedHandler != nil, pad.rightTrigger.pressedChangedHandler != nil,
+        pad.dpad.valueChangedHandler != nil else { throw Failure.controller }
+      try await press(pad.buttonB)
+      guard model.screen == .practice else { throw Failure.resume }
       exit(0)
     } catch {
       print("Mac check failed at \(error)")
