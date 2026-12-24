@@ -189,6 +189,7 @@
 "A tiny splinter gets a gigantic howl. The kubb squints back at the offending speck." = "En liten flisa får kubben att vråla och kisa mot den lilla boven.";
 "A tiny storm follows the baton. One lightning strike leaves it blinking through soot." = "Ett litet oväder följer pinnen. Efter en blixt blinkar den genom sotet.";
 "A tumbling kubb hits the target, teeters and sticks the landing with a smug wink." = "En tumlande kubb träffar målet, vacklar och står kvar med en självgod blinkning.";
+"A walk-off in the bottom of the {0}." = "Avgjort i andra halvan av {0} omgången.";
 "A wide-eyed baton bounces up with the Swedish flag and winks as it waves." = "En storögd pinne studsar upp med svenska flaggan och blinkar medan den vajar.";
 "A yawn stretches a kubb past the rim. It drops asleep mid-taunt." = "Kubben gäspar, sträcker sig över kanten och somnar mitt i retandet.";
 "A year of kubb" = "Ett år med kubb";
@@ -636,6 +637,7 @@
 "Final" = "Slutresultat";
 "Final standings" = "Slutställning";
 "Final · Baseball Kubb" = "Slutresultat · Baseball Kubb";
+"Final · Baseball Kubb · {0} innings" = "Slut · Baseball Kubb · {0} omgångar";
 "Final, on kings" = "Slutresultat, avgjort på kungar";
 "Final, throw-off" = "Slutresultat, särspel";
 "Find by tag" = "Sök med tagg";
@@ -749,6 +751,7 @@
 "Hits its share and drops its kubbs in loose groups." = "Träffar rätt ofta och kastar in kubbarna i lösa grupper.";
 "Home" = "Hem";
 "Home bats in the bottom of each inning, so home has the last word." = "Hemmalaget slår sist i varje omgång och får därför sista ordet.";
+"Home led after the top of the {0}, so the bottom was not needed." = "Hemmalaget ledde efter första halvan av {0} omgången. Andra halvan behövdes inte.";
 "Host" = "Värd";
 "House" = "Huset";
 "House pitches" = "Husets planer";
@@ -2038,6 +2041,7 @@
 "Throw {0} kubbs into the other half." = "Kasta {0} kubbar på andra planhalvan.";
 "Throw-off" = "Särspel";
 "Throw-off hit" = "Träff i särspel";
+"Throw-off, round {0} · {1}" = "Särspel, runda {0} · {1}";
 "Thrower's" = "Kastarens";
 "Throwing Wood Support" = "Hjälp med Throwing Wood";
 "Throwing Wood player" = "Throwing Wood-spelare";
@@ -2045,6 +2049,8 @@
 "Throws" = "Kast";
 "Ticked" = "Markerad";
 "Tied after six" = "Lika efter sex";
+"Tied {0} to {1} after {2}, and level on kings. Settled in round {3}." = "Lika {0} mot {1} efter {2} och lika många kungar. Avgörande i runda {3}.";
+"Tied {0} to {1} after {2}. {3} to {4} settles it." = "Lika {0} mot {1} efter {2}. {3} mot {4} avgör.";
 "Tight drill" = "Tätt inkast";
 "Tilt" = "Lutning";
 "Tilt leans the baton to steer it through a group." = "Luta kastpinnen för att styra den genom en grupp.";
@@ -2398,6 +2404,7 @@
 "king down by a kubb on turn {0}" = "kungen fälldes av en kubb i omgång {0}";
 "king down on turn {0}" = "kungen föll i omgång {0}";
 "king down too soon on turn {0}" = "kungen föll för tidigt i omgång {0}";
+"kings" = "kungar";
 "kubb" = "kubb";
 "kubb stacking" = "stapla kubbar";
 "kubbs" = "kubbar";
@@ -2429,6 +2436,7 @@
 "night" = "kväll";
 "nights" = "kvällar";
 "nine" = "nio";
+"no" = "inga";
 "no games yet" = "inga spel än";
 "no pitch was made" = "ingen plan skapades";
 "nobody on now" = "ingen online nu";
@@ -2521,6 +2529,7 @@
 "{0} and {1} more playing" = "{0} och {1} till spelar";
 "{0} at {1}" = "{0} kl. {1}";
 "{0} badge, {1}" = "Märke {0}, {1}";
+"{0} batons left" = "{0} kastpinnar kvar";
 "{0} beta bonus" = "{0} betabonus";
 "{0} bots" = "{0} bottar";
 "{0} chip games today" = "{0} matcher ger marker idag";
@@ -2531,6 +2540,7 @@
 "{0} degrees down" = "{0} grader nedåt";
 "{0} degrees {1}" = "{0} grader {1}";
 "{0} disconnected." = "{0} har kopplats från.";
+"{0} full innings." = "{0} hela omgångar.";
 "{0} games" = "{0} matcher";
 "{0} games with you" = "{0} spel med dig";
 "{0} had {1} {2} left." = "{0} hade {1} {2} kvar.";
@@ -2538,7 +2548,9 @@
 "{0} has not thrown for a week" = "{0} har inte kastat på en vecka";
 "{0} hit the king" = "{0} träffade kungen";
 "{0} icon" = "{0}-ikon";
+"{0} innings" = "{0} omgångar";
 "{0} is away. It is their turn: it keeps for a week." = "{0} är borta. Turen väntar i en vecka.";
+"{0} is choosing to bat first or last." = "{0} väljer att slå först eller sist.";
 "{0} is now {1}." = "{0} är nu {1}.";
 "{0} is off the team." = "{0} har lämnat laget.";
 "{0} joins {1} at {2}." = "{0} går med i {1} på nivå {2}.";
@@ -2554,6 +2566,7 @@
 "{0} moves up." = "{0} flyttas upp.";
 "{0} now plays at {1}." = "{0} spelar nu på nivå {1}.";
 "{0} numbers typed" = "{0} siffror angivna";
+"{0} of 3 strikes" = "{0} av 3 strikes";
 "{0} of 8" = "{0} av 8";
 "{0} of {1}" = "{0} av {1}";
 "{0} of {1} badges started" = "{0} av {1} märken påbörjade";
@@ -2563,6 +2576,7 @@
 "{0} of {1} on the pitch · {2} · {3}" = "{0} av {1} på planen · {2} · {3}";
 "{0} of {1} to {2}" = "{0} av {1} till {2}";
 "{0} of {1} · newest first" = "{0} av {1} · nyaste först";
+"{0} on kings" = "{0} på kungar";
 "{0} on now" = "{0} online nu";
 "{0} pitches" = "{0} planer";
 "{0} pitches you follow." = "{0} planer du följer.";
@@ -2576,6 +2590,7 @@
 "{0} plays as" = "{0} spelar som";
 "{0} punishment kubbs placed" = "{0} straffkubbar placerade";
 "{0} regulars" = "{0} stamspelare";
+"{0} resigned in the {1}." = "{0} gav upp i {1} omgången.";
 "{0} seats free" = "{0} lediga platser";
 "{0} seats open: tap to fill" = "{0} lediga platser. Tryck för att fylla dem";
 "{0} sets these." = "{0} ställer in dessa.";
@@ -2584,6 +2599,7 @@
 "{0} streak" = "{0} för segersviten";
 "{0} strokes painted" = "{0} penseldrag målade";
 "{0} taps" = "{0} tryck";
+"{0} the throw-off" = "{0} i särspelet";
 "{0} throw" = "Kast: {0}";
 "{0} throws" = "{0} kastar";
 "{0} throws first" = "{0} kastar först";
@@ -2601,6 +2617,7 @@
 "{0} wins in a row" = "{0} vinster i rad";
 "{0} with {1}" = "{0} med {1}";
 "{0} won" = "{0} vann";
+"{0} won the lag" = "{0} vann öppningskastet";
 "{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch." = "{0} {1} en nyare version av Throwing Wood än den här appen. {2} Tills dess kan {3} titta på.";
 "{0} {1} in, then {2} batons." = "{0} {1} in, sedan {2} kastpinnar.";
 "{0} {1} of badges" = "{0} märkes{1}";
@@ -2608,11 +2625,19 @@
 "{0} {1} off for this game: not every player has the newest Throwing Wood." = "{0} {1} inte med i det här spelet, eftersom alla inte har senaste versionen av Throwing Wood.";
 "{0} {1} or fewer" = "Högst {0} {1}";
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} uppdatera Throwing Wood innan spelet kan börja.";
+"{0} {1} to {2}" = "{0} {1} mot {2}";
 "{0} {1}S FOR THEM." = "{0} TAR ÖVER: {1}.";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · nyaste först";
 "{0} · played here" = "{0} · spelade här";
 "{0} · vs {1}" = "{0} · mot {1}";
+"{0} · {1} at bat" = "{0} · {1} slår";
+"{0} · {1} inkasts" = "{0} · {1} kastar in";
+"{0} · {1} inkasts, {2} of {3}" = "{0} · {1} kastar in, {2} av {3}";
+"{0} · {1} places a kubb" = "{0} · {1} placerar en kubb";
+"{0} · {1} raises" = "{0} · {1} reser";
+"{0} · {1}, at the king" = "{0} · {1}, mot kungen";
+"{0} · {1}, one strike to go" = "{0} · {1}, en strike kvar";
 "{0}'s games" = "Matcher för {0}";
 "{0}'s level" = "Nivå för {0}";
 "{0}'s pitch" = "Plan för {0}";

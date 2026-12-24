@@ -189,6 +189,7 @@
 "A tiny splinter gets a gigantic howl. The kubb squints back at the offending speck." = "A tiny splinter gets a gigantic howl. The kubb squints back at the offending speck.";
 "A tiny storm follows the baton. One lightning strike leaves it blinking through soot." = "A tiny storm follows the baton. One lightning strike leaves it blinking through soot.";
 "A tumbling kubb hits the target, teeters and sticks the landing with a smug wink." = "A tumbling kubb hits the target, teeters and sticks the landing with a smug wink.";
+"A walk-off in the bottom of the {0}." = "A walk-off in the bottom of the {0}.";
 "A wide-eyed baton bounces up with the Swedish flag and winks as it waves." = "A wide-eyed baton bounces up with the Swedish flag and winks as it waves.";
 "A yawn stretches a kubb past the rim. It drops asleep mid-taunt." = "A yawn stretches a kubb past the rim. It drops asleep mid-taunt.";
 "A year of kubb" = "A year of kubb";
@@ -636,6 +637,7 @@
 "Final" = "Final";
 "Final standings" = "Final standings";
 "Final · Baseball Kubb" = "Final · Baseball Kubb";
+"Final · Baseball Kubb · {0} innings" = "Final · Baseball Kubb · {0} innings";
 "Final, on kings" = "Final, on kings";
 "Final, throw-off" = "Final, throw-off";
 "Find by tag" = "Find by tag";
@@ -749,6 +751,7 @@
 "Hits its share and drops its kubbs in loose groups." = "Hits its share and drops its kubbs in loose groups.";
 "Home" = "Home";
 "Home bats in the bottom of each inning, so home has the last word." = "Home bats in the bottom of each inning, so home has the last word.";
+"Home led after the top of the {0}, so the bottom was not needed." = "Home led after the top of the {0}, so the bottom was not needed.";
 "Host" = "Host";
 "House" = "House";
 "House pitches" = "House pitches";
@@ -2038,6 +2041,7 @@
 "Throw {0} kubbs into the other half." = "Throw {0} kubbs into the other half.";
 "Throw-off" = "Throw-off";
 "Throw-off hit" = "Throw-off hit";
+"Throw-off, round {0} · {1}" = "Throw-off, round {0} · {1}";
 "Thrower's" = "Thrower's";
 "Throwing Wood Support" = "Throwing Wood Support";
 "Throwing Wood player" = "Throwing Wood player";
@@ -2045,6 +2049,8 @@
 "Throws" = "Throws";
 "Ticked" = "Ticked";
 "Tied after six" = "Tied after six";
+"Tied {0} to {1} after {2}, and level on kings. Settled in round {3}." = "Tied {0} to {1} after {2}, and level on kings. Settled in round {3}.";
+"Tied {0} to {1} after {2}. {3} to {4} settles it." = "Tied {0} to {1} after {2}. {3} to {4} settles it.";
 "Tight drill" = "Tight drill";
 "Tilt" = "Tilt";
 "Tilt leans the baton to steer it through a group." = "Tilt leans the baton to steer it through a group.";
@@ -2398,6 +2404,7 @@
 "king down by a kubb on turn {0}" = "king down by a kubb on turn {0}";
 "king down on turn {0}" = "king down on turn {0}";
 "king down too soon on turn {0}" = "king down too soon on turn {0}";
+"kings" = "kings";
 "kubb" = "kubb";
 "kubb stacking" = "kubb stacking";
 "kubbs" = "kubbs";
@@ -2429,6 +2436,7 @@
 "night" = "night";
 "nights" = "nights";
 "nine" = "nine";
+"no" = "no";
 "no games yet" = "no games yet";
 "no pitch was made" = "no pitch was made";
 "nobody on now" = "nobody on now";
@@ -2521,6 +2529,7 @@
 "{0} and {1} more playing" = "{0} and {1} more playing";
 "{0} at {1}" = "{0} at {1}";
 "{0} badge, {1}" = "{0} badge, {1}";
+"{0} batons left" = "{0} batons left";
 "{0} beta bonus" = "{0} beta bonus";
 "{0} bots" = "{0} bots";
 "{0} chip games today" = "{0} chip games today";
@@ -2531,6 +2540,7 @@
 "{0} degrees down" = "{0} degrees down";
 "{0} degrees {1}" = "{0} degrees {1}";
 "{0} disconnected." = "{0} disconnected.";
+"{0} full innings." = "{0} full innings.";
 "{0} games" = "{0} games";
 "{0} games with you" = "{0} games with you";
 "{0} had {1} {2} left." = "{0} had {1} {2} left.";
@@ -2538,7 +2548,9 @@
 "{0} has not thrown for a week" = "{0} has not thrown for a week";
 "{0} hit the king" = "{0} hit the king";
 "{0} icon" = "{0} icon";
+"{0} innings" = "{0} innings";
 "{0} is away. It is their turn: it keeps for a week." = "{0} is away. It is their turn: it keeps for a week.";
+"{0} is choosing to bat first or last." = "{0} is choosing to bat first or last.";
 "{0} is now {1}." = "{0} is now {1}.";
 "{0} is off the team." = "{0} is off the team.";
 "{0} joins {1} at {2}." = "{0} joins {1} at {2}.";
@@ -2554,6 +2566,7 @@
 "{0} moves up." = "{0} moves up.";
 "{0} now plays at {1}." = "{0} now plays at {1}.";
 "{0} numbers typed" = "{0} numbers typed";
+"{0} of 3 strikes" = "{0} of 3 strikes";
 "{0} of 8" = "{0} of 8";
 "{0} of {1}" = "{0} of {1}";
 "{0} of {1} badges started" = "{0} of {1} badges started";
@@ -2563,6 +2576,7 @@
 "{0} of {1} on the pitch · {2} · {3}" = "{0} of {1} on the pitch · {2} · {3}";
 "{0} of {1} to {2}" = "{0} of {1} to {2}";
 "{0} of {1} · newest first" = "{0} of {1} · newest first";
+"{0} on kings" = "{0} on kings";
 "{0} on now" = "{0} on now";
 "{0} pitches" = "{0} pitches";
 "{0} pitches you follow." = "{0} pitches you follow.";
@@ -2576,6 +2590,7 @@
 "{0} plays as" = "{0} plays as";
 "{0} punishment kubbs placed" = "{0} punishment kubbs placed";
 "{0} regulars" = "{0} regulars";
+"{0} resigned in the {1}." = "{0} resigned in the {1}.";
 "{0} seats free" = "{0} seats free";
 "{0} seats open: tap to fill" = "{0} seats open: tap to fill";
 "{0} sets these." = "{0} sets these.";
@@ -2584,6 +2599,7 @@
 "{0} streak" = "{0} streak";
 "{0} strokes painted" = "{0} strokes painted";
 "{0} taps" = "{0} taps";
+"{0} the throw-off" = "{0} the throw-off";
 "{0} throw" = "{0} throw";
 "{0} throws" = "{0} throws";
 "{0} throws first" = "{0} throws first";
@@ -2601,6 +2617,7 @@
 "{0} wins in a row" = "{0} wins in a row";
 "{0} with {1}" = "{0} with {1}";
 "{0} won" = "{0} won";
+"{0} won the lag" = "{0} won the lag";
 "{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch." = "{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch.";
 "{0} {1} in, then {2} batons." = "{0} {1} in, then {2} batons.";
 "{0} {1} of badges" = "{0} {1} of badges";
@@ -2608,11 +2625,19 @@
 "{0} {1} off for this game: not every player has the newest Throwing Wood." = "{0} {1} off for this game: not every player has the newest Throwing Wood.";
 "{0} {1} or fewer" = "{0} {1} or fewer";
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} to update Throwing Wood before this pitch can start.";
+"{0} {1} to {2}" = "{0} {1} to {2}";
 "{0} {1}S FOR THEM." = "{0} {1}S FOR THEM.";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · newest first";
 "{0} · played here" = "{0} · played here";
 "{0} · vs {1}" = "{0} · vs {1}";
+"{0} · {1} at bat" = "{0} · {1} at bat";
+"{0} · {1} inkasts" = "{0} · {1} inkasts";
+"{0} · {1} inkasts, {2} of {3}" = "{0} · {1} inkasts, {2} of {3}";
+"{0} · {1} places a kubb" = "{0} · {1} places a kubb";
+"{0} · {1} raises" = "{0} · {1} raises";
+"{0} · {1}, at the king" = "{0} · {1}, at the king";
+"{0} · {1}, one strike to go" = "{0} · {1}, one strike to go";
 "{0}'s games" = "{0}'s games";
 "{0}'s level" = "{0}'s level";
 "{0}'s pitch" = "{0}'s pitch";

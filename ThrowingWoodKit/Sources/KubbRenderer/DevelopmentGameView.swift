@@ -795,17 +795,11 @@ public struct ModeGameView: View {
     return ZStack {
       VStack(spacing: 4) {
         HStack(alignment: .top, spacing: 8) {
-          VStack(alignment: .leading, spacing: 3) {
-            Text(info.title).font(.headline)
-            if let detail = info.detail { Text(detail).font(.subheadline) }
-          }
-          .foregroundStyle(.white)
-          .padding(10)
-          .background(.black.opacity(0.74), in: RoundedRectangle(cornerRadius: 8))
-          .accessibilityElement(children: .combine)
-          .accessibilityIdentifier("hand.status")
-          .allowsHitTesting(false)
-          Spacer()
+          HandHeader(info: info, short: shell.size.height < 640)
+            .accessibilityIdentifier("hand.status")
+            .allowsHitTesting(false)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shell.header = $0 }
+          Spacer(minLength: 0)
           #if !os(tvOS)
           if let power = game.power, info.canThrow, !info.swinging, game.board.need?.kind == "throw" {
             Button("⚡ \(power.power[shell.room?.side ?? "A"] ?? 0)") {
@@ -924,8 +918,15 @@ public struct ModeGameView: View {
               .buttonStyle(HandButton())
               .accessibilityIdentifier("hand.batLast")
           } else {
-            Text(info.title).font(.title.bold())
-            if let detail = info.detail { Text(detail) }
+            if let score = info.score {
+              Text(score.innings == 6 ? gameText("Final · Baseball Kubb") : gameText("Final · Baseball Kubb · \(score.innings) innings"))
+                .font(.footnote.bold())
+            }
+            Text(info.title).font(.title.bold()).accessibilityIdentifier("hand.endTitle")
+            if let detail = info.detail { Text(detail).fixedSize(horizontal: false, vertical: true) }
+            if let score = info.score {
+              BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
+            }
             if let race = game.race {
               Text(gameText("Final standings")).font(.headline)
               ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
@@ -1200,8 +1201,36 @@ private struct HandLook: ButtonStyle {
   }
 }
 
+/// What stands at the top of the pitch: a mode's own score, else the words.
+private struct HandHeader: View {
+  let info: HandInfo
+  let short: Bool
+  var body: some View {
+    #if !os(tvOS)
+    if let score = info.score, !info.lesson {
+      BaseballHeader(score: score, status: info.title, note: info.detail, names: info.names, short: short)
+    } else { plain }
+    #else
+    plain
+    #endif
+  }
+  private var plain: some View {
+    VStack(alignment: .leading, spacing: 3) {
+      Text(info.title).font(.headline)
+      if let detail = info.detail { Text(detail).font(.subheadline) }
+    }
+    .foregroundStyle(.white)
+    .padding(10)
+    .background(.black.opacity(0.74), in: RoundedRectangle(cornerRadius: 8))
+    .accessibilityElement(children: .combine)
+  }
+}
+
 private struct HandInfo: Equatable {
   var title = "", detail: String?
+  /// Baseball's score, and its sides' names.
+  var score: BaseballScore?
+  var names: [String: String] = [:]
   var step: HandThrow.Step = .throw
   var prompt: PitchController.Recovery?
   var hint = ""
@@ -1217,6 +1246,8 @@ private struct HandInfo: Equatable {
   let local: BaseballPlayer?
   let lag: TimeInterval
   let soloEmotes = PitchEmotes()
+  /// Where the header stands on the screen; the board draws its map under it.
+  @ObservationIgnored var header = CGRect.zero
   var departure: ModeDeparture?
   private var recorded: String?
   private var finished = false
@@ -1451,6 +1482,17 @@ private struct HandInfo: Equatable {
     state.misses = game.fumbles
     state.raising = game.raising
     state.punish = game.placing
+    if let score = game.score {
+      state.score = score
+      for side in ["A", "B"] {
+        state.names[side] = room?.online.sideName(side)
+          ?? SeatWords.shown(board.need?.teams?[side] ?? (side == "A" ? gameText("You") : "Computer"),
+                             level: game.current?.computer)
+      }
+    }
+    let baseball = state.score.map { score in
+      BaseballWords(score: score) { [names = state.names] in names[$0] ?? "" }
+    }
     if state.lesson {
       state.title = words.message(game.lesson == .guided ? "timedHand.guided" : "timedHand.field")
       state.detail = game.lesson == .guided ? words.message("timedHand.field") : nil
@@ -1458,7 +1500,9 @@ private struct HandInfo: Equatable {
       if let room, let winner = board.need?.winner?.winner {
         state.title = gameText("\(room.online.sideName(winner)) wins")
       } else { state.title = board.need?.winner?.winner == "A" ? gameText("You won") : gameText("You lost") }
-      if let score = game.score { state.detail = words.finalScore(a: score.line["A"]?.R ?? 0, b: score.line["B"]?.R ?? 0) }
+      if let baseball, let winner = board.need?.winner?.winner {
+        (state.title, state.detail) = baseball.finish(winner: winner, me: room == nil ? "A" : room?.side)
+      }
       if let race = game.race, let said = race.deadHeat(winner: board.need?.winner?.winner) {
         (state.title, state.detail) = (said.title, said.detail)
       }
@@ -1483,11 +1527,16 @@ private struct HandInfo: Equatable {
     } else if board.need?.kind == "togo" {
       if let room, !state.canThrow {
         state.title = room.online.observing ? gameText("Watching") : gameText("Waiting for the others")
-      } else { state.title = gameText("Your throw to go: at the king") }
+      } else { state.title = baseball?.status(board.need) ?? gameText("Your throw to go: at the king") }
+      #if os(tvOS)
       if let score = game.score {
         state.detail = "Baseball Kubb · " + ScreenWords.shared.label("\(score.innings) innings") + " · 0–0"
       } else { state.detail = "Kubb" }
-    } else if let score = game.score {
+      #else
+      if baseball == nil { state.detail = "Kubb" }
+      #endif
+    } else if let baseball, let score = state.score {
+      #if os(tvOS)
       let a = score.line["A"]?.R ?? 0, b = score.line["B"]?.R ?? 0
       let half = score.half == "top" ? gameText("Top") : gameText("Bottom")
       let left = room?.online.sideName("A") ?? gameText("You")
@@ -1498,6 +1547,12 @@ private struct HandInfo: Equatable {
         + (score.unlimited == true ? "∞" : String(score.batonsLeft)) + " " + unit
         + " · " + gameText("Strikes") + " \(score.strikes)/3"
       if score.unlimited == true { state.detail! += "\n" + gameText("The last inning never runs dry: batons keep coming until three strikes.") }
+      #else
+      state.title = baseball.status(board.need)
+      if score.phase == "choose", !game.choosing {
+        state.detail = gameText("\(state.names[score.chooser ?? "A"] ?? "") is choosing to bat first or last.")
+      }
+      #endif
     } else if board.need == nil {
       state.title = gameText("Practice")
     } else {
@@ -1714,8 +1769,11 @@ extension Notification.Name {
     // covers only the lower third, away from the selected baseline.
     if game.lesson == nil {
       let w = min(78, bounds.width * 0.16, bounds.height * 0.145)
-      let rect = CGRect(x: bounds.width - safe.right - w - 14, y: safe.top + 85,
-                        width: w, height: w * 1.6)
+      let x = bounds.width - safe.right - w - 14
+      // under the menu, and under the score where that reaches over to it
+      let header = convert(shell.header, from: nil)
+      let y = max(safe.top + 85, header.maxX + 8 > x ? header.maxY + 10 : 0)
+      let rect = CGRect(x: x, y: y, width: w, height: w * 1.6)
       if rect.maxY < bounds.height - safe.bottom - 98 { scene.drawMap(in: c, rect: rect) }
     }
     let words = shell.words

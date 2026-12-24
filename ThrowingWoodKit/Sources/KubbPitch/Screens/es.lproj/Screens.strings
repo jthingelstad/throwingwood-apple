@@ -189,6 +189,7 @@
 "A tiny splinter gets a gigantic howl. The kubb squints back at the offending speck." = "Una astilla diminuta provoca un grito enorme. El kubb entrecierra los ojos para ver a la pequeña culpable.";
 "A tiny storm follows the baton. One lightning strike leaves it blinking through soot." = "Una tormenta diminuta sigue al palo. Cae un rayo y el palo parpadea cubierto de hollín.";
 "A tumbling kubb hits the target, teeters and sticks the landing with a smug wink." = "Un kubb da vueltas, acierta en el blanco, se tambalea y aterriza de pie con un guiño presumido.";
+"A walk-off in the bottom of the {0}." = "Victoria en la parte baja de la {0} entrada.";
 "A wide-eyed baton bounces up with the Swedish flag and winks as it waves." = "Un palo con los ojos muy abiertos salta con la bandera de Suecia y guiña un ojo mientras la agita.";
 "A yawn stretches a kubb past the rim. It drops asleep mid-taunt." = "Un kubb se estira al bostezar hasta superar el borde. Se queda dormido en plena burla.";
 "A year of kubb" = "Un año de kubb";
@@ -636,6 +637,7 @@
 "Final" = "Final";
 "Final standings" = "Clasificación final";
 "Final · Baseball Kubb" = "Final · Baseball Kubb";
+"Final · Baseball Kubb · {0} innings" = "Final · Baseball Kubb · {0} entradas";
 "Final, on kings" = "Final por reyes derribados";
 "Final, throw-off" = "Final por desempate";
 "Find by tag" = "Buscar por etiqueta";
@@ -749,6 +751,7 @@
 "Hits its share and drops its kubbs in loose groups." = "Acierta a menudo y lanza sus kubbs en grupos algo dispersos.";
 "Home" = "Inicio";
 "Home bats in the bottom of each inning, so home has the last word." = "El equipo local batea en la parte baja de cada entrada, así que tiene la última palabra.";
+"Home led after the top of the {0}, so the bottom was not needed." = "El equipo local ya ganaba al terminar la parte alta de la {0} entrada. No hizo falta jugar la parte baja.";
 "Host" = "Anfitrión";
 "House" = "De la casa";
 "House pitches" = "Campos de la casa";
@@ -2038,6 +2041,7 @@
 "Throw {0} kubbs into the other half." = "Lanza {0} kubbs a la otra mitad del campo.";
 "Throw-off" = "Desempate";
 "Throw-off hit" = "Acierto en el desempate";
+"Throw-off, round {0} · {1}" = "Desempate, ronda {0} · {1}";
 "Thrower's" = "Del lanzador";
 "Throwing Wood Support" = "Ayuda de Throwing Wood";
 "Throwing Wood player" = "Jugador de Throwing Wood";
@@ -2045,6 +2049,8 @@
 "Throws" = "Lanzamientos";
 "Ticked" = "Seleccionado";
 "Tied after six" = "Empate tras seis entradas";
+"Tied {0} to {1} after {2}, and level on kings. Settled in round {3}." = "Empate de {0} a {1} tras {2}, también en reyes. La ronda {3} decidió la partida.";
+"Tied {0} to {1} after {2}. {3} to {4} settles it." = "Empate de {0} a {1} tras {2}. El resultado de {3} a {4} decidió la partida.";
 "Tight drill" = "Kubbs bien juntos";
 "Tilt" = "Inclinación";
 "Tilt leans the baton to steer it through a group." = "Inclina el palo para guiarlo entre varios kubbs.";
@@ -2398,6 +2404,7 @@
 "king down by a kubb on turn {0}" = "un kubb derribó al rey en el turno {0}";
 "king down on turn {0}" = "rey derribado en el turno {0}";
 "king down too soon on turn {0}" = "rey derribado antes de tiempo en el turno {0}";
+"kings" = "reyes";
 "kubb" = "kubb";
 "kubb stacking" = "apilar kubbs";
 "kubbs" = "kubbs";
@@ -2429,6 +2436,7 @@
 "night" = "noche";
 "nights" = "noches";
 "nine" = "nueve";
+"no" = "sin";
 "no games yet" = "aún no hay partidas";
 "no pitch was made" = "no se creó ningún campo";
 "nobody on now" = "ahora no hay nadie";
@@ -2521,6 +2529,7 @@
 "{0} and {1} more playing" = "{0} y {1} más jugando";
 "{0} at {1}" = "{0} a las {1}";
 "{0} badge, {1}" = "Insignia {0}, {1}";
+"{0} batons left" = "Quedan {0} palos";
 "{0} beta bonus" = "{0} por la beta";
 "{0} bots" = "{0} bots";
 "{0} chip games today" = "{0} partidas con fichas hoy";
@@ -2531,6 +2540,7 @@
 "{0} degrees down" = "{0} grados hacia abajo";
 "{0} degrees {1}" = "{0} grados {1}";
 "{0} disconnected." = "Se desvinculó {0}.";
+"{0} full innings." = "{0} entradas completas.";
 "{0} games" = "{0} partidas";
 "{0} games with you" = "{0} partidas contigo";
 "{0} had {1} {2} left." = "{0} aún tenía {1} {2}.";
@@ -2538,7 +2548,9 @@
 "{0} has not thrown for a week" = "{0} lleva una semana sin lanzar";
 "{0} hit the king" = "{0} golpeó al rey";
 "{0} icon" = "Icono de {0}";
+"{0} innings" = "{0} entradas";
 "{0} is away. It is their turn: it keeps for a week." = "{0} está ausente. Tiene una semana para jugar su turno.";
+"{0} is choosing to bat first or last." = "{0} está eligiendo si batea primero o después.";
 "{0} is now {1}." = "{0} ahora es {1}.";
 "{0} is off the team." = "{0} ya no está en el equipo.";
 "{0} joins {1} at {2}." = "{0} se une a {1} en {2}.";
@@ -2554,6 +2566,7 @@
 "{0} moves up." = "{0} sube.";
 "{0} now plays at {1}." = "{0} ahora juega en {1}.";
 "{0} numbers typed" = "{0} dígitos escritos";
+"{0} of 3 strikes" = "{0} de 3 strikes";
 "{0} of 8" = "{0} de 8";
 "{0} of {1}" = "{0} de {1}";
 "{0} of {1} badges started" = "{0} de {1} insignias en curso";
@@ -2563,6 +2576,7 @@
 "{0} of {1} on the pitch · {2} · {3}" = "{0} de {1} en el campo · {2} · {3}";
 "{0} of {1} to {2}" = "{0} de {1} para llegar a {2}";
 "{0} of {1} · newest first" = "{0} de {1} · más recientes primero";
+"{0} on kings" = "{0} por número de reyes";
 "{0} on now" = "{0} en línea ahora";
 "{0} pitches" = "{0} campos";
 "{0} pitches you follow." = "Sigues {0} campos.";
@@ -2576,6 +2590,7 @@
 "{0} plays as" = "{0} juega como";
 "{0} punishment kubbs placed" = "{0} kubbs de castigo colocados";
 "{0} regulars" = "{0} jugadores habituales";
+"{0} resigned in the {1}." = "{0} se rindió en la {1} entrada.";
 "{0} seats free" = "{0} plazas libres";
 "{0} seats open: tap to fill" = "{0} plazas libres: toca para ocuparlas";
 "{0} sets these." = "{0} configura estas opciones.";
@@ -2584,6 +2599,7 @@
 "{0} streak" = "{0} por la racha";
 "{0} strokes painted" = "{0} trazos dibujados";
 "{0} taps" = "{0} toques";
+"{0} the throw-off" = "{0} en el desempate";
 "{0} throw" = "Lanzamiento: {0}";
 "{0} throws" = "{0} lanza";
 "{0} throws first" = "{0} lanza primero";
@@ -2601,6 +2617,7 @@
 "{0} wins in a row" = "{0} victorias seguidas";
 "{0} with {1}" = "{0} con {1}";
 "{0} won" = "{0} ganó";
+"{0} won the lag" = "{0} ganó el lanzamiento inicial";
 "{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch." = "{0} {1} una versión de Throwing Wood más reciente que la de esta aplicación. {2} Mientras tanto, la partida estará visible para {3}.";
 "{0} {1} in, then {2} batons." = "{0} {1} al campo y luego {2} palos.";
 "{0} {1} of badges" = "{0} {1} de insignias";
@@ -2608,11 +2625,19 @@
 "{0} {1} off for this game: not every player has the newest Throwing Wood." = "{0} {1} parte de lo desactivado en esta partida: no todos tienen la última versión de Throwing Wood.";
 "{0} {1} or fewer" = "{0} {1} o menos";
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} actualizar Throwing Wood antes de empezar en este campo.";
+"{0} {1} to {2}" = "{0} {1} a {2}";
 "{0} {1}S FOR THEM." = "{0} TOMA EL RELEVO: {1}.";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · más recientes primero";
 "{0} · played here" = "{0} · jugó aquí";
 "{0} · vs {1}" = "{0} · contra {1}";
+"{0} · {1} at bat" = "{0} · {1} al bate";
+"{0} · {1} inkasts" = "{0} · {1} lanza kubbs";
+"{0} · {1} inkasts, {2} of {3}" = "{0} · {1} lanza kubbs, {2} de {3}";
+"{0} · {1} places a kubb" = "{0} · {1} coloca un kubb";
+"{0} · {1} raises" = "{0} · {1} pone los kubbs de pie";
+"{0} · {1}, at the king" = "{0} · {1}, apunta al rey";
+"{0} · {1}, one strike to go" = "{0} · {1}, falta un strike";
 "{0}'s games" = "Partidas de {0}";
 "{0}'s level" = "Nivel de {0}";
 "{0}'s pitch" = "Campo de {0}";
