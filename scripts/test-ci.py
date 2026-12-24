@@ -67,7 +67,7 @@ BASE = tag("everyChange")
 assert {"ProtocolTests", "ConformanceTests", "WordsContractTests", "PieceSpecsTests"} <= BASE
 assert {"SlicedPitchTests", "BestOfTests", "OnlineTests", "WatcherCatchUpTests"} <= tag("fullMatch")
 assert readers_of()["PitchRenderer"] == {"RendererTests", "SceneTests"}  # the suite below the comment, not its file
-assert screens()["HomeShell"] == {"HomeAccountChipTests"}
+assert screens()["HomeShell"] == {"HomeAccountChipTests", "RewardMomentsTests"}
 for module in MODULES:
     used = {t for t in ("everyChange", "fullMatch")
             if any(f"(.tags(" in x.read_text() and f".{t}" in x.read_text() for x in Path("ThrowingWoodKit/Tests", module).rglob("*Tests.swift"))}
@@ -95,11 +95,12 @@ assert not anchored.search("KubbRendererTests.PitchGroundTests/beach()")
 
 for screen, suite in (("YourGamesCard", "YourGames"), ("HowToCard", "HowToThrow"),
                       ("MatchCards", "SceneTiles"), ("YourPitches", "PitchCardPage"),
-                      ("HomeShell", "HomeAccountChip"), ("BackyardLobby", "Backyard"),
+                      ("PushAlerts", "RewardMoments"), ("BackyardLobby", "Backyard"),
                       ("YouTab", "ProfileRows")):
     path = "ThrowingWood/" + screen + ".swift"
     assert Path(path).is_file() and Path("ThrowingWoodUITests/" + suite + "Tests.swift").is_file()
     assert plan([path])["ui"] == [suite + "Tests"]
+assert plan(["ThrowingWood/HomeShell.swift"])["ui"] == ["HomeAccountChipTests", "RewardMomentsTests"]
 
 # The phone is built once, outside the other Swift targets. A helper change
 # covers every test, even a suite the grouping policy has never heard of.

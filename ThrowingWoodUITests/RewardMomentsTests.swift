@@ -1,6 +1,6 @@
 import Network
 import XCTest
-// ci-screens: HomeShell PushAlerts ModeLedger ModeLaunch
+// ci-screens: HomeShell PushAlerts
 
 /// What a player is told around a game: a mode's end card (its chips and badges, or the
 /// guest's strip), the chips on Home afterwards, and an alert that starts the app. An api
@@ -61,8 +61,9 @@ import XCTest
       }
       if line.hasPrefix("GET /api/account/badges ") { return #"{"badges":[],"levels":0,"adornment":0}"# }
       if line.hasPrefix("GET /api/pitch/cpfn6uwazzzz") {
-        return #"{"pitch":{"code":"cpfn6uwazzzz","variant":"baseball","scene":"day"}}"#
+        return #"{"pitch":{"code":"cpfn6uwazzzz","mode":"invite","variant":"baseball","scene":"ballpark"}}"#
       }
+      if line.hasPrefix("POST /api/account/card-token") { return #"{"card":"tw1.invented","expires":\#(now + 3_600_000)}"# }
       if line.hasPrefix("GET /api/account ") {
         return #"{"account":{"id":"AAAAAAAAAAAAAAAA","email":"player@example.com","newsletter":false,"card":{"name":"Mighty Maple","king":"snow"},"created":1}}"#
       }
@@ -160,6 +161,13 @@ import XCTest
     tap(app, "hand.guestSignIn")
     XCTAssertTrue(app.textFields["signin-email"].appears(within: 8), "the sign-in card")
     save("mode-guest-signin")
+    // signed in: the game goes to the account
+    app.terminate()
+    let signedIn = launch(api, ["SOCIAL": "accounts,badges,chips,emotes,pitches", "REVIEW_ACCOUNT": "Pine Otter"])
+    HomeAccountChipTests.pastTheOpening(signedIn)
+    let sent = XCTNSPredicateExpectation(
+      predicate: NSPredicate { _, _ in api.asked.contains { $0.hasPrefix("POST /api/game ") } }, object: nil)
+    XCTAssertEqual(XCTWaiter.wait(for: [sent], timeout: 10), .completed)
   }
 
   /// The alert is opened before the api has said who this is: no sign-in card on the way.
@@ -172,8 +180,8 @@ import XCTest
     let asked = app.textFields["signin-email"]
     XCTAssertFalse(asked.waitForExistence(timeout: 6), "signed in already")
     save("alert-cold")
-    XCTAssertTrue(any(app, "hand.back").exists || any(app, "hand.menu").exists || any(app, "hand.join").exists,
-      "the mode's own screen")
+    XCTAssertTrue(app.staticTexts["Baseball Kubb"].firstMatch.exists, "the mode's own screen")
     XCTAssertFalse(any(app, "hand.makeProfile").exists)
+    XCTAssertFalse(app.alerts.firstMatch.exists, "no error over it")
   }
 }
