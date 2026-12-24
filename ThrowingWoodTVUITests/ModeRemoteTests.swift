@@ -67,8 +67,14 @@ import XCTest
       }
       // the focus follows the board a moment after the button shows
       Thread.sleep(forTimeInterval: 0.5)
-      XCUIRemote.shared.press(.select)
-      XCTAssertTrue(eventually(2) { board.exists && board.label == "POWER" }, "Select throws: \(when), baton \(baton)")
+      // A simulator that stalls can read the label after the swing has run out and the board
+      // is back at THROW. Without the focus no press ever starts one, so three tries tell.
+      var swinging = false
+      for _ in 0..<3 where !swinging {
+        XCUIRemote.shared.press(.select)
+        swinging = eventually(2) { board.exists && ["POWER", "RELEASE"].contains(board.label) }
+      }
+      XCTAssertTrue(swinging, "Select throws: \(when), baton \(baton)")
       Thread.sleep(forTimeInterval: 0.6)
       XCUIRemote.shared.press(.select)
       Thread.sleep(forTimeInterval: 0.4)

@@ -48,7 +48,8 @@ import XCTest
     try? FileManager.default.removeItem(at: kept)
     try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
     try FileManager.default.copyItem(at: scenes.appending(path: scene + ".json"), to: kept.appending(path: mode + ".json"))
-    app.launchArguments = ["-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
+    // measured already, so a mode opens on its game, not the latency check
+    app.launchArguments = ["-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     func choose(_ target: XCUIElement) {

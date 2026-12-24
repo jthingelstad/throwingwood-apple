@@ -61,9 +61,6 @@ say what the app is.
 pitch the others throw on from their phones. It has no Locker, sends no emotes and hosts no
 mode games.
 
-Pictures 3 and 4 cannot be made yet (2026-12-24): in Speed Kubb the focus stays on the Menu
-button, so the remote's Select starts no throw. `StorePicturesTVTests` fails on both until it does.
-
 | # | Mode | Scene | Moment | The fact | From | Caption |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Kubb | Park | A friend's throw over the broadcast view | Friends throw on their phones, the TV shows the match | `CrossplayTests`, see below | |
