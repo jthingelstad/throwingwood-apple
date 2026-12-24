@@ -38,8 +38,9 @@ import XCTest
   }
 
   private func open(_ app: XCUIApplication, _ row: String, _ mode: String, _ button: String) {
-    // measured already, so a mode opens on its game, not the latency check
-    app.launchArguments = ["-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
+    // measured already, so a mode opens on its game, not the latency check; and a game
+    // finished, or a new TV would not list the modes yet
+    app.launchArguments = ["-pitch.finishedGame", "YES", "-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     var way = [(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch, row)]

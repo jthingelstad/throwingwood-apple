@@ -54,6 +54,9 @@ import Observation
   /// An app from before 4.0 on this device kept no finished games (the TV's): one that has
   /// thrown here (`played`) before the 4.0 lesson (`taught`) counts as returning, once.
   public func upgraded(played: Bool, taught: Bool) {
+    // Asked at the first launch only: 4.0 itself measures a new TV before its lesson.
+    guard !defaults.bool(forKey: "pitch.upgradeAsked") else { return }
+    defaults.set(true, forKey: "pitch.upgradeAsked")
     if played, !taught, !returning { finished() }
   }
 
