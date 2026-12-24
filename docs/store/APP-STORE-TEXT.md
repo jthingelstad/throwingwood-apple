@@ -45,7 +45,7 @@ Throwing Wood 3.2: a new throw where timing is everything, emotes to send your f
 ### Description
 
 4,000 · 2,089 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
-**Check:** The hand replaces the ring on new games. Check the first lesson, levels, scenes and the distinction between ordinary Quick Pitches and shared modes.
+**Check:** The hand replaces the ring on new games. Check the first lesson, levels, scenes and the distinction between ordinary Quick Pitches and shared modes. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number.
 
 Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch in your hand. Slide to set your arc, from a high lob to a low, hard drive, and your tilt. Then tap THROW: the ring swings back on its own, tap in the stripes for power, and tap on the solid mark to let go. The game tells you if you were early, on time or late, and a drag on the pitch gives you a close look to aim between two kubbs. Timing makes the throw, and real physics does the rest.
 
@@ -106,7 +106,7 @@ To play online, everyone needs 3.2 or play.throwingwood.com.
 ### Notes for App Review
 
 4,000 · 2,637 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
-**Check:** The ring instructions are for 3.2. Check the two timing marks, the review account’s access to shared modes, sign-in and language settings.
+**Check:** The ring instructions are for 3.2. Check the two timing marks, the review account’s access to shared modes, sign-in and language settings. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number.
 
 
 
@@ -148,7 +148,7 @@ Kubb on your Mac. Aim with the mouse or the arrow keys, throw on three clicks, a
 ### Description
 
 4,000 · 2,531 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve.
-**Check:** Before submission, confirm on the release service that every player gets Baseball, Speed and Power Kubb after a first finished game, that Power Kubb is still a beta, and that a paired controller works on the signed build.
+**Check:** Before submission, confirm on the release service that every player gets Baseball, Speed and Power Kubb after a first finished game, that Power Kubb is still a beta, and that a paired controller works on the signed build. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number.
 
 Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch on your Mac. Drag or use the arrow keys to aim. Then click for THROW, click for POWER at the white mark, and click for RELEASE at the gold mark. Timing makes the throw, and real physics does the rest. A short first lesson shows you how, and you can skip it.
 
@@ -192,7 +192,7 @@ Play in English, Swedish, German or Spanish.
 ### Notes for App Review
 
 4,000 · 2,914 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve.
-**Check:** Try each step on the build that is submitted. The reviewer must see the other games after one finished game, with and without an account.
+**Check:** Try each step on the build that is submitted. The reviewer must see the other games after one finished game, with and without an account. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. This is its first version for the Mac. It is a Mac Catalyst app with the same account and online pitches as the iPhone and iPad app.
 
