@@ -1,4 +1,4 @@
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   import Foundation
   import KubbPitch
 

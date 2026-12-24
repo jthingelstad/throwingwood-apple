@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 extension ScoreSheet {
@@ -20,7 +21,7 @@ public final class PitchsideScoreFile: Identifiable, Sendable {
   public init(sheet: ScoreSheet) throws {
     guard sheet.canShareWithPitchside else {
       throw CocoaError(.fileWriteUnknown, userInfo: [
-        NSLocalizedDescriptionKey: "This score sheet cannot be imported into Pitchside."
+        NSLocalizedDescriptionKey: gameText("This score sheet cannot be imported into Pitchside.")
       ])
     }
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

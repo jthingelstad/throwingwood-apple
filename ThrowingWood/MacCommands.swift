@@ -9,37 +9,43 @@ struct MacGameCommands: Commands {
 
   var body: some Commands {
     CommandGroup(replacing: .appSettings) {
-      Button("Settings…") { game?.macCommand(.settings) }
+      Button(gameText("Settings…")) { game?.macCommand(.settings) }
         .keyboardShortcut(",", modifiers: .command)
         .disabled(game?.canMacCommand(.settings) != true)
     }
-    CommandMenu("Game") {
-      Button("Play Backyard") { game?.macCommand(.play) }
+    CommandMenu(gameText("Game")) {
+      Button(gameText("Play Backyard")) { game?.macCommand(.play) }
         .keyboardShortcut("b", modifiers: .command)
         .disabled(game?.canMacCommand(.play) != true)
-      Button("Practice") { game?.macCommand(.practice) }
+      Button(gameText("Practice")) { game?.macCommand(.practice) }
         .keyboardShortcut("p", modifiers: [.command, .shift])
         .disabled(game?.canMacCommand(.practice) != true)
-      Button("Pitches") { game?.macCommand(.pitches) }
+      Button(gameText("Pitches")) { game?.macCommand(.pitches) }
         .keyboardShortcut("1", modifiers: .command)
         .disabled(game?.canMacCommand(.pitches) != true)
       Divider()
-      Button(game?.atPitchMenu == true ? "Resume" : "Game Menu") { game?.macCommand(.menu) }
+      Button(game?.atPitchMenu == true ? gameText("Resume") : gameText("Game Menu")) { game?.macCommand(.menu) }
         .keyboardShortcut("p", modifiers: .command)
         .disabled(game?.canMacCommand(.menu) != true)
-      Button("Score Sheet") { game?.macCommand(.score) }
+      Button(gameText("Score Sheet")) { game?.macCommand(.score) }
         .keyboardShortcut("g", modifiers: [.command, .shift])
         .disabled(game?.canMacCommand(.score) != true)
-      Button("Back") { game?.macCommand(.back) }
+      Button(gameText("Back")) { game?.macCommand(.back) }
         .keyboardShortcut("[", modifiers: .command)
         .disabled(game?.canMacCommand(.back) != true)
       Divider()
-      Button("How to Throw") { game?.macCommand(.howTo) }
+      Button(gameText("How to Throw")) { game?.macCommand(.howTo) }
         .keyboardShortcut("t", modifiers: [.command, .shift])
         .disabled(game?.canMacCommand(.howTo) != true)
-      Button("Controls & Timing…") { game?.macCommand(.controls) }
+      Button(gameText("Controls & Timing…")) { game?.macCommand(.controls) }
         .keyboardShortcut("k", modifiers: .command)
         .disabled(game?.canMacCommand(.controls) != true)
+    }
+    // the app has no help book: the system's own Help item would open nothing
+    CommandGroup(replacing: .help) {
+      Button(gameText("Throwing Wood Support")) {
+        UIApplication.shared.open(PitchEndpoints.productionSite.appending(path: "support/"))
+      }
     }
   }
 }
@@ -53,7 +59,7 @@ extension GameModel {
     // PitchSession is not observable. Re-evaluate the menu and controller hints
     // when a throw finishes or the server hands the turn to this player.
     _ = (revision, onlineRevision, playing)
-    return pitch != nil && error == nil && notice == nil && accountSheet == nil && display == nil &&
+    return modeLaunch == nil && pitch != nil && error == nil && notice == nil && accountSheet == nil && display == nil &&
       webReplay == nil && update != .updateToKeepPlaying && online?.versionCard == nil &&
       !emoteOpen && !mac.showControls && mac.layers.isEmpty && !mac.hasPresentation
   }
@@ -86,8 +92,15 @@ extension GameModel {
     case .pitches: showTab(.pitches)
     case .score: showSheet()
     case .howTo:
-      howToReturn = screen
-      screen = .howTo
+      if pitch?.engine.minor == "4.1" {
+        // over the pause menu, so a match waits and a practice opens again after the lesson
+        if screen == .match { screen = .menu }
+        if screen == .practice { screen = .practiceMenu }
+        openHowTo()
+      } else {
+        howToReturn = screen
+        screen = .howTo
+      }
     case .controls:
       mac.showControls = true
     case .menu, .back:

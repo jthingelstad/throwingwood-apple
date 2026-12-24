@@ -1,0 +1,145 @@
+import Foundation
+import KubbPitch
+import SwiftUI
+
+/// Power Kubb's score as the app draws it in Kubb's own strip (its ScoreStrip): the two
+/// sides, yours first, and the pill's thrower and turn.
+public struct ModeStrip: Equatable {
+  public struct Side: Equatable {
+    public var name: String, face: PitchFace, team: String, pips: Int?
+  }
+  public var us, them: Side
+  public var pillFace: PitchFace?
+  public var pillName = "", pillLine = "", counts: String?
+}
+
+/// Power's words (the web's modes/power/pages.js), from the engine's totals and lines.
+enum PowerWords {
+  /// "Your best move took 4 kubbs"; nil when none took more than one.
+  static func best(_ best: PowerScore.Best?, me: String?, name: (String) -> String) -> String? {
+    guard let best, best.move != nil, let side = best.side, let n = best.felled, n > 1 else { return nil }
+    return side == me ? gameText("Your best move took \(n) kubbs") : gameText("\(name(side))'s best move took \(n) kubbs")
+  }
+  /// How it ended when the king did not simply fall at the end. `said`: the engine's name
+  /// for each side, `name` the one shown.
+  static func how(_ lines: [String]?, said: [String: String], name: (String) -> String) -> String? {
+    for line in lines ?? [] {
+      for (side, raw) in said {
+        if line == raw + " resigned" { return gameText("\(name(side)) resigned") }
+        if line == raw + "'s bomb took the king" { return gameText("\(name(side))'s bomb took the king") }
+        if line == raw + "'s bomb took the king too soon" { return gameText("\(name(side))'s bomb took the king too soon") }
+      }
+    }
+    return nil
+  }
+}
+
+private func paint(_ p: SkinPaint) -> Color { Color(.sRGB, red: p.r, green: p.g, blue: p.b, opacity: p.a) }
+private func team(_ side: String) -> Color { paint(side == "B" ? SceneSkin.day.teamB : SceneSkin.day.teamA) }
+private let powerInk = Color(.sRGB, red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
+private let powerPaper = Color(.sRGB, red: 0xfb / 255, green: 0xf6 / 255, blue: 0xea / 255)
+private let powerGold = Color(.sRGB, red: 0xf2 / 255, green: 0xb7 / 255, blue: 0x05 / 255)
+private func powerFace(_ size: CGFloat) -> Font { .custom("LondrinaSolid-Black", fixedSize: size) }
+
+/// Both sides' power on one scale, yours wide and theirs thin, ten cells each (the web's
+/// power/hud.js dock), with SPEND under it when a move can be bought.
+struct PowerMeters: View {
+  let power: PowerScore
+  let me: String
+  let tall: CGFloat
+  let ready: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduced
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(alignment: .bottom, spacing: 7) {
+        tube(me, width: 34, number: 30, column: 46)
+        tube(me == "A" ? "B" : "A", width: 16, number: 19, column: 32)
+      }
+      Text(gameText("Spend").uppercased()).font(powerFace(20)).foregroundStyle(powerInk)
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .padding(.horizontal, 12).frame(width: 104, height: 36)
+        .background(powerGold, in: Capsule())
+        .overlay(Capsule().strokeBorder(powerInk, lineWidth: 3))
+        .background(Capsule().fill(powerInk).offset(x: 3, y: 3))
+        .opacity(ready ? 1 : 0)
+    }
+    .contentShape(Rectangle())
+  }
+
+  private func tube(_ side: String, width: CGFloat, number: CGFloat, column: CGFloat) -> some View {
+    let n = power.power[side] ?? 0
+    let full = min(1, max(0, Double(n) / Double(max(1, power.cap))))
+    let shape = RoundedRectangle(cornerRadius: width > 20 ? 10 : 8)
+    return VStack(spacing: 2) {
+      InkWord(text: String(n), size: number, edge: width > 20 ? 3 : 2).frame(width: column)
+      ZStack(alignment: .bottom) {
+        powerInk.opacity(0.5)
+        team(side).frame(height: tall * full).animation(reduced ? nil : .easeOut(duration: 0.4), value: n)
+        VStack(spacing: 0) {
+          ForEach(0..<10, id: \.self) { _ in
+            Color.clear.overlay(alignment: .top) { powerInk.opacity(0.55).frame(height: 2) }
+          }
+        }
+      }
+      .frame(width: width, height: tall)
+      .clipShape(shape)
+      .overlay(shape.strokeBorder(powerInk, lineWidth: 3))
+    }
+  }
+}
+
+/// What each side earned and spent, and the move that did the most (the web's end page).
+struct PowerFinal: View {
+  let power: PowerScore
+  let me: String?
+  let names: [String: String]
+  private func name(_ side: String) -> String { names[side] ?? "" }
+
+  var body: some View {
+    let order = me == "B" ? ["B", "A"] : ["A", "B"]
+    let most = max(1, order.compactMap { power.totals?[$0]?.earned }.max() ?? 1)
+    VStack(alignment: .leading, spacing: 12) {
+      ForEach(order, id: \.self) { side in
+        if let t = power.totals?[side] { line(side, earned: t.earned, spent: t.spent, most: most) }
+      }
+      if let words = PowerWords.best(power.totals?.best, me: me, name: name) {
+        VStack(alignment: .leading, spacing: 2) {
+          if let move = power.moves.first(where: { $0.id == power.totals?.best?.move }) {
+            Text(ScreenWords.shared.label(move.name)).font(.headline)
+          }
+          Text(words).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+      }
+    }
+    .accessibilityIdentifier("hand.power")
+  }
+
+  private func line(_ side: String, earned: Int, spent: Int, most: Int) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline) { said(side); Spacer(minLength: 10); numbers(earned, spent) }
+        VStack(alignment: .leading) { said(side); numbers(earned, spent) }
+      }
+      GeometryReader { area in
+        let wide = area.size.width * Double(earned) / Double(most)
+        ZStack(alignment: .leading) {
+          Color(.sRGB, red: 0xe9 / 255, green: 0xdf / 255, blue: 0xc8 / 255)
+          team(side).frame(width: wide)
+          let used = wide * min(1, Double(spent) / Double(max(1, earned)))
+          powerPaper.opacity(0.62).frame(width: max(0, wide - used)).offset(x: used)
+          powerInk.frame(width: 3).offset(x: max(0, wide - 3)).opacity(earned > 0 ? 1 : 0)
+        }
+      }
+      .frame(height: 24)
+      .clipShape(RoundedRectangle(cornerRadius: 8))
+      .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(powerInk, lineWidth: 3))
+    }
+    .accessibilityElement(children: .combine)
+  }
+  private func said(_ side: String) -> some View { Text(name(side)).bold().lineLimit(1) }
+  private func numbers(_ earned: Int, _ spent: Int) -> some View {
+    Text(gameText("earned \(earned), spent \(spent)")).monospacedDigit()
+  }
+}

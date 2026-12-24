@@ -10,13 +10,15 @@ import KubbPitch
 public enum VersionWords {
   /// A kept match, a finished match or a shared replay made on an engine this build does
   /// not carry: the one sentence, wherever it is opened (the web's OLD_REPLAY).
-  public static let oldMatch =
-    "This match was made on an older version of the game and can no longer be replayed."
+  public static var oldMatch: String {
+    gameText("This match was made on an older version of the game and can no longer be replayed.")
+  }
 
   /// A kept match still in progress made on an engine this build does not carry: it is
   /// continued, not replayed (the web's OLD_SAVE_WORDS, its src/game/solo-save.js).
-  public static let oldSave =
-    "This match was made on an older version of the game and can no longer be continued."
+  public static var oldSave: String {
+    gameText("This match was made on an older version of the game and can no longer be continued.")
+  }
 
   /// The sentence for the device's own kept match, refused as old: `oldMatch` for one that
   /// was over (its winner card), `oldSave` for one still in progress. Read from the
@@ -28,15 +30,15 @@ public enum VersionWords {
 
   /// The one sentence a player hears when it is this app that is behind (the owner,
   /// 2026-11-28); a line that holds it shows UPDATE (`asksToUpdate`).
-  public static let updateToPlay = "Update Throwing Wood to keep playing with friends."
+  public static var updateToPlay: String { gameText("Update Throwing Wood to keep playing with friends.") }
 
   /// This device is the one without the pitch's engine.
-  public static let needsNewest = "This pitch needs the newest version of Throwing Wood. \(updateToPlay)"
+  public static var needsNewest: String { gameText("This pitch needs the newest version of Throwing Wood. \(updateToPlay)") }
 
   /// "Ada", "Ada and Bo", "Ada, Bo and Cy" (the web's namesLine).
   public static func names(_ names: [String]) -> String {
     guard names.count > 1 else { return names.first ?? "" }
-    return names.dropLast().joined(separator: ", ") + " and " + names.last!
+    return names.dropLast().joined(separator: ", ") + gameText(" and ") + names.last!
   }
 
   /// Players on an older version than this app's, said kindly (the web's
@@ -47,13 +49,13 @@ public enum VersionWords {
   }
   /// The host's line: who needs to update before the pitch can start.
   public static func hostLine(_ who: [String]) -> String {
-    "\(names(who)) \(who.count > 1 ? "need" : "needs") to update Throwing Wood before this pitch can start."
+    gameText("\(names(who)) \(who.count > 1 ? gameText("need") : gameText("needs")) to update Throwing Wood before this pitch can start.")
   }
   /// Everyone else's: nobody named.
   public static func someone(_ count: Int) -> String {
     count > 1
-      ? "Some players here need to update Throwing Wood before this pitch can start."
-      : "A player here needs to update Throwing Wood before this pitch can start."
+      ? gameText("Some players here need to update Throwing Wood before this pitch can start.")
+      : gameText("A player here needs to update Throwing Wood before this pitch can start.")
   }
 
   /// Players on a newer version than this app's, while this device has the pitch's
@@ -61,7 +63,7 @@ public enum VersionWords {
   public static func newer(_ who: [String]) -> String {
     let n = names(who)
     return
-      "\(n) \(who.count > 1 ? "have" : "has") a newer version of Throwing Wood than this app. \(updateToPlay) Until then, \(n) can watch."
+      gameText("\(n) \(who.count > 1 ? gameText("have") : gameText("has")) a newer version of Throwing Wood than this app. \(updateToPlay) Until then, \(n) can watch.")
   }
 
   /// START refused by the engine's own check (players naming another engine): the host's.
@@ -97,11 +99,11 @@ public enum VersionWords {
   /// The card over a pitch whose match (or host) this app cannot play: a title and one
   /// line, with WATCH (and UPDATE where this app is the one behind). `newer`: the pitch
   /// is on a newer version than this app.
-  public static func cardTitle(newer: Bool) -> String { newer ? "A newer version" : "An older version" }
+  public static func cardTitle(newer: Bool) -> String { newer ? gameText("A newer version") : gameText("An older version") }
   public static func cardText(newer: Bool) -> String {
     newer
-      ? "This pitch is playing on a newer version of Throwing Wood. \(updateToPlay)"
-      : "This match is on an older version of Throwing Wood, which this app no longer plays. You can watch it, and play the next one once everyone has updated."
+      ? gameText("This pitch is playing on a newer version of Throwing Wood. \(updateToPlay)")
+      : gameText("This match is on an older version of Throwing Wood, which this app no longer plays. You can watch it, and play the next one once everyone has updated.")
   }
 }
 
@@ -109,20 +111,21 @@ public enum VersionWords {
 /// to update"): calm, short, in the app's voice, never a version number.
 public enum UpdateWords {
   /// Home's quiet line, with UPDATE (an update is available; never in the way of play).
-  public static let available = "A new version is out."
+  public static var available: String { gameText("A new version is out.") }
   /// The card in place of online play (older than the oldest that plays online).
-  public static let onlineTitle = "Update to play online"
-  public static let onlineText =
-    "This version of Throwing Wood can no longer play online. \(VersionWords.updateToPlay) You can still play a bot and practice."
+  public static var onlineTitle: String { gameText("Update to play online") }
+  public static var onlineText: String {
+    gameText("This version of Throwing Wood can no longer play online. \(VersionWords.updateToPlay) You can still play a bot and practice.")
+  }
   /// The one card on launch (older than the oldest supported; only if the owner sets it).
-  public static let keepTitle = "Update to keep playing"
-  public static let keepText = "This version of Throwing Wood is too old to play. Update to keep playing."
+  public static var keepTitle: String { gameText("Update to keep playing") }
+  public static var keepText: String { gameText("This version of Throwing Wood is too old to play. Update to keep playing.") }
   /// The button: the app's App Store page.
-  public static let button = "UPDATE"
+  public static var button: String { gameText("UPDATE") }
   /// VoiceOver's hint on it.
-  public static let hint = "Opens Throwing Wood in the App Store"
+  public static var hint: String { gameText("Opens Throwing Wood in the App Store") }
   /// VoiceOver's name for the announcement's close.
-  public static let closeAnnouncement = "Close this note"
+  public static var closeAnnouncement: String { gameText("Close this note") }
 }
 
 /// A kept match, a finished match or a shared replay made on an engine this build does
@@ -142,14 +145,14 @@ public struct BadNamesMatch: Error, Equatable {
 /// The words about names (the web's, kubb-engine docs/NAMES.md).
 public enum NameWords {
   /// The title of a match whose names the game did not make (the web's notice).
-  public static let badMatchTitle = "Cannot show this match"
+  public static var badMatchTitle: String { gameText("Cannot show this match") }
   /// The web's NAMES_REPLAY.
-  public static let badMatch = "This match has a name the game did not make, so it cannot be shown."
+  public static var badMatch: String { gameText("This match has a name the game did not make, so it cannot be shown.") }
   /// The share card's refusal of a name (the server's `why: "name"`, and a name that
   /// does not pass on the card).
-  public static let pick = "Pick a name for your side."
+  public static var pick: String { gameText("Pick a name for your side.") }
   /// What a lobby or pitch write refused as `bad-name` says (the web's plain error).
-  public static let refused = "The pitch did not take that. Try again."
+  public static var refused: String { gameText("The pitch did not take that. Try again.") }
   /// A side of several players' team name heading in the lobby.
-  public static let playsAs = "PLAYS AS"
+  public static var playsAs: String { gameText("PLAYS AS") }
 }

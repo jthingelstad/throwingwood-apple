@@ -51,7 +51,8 @@ try {
     "-only-testing:ThrowingWoodUITests/LobbyTests/testFirstOnlineWinUsesTheStartingBadgeCounts",
     ...(output ? ["-derivedDataPath", output + "/DerivedData", "-resultBundlePath", output + "/Pitch.xcresult",
       "-enableCodeCoverage", "YES"] : []),
-    "CODE_SIGNING_ALLOWED=NO", "test",
+    // signed for this Mac only: an unsigned app has no keychain, so it comes back as a stranger
+    "CODE_SIGN_IDENTITY=-", "CODE_SIGN_STYLE=Manual", "DEVELOPMENT_TEAM=", "test",
   ], {
     cwd: apple, stdio: "inherit",
     env: { ...process.env, TEST_RUNNER_PITCH_DEV_PORT: String(rooms.port),

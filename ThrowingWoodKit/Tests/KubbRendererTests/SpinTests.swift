@@ -11,12 +11,12 @@ import simd
 @MainActor struct SpinTests {
   static let omega = 69.0  // rad/s: SPIN at its most
 
-  /// A kubb standing up at (`x`, 4, 0.5), turned `deg` about its long axis (`twist`) or end
+  /// A kubb standing up at (0, 4, 0.5), turned `deg` about its long axis (`twist`) or end
   /// over end.
-  static func kubb(_ deg: Double, twist: Bool, id: String = "a1", x: Double = 0) -> Piece {
+  static func kubb(_ deg: Double, twist: Bool, id: String = "a1") -> Piece {
     let a = deg * .pi / 180
     let q = twist ? simd_quatd(angle: a, axis: V3(0, 0, 1)) : simd_quatd(angle: a, axis: V3(1, 0, 0))
-    return Piece(id: id, kind: "kubb", team: "A", x: x, y: 4, z: 0.5, qw: q.real, qx: q.imag.x, qy: q.imag.y, qz: q.imag.z)
+    return Piece(id: id, kind: "kubb", team: "A", x: 0, y: 4, z: 0.5, qw: q.real, qx: q.imag.x, qy: q.imag.y, qz: q.imag.z)
   }
   /// The turn a frame of `dt` s of shown time makes at `omega`, in degrees.
   static func perFrame(_ hz: Double, speed: Double = 1) -> Double { omega / hz * speed * 180 / .pi }
@@ -92,11 +92,13 @@ import simd
     app.dismissHandoff()
     let size = SceneLooksTests.upright
     var still = app.scene
-    // in front of the thrower, where the camera looks: a match opens on either end's kubb
-    // (engine 3.3.3), so the middle of the pitch may be out of the picture
-    let x = try #require(still.thrower).x
-    let from = Self.kubb(20, twist: true, id: "spinner", x: x)
-    let to = Self.kubb(20 + Self.perFrame(60), twist: true, id: "spinner", x: x)
+    // The opening aim can be down a sideline. At this zoom the middle
+    // of the pitch can be off screen, leaving both pictures identical.
+    let marker = try #require(still.marker)
+    var from = Self.kubb(20, twist: true, id: "spinner")
+    var to = Self.kubb(20 + Self.perFrame(60), twist: true, id: "spinner")
+    from.x = marker.x
+    to.x = marker.x
     still.items.append(to)
     var spun = still
     spun.spins = SpinTune.spins(from: ["spinner": from], to: still.items)

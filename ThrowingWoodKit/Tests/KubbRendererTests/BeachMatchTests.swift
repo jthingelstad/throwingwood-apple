@@ -93,8 +93,8 @@ import Testing
   }
 
   /// Opt-in frame-cost measurement for a Beach match. Run by itself in an optimized build.
-  @Test func beachFrameTiming() throws {
-    guard ProcessInfo.processInfo.environment["BEACH_FRAME_TIMING"] == "1" else { return }
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["BEACH_FRAME_TIMING"] == "1", "a measurement, on request"))
+  func beachFrameTiming() throws {
     let size = CGSize(width: 390, height: 844)
     let context = try #require(CGContext(
       data: nil, width: 1170, height: 2532, bitsPerComponent: 8, bytesPerRow: 0,

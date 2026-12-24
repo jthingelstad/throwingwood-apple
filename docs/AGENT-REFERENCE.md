@@ -127,7 +127,7 @@ review steps.
   `scripts/local-check.sh <sha>` in a fresh worktree (vendors, every Debug and optimized
   kit test, each configuration in one pass under `scripts/test-watch.sh`, as CI runs the
   whole kit, both configurations' libm scan, every iPhone UI test, the iPad-only tests, and
-  every Apple TV UI test (visionOS is frozen: no Vision lane); the Debug tests, the
+  every Apple TV UI test; the Debug tests, the
   optimized build and tests, the phone and iPad, and the TV lane run side by side, each UI lane one
   simulator at a time by UDID through `scripts/ui-lane.sh`, shut down when it ends;
   `LOCAL_CHECK_DISPLAYS=after` runs the TV after the phone instead). The TV's
@@ -187,11 +187,9 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   frames and makes the pitch calls it asks for. It is drawn as a light heads-up bar above the THROW button
   (`ThrowHud`, the web's `throw-hud.js`), with an idle ghost of the gesture
   (`ThrowGhost`). ARC and TILT slide from their closed plates. STAND has no plate: two
-  fingers walk the stance; VoiceOver keeps an adjustable Stand element. Clock, Linear and
-  Direct are gone from the iPhone; their geometry stays for layout. The Vision Pro throws
-  it too, from a hand's pull (`SpatialPull`), or on the board's THROW, THROW, POWER and
-  RELEASE as on the web, on a larger see-through plate (`TimedHud`; docs/VISIONOS.md), and
-  the Apple TV the same three from a remote click or a controller's A (`CouchThrow`,
+  fingers walk the stance; VoiceOver keeps an adjustable Stand element,
+  and Aim left and Aim right as actions on THROW. Clock, Linear and
+  Direct are gone from the iPhone; their geometry stays for layout. On Apple TV throw with a remote click or a controller's A (`CouchThrow`,
   docs/TVOS.md "Playing on the TV").
   docs/RENDER.md "The meter".
 - **Renderer, layout and input** (`KubbRenderer`, `PitchSession`, `WideLayout`, the tray,
@@ -312,6 +310,31 @@ every player, and a card from every match menu. Signed in, the account's rows en
 profile is the You tab, signed in (signed out, SIGN IN stands in the top bar): face, name, tag,
 king and city, the numbers, the badges' strip, Games and replays, Your pitches, EDIT and SHARE,
 nothing from Settings (Jamie, 2026-12-11).
+On the Badges tab the signed-in player’s game mode badges come from
+`GET account/badges?variant=any`. Group them below Kubb, keeping Kubb’s
+total, Next card, rank and profile unchanged. Use the API’s earned level,
+including when the best result is the lowest number of batons.
+
+Turn reminders appear under Account only when the server supplies `turnNotices`.
+The account switch affects every device. APNs permission stays local and is
+requested after a tap. An upgrade refreshes an existing token once to advertise
+`modeTurns`. An alert carries only its pitch code and follows the pitch link
+handler. Opting out of turn reminders does not unfollow a pitch.
+
+Language in 4.x has its own Settings row. A guest's choice stays on the
+device. Sign-in uses the account choice and signing out restores the guest
+choice. Automatic resolves the system language list in order, including
+region variants for English, Swedish, German, Spanish, Danish, French and Dutch, then English.
+For example, both es-MX and es-ES select Español. Phone, Catalyst and TV use the same
+`LanguageSettings`. The iPad display shares the iPad app's preference.
+Pass `language.words` to the hand renderer and read it when drawing an
+invitation or the picker. A preference change refreshes those resources
+immediately. Other screens migrate as their catalog entries become available.
+The hand catalog generation steps are in [RENDER.md](RENDER.md#hand-control-for-4x).
+The five account language examples in `Fixtures/language-exchanges.json`
+come from the web's `account-language-*` exchanges with transport headers
+omitted. They remain separate while the older API fixture stays pinned.
+
 Game settings are the match options (the solo card,
 the practice menu, the lobby), scene first from the engine's `pitch.optionRows`; a scene
 decides its surface, kubb set and sounds, and no screen offers those separately.
@@ -327,7 +350,7 @@ decides its surface, kubb set and sounds, and no screen offers those separately.
 | docs/ROOMS-CLIENT.md | the pitch client's contract |
 | docs/ENGINES.md | the carried engine and the per-engine machinery |
 | docs/FEEL.md | sound and haptics |
-| docs/TVOS.md, docs/VISIONOS.md | the Apple TV and Vision Pro apps |
+| docs/TVOS.md | the Apple TV app |
 | docs/DISTRIBUTION.md | TestFlight, App Store records, privacy worksheet |
 | docs/ANALYTICS.md | the counts list |
 | docs/UNIVERSAL-LINKS.md | pitch links opening the app |

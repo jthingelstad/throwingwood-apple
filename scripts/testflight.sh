@@ -10,14 +10,15 @@
 #
 #   scripts/testflight.sh --all          iOS, then tvOS, from one pinned commit
 #
-# visionOS is frozen (Jamie, 2026-12-21): no visionOS builds. --visionos refuses
-# and --all leaves it out. The ThrowingWoodVision code stays; see docs/VISIONOS.md.
 #
 #   scripts/testflight.sh --tvos --archive-only        signed local Apple TV candidate
 #   scripts/testflight.sh --tvos                       internal tvOS upload
 #
 #   scripts/testflight.sh --mac --archive-only         signed local Mac Catalyst archive
 #   scripts/testflight.sh --mac                        internal macOS upload (separate from --all)
+#   scripts/testflight.sh --mac --external             a Mac build the App Store can take, and
+#                                                      outside testers. Never the default: an
+#                                                      internal build can't be promoted later.
 #
 # The team has no Apple TV registered, so there is no tvOS development
 # profile to archive with. The tvOS archive is built unsigned and signed for
@@ -47,18 +48,15 @@ scheme=ThrowingWood
 archive_only=0
 external=0
 all=0
-usage() { echo "Usage: scripts/testflight.sh [--all | --tvos] [--external | --archive-only] or --mac [--archive-only]"; }
+usage() { echo "Usage: scripts/testflight.sh [--all | --tvos] [--external | --archive-only] or --mac [--external | --archive-only]"; }
 for arg in "$@"; do
   case $arg in
-    --mac|--tvos|--visionos|--all)
+    --mac|--tvos|--all)
       [[ $platform == iOS && $all == 0 ]] || { usage >&2; exit 64; } ;;
   esac
   case $arg in
     --mac) platform=macOS; scheme=ThrowingWoodMac ;;
     --all) all=1 ;;
-    --visionos)
-      echo "visionOS is frozen (Jamie, 2026-12-21): no visionOS builds or uploads. See docs/VISIONOS.md." >&2
-      exit 1 ;;
     --tvos) platform=tvOS; scheme=ThrowingWoodTV ;;
     --external) external=1 ;;
     --archive-only) archive_only=1 ;;
@@ -66,13 +64,12 @@ for arg in "$@"; do
     *) usage >&2; exit 64 ;;
   esac
 done
-if (( external )) && [[ $archive_only == 1 || $platform == macOS ]]; then usage >&2; exit 64; fi
+if (( external && archive_only )); then usage >&2; exit 64; fi
 
 if (( all )); then
   [[ $platform == iOS ]] || { usage >&2; exit 64; }
   TW_BATCH_COMMIT=$(git rev-parse HEAD)
   export TW_BATCH_COMMIT
-  # visionOS is frozen (2026-12-21): the batch is iOS and tvOS.
   for target in iOS tvOS; do
     args=()
     if (( external )); then args+=(--external); fi
@@ -120,7 +117,7 @@ fi
 # Apple refuses a build number it already has, but only at the very end:
 # ask first, so a commit already uploaded stops in seconds, not after the suite.
 if (( ! archive_only )) && [[ -f Config/AppStoreConnect.local ]]; then
-  case $platform in iOS) asc_platform=IOS ;; tvOS) asc_platform=TV_OS ;; visionOS) asc_platform=VISION_OS ;; macOS) asc_platform=MAC_OS ;; esac
+  case $platform in iOS) asc_platform=IOS ;; tvOS) asc_platform=TV_OS ;; macOS) asc_platform=MAC_OS ;; esac
   asc_json() { scripts/asc.swift GET "$1" 2>/dev/null | tail -n +2; }
   app_id=$(asc_json '/v1/apps?filter[bundleId]=com.throwingwood.app' |
     python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])' 2>/dev/null || true)
@@ -159,7 +156,11 @@ if (( external )); then
   cp "$options" "$out/ExportOptions-external.plist"
   options=$out/ExportOptions-external.plist
   /usr/libexec/PlistBuddy -c "Delete :testFlightInternalTestingOnly" "$options"
-  echo "For outside testers too, once Beta App Review passes it."
+  if [[ $platform == macOS ]]; then
+    echo "This Mac build can go to the App Store, and to outside testers once Beta App Review passes it."
+  else
+    echo "For outside testers too, once Beta App Review passes it."
+  fi
 fi
 archive="$out/$scheme.xcarchive"
 echo "Throwing Wood for $platform $version, build $build ($sha)"
@@ -188,7 +189,13 @@ if [[ $platform == macOS ]]; then
   destination+=',variant=Mac Catalyst'
   bundle=ThrowingWood.app
   contents=/Contents
-  [[ $(/usr/libexec/PlistBuddy -c 'Print :testFlightInternalTestingOnly' "$options") == true ]] || exit 1
+  internal=$(/usr/libexec/PlistBuddy -c 'Print :testFlightInternalTestingOnly' "$options" 2>/dev/null || echo false)
+  wanted=true
+  if (( external )); then wanted=false; fi
+  if [[ $internal != "$wanted" ]]; then
+    echo "The Mac export options do not match the build asked for." >&2
+    exit 1
+  fi
 fi
 xcodebuild -project ThrowingWood.xcodeproj -scheme "$scheme" -configuration Release \
   -destination "$destination" -archivePath "$archive" -xcconfig "$signing" \
@@ -262,11 +269,27 @@ if (( archive_only )); then
   echo "Verified signed archive: $archive"
   exit 0
 fi
+if [[ $platform == macOS ]]; then
+  # The archive is signed for development. Export a local copy as the App Store
+  # gets it and check that signature before anything uploads.
+  local_options=$out/ExportOptions-macOS-local.plist
+  cp "$options" "$local_options"
+  /usr/libexec/PlistBuddy -c "Set :destination export" "$local_options"
+  xcodebuild -exportArchive -archivePath "$archive" \
+    -exportOptionsPlist "$local_options" -exportPath "$out/signed" \
+    -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
+  package=$(find "$out/signed" -maxdepth 1 -name '*.pkg')
+  pkgutil --check-signature "$package"
+  pkgutil --expand-full "$package" "$out/signed/pkg"
+  signed_app=$(find "$out/signed/pkg" -type d -name ThrowingWood.app -prune)
+  codesign --verify --deep --strict "$signed_app"
+  python3 -B scripts/check-mac-export.py "$signed_app"
+fi
 xcodebuild -exportArchive -archivePath "$archive" \
   -exportOptionsPlist "$options" -exportPath "$out/export" \
   -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
 printf '{"commit":"%s","version":"%s","build":%s,"platform":"%s","engine":"%s","upload":"accepted"}\n' \
-  "$sha" "$version" "$build" "$platform" "$(sed -n 's/^TAG=//p' scripts/vendor-engine.sh)" > "$out/manifest.json"
+  "$sha" "$version" "$build" "$platform" "$(scripts/vendor-engine.sh active-tag)" > "$out/manifest.json"
 echo "Uploaded. App Store Connect takes a few minutes to process it; then it is in TestFlight."
 # App Store promotion uses this same binary and commit. If GitHub is down
 # after upload, run the script again: it finds the build at App Store Connect and

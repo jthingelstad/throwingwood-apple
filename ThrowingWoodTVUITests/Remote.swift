@@ -1,23 +1,52 @@
 import XCTest
 
+/// The TV app, told to say what has the focus (`focus-probe`, ThrowingWoodTV/FocusProbe.swift).
+@MainActor func tvApp() -> XCUIApplication {
+  let app = XCUIApplication()
+  app.launchEnvironment["TV_FOCUS_PROBE"] = "1"
+  return app
+}
+
+/// Where the focus is: the app's focus system by way of the probe, or XCTest's own query.
+/// On some launches XCTest says nothing has the focus, on every element, while the arrows
+/// and Select work and the picture shows a focused button; the focus system still knows.
+@MainActor func focusedFrame(_ app: XCUIApplication) -> CGRect? {
+  let probe = app.staticTexts["focus-probe"].firstMatch
+  if probe.exists {
+    let n = probe.label.split(separator: " ").compactMap { Double($0) }
+    if n.count == 4 { return CGRect(x: n[0], y: n[1], width: n[2], height: n[3]) }
+  }
+  let now = app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+  return now.exists ? now.frame : nil
+}
+
+/// `target` has the focus: XCTest says so, or the focused item is where `target` is, at
+/// about its size. False with no focus anywhere.
+@MainActor func focused(_ target: XCUIElement, in app: XCUIApplication) -> Bool {
+  guard target.exists else { return false }
+  if target.hasFocus { return true }
+  guard let at = focusedFrame(app) else { return false }
+  let b = target.frame
+  return at.contains(CGPoint(x: b.midX, y: b.midY)) && b.contains(CGPoint(x: at.midX, y: at.midY))
+    && abs(at.width - b.width) <= max(at.width, b.width) / 4
+}
+
 /// The remote's focus moved to `target` the way a person would: up, down, left or right
 /// from whatever has the focus now, toward the target, until it has it. Where up or down
 /// goes nowhere (the gear above the left column, Enter a code below the rows), it goes
 /// across first.
 @MainActor func focus(_ app: XCUIApplication, on target: XCUIElement, tries: Int = 40) -> Bool {
-  var last: String?
+  var last: CGRect?
   for _ in 0..<tries {
-    if target.hasFocus { return true }
-    let now = app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
-    guard now.exists, target.exists else {
+    if focused(target, in: app) { return true }
+    guard let a = focusedFrame(app), target.exists else {
       XCUIRemote.shared.press(.down)
       last = nil
       continue
     }
-    let a = now.frame, b = target.frame
-    let here = "\(now.identifier) \(a)"
-    let stuck = here == last
-    last = here
+    let b = target.frame
+    let stuck = a == last
+    last = a
     let dy = b.midY - a.midY, dx = b.midX - a.midX
     let across = abs(dx) > max(a.width, b.width) / 2
     if abs(dy) > max(a.height, b.height) / 2, !(stuck && across) {
@@ -25,25 +54,27 @@ import XCTest
     } else {
       XCUIRemote.shared.press(dx > 0 ? .right : .left)
     }
+    // the probe follows the focus a moment later
+    _ = eventually(0.4) { focusedFrame(app) != a }
   }
-  return target.hasFocus
+  return focused(target, in: app)
 }
 
 /// The home with NEW PITCH focused, as a launch leaves it. The opening plays first and a
 /// press only skips it; the menu fades into the screensaver after about 20 s and a press
-/// only wakes it. Down does either and presses nothing.
+/// only wakes it. Down does either and presses nothing. It is pressed only for those, or
+/// where nothing has the focus: a focus on another of the menu's buttons is a failure, not
+/// something to walk to NEW PITCH.
 @MainActor func homeFocus(_ app: XCUIApplication) -> Bool {
   let host = app.buttons["display-host"]
   guard host.waitForExistence(timeout: 30) else { return false }
-  // read as the focused element's name: asked of the button itself, hasFocus on the
-  // tvOS 27.3 simulator sometimes stays false with NEW PITCH plainly focused
-  let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch
-  let onHost = { host.hasFocus || (focused.exists && focused.identifier == "display-host") }
   for _ in 0..<3 {
-    if eventually(8, onHost) { return true }
+    if eventually(8, { focused(host, in: app) }) { return true }
+    let covered = app.buttons["opening-skip"].exists || app.buttons["screensaver"].exists
+    if !covered, focusedFrame(app) != nil { return false }
     XCUIRemote.shared.press(.down)
   }
-  return onHost()
+  return focused(host, in: app)
 }
 
 /// The lobby's computer seats on the TV, as buttons (the host's), on `side`'s card when

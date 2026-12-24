@@ -6,9 +6,10 @@ import XCTest
 /// lets go of it.
 final class TVPlayTests: XCTestCase {
   @MainActor func testPlayTheComputerTakesTheRemote() {
-    let app = XCUIApplication()
+    let app = tvApp()
     // measured already, so the match opens on its first throw, not the latency check
     app.launchArguments += ["-tv.latency", "<real>0.05</real>"]
+    app.launchArguments += ["-pitch.handTaught", "YES"]
     app.launch()
     let play = app.buttons["tv-play-computer"].firstMatch
     XCTAssertTrue(play.waitForExistence(timeout: 30))
@@ -46,7 +47,7 @@ final class TVPlayTests: XCTestCase {
     // a click is THROW: the ring drops and asks for POWER; left alone it is too late
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(waitLabel(meter, containing: "POWER"), meter.label)
-    XCTAssertTrue(app.staticTexts["Too late: click sooner."].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.staticTexts["Missed POWER. Press at white."].waitForExistence(timeout: 10))
 
     // Menu once asks, twice leaves for the start
     XCUIRemote.shared.press(.menu)

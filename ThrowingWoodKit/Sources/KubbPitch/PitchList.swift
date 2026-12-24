@@ -11,16 +11,16 @@ public enum PickFilter: String, CaseIterable, Sendable, Identifiable {
   /// The chip's words, in the board's order (`FILTERS`).
   public var words: String {
     switch self {
-    case .all: "All"
-    case .playing: "Playing now"
-    case .need: "Need players"
-    case .yours: "Yours"
-    case .following: "Following"
-    case .played: "Played on"
-    case .house: "House"
-    case .near: "Near me"
-    case .new: "New"
-    case .scene: "By scene"
+    case .all: gameText("All")
+    case .playing: gameText("Playing now")
+    case .need: gameText("Need players")
+    case .yours: gameText("Yours")
+    case .following: gameText("Following")
+    case .played: gameText("Played on")
+    case .house: gameText("House")
+    case .near: gameText("Near me")
+    case .new: gameText("New")
+    case .scene: gameText("By scene")
     }
   }
   /// Signed out these ask to sign in instead of asking the api (its 401 signed-out).
@@ -31,50 +31,50 @@ public enum PickFilter: String, CaseIterable, Sendable, Identifiable {
 
 /// The words of Pick a pitch (the web's `PICK_WORDS`).
 public enum PickWords {
-  public static let title = "Pitches"
-  public static let newPitch = "New pitch"
-  public static let signIn = "Sign in"
-  public static let field = "Name, code or #tag"
-  public static let backyard = "Backyard"
-  public static let play = "Play"
-  public static let join = "Join"
-  public static let watch = "Watch"
-  public static let more = "Show 20 more"
-  public static let yourGames = "Your games"
+  public static var title: String { gameText("Pitches") }
+  public static var newPitch: String { gameText("New pitch") }
+  public static var signIn: String { gameText("Sign in") }
+  public static var field: String { gameText("Name, code or #tag") }
+  public static var backyard: String { gameText("Backyard") }
+  public static var play: String { gameText("Play") }
+  public static var join: String { gameText("Join") }
+  public static var watch: String { gameText("Watch") }
+  public static var more: String { gameText("Show 20 more") }
+  public static var yourGames: String { gameText("Your games") }
   public static let pin = "PIN"
-  public static let house = "House"
-  public static let loading = "Finding pitches…"
-  public static let failed = "Can't reach the pitches right now."
-  public static let failedMore = "Your Backyard still works."
-  public static let offline = "No signal."
-  public static let offlineMore = "The other pitches come back when you are online."
-  public static let tryAgain = "Try again"
-  public static let aPitch = "A pitch"
-  public static let quick = "Quick Pitch"
-  public static func youVs(_ bot: String) -> String { "you vs \(bot)" }
-  public static func sidesWithBots(_ a: Int, _ b: Int) -> String { "\(a) v \(b) with bots" }
-  public static func playing(_ names: String) -> String { "\(names) playing" }
-  public static func playingCount(_ n: Int) -> String { "\(n) playing" }
-  public static func needs(_ n: Int) -> String { "needs \(n) more" }
-  public static func watching(_ n: Int) -> String { "\(n) watching" }
-  public static let playedHere = "you played here"
-  public static func lastGame(_ when: String) -> String { "last game \(when)" }
-  public static let noGames = "no games yet"
-  public static func games(_ n: Int) -> String { n == 1 ? "1 game" : "\(n) games" }
-  public static func fadesIn(_ n: Int) -> String { n <= 1 ? "fades tomorrow" : "fades in \(n) days" }
-  public static func km(_ n: Int) -> String { "\(n) km" }
+  public static var house: String { gameText("House") }
+  public static var loading: String { gameText("Finding pitches…") }
+  public static var failed: String { gameText("Can't reach the pitches right now.") }
+  public static var failedMore: String { gameText("Your Backyard still works.") }
+  public static var offline: String { gameText("No signal.") }
+  public static var offlineMore: String { gameText("The other pitches come back when you are online.") }
+  public static var tryAgain: String { gameText("Try again") }
+  public static var aPitch: String { gameText("A pitch") }
+  public static var quick: String { gameText("Quick Pitch") }
+  public static func youVs(_ bot: String) -> String { gameText("you vs \(bot)") }
+  public static func sidesWithBots(_ a: Int, _ b: Int) -> String { gameText("\(a) v \(b) with bots") }
+  public static func playing(_ names: String) -> String { gameText("\(names) playing") }
+  public static func playingCount(_ n: Int) -> String { gameText("\(n) playing") }
+  public static func needs(_ n: Int) -> String { gameText("needs \(n) more") }
+  public static func watching(_ n: Int) -> String { gameText("\(n) watching") }
+  public static var playedHere: String { gameText("you played here") }
+  public static func lastGame(_ when: String) -> String { gameText("last game \(when)") }
+  public static var noGames: String { gameText("no games yet") }
+  public static func games(_ n: Int) -> String { n == 1 ? gameText("1 game") : gameText("\(n) games") }
+  public static func fadesIn(_ n: Int) -> String { n <= 1 ? gameText("fades tomorrow") : gameText("fades in \(n) days") }
+  public static func km(_ n: Int) -> String { gameText("\(n) km") }
   /// A wide screen's card (PitchRow.card): the badge over its picture, the seats left.
-  public static let live = "Live"
-  public static let waiting = "Waiting"
-  public static func seatsFree(_ n: Int) -> String { n == 1 ? "1 seat free" : "\(n) seats free" }
-  public static func noMatch(_ q: String) -> String { "No pitch called \"\(q)\"." }
-  public static let noMatchMore = "A pitch with a PIN opens from its link or #tag. Ask its maker."
-  public static let badTag = "That is not a tag. A tag is # and 8 letters and numbers."
-  public static let nearAsk = "Share your location to see pitches near you."
-  public static let nearAskMore = "Allow it for this app, or add a city to your profile, then try again."
-  public static func pitchCount(_ n: Int) -> String { n == 1 ? "1 pitch." : "\(n) pitches." }
+  public static var live: String { gameText("Live") }
+  public static var waiting: String { gameText("Waiting") }
+  public static func seatsFree(_ n: Int) -> String { n == 1 ? gameText("1 seat free") : gameText("\(n) seats free") }
+  public static func noMatch(_ q: String) -> String { gameText("No pitch called \"\(q)\".") }
+  public static var noMatchMore: String { gameText("A pitch with a PIN opens from its link or #tag. Ask its maker.") }
+  public static var badTag: String { gameText("That is not a tag. A tag is # and 8 letters and numbers.") }
+  public static var nearAsk: String { gameText("Share your location to see pitches near you.") }
+  public static var nearAskMore: String { gameText("Allow it for this app, or add a city to your profile, then try again.") }
+  public static func pitchCount(_ n: Int) -> String { n == 1 ? gameText("1 pitch.") : gameText("\(n) pitches.") }
   /// The Apple TV's "Enter a code" (the TV board).
-  public static let enterCode = "Enter a code"
+  public static var enterCode: String { gameText("Enter a code") }
 }
 
 /// One row of the list as the screen reads it (the web's `readRow`).
@@ -294,9 +294,9 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
 
   static func modeWord(_ m: PitchVisibility) -> String {
     switch m {
-    case .open: "Open"
-    case .nearby: "Nearby"
-    case .invite: "Invite"
+    case .open: gameText("Open")
+    case .nearby: gameText("Nearby")
+    case .invite: gameText("Invite")
     }
   }
 
@@ -449,26 +449,26 @@ public struct PickEmpty: Equatable, Sendable {
     if !signedIn && filter.needsSignIn {
       let title =
         switch filter {
-        case .yours: "Sign in to keep pitches."
-        case .following: "Sign in to follow pitches."
-        default: "Sign in to see where you played."
+        case .yours: gameText("Sign in to keep pitches.")
+        case .following: gameText("Sign in to follow pitches.")
+        default: gameText("Sign in to see where you played.")
         }
       return PickEmpty(title: title, text: nil, signIn: true)
     }
     switch filter {
-    case .playing: return PickEmpty(title: "Nobody is playing right now.", text: "A house pitch always has a seat.")
-    case .need: return PickEmpty(title: "No open seats right now.", text: "A house pitch always has one.")
-    case .yours: return PickEmpty(title: "No pitches yet.", text: "Pitches you make show here.", make: true)
+    case .playing: return PickEmpty(title: gameText("Nobody is playing right now."), text: gameText("A house pitch always has a seat."))
+    case .need: return PickEmpty(title: gameText("No open seats right now."), text: gameText("A house pitch always has one."))
+    case .yours: return PickEmpty(title: gameText("No pitches yet."), text: gameText("Pitches you make show here."), make: true)
     case .following:
-      return PickEmpty(title: "No pitches you follow yet.", text: "Follow a pitch from its card and it shows here.")
+      return PickEmpty(title: gameText("No pitches you follow yet."), text: gameText("Follow a pitch from its card and it shows here."))
     case .played:
-      return PickEmpty(title: "No pitches played on yet.", text: "Play a game signed in and its pitch shows here.")
-    case .near: return PickEmpty(title: "No pitches near you yet.", text: "Make one with New pitch and pick Nearby.")
-    case .new: return PickEmpty(title: "No new pitches right now.", text: nil)
-    case .house: return PickEmpty(title: "No house pitches right now.", text: nil)
+      return PickEmpty(title: gameText("No pitches played on yet."), text: gameText("Play a game signed in and its pitch shows here."))
+    case .near: return PickEmpty(title: gameText("No pitches near you yet."), text: gameText("Make one with New pitch and pick Nearby."))
+    case .new: return PickEmpty(title: gameText("No new pitches right now."), text: nil)
+    case .house: return PickEmpty(title: gameText("No house pitches right now."), text: nil)
     case .scene:
-      return PickEmpty(title: scene.map { "No \(sceneName($0)) pitches right now." } ?? "Pick a scene.", text: nil)
-    case .all: return PickEmpty(title: "No pitches right now.", text: nil)
+      return PickEmpty(title: scene.map { gameText("No \(sceneName($0)) pitches right now.") } ?? gameText("Pick a scene."), text: nil)
+    case .all: return PickEmpty(title: gameText("No pitches right now."), text: nil)
     }
   }
 
@@ -479,9 +479,9 @@ public struct PickEmpty: Equatable, Sendable {
     if !q.isEmpty { return PickWords.pitchCount(n) }
     let one = n == 1
     switch filter {
-    case .following: return one ? "1 pitch you follow." : "\(n) pitches you follow."
-    case .yours: return one ? "1 pitch you made." : "\(n) pitches you made."
-    case .played: return one ? "1 pitch you played on." : "\(n) pitches you played on."
+    case .following: return one ? gameText("1 pitch you follow.") : gameText("\(n) pitches you follow.")
+    case .yours: return one ? gameText("1 pitch you made.") : gameText("\(n) pitches you made.")
+    case .played: return one ? gameText("1 pitch you played on.") : gameText("\(n) pitches you played on.")
     case .all: return nil
     default: return PickWords.pitchCount(n)
     }
@@ -498,7 +498,7 @@ public enum PickDates {
     let f = DateFormatter()
     f.calendar = calendar
     f.timeZone = calendar.timeZone
-    f.locale = Locale(identifier: "en_US")
+    f.locale = ScreenWords.shared.locale(english: "en_US")
     f.dateFormat = pattern
     return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
   }
@@ -517,7 +517,7 @@ public enum PickDates {
     let d = days(ms: ms, now: now, calendar: calendar)
     if d <= 0 { return "today" }
     if d == 1 { return "yesterday" }
-    if d < 7 { return "\(d) days ago" }
+    if d < 7 { return gameText("\(d) days ago") }
     return when(ms: ms, now: now, calendar: calendar)
   }
 }

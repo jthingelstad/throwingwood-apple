@@ -102,7 +102,7 @@ struct LobbyCard: View {
   private var you: PitchMember? { online.members.first(where: \.you) }
   private var mySide: String? { you?.side }
   private var words: [String: String] {
-    SideWord.of(mySide) { online.teamNames[$0] ?? "Team \($0)" }
+    SideWord.of(mySide) { online.teamNames[$0] ?? gameText("Team \($0)") }
   }
   private var house: String? { online.houseLevel }
   private var quick: Bool { house == nil && record?.quick == true }
@@ -217,8 +217,8 @@ struct LobbyCard: View {
   }
   private var statusText: String? {
     switch online.stage {
-    case .connecting: "Connecting…"
-    case .reconnecting: "Reconnecting…"
+    case .connecting: gameText("Connecting…")
+    case .reconnecting: gameText("Reconnecting…")
     default: nil
     }
   }
@@ -426,6 +426,7 @@ struct LobbyCard: View {
           case .deal: break  // dealt by the menu itself
           case .games: games = true
           case .card: pitchCard = true
+          case .other: model.otherGameOpen = true
           }
         }, close: close)
     case .options:
@@ -488,7 +489,7 @@ struct LobbyCard: View {
             .buttonStyle(WoodButton(accent: true))
             .accessibilityIdentifier("join-\(side)")
         }
-        Button { shown = .share } label: { Text(LobbyWords.invite).frame(maxWidth: .infinity) }
+        Button { shown = .share } label: { Text(model.account.language.words.invite).frame(maxWidth: .infinity) }
           .buttonStyle(WoodButton(accent: !sit))
           .accessibilityIdentifier("lobby-invite")
       }
@@ -578,7 +579,7 @@ struct LobbyCard: View {
       // a guest's name changes only in Settings (YouName's rule)
       if g {
         QuietButton(YouRowWords.settings, action: model.openSettings)
-          .accessibilityHint("Change your name in Settings")
+          .accessibilityHint(gameText("Change your name in Settings"))
           .accessibilityIdentifier("you-settings")
       }
       // the person's throw (engine 1.3), where the lobby's engine has one: told to the
@@ -658,7 +659,7 @@ struct LobbyCard: View {
   /// house pitch or as an observer). `ask`: the pitch is asked to read it again too, when
   /// its scene is not the lobby's (the owner changed it on the card).
   private func loadRecord(ask: Bool = false) async {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewing { return }
     #endif
     guard namesOpen, online.houseLevel == nil, !online.observing else { return }
@@ -686,7 +687,7 @@ struct LobbyCard: View {
   // MARK: the review pictures (simulator only)
 
   private var reviewing: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       ProcessInfo.processInfo.environment["LOBBY_REVIEW"] != nil
     #else
       false
@@ -694,7 +695,7 @@ struct LobbyCard: View {
   }
 
   private func review() {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       let env = ProcessInfo.processInfo.environment
       if env["SHARE_REVIEW"] != nil { shown = .share }
       if let kind = env["LOBBY_REVIEW"] {
@@ -733,7 +734,7 @@ private struct ProfileShown: Identifiable {
 /// or PLAY, a row each: Share, Options, Change scene (the owner's), PIN, the host's Shuffle
 /// teams, Last game, This pitch.
 struct LobbyMenu: View {
-  enum Act { case share, options, scene, deal, games, card }
+  enum Act { case share, options, scene, deal, games, card, other }
   let model: GameModel, online: OnlinePitch
   let title: String
   let sub: String
@@ -763,6 +764,9 @@ struct LobbyMenu: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("lobby-pin")
         }
+        if !model.groupGames.isEmpty {
+          row(gameText("Play something else"), gameText("Another game, with everyone here"), gameText("PICK"), "lobby-other", .other)
+        }
         if canDeal { row(LobbyWords.shuffle, nil, LobbyWords.shuffleGo, "lobby-shuffle", .deal) }
         if let last { row(LobbyWords.lastGame, last, LobbyWords.games.uppercased(), "lobby-games", .games) }
         if hasCard { row(LobbyWords.card, LobbyWords.cardLine, LobbyWords.open, "lobby-pic", .card) }
@@ -777,6 +781,29 @@ struct LobbyMenu: View {
     } label: { LobbyRowBody(title: title, line: line, go: go) { EmptyView() } }
       .buttonStyle(.gamePlain)
       .accessibilityIdentifier(id)
+  }
+}
+
+struct GroupGameCard: View {
+  let model: GameModel
+
+  var body: some View {
+    OverCard(title: gameText("Play something else"), sub: gameText("Everyone here comes along."),
+             id: "group-games", closer: !model.takingGroup, close: {
+      if !model.takingGroup { model.otherGameOpen = false }
+    }) {
+      if model.takingGroup {
+        Text(gameText("Taking everyone there…")).helperText()
+      } else {
+        ForEach(model.groupGames, id: \.self) { variant in
+          Button { model.takeGroup(variant) } label: {
+            Text(ModeLaunch.title(variant)).frame(maxWidth: .infinity)
+          }
+          .buttonStyle(WoodButton())
+          .accessibilityIdentifier("group-game-" + variant)
+        }
+      }
+    }
   }
 }
 
@@ -923,7 +950,7 @@ private struct PlayStyle: GameButtonStyle {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The Lobby board's pitch with invented players (LOBBY_REVIEW, simulator only): Kelp
   /// Cove. The people are shown as if they had joined (`reviewLobby`); the bots are the
   /// local pitch server's own seats. Nothing reaches a live server.

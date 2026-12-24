@@ -22,11 +22,11 @@ public struct OpenGame: Equatable, Sendable, Identifiable {
 /// screen shows (`PitchAPI.openGames`). Each row has
 /// JOIN (its link) and WATCH (the same pitch as an observer).
 public enum OpenGames {
-  public static let title = "Open games"
-  public static let intro = "These pitches are open to anyone. Join one and pick a side, or watch a match."
-  public static let looking = "Looking for open games..."
-  public static let empty = "No open games right now. Start a pitch and make it open, and it shows here."
-  public static let failed = "The open games could not be loaded just now."
+  public static var title: String { gameText("Open games") }
+  public static var intro: String { gameText("These pitches are open to anyone. Join one and pick a side, or watch a match.") }
+  public static var looking: String { gameText("Looking for open games...") }
+  public static var empty: String { gameText("No open games right now. Start a pitch and make it open, and it shows here.") }
+  public static var failed: String { gameText("The open games could not be loaded just now.") }
   /// s between looks while the list shows (the web's EVERY).
   public static let every: Duration = .seconds(30)
   /// The answer's deadline for each look (the web's guard).
@@ -67,14 +67,14 @@ public enum OpenGames {
   /// "made just now", "made 4 min ago", "made 1 hour ago", "made 3 hours ago".
   public static func ago(_ ms: Int) -> String {
     let min = max(0, ms) / 60000
-    if min < 1 { return "made just now" }
-    if min < 60 { return "made \(min) min ago" }
+    if min < 1 { return gameText("made just now") }
+    if min < 60 { return gameText("made \(min) min ago") }
     let h = min / 60
-    return "made \(h)" + (h == 1 ? " hour ago" : " hours ago")
+    return h == 1 ? gameText("made 1 hour ago") : gameText("made \(h) hours ago")
   }
 
   /// A row's words: "3 of 12 on the pitch · in play · made 4 min ago".
   public static func line(_ g: OpenGame, now: Int) -> String {
-    "\(g.players) of \(g.seats) on the pitch · \(g.state == "playing" ? "in play" : "waiting to start") · \(ago(now - g.made))"
+    gameText("\(g.players) of \(g.seats) on the pitch · \(g.state == "playing" ? gameText("in play") : gameText("waiting to start")) · \(ago(now - g.made))")
   }
 }

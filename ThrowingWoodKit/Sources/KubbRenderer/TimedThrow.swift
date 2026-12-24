@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 // The timed throw, the one way a person throws (the owner and Tyler, 2026-12-03, after
@@ -251,37 +252,37 @@ public struct TimedThrow: Equatable, Sendable {
 extension TimedThrow {
   /// The words over the meter while the stroke is held or swinging (the web's timedPrompt).
   public func prompt(dial: DialState) -> String {
-    if isPower { return phase == .descent ? "POWER" : "RELEASE" }
-    if phase == .swing { return "TAP ON THE SOLID MARK!" }
+    if isPower { return phase == .descent ? gameText("POWER") : gameText("RELEASE") }
+    if phase == .swing { return gameText("TAP ON THE SOLID MARK!") }
     if let lo = dial.powerLo, back >= lo {
-      return back > (dial.powerHi ?? lo) + 6 ? "EASE OFF ↑" : "LET GO TO SWING!"
+      return back > (dial.powerHi ?? lo) + 6 ? gameText("EASE OFF ↑") : gameText("LET GO TO SWING!")
     }
-    return "PULL DOWN ↓"
+    return gameText("PULL DOWN ↓")
   }
 
   /// The words after a throw or a let-down (the web's timedWords); nil for a throw without
   /// the release bar to measure it against.
   public static func words(_ release: Release, offMs off: Double?) -> String? {
     switch release {
-    case .pull: return "PULL FURTHER, THEN LET GO"
-    case .late: return "TOO LATE"
-    case .early: return "TOO EARLY"
+    case .pull: return gameText("PULL FURTHER, THEN LET GO")
+    case .late: return gameText("TOO LATE")
+    case .early: return gameText("TOO EARLY")
     case .thrown:
       guard let off else { return nil }
       let ms = Int(abs(off).rounded())
-      return ms < 5 ? "RIGHT ON TIME" : "\(ms) MS \(off > 0 ? "LATE" : "EARLY")"
+      return ms < 5 ? gameText("RIGHT ON TIME") : gameText("\(ms) MS \(off > 0 ? gameText("LATE") : gameText("EARLY"))")
     }
   }
 
   /// The idle prompt while the timed throw waits: the engine's WIND BACK is the clock's.
-  public static let idlePrompt = "THROW"
+  public static var idlePrompt: String { gameText("THROW") }
 
   /// The THROW button between two throws of one turn (the web's hintFor): while the last
   /// throw's flag still shows and the next in hand is not the turn's first, NEXT KUBB in
   /// the inkast, NEXT BATON otherwise; nil when the button says its step.
   public static func nextWords(flag: String?, railN: Int?, projectile: String?) -> String? {
     guard let flag, !flag.isEmpty, let n = railN, n > 1 else { return nil }
-    return projectile == "kubb" ? "NEXT KUBB" : "NEXT BATON"
+    return projectile == "kubb" ? gameText("NEXT KUBB") : gameText("NEXT BATON")
   }
 }
 
@@ -309,5 +310,14 @@ extension DialState {
       timedStopMax: timedStopMax,
       powerLo: powerLo, powerHi: powerHi, releaseLo: releaseLo, releaseHi: releaseHi,
       lastBack: lastBack, lastStop: lastStop, crossings: crossings, prompt: prompt)
+  }
+}
+
+extension DialState {
+  /// The middle of the power band and of the release band: a throw pulled and released
+  /// there is the planned throw. Nil when the dial has no bands (nothing to aim).
+  public var plannedTimed: (back: Double, stop: Double)? {
+    guard let pl = powerLo, let ph = powerHi, let rl = releaseLo, let rh = releaseHi else { return nil }
+    return ((pl + ph) / 2, (rl + rh) / 2)
   }
 }

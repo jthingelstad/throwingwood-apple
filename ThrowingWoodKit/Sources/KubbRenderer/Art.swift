@@ -1,12 +1,14 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import KubbPitch
 
 /// The avatars and badge icons (Throwing Wood 2.1.2; Jamie, 2026-12-09: renders of the
 /// engine's own pieces and scenes, nothing drawn by hand). The web's public/art/, copied
 /// byte for byte by `scripts/vendor-art.sh` into `Art/`: 28 avatars and 63 badge icons
 /// (21 badges at Beginner, Club and Pro), each round with its ring built in, at 64, 128,
-/// 256 and 512 px. The web's src/ui/art.js, function for function.
+/// 256 and 512 px. The web's src/ui/art.js, function for function. The wood chip's pictures
+/// (`chip`, the web's src/ui/chip-art.js) come the same way.
 public enum Art {
   public struct Avatar: Sendable, Equatable {
     public let id, scene, piece: String
@@ -65,7 +67,14 @@ public enum Art {
     let id = avatarId(king)
     guard let a = avatars.first(where: { $0.id == id }) else { return nil }
     let scene = SceneID.catalogue.first { $0.id == a.scene }?.name ?? a.scene
-    return "\(scene) \(a.piece)" + (a.team.map { " \($0)" } ?? "")
+    // whole lines, not two words: "König (Schnee)", "Kubb (Techno) B" (the web's `PIECES`)
+    let name = switch a.piece {
+    case "king": gameText("\(scene) king")
+    case "kubb": gameText("\(scene) kubb")
+    case "baton": gameText("\(scene) baton")
+    default: scene
+    }
+    return name + (a.team.map { " \($0)" } ?? "")
   }
 
   /// What the profile's picker offers, as (id, name): every avatar (Jamie, 2026-12-09:
@@ -114,11 +123,44 @@ public enum Art {
     return badgeIds.contains(id) ? picture("badges", id, px: points * scale) : nil
   }
 
+  /// The wood chip's two drawings (the web's art/emotes/tools/build-chips.mjs): the chip
+  /// with its inner ring, and the plainer one beside a price.
+  public enum Chip: String, Sendable { case counter, inline }
+
+  struct ChipIndex: Decodable {
+    struct Size: Decodable {
+      let asset: String
+      let width: Int
+    }
+    struct Icon: Decodable {
+      let id: String
+      let sizes: [Size]
+    }
+    let icons: [Icon]
+  }
+
+  static let chips: [String: [ChipIndex.Size]] = {
+    guard let url = Bundle.module.url(forResource: "index", withExtension: "json", subdirectory: "Art/chips"),
+      let data = try? Data(contentsOf: url), let index = try? JSONDecoder().decode(ChipIndex.self, from: data)
+    else { return [:] }
+    return Dictionary(uniqueKeysWithValues: index.icons.map { ($0.id, $0.sizes.sorted { $0.width < $1.width }) })
+  }()
+
+  /// The wood chip, `points` across at `scale`: the smallest file that covers it.
+  public static func chip(_ chip: Chip = .counter, points: CGFloat, scale: CGFloat) -> CGImage? {
+    let sizes = chips[chip.rawValue] ?? []
+    guard let file = sizes.first(where: { CGFloat($0.width) >= points * scale }) ?? sizes.last else { return nil }
+    return load("chips", (file.asset as NSString).deletingPathExtension)
+  }
+
   nonisolated(unsafe) private static var cache: [String: CGImage] = [:]
   private static let lock = NSLock()
 
   static func picture(_ group: String, _ id: String, px: CGFloat) -> CGImage? {
-    let name = "\(id)-\(size(for: px))"
+    load(group, "\(id)-\(size(for: px))")
+  }
+
+  private static func load(_ group: String, _ name: String) -> CGImage? {
     lock.lock()
     defer { lock.unlock() }
     if let hit = cache["\(group)/\(name)"] { return hit }

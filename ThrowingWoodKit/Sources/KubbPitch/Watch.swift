@@ -81,8 +81,57 @@ public struct WatchCalls: Sendable {
   }
 }
 
+/// This device's token on the signed-in account, given once: iOS hands the token over each
+/// time it is asked, and more than one thing asks after a sign-in. A registration already
+/// given, or on its way, is not sent again; one that failed is, the next time.
+@MainActor public final class DeviceRegistration {
+  /// The registration last taken by the api (`PushToken.registration`).
+  static let sentKey = "push.sentTo"
+  private let store: UserDefaults
+  private var sending: String?
+  /// Counts attempts and sign-outs, so an answer from before a sign-out is not kept.
+  private var turn = 0
+
+  public init(store: UserDefaults = .standard) { self.store = store }
+
+  /// `current`: the same player and token still, when the answer comes.
+  public func give(
+    player: String, token: String, sandbox: Bool, calls: WatchCalls, current: @MainActor () -> Bool
+  ) async {
+    let key = PushToken.registration(player: player, token: token, sandbox: sandbox)
+    guard current(), sending != key, store.string(forKey: Self.sentKey) != key else { return }
+    turn += 1
+    let mine = turn
+    sending = key
+    let taken = (try? await calls.register(token: token, sandbox: sandbox)) != nil
+    guard mine == turn else { return }
+    sending = nil
+    if taken, current() { store.set(key, forKey: Self.sentKey) }
+  }
+
+  /// Before signing out: off the account, and given again at the next sign-in.
+  public func takeOff(token: String, calls: WatchCalls) async {
+    try? await calls.forget(token: token)
+    ended()
+  }
+
+  /// The session is over, here or by another device (SIGN OUT EVERYWHERE takes every token
+  /// off the account): the next sign-in gives the token again.
+  public func ended() {
+    turn += 1
+    sending = nil
+    store.removeObject(forKey: Self.sentKey)
+  }
+}
+
 /// An APNs token as the api takes it: lower-case hex.
 public enum PushToken {
+  /// The 3.x cache stored just player and token. Register again on upgrade
+  /// so an unchanged APNs token gains the modeTurns capability.
+  public static func registration(player: String, token: String, sandbox: Bool) -> String {
+    "\(player) \(token) \(sandbox ? "sandbox" : "production") modeTurns"
+  }
+
   public static func hex(_ data: Data) -> String {
     data.map { String(format: "%02x", $0) }.joined()
   }
@@ -113,41 +162,45 @@ public enum PushToken {
 /// 2026-12-09: "watch" means watching live, "follow" means alerts), the web's (src/net/finding.js `FIND_WORDS`), with the
 /// device's own name where the web says what an iPhone does.
 public enum WatchWords {
-  public static let watchPitch = "FOLLOW"
-  public static let watchingPitch = "FOLLOWING"
-  public static let unfollowPitch = "Following. Press to unfollow"
-  public static let followSignedOut = "Sign in to follow this pitch."
+  public static var watchPitch: String { gameText("FOLLOW") }
+  public static var watchingPitch: String { gameText("FOLLOWING") }
+  public static var unfollowPitch: String { gameText("Following. Press to unfollow") }
+  public static var followSignedOut: String { gameText("Sign in to follow this pitch.") }
   public static func note(device: String) -> String {
-    "Pitches you play on are followed for you. Your \(device) tells you when this one is playing; tap FOLLOWING to unfollow."
+    gameText("Pitches you play on are followed for you. Your \(device) tells you when this one is playing; tap FOLLOWING to unfollow.")
   }
-  public static let watchingTitle = "Pitches you follow"
-  public static let watchingNone =
-    "No pitches yet. Every pitch you play on signed in is followed for you, but the house pitches."
+  public static var watchingTitle: String { gameText("Pitches you follow") }
+  public static var watchingNone: String {
+    gameText("No pitches yet. Every pitch you play on signed in is followed for you, but the house pitches.")
+  }
   public static func watchingNote(device: String) -> String {
-    "You follow every pitch you play on, but the house pitches. Your \(device) tells you when one is playing; UNFOLLOW stops it."
+    gameText("You follow every pitch you play on, but the house pitches. Your \(device) tells you when one is playing; UNFOLLOW stops it.")
   }
   /// The ask after a player's first online match (the MatchEnd board's third panel; the
   /// web has none until web push): the pitch's name, or "this pitch" before it has one.
   public static func askTitle(pitch: String?) -> String {
-    "Want a ping when \(pitch ?? "this pitch") plays?"
+    gameText("Want a ping when \(pitch ?? gameText("this pitch")) plays?")
   }
   public static func askBody(device: String) -> String {
-    "Follow this pitch and your \(device) tells you when a match starts on it. You can stop any time from the pitch or from home."
+    gameText("Follow this pitch and your \(device) tells you when a match starts on it. You can stop any time from the pitch or from home.")
   }
-  public static let notNow = "NOT NOW"
-  public static let unwatch = "UNFOLLOW"
-  public static let open = "OPEN"
-  public static let aPitch = "A pitch"
+  public static var notNow: String { gameText("NOT NOW") }
+  public static var unwatch: String { gameText("UNFOLLOW") }
+  public static var open: String { gameText("OPEN") }
+  public static var aPitch: String { gameText("A pitch") }
   /// Notifications are off for the app: watching still keeps the pitch on the list.
   public static func alertsOff(device: String) -> String {
-    "Alerts are off for Throwing Wood. Turn them on in the \(device)'s Settings to hear about this pitch."
+    gameText("Alerts are off for Throwing Wood. Turn them on in the \(device)'s Settings to hear about this pitch.")
   }
-  public static let offline = "Could not reach the server. Check the connection and try again."
-  public static let refused: [String: String] = [
-    "too-many": "You follow 50 pitches already. Unfollow one first.",
-    "signed-out": "Sign in to follow this pitch.",
-    "slow-down": "Too many changes. Wait a few minutes and try again.",
-  ]
+  public static var offline: String { gameText("Could not reach the server. Check the connection and try again.") }
+  public static var refused: [String: String] {
+    [
+      "too-many": gameText("You follow 50 pitches already. Unfollow one first."),
+      "signed-out": gameText("Sign in to follow this pitch."),
+      "pin": LobbyWords.followPin, "taken-off": LobbyWords.followOff,
+      "slow-down": gameText("Too many changes. Wait a few minutes and try again."),
+    ]
+  }
   public static func refusal(_ code: String) -> String { refused[code] ?? offline }
 }
 
@@ -177,6 +230,6 @@ public enum LobbyFollow {
   }
 
   public static func refused(_ code: String?) -> String {
-    code == "too-many" ? LobbyWords.followTooMany : LobbyWords.followFailed
+    PitchCardWords.followRefused(code)
   }
 }

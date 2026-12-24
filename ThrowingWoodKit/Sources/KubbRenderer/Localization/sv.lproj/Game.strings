@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>active.failed</key>
+	<string>Det gick inte. Försök igen om en stund.</string>
+	<key>baseball.final</key>
+	<string>Slutresultat, %1$lld mot %2$lld</string>
+	<key>language.account</key>
+	<string>Sparas på ditt konto.</string>
+	<key>language.automatic</key>
+	<string>Automatiskt</string>
+	<key>language.da</key>
+	<string>Dansk</string>
+	<key>language.de</key>
+	<string>Deutsch</string>
+	<key>language.en</key>
+	<string>English</string>
+	<key>language.es</key>
+	<string>Español</string>
+	<key>language.failed</key>
+	<string>Det gick inte att spara språket. Försök igen.</string>
+	<key>language.fr</key>
+	<string>Français</string>
+	<key>language.guest</key>
+	<string>Sparas på den här enheten.</string>
+	<key>language.missing</key>
+	<string>Det gick inte att hämta språket. Kontrollera anslutningen och välj det igen.</string>
+	<key>language.nl</key>
+	<string>Nederlands</string>
+	<key>language.saving</key>
+	<string>Sparar…</string>
+	<key>language.sv</key>
+	<string>Svenska</string>
+	<key>language.title</key>
+	<string>Språk</string>
+	<key>sharePitch.askMaker</key>
+	<string>De behöver PIN-koden från %@.</string>
+	<key>sharePitch.askOwner</key>
+	<string>De behöver PIN-koden från planens ägare.</string>
+	<key>sharePitch.close</key>
+	<string>STÄNG</string>
+	<key>sharePitch.copied</key>
+	<string>Kopierat. Klistra in i ett meddelande till en vän.</string>
+	<key>sharePitch.invite</key>
+	<string>BJUD IN VIA LÄNK</string>
+	<key>sharePitch.message</key>
+	<string>Kom och spela kubb på %@.</string>
+	<key>sharePitch.messageQuick</key>
+	<string>Kom och spela kubb med mig.</string>
+	<key>sharePitch.modeMessage</key>
+	<string>Kom och spela %@ med mig.</string>
+	<key>sharePitch.modeShare</key>
+	<string>DELA LÄNKEN</string>
+	<key>sharePitch.modeTitle</key>
+	<string>Bjud in en vän</string>
+	<key>sharePitch.share</key>
+	<string>DELA</string>
+	<key>sharePitch.skip</key>
+	<string>Släpp in alla med länken utan PIN-kod</string>
+	<key>sharePitch.skipOff</key>
+	<string>De behöver PIN-koden från dig.</string>
+	<key>sharePitch.skipOn</key>
+	<string>Alla med länken kan gå med. Stäng av om de ska behöva be dig om PIN-koden.</string>
+	<key>sharePitch.title</key>
+	<string>Dela %@</string>
+	<key>sharePitch.titleQuick</key>
+	<string>Dela den här planen</string>
+	<key>timedHand.again</key>
+	<string>Visa mig</string>
+	<key>timedHand.aim</key>
+	<string>Välj ett mål och tryck på KASTA.</string>
+	<key>timedHand.aimAgain</key>
+	<string>Bra tajming. Kontrollera siktet.</string>
+	<key>timedHand.blocked</key>
+	<string>Du snuddade vid trä på marken. Ta ett steg åt sidan.</string>
+	<key>timedHand.field</key>
+	<string>Fält · 4,25 m</string>
+	<key>timedHand.gold</key>
+	<string>Tryck på SLÄPP vid guld.</string>
+	<key>timedHand.guided</key>
+	<string>Guidat kast</string>
+	<key>timedHand.left</key>
+	<string>För långt åt vänster. Tryck lite tidigare vid guld.</string>
+	<key>timedHand.letGo</key>
+	<string>Tryck på SLÄPP för att släppa.</string>
+	<key>timedHand.long</key>
+	<string>För långt. Tryck lite tidigare vid vitt.</string>
+	<key>timedHand.missedPower</key>
+	<string>Du missade KRAFT. Tryck vid vitt.</string>
+	<key>timedHand.missedRelease</key>
+	<string>Du missade SLÄPP. Tryck vid guld.</string>
+	<key>timedHand.moving</key>
+	<string>Nu fortsätter handen att röra sig.</string>
+	<key>timedHand.power</key>
+	<string>KRAFT</string>
+	<key>timedHand.race</key>
+	<string>I lopp gäller standardtempo.</string>
+	<key>timedHand.ready</key>
+	<string>Tryck på KASTA. Följ spetsen.</string>
+	<key>timedHand.release</key>
+	<string>SLÄPP</string>
+	<key>timedHand.right</key>
+	<string>För långt åt höger. Tryck lite senare vid guld.</string>
+	<key>timedHand.set</key>
+	<string>Tryck på KRAFT för att svinga framåt.</string>
+	<key>timedHand.short</key>
+	<string>För kort. Tryck lite senare vid vitt.</string>
+	<key>timedHand.skip</key>
+	<string>Hoppa över</string>
+	<key>timedHand.soon</key>
+	<string>För tidigt. Vänta på guld.</string>
+	<key>timedHand.start</key>
+	<string>För tidigt. Vänta på vitt.</string>
+	<key>timedHand.throw</key>
+	<string>KASTA</string>
+	<key>timedHand.waitGold</key>
+	<string>Följ spetsen till guld.</string>
+	<key>timedHand.waitWhite</key>
+	<string>Följ spetsen till vitt.</string>
+	<key>timedHand.white</key>
+	<string>Tryck på KRAFT vid de vita strecken.</string>
+</dict>
+</plist>

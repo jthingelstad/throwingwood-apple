@@ -82,8 +82,6 @@ public enum ApplePlatform: String, Sendable, CaseIterable {
   public static var current: ApplePlatform {
     #if os(tvOS)
       .tvos
-    #elseif os(visionOS)
-      .visionos
     #else
       .ios
     #endif

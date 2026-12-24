@@ -1,0 +1,101 @@
+import Foundation
+import KubbPitch
+
+/// Present one cover across consecutive rooms. The board inside it
+/// uses the launch ID, so each new invitation enters exactly once.
+extension Optional where Wrapped == ModeLaunch {
+  public var presentsMode: Bool {
+    get { self != nil }
+    set { if !newValue { self = nil } }
+  }
+}
+
+/// The shared pitch a mode's screen has open now, nil for none.
+@MainActor final class ModeRoom { var code: String? }
+
+/// Invitations and in-progress games bypass discovery, and open in a paused mode too: the
+/// pitch server says who still has a seat in its match.
+@MainActor public struct ModeLaunch: Identifiable {
+  public nonisolated let id = UUID()
+  public var followingHost = false
+  public let variant: String
+  let playerName: String
+  let access: ModeAccess
+  let store: AccountStore?
+  /// Before the api has answered too (AccountStore.player): a game begun offline is saved
+  /// in its player's own folder and stays open when the account comes.
+  var player: Account? { store?.player ?? television?() }
+  var client: AccountAPI? { store?.api ?? displayAPI }
+  var language: LanguageSettings? { store?.language ?? displayLanguage }
+  private var displayAPI: AccountAPI?
+  private var displayLanguage: LanguageSettings?
+  private var television: (@MainActor () -> Account?)?
+  public mutating func display(api: AccountAPI, language: LanguageSettings, player: @escaping @MainActor () -> Account?) {
+    displayAPI = api
+    displayLanguage = language
+    television = player
+  }
+  let socket: URL
+  /// The pitch on this screen: the one it was opened with, or since then one made or joined
+  /// inside the mode, so its alert is not shown over itself.
+  public var pitchCode: String? { room.code ?? link?.code }
+  let room = ModeRoom()
+  let link: PitchLink?
+  let lag: TimeInterval
+  let exit: @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void
+  public var lesson: Bool { variant == "lesson" }
+  /// Signed in with no profile yet (LATER on a new account's card): no shared pitch takes them.
+  var needsProfile: Bool { player.map { $0.card == nil } == true }
+  var canStart: Bool { lesson || access.offers(variant) }
+  var title: String { Self.title(variant) }
+
+  public init(variant: String, name: String, access: ModeAccess, account: AccountStore?,
+              socket: URL, link: PitchLink? = nil, lag: TimeInterval = 0,
+              exit: @escaping @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void) {
+    self.variant = variant
+    self.playerName = name
+    self.access = access
+    store = account
+    self.socket = socket
+    self.link = link
+    self.lag = lag
+    self.exit = exit
+  }
+
+  public static func title(_ id: String) -> String {
+    switch id {
+    case "baseball": "Baseball Kubb"
+    case "speed": "Speed Kubb"
+    case "power": "Power Kubb · " + gameText("Beta")
+    default: gameText("How to throw")
+    }
+  }
+
+  static var root: URL {
+    #if os(tvOS)
+    URL.cachesDirectory.appending(path: "solo-modes")
+    #else
+    URL.applicationSupportDirectory.appending(path: "solo-modes")
+    #endif
+  }
+  // A save or replay never changes hands with a sign-in or sign-out.
+  static func directory(player: Account?) -> URL {
+    guard let player else { return root }
+    return root.appending(path: "seat-" + player.id.utf8.map { String(format: "%02x", $0) }.joined())
+  }
+  public static func hasSave(_ id: String, player: Account? = nil) -> Bool {
+    HandGame.Mode.allCases.contains { mode in
+      guard mode.variant == id else { return false }
+      return (try? MatchSave(file: directory(player: player).appending(path: mode.rawValue + ".json")).holdsUnfinished()) == true
+    }
+  }
+
+  /// Home's. A paused mode stays for what is under way in it: a save here, or the last pitch
+  /// this player was on.
+  public static func choices(access: ModeAccess, player: Account?, defaults: UserDefaults = .standard) -> [String] {
+    ModeAccess.modes.filter { id in
+      (access.returning && access.offers(id)) || hasSave(id, player: player)
+        || player.map { BaseballPlayer.recent(id, owner: $0.id, defaults: defaults) != nil } == true
+    }
+  }
+}

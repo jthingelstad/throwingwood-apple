@@ -1,3 +1,4 @@
+import KubbPitch
 import AVFAudio
 import KubbRenderer
 import Observation
@@ -96,11 +97,22 @@ import SwiftUI
 /// row, which was once a SOUND: ON button that read as its own state), on the
 /// Settings card: each a segmented bar.
 struct FeedbackSettings: View {
+  /// A Mac has nothing to tap the player with, so it is offered no Haptics switch.
+  static let offersHaptics: Bool = {
+    #if targetEnvironment(macCatalyst)
+      false
+    #else
+      true
+    #endif
+  }()
+
   @Bindable var feedback: GameFeedback
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      FormRow("Sound") { full in Segmented(onOff: "Sound", value: $feedback.sound, full: full) }
-      FormRow("Haptics") { full in Segmented(onOff: "Haptics", value: $feedback.haptics, full: full) }
+      FormRow(gameText("Sound")) { full in Segmented(onOff: gameText("Sound"), value: $feedback.sound, full: full) }
+      if Self.offersHaptics {
+        FormRow(gameText("Haptics")) { full in Segmented(onOff: gameText("Haptics"), value: $feedback.haptics, full: full) }
+      }
     }
   }
 }

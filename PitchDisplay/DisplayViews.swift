@@ -9,39 +9,45 @@ import SwiftUI
 
 @MainActor enum DisplayWords {
   /// The announcement's close on the TV's start screen.
-  static let closeAnnouncement = "CLOSE"
-  static let scan = "Scan to join"
+  static var closeAnnouncement: String { gameText("CLOSE") }
+  static var scan: String { gameText("Scan to join") }
   /// The winner card's next match on a pitch (the Words board: NEXT GAME on a pitch).
-  static let playAgain = "NEXT GAME"
-  static let back = "BACK"
-  static let leave = "LEAVE PITCH"
-  static let watching = "Watching"
-  static let replay = "REPLAY"
-  static let slow = "SLOW MOTION"
-  static let hostWaits = "Waiting for the host to start the next match."
+  static var playAgain: String { gameText("NEXT GAME") }
+  static var back: String { gameText("BACK") }
+  static var leave: String { gameText("LEAVE PITCH") }
+  static var watching: String { gameText("Watching") }
+  static var replay: String { gameText("REPLAY") }
+  static var slow: String { gameText("SLOW MOTION") }
+  static var hostWaits: String { gameText("Waiting for the host to start the next match.") }
   /// A TV updates from its own App Store, and it shows pitches rather than playing them
   /// (QA tvos 9): one plain sentence each, for the site's must-update and a pitch's refusal.
-  static let updateOnline = "This \(DisplayDevice.full) needs a newer Throwing Wood to show pitches. Update it in the App Store on this \(DisplayDevice.full)."
-  static let updatePitch = "This pitch needs a newer Throwing Wood. Update it in the App Store on this \(DisplayDevice.full)."
+  static var updateOnline: String { gameText("This \(DisplayDevice.full) needs a newer Throwing Wood to show pitches. Update it in the App Store on this \(DisplayDevice.full).") }
+  static var updatePitch: String { gameText("This pitch needs a newer Throwing Wood. Update it in the App Store on this \(DisplayDevice.full).") }
   /// The remote's Menu on a pitch the TV hosts or a match being played (QA tvos 2): asked
   /// first, with STAY focused, since leaving hands the pitch to a phone for good.
-  static let leaveTitle = "Leave this pitch?"
-  static let leaveHosting = "The pitch keeps going on the phones, and one of them becomes its host. This \(DisplayDevice.word) cannot host it again."
-  static let leaveWatching = "The match keeps going on the phones."
-  static let stay = "STAY"
+  static var leaveTitle: String { gameText("Leave this pitch?") }
+  static var leaveHosting: String { gameText("The pitch keeps going on the phones, and one of them becomes its host. This \(DisplayDevice.word) cannot host it again.") }
+  static var leaveWatching: String { gameText("The match keeps going on the phones.") }
+  static var stay: String { gameText("STAY") }
   /// The iPad's: back to the game from the start screen, and the match's two controls a
   /// tap on the pitch shows (a TV has the remote's Menu and Play/Pause for them).
-  static let home = "HOME"
-  static let wideView = "WIDE VIEW"
-  static let throwersView = "THROWER’S VIEW"
-  /// Play online's line under PITCH DISPLAY, on an iPad.
-  static let offer = "Stand this iPad where everyone can see it. It shows the match, and everyone joins and throws on their phone."
+  static var home: String { gameText("HOME") }
+  static var wideView: String { gameText("WIDE VIEW") }
+  static var throwersView: String { gameText("THROWER’S VIEW") }
+  /// Play online's line under PITCH DISPLAY, on an iPad or a Mac.
+  static var offer: String {
+    #if targetEnvironment(macCatalyst)
+      gameText("Put this Mac where everyone can see it. It shows the match, and everyone joins and throws on their phone.")
+    #else
+      gameText("Stand this iPad where everyone can see it. It shows the match, and everyone joins and throws on their phone.")
+    #endif
+  }
 
   /// "Lucky Larch’s turn · They throw 6 batons."
   static func handoff(_ c: MatchNeed.Handoff) -> String {
     HandoffWords.title(c, own: false) + " · " + HandoffWords.throwLine(c, watcher: true)
   }
-  static func turns(_ n: Int) -> String { "Won in \(n) \(n == 1 ? "turn" : "turns")." }
+  static func turns(_ n: Int) -> String { gameText("Won in \(n) \(n == 1 ? gameText("turn") : gameText("turns")).") }
   /// A code in fours, so a room can read it out: "k7mp q2rs twxy".
   static func spaced(_ code: String) -> String {
     stride(from: 0, to: code.count, by: 4).map { i in
@@ -51,21 +57,21 @@ import SwiftUI
   }
   static func status(_ game: OnlinePitch) -> String {
     switch game.stage {
-    case .connecting: "Connecting to the pitch…"
-    case .reconnecting: "Reconnecting…"
-    case .unreachable: "Cannot reach the pitch. Reconnecting…"
-    case .notFound, .noGame: "No game here. Nobody is playing on this pitch now."
-    case .full: "This pitch is full."
-    case .replaced: "This \(DisplayDevice.word) joined this pitch from somewhere else."
-    case .kicked: "Taken off this pitch."
+    case .connecting: gameText("Connecting to the pitch…")
+    case .reconnecting: gameText("Reconnecting…")
+    case .unreachable: gameText("Cannot reach the pitch. Reconnecting…")
+    case .notFound, .noGame: gameText("No game here. Nobody is playing on this pitch now.")
+    case .full: gameText("This pitch is full.")
+    case .replaced: gameText("This \(DisplayDevice.word) joined this pitch from somewhere else.")
+    case .kicked: gameText("Taken off this pitch.")
     // the pitch takes a newer protocol than this build (PROTOCOL.md section 12 item 12)
     case .update: updatePitch
-    case .sealed: "This link holds a recorded match."
-    case .namesRefused: "Cannot show this match."
+    case .sealed: gameText("This link holds a recorded match.")
+    case .namesRefused: gameText("Cannot show this match.")
     case .faded: GoneWords.title
     // a display's pitch joins with no card, so this never comes; the words if it did
     case .elsewhere: ActiveWords.title
-    case .sceneUnavailable(let scene): "This pitch uses a scene this \(DisplayDevice.word) cannot draw (\(scene))."
+    case .sceneUnavailable(let scene): gameText("This pitch uses a scene this \(DisplayDevice.word) cannot draw (\(scene)).")
     case .outOfStep: game.outOfStepLine
     case .lobby, .match: ""
     }
@@ -188,6 +194,24 @@ struct DisplayRoot: View {
         #endif
       }
     }
+    #if os(tvOS)
+    .fullScreenCover(isPresented: $model.modeLaunch.presentsMode) {
+      if let launch = model.modeLaunch {
+        ModeGameView(launch: launch, emotes: model.modeEmotes) { [weak model = self.model] target in
+          guard let model, model.modeLaunch?.id == launch.id, target.link.observe else { return }
+          if let id = target.variant {
+            model.mode(id, link: target.link)
+          } else if let watcher = PitchMove.Watcher(target) {
+            model.modeLaunch = nil
+            model.followGroup(watcher)
+          }
+        }
+        .id(launch.id) // A moved spectator opens a new room in the same cover.
+        .focusProbed()
+      }
+    }
+    .focusProbed()
+    #endif
   }
 }
 
@@ -236,7 +260,7 @@ struct DisplayPitch: View {
             .focusEffectDisabled()
             .focused($pictureFocused)
             .onAppear { pictureFocused = true }
-            .accessibilityLabel("The match")
+            .accessibilityLabel(gameText("The match"))
           if !DisplayDevice.isTV {
             // an iPad has no remote: a tap on the pitch shows the match's two controls
             Color.clear.contentShape(Rectangle()).ignoresSafeArea()
@@ -248,11 +272,27 @@ struct DisplayPitch: View {
             matchControls.displayScaled()
           }
         case .outOfStep: DisplayOutOfStep(model: model, game: game).displayScaled()
+        case .noGame:
+          if let next = model.groupWatcher?.retry(game.link, stage: game.stage) {
+            DisplayStatus(model: model, text: gameText("Waiting for the others"), ends: false).displayScaled()
+              .task(id: ObjectIdentifier(game)) { await model.retryGroup(game, next: next) }
+          } else {
+            DisplayStatus(model: model, text: DisplayWords.status(game), ends: true).displayScaled()
+          }
         default: DisplayStatus(model: model, text: DisplayWords.status(game), ends: ends(game)).displayScaled()
         }
         }
+        if !model.notice.isEmpty {
+          VStack {
+            DisplayPlate { Text(model.notice).font(bigText(30, .bold)).foregroundStyle(Color.displayInk) }
+              .accessibilityIdentifier("pitch-notice")
+            Spacer()
+          }
+          .padding(.top, 54)
+          .displayScaled()
+        }
       } else {
-        DisplayStatus(model: model, text: model.notice.isEmpty ? "Connecting to the pitch…" : model.notice, ends: !model.notice.isEmpty)
+        DisplayStatus(model: model, text: model.notice.isEmpty ? gameText("Connecting to the pitch…") : model.notice, ends: !model.notice.isEmpty)
           .displayScaled()
       }
       if DisplayModel.probing {
@@ -423,7 +463,7 @@ struct DisplayLobby: View {
       DisplayPlate {
         VStack(alignment: .leading, spacing: 18) {
           // what the pitch goes by: its typed name, else its tag (web #408)
-          Text(game.pitchTitle ?? (game.observing ? DisplayWords.watching : "The pitch"))
+          Text(game.pitchTitle ?? (game.observing ? DisplayWords.watching : gameText("The pitch")))
             .font(bigDisplay(76)).foregroundStyle(Color.displayInk).lineLimit(1).minimumScaleFactor(0.6)
             .accessibilityIdentifier("pitch-name")
           // one ink pill of facts, the web's 3.1 lobby: "Snow · Invite only · PIN · #TAG"
@@ -506,7 +546,7 @@ struct DisplayLobby: View {
     DisplayPlate {
       VStack(alignment: .center, spacing: 14) {
         QRCode(text: game.link.url.absoluteString).frame(width: 380, height: 380)
-          .accessibilityLabel("Join code for pitch \(game.link.code)")
+          .accessibilityLabel(gameText("Join code for pitch \(game.link.code)"))
         Text(DisplayWords.spaced(game.link.code)).font(.system(size: 46, weight: .heavy, design: .monospaced))
           .foregroundStyle(Color.displayInk).lineLimit(1).minimumScaleFactor(0.7)
           .accessibilityIdentifier("pitch-code").accessibilityLabel(game.link.code)
@@ -674,7 +714,7 @@ struct DisplayLobby: View {
           if hosting {
             Button { levelOpen = true } label: { card }
               .buttonStyle(BareButton())
-              .accessibilityLabel(bot + ", plays this side if nobody joins it")
+              .accessibilityLabel(bot + gameText(", plays this side if nobody joins it"))
               .accessibilityIdentifier("empty-bot-\(side)")
           } else {
             card
@@ -745,7 +785,7 @@ struct ScenePostcardButton: View {
           Rectangle().fill(Color.displayInk).frame(width: 4)
           HStack(spacing: 18) {
             label
-            Text("CHOOSE").font(bigText(22, .bold)).foregroundStyle(Color.displayInk.opacity(0.75))
+            Text(gameText("CHOOSE")).font(bigText(22, .bold)).foregroundStyle(Color.displayInk.opacity(0.75))
           }
           .padding(.horizontal, 22)
           .frame(maxHeight: .infinity)
@@ -894,7 +934,7 @@ struct DisplayBroadcast: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(paint.ink, lineWidth: 4))
               Text(r).font(bigDisplay(36)).onPitch(paint, shadow: 3)
             }
-            .accessibilityElement(children: .combine).accessibilityLabel("Replay, \(r)")
+            .accessibilityElement(children: .combine).accessibilityLabel(gameText("Replay, \(r)"))
             .accessibilityIdentifier("replay")
           } else if s.slow {
             Text(DisplayWords.slow).font(bigDisplay(36)).onPitch(paint, shadow: 3)
@@ -953,7 +993,7 @@ struct DisplayBroadcast: View {
     HStack(spacing: 0) {
       ForEach(["A", "B"], id: \.self) { side in
         HStack(spacing: 16) {
-          Text(s.teams[side] ?? "Team \(side)").font(bigDisplay(34)).lineLimit(1)
+          Text(s.teams[side] ?? gameText("Team \(side)")).font(bigDisplay(34)).lineLimit(1)
           Text(s.standing[side].map(String.init) ?? "–").font(bigDisplay(44))
             .frame(minWidth: 56).padding(.horizontal, 10)
             .background(RoundedRectangle(cornerRadius: 6).fill(paint.paper))
@@ -1001,8 +1041,8 @@ struct DisplayBroadcast: View {
   private func winnerCard(_ s: Broadcast, _ name: String) -> some View {
     DisplayPlate(paint: paint) {
       VStack(alignment: .leading, spacing: 24) {
-        Text("GAME").font(bigText(26, .bold)).foregroundStyle(paint.muted)
-        Text("\(name) wins").font(bigDisplay(96)).foregroundStyle(paint.ink)
+        Text(gameText("GAME")).font(bigText(26, .bold)).foregroundStyle(paint.muted)
+        Text(gameText("\(name) wins")).font(bigDisplay(96)).foregroundStyle(paint.ink)
         if let line = s.winnerLine { Text(line).font(bigText(32)).foregroundStyle(paint.ink) }
         if model.kiosk, let n = model.backIn {
           Text(KioskWords.backIn(n)).font(bigText(26)).foregroundStyle(paint.muted)

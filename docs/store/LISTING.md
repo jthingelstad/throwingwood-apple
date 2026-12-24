@@ -1,8 +1,27 @@
-# The facts behind the App Store text, 3.2.0
+# The facts behind the App Store text
 
-The App Store's words are Jamie's, in [APP-STORE-TEXT.md](APP-STORE-TEXT.md). This file
-holds what they are written from: what 3.2.0 does, in plain statements, and where each is
-true in the code. Agents keep this file true to the build; they do not write the prose.
+Jamie owns the copy in [APP-STORE-TEXT.md](APP-STORE-TEXT.md). Keep the
+facts here separate from submitted fields.
+
+## App 4.0 candidate
+
+These facts apply to the development build. Confirm availability with the
+release account and services before taking screenshots or submitting a build.
+
+| Area | What to verify |
+| --- | --- |
+| Throw | Practice and new games start on engine 4.1.2. Aim, press THROW, press POWER at the white mark, then RELEASE at the gold mark. The skippable lesson has a guided throw and a live repeat. Joins, watching and resuming bypass it. See [Hand control](../RENDER.md#hand-control-for-4x). |
+| Discovery | Kubb comes first. After a first throw, lesson or game, Home shows every game mode, signed in or not. A mode the server has paused is not shown. A shared pitch in a mode asks for an account. |
+| Modes | Baseball Kubb has six to nine innings. Speed Kubb has King Race against a bot or a friend and Kubb 99 at Home with seven bots. Races use Standard. Power Kubb carries a Beta label. Moves spend Power earned in that game. Chips cannot buy them. |
+| Devices | iPhone, iPad and Mac Catalyst can create and join shared mode games. Apple TV plays locally and watches shared modes. Verify TV kiosk play separately. The 4.0 project retires the dedicated visionOS target. The 3.2 Vision listing stays as released. |
+| Language | Automatic follows supported device languages. Players can select English, Swedish, German, Spanish, Danish, French or Dutch. A signed-in selection follows the account. Guest preferences stay local. In-game languages and App Store localizations are separate. |
+| Online | Kubb retains 3.3 and 3.2 play with their own controls. Check the shared client versions and available modes on the intended service. Test the signed account, turn reminders and restore paths before review. |
+
+See [rendering and test steps](../RENDER.md), [engine selection](../ENGINES.md)
+and [the privacy worksheet](../DISTRIBUTION.md#app-privacy-worksheet).
+
+## 3.2.0 release history
+
 Checked against TestFlight 3.1.0 build 836 (`cbed5c4`, engine 3.1.1), with what 3.2 changes
 below; TestFlight 3.2.0 is build 877 (`ea7d6eb`, engine 3.2.0).
 

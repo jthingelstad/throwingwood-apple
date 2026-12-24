@@ -231,7 +231,7 @@ struct PitchCardSheet: View {
     section {
       SectionHead(PitchCardWords.playedHere, right: total > 0 ? PitchCardWords.players(total) : nil)
       if rows.isEmpty {
-        Text(PitchCardWords.playedNone).helperText()
+        Text(hidden(p) ? PitchCardWords.playedHidden : PitchCardWords.playedNone).helperText()
       } else {
         VStack(spacing: 0) {
           let shown = Array(rows.prefix(PitchCardWords.cardPlayers))
@@ -254,20 +254,28 @@ struct PitchCardSheet: View {
     .accessibilityIdentifier("pitch-card-regulars")
   }
 
-  // Following: signed in only; a guest sees nothing here
+  /// The pitch has a PIN and has not let this player in.
+  private func hidden(_ p: PitchRecord) -> Bool { first?.hidden == true || p.playersHidden }
+
+  // Following: signed in only; a guest sees nothing here. The api refuses a follow while the
+  // pitch is hidden, so the card says why, with nothing to tap (web #881).
   private func followBand(_ on: Bool, _ p: PitchRecord) -> some View {
-    section {
+    let shut = !on && hidden(p)
+    return section {
       HStack(alignment: .center, spacing: 12) {
         VStack(alignment: .leading, spacing: 2) {
           Text(on ? PitchCardWords.following : PitchCardWords.notFollowing).font(bodyFont(16, .bold))
-          Text(on ? PitchCardWords.followingNote : PitchCardWords.notFollowingNote).helperText()
+          Text(on ? PitchCardWords.followingNote : shut ? PitchCardWords.followPin : PitchCardWords.notFollowingNote)
+            .helperText()
           if !followSaid.isEmpty { Text(followSaid).helperText().accessibilityIdentifier("pitch-card-follow-said") }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        Button { Task { await follow(!on, p) } } label: { Text(on ? PitchCardWords.unfollow : PitchCardWords.follow) }
-          .buttonStyle(WoodButton())
-          .disabled(busy)
-          .accessibilityIdentifier("pitch-card-follow")
+        if !shut {
+          Button { Task { await follow(!on, p) } } label: { Text(on ? PitchCardWords.unfollow : PitchCardWords.follow) }
+            .buttonStyle(WoodButton())
+            .disabled(busy)
+            .accessibilityIdentifier("pitch-card-follow")
+        }
       }
     }
     .accessibilityElement(children: .contain)
@@ -370,7 +378,7 @@ struct PitchCardSheet: View {
       return
     }
     if p == nil { stage = .loading }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = PitchCardReview.record(code) {
         p = review
         first = PitchCardReview.players(code)
@@ -414,7 +422,7 @@ struct PitchCardSheet: View {
       if on { try await calls.watch(p.code) } else { try await calls.unwatch(p.code) }
       follows = on
     } catch {
-      followSaid = (error as? PitchError)?.code == "too-many" ? PitchCardWords.followTooMany : PitchCardWords.followFailed
+      followSaid = PitchCardWords.followRefused((error as? PitchError)?.code)
     }
   }
 
@@ -541,7 +549,7 @@ struct PlayedHerePage: View {
     status = PitchCardWords.loading
     loading = true
     defer { if ask == asked { loading = false } }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = PitchCardReview.players(of.code) {
         rows = review.players
         total = review.total
@@ -568,7 +576,7 @@ extension Int {
   fileprivate var nonZero: Int? { self == 0 ? nil : self }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// PITCH_CARD_REVIEW (simulator only, with REVIEW_ACCOUNT and SOCIAL=accounts,pitches):
   /// Your pitches and the card with invented pitches, no api asked. `list`: the list
   /// alone; `mine`: the owner's card with its PIN; `theirs`: someone else's; `stakes`: the
@@ -589,6 +597,11 @@ extension Int {
         fake("b4cdf6ghjk2m", "Frosty Lantern", "snow", .open, last: now - day, plays: 4, followed: true),
         fake("x9rtv3wqpm7n", "Salty Moss", "day", .invite, last: now - 9 * day, plays: 1, followed: true),
       ]
+      if mode == "pin" {
+        var shut = fake("p7nqd3wkhx2m", "Quiet Elm", "night", .open, pin: "4071", last: now - day, plays: 0)
+        shut.playersHidden = true
+        return [shut] + three
+      }
       return mode == "many" ? three + many : three
     }
     /// `many`: a host's long list (the YourPitches board): twelve more made (one fading in
@@ -616,6 +629,7 @@ extension Int {
     /// Who played on an invented pitch: six invented players, you among them, the maker first.
     static func players(_ code: String) -> PitchPlayersPage? {
       guard let p = record(code) else { return nil }
+      if p.playersHidden { return PitchPlayersPage(hidden: true) }
       let names: [(String, String, Int, Bool, Bool)] = [
         ("Jolly Pine", "snow-king", 14, true, false), ("Brave Birch", "day-king", 9, false, true),
         ("Mighty Maple", "mars-king", 6, false, false), ("Quick Fern", "beach-king", 4, false, false),
@@ -692,7 +706,7 @@ enum AccountPitches {
   /// hears that a newer one is kept (load again to have it).
   @MainActor static func load(_ model: GameModel, onFresh: (@MainActor () -> Void)? = nil) async -> [PitchRecord] {
     guard model.socialOn(.pitches), model.account.account != nil else { return [] }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = PitchCardReview.list() { return review }
     #endif
     return (try? await model.account.api.accountPitches(onFresh: onFresh)) ?? []

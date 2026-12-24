@@ -1,3 +1,4 @@
+import KubbPitch
 import CoreGraphics
 import Foundation
 
@@ -31,9 +32,9 @@ extension ThrowHud {
 
     public var words: String? {
       switch self {
-      case .throw: "THROW"
-      case .power: "POWER"
-      case .tap: "RELEASE"
+      case .throw: gameText("THROW")
+      case .power: gameText("POWER")
+      case .tap: gameText("RELEASE")
       case .done: nil
       }
     }

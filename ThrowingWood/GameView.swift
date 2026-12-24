@@ -119,15 +119,15 @@ struct GameView: View {
               #if DEBUG && targetEnvironment(simulator) && KUBB_FIELD_PREVIEW
                 CardScreen(width: 440) {
                   VStack(alignment: .leading, spacing: 10) {
-                    Text("Engine \(pitch.newestVersion)").cardTitle()
-                    Text("Offline candidate · \(GameModel.fieldDigest?.prefix(12) ?? "")").helperText()
+                    Text(gameText("Engine \(pitch.newestVersion)")).cardTitle()
+                    Text(gameText("Offline candidate · \(GameModel.fieldDigest?.prefix(12) ?? "")")).helperText()
                     Rule()
                     BackyardPickRow(model: model)
                   }
                 } buttons: {
                   HStack(spacing: 12) {
-                    Button(action: model.openBackyard) { Text("SETUP").frame(maxWidth: .infinity) }
-                    Button(action: model.openPractice) { Text("PRACTICE").frame(maxWidth: .infinity) }
+                    Button(action: model.openBackyard) { Text(gameText("SETUP")).frame(maxWidth: .infinity) }
+                    Button(action: model.openPractice) { Text(gameText("PRACTICE")).frame(maxWidth: .infinity) }
                       .accessibilityIdentifier("home-practice")
                   }.buttonStyle(WoodButton())
                 }
@@ -182,6 +182,11 @@ struct GameView: View {
         }
       }
       .overlay {
+        if model.otherGameOpen && (!model.groupGames.isEmpty || model.takingGroup) {
+          GroupGameCard(model: model)
+        }
+      }
+      .overlay {
         // the account cards (Account.swift) over whatever is on the screen
         if let sheet = model.accountSheet, model.account.isOn {
           AccountLayer(model: model, sheet: sheet).environment(\.screenGeometry, screen(geometry))
@@ -214,7 +219,7 @@ struct GameView: View {
     }
     .onChange(of: phase) { if phase != .active { model.mac.placement.save() } }
     #endif
-    #if targetEnvironment(simulator) && !KUBB_FIELD_PREVIEW
+    #if (targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)) && !KUBB_FIELD_PREVIEW
       .modifier(OnlineReview(model: model))
       .modifier(ShareReview(model: model))
     #endif
@@ -232,12 +237,31 @@ struct GameView: View {
       guard on, UIAccessibility.isVoiceOverRunning else { return }
       AccessibilityNotification.Announcement(KingWords.inTheWay).post()
     }
+    // which tap comes next, with the hand: no chips say it (the button's label does too)
+    .onChange(of: model.throwStep) { _, step in
+      guard let step, model.pitch?.throwsHand == true, UIAccessibility.isVoiceOverRunning else { return }
+      AccessibilityNotification.Announcement(MeterWords.spokenStep(step)).post()
+    }
     // a watched raise is one line, not a line a kubb (AutoRaise.swift)
     .onChange(of: model.raiseNewsID) { _, _ in
       guard UIAccessibility.isVoiceOverRunning, !model.raiseNews.isEmpty else { return }
       AccessibilityNotification.Announcement(model.raiseNews).post()
     }
     #if !KUBB_FIELD_PREVIEW
+    // The cover stays up when a group changes games. Replace only
+    // its board, so dismissing the old room cannot cancel the new join.
+    .fullScreenCover(isPresented: $model.modeLaunch.presentsMode) {
+      if let route = model.modeLaunch {
+        ModeGameView(launch: route, emotes: model.modeEmotes, move: { [weak model = self.model] target in
+          guard model?.modeLaunch?.id == route.id else { return }
+          model?.receiveMove(target)
+        }, feedback: { [model = self.model] report, done in
+          AnyView(ModeFeedback(model: model, report: report, done: done))
+        }, strip: { AnyView(ScoreStrip($0)) })
+        .id(route.id)
+        .interactiveDismissDisabled()
+      }
+    }
     .onOpenURL { model.join($0.absoluteString) }
     // Watch a pitch's alerts open their pitch (PushAlerts.swift)
     .onAppear { model.connectAlerts() }
@@ -252,6 +276,7 @@ struct GameView: View {
       if id != nil { Task { await PushAlerts.shared.refresh() } }
       // a guest's games of today go with them (GuestBackyardGames)
       if id != nil { Task { await model.retryRecordings(); await model.sendGuestGames() } }
+      Task { await model.modes.history(api: model.account.api) { model.account.account?.id } }
       // the pitch's emotes are the account's: dropped and asked again (only the newest
       // answer counts); signing out forgets the emotes' preview
       model.emotesAccountChanged(signedIn: id != nil)
@@ -265,7 +290,14 @@ struct GameView: View {
       .receive(on: RunLoop.main)) { _ in
       model.refreshAccount()
     }
+    .onChange(of: model.account.language.effective, initial: true) { _, language in
+      ScreenWords.shared.use(language)
+    }
+    .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
+      model.account.language.systemChanged()
+    }
     .onChange(of: phase, initial: true) { _, phase in
+      if phase == .active { model.account.language.systemChanged() }
       model.feedback.setActive(phase == .active)
       // a throw being computed lands before anything else (engine 1.7.0's sliced throws)
       if phase != .active { model.finishFlights() }
@@ -274,6 +306,7 @@ struct GameView: View {
       }
       if phase == .active, !GameModel.offlineCandidate {
         Task { await model.retryRecordings() }
+        Task { await model.modes.refresh(); await model.modes.history(api: model.account.api) { model.account.account?.id } }
         model.checkForUpdate()  // at launch and on return; a few asks a day at most
         model.refreshAccount()  // who this device is signed in as (2.1, while accounts are on)
         model.online?.foreground()
@@ -286,6 +319,7 @@ struct GameView: View {
     }
     .onReceive(NotificationCenter.default.publisher(for: NetworkPath.online).receive(on: RunLoop.main)) { _ in
       model.online?.pitch.retryNow()
+      Task { await model.retryRecordings() }
     }
     .onReceive(NotificationCenter.default.publisher(for: .AVAudioEngineConfigurationChange).receive(on: RunLoop.main)) { _ in
       model.feedback.prepare()
@@ -304,12 +338,12 @@ struct GameView: View {
     .tint(SkinStore.shared.skin.isDay ? nil : Color(SkinStore.shared.skin.accent))
     .onChange(of: model.shownScene, initial: true) { _, id in SkinStore.shared.use(id) }
     .alert(
-      "Pitch unavailable",
+      gameText("Pitch unavailable"),
       isPresented: Binding(
         get: { model.error != nil },
         set: { if !$0 { model.error = nil } })
     ) {
-      Button("Close") { model.error = nil }
+      Button(gameText("Close")) { model.error = nil }
     } message: {
       Text(model.error ?? "")
     }
@@ -327,7 +361,7 @@ struct GameView: View {
   /// The feedback card's kind in the simulator's "report" and "feedback" reviews (else the
   /// card's default).
   private var reviewReportKind: ReportCard.Kind? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       let env = ProcessInfo.processInfo.environment
       return switch env["ONLINE_REVIEW"] ?? env["MATCH_REVIEW"] {
       case "report", "painted": .throw  // the review's match has no last throw yet
@@ -428,14 +462,14 @@ struct Verdict: View {
         if word.offTarget {
           HStack(spacing: 6) {
             if let a = VerdictWords.arrow(word.text) { VerdictArrow(arrow: a).frame(width: 14, height: 14) }
-            Text(word.text).font(bodyFont(18, .black, relativeTo: .body)).tracking(18 * 0.04)
+            Text(word.displayed).font(bodyFont(18, .black, relativeTo: .body)).tracking(18 * 0.04)
               .lineLimit(1).minimumScaleFactor(0.7)
           }
           .foregroundStyle(Color.woodPaper)
           .padding(.horizontal, 10).padding(.vertical, 5)
           .background(Color.woodInk, in: RoundedRectangle(cornerRadius: TW.controlRadius))
         } else {
-          Text(word.text).modifier(Chip())
+          Text(word.displayed).modifier(Chip())
         }
       }
     }

@@ -12,10 +12,67 @@ import UIKit
     return nil
   }
 
+  /// The App Store's Mac pictures (tools/store-mac.py): 2880 by 1800, the window's own
+  /// contents with nothing of the desktop. The matches are the ones kept before the launch.
+  private static func store(_ model: GameModel, to folder: String, named name: String) async throws {
+    let env = ProcessInfo.processInfo.environment
+    try await Task.sleep(for: .seconds(4))
+    guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
+      let scene = window.windowScene else { throw Failure.window }
+    var frame = scene.effectiveGeometry.systemFrame
+    let points = 1440 / window.bounds.width * window.bounds.height
+    frame.size = CGSize(width: 1440, height: frame.height * 1440 / frame.width + 900 - points)
+    for _ in 0..<3 {
+      scene.requestGeometryUpdate(.Mac(systemFrame: frame)) { _ in }
+      try await Task.sleep(for: .seconds(1))
+      let real = scene.effectiveGeometry.systemFrame, scale = real.width / window.bounds.width
+      let short = 900 - window.bounds.height * scale
+      if abs(real.width - 1440) < 1, abs(short) < 1 { break }
+      frame.size = CGSize(width: 1440, height: real.height + short)
+    }
+    guard abs(window.bounds.width / window.bounds.height - 1.6) < 0.01 else { throw Failure.window }
+    func take(_ label: String, _ count: Int = 1) async throws {
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 1
+      format.opaque = true
+      let page = CGRect(x: 0, y: 0, width: 2880, height: 1800)
+      for n in 0..<count {
+        let data = UIGraphicsImageRenderer(bounds: page, format: format).pngData { _ in
+          window.drawHierarchy(in: page, afterScreenUpdates: false)
+        }
+        let file = "mac-" + label + (count > 1 ? String(format: "-%02d", n) : "") + ".png"
+        try data.write(to: URL(filePath: folder).appending(path: file))
+        try await Task.sleep(for: .milliseconds(60))
+      }
+    }
+    if let id = env["TW_MAC_STORE_CARD"] {
+      model.showMode(id)
+      try await Task.sleep(for: .seconds(2))
+      return try await take(name, 60)
+    }
+    guard env["TW_MAC_STORE_THROW"] == "1" else { return try await take(name, name == "home" ? 1 : 60) }
+    guard let view = board(window), let timing = view.pitch.dial.timing else { throw Failure.board }
+    try await take(name + "-aim")
+    let first = CACurrentMediaTime()
+    guard view.desktopKey(.keyboardSpacebar, at: first) else { throw Failure.trigger }
+    let power = first + timing.back / timing.descent
+    let release = power + (timing.back + timing.stop) / timing.sweep
+    try await Task.sleep(for: .seconds(max(0, power - 0.25 - CACurrentMediaTime())))
+    try await take(name + "-power")
+    guard view.desktopKey(.keyboardSpacebar, at: power) else { throw Failure.throwing }
+    try await take(name + "-release")
+    guard view.desktopKey(.keyboardSpacebar, at: release) else { throw Failure.throwing }
+    try await take(name + "-flight", 14)
+  }
+
   static func check(_ model: GameModel) async {
     guard Bundle.main.bundleIdentifier == "com.throwingwood.app.mac-check",
       let folder = ProcessInfo.processInfo.environment["TW_MAC_SMOKE"] else { return }
     do {
+      if let name = ProcessInfo.processInfo.environment["TW_MAC_STORE"] {
+        try await store(model, to: folder, named: name)
+        exit(0)
+      }
       guard [PitchEndpoints.api, PitchEndpoints.site, PitchEndpoints.server, PitchEndpoints.game]
         .allSatisfy({ $0.host == "127.0.0.1" }) else { throw Failure.endpoints }
       try await Task.sleep(for: .seconds(5))
@@ -30,6 +87,33 @@ import UIKit
         try data.write(to: URL(filePath: folder).appending(path: name + ".png"))
       }
       try capture("home")
+      // The unsigned-candidate check exercises the app through native
+      // keyboard input, with no bundle plug-in or account service.
+      if ProcessInfo.processInfo.environment["TW_MAC_HAND"] == "1" {
+        model.showMode("speed")
+        try await Task.sleep(for: .milliseconds(900))
+        guard model.modeLaunch?.variant == "speed", !model.canMacCommand(.practice) else { throw Failure.menu }
+        try capture("speed")
+        model.modeLaunch = nil
+        try await Task.sleep(for: .milliseconds(900))
+        model.macCommand(.practice)
+        try await Task.sleep(for: .milliseconds(900))
+        guard let view = board(window), view.isFirstResponder, view.pitch.engine.minor == "4.1",
+          let timing = view.pitch.dial.timing else { throw Failure.board }
+        let first = CACurrentMediaTime()
+        guard view.desktopKey(.keyboardRightArrow, at: first),
+          view.desktopKey(.keyboardSpacebar, at: first), model.throwStep == "power" else { throw Failure.trigger }
+        try await Task.sleep(for: .milliseconds(300))
+        try capture("hand")
+        let power = first + timing.back / timing.descent
+        let release = power + (timing.back + timing.stop) / timing.sweep
+        guard view.desktopKey(.keyboardSpacebar, at: power), model.throwStep == "release",
+          view.desktopKey(.keyboardReturnOrEnter, at: release), model.throwStep == nil,
+          view.pitch.playing, model.error == nil else { throw Failure.throwing }
+        try await Task.sleep(for: .milliseconds(300))
+        try capture("flight")
+        exit(0)
+      }
       guard let plugins = Bundle.main.builtInPlugInsURL,
         let helper = Bundle(url: plugins.appending(path: "MacMenuCheck.bundle")),
         let probe = helper.principalClass as? NSObject.Type else { throw Failure.window }
@@ -124,6 +208,8 @@ import UIKit
       try capture("signed-in")
       try await model.account.signOut()
       guard model.homeWho == .out, !api.holdsSession else { throw Failure.signOut }
+      // The first-throw lesson has its own keyboard and remote tests.
+      HandMilestones.shared.lesson(skipped: true)
       model.macCommand(.practice)
       try await Task.sleep(for: .milliseconds(700))
       guard let view = board(window), view.isFirstResponder, model.pitch?.canAim == true else { throw Failure.board }
@@ -179,8 +265,9 @@ import UIKit
       guard model.screen == .practice, model.throwStep == nil else { throw Failure.resume }
       try await Task.sleep(for: .milliseconds(700))
       let time = CACurrentMediaTime()
-      let power = time + TimedThrow.descentAt(back: 70, descent: TimedThrow.descent(for: model.timedThrowLevel))
-      let release = power + 105 / TimedThrow.sweep(for: model.timedThrowLevel)
+      guard let timing = view.pitch.dial.timing else { throw Failure.board }
+      let power = time + timing.back / timing.descent
+      let release = power + (timing.back + timing.stop) / timing.sweep
       guard view.desktopKey(.keyboardRightArrow, at: time),
         view.desktopKey(.keyboardSpacebar, at: time), model.throwStep == "power",
         view.desktopKey(.keyboardSpacebar, at: power), model.throwStep == "release",
@@ -212,6 +299,22 @@ import UIKit
       guard model.screen == .settings else { throw Failure.settings }
       model.macCommand(.back)
       guard model.screen == .practiceMenu else { throw Failure.menu }
+      // How to Throw is the hand's lesson. Its board takes the pad and clears it as it goes
+      // (cleared here: it only takes a real one); ordinary Kubb has it back after.
+      input.controller.devices = { [gamepad] }
+      input.controller.connect(model)
+      model.macCommand(.howTo)
+      try await Task.sleep(for: .milliseconds(900))
+      guard model.modeLaunch?.lesson == true, model.screen == .practiceMenu else { throw Failure.menu }
+      pad.buttonA.pressedChangedHandler = nil
+      pad.rightTrigger.pressedChangedHandler = nil
+      pad.dpad.valueChangedHandler = nil
+      model.modeLaunch = nil
+      try await Task.sleep(for: .milliseconds(1200))
+      guard pad.buttonA.pressedChangedHandler != nil, pad.rightTrigger.pressedChangedHandler != nil,
+        pad.dpad.valueChangedHandler != nil else { throw Failure.controller }
+      try await press(pad.buttonB)
+      guard model.screen == .practice else { throw Failure.resume }
       exit(0)
     } catch {
       print("Mac check failed at \(error)")

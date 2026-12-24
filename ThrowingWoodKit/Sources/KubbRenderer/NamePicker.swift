@@ -65,44 +65,44 @@ import Observation
 
   // MARK: - Words (the web's NAME_TEXT)
 
-  public static let tapWord = "Tap a word to choose another."
-  public static let orTake = "Or take one of these"
-  public static let shuffleWord = "SHUFFLE THESE"
-  public static let changeWord = "CHANGE"
-  public static let cancelWord = "CANCEL"
-  public static let saveWord = "SAVE"
-  public static let doneWord = "DONE"
-  public static let classic = "Classic"
+  public static var tapWord: String { gameText("Tap a word to choose another.") }
+  public static var orTake: String { gameText("Or take one of these") }
+  public static var shuffleWord: String { gameText("SHUFFLE THESE") }
+  public static var changeWord: String { gameText("CHANGE") }
+  public static var cancelWord: String { gameText("CANCEL") }
+  public static var saveWord: String { gameText("SAVE") }
+  public static var doneWord: String { gameText("DONE") }
+  public static var classic: String { gameText("Classic") }
   /// How many whole names to offer under the words.
   public static let suggestionCount = 4
   /// What a slot's list is, by the engine's list names.
   public static func what(_ list: String?, slot: Int) -> String {
     switch list {
-    case "adjectives": "Describing word"
-    case "woods": "Tree"
-    case "teams": "Team word"
-    default: "Word \(slot + 1)"
+    case "adjectives": gameText("Describing word")
+    case "woods": gameText("Tree")
+    case "teams": gameText("Team word")
+    default: gameText("Word \(slot + 1)")
     }
   }
   /// The sheet's title: "Choose a tree".
   public static func choose(_ list: String?, slot: Int) -> String {
     switch list {
-    case "adjectives": "Choose a describing word"
-    case "woods": "Choose a tree"
-    case "teams": "Choose a team word"
-    default: "Choose word \(slot + 1)"
+    case "adjectives": gameText("Choose a describing word")
+    case "woods": gameText("Choose a tree")
+    case "teams": gameText("Choose a team word")
+    default: gameText("Choose word \(slot + 1)")
     }
   }
   /// "Your name: Mighty Maple".
   public static func yourName(_ label: String, _ text: String) -> String { "\(label): \(text)" }
   /// A word button: "Tree: Maple. Choose another".
-  public static func chooseWord(_ what: String, _ word: String) -> String { "\(what): \(word). Choose another" }
+  public static func chooseWord(_ what: String, _ word: String) -> String { gameText("\(what): \(word). Choose another") }
   /// "your name", but "Team A's name" as it is.
   static func lower(_ label: String) -> String {
     label.hasPrefix("Team ") ? label : label.prefix(1).lowercased() + label.dropFirst()
   }
   /// SHUFFLE THESE: "Shuffle the names to take for your name".
-  public var shuffleLabel: String { "Shuffle the names to take for \(Self.lower(label))" }
+  public var shuffleLabel: String { gameText("Shuffle the names to take for \(Self.lower(label))") }
 
   // MARK: - What it shows
 

@@ -31,7 +31,7 @@ struct PitchGamesButton: View {
         .fullScreenCover(isPresented: $open) { PitchGamesSheet(online: online, record: record) { open = false } }
         .onAppear {
           // the review pictures' sheet (simulator only)
-          #if targetEnvironment(simulator)
+          #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
             if ProcessInfo.processInfo.environment["GAMES_REVIEW"] == "sheet" { open = true }
           #endif
         }
@@ -98,7 +98,7 @@ struct PitchGamesSheet: View {
       HStack(spacing: 6) {
         // "**Team A** won"
         if let w = line.winner {
-          (Text("Team \(w)").font(bodyFont(16, .bold)) + Text(" won").font(bodyFont(16)))
+          (Text(gameText("Team \(w)")).font(bodyFont(16, .bold)) + Text(gameText(" won")).font(bodyFont(16)))
         } else {
           Text(PitchGames.won(line)).font(bodyFont(16))
         }
@@ -118,18 +118,18 @@ struct PitchGamesSheet: View {
     // REPLAY on the right as the board draws it, the game's own SHARE under it, quiet
     let buttons = VStack(alignment: .trailing, spacing: 0) {
       Button(PitchGames.replay) { replay = WebReplay(url: url) }.buttonStyle(WoodButton())
-        .accessibilityLabel("\(PitchGames.replay), game \(line.n)")
+        .accessibilityLabel(gameText("\(PitchGames.replay), game \(line.n)"))
       ShareLink(item: link) {
         Text(PitchGames.share).font(displayFont(18, relativeTo: .headline)).underline(true, color: .woodInk)
           .foregroundStyle(Color.woodInk).padding(.horizontal, 4).frame(minWidth: TW.touch, minHeight: 44)
           .contentShape(Rectangle())
       }
-        .accessibilityLabel("\(PitchGames.share), game \(line.n)")
+        .accessibilityLabel(gameText("\(PitchGames.share), game \(line.n)"))
     }
     .lineLimit(1).fixedSize()
     return HStack(alignment: .center, spacing: 10) {
       Text("\(line.n)").font(bodyFont(15)).foregroundStyle(Color.woodMuted).frame(minWidth: 22, alignment: .leading)
-        .accessibilityLabel("Game \(line.n)")
+        .accessibilityLabel(gameText("Game \(line.n)"))
       words.frame(maxWidth: .infinity, alignment: .leading)
       buttons
     }

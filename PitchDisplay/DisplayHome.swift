@@ -176,15 +176,19 @@ struct DisplayStart: View {
   /// woken over a live kiosk pitch, the menu cannot at once: nothing had it for a moment
   /// (about three seconds after a wake), then the first filter did. So NEW PITCH is asked
   /// again for a few seconds, until the viewer presses something (`presses` counts the
-  /// wake's own press) or moves the focus (`moved`).
+  /// wake's own press) or moves the focus (`moved`). A press while nothing has the focus
+  /// went nowhere, so it does not end the asking: a second press right after the wake once
+  /// left the menu with no button lit until the next one.
   private func hostFocus() {
     focus = .host
-    let pressed = model.presses
+    var pressed = model.presses
     moved = false
     Task { @MainActor in
       for ms in [80, 300, 700, 1200, 2000, 3000, 4500] {
         try? await Task.sleep(for: .milliseconds(ms))
-        guard model.menuShown, !covered, model.presses == pressed, !moved else { return }
+        guard model.menuShown, !covered, !codeOpen, !moved else { return }
+        if focus == nil { pressed = model.presses }
+        guard model.presses == pressed else { return }
         if focus != .host { focus = .host }
       }
     }
@@ -299,6 +303,7 @@ struct DisplayStart: View {
 
   private func sceneName(_ id: String) -> String { SceneWords.info[id] != nil ? SceneID.entry(id).name : id }
 
+  private static let rowLift: CGFloat = 16
   private var rows: some View {
     ScrollView(.vertical) {
       VStack(alignment: .leading, spacing: 14) {
@@ -314,11 +319,19 @@ struct DisplayStart: View {
             .focused($focus, equals: .other("tv-play-computer"))
           .accessibilityIdentifier("tv-play-computer")
           }
+          ForEach(ModeLaunch.choices(access: model.modes, player: model.account.player), id: \.self) { id in
+            DisplayLink(title: ModeLaunch.title(id)) { model.mode(id) }
+              .focused($focus, equals: .other("tv-" + id))
+              .accessibilityIdentifier("tv-" + id)
+          }
         #endif
         if listOn { states }
       }
-      .padding(.horizontal, 18).padding(.vertical, 14)
+      // room for a focused row: it lifts to 1.03 with a thick frame and a hard shadow, and
+      // the scroll view cuts at its edge (given back outside, so the rows stay in place)
+      .padding(.horizontal, 18 + Self.rowLift).padding(.vertical, 14)
     }
+    .padding(.horizontal, -Self.rowLift)
     #if targetEnvironment(simulator)
       // the review picture's focus: on the first pitch after the Backyard (the board's)
       .onChange(of: list.rows.first?.code, initial: true) { _, first in
@@ -709,12 +722,29 @@ struct DisplaySettingsCard: View {
   var signIn: () -> Void = {}
   let close: () -> Void
   @FocusState private var doneFocused: Bool
+  #if os(tvOS)
+    /// About takes the card's place. An iPad's is in the app's own Settings.
+    @State private var about = false
+  #endif
   var body: some View {
+    #if os(tvOS)
+      if about {
+        DisplayAboutCard { about = false }
+      } else {
+        settings
+      }
+    #else
+      settings
+    #endif
+  }
+
+  private var settings: some View {
     ZStack {
       Color.displayInk.opacity(0.5).ignoresSafeArea()
       DisplayPlate {
         VStack(alignment: .leading, spacing: 22) {
           Text(TVHomeWords.settings.capitalized).font(bigDisplay(64)).foregroundStyle(Color.displayInk)
+          languageRow
           setting(KioskWords.stayOn, [("on", KioskWords.on), ("off", KioskWords.off)], model.kioskOn ? "on" : "off") {
             model.kioskOn = $0 == "on"
           }
@@ -755,15 +785,51 @@ struct DisplaySettingsCard: View {
             }
             .remoteSection()
           }
-          DisplayButton(title: SceneWords.done, go: true, action: close)
-            .focused($doneFocused)
-            .accessibilityIdentifier("settings-done")
+          HStack(spacing: 24) {
+            DisplayButton(title: SceneWords.done, go: true, action: close)
+              .focused($doneFocused)
+              .accessibilityIdentifier("settings-done")
+            #if os(tvOS)
+              DisplayButton(title: AboutWords.title, small: true) { about = true }
+                .accessibilityIdentifier("settings-about")
+            #endif
+          }
+          .remoteSection()
         }
         .frame(width: 1000, alignment: .leading)
       }
     }
     .onAppear { doneFocused = true }
     .onRemoteExit(close)
+  }
+
+  private var languageRow: some View {
+    let language = model.language
+    let words = language.words
+    let session = language.session
+    return VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 16) {
+        Text(words.languageTitle).font(bigText(24, .bold)).foregroundStyle(Color.displayInk)
+        Spacer(minLength: 12)
+        ForEach(GameLanguage.choices, id: \.self) { choice in
+          let selected = language.selection == choice
+          Button {
+            model.remote()
+            if session == language.session { language.select(choice) }
+          } label: {
+            SceneChip(name: words.languageName(choice), picked: selected)
+          }
+          .buttonStyle(BareButton())
+          .accessibilityLabel(words.languageName(choice))
+          .accessibilityAddTraits(selected ? [.isSelected] : [])
+          .accessibilityIdentifier("setting-language-" + (choice?.rawValue ?? "auto"))
+        }
+      }
+      .disabled(language.saving)
+      .remoteSection()
+      Text(language.languageStatus).font(bigText(22)).foregroundStyle(Color.displayInk)
+        .accessibilityIdentifier("setting-language-status")
+    }
   }
 
   private static func settingID(_ label: String) -> String {
@@ -782,13 +848,45 @@ struct DisplaySettingsCard: View {
           pick(choice.0)
         } label: { SceneChip(name: choice.1, picked: on) }
           .buttonStyle(BareButton())
-          .accessibilityLabel(label.capitalized + ", " + choice.1.lowercased() + (on ? ", selected" : ""))
+          .accessibilityLabel(label.capitalized + ", " + choice.1.lowercased() + (on ? gameText(", selected") : ""))
           .accessibilityIdentifier("setting-\(Self.settingID(label))-\(choice.0)")
       }
     }
     .remoteSection()
   }
 }
+
+#if os(tvOS)
+  /// About, from the foot of SETTINGS: DONE or Menu goes back to it.
+  private struct DisplayAboutCard: View {
+    let close: () -> Void
+    @FocusState private var doneFocused: Bool
+    var body: some View {
+      ZStack {
+        Color.displayInk.opacity(0.5).ignoresSafeArea()
+        DisplayPlate {
+          VStack(alignment: .leading, spacing: 22) {
+            Text(AboutWords.title).font(bigDisplay(64)).accessibilityIdentifier("about-title")
+            Text(AboutWords.name).font(bigText(32, .bold)).accessibilityIdentifier("about-name")
+            if let label = AboutWords.version(app: DisplayModel.version) {
+              Text(([label.text] + label.detail).joined(separator: "\n")).font(bigText(24))
+                .accessibilityIdentifier("about-version")
+            }
+            Text(AboutWords.credit).font(bigText(24)).fixedSize(horizontal: false, vertical: true)
+              .accessibilityIdentifier("about-credit")
+            DisplayButton(title: SceneWords.done, go: true, action: close)
+              .focused($doneFocused)
+              .accessibilityIdentifier("about-done")
+          }
+          .foregroundStyle(Color.displayInk)
+          .frame(width: 1000, alignment: .leading)
+        }
+      }
+      .onAppear { doneFocused = true }
+      .onRemoteExit(close)
+    }
+  }
+#endif
 
 /// Pick a scene (the Scenes board, scene first; the iPhone's PickAScene at TV size): the
 /// engine's three labelled rows, Everyday, Demanding and Unreal, each scene as a picture.
@@ -837,7 +935,7 @@ struct ScenePicker: View {
                   }
                   .buttonStyle(BareButton())
                   .focused($focused, equals: id)
-                  .accessibilityLabel(tile + (id == value ? ", selected" : ""))
+                  .accessibilityLabel(tile + (id == value ? gameText(", selected") : ""))
                   .accessibilityIdentifier("scene-\(id)")
                 }
               }
@@ -858,7 +956,7 @@ struct ScenePicker: View {
                 let on = l == level.wrappedValue
                 Button { level.wrappedValue = l } label: { SceneChip(name: SeatWords.botName(l), picked: on) }
                   .buttonStyle(BareButton())
-                  .accessibilityLabel(SeatWords.botName(l) + (on ? ", selected" : ""))
+                  .accessibilityLabel(SeatWords.botName(l) + (on ? gameText(", selected") : ""))
                   .accessibilityIdentifier("level-\(l)")
               }
             }

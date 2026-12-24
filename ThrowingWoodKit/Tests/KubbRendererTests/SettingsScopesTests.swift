@@ -54,7 +54,7 @@ import Testing
     }
     // the card over a match draws the rows; the page over the tabs (3.1, the web's
     // settings.jsx) the same settings as rows that open a card of choices, then the account
-    #expect(try body("Settings.swift", "SettingsCard").contains("DeviceRows(model: model)"))
+    #expect(try body("Settings.swift", "SettingsCard").contains("DeviceRows(model: model"))
     let over = try body("Settings.swift", "SettingsOver")
     for c in [
       "model.profileName == nil", "model.feedback.sound", "model.feedback.haptics",
@@ -62,6 +62,11 @@ import Testing
     ] {
       #expect(over.contains(c), "Settings over the tabs has \(c)")
     }
+    // a Mac cannot play a haptic: both switches are behind the one check
+    let feedback = try body("GameFeedback.swift", "FeedbackSettings")
+    #expect(feedback.contains("#if targetEnvironment(macCatalyst)\n      false"))
+    #expect(feedback.contains("if Self.offersHaptics {\n        FormRow(gameText(\"Haptics\"))"))
+    #expect(over.contains("if FeedbackSettings.offersHaptics {\n        row(onOff(SettingsTabWords.haptics"))
     // You is a tab of its own, with nothing from Settings on it but the row that opens it
     let you = try body("YouTab.swift", "YouTab")
     #expect(you.contains("model.openSettings()") && !you.contains("DeviceRows(") && !you.contains("feedback."))
@@ -104,9 +109,9 @@ import Testing
       fields.sorted()
         == [
           // Sign-in methods (SignInMethods.swift): none of the three takes a name
-          #""Recovery email""#,  // an address to sign in without Apple, never shown to players
+          #"gameText("Recovery email")"#,  // an address to sign in without Apple, never shown to players
           #""STEAM-K7QM-3RXT""#,  // the pairing code the Steam game shows, typed to link it
-          #""Verification code""#,  // the six digits mailed to the recovery address
+          #"gameText("Verification code")"#,  // the six digits mailed to the recovery address
           #""""#, "AccountText.cityPrompt", "AccountText.code", "AccountText.email", "JoinWords.label",
           "PickWords.field", "PinWords.none", "PlaceWords.townPrompt",
           "TagWords.findPlaceholder", "TypedWords.placeholder(model.kind)",

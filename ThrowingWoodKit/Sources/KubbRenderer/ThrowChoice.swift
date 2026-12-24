@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 /// A person's throw (engine 1.3, kubb-engine docs/notes/throw.md "The person's meter"):
@@ -9,12 +10,14 @@ import Foundation
 public enum ThrowChoice {
   public static let key = "pitch.throw"
   /// The row's label, the web's.
-  public static let label = "Throw"
+  public static var label: String { gameText("Throw", sense: "heading") }
   public static let standard = "standard"
   /// The engine's ids (`THROW_LEVELS`) and their words.
-  public static let choices: [(id: String, name: String)] = [
-    ("easy", "Easy"), ("standard", "Standard"), ("hard", "Hard"),
-  ]
+  public static var choices: [(id: String, name: String)] {
+    [
+      ("easy", gameText("Easy")), ("standard", gameText("Standard")), ("hard", gameText("Hard")),
+    ]
+  }
 
   /// The kept choice, Standard when none or one this build does not know.
   public static func load(_ defaults: UserDefaults) -> String {
@@ -40,6 +43,6 @@ public enum ThrowChoice {
   }
   /// "Easy", "Standard", "Hard": a value the engine does not know reads as Standard.
   public static func name(_ v: String?) -> String {
-    choices.first { $0.id == v }?.name ?? "Standard"
+    choices.first { $0.id == v }?.name ?? gameText("Standard")
   }
 }

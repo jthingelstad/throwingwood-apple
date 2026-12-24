@@ -24,7 +24,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 # the app's own Swift: the kit's sources and each app's folder, never the tests
-SOURCE_DIRS = ("ThrowingWoodKit/Sources", "ThrowingWood", "ThrowingWoodTV", "ThrowingWoodVision", "PitchDisplay")
+SOURCE_DIRS = ("ThrowingWoodKit/Sources", "ThrowingWood", "ThrowingWoodTV", "PitchDisplay")
 ENGINES = ROOT / "ThrowingWoodKit/Sources/KubbEngine"
 
 ENGINE = "ThrowingWoodKit/Sources/KubbEngine/Engine.swift"
@@ -71,6 +71,9 @@ FORWARDERS = {
 # Calls by a wrapper's name that are not the engine's: PitchField's own `read(arg, from:)`
 # reads the wood engine's `wood.field`, which its body calls by name.
 NOT_CALLS = {(FIELD, "arg")}
+# Calls made only for a game mode, which an engine before this release has none of: (major,
+# minor) it arrived in. An older engine is not held to them; every later one is.
+ARRIVED = {"modes": (4, 0)}
 # The controller's document reducers (`reduce("joinTeam")`, the lists that allow them):
 # each is `pitch.<name>` through `pitchCall(on, name, ...)`. Only string literals count;
 # a collection's own `reduce` takes none.
@@ -232,12 +235,13 @@ def check(paths, files=None):
             notes.append(f"note: engine {manifest['version']} ({where}) lists no calls (before 3.3.1): skipped")
             continue
         read += 1
-        missing = sorted(set(used) - calls)
+        version = tuple(int(n) for n in manifest["version"].split(".")[:2])
+        missing = sorted(n for n in set(used) - calls if version >= ARRIVED.get(n, (0, 0)))
         for name in missing:
             problems.append(
                 f"engine {manifest['version']} ({where}) has no call {name}, made in {', '.join(sorted(used[name]))}")
         if not missing:
-            notes.append(f"engine {manifest['version']} ({where}): all {len(used)} calls listed")
+            notes.append(f"engine {manifest['version']} ({where}): all {len(set(used) & calls)} calls it is held to listed")
     if paths and not read:
         problems.append("no engine checked lists its calls: nothing was held to an engine")
     return problems, notes

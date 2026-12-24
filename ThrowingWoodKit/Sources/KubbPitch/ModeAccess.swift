@@ -1,0 +1,92 @@
+import Foundation
+import Observation
+
+/// Which game modes this app offers (the web's src/modes/availability.js): every one it
+/// carries, to everybody, but those the last good `GET modes` said are paused. No answer, an
+/// old server's or an error hides nothing. An account's own list is never asked: the pitch
+/// server decides who may join.
+@Observable @MainActor public final class ModeAccess {
+  public struct PublicList: Codable, Equatable, Sendable {
+    public let engine: String
+    public let available, disabled, beta: [String]
+    private enum CodingKeys: String, CodingKey { case engine, available = "public", disabled, beta }
+
+    /// The answer for the modes this app carries. A mode from a later app is left out, and
+    /// the rest of the answer, its pauses included, still counts.
+    static func validated(_ data: Data) -> Self? {
+      guard let item = try? JSONDecoder().decode(Self.self, from: data), item.engine == "4.1" else { return nil }
+      func known(_ ids: [String]) -> [String] { ModeAccess.modes.filter(ids.contains) }
+      return Self(engine: item.engine, available: known(item.available), disabled: known(item.disabled), beta: known(item.beta))
+    }
+  }
+
+  /// In the order Home shows them.
+  public nonisolated static let modes = ["baseball", "speed", "power"]
+
+  private let defaults: UserDefaults
+  private let api: AccountAPI
+  private let key: String
+  public private(set) var list: PublicList?
+  private var played: Bool
+  @ObservationIgnored private let begun: @MainActor () -> Bool
+  @ObservationIgnored private var asked: String?
+  private var revision = 0
+
+  /// Not a brand-new player, who sees Kubb alone on Home until a first game: one finished
+  /// here (`finished`), a throw or a lesson of theirs (`begun`), or games on their account.
+  public var returning: Bool { played || begun() }
+
+  public init(api: AccountAPI, defaults: UserDefaults = .standard, returning: Bool = false,
+              begun: @escaping @MainActor () -> Bool = { false }) {
+    self.defaults = defaults
+    self.api = AccountAPI(base: api.base, appVersion: api.appVersion, session: MemoryAccountSession())
+    key = "pitch.publicModes.4.1." + api.base.absoluteString
+    list = defaults.data(forKey: key).flatMap(PublicList.validated)
+    self.begun = begun
+    played = returning || defaults.bool(forKey: "pitch.finishedGame")
+  }
+
+  public func finished() {
+    played = true
+    defaults.set(true, forKey: "pitch.finishedGame")
+  }
+
+  /// An app from before 4.0 on this device kept no finished games (the TV's): one that has
+  /// thrown here (`played`) before the 4.0 lesson (`taught`) counts as returning, once.
+  public func upgraded(played: Bool, taught: Bool) {
+    // Asked at the first launch only: 4.0 itself measures a new TV before its lesson.
+    guard !defaults.bool(forKey: "pitch.upgradeAsked") else { return }
+    defaults.set(true, forKey: "pitch.upgradeAsked")
+    if played, !taught, !returning { finished() }
+  }
+
+  /// Somebody signed in on a new device: games on their account say they are no new player.
+  public func history(api: AccountAPI, player: @MainActor () -> String?) async {
+    guard !returning, let id = player(), asked != id else { return }
+    asked = id
+    do {
+      let page = try await api.games()
+      if player() == id, !page.games.isEmpty { finished() }
+    } catch {
+      if asked == id { asked = nil }
+    }
+  }
+
+  public func refresh() async {
+    revision += 1
+    let request = revision
+    guard let raw = try? await api.send("modes"), !Task.isCancelled, request == revision else { return }
+    update(Data(raw.raw.text.utf8))
+  }
+
+  func update(_ data: Data) {
+    guard let valid = PublicList.validated(data) else { return }
+    list = valid
+    if let clean = try? JSONEncoder().encode(valid) { defaults.set(clean, forKey: key) }
+  }
+
+  /// A paused mode starts no new game. One under way is played to its end.
+  public func paused(_ mode: String) -> Bool { list?.disabled.contains(mode) == true }
+
+  public func offers(_ mode: String) -> Bool { Self.modes.contains(mode) && !paused(mode) }
+}

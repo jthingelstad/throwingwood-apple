@@ -29,7 +29,7 @@ import Testing
     end
     """
 
-  @Test(.enabled(if: ProcessInfo.processInfo.environment["KUBB_WHOLE_COST"] == "1"), arguments: [0, 12, 21, 22, 23, 24, 27, 28])
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["KUBB_WHOLE_COST"] == "1", "a measurement, on request"), arguments: [0, 12, 21, 22, 23, 24, 27, 28])
   func theWholeCalls(_ index: Int) throws {
     let engine = try drivingEngine()
     try engine.run(Self.shim, name: "=cost")

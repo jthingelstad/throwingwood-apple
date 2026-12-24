@@ -8,8 +8,15 @@ import Observation
 @Observable @MainActor public final class AccountStore {
   @ObservationIgnored public let api: AccountAPI
   @ObservationIgnored public let cards: CardKeeper
+  @ObservationIgnored public let language: LanguageSettings
   /// The account, nil when signed out (or not yet checked: see `checked`).
   public private(set) var account: Account?
+  /// Who the kept session was last for, until the api answers (KeptPlayer).
+  private var expected: Account?
+  /// The player at this device: the account, or before the api has answered (offline, a
+  /// slow start) the one its session was last for. What a game is saved and sent under;
+  /// `account` is for what only the api can say.
+  public var player: Account? { account ?? (isOn ? expected : nil) }
   // Survives dismissing Settings, never a relaunch or a replacement session.
   public struct SteamRequest {
     public let code: SteamPairCode
@@ -32,6 +39,10 @@ import Observation
   @ObservationIgnored public var willSignOut: [@MainActor () async -> Void] = []
   /// Run after every sign-in, with the account.
   @ObservationIgnored public var didSignIn: [@MainActor (Account) -> Void] = []
+  /// Run whenever this device stops being signed in, however it came about: signed out here,
+  /// or the session ended elsewhere (then with no call of the api left to make).
+  @ObservationIgnored public var didSignOut: [@MainActor () -> Void] = []
+  @ObservationIgnored private let defaults: UserDefaults
   /// Run whenever the card changes (saved, or signed in or out): the pitch's name follows it.
   @ObservationIgnored public var cardChanged: [@MainActor (AccountCard?) -> Void] = []
 
@@ -45,20 +56,34 @@ import Observation
   /// check. A temporary failure is not a revocation.
   @ObservationIgnored public var appleAuthorized: (@MainActor (String) async throws -> Bool)?
 
-  public init(api: AccountAPI) {
+  public init(api: AccountAPI, defaults: UserDefaults = .standard, languages: [String] = Locale.preferredLanguages) {
     self.api = api
+    self.defaults = defaults
+    language = LanguageSettings(api: api, defaults: defaults, languages: languages)
     cards = CardKeeper(api: api)
-    if !api.holdsSession {
+    if api.holdsSession {
+      expected = KeptPlayer.load(defaults)
+    } else {
       checked = true
       cards.forget()
     }
     api.onSignedOut = { [weak self] in self?.sessionEnded() }
+    language.didSave = { [weak self] saved in
+      guard let self, let current = self.account, current.id == saved.id else { return }
+      self.account = self.language.preservingLanguage(in: current)
+    }
   }
 
   /// A call answered `signed-out` while this device was signed in: back to the guest,
   /// quietly, with one plain line (Jamie, 2026-12-10: one sign-in at a time).
   func sessionEnded() {
-    guard account != nil else { return }
+    guard account != nil else {
+      if expected != nil {
+        checked = true
+        set(nil)
+      }
+      return
+    }
     endedElsewhere = true
     checked = true
     set(nil)
@@ -70,7 +95,7 @@ import Observation
 
   /// Ask the api who this device is (at launch, and when the app comes back).
   public func refresh() async {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewing { return }
     #endif
     guard api.holdsSession else {
@@ -91,9 +116,10 @@ import Observation
         }
       }
       let before = account?.card
+      let revision = language.revision
       let refreshed = try await api.me()
       guard generation == current else { return }
-      set(refreshed)
+      set(refreshed.map { language.refreshed($0, since: revision) })
       unreachable = false
       // a card changed elsewhere (the web) is signed again now, and one made since the
       // api last said `no-card` is asked for (Codex on #204)
@@ -109,6 +135,13 @@ import Observation
     checked = true
   }
 
+  /// Who this device is, asked now unless the api has said: for a door that opens only to a
+  /// signed-in player, so nobody signed in is asked to sign in while the app starts.
+  public func settle() async {
+    guard account == nil, api.holdsSession, !checked || unreachable else { return }
+    await refresh()
+  }
+
   /// A sign-in the sheet finished: kept, the card asked for, the hooks told.
   public func signedIn(_ account: Account) {
     reservedSteam = nil
@@ -116,6 +149,7 @@ import Observation
     endedElsewhere = false
     unreachable = false
     cards.allow()
+    language.replaceSession(account)
     set(account)
     checked = true
     for hook in didSignIn { hook(account) }
@@ -124,8 +158,16 @@ import Observation
 
   /// The api answered a new account (card or newsletter saved).
   public func update(_ account: Account) {
+    // A saved profile can populate a restored session, but it cannot
+    // establish a different player or revive a session after sign-out.
+    if let active = self.account {
+      guard active.id == account.id else { return }
+    } else {
+      guard !checked, generation == 0, api.holdsSession else { return }
+      language.replaceSession(account, report: false)
+    }
     let cardMoved = account.card != self.account?.card
-    set(account)
+    set(language.preservingLanguage(in: account))
     if cardMoved { Task { await cards.renew() } }
   }
 
@@ -134,6 +176,17 @@ import Observation
     let saved = try await api.saveCard(name: name, king: king, city: city)
     guard generation == current else { throw CancellationError() }
     update(saved)
+  }
+
+  public func setTurnNotices(_ on: Bool, player: String) async throws {
+    guard account?.id == player, let old = account?.turnNotices else { throw CancellationError() }
+    guard old != on else { return }
+    let current = generation
+    let saved = try await api.setTurnNotices(on)
+    guard generation == current, saved.id == player, account?.id == player else { throw CancellationError() }
+    guard saved.turnNotices == on else { throw PitchError("turn-notices") }
+    // A notification reply cannot roll back a concurrently saved profile or language.
+    account?.turnNotices = on
   }
 
   public func setNewsletter(_ on: Bool) async throws {
@@ -247,11 +300,12 @@ import Observation
     endedElsewhere = false
   }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// The review pictures' signed-in account (the simulator's REVIEW_ACCOUNT, an invented
     /// player): shown as signed in, no api asked.
     public func review(_ next: Account) {
       reviewing = true
+      language.replaceSession(next, report: false)
       set(next)
       checked = true
     }
@@ -262,7 +316,11 @@ import Observation
     if next?.id != account?.id || next?.linked.contains("steam") == true { reservedSteam = nil }
     let before = account?.card
     account = next
+    expected = nil
+    KeptPlayer.save(next, defaults)
     if next == nil {
+      for hook in didSignOut { hook() }
+      language.replaceSession(nil)
       generation += 1
       cards.forget()
     }

@@ -41,7 +41,7 @@ struct LobbyOptions: View {
           if online.isHost, let row = online.teamRow(side) {
             NameRowView(row: row, size: 20)
           } else {
-            Text(online.teamNames[side] ?? "Team \(side)").font(displayFont(20, relativeTo: .headline))
+            Text(online.teamNames[side] ?? gameText("Team \(side)")).font(displayFont(20, relativeTo: .headline))
               .foregroundStyle(Color.woodInk)
           }
         }

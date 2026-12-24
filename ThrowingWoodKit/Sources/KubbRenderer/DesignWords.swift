@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 
 // The words of the 1.0 design's shared controls (kubb-sources design, the build list's
@@ -11,7 +12,7 @@ import Foundation
 public enum SegmentWords {
   /// The value read after a part's label: "selected, 1 of 2", or "2 of 2".
   public static func value(index: Int, count: Int, selected: Bool) -> String {
-    (selected ? "selected, " : "") + "\(index + 1) of \(count)"
+    (selected ? gameText("selected, ") : "") + gameText("\(index + 1) of \(count)")
   }
   /// The whole of what VoiceOver says for a part: "Clock, selected, 1 of 2".
   public static func spoken(_ label: String, index: Int, count: Int, selected: Bool) -> String {
@@ -39,9 +40,9 @@ public enum HeaderWords {
     turn: Int, n: Int?, of: Int?, projectile: String?, watching: Bool, at: String? = nil,
     thrower: MatchNeed.Setup.Player? = nil
   ) -> String {
-    var line = watching ? "Watch · turn \(turn)" : "Turn \(turn)"
+    var line = watching ? gameText("Watch · turn \(turn)") : gameText("Turn \(turn)")
     if let n, let of {
-      line += " · \(projectile == "baton" ? "baton" : "kubb") \(n) of \(of)"
+      line += gameText(" · \(projectile == "baton" ? gameText("baton") : gameText("kubb")) \(n) of \(of)")
     }
     if let at = aimsAt(at) { line += " · " + at }
     // a computer seat on a pitch only, as the web's headerLine: a solo match's computer is
@@ -69,7 +70,7 @@ public enum HeaderWords {
   /// `setup.settled`): "Turn 3 · raise 1 of 2", "Turn 3 · punishment kubb", over the
   /// raising side's name.
   public static func engineRaise(turn: Int, k: Int, of: Int, placed: Bool) -> String {
-    placed ? "Turn \(turn) · punishment kubb" : "Turn \(turn) · raise \(k) of \(of)"
+    placed ? gameText("Turn \(turn) · punishment kubb") : gameText("Turn \(turn) · raise \(k) of \(of)")
   }
 
   /// The header for a raise or punishment kubb by hand (QA ios 5): the engine's own raise's
@@ -81,7 +82,7 @@ public enum HeaderWords {
     let turn = need.turn ?? 1
     let name = need.side.flatMap { need.teams?[$0] }
     if need.kind == "punish" { return (engineRaise(turn: turn, k: 0, of: 0, placed: true), name) }
-    guard let k = need.n, let of = need.of else { return ("Turn \(turn)", name) }
+    guard let k = need.n, let of = need.of else { return (gameText("Turn \(turn)"), name) }
     return (engineRaise(turn: turn, k: k, of: of, placed: false), name)
   }
 
@@ -90,10 +91,10 @@ public enum HeaderWords {
   /// field kubbs", "1 field kubb", "at the king"; nil for the base kubbs or nothing.
   public static func aimsAt(_ r1: String?) -> String? {
     guard let r1 else { return nil }
-    if r1 == "KING" { return "at the king" }
+    if r1 == "KING" { return gameText("at the king") }
     let parts = r1.split(separator: " ")
     if parts.count == 2, parts[0] == "FIELD", let n = Int(parts[1]) {
-      return "\(n) field \(n == 1 ? "kubb" : "kubbs")"
+      return "\(n) " + (n == 1 ? gameText("field kubb") : gameText("field kubbs"))
     }
     return nil
   }
@@ -101,19 +102,19 @@ public enum HeaderWords {
   /// What VoiceOver reads for the two numbers, the web's words (its hud.js): "Kubbs
   /// standing: Golden Kubblets 5, Computer 4", a side with no name "Team A".
   public static func counts(a: Int, b: Int, teamA: String?, teamB: String?) -> String {
-    "Kubbs standing: \(teamA ?? "Team A") \(a), \(teamB ?? "Team B") \(b)"
+    gameText("Kubbs standing: \(teamA ?? gameText("Team A")) \(a), \(teamB ?? gameText("Team B")) \(b)")
   }
 
   /// MENU, the word inside the header's plate, and what VoiceOver reads for it.
-  public static let menu = "MENU"
-  public static let menuLabel = "Menu"
+  public static var menu: String { gameText("MENU") }
+  public static var menuLabel: String { gameText("Menu") }
 }
 
 /// Counts as words, up to ten, as a sentence says them ("Six batons", "two field
 /// kubbs"); past ten, the digits.
 public enum CountWords {
   static let words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
-  public static func word(_ n: Int) -> String { n >= 0 && n < words.count ? words[n] : String(n) }
+  public static func word(_ n: Int) -> String { n >= 0 && n < words.count ? ScreenWords.shared.label(words[n]) : String(n) }
   /// "six batons", "one field kubb": the count and the noun, singular or plural.
   public static func count(_ n: Int, _ one: String, _ many: String) -> String {
     "\(word(n)) \(n == 1 ? one : many)"
@@ -136,12 +137,13 @@ public enum MeterWords {
   public static func spokenDistance(_ metres: Double?) -> String? {
     guard let m = metres, m.isFinite, m > 0 else { return nil }
     let n = max(1, Int(m.rounded()))
-    return "\(n) \(n == 1 ? "metre" : "metres")"
+    return "\(n) \(n == 1 ? gameText("metre") : gameText("metres"))"
   }
   /// The prompts the tab stands beside (the web's): WIND BACK and FLICK! on the clock,
   /// DRAW BACK and FLING! on the linear meter.
   public static func showsDistance(_ prompt: String?) -> Bool {
-    ["WIND BACK", "DRAW BACK", "FLICK!", "FLING!", TimedThrow.idlePrompt].contains(prompt ?? "")
+    let engine = ["WIND BACK", "DRAW BACK", "FLICK!", "FLING!", "THROW"]
+    return engine.contains { $0 == prompt || ScreenWords.shared.label($0) == prompt }
   }
   /// The prompt and the distance, spoken together, the web's words: "Wind back, 8
   /// metres", "Flick, 8 metres" (no "!").
@@ -152,13 +154,26 @@ public enum MeterWords {
     return "\(p), \(d)"
   }
   /// The WATCH tab on the computer's or another player's turn.
-  public static let watch = "WATCH"
+  public static var watch: String { gameText("WATCH") }
   /// The meter, spoken (its marks by shape, as the coach names them), the web's words
-  /// (its hud.js `words.meter`): one throw meter since the timed throw, no clock or linear.
-  public static func spokenMeter(watching: Bool) -> String {
-    watching
-      ? "Throw meter, shown for watching only."
-      : "Throw meter. Press THROW and the ring drops. Press again in the stripes for power, then on the solid mark to release."
+  /// (its hud.js `words.meter`): the hand on a 4.1 pitch, the ring on an older engine's.
+  public static func spokenMeter(watching: Bool, hand: Bool) -> String {
+    if hand && !watching { return spokenHand }
+    return watching
+      ? gameText("Throw meter, shown for watching only.")
+      : gameText("Throw meter. Press THROW and the ring drops. Press again in the stripes for power, then on the solid mark to release.")
+  }
+  public static var spokenHand: String {
+    gameText("Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold.")
+  }
+  /// The THROW button, spoken: its step ("throw", "power", "release") in the player's language.
+  public static func spokenStep(_ step: String?) -> String {
+    let word = switch step {
+    case "power": gameText("POWER")
+    case "release": gameText("RELEASE")
+    default: gameText("THROW")
+    }
+    return CountWords.sentence(word.lowercased())
   }
   /// The minimap as one image, the web's words (its hud.js mapSummary): "Map of the
   /// pitch: Mighty Maple 5 kubbs standing, Computer 4. The target is 8 metres out."
@@ -167,15 +182,15 @@ public enum MeterWords {
   public static func mapSummary(
     standing: [String: Int]?, teams: [String: String]?, metres: Double?, kidLine: Double? = nil
   ) -> String {
-    var text = "Map of the pitch"
+    var text = gameText("Map of the pitch")
     if let a = standing?["A"], let b = standing?["B"] {
-      text += ": \(teams?["A"] ?? "Team A") \(a) \(a == 1 ? "kubb" : "kubbs") standing, \(teams?["B"] ?? "Team B") \(b)"
+      text += gameText(": \(teams?["A"] ?? gameText("Team A")) \(a) \(a == 1 ? gameText("kubb") : gameText("kubbs")) standing, \(teams?["B"] ?? gameText("Team B")) \(b)")
     }
     text += "."
-    if let d = spokenDistance(metres) { text += " The target is \(d) out." }
+    if let d = spokenDistance(metres) { text += gameText(" The target is \(d) out.") }
     if let k = kidLine, k > 0 {
       let m = (k * 10).rounded() / 10
-      text += " The Kid line is \(m == m.rounded() ? String(Int(m)) : String(m)) \(m == 1 ? "metre" : "metres") out."
+      text += gameText(" The Kid line is \(m == m.rounded() ? String(Int(m)) : ScreenWords.shared.decimal(String(m))) \(m == 1 ? gameText("metre") : gameText("metres")) out.")
     }
     return text
   }
@@ -209,13 +224,14 @@ public enum VerdictWords {
   /// What VoiceOver says, once, the web's verdictSpeech: each off word a sentence,
   /// then the flag, then the on-target words ("Short. Miss. Arc on, steady, straight."),
   /// then where it came to rest when the engine says ("50 cm away.").
+  /// Words with capitals of their own hold a name, and keep them ("Mighty Maple wins the lag").
   public static func spoken(flag: String?, words: [ThrowResult.Verdict], rest: String? = nil) -> String {
     func sentence(_ s: String) -> String {
-      var l = s.lowercased()
+      var l = s.contains(where: \.isLowercase) ? s : s.lowercased()
       while l.hasSuffix("!") { l.removeLast() }
       return CountWords.sentence(l)
     }
-    var parts = words.filter(\.offTarget).map { sentence($0.text) + "." }
+    var parts = words.filter(\.offTarget).map { sentence($0.displayed) + "." }
     if let flag, !flag.isEmpty { parts.append(sentence(flag) + ".") }
     let on = words.filter { !$0.offTarget }.map { $0.text.lowercased() }
     if !on.isEmpty { parts.append(sentence(on.joined(separator: ", ")) + ".") }
@@ -253,7 +269,7 @@ public enum FitHeightRule {
 /// `aim.kingInLine` is true for this device's own throw (`PitchSession.kingWarning`), on
 /// the iPhone, the iPad and the Vision Pro alike, and said once by VoiceOver when it comes.
 public enum KingWords {
-  public static let inTheWay = "The king is in the way"
+  public static var inTheWay: String { gameText("The king is in the way") }
 }
 
 /// The throw to go's words (engine 1.4.0, kubb-engine docs/SESSION.md "The throw to go"):
@@ -263,26 +279,26 @@ public enum KingWords {
 public enum TogoWords {
   /// The header's first line while a baton to go is thrown or waited for, and while this
   /// device throws its own (the web's "YOUR THROW TO GO", in the header's sentence case).
-  public static let header = "Throw to go"
-  public static let yours = "Your throw to go"
+  public static var header: String { gameText("Throw to go") }
+  public static var yours: String { gameText("Your throw to go") }
   /// Under it while this device's baton is in and another team's is not (the web's
   /// "WAITING FOR <TEAM>", its teams joined by "and").
-  public static func waiting(for teams: [String]) -> String { "Waiting for " + teams.joined(separator: " and ") }
+  public static func waiting(for teams: [String]) -> String { gameText("Waiting for ") + teams.joined(separator: gameText(" and ")) }
   /// The coach's line on the first round: what a baton to go is for.
-  public static let hint = "CLOSEST TO THE KING THROWS FIRST"
+  public static var hint: String { gameText("CLOSEST TO THE KING THROWS FIRST") }
 
   static func name(_ r: ThrowResult, _ side: String?) -> String {
     guard let side else { return "" }
-    return r.togoTeams?[side] ?? "Team \(side)"
+    return r.togoTeams?[side] ?? gameText("Team \(side)")
   }
 
   /// The web's togoWords (src/game/rulings.js): "MIGHTY MAPLE GOES FIRST", "A TIE: THROW
   /// AGAIN", "BOTH HIT THE KING: THROW AGAIN", "THROW AGAIN".
   public static func flag(_ r: ThrowResult) -> String {
     if r.how == "again" || r.first == nil {
-      return r.why == "tie" ? "A TIE: THROW AGAIN" : r.why == "both king" ? "BOTH HIT THE KING: THROW AGAIN" : "THROW AGAIN"
+      return r.why == "tie" ? gameText("A TIE: THROW AGAIN") : r.why == "both king" ? gameText("BOTH HIT THE KING: THROW AGAIN") : gameText("THROW AGAIN")
     }
-    return "\(name(r, r.first).uppercased()) GOES FIRST"
+    return gameText("\(name(r, r.first).uppercased()) GOES FIRST")
   }
 
   /// Under it, each team's baton, A then B: "Mighty Maple 0.42 m · Computer hit the king".
@@ -290,9 +306,10 @@ public enum TogoWords {
     func one(_ side: String) -> String {
       let n = name(r, side)
       guard let b = baton(r, side) else { return n }
-      if b.toppled == true { return "\(n) hit the king" }
+      if b.toppled == true { return gameText("\(n) hit the king") }
       guard let g = b.gap ?? b.mm.map({ Double($0) / 1000 }) else { return n }
-      return "\(n) \(String(format: "%.2f", g)) m"
+      let metres = ScreenWords.shared.decimal(String(format: "%.2f", g))
+      return "\(n) \(metres) m"
     }
     return "\(one("A")) · \(one("B"))"
   }

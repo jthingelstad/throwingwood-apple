@@ -132,6 +132,10 @@ open seat is dashed: the host's "Add a bot", else "Open seat" where a side has n
   answers with its START; docs/ONLINE.md "Play again, and a pitch's games"). A phone's PLAY AGAIN
   or NEXT GAME does the same. The lobby shows tonight's score; there is no games list or
   REPLAY on the TV, which has no browser.
+- **A mode's code** opens in its game, to watch: the TV asks the api what a code plays
+  (`PitchDoor`, the phone's too), and an api that does not answer opens Kubb. Only a
+  signed-in player with the mode may watch one (the pitch server's rule), so the TV says
+  what is missing. A TV that was thrown on before 4.0 lists the modes from the start.
 - **Enter a code.** Twelve boxes in three fours over a hidden field (the TV keyboard comes
   up underneath), "The twelve letters on a friend's pitch card.", and WATCH, which lights
   once the code reads (`JoinCode.read`). There is no PIN step; Menu closes it. WATCH, here
@@ -206,7 +210,7 @@ two throws of a turn, as on the iPhone's THROW button). The TV's match takes no 
 
 **The latency check** (`LatencyCheck`). A TV shows the picture late, and a click judged
 on the meter as it is drawn would always be late by that much. Before the first throw on
-a TV the check runs by itself; CHECK THE REMOTE in Settings runs it again. The arm
+a TV, the lesson's and a mode's too, the check runs by itself; CHECK THE REMOTE in Settings runs it again. The arm
 sweeps past the solid mark 8 times at the throw's 400 degrees a second, and the player
 clicks as it crosses. The correction is the median of the last 6 clicks' lateness (the
 first two are for the feel), never under 0 or over 250 ms. When the clicks' middle spread
@@ -244,7 +248,8 @@ there that you can just come up and start playing a game as you wish."
    and round again. A match runs one to eight minutes, about five (eight seeds measured: without the
    limit biting, Pro against Pro ran up to 24 minutes, so it is 8 turns). At the same time the TV
    makes the kiosk's pitch (below).
-2. **The screensaver.** After 20 s with no press on the remote (`KioskTune.idle`) the menu
+2. **The screensaver.** After 20 s with no press on the remote (`KioskTune.idle`), never while the
+   sign-in code waits for a phone (`KioskFront`), the menu
    fades out over 0.8 s, and only the match remains, with in the lower left a small paper card:
    "Play now", the pitch's QR code and `play.throwingwood.com/p/<code>` under it; the game's name
    small in the top right; a quiet REPLAY in the top left while a replay plays; nothing else.
@@ -327,7 +332,8 @@ backend/api/API.md "Signing in a TV"). SETTINGS, SIGN IN THIS TV asks the api fo
 TV polls (`POST account/tv/poll`, every 5 seconds with a secret only it holds) and takes a
 session of its own, kept in the Keychain (`DisplayAccount`, `TVSignInModel`). A code lasts
 ten minutes; SHOW A NEW CODE asks for another. SETTINGS then says whom it is signed in as,
-with SIGN OUT (this TV only).
+with SIGN OUT (this TV only). About, beside DONE at its foot, has the version and
+Baseball's credit (`AboutWords`).
 
 The TV has no tab bar: Pick a pitch stays its home (Jamie, 2026-12-15, the 3.1 leftovers).
 Selecting the signed-in name in the head opens a read-only profile card (`TVProfileCard`):
@@ -458,6 +464,12 @@ xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWoodTV \
 
 ## Verify
 
+The UI tests ask what has the focus of the app's own focus system (`TV_FOCUS_PROBE`,
+`ThrowingWoodTV/FocusProbe.swift`, Debug only) as well as XCTest, whose `hasFocus` on some
+launches says nothing has it, on every element. Start the app with `tvApp()` and read the
+focus with `focused(_:in:)`, `focus(_:on:)` and `homeFocus(_:)` (Remote.swift), never by
+pressing blind from an edge: a focus that is missing, or on the wrong button, must fail.
+
 The kit's tests (`swift test --package-path ThrowingWoodKit --filter ShotReplayTests`) pin
 which throws are replayed and that a replay is the throw that was shown, frame for frame,
 slower, ending on the recording's last pose, with the match untouched.
@@ -480,6 +492,11 @@ TEST_RUNNER_TV_BROWSER_PEER=18553 TEST_RUNNER_TV_SITE_PORT=4422 TEST_RUNNER_TV_A
   -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -parallel-testing-enabled NO \
   -only-testing:ThrowingWoodTVUITests/CrossplayTests
 ```
+
+One helper lasts about 30 launches in a clock hour: the api makes 30 Quick Pitches an hour
+for one network, the local one too, and each launch takes one for the screensaver. After
+that the screensaver has no join code and NEW PITCH says it couldn't make the pitch. Start
+the helper again before a long repeat (`scripts/ui-lane.sh` starts one for each suite).
 
 `TEST_RUNNER_TV_COMPUTERS=B,B` (or `A,B,B`) has the TV add those computer players with the
 remote once the browser is on Team A, so the browser plays against (or beside) computers the

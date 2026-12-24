@@ -45,6 +45,76 @@ let cardedJSON =
 @Suite @MainActor struct AccountTests {
   let base = URL(string: "http://127.0.0.1:8798/api/")!
 
+  /// Signed in on a new device: games on the account say they are no new player.
+  @Test func gamesOnTheAccountShowTheModes() async throws {
+    let name = "mode-history-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    let fake = FakeAccountAPI()
+    let api = AccountAPI(base: base, appVersion: "4.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    let store = AccountStore(api: api)
+    let modes = ModeAccess(api: api, defaults: defaults)
+    await modes.history(api: api) { store.account?.id }
+    #expect(fake.requests.isEmpty && !modes.returning, "nobody signed in: nothing asked")
+    store.signedIn(Account(id: "cedar", email: "", newsletter: false, card: nil))
+    // no answer is asked again; none played is not
+    await modes.history(api: api) { store.account?.id }
+    fake.answers["GET /api/account/games"] = .init(body: #"{"games":[],"next":null}"#)
+    await modes.history(api: api) { store.account?.id }
+    await modes.history(api: api) { store.account?.id }
+    #expect(fake.requests.filter { $0.url?.path == "/api/account/games" }.count == 2 && !modes.returning)
+    store.signedIn(Account(id: "maple", email: "", newsletter: false, card: nil))
+    fake.answers["GET /api/account/games"] = .init(body: #"{"games":[{"at":1,"kind":"device"}],"next":null}"#)
+    await modes.history(api: api) { store.account?.id }
+    #expect(modes.returning)
+    #expect(ModeAccess(api: api, defaults: defaults).returning, "kept")
+  }
+
+  @Test func turnNoticeAccountAndUpgrade() async throws {
+    let fake = FakeAccountAPI()
+    let endpoint = "PUT /api/account/turn-notices"
+    let path = "PUT /api/account/device"
+    fake.answers[endpoint] = .init(body: #"{"account":{"id":"cedar","email":"cedar@example.test","turnNotices":false}}"#)
+    fake.answers[path] = .init()
+    let api = AccountAPI(base: base, appVersion: "4.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    let saved = try await api.setTurnNotices(false)
+    #expect(saved.turnNotices == false)
+    #expect(try fake.body(0)["on"]?.bool == false)
+    #expect(fake.requests[0].value(forHTTPHeaderField: "x-throwing-wood-modes") == "4.1")
+    let calls = WatchCalls(send: api.keptSend())
+    try await calls.register(token: "ab01", sandbox: true)
+    #expect(try fake.body(1)["modeTurns"]?.bool == true)
+    #expect(try fake.body(1)["sandbox"]?.bool == true)
+    let old = AccountAPI(base: base, appVersion: "3.3.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    try await WatchCalls(send: old.keptSend()).register(token: "ab01", sandbox: true)
+    #expect(try fake.body(2)["modeTurns"] == nil)
+    let key = PushToken.registration(player: "cedar", token: "ab01", sandbox: true)
+    #expect(key != "cedar ab01")
+    #expect(key != PushToken.registration(player: "cedar", token: "ab01", sandbox: false))
+    #expect(PushToken.pitch(["pitch": "k7m2qx4pz9ab", "aps": ["alert": ["body": "Din tur"]]]) == "k7m2qx4pz9ab")
+    #expect(PushToken.pitch(["pitch": "k7m2qx4pz9ab?observe=1"]) == nil)
+  }
+
+  @Test func remindersRejectAnotherAccountAndPreserveProfile() async throws {
+    let fake = FakeAccountAPI()
+    let endpoint = "PUT /api/account/turn-notices"
+    let api = AccountAPI(base: base, appVersion: "4.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    let store = AccountStore(api: api)
+    var player = Account(id: "cedar", email: "cedar@example.test", newsletter: true, card: nil)
+    #expect(player.turnNotices == nil)
+    player.turnNotices = true
+    store.signedIn(player)
+    await #expect(throws: CancellationError.self) { try await store.setTurnNotices(false, player: "oak") }
+    #expect(fake.requests.allSatisfy { $0.url?.path != "/api/account/turn-notices" })
+    fake.answers[endpoint] = .init(body: #"{"account":{"id":"oak","email":"oak@example.test","turnNotices":false}}"#)
+    await #expect(throws: CancellationError.self) { try await store.setTurnNotices(false, player: "cedar") }
+    #expect(store.account?.turnNotices == true)
+    fake.answers[endpoint] = .init(body: #"{"account":{"id":"cedar","email":"cedar@example.test","turnNotices":false}}"#)
+    try await store.setTurnNotices(false, player: "cedar")
+    #expect(store.account?.turnNotices == false)
+    #expect(store.account?.newsletter == true)
+  }
+
   @Test func emailsAndCodesAreCheckedBeforeSend() {
     #expect(AccountInput.validEmail("someone@example.com"))
     #expect(AccountInput.validEmail("  someone@example.co.uk "))
@@ -73,6 +143,17 @@ let cardedJSON =
     #expect(AccountCookie.change("x__Host-tw_session=AAAAAAAAAAAAAAAA.abc; Path=/") == nil)
   }
 
+  /// The mail comes in the language of the screen that asked (API.md "Language").
+  @Test func aSignInMailIsAskedForInTheScreensLanguage() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["POST /api/account/start"] = .init(status: 202, body: #"{"sent":true}"#)
+    let api = AccountAPI(base: base, appVersion: "4.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    for language in GameLanguage.allCases {
+      try await api.start(email: "player@example.com", newsletter: false, language: language)
+      #expect(try fake.body(fake.requests.count - 1)["language"]?.string == language.rawValue)
+    }
+  }
+
   @Test func signingInKeepsTheSessionAndSendsItBack() async throws {
     let fake = FakeAccountAPI()
     fake.answers["POST /api/account/start"] = .init(status: 202, body: #"{"sent":true}"#)
@@ -88,6 +169,7 @@ let cardedJSON =
     let start = try fake.body(0)
     #expect(start["email"]?.string == "player@example.com")
     #expect(start["over13"] == nil && start["newsletter"]?.bool == false, "no age box (Jamie, 2026-12-11)")
+    #expect(start["language"] == nil, "only when the screen's is given")
     #expect(start["turnstile"] == nil, "no token yet (Jamie, 2026-12-09)")
     #expect(fake.requests[0].value(forHTTPHeaderField: "Origin") == nil)
     #expect(fake.requests[0].value(forHTTPHeaderField: "Cookie") == nil)

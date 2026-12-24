@@ -108,10 +108,15 @@ public struct PitchError: Error, Sendable, Equatable, CustomStringConvertible {
   public let code: String
   public let message: String
   public let re: String?
-  public init(_ code: String, _ message: String = "", re: String? = nil) {
+  /// Which refusal of its code, where the server says (PROTOCOL.md section 4e).
+  public let why: String?
+  public init(_ code: String, _ message: String = "", re: String? = nil, why: String? = nil) {
     self.code = code
     self.message = message
     self.re = re
+    self.why = why
   }
+  /// A mode this device knows is paused, as the pitch server would refuse it.
+  public static let paused = PitchError("variant", why: "account")
   public var description: String { "\(code): \(message)" }
 }

@@ -103,6 +103,23 @@ the dead link's card ("Arriving"), `Stage.faded` with the pitch's scene where th
 takes it. The pitch display (`PitchDisplay`) still starts its pitch the 2.1 way; it moves
 with the Apple TV app.
 
+### Play something else
+
+The host can take the group to Kubb, Baseball, King Race or Power (Beta)
+from the lobby or a confirmed finish. The current mode stays off the list. Only games enabled for
+that player are offered. Picking a game creates an invite pitch and waits
+for the move acknowledgement. The original pitch keeps its rules. House
+pitches, in-progress matches and spectators have no host action.
+
+A follower resolves the proposed destination through the API before leaving
+and joins with their existing role. A missing destination leaves them on the
+original pitch. A moved watcher who arrives at an empty pitch waits
+three seconds and tries again, at most twelve attempts in total as on web.
+Leaving the pitch cancels the wait. The ordinary empty-link card is unchanged.
+The join only announces moves on surfaces that can route the invitation.
+A move acknowledgement has no sequence number and resolves its own
+waiting request. A disconnect never queues another move.
+
 ## Your pitches and a pitch's card (3.0)
 
 The web's 1.77.0 (`src/ui/playing-now.js`, `src/ui/pitch-card.js`; docs/MULTIPLAYER.md
@@ -123,8 +140,8 @@ The web's 1.77.0 (`src/ui/playing-now.js`, `src/ui/pitch-card.js`; docs/MULTIPLA
   web's shell; a tab picked closes it, its back returns to the tab): white
   sections of rows, This device (Sound, Haptics, App
   icon), Your games (Throw), and signed in Account (Signed in as, Newsletter, Download my
-  data), SIGN OUT and EVERYWHERE (asks first), DELETE ACCOUNT, the version. A row with
-  choices opens a centred card of them, never a sheet. The web's Throw side has no
+  data), SIGN OUT and EVERYWHERE (asks first), DELETE ACCOUNT, then About (`AboutRows`,
+  `AboutWords`: the name, the version, and who made Baseball Kubb). A row with choices opens a centred card of them, never a sheet. The web's Throw side has no
   Apple setting yet.
 - **Your pitches** (3.0 polish, the YourPitches board; the web's `you.js` `yourPitches`):
   `YourPitchesPage`, pushed from You's Your pitches row (`HomePage.yourPitches`), from `GET
@@ -267,7 +284,8 @@ pitch's place is a point (Jamie, 2026-12-09), never a town.
   the web (`tools/render-art.mjs`) and copied byte for byte by `scripts/vendor-art.sh`
   from one web commit (`REF`) into KubbRenderer's `Art/`: 28 avatars (each scene's king,
   kubb and baton, and Techno's two kubbs) and 21 badges at Beginner, Club and Pro, each
-  round with its ring built in, at 64, 128, 256 and 512 px. `check` (in CI) holds every
+  round with its ring built in, at 64, 128, 256 and 512 px. The wood chip's pictures
+  come with them, from the web's art/emotes/chips at `CHIPS` (`Art.chip`). `check` (in CI) holds every
   file to the manifest's sha256. Never edit them: the web renders them again, then move
   `REF`. `Art` is the web's src/ui/art.js: a card's `king` is an avatar's id (`mars-kubb`),
   or a scene's from before (`night`, the Camping king); anything else is the Park king.
@@ -553,7 +571,7 @@ reactions.
 - **Kept on the device** (3.1; the web's docs/EMOTES.md "Kept on the device"; Jamie,
   2026-12-15: "only kind of re-download when there's a change in art or a new emote
   added"): while the opening plays, `GamePreload` brings in the ready set (every still, the
-  bubbles, the button, the chips' icons, the free eight's animations, and their sounds
+  bubbles, the button, the free eight's animations, and their sounds
   while SOUND is on; about 15 MB the first time, a check after), shown as a thin line under
   "Setting out the pitch...". The opening's last frame waits for it at most 6 s more; a
   tap still skips, and a file that fails counts as done. Then every other animation and

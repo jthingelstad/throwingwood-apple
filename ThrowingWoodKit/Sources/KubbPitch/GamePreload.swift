@@ -108,8 +108,8 @@ import Observation
     }
   }
 
-  /// The ready set (the web's `readySet`): every still, the shells, the button and chips'
-  /// icons, then `quick`'s animations and, given the sound index, their sounds.
+  /// The ready set (the web's `readySet`): every still, the shells and the
+  /// button, then `quick`'s animations and, given the sound index, their sounds.
   nonisolated public static func readySet(_ cat: EmoteCatalog, quick: [String], sounds: EmoteSoundIndex?) -> [Item] {
     var seen = Set<URL>()
     var items: [Item] = []
@@ -118,7 +118,7 @@ import Observation
       items.append(Item(url: url, bytes: bytes, kind: kind, sha256: nil, size: nil))
     }
     for e in cat.list { add(e.still, pictureBytes, .picture) }
-    for u in cat.allShells + [cat.listShell(for: nil), cat.button.url, cat.chipIcon, cat.chipCounter] {
+    for u in cat.allShells + [cat.listShell(for: nil), cat.button.url] {
       add(u, pictureBytes, .picture)
     }
     for id in quick { if let e = cat.emote(id) { items += emoteItems(e, cat, sounds, &seen) } }

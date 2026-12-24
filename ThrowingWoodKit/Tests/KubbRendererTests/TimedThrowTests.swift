@@ -190,10 +190,8 @@ import Testing
   }
 
   /// The same SPIN positions and centred taps as the web's field-practice test.
-  @Test func developmentDrillSpin() throws {
-    guard let folder = ProcessInfo.processInfo.environment["KUBB_DEVELOPMENT_ENGINE"] else { return }
-    let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
-    let pitch = try PitchSession(appVersion: "test", catalog: catalog)
+  @Test func drillSpin() throws {
+    let pitch = try PitchSession(appVersion: "test")
     let cases: [(Double, Double)] = [
       (0, 0), (0.001, 0.025), (0.125, 3.125), (0.25, 6.25), (0.5, 12.5),
       (1, 25), (1.5, 36), (2, 47), (3, 69),
@@ -239,9 +237,9 @@ import Testing
     }
   }
 
-  @Test func developmentPieceProfileTimedEndpoint() throws {
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["KUBB_FIELD_PRACTICE"] == "1", "needs KUBB_FIELD_PRACTICE=1 and the trial engine it was written for (KUBB_DEVELOPMENT_ENGINE)"))
+  func developmentPieceProfileTimedEndpoint() throws {
     let env = ProcessInfo.processInfo.environment
-    guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
     let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
     let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
     let pitch = try PitchSession(appVersion: "test", catalog: catalog)
@@ -315,7 +313,10 @@ import Testing
     }
     #expect(back == 100 && abs(stop - 100) < 1e-9)
     // 10 ms late is 4 degrees on: the time, never a frame, decides it
-    guard case .thrown(_, let later) = s.release(at: 10.51) else { return }
+    guard case .thrown(_, let later) = s.release(at: 10.51) else {
+      Issue.record("no throw")
+      return
+    }
     #expect(abs(later - 104) < 1e-9)
     #expect(abs((s.offMs(stop: later, releaseLo: 90, releaseHi: 110) ?? 0) - 10) < 1e-9)
     #expect(s.offMs(stop: later, releaseLo: nil, releaseHi: 110) == nil)

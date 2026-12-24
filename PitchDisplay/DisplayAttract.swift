@@ -8,21 +8,23 @@ import UIKit
 // remote, and the screensaver's QR code for anyone in the room to scan and play.
 
 @MainActor enum KioskWords {
-  static let playNow = "Play now"
-  static let name = "Kubb: Throwing Wood"
-  static let stayOn = "STAY ON AS A KIOSK"
-  static let stayOnLine = "On: the \(DisplayDevice.word) never sleeps on this screen, and anyone can scan its code and play."
-  static let sound = "SCREENSAVER SOUND"
-  static let on = "ON", off = "OFF", quiet = "QUIET"
-  static let pickTeam = "Pick a team on your phone. The match starts by itself."
-  static let waitAway = "Waiting for everyone on a team to come back."
-  static let starting = "Starting the match…"
-  static func startsIn(_ n: Int) -> String { "The match starts in \(n)" }
-  static let startNow = "Press START MATCH to start it now."
+  static var playNow: String { gameText("Play now") }
+  static var name: String { "Kubb: Throwing Wood" }
+  static var stayOn: String { gameText("STAY ON AS A KIOSK") }
+  static var stayOnLine: String { gameText("On: the \(DisplayDevice.word) never sleeps on this screen, and anyone can scan its code and play.") }
+  static var sound: String { gameText("SCREENSAVER SOUND") }
+  static var on: String { gameText("ON") }
+  static var off: String { gameText("OFF") }
+  static var quiet: String { gameText("QUIET") }
+  static var pickTeam: String { gameText("Pick a team on your phone. The match starts by itself.") }
+  static var waitAway: String { gameText("Waiting for everyone on a team to come back.") }
+  static var starting: String { gameText("Starting the match…") }
+  static func startsIn(_ n: Int) -> String { gameText("The match starts in \(n)") }
+  static var startNow: String { gameText("Press START MATCH to start it now.") }
   /// "1:45", "0:09".
   static func clock(_ s: Int) -> String { String(format: "%d:%02d", s / 60, s % 60) }
-  static func backIn(_ s: Int) -> String { "Back to the screensaver in \(clock(s))." }
-  static func emptyMatch(_ s: Int) -> String { "Everyone has left. Back to the screensaver in \(clock(s))." }
+  static func backIn(_ s: Int) -> String { gameText("Back to the screensaver in \(clock(s)).") }
+  static func emptyMatch(_ s: Int) -> String { gameText("Everyone has left. Back to the screensaver in \(clock(s)).") }
 }
 
 /// The start screen: the attract match full screen, the menu over it until it fades, then
@@ -106,7 +108,7 @@ struct DisplayScreensaver: View {
       Text(KioskWords.playNow).font(bigDisplay(48)).foregroundStyle(Color.displayInk)
       QRCode(text: PitchLink(code)?.url.absoluteString ?? PitchEndpoints.link(code).absoluteString, ground: Color.displayPaper)
         .frame(width: 210, height: 210)
-        .accessibilityLabel("Join code for pitch \(code)")
+        .accessibilityLabel(gameText("Join code for pitch \(code)"))
         .accessibilityIdentifier("attract-qr")
       Text(PitchEndpoints.shownLink(code)).font(bigText(22, .semibold)).foregroundStyle(Color.displayInk)
         .accessibilityIdentifier("attract-code").accessibilityLabel(code)
@@ -135,7 +137,7 @@ struct DisplayWakeCover: View {
     .onRemotePlayPause { model.wake() }
     .onRemoteExit { model.wake() }
     .ignoresSafeArea()
-    .accessibilityLabel("Show the menu")
+    .accessibilityLabel(gameText("Show the menu"))
     .accessibilityIdentifier("screensaver")
   }
 }

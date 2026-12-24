@@ -111,6 +111,26 @@ private func quick() -> PitchClient.Timing {
     #expect(SeatWords.handoffFirst(thrower: "Bold Birch", cpu: nil, level: nil) == nil)
   }
 
+  /// A start the pitch server refuses is said in the app's own words, by its code; one
+  /// with no words of its own is thrown on.
+  @Test func aRefusedStartSaysWhy() async throws {
+    let fake = FakePitch()
+    let host = try phone(fake, "Host_Member", create: true)
+    defer { host.close() }
+    host.connect()
+    try await soon { host.stage == .lobby && host.isHost }
+    try await host.team("A")
+    try await soon { host.players("A").count == 1 && host.canStart }
+    let start = JSONText(#"{"year":2026,"month":12,"day":2,"hour":12,"min":0,"utcOffset":-360}"#)
+    for code in ["options", "variant"] {
+      fake.refuseStart = code
+      #expect(try await host.start(seed: 7, at: start) == false)
+      #expect(host.note == RefusalWords.start(PitchError(code)) && !host.note.isEmpty && host.stage == .lobby)
+    }
+    fake.refuseStart = "busy"
+    await #expect(throws: PitchError.self) { try await host.start(seed: 7, at: start) }
+  }
+
   /// The host's lobby on this phone: ADD COMPUTER, a seat's level, up and down, across
   /// and REMOVE, each said once to VoiceOver; the Computer row's forms follow the seats.
   @Test func theHostsLobbyAddsLevelsMovesAndRemovesSeats() async throws {

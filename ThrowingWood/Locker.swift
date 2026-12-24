@@ -51,8 +51,8 @@ enum LockerWant: Equatable {
   private var mineFrom = 0
   /// Whose emotes these are.
   private var loadedFor: String?
-  private weak var game: GameModel?
-  #if targetEnvironment(simulator)
+  private(set) weak var game: GameModel?
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var reviewed = false
   #endif
 
@@ -105,7 +105,7 @@ enum LockerWant: Equatable {
     } else if said == EmoteWords.failed {
       said = ""
     }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if !reviewed {
         reviewed = true
         LockerReview.open(self)
@@ -142,7 +142,7 @@ enum LockerWant: Equatable {
   @MainActor static func loadMine(
     _ model: GameModel, onFresh: (@MainActor () -> Void)? = nil
   ) async throws -> MyEmotes? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = EmoteReview.mine() { return review }
     #endif
     return try await model.emotesCalls(onFresh: onFresh).mine()
@@ -177,7 +177,7 @@ enum LockerWant: Equatable {
       guard loadedFor == owner, model.account.account?.id == owner else { return }
       do {
         let r: MyEmotes
-        #if targetEnvironment(simulator)
+        #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
           if var review = EmoteReview.mine() {
             review.fav = sent
             r = review
@@ -252,7 +252,7 @@ struct LockerTab: View {
       } else {
         TabPage(
           title: LockerWords.title, wide: wide, titleID: "locker-title",
-          back: leave.map { TabBack(label: "Back", id: "locker-leave", action: $0) }
+          back: leave.map { TabBack(label: gameText("Back"), id: "locker-leave", action: $0) }
         ) {
           if !wide { ShopButton(locker: locker, large: false).accessibilityIdentifier("locker-shop") }
         } content: {
@@ -279,15 +279,6 @@ private struct ShopButton: View {
     }
     .buttonStyle(WoodButton(accent: true, side: large ? 18 : 14))
     .fixedSize(horizontal: !large, vertical: false)
-  }
-}
-
-/// The site's chip art, a plain coin until it comes.
-private struct LockerChip: View {
-  let url: URL?
-  let size: CGFloat
-  var body: some View {
-    EmoteArt(url: url).frame(width: size, height: size).accessibilityHidden(true)
   }
 }
 
@@ -368,7 +359,7 @@ struct LockerPage: View {
 
   /// Where the page opens: the top, or its foot for a review picture (`EMOTE_PAGE=bottom`).
   static var anchor: UnitPoint {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if EmoteReview.mode != nil, ProcessInfo.processInfo.environment["EMOTE_PAGE"] == "bottom" { return .bottom }
     #endif
     return .top
@@ -393,7 +384,7 @@ struct LockerPage: View {
       YourEmotes(locker: locker, cat: cat, mine: mine, wide: wide)
       NewInShop(locker: locker, cat: cat, mine: mine, wide: wide)
     } else if locker.failed {
-      Button("TRY AGAIN") { Task { await locker.load(model) } }
+      Button(gameText("TRY AGAIN")) { Task { await locker.load(model) } }
         .buttonStyle(WoodButton(accent: true))
         .accessibilityIdentifier("locker-retry")
     } else {
@@ -421,7 +412,7 @@ private struct ChipsCard: View {
   var body: some View {
     let n = balance ?? chips?.balance ?? 0
     HStack(spacing: 12) {
-      LockerChip(url: EmoteStore.shared.catalog?.chipCounter, size: wide ? 72 : 64)
+      ChipPicture(size: wide ? 72 : 64)
       VStack(alignment: .leading, spacing: 0) {
         CountingText(n, format: EmoteWords.price).font(displayFont(wide ? 48 : 40, relativeTo: .largeTitle))
           .foregroundStyle(Color.woodInk)
@@ -508,7 +499,7 @@ private struct YourEmotes: View {
     }
     .buttonStyle(EmotePress())
     .modifier(PopIn(delay: 0, once: locker.fresh.contains(id)))
-    .accessibilityLabel(locker.fresh.contains(id) ? "\(e?.name ?? id), \(EmoteWords.fresh)" : e?.name ?? id)
+    .accessibilityLabel(locker.fresh.contains(id) ? "\(e?.displayName ?? id), \(EmoteWords.fresh)" : e?.displayName ?? id)
     .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityIdentifier("emote-tile-\(id)")
   }
@@ -627,7 +618,7 @@ private struct ShopTile: View {
           .clipped()
           .overlay(alignment: .bottom) { Rectangle().fill(Color.woodInk).frame(height: 2) }
         HStack(spacing: 4) {
-          LockerChip(url: cat.chipIcon, size: 16).opacity(short ? EmoteLook.short : 1)
+          ChipPicture(kind: .inline, size: 16).opacity(short ? EmoteLook.short : 1)
           Text(EmoteWords.price(price)).font(bodyFont(15, .heavy, relativeTo: .subheadline))
             .foregroundStyle(short ? Color.woodMuted : Color.woodInk)
             .lineLimit(1).minimumScaleFactor(0.8)
@@ -641,7 +632,7 @@ private struct ShopTile: View {
       .contentShape(shape)
     }
     .buttonStyle(EmotePress())
-    .accessibilityLabel(EmoteWords.card(e.name, price))
+    .accessibilityLabel(EmoteWords.card(e.displayName, price))
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("emote-card-\(e.id)")
   }
@@ -716,7 +707,7 @@ private struct LockerCard: View {
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.woodInk, lineWidth: 2))
         .modifier(GotPop(got: got))
       HStack(spacing: 12) {
-        Text(e.name).font(displayFont(28, relativeTo: .title)).foregroundStyle(Color.woodInk)
+        Text(e.displayName).font(displayFont(28, relativeTo: .title)).foregroundStyle(Color.woodInk)
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
           .accessibilityAddTraits(.isHeader)
@@ -735,13 +726,13 @@ private struct LockerCard: View {
       }
       HStack(spacing: 12) {
         HStack(spacing: 6) {
-          LockerChip(url: cat.chipIcon, size: 26)
+          ChipPicture(kind: .inline, size: 26)
           Text(EmoteWords.price(price)).font(displayFont(28, relativeTo: .title)).foregroundStyle(Color.woodInk)
             .lineLimit(1)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EmoteWords.balance(price))
-        .overlay(alignment: .leading) { if got { ChipBurst(icon: cat.chipIcon) } }
+        .overlay(alignment: .leading) { if got { ChipBurst() } }
         Spacer(minLength: 0)
         if owned {
           Text(got ? EmoteWords.got : EmoteWords.owned).font(bodyFont(17, .heavy, relativeTo: .headline)).foregroundStyle(Color.woodInk)
@@ -771,6 +762,13 @@ private struct LockerCard: View {
         Text(said).font(bodyFont(15, .bold, relativeTo: .callout)).foregroundStyle(Color.woodInk)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("emote-buy-said")
+        // it stays after a try that failed, to be pressed again
+        if said == ActiveWords.shop || said == ActiveWords.failed {
+          // this device becomes the one in use; BUY is then pressed again, never for them
+          Button(ActiveWords.useHere, action: useHere)
+            .buttonStyle(WoodButton(side: 18)).fixedSize().disabled(busy)
+            .accessibilityIdentifier("emote-buy-use-here")
+        }
       }
     }
     .padding(16)
@@ -788,13 +786,22 @@ private struct LockerCard: View {
       }
       .buttonStyle(PressDown())
       .offset(x: 12 + 4, y: -14 - 4)
-      .accessibilityLabel("Close")
+      .accessibilityLabel(gameText("Close"))
       .accessibilityIdentifier("emote-buy-close")
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(e.name)
+    .accessibilityLabel(e.displayName)
     .accessibilityIdentifier("emote-buy")
     .accessibilityAction(.escape) { locker.open = nil }
+  }
+
+  private func useHere() {
+    guard !busy, let model = locker.game else { return }
+    busy = true
+    Task { @MainActor in
+      said = await model.useThisDevice() ? "" : ActiveWords.failed
+      busy = false
+    }
   }
 
   private func buy() {
@@ -945,7 +952,7 @@ struct LockerPushed: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The Locker as a review picture asks for it (EMOTE_PAGE, with EMOTES_REVIEW):
   /// `shop` the Shop, `card` a Club emote's card over it (BUY), `short` a Pro emote's
   /// (the chips still to earn), `owned` an owned emote's, `fullsaid` the line at eight,

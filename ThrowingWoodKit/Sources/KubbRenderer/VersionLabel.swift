@@ -1,3 +1,4 @@
+import KubbPitch
 import Foundation
 import KubbEngine
 
@@ -38,8 +39,8 @@ public struct VersionLabel: Equatable, Sendable {
   /// Where detail is shown, under `text`: `build 114`, then `Also plays 0.7.4`.
   public var detail: [String] {
     var out: [String] = []
-    if let build, !build.isEmpty { out.append("build \(build)") }
-    if !also.isEmpty { out.append("Also plays " + also.joined(separator: ", ")) }
+    if let build, !build.isEmpty { out.append(gameText("build \(build)")) }
+    if !also.isEmpty { out.append(gameText("Also plays ") + also.joined(separator: ", ")) }
     return out
   }
 

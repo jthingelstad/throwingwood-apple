@@ -17,7 +17,7 @@ import KubbPitch
 /// Under Reduce Motion nothing moves: no shake, and KING! simply shows for `wordMs`. Not in
 /// the throw to go (there the king falling loses it), nor on a board not on the screen.
 public enum KingMoment {
-  public static let word = "KING!"
+  public static var word: String { gameText("KING!") }
   public static let wordMs = 1000.0
   public static let shakeMs = 320.0
   /// The picture's offsets in points, one step each (about two frames), easing off.

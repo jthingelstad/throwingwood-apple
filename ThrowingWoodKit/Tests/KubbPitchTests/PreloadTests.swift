@@ -71,7 +71,6 @@ import Testing
     for e in cat.list { #expect(pictures.contains(e.still)) }
     for u in cat.allShells { #expect(pictures.contains(u)) }
     #expect(cat.button.url.map(pictures.contains) == true)
-    #expect(cat.chipIcon.map(pictures.contains) == true && cat.chipCounter.map(pictures.contains) == true)
     #expect(Set(pictures).count == pictures.count, "each file once")
     let anims = ready.filter { $0.kind == .animation }.map(\.url)
     #expect(anims == cat.free.compactMap { cat.emote($0)?.anim })

@@ -41,7 +41,7 @@ extension GameModel {
     let cat = await EmoteStore.shared.load()
     guard account.account?.id == id else { return giftAsks.done(id) }
     var known: ((String) -> Bool)? = cat.map { cat in { cat.emote($0) != nil } }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if GiftReview.on { known = GiftReview.known }
     #endif
     // an emote gift with no catalog to show it from waits, unseen, for the next return
@@ -56,7 +56,7 @@ extension GameModel {
 
   /// The api's answer, nil when it gave none.
   private func askedNews() async -> GiftNews? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = GiftReview.news() { return review }
     #endif
     return (try? await NewsCalls(send: account.api.sendCall).mine()) ?? nil
@@ -75,7 +75,7 @@ extension GameModel {
     giftsFor = nil
     Task { [weak self] in
       guard let self else { return }
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if GiftReview.on { return }
       #endif
       let after = try? await NewsCalls(send: account.api.sendCall).seen(view.ids)
@@ -84,9 +84,9 @@ extension GameModel {
   }
 
   /// Whether the home may show the card now: nothing else over it (the opening, a Locker
-  /// card, a page, a sheet), and the gifts are the signed-in account's.
+  /// card, a page, a sheet, a game mode), and the gifts are the signed-in account's.
   func giftsShowable(opening: Bool, lockerCard: Bool) -> Bool {
-    gifts != nil && giftsFor != nil && giftsFor == account.account?.id && !opening && !lockerCard && screen == .home && homePath.isEmpty && accountSheet == nil && !settingsOver
+    gifts != nil && giftsFor != nil && giftsFor == account.account?.id && !opening && !lockerCard && screen == .home && modeLaunch == nil && homePath.isEmpty && accountSheet == nil && !settingsOver
       && error == nil && notice == nil && update != .updateToKeepPlaying && webReplay == nil
       && homeWho.signedIn
   }
@@ -201,7 +201,7 @@ struct GiftCard: View {
   @ViewBuilder private func chips(_ g: GiftView.Item) -> some View {
     ZStack {
       Circle().fill(Color.woodBaton).overlay(Circle().strokeBorder(Color.woodInk, lineWidth: TW.line))
-      EmoteArt(url: store.catalog?.chipCounter, store: store).frame(width: 72, height: 72)
+      ChipPicture(size: 72)
     }
     .frame(width: 120, height: 120)
     .modifier(PopIn())
@@ -235,7 +235,7 @@ struct GiftCard: View {
     }
     Text(GiftWords.headline(g)).cardTitle().multilineTextAlignment(.center).accessibilityIdentifier("gift-title")
     HStack(spacing: 8) {
-      Text(e?.name ?? "").font(displayFont(24, relativeTo: .title2)).accessibilityIdentifier("gift-emote")
+      Text(e?.displayName ?? "").font(displayFont(24, relativeTo: .title2)).accessibilityIdentifier("gift-emote")
       if let tier = GiftWords.tier(e) {
         Text(tier).labelStyle()
           .padding(.horizontal, 8).padding(.vertical, 2)
@@ -275,15 +275,20 @@ struct GiftCard: View {
         if let e {
           EmoteArt(url: e.still, store: store).frame(width: 54, height: 41)
         } else {
-          EmoteArt(url: store.catalog?.chipCounter, store: store).frame(width: 36, height: 36)
+          ChipPicture(size: 36)
         }
         shape.stroke(Color.woodInk, lineWidth: TW.chipLine)
       }
       .frame(width: 56, height: 56).clipShape(shape)
       .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        Text(e?.name ?? GiftWords.chips(g.chips)).font(displayFont(24, relativeTo: .title3))
+        Text(e?.displayName ?? GiftWords.chips(g.chips)).font(displayFont(24, relativeTo: .title3))
           .fixedSize(horizontal: false, vertical: true)
+        // an emote with chips says both, as the card of one gift does
+        if e != nil, g.chips > 0 {
+          Text(GiftWords.chips(g.chips)).font(displayFont(18, relativeTo: .headline))
+            .fixedSize(horizontal: false, vertical: true)
+        }
         let note = GiftWords.note(g)
         if !note.isEmpty {
           Text(note).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.onLightMuted)
@@ -385,7 +390,7 @@ private struct GiftEmote: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The card as a review asks for it (GIFT_REVIEW `chips`, `emote`, `several`, or `held`:
   /// an emote gift with no catalog to show it from until the home asks a second time):
   /// gifts made up here, never asked of an api, and never marked seen.

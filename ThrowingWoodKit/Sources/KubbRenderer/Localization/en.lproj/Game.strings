@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>active.failed</key>
+	<string>That did not work. Try again in a moment.</string>
+	<key>baseball.final</key>
+	<string>Final, %1$lld to %2$lld</string>
+	<key>language.account</key>
+	<string>Saved to your account.</string>
+	<key>language.automatic</key>
+	<string>Automatic</string>
+	<key>language.da</key>
+	<string>Dansk</string>
+	<key>language.de</key>
+	<string>Deutsch</string>
+	<key>language.en</key>
+	<string>English</string>
+	<key>language.es</key>
+	<string>Español</string>
+	<key>language.failed</key>
+	<string>Couldn’t save the language. Try again.</string>
+	<key>language.fr</key>
+	<string>Français</string>
+	<key>language.guest</key>
+	<string>Saved on this device.</string>
+	<key>language.missing</key>
+	<string>Couldn’t load this language. Check your connection and pick it again.</string>
+	<key>language.nl</key>
+	<string>Nederlands</string>
+	<key>language.saving</key>
+	<string>Saving…</string>
+	<key>language.sv</key>
+	<string>Svenska</string>
+	<key>language.title</key>
+	<string>Language</string>
+	<key>sharePitch.askMaker</key>
+	<string>They will need the PIN from %@.</string>
+	<key>sharePitch.askOwner</key>
+	<string>They will need the PIN from the pitch's owner.</string>
+	<key>sharePitch.close</key>
+	<string>CLOSE</string>
+	<key>sharePitch.copied</key>
+	<string>Copied. Paste it to a friend.</string>
+	<key>sharePitch.invite</key>
+	<string>INVITE BY LINK</string>
+	<key>sharePitch.message</key>
+	<string>Come throw some wood on %@.</string>
+	<key>sharePitch.messageQuick</key>
+	<string>Come throw some wood with me.</string>
+	<key>sharePitch.modeMessage</key>
+	<string>Come play %@ with me.</string>
+	<key>sharePitch.modeShare</key>
+	<string>SHARE THE LINK</string>
+	<key>sharePitch.modeTitle</key>
+	<string>Ask a friend to play</string>
+	<key>sharePitch.share</key>
+	<string>SHARE</string>
+	<key>sharePitch.skip</key>
+	<string>Let the link skip the PIN</string>
+	<key>sharePitch.skipOff</key>
+	<string>They will need the PIN from you.</string>
+	<key>sharePitch.skipOn</key>
+	<string>Anyone with this link gets in. Turn it off to make them ask you for the PIN.</string>
+	<key>sharePitch.title</key>
+	<string>Share %@</string>
+	<key>sharePitch.titleQuick</key>
+	<string>Share this pitch</string>
+	<key>timedHand.again</key>
+	<string>Guide me</string>
+	<key>timedHand.aim</key>
+	<string>Pick a target, then press THROW.</string>
+	<key>timedHand.aimAgain</key>
+	<string>Good timing. Check your aim.</string>
+	<key>timedHand.blocked</key>
+	<string>Clipped fallen wood. Step sideways.</string>
+	<key>timedHand.field</key>
+	<string>Field · 4.25 m</string>
+	<key>timedHand.gold</key>
+	<string>Press RELEASE at gold.</string>
+	<key>timedHand.guided</key>
+	<string>Guided throw</string>
+	<key>timedHand.left</key>
+	<string>Left. Press gold a little earlier.</string>
+	<key>timedHand.letGo</key>
+	<string>Press RELEASE to let go.</string>
+	<key>timedHand.long</key>
+	<string>Long. Press white a little earlier.</string>
+	<key>timedHand.missedPower</key>
+	<string>Missed POWER. Press at white.</string>
+	<key>timedHand.missedRelease</key>
+	<string>Missed RELEASE. Press at gold.</string>
+	<key>timedHand.moving</key>
+	<string>This time the hand keeps moving.</string>
+	<key>timedHand.power</key>
+	<string>POWER</string>
+	<key>timedHand.race</key>
+	<string>Races use Standard timing.</string>
+	<key>timedHand.ready</key>
+	<string>Press THROW. Watch the tip.</string>
+	<key>timedHand.release</key>
+	<string>RELEASE</string>
+	<key>timedHand.right</key>
+	<string>Right. Press gold a little later.</string>
+	<key>timedHand.set</key>
+	<string>Press POWER to start the forward swing.</string>
+	<key>timedHand.short</key>
+	<string>Short. Press white a little later.</string>
+	<key>timedHand.skip</key>
+	<string>Skip</string>
+	<key>timedHand.soon</key>
+	<string>Too soon. Wait for gold.</string>
+	<key>timedHand.start</key>
+	<string>Too soon. Wait for white.</string>
+	<key>timedHand.throw</key>
+	<string>THROW</string>
+	<key>timedHand.waitGold</key>
+	<string>Watch the tip move to gold.</string>
+	<key>timedHand.waitWhite</key>
+	<string>Watch the tip move to white.</string>
+	<key>timedHand.white</key>
+	<string>Press POWER at the white stripes.</string>
+</dict>
+</plist>

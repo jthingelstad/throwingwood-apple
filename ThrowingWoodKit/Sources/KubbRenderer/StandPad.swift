@@ -1,3 +1,4 @@
+import KubbPitch
 import CoreGraphics
 import Foundation
 
@@ -93,20 +94,20 @@ public enum StandPad {
   }
 
   static func metres(_ d: Double) -> String {
-    String(format: "%.1f M", (abs(d) * 10).rounded() / 10)
+    ScreenWords.shared.decimal(String(format: "%.1f", (abs(d) * 10).rounded() / 10)) + " M"
   }
 
   /// Where the thrower stands, in words: "MIDDLE, ON THE LINE",
   /// "1.2 M LEFT, 0.5 M BACK", "0.8 M RIGHT, 1.5 M UP".
   public static func text(x: Double, y: Double, aim: StandAim) -> String {
     let along = y - aim.lineY
-    let across = abs(x) < still ? "MIDDLE" : "\(metres(x)) \(x < 0 ? "LEFT" : "RIGHT")"
+    let across = abs(x) < still ? gameText("MIDDLE") : "\(metres(x)) \(x < 0 ? gameText("LEFT") : gameText("RIGHT"))"
     let kid = aim.kidY.map { $0 - aim.lineY }
     let up =
       abs(along) < still
-      ? "ON THE LINE"
+      ? gameText("ON THE LINE")
       : (kid.map { abs(along - $0) < still } == true
-        ? "ON THE KID LINE" : "\(metres(along)) \(along < 0 ? "BACK" : "UP")")
+        ? gameText("ON THE KID LINE") : "\(metres(along)) \(along < 0 ? gameText("BACK") : gameText("UP"))")
     return "\(across), \(up)"
   }
 
@@ -119,17 +120,17 @@ public enum StandPad {
     let kidLine = aim.kidY.map { abs(span.limit - $0) < still } == true
     let how =
       kidLine
-      ? "Stand anywhere from behind your line up to the Kid line."
+      ? gameText("Stand anywhere from behind your line up to the Kid line.")
       : span.limit > span.lineY + still
-        ? "Stand on your line, behind it, or up to the advantage line."
-        : "Stand on your line or behind it."
+        ? gameText("Stand on your line, behind it, or up to the advantage line.")
+        : gameText("Stand on your line or behind it.")
     return "\(text(x: x, y: y, aim: aim)). \(how)".uppercased()
   }
 
   /// For VoiceOver: "1.2 metres left, 0.5 metres back" (the web's aria words,
   /// with every "m" spoken, where the web's replace stops at the first).
   public static func valueText(x: Double, y: Double, aim: StandAim) -> String {
-    text(x: x, y: y, aim: aim).lowercased().replacingOccurrences(of: " m ", with: " metres ")
+    text(x: x, y: y, aim: aim).lowercased().replacingOccurrences(of: " m ", with: gameText(" metres "))
   }
 }
 

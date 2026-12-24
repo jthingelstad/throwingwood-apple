@@ -31,7 +31,7 @@ extension GameModel {
   /// only ever one kept from before Kid mode left the apps) has none.
   func prepareShare() {
     guard !Self.offlineCandidate, online == nil, sealed == nil else { return }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if ProcessInfo.processInfo.environment["SHARE_REVIEW"] != nil { return }  // its own
     #endif
     guard let pitch = offline, pitch.need?.kid != true,
@@ -244,33 +244,33 @@ struct SealedCard: View {
     VStack(alignment: .leading, spacing: 12) {
       switch pitch.phase {
       case .failed:
-        Text("PITCH \(pitch.code)").labelStyle()
-        Text("Could not show the match").font(displayFont(38))
+        Text(gameText("PITCH \(pitch.code)")).labelStyle()
+        Text(gameText("Could not show the match")).font(displayFont(38))
         Text(
-          "This pitch is a shared match, and it could not be loaded just now. Try again in a moment."
+          gameText("This pitch is a shared match, and it could not be loaded just now. Try again in a moment.")
         ).fixedSize(horizontal: false, vertical: true)
         Button(ShareWords.tryAgain) { model.loadSealed(pitch) }.buttonStyle(WoodButton(accent: true))
       case .old:
-        Text("PITCH \(pitch.code)").labelStyle()
+        Text(gameText("PITCH \(pitch.code)")).labelStyle()
         Text(VersionWords.oldMatch).font(displayFont(30)).fixedSize(horizontal: false, vertical: true)
       case .sceneUnavailable(let message):
-        Text("PITCH \(pitch.code)").labelStyle()
+        Text(gameText("PITCH \(pitch.code)")).labelStyle()
         Text(message).font(displayFont(30)).fixedSize(horizontal: false, vertical: true)
       case .badNames:
-        Text("PITCH \(pitch.code)").labelStyle()
+        Text(gameText("PITCH \(pitch.code)")).labelStyle()
         Text(NameWords.badMatchTitle).font(displayFont(38))
         Text(NameWords.badMatch).fixedSize(horizontal: false, vertical: true)
       default:
         // as the join that led here said it
-        Text("Connecting").font(displayFont(38))
-        Text("Joining the pitch…")
+        Text(gameText("Connecting")).font(displayFont(38))
+        Text(gameText("Joining the pitch…"))
       }
-      Button("HOME", action: model.home).font(.headline).padding(.vertical, 5)
+      Button(gameText("HOME"), action: model.home).font(.headline).padding(.vertical, 5)
     }.cardScreen(width: 400)
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   extension GameModel {
     /// The review tools' share card, with no network: SHARE_REVIEW names the state, the
     /// match behind it is the solo "over" fixture, and every answer is a stand-in

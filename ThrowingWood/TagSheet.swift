@@ -201,7 +201,7 @@ struct TagSheet: View {
 
   private func load() async {
     guard !tag.isEmpty else { return }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = TagReview.answer(tag) {
         stage = review
         return
@@ -225,7 +225,7 @@ struct TagSheet: View {
     }
   }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// The review pictures' answers (TAG_REVIEW game, nothing), invented: no api asked.
     private enum TagReview {
       static func answer(_ tag: String) -> Stage? {

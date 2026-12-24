@@ -4,14 +4,14 @@
 public enum AwayWords {
   static func act(_ kind: String) -> String {
     switch kind {
-    case "throw": "THROW"
-    case "raise": "RAISE"
-    case "punish": "PLACE"
-    default: "PLAY"
+    case "throw": gameText("THROW")
+    case "raise": gameText("RAISE")
+    case "punish": gameText("PLACE")
+    default: gameText("PLAY")
     }
   }
-  public static func away(_ name: String) -> String { "\(name) IS AWAY." }
-  public static let waiting = "WAITING FOR THEM TO COME BACK."
-  public static func you(_ kind: String) -> String { "YOU \(act(kind)) FOR THEM." }
-  public static func other(_ name: String, _ kind: String) -> String { "\(name) \(act(kind))S FOR THEM." }
+  public static func away(_ name: String) -> String { gameText("\(name) IS AWAY.") }
+  public static var waiting: String { gameText("WAITING FOR THEM TO COME BACK.") }
+  public static func you(_ kind: String) -> String { gameText("YOU \(act(kind)) FOR THEM.") }
+  public static func other(_ name: String, _ kind: String) -> String { gameText("\(name) \(act(kind))S FOR THEM.") }
 }

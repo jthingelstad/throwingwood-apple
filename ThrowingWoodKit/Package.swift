@@ -20,7 +20,8 @@ let textualHeaders = ["-fno-modules"]
 
 let package = Package(
   name: "ThrowingWoodKit",
-  platforms: [.iOS("26.0"), .macOS("15.0"), .visionOS("26.0"), .tvOS("26.0")],
+  defaultLocalization: "en",
+  platforms: [.iOS("26.0"), .macOS("15.0"), .tvOS("26.0")],
   products: [
     .library(name: "KubbEngine", targets: ["KubbEngine"]),
     .library(name: "KubbRenderer", targets: ["KubbRenderer"]),
@@ -66,11 +67,12 @@ let package = Package(
     // script names it, the previous release's in Engines/: copy Engines as a resource
     // here then (docs/ENGINES.md; the script's check holds the two together).
     .target(name: "KubbEngine", dependencies: ["CLua"], resources: [.copy("Engine"), .copy("Engines")]),
-    .target(name: "KubbRenderer", dependencies: ["KubbEngine", "KubbPitch"], resources: [.copy("Sounds"), .copy("Art"), .copy("Opening.png")]),
+    .target(name: "KubbRenderer", dependencies: ["KubbEngine", "KubbPitch"],
+      resources: [.copy("Sounds"), .copy("Art"), .copy("Opening.png"), .process("Localization")]),
     // The app's icons from the renderer's own king (scripts/make-app-icons.sh).
     .executableTarget(name: "MakeAppIcons", dependencies: ["KubbRenderer"]),
     .testTarget(name: "KubbRendererTests", dependencies: ["KubbRenderer"], resources: [.copy("Fixtures")]),
-    .target(name: "KubbPitch", dependencies: ["KubbEngine"]),
+    .target(name: "KubbPitch", dependencies: ["KubbEngine"], resources: [.process("Screens")]),
     .testTarget(
       name: "KubbPitchTests", dependencies: ["KubbPitch"], resources: [.copy("Fixtures")]),
     // kubb-engine's golden matches, played here and compared hash by hash

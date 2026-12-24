@@ -34,8 +34,7 @@ meaning.
 - **Platform**, one spelling each (`CountPlatform`): `iOS` on an iPhone and `iPadOS` on an
   iPad (the same universal binary, decided at run time from
   `UIDevice.current.userInterfaceIdiom == .pad`), `macOS` when the iPhone app runs on a Mac
-  (`ProcessInfo.processInfo.isiOSAppOnMac`), `tvOS` for ThrowingWoodTV and `visionOS` for
-  ThrowingWoodVision.
+  (`ProcessInfo.processInfo.isiOSAppOnMac`), `tvOS` for ThrowingWoodTV. The receiver still understands historical `visionOS` counts.
 - **`app_version`** is the marketing version (`CFBundleShortVersionString`, e.g. 1.7.0):
   never the build number, never the engine's version.
 - **`client_key`** is a random UUID made once per UTC day and replaced at UTC midnight. It
@@ -59,6 +58,27 @@ meaning.
 
 A screen is counted when it is shown and is another than the last screen counted, so a
 menu, a sheet or a card over a match and back is the same screen.
+
+## Hand on 4.1 (iPhone, iPad, Mac Catalyst and Apple TV)
+
+This follows the web's hand-learning definitions. Keep only the completion
+flags and the ordinal, locally on this installation. The first-hit population
+is released live human batons on 4.1, including free practice. Exclude Kid,
+lessons, openings, inkasts, bots, scripted throws, replays, races and observers.
+The four first-hit bins are mutually exclusive. A later first hit sends nothing.
+
+| Kind | Name | When counted |
+| --- | --- | --- |
+| action | `hand_started` | First eligible baton released. This is the first-hit denominator. |
+| action | `hand_lesson_done` | First lesson decision was completing it. |
+| action | `hand_lesson_skip` | First lesson decision was skipping it. |
+| action | `hand_hit_1` | First legal knockdown on baton 1. |
+| action | `hand_hit_3` | First legal knockdown on baton 2 or 3. |
+| action | `hand_hit_6` | First legal knockdown on baton 4 to 6. |
+| action | `hand_hit_12` | First legal knockdown on baton 7 to 12. |
+| action | `hand_let_down` | Missed a timing window outside a lesson or race. This costs no baton. |
+| action | `hand_level_changed` | Changed the hand difficulty. |
+| action | `hand_game_finished` | First completed 4.1 game as a player, including races. Exclude Kid, practice, observers and replays. |
 
 ## iPhone and iPad (`ThrowingWood`)
 
@@ -123,26 +143,6 @@ names (`pitch_hosted`, `play_again`, `computer_added`, `attract_started`, `kiosk
 | screen | `/display/match` | A match shown on the display, its own pitch's or one watched. |
 | action | `match_started_online` | The display's START, or a kiosk lobby's countdown, once the match has started (`display_match_started` until 1.11). |
 | action | `match_finished_online` | The winner card of a match on the display's own pitch (`display_match_finished` until 1.11). |
-
-## Apple Vision Pro (`ThrowingWoodVision`)
-
-Besides these counts the headset asks only for the site's `/versions.json`, `/names-words.json`
-and `/look.json`, and sends its error reports (docs/ONLINE.md, `ErrorReporter`).
-
-| Kind | Name | When |
-| --- | --- | --- |
-| screen | `/vision/home` | The home window. |
-| screen | `/vision/life-size` | The life-size pitch. |
-| screen | `/vision/tabletop` | The tabletop pitch. |
-| screen | `/vision/set-inspector` | The set inspector window. |
-| screen | `/vision/position-inspector` | A position frozen in the inspector. |
-| action | `match_started_solo`, `match_finished_solo` | A match against the computer starts, and ends. |
-| action | `practice_started` | A practice starts. |
-| action | `replay_opened` | Retired from the kit's list (not in the web's contract, 2026-12-21): the last throw's replay. `ThrowingWoodVision/Game.swift` still names it and is left as it is under the visionOS freeze, so the Vision target does not compile against the kit until the freeze lifts. |
-| action | `old_data_refused` | A kept match from an engine this build does not carry is refused (said once). |
-| action | `scene_day` ... `scene_mars` | The scene a match or practice starts in (as above). |
-| action | `opponent_beginner`, `opponent_club`, `opponent_pro` | The computer's level when a match starts. |
-| action | `throw_by_holding_on` | Retired: Throw by holding turned on, gone from Vision Pro (2026-12-04). |
 
 ## Changing the list
 

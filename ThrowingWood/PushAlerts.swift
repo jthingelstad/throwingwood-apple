@@ -25,6 +25,7 @@ import UserNotifications
   @ObservationIgnored private var waiting: String?
   /// Whether the player said no to alerts (or turned them off in Settings).
   private(set) var refused = false
+  private(set) var canAsk = false
 
   /// The token as the api takes it, kept so it can be taken off the account at sign-out.
   private static let tokenKey = "push.token"
@@ -32,12 +33,16 @@ import UserNotifications
     get { UserDefaults.standard.string(forKey: Self.tokenKey) }
     set { UserDefaults.standard.set(newValue, forKey: Self.tokenKey) }
   }
-  /// The account the token was last given to, so a launch does not send it again.
-  private static let sentKey = "push.sentTo"
+  /// Which account has the token, so it is given once.
+  @ObservationIgnored private let registration = DeviceRegistration()
 
   /// The app launched (AppDelegate): alerts come through here.
   func launched() {
     UNUserNotificationCenter.current().delegate = self
+    #if targetEnvironment(simulator)
+      // NOTICE_REVIEW=<pitch code>: launched by a tap on that pitch's alert
+      if let code = ProcessInfo.processInfo.environment["NOTICE_REVIEW"], !code.isEmpty { tapped(code) }
+    #endif
   }
 
   /// The model is ready: open a pitch an alert was tapped for, and while signed in with
@@ -60,7 +65,8 @@ import UserNotifications
       status = await center.notificationSettings().authorizationStatus
     }
     let allowed = Self.allows(status)
-    refused = !allowed
+    canAsk = status == .notDetermined
+    refused = status == .denied
     if allowed { UIApplication.shared.registerForRemoteNotifications() }
     return allowed
   }
@@ -75,6 +81,7 @@ import UserNotifications
   func refresh() async {
     guard account?.account != nil else { return }
     let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    canAsk = status == .notDetermined
     refused = status == .denied
     if Self.allows(status) { UIApplication.shared.registerForRemoteNotifications() }
   }
@@ -86,18 +93,12 @@ import UserNotifications
   /// APNs gave the device its token: to the signed-in account, unless it has it already.
   func registered(_ data: Data) {
     let hex = PushToken.hex(data)
-    let changed = token != hex
     token = hex
     guard let store = account, let id = store.account?.id else { return }
-    let sent = UserDefaults.standard.string(forKey: Self.sentKey)
-    guard changed || sent != "\(id) \(hex)" else { return }
     Task {
-      do {
-        try await WatchCalls(send: store.api.sendCall).register(token: hex, sandbox: Self.sandbox)
-        UserDefaults.standard.set("\(id) \(hex)", forKey: Self.sentKey)
-      } catch {
-        // sent again at the next launch
-      }
+      await registration.give(
+        player: id, token: hex, sandbox: Self.sandbox, calls: WatchCalls(send: store.api.sendCall)
+      ) { store.account?.id == id && token == hex }
     }
   }
 
@@ -105,14 +106,22 @@ import UserNotifications
   /// the account, so a signed-out device is told nothing more.
   func signingOut() async {
     guard let token, let store = account, store.account != nil else { return }
-    try? await WatchCalls(send: store.api.sendCall).forget(token: token)
-    UserDefaults.standard.removeObject(forKey: Self.sentKey)
+    await registration.takeOff(token: token, calls: WatchCalls(send: store.api.sendCall))
   }
+
+  /// Signed out by another device: no call is left to make, but the next sign-in here gives
+  /// the token again.
+  func signedOut() { registration.ended() }
 
   /// Whether this build's signature uses Apple's development push server (a build Xcode
   /// signed); TestFlight and the App Store use production.
   static let sandbox: Bool = {
-    let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
+    #if targetEnvironment(macCatalyst)
+      // a Mac app's profile has another name, and is in Contents, outside its resources
+      let url: URL? = Bundle.main.bundleURL.appending(path: "Contents/embedded.provisionprofile")
+    #else
+      let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
+    #endif
     return PushToken.sandbox(profile: url.flatMap { try? Data(contentsOf: $0) })
   }()
 
@@ -165,9 +174,10 @@ extension GameModel {
     guard alerts.account == nil else { return }
     alerts.account = account
     alerts.open = { [weak self] code in self?.join(PitchEndpoints.link(code).absoluteString) }
-    alerts.showing = { [weak self] in self?.online?.link.code }
+    alerts.showing = { [weak self] in self?.modeLaunch?.pitchCode ?? self?.online?.link.code }
     account.willSignOut.append { await PushAlerts.shared.signingOut() }
-    account.didSignIn.append { _ in Task { await PushAlerts.shared.refresh() } }
+    account.didSignOut.append { PushAlerts.shared.signedOut() }
+    // a sign-in asks for the token where the account changes (GameView)
     alerts.ready()
   }
 }
@@ -213,7 +223,13 @@ struct LobbyFollowToggle: View {
     .task(id: code) { await load() }
   }
 
-  static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+  static var device: String {
+    #if targetEnvironment(macCatalyst)
+      "Mac"
+    #else
+      UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+    #endif
+  }
 
   private func load() async {
     let list = try? await WatchCalls(send: model.account.api.sendCall).watching()
