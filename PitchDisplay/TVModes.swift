@@ -114,7 +114,7 @@ struct TVModeStage: View {
     var body: some View {
       VStack(spacing: 0) {
         ModeArt(mode: mode, width: 270)
-        if mode.locked { LockPlate() }
+        if mode.locked { LockPlate().scaleEffect(1.6) }
         TVPop(text: mode.name, size: 60)
         OutlinedLine(text: mode.line, font: bigText(28, .bold), line: 4)
       }
@@ -215,7 +215,7 @@ struct TVModePicker: View {
     var body: some View {
       VStack(spacing: 6) {
         ModeArt(mode: mode, width: 330)
-        if mode.locked { LockPlate() }
+        if mode.locked { LockPlate().scaleEffect(1.6) }
         TVPop(text: mode.name, size: 52)
         Text(mode.about).font(bigText(26)).foregroundStyle(Color.displayInk)
         if now && !mode.locked { Rectangle().fill(Color.displayGo).frame(height: 8) }

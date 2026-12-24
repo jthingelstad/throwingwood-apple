@@ -161,7 +161,24 @@ import XCTest
       "-pitch.upgradeAsked", "YES", "-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
-    openModes(app)
+    // on the start screen: its picture keeps the focus and there is no PLAY
+    XCTAssertTrue(homeFocus(app), "the home has the focus")
+    let play = app.buttons["tv-play-computer"], now = app.buttons["tv-modes-now"]
+    XCTAssertTrue(focus(app, on: play), "Kubb's PLAY")
+    for name in ["Baseball Kubb", "Power Kubb"] {
+      XCUIRemote.shared.press(.right)
+      XCTAssertTrue(eventually(5) { now.label.hasPrefix(name + ".") }, name)
+      XCTAssertTrue(eventually(5) { focused(now, in: app) }, "\(name): the picture has the focus")
+      XCTAssertFalse(app.buttons["tv-mode-play"].exists)
+    }
+    let stage = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    stage.name = "home-tv-locked"
+    stage.lifetime = .keepAlways
+    add(stage)
+    XCUIRemote.shared.press(.left)
+    XCUIRemote.shared.press(.left)
+    XCTAssertTrue(eventually(5) { now.label.hasPrefix("Kubb.") })
+    openModes(app, from: false)
     let locked = app.descendants(matching: .any)["tv-locked-power"].firstMatch
     XCTAssertTrue(locked.waitForExistence(timeout: 30))
     XCTAssertTrue(locked.label.contains("Finish a game of Kubb to open this mode."))
@@ -197,6 +214,16 @@ import XCTest
     continueAfterFailure = false
     app.terminate()
     try clear(mode)
+  }
+
+  /// The list of every mode, by a Select on the shown one's picture.
+  private func openModes(_ app: XCUIApplication, from start: Bool = true) {
+    let now = app.buttons["tv-modes-now"]
+    XCTAssertTrue(now.waitForExistence(timeout: 30), "the modes")
+    if start { XCTAssertTrue(homeFocus(app), "the home has the focus") }
+    XCTAssertTrue(focus(app, on: now), "the picture takes the focus")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.descendants(matching: .any)["tv-modes-all"].firstMatch.waitForExistence(timeout: 10))
   }
 
   private func clear(_ mode: String) throws {
