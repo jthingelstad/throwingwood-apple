@@ -175,11 +175,7 @@ struct BaseballScore: Decodable, Equatable {
     scene.baseballAway = mode == .baseball ? status?.baseball?.away ?? "B" : nil
     scene.forge = mode == .power ? PitchScene.Furnace(status?.power) : nil
     scene.speedLane = mode.racing ? status?.race?.lane ?? "A" : nil
-    if mode.racing, status?.race?.phase == "countdown" {
-      scene.speedLights = min(3, max(1, 4 + clock.ms / 1000))
-    } else {
-      scene.speedLights = nil
-    }
+    scene.speedBoard = mode.racing ? status?.race.map { SpeedBoard($0, at: clock.ms) } : nil
     if !aiming || !live || board.need?.kind == "over" {
       scene.arc = nil
       scene.marker = nil
