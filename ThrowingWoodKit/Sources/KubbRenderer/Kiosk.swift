@@ -51,6 +51,21 @@ public enum KioskTune {
   }
 }
 
+/// What stands in front on the start screen.
+public enum KioskFront: Equatable, Sendable {
+  case menu
+  /// The sign-in card, while its code waits for a phone.
+  case signIn
+  /// A mode's own screen (Baseball, Speed or Power), or the lesson.
+  case mode
+
+  /// The screensaver's pitch stays joined. Not behind a mode: someone who scanned its code
+  /// would start a match this TV does not show.
+  public var keepsPitch: Bool { self != .mode }
+  /// The TV may not sleep. `kiosk`: "Stay on as a kiosk".
+  public func awake(kiosk: Bool) -> Bool { self != .menu || kiosk }
+}
+
 /// The start menu's idle clock: it is shown until `KioskTune.idle` s pass with no press.
 public struct KioskIdle: Equatable, Sendable {
   public private(set) var lastInput: Double
@@ -59,6 +74,12 @@ public struct KioskIdle: Equatable, Sendable {
   public mutating func input(_ now: Double) { lastInput = max(lastInput, now) }
   /// The menu has waited long enough with no press: it fades.
   public func idle(_ now: Double, after: Double = KioskTune.idle) -> Bool { now - lastInput >= after }
+  /// The same with something in front of the menu: that is no idle menu, and the wait
+  /// starts again when it has gone.
+  public mutating func idle(_ now: Double, behind front: KioskFront) -> Bool {
+    guard front == .menu else { input(now); return false }
+    return idle(now)
+  }
 }
 
 /// Keeps one invite-only pitch for the screensaver's QR code. Tell it what the pitch is

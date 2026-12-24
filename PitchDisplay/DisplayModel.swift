@@ -228,6 +228,7 @@ import SwiftUI
   static let quietLevel: Float = 0.35
   /// What the UI test reads of the attract match: "<scene> <begun> <finished> <given up>".
   private(set) var attractProbe = ""
+  @ObservationIgnored private var lastFront = KioskFront.menu
   @ObservationIgnored private var idle = KioskIdle(now: DisplayModel.now())
   @ObservationIgnored private var keeper = KioskPitchKeeper()
   @ObservationIgnored private var countdown = KioskCountdown()
@@ -272,7 +273,14 @@ import SwiftUI
 
     /// The TV's own practice or match, or the latency check alone, while `screen` is `.play`.
     private(set) var play: TVPlay?
-    var modeLaunch: ModeLaunch?
+    var modeLaunch: ModeLaunch? {
+      didSet {
+        guard (modeLaunch == nil) != (oldValue == nil) else { return }
+        if modeLaunch != nil { suspendKiosk() }
+        remote()  // leaving it is someone here: the menu, not the screensaver
+        syncIdle()
+      }
+    }
     @ObservationIgnored lazy var modes: ModeAccess = {
       let access = ModeAccess(api: account.api, begun: { HandMilestones.shared.begun })
       // the TV keeps no games; its lag is measured before the first throw on it
@@ -873,7 +881,15 @@ import SwiftUI
   /// touched), nor on the start screen while the TV stays on as a kiosk.
   private func syncIdle() {
     guard !closed else { return }
-    UIApplication.shared.isIdleTimerDisabled = active && (screen == .pitch || screen == .play || (screen == .start && kioskOn))
+    UIApplication.shared.isIdleTimerDisabled = active && (screen != .start || front.awake(kiosk: kioskOn))
+  }
+
+  /// What stands in front of the start screen's menu.
+  private var front: KioskFront {
+    #if os(tvOS)
+      if modeLaunch != nil { return .mode }
+    #endif
+    return account.signIn?.waiting == true ? .signIn : .menu
   }
 
   /// The mix's level: the attract match's quiet (or silent) sound on the start screen, a
@@ -941,14 +957,19 @@ import SwiftUI
       if old == .start { attractReplay = nil }
       // another screen: the kiosk pitch's socket goes until the start screen is back (it is
       // the same member then, as after the Apple TV sleeps)
-      if let p = kioskPitch, !kioskSuspended {
-        p.background()
-        kioskSuspended = true
-      }
-      kioskCode = nil
+      suspendKiosk()
       audio?.silence()
       syncLevel()
     }
+  }
+
+  /// The screensaver's pitch lets go of its socket, and shows no code.
+  private func suspendKiosk() {
+    if let p = kioskPitch, !kioskSuspended {
+      p.background()
+      kioskSuspended = true
+    }
+    kioskCode = nil
   }
 
   /// The kiosk's clock, four times a second while the app is active.
@@ -978,7 +999,12 @@ import SwiftUI
     let now = Self.now()
     switch screen {
     case .start:
-      if menuShown, Self.review == nil, idle.idle(now) {
+      let front = front
+      if front != lastFront { lastFront = front; syncIdle() }
+      let faded = idle.idle(now, behind: front)
+      // a pitch the api was still making when the mode opened is let go of here
+      guard front.keepsPitch else { suspendKiosk(); return }
+      if menuShown, Self.review == nil, faded {
         menuShown = false
         picking = nil
         KioskEvents.note(.attractStarted)
@@ -1177,7 +1203,7 @@ import SwiftUI
       return nil
     }
     board.onFeedback = { [weak self, weak board] cue in
-      guard let self, active, screen == .start, attractSound, attractReplay == nil, let s = cue.sound else { return }
+      guard let self, active, screen == .start, front != .mode, attractSound, attractReplay == nil, let s = cue.sound else { return }
       audio?.play(s, scene: board?.scene.look, calm: UIAccessibility.isReduceMotionEnabled)
     }
     board.cancelFeedback = { [weak self] in self?.audio?.silence() }

@@ -60,6 +60,14 @@ extension AccountAPI {
     case signedIn(Account)
   }
   public private(set) var stage: Stage = .asking
+  /// A code is up, or on its way, and a phone is to answer it.
+  public var waiting: Bool {
+    switch stage {
+    case .asking: task != nil
+    case .showing: true
+    default: false
+    }
+  }
   private let api: AccountAPI
   private let now: @Sendable () -> Double
   private let sleep: @Sendable (Double) async throws -> Void
@@ -96,6 +104,10 @@ extension AccountAPI {
     task = nil
   }
 
+  /// One poll that got no answer, or a server's 5xx ("unavailable", "failed"): the code is
+  /// still good.
+  private static let missed: Set<String> = ["slow-down", "timeout", "closed", "unavailable", "failed"]
+
   private func run() async {
     let code: TVCode
     do {
@@ -123,7 +135,7 @@ extension AccountAPI {
       } catch let error as PitchError where error.code == "expired" {
         stage = .expired
         return
-      } catch let error as PitchError where error.code == "slow-down" || error.code == "timeout" || error.code == "closed" {
+      } catch let error as PitchError where Self.missed.contains(error.code) {
         // a missed poll: the next one tries again
         continue
       } catch {
