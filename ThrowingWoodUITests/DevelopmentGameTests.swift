@@ -44,6 +44,7 @@ import XCTest
     app.launch()
     tap("mode.baseball")
     XCTAssertFalse(element("shared").exists)
+    XCTAssertTrue(element("credit").waitForExistence(timeout: 5), "who made Baseball Kubb")
     tap("innings.9")
     picture("setup")
     tap("start")

@@ -4,8 +4,9 @@
 public enum RefusalWords {
   public static func start(_ error: PitchError) -> String? {
     switch error.code {
+    // the web says to reload; an app is updated
     case "options":
-      gameText("Reload to get the newest version, then start: this game has an option yours does not know.")
+      gameText("Update the app to get the newest version, then start: this game has an option yours does not know.")
     case "variant": gameText("A player here no longer has this game mode, so another game cannot start.")
     default: nil
     }
