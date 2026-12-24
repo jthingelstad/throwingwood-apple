@@ -38,7 +38,7 @@ import Testing
     language.select(.es)
     #expect(language.words.languageTitle == "Idioma")
     #expect(language.words.languageName(nil) == "Automático")
-    #expect(language.languageStatus == "Se guardó en este dispositivo.")
+    #expect(language.languageStatus == "Se guarda en este dispositivo.")
     #expect(language.words.shareTitle("Open 50% {1}") == "Compartir Open 50% {1}")
     #expect(language.words.shareMessage("Kelp Cove") == "Ven a jugar al kubb conmigo en Kelp Cove.")
     #expect(language.words.button(.power) == "POTENCIA")

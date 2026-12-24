@@ -49,7 +49,7 @@
 	<key>sharePitch.share</key>
 	<string>DELA</string>
 	<key>sharePitch.skip</key>
-	<string>Låt länken gå förbi PIN-koden</string>
+	<string>Släpp in alla med länken utan PIN-kod</string>
 	<key>sharePitch.skipOff</key>
 	<string>De behöver PIN-koden från dig.</string>
 	<key>sharePitch.skipOn</key>
@@ -65,7 +65,7 @@
 	<key>timedHand.aimAgain</key>
 	<string>Bra tajming. Kontrollera siktet.</string>
 	<key>timedHand.blocked</key>
-	<string>Du träffade en liggande pjäs. Ta ett steg åt sidan.</string>
+	<string>Du snuddade vid trä på marken. Ta ett steg åt sidan.</string>
 	<key>timedHand.field</key>
 	<string>Fält · 4,25 m</string>
 	<key>timedHand.gold</key>
