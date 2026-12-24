@@ -67,6 +67,38 @@ import Testing
     }
   }
 
+  /// A game resumed keeps the setup it was made with, and so does the next one after it.
+  @Test(arguments: [HandGame.Mode.kubb, .baseball, .power, .kingrace, .many], ["beginner", "club", "pro"])
+  func aRematchPlaysTheGameResumed(_ mode: HandGame.Mode, _ computer: String) throws {
+    try temporary { defaults, dir in
+      var game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      let name = try #require(game.board.names.roll(NameKind.player)?.text)
+      let made = HandGame.Setup(
+        mode: mode, name: name, level: mode.racing ? ThrowChoice.standard : "hard", computer: computer,
+        innings: mode == .baseball ? 9 : 6, seed: 7)
+      func same(_ setup: HandGame.Setup?) -> Bool {
+        setup?.mode == mode && setup?.name == made.name && setup?.level == made.level
+          && setup?.computer == made.computer && setup?.innings == made.innings
+      }
+      try game.begin(made)
+      try game.close()
+      game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      try game.resume(mode)
+      #expect(same(game.current))
+      if mode.racing { try game.clock.resign(game: game, side: "A") } else { try game.board.resign() }
+      let again = try #require(game.current?.again)
+      #expect(again.seed == nil && again.start == nil)
+      try game.close()
+      try game.begin(again, replacing: true)
+      try game.close()
+      // the options the new match was really made with
+      let opts = try JSONNode.parse(#require(game.save(mode).read()))["opts"]
+      #expect(same(.init(mode: mode, saved: opts)))
+      #expect(opts?["teams"]?["A"]?["players"]?.items.first?["name"]?.string == name)
+      #expect(opts?["seed"]?.int != 7)
+    }
+  }
+
   @Test func aRaceNobodyWonIsADeadHeat() throws {
     func race(_ how: String) throws -> RaceScore {
       try JSONDecoder().decode(RaceScore.self, from: Data(
