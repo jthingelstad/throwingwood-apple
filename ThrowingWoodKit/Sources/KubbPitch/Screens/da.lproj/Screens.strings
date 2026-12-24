@@ -699,6 +699,7 @@
 "Game" = "SPIL";
 "Game Menu" = "Spilmenu";
 "Game Two" = "Spil to";
+"Game mode: {0}. Use the arrow keys to change it" = "Spiltype: {0}. Skift med piletasterne";
 "Game night" = "Spilaften";
 "Game over" = "Spillet er slut";
 "Game {0}" = "Spil {0}";
@@ -1035,6 +1036,7 @@
 "New rules, new game" = "Nye regler, nyt spil";
 "Newsletter" = "Nyhedsbrev";
 "Next" = "Næste";
+"Next mode: {0}" = "Næste spiltype: {0}";
 "Next throw: crack" = "Næste kast: revne";
 "Next throw: {0} land" = "Lander ved næste kast: {0}";
 "Next throw: {0} lands" = "Lander ved næste kast: {0}";
@@ -1381,6 +1383,7 @@
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Tryk en gang for KAST, igen for KRAFT og en gang til for SLIP.";
 "Pretty Please" = "Åh, vær nu sød";
 "Previous emotes" = "Forrige reaktioner";
+"Previous mode: {0}" = "Forrige spiltype: {0}";
 "Privacy policy" = "Privatlivspolitik";
 "Pro" = "Pro";
 "Pro Bot" = "Pro-bot";
@@ -2721,6 +2724,7 @@
 "{0}, player" = "{0}, spiller";
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} af {2} på {3}";
+"{0}. Show all modes" = "{0}. Vis alle spiltyper";
 "{0}. Your profile" = "{0}. Din profil";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} af 5 kubber væltet";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} af 5 kubber væltet, kastepinde: {2}{3}";

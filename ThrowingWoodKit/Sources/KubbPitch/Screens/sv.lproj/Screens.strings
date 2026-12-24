@@ -699,6 +699,7 @@
 "Game" = "Spel";
 "Game Menu" = "Spelmeny";
 "Game Two" = "Andra spelet";
+"Game mode: {0}. Use the arrow keys to change it" = "Spelläge: {0}. Byt med piltangenterna";
 "Game night" = "Spelkväll";
 "Game over" = "Spelet är slut";
 "Game {0}" = "Match {0}";
@@ -1035,6 +1036,7 @@
 "New rules, new game" = "Nya regler, nytt spel";
 "Newsletter" = "Nyhetsbrev";
 "Next" = "Nästa";
+"Next mode: {0}" = "Nästa läge: {0}";
 "Next throw: crack" = "Nästa kast: spricka";
 "Next throw: {0} land" = "Snart landar {0}";
 "Next throw: {0} lands" = "Snart landar {0}";
@@ -1381,6 +1383,7 @@
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Tryck en gång för att KASTA, igen för KRAFT och en gång till för att SLÄPPA.";
 "Pretty Please" = "Snälla, snälla";
 "Previous emotes" = "Föregående reaktioner";
+"Previous mode: {0}" = "Föregående läge: {0}";
 "Privacy policy" = "Integritetspolicy";
 "Pro" = "Proffs";
 "Pro Bot" = "Proffsbot";
@@ -2721,6 +2724,7 @@
 "{0}, player" = "{0}, spelare";
 "{0}, {1} chips" = "{0}, {1} marker";
 "{0}, {1} of {2} in {3}" = "{0}, {1} av {2} i {3}";
+"{0}. Show all modes" = "{0}. Visa alla lägen";
 "{0}. Your profile" = "{0}. Din profil";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} av 5 kubbar fällda";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} av 5 kubbar fällda, kastpinnar: {2}{3}";

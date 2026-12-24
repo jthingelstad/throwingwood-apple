@@ -111,6 +111,7 @@ public struct ModeGameView: View {
     _shell = State(initialValue: model)
     _mode = State(initialValue: launch.variant == "speed" ? .kingrace : HandGame.Mode(rawValue: launch.variant) ?? .practice)
     _level = State(initialValue: model.game?.level ?? "easy")
+    _bot = State(initialValue: HomeModes.level(launch.variant))
   }
 
   public var body: some View {
@@ -167,6 +168,8 @@ public struct ModeGameView: View {
         #else
         enter(link.observe ? .watch : .join, link: link)
         #endif
+      } else if launch.friend, shell.local != nil {
+        shared = true
       }
       #if DEBUG && targetEnvironment(macCatalyst)
       // the store's pictures (tools/store-mac.py): straight into the kept game
@@ -390,6 +393,7 @@ public struct ModeGameView: View {
             let name: String = try launch?.playerName ?? game.board.names.roll(NameKind.player)?.text ?? Names.playerDefault(1)
             try game.begin(.init(mode: mode, name: name, level: mode.racing ? ThrowChoice.standard : level,
                                  computer: bot, innings: innings), replacing: kept == .unread)
+            if let launch, !launch.lesson { HomeModes.setLevel(bot, for: launch.variant) }
             unread = nil
           }
         }

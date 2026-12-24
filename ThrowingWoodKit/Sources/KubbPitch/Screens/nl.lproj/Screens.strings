@@ -699,6 +699,7 @@
 "Game" = "PARTIJ";
 "Game Menu" = "Spelmenu";
 "Game Two" = "Tweede spel";
+"Game mode: {0}. Use the arrow keys to change it" = "Spelvorm: {0}. Wissel met de pijltjestoetsen";
 "Game night" = "Spelletjesavond";
 "Game over" = "Partij afgelopen";
 "Game {0}" = "Partij {0}";
@@ -1035,6 +1036,7 @@
 "New rules, new game" = "Nieuwe regels, nieuwe partij";
 "Newsletter" = "Nieuwsbrief";
 "Next" = "Volgende";
+"Next mode: {0}" = "Volgende spelvorm: {0}";
 "Next throw: crack" = "Volgende worp: barst";
 "Next throw: {0} land" = "Volgende worp: {0} erbij";
 "Next throw: {0} lands" = "Volgende worp: {0} erbij";
@@ -1381,6 +1383,7 @@
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Druk één keer voor GOOIEN, nog eens voor KRACHT en dan nog een keer voor LOSLATEN.";
 "Pretty Please" = "Alsjeblieft?";
 "Previous emotes" = "Vorige emotes";
+"Previous mode: {0}" = "Vorige spelvorm: {0}";
 "Privacy policy" = "Privacybeleid";
 "Pro" = "Pro";
 "Pro Bot" = "Probot";
@@ -2721,6 +2724,7 @@
 "{0}, player" = "{0}, speler";
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} van {2} in {3}";
+"{0}. Show all modes" = "{0}. Toon alle spelvormen";
 "{0}. Your profile" = "{0}. Je profiel";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} van 5 kubbs om";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} van 5 kubbs om, werpstokken: {2}{3}";

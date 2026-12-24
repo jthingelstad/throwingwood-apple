@@ -699,6 +699,7 @@
 "Game" = "Game";
 "Game Menu" = "Game Menu";
 "Game Two" = "Game Two";
+"Game mode: {0}. Use the arrow keys to change it" = "Game mode: {0}. Use the arrow keys to change it";
 "Game night" = "Game night";
 "Game over" = "Game over";
 "Game {0}" = "Game {0}";
@@ -1035,6 +1036,7 @@
 "New rules, new game" = "New rules, new game";
 "Newsletter" = "Newsletter";
 "Next" = "Next";
+"Next mode: {0}" = "Next mode: {0}";
 "Next throw: crack" = "Next throw: crack";
 "Next throw: {0} land" = "Next throw: {0} land";
 "Next throw: {0} lands" = "Next throw: {0} lands";
@@ -1381,6 +1383,7 @@
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Press once for THROW, again for POWER, then once more for RELEASE.";
 "Pretty Please" = "Pretty Please";
 "Previous emotes" = "Previous emotes";
+"Previous mode: {0}" = "Previous mode: {0}";
 "Privacy policy" = "Privacy policy";
 "Pro" = "Pro";
 "Pro Bot" = "Pro Bot";
@@ -2721,6 +2724,7 @@
 "{0}, player" = "{0}, player";
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} of {2} in {3}";
+"{0}. Show all modes" = "{0}. Show all modes";
 "{0}. Your profile" = "{0}. Your profile";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} of 5 kubbs down";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} of 5 kubbs down, {2} batons{3}";

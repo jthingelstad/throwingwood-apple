@@ -303,7 +303,7 @@ import Testing
       defaults.set("k7mpq2rstwxy", forKey: "com.throwingwood.modes.baseball.123")
       #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults) == ["baseball"])
       #expect(ModeLaunch.home(access: access, player: player, defaults: defaults)
-        == [.init(id: "baseball", locked: false), .init(id: "speed", locked: true), .init(id: "power", locked: true)])
+        == [.init(id: "baseball", locked: false), .init(id: "power", locked: true), .init(id: "speed", locked: true)])
       #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults).isEmpty)
     }
   }
