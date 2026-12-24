@@ -699,6 +699,7 @@
 "Game" = "Spiel";
 "Game Menu" = "Spielmenü";
 "Game Two" = "Zweites Spiel";
+"Game mode: {0}. Use the arrow keys to change it" = "Spielmodus: {0}. Mit den Pfeiltasten wechseln";
 "Game night" = "Spieleabend";
 "Game over" = "Spiel vorbei";
 "Game {0}" = "Spiel {0}";
@@ -1035,6 +1036,7 @@
 "New rules, new game" = "Neue Regeln, neues Spiel";
 "Newsletter" = "Newsletter";
 "Next" = "Weiter";
+"Next mode: {0}" = "Nächster Modus: {0}";
 "Next throw: crack" = "Nächster Wurf: Riss";
 "Next throw: {0} land" = "Gleich landen {0}";
 "Next throw: {0} lands" = "Gleich landen {0}";
@@ -1381,6 +1383,7 @@
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Drücke einmal zum WERFEN, erneut für KRAFT und noch einmal zum LOSLASSEN.";
 "Pretty Please" = "Bitte, bitte";
 "Previous emotes" = "Vorherige Emotes";
+"Previous mode: {0}" = "Vorheriger Modus: {0}";
 "Privacy policy" = "Datenschutzerklärung";
 "Pro" = "Profi";
 "Pro Bot" = "Profibot";
@@ -2723,6 +2726,7 @@
 "{0}, player" = "{0}, Spieler";
 "{0}, {1} chips" = "{0}, {1} Chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} von {2} in {3}";
+"{0}. Show all modes" = "{0}. Alle Modi anzeigen";
 "{0}. Your profile" = "{0}. Dein Profil";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} von 5 Kubbs gefallen";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} von 5 Kubbs gefallen, Wurfhölzer: {2}{3}";

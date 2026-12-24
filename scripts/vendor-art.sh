@@ -9,6 +9,10 @@
 #
 # The wood chip's pictures (public/art/emotes/chips/) come the same way at CHIPS, into Art/chips.
 #
+# The game modes' pictures on Home (the web's modes.jsx and src/modes/*) come at HOME_REF, into
+# Art/home, with home.json: their order, base colours and the scenery's numbers as the web's
+# source has them. SVGs, which `VectorArt` draws at the size a screen asks for.
+#
 # Never edit the files here: the web renders them (tools/render-art.mjs), then move REF.
 set -euo pipefail
 
@@ -16,6 +20,8 @@ set -euo pipefail
 REF=5264f2270856c4bf09523bd1c4f17d95061f66d5
 # the web commit whose public/art/emotes/chips/ is vendored
 CHIPS=06cc3bed34366831a5fb0889556ee4bc73d0533a
+# the web commit whose Home pictures are vendored
+HOME_REF=5264f2270856c4bf09523bd1c4f17d95061f66d5
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 dest=$root/ThrowingWoodKit/Sources/KubbRenderer/Art
@@ -25,7 +31,7 @@ check() {
 import hashlib, json, os, sys
 dest = sys.argv[1]
 m = json.load(open(os.path.join(dest, "manifest.json")))
-named = {"manifest.json", "chips/index.json"}
+named = {"manifest.json", "chips/index.json", "home/home.json"}
 bad = []
 for item in m["avatars"] + m.get("bots", []) + m["badges"]:
     for size, f in item["files"].items():
@@ -44,6 +50,16 @@ for s in chips:
         bad.append(f"missing {rel}")
     elif hashlib.sha256(open(p, "rb").read()).hexdigest() != s["sha256"]:
         bad.append(f"changed {rel}")
+home = json.load(open(os.path.join(dest, "home", "home.json")))["modes"]
+for mode in home:
+    for s in (mode["art"], mode["scenery"]):
+        rel = "home/" + s["file"]
+        named.add(rel)
+        p = os.path.join(dest, rel)
+        if not os.path.isfile(p):
+            bad.append(f"missing {rel}")
+        elif hashlib.sha256(open(p, "rb").read()).hexdigest() != s["sha256"]:
+            bad.append(f"changed {rel}")
 for d, _, files in os.walk(dest):
     for f in files:
         rel = os.path.relpath(os.path.join(d, f), dest)
@@ -52,14 +68,47 @@ for d, _, files in os.walk(dest):
 if bad:
     print("vendor-art: the art is not the web's", *bad[:20], sep="\n  ")
     sys.exit(1)
-print(f"vendor-art: {len(m['avatars'])} avatars, {len(m.get('bots', []))} bot avatars, {len(m['badges'])} badge icons, {len(chips)} chip pictures, {len(named) - 2} files match the manifest (engine {m['engine']})")
+print(f"vendor-art: {len(m['avatars'])} avatars, {len(m.get('bots', []))} bot avatars, {len(m['badges'])} badge icons, {len(chips)} chip pictures, {len(home)} modes on Home, {len(named) - 3} files match the manifest (engine {m['engine']})")
+PY
+}
+
+home() {
+  python3 - "$1" "$dest/home" "$HOME_REF" <<'PY'
+import hashlib, json, os, re, shutil, sys
+web, dest, commit = sys.argv[1:]
+def read(path): return open(os.path.join(web, path)).read()
+def one(pattern, text):
+    found = re.findall(pattern, text)
+    assert len(found) == 1, (pattern, found)
+    return found[0]
+os.makedirs(dest)
+def copy(path, name):
+    shutil.copyfile(os.path.join(web, path), os.path.join(dest, name))
+    return {"file": name, "sha256": hashlib.sha256(open(os.path.join(dest, name), "rb").read()).hexdigest()}
+base = r'base: "(#[0-9a-f]{6})"'
+modes = [{"id": "kubb", "base": one(base, read("src/ui/look/modes.jsx")),
+          "art": copy("src/ui/look/kubb-mode.svg", "kubb.svg"),
+          "scenery": copy("src/ui/look/kubb-home-background.svg", "kubb-scenery.svg")}]
+# Kubb first, then the web's own order
+for id in re.findall(r'^  (\w+): \(\) => import\("\./\w+/index\.js"\)', read("src/modes/index.js"), re.M):
+    modes.append({"id": id, "base": one(base, read(f"src/modes/{id}/index.js")),
+                  "art": copy(f"src/modes/{id}/art.svg", f"{id}.svg"),
+                  "scenery": copy(f"src/modes/{id}/home-background.svg", f"{id}-scenery.svg")})
+css = read("src/styles/game/modes.css")
+def number(name, unit): return float(one(rf"  --{name}: ([0-9.]+){unit};", css))
+look = {"dim": number("dim", "%") / 100, "saturation": number("saturation", "%") / 100,
+        "fade": number("fade-time", "s"), "tall": number("tall", "%") / 100, "fadeFrom": number("fade-from", "%") / 100,
+        "over": one(r'\.lk-scenery-layer::after \{\s*content: "";\s*background: (#[0-9a-f]{6});', css)}
+with open(os.path.join(dest, "home.json"), "w") as f:
+    json.dump({"commit": commit, "look": look, "modes": modes}, f, indent=2)
+    f.write("\n")
 PY
 }
 
 case "${1:-}" in
   sync)
     source_dir=${WEB_SOURCE:-$root/../throwingwood-web}
-    for commit in "$REF" "$CHIPS"; do
+    for commit in "$REF" "$CHIPS" "$HOME_REF"; do
       git -C "$source_dir" cat-file -e "$commit^{commit}" 2>/dev/null || {
         echo "vendor-art: $commit is not in $source_dir; fetch the web there first" >&2
         exit 1
@@ -75,6 +124,9 @@ case "${1:-}" in
     # the contact sheet is for people; the app needs the manifest and the pictures
     cp "$tmp/public/art/manifest.json" "$dest/"
     cp -R "$tmp/public/art/avatars" "$tmp/public/art/bots" "$tmp/public/art/badges" "$tmp/public/art/emotes/chips" "$dest/"
+    mkdir "$tmp/home"
+    git -C "$source_dir" archive "$HOME_REF" src/ui/look src/modes src/styles/game | tar -x -C "$tmp/home"
+    home "$tmp/home"
     check
     ;;
   check) check ;;

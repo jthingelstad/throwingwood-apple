@@ -26,13 +26,23 @@ struct DisplayStart: View {
   @State private var codeOpen = false
   @State private var code = ""
   @Namespace private var namespace
+  #if os(tvOS)
+    /// Every mode, over the menu.
+    @State private var modesOpen = false
+    private var modes: [HomeMode] { HomeModes.list(access: model.modes, player: model.account.player) }
+  #else
+    private let modesOpen = false
+  #endif
   private enum Spot: Hashable {
+    /// The modes' stage: PLAY and the picture, the edges the focus is turned back at, and
+    /// what stands below it when nothing else does.
+    case play, picture, edge(Int), under
     case host, enterCode, codeField, filter(PickFilter), row(String)
     /// Every other control, by its identifier, so a move onto it is seen (`moved`).
     case other(String)
   }
   private var list: PickList { model.pickList }
-  private var covered: Bool { model.picking != nil || settingsOpen || profileOpen || signingIn }
+  private var covered: Bool { model.picking != nil || settingsOpen || profileOpen || signingIn || modesOpen }
   private var signedIn: Bool { model.accountsOn && model.account.signedIn }
   /// versions.json's openGames switch: off, the list asks nothing and shows nothing (the
   /// Backyard, NEW PITCH, Enter a code and PRACTICE stay)
@@ -65,6 +75,15 @@ struct DisplayStart: View {
           hostFocus()
         }
       }
+      #if os(tvOS)
+        if modesOpen {
+          TVModePicker(modes: modes, shown: model.homeMode.shown(in: modes).id) { mode in
+            if let mode { model.homeMode.choose(mode) }
+            modesOpen = false
+            stageFocus()
+          }
+        }
+      #endif
       if signingIn {
         TVSignInCard(account: model.account) {
           model.account.endSignIn()
@@ -160,6 +179,9 @@ struct DisplayStart: View {
       // filter (no arrow goes there from NEW PITCH: up is By scene). Every control is
       // bound (`Spot.other`), so a viewer's move always comes from one and lands on one
       // (Codex on #338)
+      #if os(tvOS)
+        if let new, turned(old, new) { return }
+      #endif
       guard let old, let new, new != .host else { return }
       if old == .host, new == .filter(.all) { return }
       moved = true
@@ -310,26 +332,7 @@ struct DisplayStart: View {
         notices
         if listOn && list.filter == .scene { sceneTiles }
         #if os(tvOS)
-          if list.showsBackyard || !listOn {
-            PickRowButton(
-              scene: model.lastScene, scenery: model.attract?.board.scene.scenery, title: PickWords.backyard,
-              line: sceneName(model.lastScene) + " · " + PickWords.youVs(SeatWords.botName(model.playLevel)),
-              word: TVHomeWords.play
-            ) { model.pickScene(for: .bot) }
-            .focused($focus, equals: .other("tv-play-computer"))
-          .accessibilityIdentifier("tv-play-computer")
-          }
-          ForEach(ModeLaunch.home(access: model.modes, player: model.account.player)) { row in
-            if row.locked {
-              LockedMode(id: row.id)
-                .focused($focus, equals: .other("tv-locked-" + row.id))
-                .accessibilityIdentifier("tv-locked-" + row.id)
-            } else {
-              DisplayLink(title: ModeLaunch.title(row.id)) { model.mode(row.id) }
-                .focused($focus, equals: .other("tv-" + row.id))
-                .accessibilityIdentifier("tv-" + row.id)
-            }
-          }
+          if list.showsBackyard || !listOn { stage }
         #endif
         if listOn { states }
       }
@@ -349,6 +352,79 @@ struct DisplayStart: View {
       }
     #endif
   }
+
+  #if os(tvOS)
+    /// The shown mode at the head of the list, the Backyard Kubb's.
+    @ViewBuilder private var stage: some View {
+      let modes = modes, mode = model.homeMode.shown(in: modes)
+      TVModeStage(
+        modes: modes, mode: mode,
+        line: mode.isKubb
+          ? sceneName(model.lastScene) + " · " + PickWords.youVs(SeatWords.botName(model.playLevel))
+          : mode.versus(HomeModes.level(mode.id))
+      ) {
+        if mode.isKubb { model.pickScene(for: .bot) } else { model.mode(mode.id) }
+      } all: {
+        model.remote()
+        modesOpen = true
+      } bind: { part, view in
+        switch part {
+        case .play: AnyView(view.focused($focus, equals: .play))
+        case .picture: AnyView(view.focused($focus, equals: .picture))
+        case .edge(let by): AnyView(view.focused($focus, equals: .edge(by)))
+        }
+      }
+      .onChange(of: modes, initial: true) { _, now in model.homeMode.opened(now) }
+      if !below {
+        // the way on, to NEW PITCH, while there is no row to go left from
+        Color.clear.frame(height: 4).focusable().focused($focus, equals: .under).accessibilityHidden(true)
+      }
+    }
+
+    /// Whether the list under the stage has something the remote can go to.
+    private var below: Bool {
+      guard listOn else { return false }
+      switch list.state {
+      case .failed, .offline: return true
+      case .signedOut: return model.accountsOn
+      case .ready: return !(list.rows.isEmpty ? list.fallback : list.rows).filter(shown).isEmpty
+      default: return false
+      }
+    }
+
+    /// Left or Right on the stage comes to its edge: another mode, and the focus goes back.
+    /// From elsewhere the edge is only on the way to PLAY. True where the move ended here.
+    private func turned(_ old: Spot?, _ new: Spot) -> Bool {
+      switch new {
+      case .under:
+        focus = old == .play || old == .picture ? .host : .play
+      case .edge(let by):
+        if old == .play || old == .picture {
+          let modes = modes
+          if let next = HomeModes.beside(model.homeMode.shown(in: modes).id, by: by, in: modes) { model.homeMode.choose(next) }
+          focus = old
+        }
+        if old != .picture { stageFocus() }
+      default: return false
+      }
+      moved = true
+      model.someoneHere()
+      return true
+    }
+
+    /// PLAY, or a locked mode's picture, which has nothing to press.
+    private func stageFocus() {
+      let spot: Spot = model.homeMode.shown(in: modes).locked ? .picture : .play
+      focus = spot
+      Task { @MainActor in
+        for ms in [60, 250, 600] {
+          try? await Task.sleep(for: .milliseconds(ms))
+          guard !covered, focus == nil else { return }
+          focus = spot
+        }
+      }
+    }
+  #endif
 
   @ViewBuilder private var notices: some View {
     if !model.notice.isEmpty {
@@ -1051,34 +1127,3 @@ struct KingShape: Shape {
     return p
   }
 }
-
-#if os(tvOS)
-/// A mode a brand-new player cannot open yet: its name, a lock and what opens it. The remote
-/// reaches it, so that it can be read, and a press starts nothing.
-private struct LockedMode: View {
-  let id: String
-  var body: some View {
-    Button {} label: { Words(id: id) }
-      .buttonStyle(BareButton())
-      .accessibilityLabel(ModeLaunch.title(id) + ". " + ModeLaunch.lockedLine)
-      .accessibilityRemoveTraits(.isButton)
-  }
-  private struct Words: View {
-    let id: String
-    @Environment(\.isFocused) private var focused
-    var body: some View {
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(spacing: 12) {
-          Image(systemName: "lock.fill")
-          Text(ModeLaunch.title(id))
-        }
-        .font(bigDisplay(30))
-        Text(ModeLaunch.lockedLine).font(bigText(24, .semibold)).fixedSize(horizontal: false, vertical: true)
-      }
-      .foregroundStyle(Color.displayInk).opacity(focused ? 1 : 0.6)
-      .padding(.horizontal, 12).padding(.vertical, 6)
-      .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.displayInk, lineWidth: focused ? 5 : 0))
-    }
-  }
-}
-#endif

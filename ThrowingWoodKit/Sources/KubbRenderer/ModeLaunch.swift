@@ -18,6 +18,8 @@ extension Optional where Wrapped == ModeLaunch {
 @MainActor public struct ModeLaunch: Identifiable {
   public nonisolated let id = UUID()
   public var followingHost = false
+  /// Home's "Play a friend": the mode opens on its shared pitch.
+  public var friend = false
   public let variant: String
   let playerName: String
   let access: ModeAccess
@@ -113,5 +115,5 @@ extension Optional where Wrapped == ModeLaunch {
     return ModeAccess.modes.filter { open.contains($0) || shut.contains($0) }.map { Row(id: $0, locked: shut.contains($0)) }
   }
   public struct Row: Identifiable, Equatable, Sendable { public let id: String, locked: Bool }
-  public static var lockedLine: String { gameText("Finish a game of Kubb to open this mode.") }
+  public nonisolated static var lockedLine: String { gameText("Finish a game of Kubb to open this mode.") }
 }

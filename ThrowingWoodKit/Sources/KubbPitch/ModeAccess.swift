@@ -20,8 +20,8 @@ import Observation
     }
   }
 
-  /// In the order Home shows them.
-  public nonisolated static let modes = ["baseball", "speed", "power"]
+  /// In the order Home shows them, the web's (its src/modes/index.js; Art/home/home.json).
+  public nonisolated static let modes = ["baseball", "power", "speed"]
 
   private let defaults: UserDefaults
   private let api: AccountAPI

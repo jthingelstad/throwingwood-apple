@@ -225,6 +225,8 @@ import UIKit
   var feelsPitch: Bool { screen.usesFeedback || modeLaunch != nil }
   /// RESIGN was pressed in the menu, and its question stands in the menu's place.
   var askingResign = false
+  /// The mode Home shows (HomeModesView.swift).
+  let homeMode = HomeModePick.launched()
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
     before: { HandMilestones.shared.played })
@@ -301,13 +303,13 @@ import UIKit
     }
   }
 
-  func showMode(_ id: String, link: PitchLink? = nil, after: (@MainActor () -> Void)? = nil) {
+  func showMode(_ id: String, link: PitchLink? = nil, friend: Bool = false, after: (@MainActor () -> Void)? = nil) {
     guard link == nil || !update.blocksOnline else { screen = .onlineEntry; return }
     var lag: TimeInterval = 0
     #if targetEnvironment(macCatalyst)
     lag = mac.correction
     #endif
-    modeLaunch = ModeLaunch(variant: id, name: playedName, access: modes,
+    var launch = ModeLaunch(variant: id, name: playedName, access: modes,
       account: update.blocksOnline ? nil : account, socket: PitchConfiguration.server(from: settings),
       link: link, lag: lag) { [weak self] learned, wantsAccount in
         guard let self else { return }
@@ -317,6 +319,14 @@ import UIKit
           Task { if await self.signInOrMakeProfile() { self.showMode(id, link: link) } }
         }
       }
+    launch.friend = friend
+    modeLaunch = launch
+  }
+
+  /// "Play a friend" on a mode's Home: its shared pitch, which takes a signed-in player.
+  func playFriend(_ id: String) {
+    guard !update.blocksOnline, account.player?.card == nil else { return showMode(id, friend: true) }
+    Task { if await signInOrMakeProfile() { showMode(id, friend: true) } }
   }
 
   private func guideIfNeeded(then next: @escaping @MainActor () -> Void) -> Bool {
