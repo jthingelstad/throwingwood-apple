@@ -75,10 +75,16 @@ extension Optional where Wrapped == ModeLaunch {
   }
 
   static var root: URL {
+    #if DEBUG
+      // a UI test's own folder: a game another test left would open a new player's mode
+      if let own = ProcessInfo.processInfo.environment["MODE_SAVES_REVIEW"], UUID(uuidString: own) != nil {
+        return URL.temporaryDirectory.appending(path: "review-modes-\(own)")
+      }
+    #endif
     #if os(tvOS)
-    URL.cachesDirectory.appending(path: "solo-modes")
+    return URL.cachesDirectory.appending(path: "solo-modes")
     #else
-    URL.applicationSupportDirectory.appending(path: "solo-modes")
+    return URL.applicationSupportDirectory.appending(path: "solo-modes")
     #endif
   }
   // A save or replay never changes hands with a sign-in or sign-out.
