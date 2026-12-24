@@ -163,7 +163,7 @@ import XCTest
       if mode == "many" { tap("hand.mode.many") }
       if mode == "power" { XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Beta'")).firstMatch.exists) }
       picture(mode + "-setup")
-      if mode == "power" { app.typeKey(.return, modifierFlags: []) } // the setup's main button
+      if mode == "power" { app.typeKey(" ", modifierFlags: []) } // the setup's main button
       else { tap(control("hand.resume").exists ? "hand.resume" : "hand.start") }
       XCTAssertTrue(control("hand.menu").waitForExistence(timeout: 8))
       if control("hand.skipBot").exists { tap("hand.skipBot") }
@@ -182,12 +182,12 @@ import XCTest
         app.buttons["CANCEL"].tap()
         XCTAssertTrue(control("hand.feedback").waitForExistence(timeout: 5), "back on the game's menu")
         XCTAssertFalse(app.buttons["CANCEL"].exists)
-        // The keyboard is the game's again after the field had it: the arrows and Return
-        // choose Continue. (A simulated Esc never reaches an iPhone app, so it is not here.)
+        // The keyboard is the game's again after the field had it: the arrows and Space
+        // choose Continue. (A simulated Esc or Return never reaches an iPhone app.)
         Thread.sleep(forTimeInterval: 2) // the card has gone; the board takes the keyboard after it
         app.typeKey(.downArrow, modifierFlags: [])
-        app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(control("hand.feedback").waitForNonExistence(timeout: 5), "Return presses Continue")
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue(control("hand.feedback").waitForNonExistence(timeout: 5), "Space presses Continue")
         tap("hand.menu")
       }
       tap("hand.close")
