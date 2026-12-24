@@ -10,6 +10,7 @@ import Testing
   enum Stop: String { case aim = "throw", end, raise, place, moves, choose, stuck }
   nonisolated static let saves: [(mode: HandGame.Mode, stop: Stop, by: String)] = [
     (.baseball, .end, "short"), (.power, .end, "best"), (.power, .raise, "short"), (.power, .moves, ""),
+    (.power, .place, "AUTO ALL"),
   ]
   static let folder = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent().appending(path: "ThrowingWoodTVUITests/Saves")
@@ -66,6 +67,49 @@ import Testing
     return stop
   }
 
+  /// The turn's kubbs raised by AUTO ALL, as time passes.
+  private func raiseAll(_ game: HandGame) throws {
+    game.board.raiseRest()
+    for _ in 0..<3000 where game.raising || !game.board.acceptsInput { try game.tick(dt: 1 / 60, at: 0) }
+  }
+
+  /// A game saved while its kubbs wait to be raised, with one of them out twice instead: a
+  /// computer's kubb seldom is, and PLACE comes only then. nil with fewer than two to raise.
+  private func outTwice(_ text: String) throws -> String? {
+    guard var snap = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+      var save = snap["save"] as? [String: Any], var game = save["game"] as? [String: Any],
+      var kubbs = game["kubbs"] as? [String: [String: Any]], game["phase"] as? String == "raise",
+      let current = game["current"] as? String, let half = kubbs[current]?["inkBy"] else { return nil }
+    let lying = kubbs.filter { id, k in
+      id != current && k["where"] as? String == "pitch" && k["inkBy"] != nil
+        && (k["pose"] as? [String: Any])?["standing"] as? Bool != true
+    }
+    guard let id = lying.keys.min() else { return nil }
+    kubbs[id]?["where"] = "punish"
+    kubbs[id]?["inkBy"] = half
+    game["kubbs"] = kubbs
+    game["punishQueue"] = [id]
+    save["game"] = game
+    snap["save"] = save
+    return String(decoding: try JSONSerialization.data(withJSONObject: snap, options: .sortedKeys), as: UTF8.self)
+  }
+
+  /// AUTO ALL, then PLACE, then the throws.
+  private func places(_ text: String) throws -> Bool {
+    var ok = false
+    try game { g in
+      try g.save(.power).write(text)
+      try #require(g.kept(.power) == .resumable, "of an older engine: write it again")
+      try g.resume(.power)
+      guard try next(g) == .raise else { return }
+      try raiseAll(g)
+      guard try next(g) == .place else { return }
+      try g.board.placePunishment()
+      ok = try next(g) != .place
+    }
+    return ok
+  }
+
   private func moves(_ text: String) throws -> Bool {
     var ok = false
     try game { g in
@@ -80,7 +124,7 @@ import Testing
   @Test(arguments: saves.indices) func eachSaveLeadsToItsCard(_ i: Int) throws {
     let (mode, stop, how) = Self.saves[i]
     let text = try String(contentsOf: Self.file(mode, stop), encoding: .utf8)
-    if stop == .moves { #expect(try moves(text)) } else { #expect(try after(text, mode, how) == stop) }
+    if stop == .moves { #expect(try moves(text)) } else if stop == .place { #expect(try places(text)) } else { #expect(try after(text, mode, how) == stop) }
   }
 
   @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_WRITE_REMOTE_SAVES"] == "1", "writes the saves, on request"))
@@ -98,9 +142,14 @@ import Testing
             switch stop {
             case .end, .stuck: return
             case .raise:
-              g.board.raiseRest()
-              // the kubbs go up one after another as time passes
-              for _ in 0..<3000 where g.raising || !g.board.acceptsInput { try g.tick(dt: 1 / 60, at: 0) }
+              if wanted.contains(.place) {
+                try g.board.checkpoint()
+                if let text = try outTwice(#require(try g.save(mode).read())), try places(text) {
+                  try Data(text.utf8).write(to: Self.file(mode, .place), options: .atomic)
+                  wanted.remove(.place)
+                }
+              }
+              try raiseAll(g)
             case .place: try g.board.placePunishment()
             case .choose: try g.bat(first: false)
             case .moves: break
@@ -117,7 +166,7 @@ import Testing
         }
         for text in texts.reversed() where !wanted.isEmpty {
           var found: [Stop] = wanted.contains(.moves) ? (try moves(text) ? [.moves] : []) : []
-          for how in Set(Self.saves.filter { $0.mode == mode && wanted.contains($0.stop) && $0.by != "" }.map(\.by)) {
+          for how in Set(Self.saves.filter { $0.mode == mode && wanted.contains($0.stop) && $0.by != "" && $0.stop != .place }.map(\.by)) {
             let stop = try after(text, mode, how)
             if Self.saves.contains(where: { $0.mode == mode && $0.stop == stop && $0.by == how }) { found.append(stop) }
           }
