@@ -1,9 +1,10 @@
-/// The race hall's colours, a stand-in until they move into kubb-engine. Add nothing else
-/// here: every other scene, piece and pitch colour is the engine's and never a copy in Swift.
+/// The race hall's colours. Scene colours come only from the engine (AGENTS.md); Jamie approved
+/// this one file as an exception for 4.0 on 2026-12-24. They move into kubb-engine after 4.0.
+/// Add nothing else here: every other scene, piece and pitch colour stays the engine's.
 ///
-/// The engine has none for this place. The web keeps them in its own mode code, and each
-/// value is taken from there: src/modes/speed/hall.js (HALL) and src/modes/speed/speedway.js
-/// (PAINT) in throwingwood-web at d0d24381.
+/// The web keeps these in its own mode code, and each value is taken from there:
+/// src/modes/speed/hall.js (HALL) and src/modes/speed/speedway.js (PAINT) in
+/// throwingwood-web at d0d24381.
 enum SpeedwayColors {
   // hall.js, HALL
   static let glass = 0x7dbbcb, far = 0x3f8ba5, cloud = 0xd5e9e4, bar = 0x2f6680
