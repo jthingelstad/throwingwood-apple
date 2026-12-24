@@ -16,8 +16,10 @@ struct ParkPaint: Decodable {
   let roof, roofShade, post, board, cell, bulb, paper, ink: Hex
   let shirts, skin: [Hex]
 
-  // in the bundle and checked by a test: without it there is no app to run
-  static let web: ParkPaint = try! Places.read("ballpark")
+  /// None when the file cannot be read: the renderer then draws the plain Park.
+  static let read: ParkPaint? = try? Places.read("ballpark")
+  /// For the park's own drawing, which only runs with `read` there.
+  static var web: ParkPaint { read! }
 }
 
 /// The park's shapes in metres, in the HOME frame: home's baseline is y = 0, the far one

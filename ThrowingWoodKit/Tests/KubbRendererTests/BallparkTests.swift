@@ -7,10 +7,17 @@ import UniformTypeIdentifiers
 
 /// Baseball Kubb's park, against what the web's modes/baseball/ballpark.js makes.
 @MainActor struct BallparkTests {
-  @Test func theColoursAreTheWebs() {
-    let paint = ParkPaint.web
+  @Test func theColoursAreTheWebs() throws {
+    let paint = try #require(ParkPaint.read, "Places.json is in the bundle")
     #expect(paint.shirts.count == 8 && paint.skin.count == 4)
     #expect(GroundColors(paint.ground).pitch == paint.ground.pitch.rgb)
+  }
+
+  /// A place that is not there, or is not this shape, is an error to fall back from.
+  @Test func aPlaceThatCannotBeReadIsAnErrorAndNotACrash() {
+    struct Other: Decodable { let nothing: Places.Hex }
+    #expect(throws: (any Error).self) { try Places.read("nowhere", as: ParkPaint.self) }
+    #expect(throws: (any Error).self) { try Places.read("ballpark", as: Other.self) }
   }
 
   /// Home plate is behind the home side whichever end is drawn, and before the lag's winner
