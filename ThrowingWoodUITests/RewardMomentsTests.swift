@@ -122,6 +122,7 @@ import XCTest
     if any(app, "hand.skipBot").exists { tap(app, "hand.skipBot") }
     tap(app, "hand.menu")
     tap(app, "hand.resign")
+    tap(app, "hand.resign.yes")
   }
 
   func testAModesGameSaysItsBadgesAndHomeItsChips() throws {

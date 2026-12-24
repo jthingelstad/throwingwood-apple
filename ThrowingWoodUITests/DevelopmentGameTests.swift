@@ -133,6 +133,11 @@ import XCTest
     }
     tap("menu")
     tap("resign")
+    tap("resign.no")
+    XCTAssertTrue(element("menu").waitForExistence(timeout: 5), "KEEP PLAYING goes on")
+    tap("menu")
+    tap("resign")
+    tap("resign.yes")
     XCTAssertTrue(element("endTitle").waitForExistence(timeout: 12))
     XCTAssertTrue(final.split(separator: "|").contains { word in
       app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", String(word))).firstMatch.exists

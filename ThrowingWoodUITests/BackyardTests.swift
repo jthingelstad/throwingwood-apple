@@ -68,6 +68,11 @@ import XCTest
     XCTAssertTrue(menu.appears(within: 10))
     menu.tap()
     app.buttons["RESIGN"].tap()
+    app.buttons["resign-no"].tap()
+    XCTAssertTrue(menu.appears(within: 5), "KEEP PLAYING goes on")
+    menu.tap()
+    app.buttons["RESIGN"].tap()
+    app.buttons["resign-yes"].tap()
     let again = app.buttons["rematch"]
     XCTAssertTrue(again.appears(within: 15), "the end card")
     again.tap()

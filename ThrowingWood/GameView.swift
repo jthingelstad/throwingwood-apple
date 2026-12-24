@@ -257,7 +257,7 @@ struct GameView: View {
           model?.receiveMove(target)
         }, feedback: { [model = self.model] report, done in
           AnyView(ModeFeedback(model: model, report: report, done: done))
-        }, strip: { AnyView(ScoreStrip($0)) })
+        }, strip: { AnyView(ScoreStrip($0)) }, feel: { [weak model = self.model] in model?.feedback.attach($0) })
         .id(route.id)
         .interactiveDismissDisabled()
       }

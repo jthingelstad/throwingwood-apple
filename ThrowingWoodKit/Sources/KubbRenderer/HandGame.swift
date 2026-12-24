@@ -188,7 +188,7 @@ struct BaseballScore: Decodable, Equatable {
       scene.marker = nil
       scene.thrower = nil
     }
-    return scene
+    return board.aimed(scene, device: lesson == nil ? level : "easy", swinging: swinging)
   }
 
   var canThrow: Bool { active && playable && board.canAim && !awaitingLanding && clock.canThrow(race) }

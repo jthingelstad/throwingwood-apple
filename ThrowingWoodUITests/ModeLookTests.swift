@@ -40,7 +40,8 @@ import XCTest
     func leave() {
       let end = Date().addingTimeInterval(40)
       while Date() < end, !control("hand.endTitle").waitForExistence(timeout: 1) {
-        if control("hand.resign").exists, control("hand.resign").isHittable { control("hand.resign").tap() }
+        if control("hand.resign.yes").exists, control("hand.resign.yes").isHittable { control("hand.resign.yes").tap() }
+        else if control("hand.resign").exists, control("hand.resign").isHittable { control("hand.resign").tap() }
         else if control("hand.menu").exists, control("hand.menu").isHittable { control("hand.menu").tap() }
       }
       XCTAssertTrue(control("hand.endTitle").exists)
@@ -124,7 +125,8 @@ import XCTest
       // out of reach for a moment too: look again, for half a minute at most.
       let end = Date().addingTimeInterval(30)
       while Date() < end, !control("hand.endTitle").waitForExistence(timeout: 1) {
-        if control("hand.resign").exists, control("hand.resign").isHittable { control("hand.resign").tap() }
+        if control("hand.resign.yes").exists, control("hand.resign.yes").isHittable { picture("resign"); control("hand.resign.yes").tap() }
+        else if control("hand.resign").exists, control("hand.resign").isHittable { control("hand.resign").tap() }
         else if control("hand.menu").exists, control("hand.menu").isHittable { control("hand.menu").tap() }
       }
       XCTAssertTrue(control("hand.endTitle").waitForExistence(timeout: 20))

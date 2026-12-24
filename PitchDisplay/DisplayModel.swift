@@ -288,6 +288,7 @@ import SwiftUI
       didSet {
         guard (modeLaunch == nil) != (oldValue == nil) else { return }
         if modeLaunch != nil { suspendKiosk() }
+        syncLevel()
         remote()  // leaving it is someone here: the menu, not the screensaver
         syncIdle()
       }
@@ -963,7 +964,7 @@ import SwiftUI
   /// The mix's level: the attract match's quiet (or silent) sound on the start screen, a
   /// pitch's match at full.
   private func syncLevel() {
-    audio?.level = screen == .start ? (attractSound ? Self.quietLevel : 0) : 1
+    audio?.level = screen == .start && !modeOpen ? (attractSound ? Self.quietLevel : 0) : 1
   }
 
   private func prepareSound() {
@@ -979,9 +980,18 @@ import SwiftUI
     }
   }
 
-  private func attachSound(_ board: PitchSession) {
+  /// Whether a mode's game is over the screen, and so what is heard.
+  private var modeOpen: Bool {
+    #if os(tvOS)
+      modeLaunch != nil
+    #else
+      false
+    #endif
+  }
+
+  func attachSound(_ board: PitchSession, mode: Bool = false) {
     board.onFeedback = { [weak self, weak board] cue in
-      guard let self, active, replay == nil, let s = cue.sound else { return }
+      guard let self, active, replay == nil, mode == modeOpen, let s = cue.sound else { return }
       audio?.play(s, scene: board?.scene.look, calm: UIAccessibility.isReduceMotionEnabled)
     }
     board.cancelFeedback = { [weak self] in self?.audio?.silence() }

@@ -267,8 +267,12 @@ struct MatchMenu: View {
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.screenGeometry) private var screen
   var body: some View {
+    if model.askingResign { ResignQuestion(model: model, pitch: pitch) } else { menu }
+  }
+
+  private var menu: some View {
     let footInRows = FootInRows.at(type, wide: screen.wide)
-    CardScreen(width: 400) {
+    return CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Menu")).cardTitle()
         MenuRows(model: model, feedback: !model.kidMatchShown) { model.screen = .match }
@@ -290,12 +294,40 @@ struct MatchMenu: View {
 
   private var resign: some View {
     QuietButton(pitch.need?.resignPending == nil ? gameText("RESIGN") : gameText("RESIGNING…")) {
-      model.perform {
-        try pitch.resign()
-        model.count(.matchResigned)
-        model.screen = .match
-      }
+      model.askingResign = true
     }.disabled(pitch.need?.resignPending != nil)
+  }
+}
+
+/// RESIGN asks first, in the menu's own place (the web's src/ui/menu.js `askResign`).
+private struct ResignQuestion: View {
+  let model: GameModel
+  let pitch: PitchSession
+  var body: some View {
+    CardScreen(width: 400) {
+      VStack(alignment: .leading, spacing: TW.rowGap) {
+        Text(gameText("Resign this game?")).cardTitle()
+        Text(gameText("This cannot be undone."))
+      }
+    } buttons: {
+      VStack(alignment: .leading, spacing: 8) {
+        Button { model.screen = .match } label: {
+          Text(gameText("KEEP PLAYING")).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+        }
+          .buttonStyle(WoodButton(accent: true))
+          .accessibilityIdentifier("resign-no")
+        HStack {
+          Spacer()
+          QuietButton(gameText("RESIGN")) {
+            model.perform {
+              try pitch.resign()
+              model.count(.matchResigned)
+              model.screen = .match
+            }
+          }.accessibilityIdentifier("resign-yes")
+        }
+      }
+    }
   }
 }
 

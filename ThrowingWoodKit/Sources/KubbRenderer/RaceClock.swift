@@ -109,6 +109,10 @@ extension RaceScore {
   private var saved: Int?
   private var previous: Int?
   private(set) var ms = 0
+  /// The count's last step heard, and whether any of it was: someone who comes in later
+  /// hears no GO (the web's src/modes/speed/countdown.js).
+  private var step: Int?
+  private var counted = false
 
   /// The other lanes' throws, and their pieces by where the pitch stands (Rivals.swift).
   let rivals = Rivals()
@@ -116,7 +120,21 @@ extension RaceScore {
   /// The race after the last frame, which the board takes only once your baton has landed.
   private(set) var latest: RaceScore?
 
-  func reset() { anchor = nil; saved = nil; previous = nil; ms = 0; rivals.reset(); beside = [:]; latest = nil }
+  func reset() {
+    anchor = nil; saved = nil; previous = nil; ms = 0; step = nil; counted = false
+    rivals.reset(); beside = [:]; latest = nil
+  }
+
+  /// What the count to GO gives now, once a step: 3, 2 and 1, then GO.
+  func beat(_ score: RaceScore) -> PitchFeedback? {
+    guard score.phase != "over" else { counted = false; return nil }
+    let now = ms >= 0 ? 4 : min(3, max(1, (ms + score.countdown) * 3 / max(1, score.countdown) + 1))
+    guard now != step else { return nil }
+    step = now
+    if now < 4 { counted = true; return PitchFeedback(sound: .count(gain: 0.5)) }
+    defer { counted = false }
+    return counted ? PitchFeedback(sound: .go, haptic: .go) : nil
+  }
   func pause() { if anchor != nil { saved = ms; anchor = nil } }
 
   /// The race's own time: it stands still where the race ended, though this clock runs on. A
@@ -182,6 +200,7 @@ extension RaceScore {
       // frame bounded so an eight-player final remains navigable.
       if score.computersOnly == true { ms = max(ms, (previous ?? ms) + 300) }
     }
+    if let beat = beat(score) { board.onFeedback?(beat) }
     if board.playing { _ = try board.tick(dt) }
     guard hand != nil || previous == nil || abs(ms - (previous ?? ms)) >= 16 || score.phase == "over" else { return }
     if score.phase == "over" {

@@ -255,7 +255,7 @@ private struct ModeReactions: View {
     .onAppear { model.feedback.onPitch = true }
     .onDisappear {
       model.emoteOpen = false
-      model.feedback.onPitch = model.screen.usesFeedback
+      model.feedback.onPitch = model.feelsPitch
     }
   }
 }

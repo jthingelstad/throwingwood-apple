@@ -647,7 +647,7 @@ import UIKit
     let reduced = UIAccessibility.isReduceMotionEnabled
     pitch.useLook(look, reduced: reduced)
     let shownCamera = pitch.shownCamera
-    let shownScene = pitch.scene
+    let shownScene = pitch.aimed(pitch.scene, device: model.timedThrowLevel, swinging: input.running)
     let now = CACurrentMediaTime()
     king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
       PitchRenderer.draw(
