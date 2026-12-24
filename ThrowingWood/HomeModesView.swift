@@ -262,6 +262,7 @@ struct ModeCard: View {
             .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 2.5))
         } else if let image = HomeArt.mode(scenery: mode.id, points: 52, scale: scale) {
           Image(decorative: image, scale: scale).resizable().scaledToFill().frame(width: 52, height: 52).clipShape(Circle())
+            .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 2.5))
         }
         VStack(alignment: .leading, spacing: 4) {
           Text(mode.place).font(displayFont(24, relativeTo: .title2)).foregroundStyle(Color.woodInk)
@@ -296,7 +297,7 @@ struct ModeCard: View {
           .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 6))
           .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.woodInk, lineWidth: 2))
           // over the card's edge by its foot, clear of the head however big the words are
-          .alignmentGuide(.top) { $0[.bottom] - 14 }.offset(x: 18)
+          .alignmentGuide(.top) { $0[.bottom] - 10 }.offset(x: 18)
       }
     }
     .accessibilityElement(children: .contain)
