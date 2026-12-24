@@ -180,7 +180,9 @@ struct ChipsRow: View {
         Text(row.name).font(bodyFont(16, .semibold)).foregroundStyle(Color.woodInk)
         Spacer(minLength: 8)
         // a spend (an emote bought) reads with a minus sign, styled as the rest (the web's chips-plus)
-        Text(ChipsWords.amount(payment.amount)).font(bodyFont(16, .bold)).foregroundStyle(Color.woodInk)
+        if let amount = ChipsWords.amount(payment) {
+          Text(amount).font(bodyFont(16, .bold)).foregroundStyle(Color.woodInk)
+        }
       }
       if !row.line.isEmpty { Text(row.line).helperText() }
     }

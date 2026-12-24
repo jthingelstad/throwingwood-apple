@@ -18,6 +18,18 @@ import Testing
      ],"preview":false}
     """#
 
+  /// A gift of only an emote reads as the api sends it, with its words and no amount; every
+  /// other row keeps its amount, a zero one too.
+  @Test func aGiftOfOnlyAnEmoteShowsNoAmount() throws {
+    let node = try JSONNode.parse(
+      #"{"balance":1,"today":{"paid":0,"of":5},"recent":[{"at":2,"kind":"gift","amount":0,"gift":"a","emote":"popcorn-kubb"},{"at":1,"kind":"gift","amount":100,"gift":"b","emote":"popcorn-kubb"}]}"#)
+    let recent = try #require(MyChips.read(node)).recent
+    #expect(recent.map { ChipsWords.amount($0) } == [nil, "+100"])
+    #expect(ChipsWords.row(recent[0], emoteName: { _ in "Popcorn Kubb" }) { _ in nil } == ("A gift", "With Popcorn Kubb"))
+    #expect(ChipsWords.amount(ChipsPayment(at: 0, amount: 0, kind: .badge(id: "double", level: "club"))) == "+0")
+    #expect(ChipsWords.amount(ChipsPayment(at: 0, amount: -250, kind: .emote(id: "wave"))) == "\u{2212}250")
+  }
+
   @Test func theAnswerIsReadAsTheWebReadsIt() throws {
     let chips = try #require(MyChips.read(try JSONNode.parse(Self.answer)))
     #expect(chips.balance == 1240 && chips.paid == 2 && chips.of == 5 && chips.left == 3 && chips.streak == 3)

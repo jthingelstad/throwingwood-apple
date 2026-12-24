@@ -100,6 +100,48 @@ public struct NewsCalls: Sendable {
   }
 }
 
+/// When the home asks `account/news` (the web's offerGifts, web 3.2.70): as it opens and
+/// when the player comes back to it, at most every five minutes an account, and never while
+/// an ask is out or a card waits or shows. An ask that failed, or an emote the catalog could
+/// not show yet, lets the next return ask.
+public struct GiftAsks: Equatable, Sendable {
+  /// The least time between two asks for one account.
+  public static let again: TimeInterval = 300
+
+  /// The account last asked for, and when.
+  private var asked: (id: String, at: Date)?
+  /// The account being asked for, or whose card waits or shows.
+  private var busy: String?
+
+  public init() {}
+
+  public static func == (a: GiftAsks, b: GiftAsks) -> Bool {
+    a.asked?.id == b.asked?.id && a.asked?.at == b.asked?.at && a.busy == b.busy
+  }
+
+  /// True when this account may ask now, and then the ask is out.
+  public mutating func start(_ id: String, now: Date = Date()) -> Bool {
+    guard busy != id else { return false }
+    // a clock set back asks again rather than waiting for it
+    if let asked, asked.id == id, now >= asked.at, now.timeIntervalSince(asked.at) < Self.again { return false }
+    busy = id
+    asked = (id, now)
+    return true
+  }
+
+  /// No ask is out for this account and no card of its gifts waits or shows. `retry`: the
+  /// next return may ask at once.
+  public mutating func done(_ id: String, retry: Bool = false) {
+    if busy == id { busy = nil }
+    if retry { self.retry(id) }
+  }
+
+  /// The next ask need not wait out the five minutes (a card may still show).
+  public mutating func retry(_ id: String) {
+    if asked?.id == id { asked = nil }
+  }
+}
+
 /// What the gift card shows (the web's giftView): one gift with an emote the catalog
 /// knows is the emote card, one gift otherwise the chips card, more the list.
 public struct GiftView: Equatable, Sendable {
@@ -127,13 +169,16 @@ public struct GiftView: Equatable, Sendable {
   /// More than one gift: the band says "Gifts".
   public var many: Bool { items.count > 1 }
 
-  /// `known` says whether the emote catalog has an id; `locker` whether the Locker (and
-  /// its Shop) is there. Nil for no gifts.
-  public static func of(_ gifts: [Gift], known: (String) -> Bool, locker: Bool) -> GiftView? {
-    let items = gifts.map {
-      Item(
-        id: $0.id, chips: max(0, $0.chips), emote: $0.emote.flatMap { known($0) ? $0 : nil }, title: $0.title,
-        message: $0.message)
+  /// `known` says whether the emote catalog has an id, nil while no catalog is in; `locker`
+  /// whether the Locker (and its Shop) is there. A gift whose emote cannot be shown (no
+  /// catalog, or one that does not know it and no chips to show in its place) is held back:
+  /// not on the card nor in `ids`, so never marked seen before the player saw it. Nil when
+  /// none is left.
+  public static func of(_ gifts: [Gift], known: ((String) -> Bool)?, locker: Bool) -> GiftView? {
+    let items = gifts.compactMap { g -> Item? in
+      let emote = g.emote.flatMap { known?($0) == true ? $0 : nil }
+      if g.emote != nil, emote == nil, known == nil || g.chips <= 0 { return nil }
+      return Item(id: g.id, chips: max(0, g.chips), emote: emote, title: g.title, message: g.message)
     }
     guard let first = items.first else { return nil }
     let kind: Kind = items.count > 1 ? .several : first.emote != nil ? .emote : .chips
@@ -166,6 +211,9 @@ public enum GiftWords {
     case .ok: ok
     }
   }
+
+  /// The one emote's headline: the gift's own title, "A new emote" without one.
+  public static func headline(_ item: GiftView.Item) -> String { item.title.isEmpty ? newEmote : item.title }
 
   /// An emote's tier chip: "Flag" for a flag, else its tier's name.
   public static func tier(_ e: Emote?) -> String? {
