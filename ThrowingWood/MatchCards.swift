@@ -555,7 +555,7 @@ struct MatchScreen: View {
   /// The throw's steps show while this player's throw is aimed and nothing is said over it:
   /// not under the turn's cue, which stands where they do (on the web the cue covers them).
   private func stepsShown(_ n: MatchNeed) -> Bool {
-    pitch.canAim && pitch.acceptsInput && !playing && model.result == nil && pitch.held == nil
+    pitch.showsSteps && pitch.canAim && pitch.acceptsInput && !playing && model.result == nil && pitch.held == nil
       && !pitch.standHeld && pitch.cue == nil && trayShown(n)
   }
 
