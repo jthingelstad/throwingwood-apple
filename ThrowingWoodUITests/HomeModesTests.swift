@@ -141,10 +141,11 @@ import XCTest
   /// An iPad on its side or a wide window: the picture in the middle of the window with the
   /// mode's card and the tiles in the corners under it, none over another, and the keys.
   func testAWideWindowHasThePictureInTheMiddle() throws {
+    guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("an iPad's width") }
     XCUIDevice.shared.orientation = .landscapeLeft
+    defer { XCUIDevice.shared.orientation = .portrait }
     start()
     let window = app.windows.firstMatch.frame
-    try XCTSkipUnless(window.width >= 1000, "an iPad's width")
     for name in Self.modes {
       shows(name)
       let kubb = name == "Kubb"
