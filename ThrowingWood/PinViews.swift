@@ -68,6 +68,7 @@ struct PinGateCard: View {
   let gate: PinGate
   /// JUST WATCH: someone joining to play may watch instead (asked for the PIN too).
   var watch: (() -> Void)?
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     CardScreen(width: 400) {
@@ -77,7 +78,7 @@ struct PinGateCard: View {
           Text(PinWords.label).labelStyle().foregroundStyle(Color.woodMuted)
           PinBoxes(digits: gate.digits, spoken: gate.spokenValue)
             .modifier(Shake(times: CGFloat(gate.wrongs)))
-            .animation(.linear(duration: 0.4), value: gate.wrongs)
+            .animation(still ? nil : .linear(duration: 0.4), value: gate.wrongs)
           Text(gate.said ?? gate.has)
             .font(bodyFont(15, gate.said == nil ? .regular : .bold))
             .foregroundStyle(gate.said == nil ? Color.woodMuted : Color.woodInk)
