@@ -1303,23 +1303,28 @@ private struct HandLook: ButtonStyle {
 private struct HandFace: View {
   let label: ButtonStyleConfiguration.Label
   let pressed, active: Bool
+  @Environment(\.isEnabled) private var enabled
+  @Environment(\.handCard) private var card
   #if os(tvOS)
   @Environment(\.isFocused) private var focused
   #else
   private let focused = false
   #endif
+  /// On a card, a button that cannot be pressed looks it. The pitch's own buttons are off
+  /// for a throw at a time and keep their look.
+  private var off: Bool { card && !enabled }
   var body: some View {
     label
       .font(.custom("LondrinaSolid-Black", size: 21 * HandScale.of, relativeTo: .headline))
       .multilineTextAlignment(.center)
       .minimumScaleFactor(0.78)
-      .foregroundStyle(.black)
+      .foregroundStyle(.black.opacity(off ? 0.62 : 1))
       .padding(.horizontal, 6)
       .frame(maxWidth: .infinity, minHeight: 48 * HandScale.of)
       .background(active ? Color(red: 1, green: 0.76, blue: 0.12) : handPaper,
                   in: RoundedRectangle(cornerRadius: 6))
-      .overlay(RoundedRectangle(cornerRadius: 6).stroke(.black, lineWidth: 2.5))
-      .background(RoundedRectangle(cornerRadius: 6).fill(.black).offset(y: pressed ? 0 : 2))
+      .overlay(RoundedRectangle(cornerRadius: 6).stroke(.black.opacity(off ? 0.3 : 1), lineWidth: off ? 1.5 : 2.5))
+      .background(RoundedRectangle(cornerRadius: 6).fill(.black.opacity(off ? 0 : 1)).offset(y: pressed ? 0 : 2))
       .offset(y: pressed ? 2 : 0)
       // round the button, not over it: a row with two lines of words fills it to the edge
       .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.black, lineWidth: focused ? 5 : 0).padding(-4))
