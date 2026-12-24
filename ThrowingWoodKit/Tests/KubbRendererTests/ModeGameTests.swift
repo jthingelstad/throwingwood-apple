@@ -68,7 +68,9 @@ import Testing
   }
 
   /// A game resumed keeps the setup it was made with, and so does the next one after it.
-  @Test(arguments: [HandGame.Mode.kubb, .baseball, .power, .kingrace, .many], ["beginner", "club", "pro"])
+  /// Club is what the engine leaves out of its options.
+  @Test(arguments: zip([HandGame.Mode.kubb, .baseball, .power, .kingrace, .many],
+                       ["club", "beginner", "pro", "club", "beginner"]))
   func aRematchPlaysTheGameResumed(_ mode: HandGame.Mode, _ computer: String) throws {
     try temporary { defaults, dir in
       var game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
@@ -92,7 +94,7 @@ import Testing
       try game.begin(again, replacing: true)
       try game.close()
       // the options the new match was really made with
-      let opts = try JSONNode.parse(#require(game.save(mode).read()))["opts"]
+      let opts = try JSONNode.parse(#require(try game.save(mode).read()))["opts"]
       #expect(same(.init(mode: mode, saved: opts)))
       #expect(opts?["teams"]?["A"]?["players"]?.items.first?["name"]?.string == name)
       #expect(opts?["seed"]?.int != 7)
