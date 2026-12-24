@@ -87,7 +87,7 @@ extension Optional where Wrapped == ModeLaunch {
   public static func choices(access: ModeAccess, player: Account?, defaults: UserDefaults = .standard) -> [String] {
     ModeAccess.modes.filter { id in
       (access.returning && access.offers(id)) || hasSave(id, player: player)
-        || (access.paused(id) && player.map { BaseballPlayer.recent(id, owner: $0.id, defaults: defaults) != nil } == true)
+        || player.map { BaseballPlayer.recent(id, owner: $0.id, defaults: defaults) != nil } == true
     }
   }
 }
