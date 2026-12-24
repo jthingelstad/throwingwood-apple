@@ -255,10 +255,16 @@ import Testing
       // nothing heard yet
       #expect(ModeAccess.modes.allSatisfy(access.offers))
       #expect(!access.offers("kubb") && !access.offers("lesson"))
-      // a brand-new player sees Kubb alone
+      // a brand-new player sees them locked, and a paused one not at all
+      @MainActor func home() -> [ModeLaunch.Row] { ModeLaunch.home(access: access, player: player, defaults: defaults) }
+      #expect(home() == ModeAccess.modes.map { .init(id: $0, locked: true) })
+      access.update(Data(#"{"engine":"4.1","public":["speed"],"disabled":["speed"],"beta":[]}"#.utf8))
+      #expect(home() == [.init(id: "baseball", locked: true), .init(id: "power", locked: true)])
+      access.update(Data(#"{"engine":"4.1","public":["speed"],"disabled":[],"beta":[]}"#.utf8))
       #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults).isEmpty)
       #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults).isEmpty)
       access.finished()
+      #expect(home() == ModeAccess.modes.map { .init(id: $0, locked: false) })
       #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults) == ModeAccess.modes)
       #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults) == ModeAccess.modes)
       // not in `public` hides nothing; `disabled` does, for a signed-in player too
@@ -287,7 +293,7 @@ import Testing
   }
 
   /// A new player who opened a friend's link and left before throwing finds that game's mode
-  /// on Home; the others stay hidden.
+  /// on Home, open; the others stay locked.
   @Test func aFriendsGameKeepsItsModeInReach() throws {
     try temporary { defaults, _ in
       let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
@@ -296,12 +302,14 @@ import Testing
       let player = Account(id: "123", email: "local@test.invalid", newsletter: false, card: nil)
       defaults.set("k7mpq2rstwxy", forKey: "com.throwingwood.modes.baseball.123")
       #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults) == ["baseball"])
+      #expect(ModeLaunch.home(access: access, player: player, defaults: defaults)
+        == [.init(id: "baseball", locked: false), .init(id: "speed", locked: true), .init(id: "power", locked: true)])
       #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults).isEmpty)
     }
   }
 
   /// A first run signed out with no network: nothing is kept and `GET modes` never answers.
-  /// Every mode still opens (a link, or Home after the first throw).
+  /// Every mode still opens (a link, or Home after the first match).
   @Test func aFirstRunOfflineOffersEveryMode() async throws {
     let suite = "mode-offline-\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
@@ -309,7 +317,7 @@ import Testing
     let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
                          session: MemoryAccountSession())
     let hand = HandMilestones(defaults: defaults) { _ in }
-    let access = ModeAccess(api: api, defaults: defaults, begun: { hand.begun })
+    let access = ModeAccess(api: api, defaults: defaults, before: { hand.played })
     await access.refresh()
     #expect(access.list == nil)
     for id in ModeAccess.modes {
@@ -318,34 +326,38 @@ import Testing
       #expect(launch.canStart, "\(id)")
     }
     _ = hand.released()
+    #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults).isEmpty)
+    hand.finished()
     #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults) == ModeAccess.modes)
   }
 
-  @Test func aFirstThrowLessonOrMatchShowsTheModes() throws {
+  @Test func onlyAFinishedMatchOpensTheModes() throws {
     let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
                          session: MemoryAccountSession())
     let ways: [(String, @MainActor (HandMilestones, UserDefaults) -> Void, Bool)] = [
       ("nothing", { _, _ in }, false),
       ("a lesson skipped", { m, _ in m.lesson(skipped: true) }, false),
-      ("a lesson finished", { m, _ in m.lesson(skipped: false) }, true),
-      ("a throw", { m, _ in _ = m.released() }, true),
+      ("a lesson finished", { m, _ in m.lesson(skipped: false) }, false),
+      ("a throw", { m, _ in _ = m.released() }, false),
       ("a match", { m, _ in m.finished() }, true),
     ]
     for (name, play, shown) in ways {
       try temporary { defaults, _ in
         defaults.removeObject(forKey: HandGame.learned)
         let hand = HandMilestones(defaults: defaults) { _ in }
-        let access = ModeAccess(api: api, defaults: defaults, begun: { hand.begun })
+        let access = ModeAccess(api: api, defaults: defaults, before: { hand.played })
         #expect(!access.returning)
         play(hand, defaults)
         #expect(access.returning == shown, "\(name)")
-        #expect(HandMilestones(defaults: defaults) { _ in }.begun == shown, "\(name), kept")
+        #expect(HandMilestones(defaults: defaults) { _ in }.played == shown, "\(name), kept")
+        // a throw is no first visit any more, and still opens nothing
+        #expect(hand.firstVisit == !["a throw", "a match"].contains(name), "\(name)")
       }
     }
     // thrown before 4.0
     try temporary { defaults, _ in
       defaults.set(3, forKey: "pitch.throwsMade")
-      #expect(HandMilestones(defaults: defaults) { _ in }.begun)
+      #expect(HandMilestones(defaults: defaults) { _ in }.played)
     }
   }
 

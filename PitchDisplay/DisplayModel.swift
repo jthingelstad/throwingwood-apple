@@ -293,7 +293,7 @@ import SwiftUI
       }
     }
     @ObservationIgnored lazy var modes: ModeAccess = {
-      let access = ModeAccess(api: account.api, begun: { HandMilestones.shared.begun })
+      let access = ModeAccess(api: account.api, before: { HandMilestones.shared.played })
       // the TV keeps no games; its lag is measured before the first throw on it
       access.upgraded(played: TVLatency.stored != nil, taught: HandMilestones.shared.taught)
       return access

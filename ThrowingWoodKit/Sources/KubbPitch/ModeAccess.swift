@@ -28,21 +28,22 @@ import Observation
   private let key: String
   public private(set) var list: PublicList?
   private var played: Bool
-  @ObservationIgnored private let begun: @MainActor () -> Bool
+  @ObservationIgnored private let before: @MainActor () -> Bool
   @ObservationIgnored private var asked: String?
   private var revision = 0
 
-  /// Not a brand-new player, who sees Kubb alone on Home until a first game: one finished
-  /// here (`finished`), a throw or a lesson of theirs (`begun`), or games on their account.
-  public var returning: Bool { played || begun() }
+  /// Not a brand-new player, for whom Home shows the other modes locked (the web's
+  /// docs/MODES.md "Who may open one"): a match of any mode finished here (`finished`), a
+  /// throw made before 4.0 (`before`), or games on their account.
+  public var returning: Bool { played || before() }
 
   public init(api: AccountAPI, defaults: UserDefaults = .standard, returning: Bool = false,
-              begun: @escaping @MainActor () -> Bool = { false }) {
+              before: @escaping @MainActor () -> Bool = { false }) {
     self.defaults = defaults
     self.api = AccountAPI(base: api.base, appVersion: api.appVersion, session: MemoryAccountSession())
     key = "pitch.publicModes.4.1." + api.base.absoluteString
     list = defaults.data(forKey: key).flatMap(PublicList.validated)
-    self.begun = begun
+    self.before = before
     played = returning || defaults.bool(forKey: "pitch.finishedGame")
   }
 
