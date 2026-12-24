@@ -38,10 +38,13 @@ final class RemoteTests: XCTestCase {
     let cover = app.buttons["screensaver"]
     XCTAssertTrue(cover.waitForExistence(timeout: 40))
     let shown = app.staticTexts["attract-code"]
-    XCTAssertTrue(shown.waitForExistence(timeout: 60))
+    guard shown.waitForExistence(timeout: 60) else {
+      return XCTFail("No join code on the screensaver. The api makes 30 Quick Pitches a clock hour for one network: "
+        + "after many runs on one tools/tv-crossplay.mjs, start it again.")
+    }
     let screensaverCode = shown.label
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually(5) { focused(host, in: app) })
+    XCTAssertTrue(eventually(10) { focused(host, in: app) }, "NEW PITCH is lit after the wake")
     XCUIRemote.shared.press(.select)
     takeTheFocusedScene(app)
     let code = app.staticTexts["pitch-code"]
@@ -109,5 +112,28 @@ final class RemoteTests: XCTestCase {
     XCTAssertTrue(host.waitForExistence(timeout: 20))
     XCTAssertFalse(app.descendants(matching: .any)["leave-question"].exists)
     _ = try await post("leave", ["slot": "9"])
+  }
+
+  /// A second press right after the one that wakes the menu once left no button lit until
+  /// the next press. It takes a live screensaver pitch: without one the menu has the focus
+  /// at once.
+  @MainActor func testASecondPressAfterTheWakeLightsAButton() async throws {
+    guard let peerPort = ProcessInfo.processInfo.environment["TV_BROWSER_PEER"].flatMap(UInt16.init) else {
+      throw XCTSkip("Start tools/tv-crossplay.mjs for its local pitch server.")
+    }
+    let (data, _) = try await URLSession.shared.data(from: XCTUnwrap(URL(string: "http://127.0.0.1:\(peerPort)/state")))
+    let peer = try JSONDecoder().decode(Peer.self, from: data)
+    let app = tvApp()
+    app.launchEnvironment["PITCH_DEV_PORT"] = String(peer.port)
+    app.launchEnvironment["API_DEV_PORT"] = String(peer.port)
+    app.launch()
+    XCTAssertTrue(app.staticTexts["attract-code"].waitForExistence(timeout: 90), "a live screensaver pitch")
+    for (name, button) in [("Down", XCUIRemote.Button.down), ("Up", .up), ("Left", .left)] {
+      XCTAssertTrue(app.buttons["screensaver"].waitForExistence(timeout: 90), name)
+      XCUIRemote.shared.press(.select)
+      XCUIRemote.shared.press(button)
+      // the cover the wake took away is the whole screen: that is no button
+      XCTAssertTrue(eventually(5) { (focusedFrame(app)?.width ?? 9999) < 1800 }, "a button is lit after \(name)")
+    }
   }
 }

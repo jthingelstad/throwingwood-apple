@@ -492,6 +492,11 @@ TEST_RUNNER_TV_BROWSER_PEER=18553 TEST_RUNNER_TV_SITE_PORT=4422 TEST_RUNNER_TV_A
   -only-testing:ThrowingWoodTVUITests/CrossplayTests
 ```
 
+One helper lasts about 30 launches in a clock hour: the api makes 30 Quick Pitches an hour
+for one network, the local one too, and each launch takes one for the screensaver. After
+that the screensaver has no join code and NEW PITCH says it couldn't make the pitch. Start
+the helper again before a long repeat (`scripts/ui-lane.sh` starts one for each suite).
+
 `TEST_RUNNER_TV_COMPUTERS=B,B` (or `A,B,B`) has the TV add those computer players with the
 remote once the browser is on Team A, so the browser plays against (or beside) computers the
 TV runs, every action still at the browser's hash. `LobbyComputersTests` needs only the
