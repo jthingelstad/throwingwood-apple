@@ -133,13 +133,10 @@ Worth showing, gameplay only (Jamie, 2026-11-22: "show gameplay"), best first:
 9. Camping.
 10. An online match with friends, with invented names.
 
-**How to make them.** `tools/store-snapshots.sh` and `tools/solo-snapshots.py` drive a
-simulator, so they cannot do it. The Mac smoke check can: `ThrowingWood/MacSmoke.swift`
-already draws its own window to a file, with no desktop around it. It needs three things: a
-window with 1440 × 900 points of content, `format.scale = 2` (1 now), and a review
-fixture for each screen. Then `tools/flatten-png.swift` removes the transparency, and
-`tools/asc-upload-media.py shots APP_DESKTOP <files>` uploads them, on Jamie's word. The
-run opens windows, so do it when nobody is using that Mac.
+**How to make them.** `tools/store-pictures.sh <web checkout> mac -` plays a match in each
+mode up to the moment wanted, and the Mac smoke check (`ThrowingWood/MacSmoke.swift`) draws it
+at 2880 × 1800 (docs/store/PICTURES.md). The run opens windows, so do it when nobody is using
+that Mac. `tools/asc-upload-media.py shots APP_DESKTOP <files>` uploads them, on Jamie's word.
 
 ## Apple's pages
 
