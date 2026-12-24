@@ -66,23 +66,6 @@ struct HomeScenery: View {
   }
 }
 
-/// Words that read over any scenery: ink on a paper outline.
-private struct OutlinedLine: View {
-  let text: String
-  let size: CGFloat
-  var body: some View {
-    let face = Text(text).font(bodyFont(size, .bold, relativeTo: .subheadline)).multilineTextAlignment(.center)
-    ZStack {
-      ForEach(0..<16, id: \.self) { i in
-        let turn = Double(i) * .pi / 8
-        face.foregroundStyle(Color.woodPaper).offset(x: 2.5 * cos(turn), y: 2.5 * sin(turn))
-      }
-      face.foregroundStyle(Color.woodInk)
-    }
-    .fixedSize(horizontal: false, vertical: true)
-  }
-}
-
 /// The shown mode's picture with an arrow either side. The arrows, a sideways swipe and the
 /// arrow keys change the mode, round the end; a tap on the picture shows them all.
 struct ModeCarousel: View {
@@ -98,6 +81,12 @@ struct ModeCarousel: View {
   let onAll: () -> Void
   @State private var turn = Turn()
   @Environment(\.accessibilityReduceMotion) private var still
+
+  #if targetEnvironment(macCatalyst)
+    @Environment(MacInput.self) private var mac: MacInput?
+    @State private var area = CGRect.zero
+    private struct Reach: Equatable { let area: CGRect, mode: String, keys: Bool }
+  #endif
 
   private struct Turn: Equatable {
     var count = 0
@@ -120,6 +109,14 @@ struct ModeCarousel: View {
     .contentShape(Rectangle())
     .gesture(SidewaysSwipe { swipe in if let by = HomeModes.step(swipe: swipe) { go(by) } })
     .background { if keys { arrowKeys } }
+    #if targetEnvironment(macCatalyst)
+      // a controller's Left and Right
+      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { area = $0 }
+      .onChange(of: Reach(area: area, mode: mode.id, keys: keys), initial: true) { _, now in
+        mac?.modes = now.keys ? (now.area, go) : nil
+      }
+      .onDisappear { mac?.modes = nil }
+    #endif
     .accessibilityElement(children: .contain)
     .accessibilityLabel(HomeModeWords.region(mode.name))
     .accessibilityIdentifier("look-modes")
@@ -137,9 +134,12 @@ struct ModeCarousel: View {
         .phaseAnimator(still ? [0] : [0, ModeLook.float]) { view, y in
           view.offset(y: y)
         } animation: { _ in .easeInOut(duration: ModeLook.floatTime) }
+        // A new picture is new, and its place its parent's alone: the slow float would else
+        // fade the last one out under it, and slide it in at the float's own pace.
+        .id(mode.id).transition(.identity).geometryGroup()
       if mode.locked { LockPlate() }
       PopTitle(text: mode.name, size: wide ? 60 : small ? 27 : 38)
-      OutlinedLine(text: mode.line, size: wide ? 19 : 15).padding(.top, 3)
+      OutlinedLine(text: mode.line, font: bodyFont(wide ? 19 : 15, .bold, relativeTo: .subheadline)).padding(.top, 3)
     }
     .contentShape(Rectangle())
     .keyframeAnimator(initialValue: 0.0, trigger: turn) { view, x in
@@ -218,6 +218,7 @@ struct ModeCard: View {
       head {
         if mode.locked {
           LockMark().frame(width: 52, height: 52)
+            .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 2.5))
         } else if let image = HomeArt.mode(scenery: mode.id, points: 52, scale: scale) {
           Image(decorative: image, scale: scale).resizable().scaledToFill().frame(width: 52, height: 52).clipShape(Circle())
         }
@@ -253,7 +254,8 @@ struct ModeCard: View {
           .foregroundStyle(Color.woodInk).padding(.horizontal, 7).padding(.vertical, 2)
           .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 6))
           .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.woodInk, lineWidth: 2))
-          .offset(x: 18, y: -12)
+          // over the card's edge by its foot, clear of the head however big the words are
+          .alignmentGuide(.top) { $0[.bottom] - 14 }.offset(x: 18)
       }
     }
     .accessibilityElement(children: .contain)

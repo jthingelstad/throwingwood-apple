@@ -334,7 +334,10 @@ struct DisplayStart: View {
         #if os(tvOS)
           if list.showsBackyard || !listOn { stage }
         #endif
-        if listOn { states }
+        if listOn {
+          VStack(alignment: .leading, spacing: 14) { states }
+            .frame(maxWidth: .infinity, alignment: .leading).remoteSection()
+        }
       }
       // room for a focused row: it lifts to 1.03 with a thick frame and a hard shadow, and
       // the scroll view cuts at its edge (given back outside, so the rows stay in place)
@@ -398,6 +401,7 @@ struct DisplayStart: View {
       switch new {
       case .under:
         focus = old == .play || old == .picture ? .host : .play
+        moved = true
       case .edge(let by):
         if old == .play || old == .picture {
           let modes = modes
@@ -407,7 +411,6 @@ struct DisplayStart: View {
         if old != .picture { stageFocus() }
       default: return false
       }
-      moved = true
       model.someoneHere()
       return true
     }
@@ -416,11 +419,14 @@ struct DisplayStart: View {
     private func stageFocus() {
       let spot: Spot = model.homeMode.shown(in: modes).locked ? .picture : .play
       focus = spot
+      // from under the list the menu takes the focus only after a moment, and the system
+      // picks a place of its own first (as `hostFocus`)
+      moved = false
       Task { @MainActor in
         for ms in [60, 250, 600] {
           try? await Task.sleep(for: .milliseconds(ms))
-          guard !covered, focus == nil else { return }
-          focus = spot
+          guard !covered, !moved else { return }
+          if focus != spot { focus = spot }
         }
       }
     }

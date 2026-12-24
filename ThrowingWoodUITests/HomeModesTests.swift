@@ -12,7 +12,10 @@ import XCTest
   private func start(new: Bool = false, language: String = "en", text: String? = nil, mode: String = "kubb") {
     continueAfterFailure = false
     app.launchArguments = ["-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
-    if !new { app.launchArguments += ["-pitch.finishedGame", "YES"] }
+    // asked already, or a measured lag would count this phone as one from before 4.0
+    app.launchArguments += new
+      ? ["-pitch.finishedGame", "NO", "-pitch.handFinished", "NO", "-pitch.throwsMade", "0", "-pitch.upgradeAsked", "YES"]
+      : ["-pitch.finishedGame", "YES"]
     if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
     app.launchEnvironment["SOCIAL"] = "accounts"
     app.launchEnvironment["HOME_MODE"] = mode
@@ -21,6 +24,27 @@ import XCTest
     HomeAccountChipTests.pastTheOpening(app)
     XCTAssertTrue(control("modes-now").waitForExistence(timeout: 16))
   }
+  /// The list of them all from Home, up to the mode's tile.
+  static func list(_ app: XCUIApplication, _ mode: String, locked: Bool = false) -> XCUIElement {
+    let now = app.descendants(matching: .any)["modes-now"].firstMatch
+    XCTAssertTrue(now.waitForExistence(timeout: 20), "the modes on Home")
+    now.tap()
+    let tile = app.descendants(matching: .any)[(locked ? "mode-locked." : "mode.") + mode].firstMatch
+    XCTAssertTrue(tile.waitForExistence(timeout: 8), mode)
+    for _ in 0..<8 where !tile.isHittable { app.swipeUp(velocity: .slow) }
+    return tile
+  }
+  /// A mode's set-up from Home, for the other tests too: picked from the list, then its PLAY.
+  static func open(_ app: XCUIApplication, _ mode: String) {
+    list(app, mode).tap()
+    let play = app.descendants(matching: .any)["mode-play"].firstMatch
+    XCTAssertTrue(play.waitForExistence(timeout: 8), "\(mode)'s card")
+    // a button whose edge shows behind the tab bar counts as hittable, and the tap misses it
+    let bar = app.descendants(matching: .any)["look-gamebar"].firstMatch
+    for _ in 0..<8 where !play.isHittable || (bar.exists && play.frame.midY > bar.frame.minY) { app.swipeUp(velocity: .slow) }
+    play.tap()
+  }
+
   private func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
   private func shows(_ name: String, line: UInt = #line) {
     let now = NSPredicate(format: "label BEGINSWITH %@", name + ".")
@@ -112,6 +136,35 @@ import XCTest
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
     shows("Kubb")
+  }
+
+  /// An iPad on its side or a wide window: the picture in the middle of the window with the
+  /// mode's card and the tiles in the corners under it, none over another, and the keys.
+  func testAWideWindowHasThePictureInTheMiddle() throws {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    start()
+    let window = app.windows.firstMatch.frame
+    try XCTSkipUnless(window.width >= 1000, "an iPad's width")
+    for name in Self.modes {
+      shows(name)
+      let kubb = name == "Kubb"
+      let now = control("modes-now").frame, card = control(kubb ? "look-backyard-play" : "mode-card").frame
+      let friend = control(kubb ? "look-friend" : "mode-friend").frame
+      XCTAssertEqual(now.midX, window.midX, accuracy: 2, name)
+      XCTAssertFalse(now.intersects(card) || now.intersects(friend), "\(name): clear of the corners")
+      XCTAssertLessThan(card.maxX, friend.minX, name)
+      XCTAssertLessThan(card.maxY, window.maxY, name)
+      picture("wide-" + name)
+      app.typeKey(.rightArrow, modifierFlags: [])
+    }
+    shows("Kubb")
+    app.typeKey(.leftArrow, modifierFlags: [])
+    shows("Speed Kubb")
+    control("modes-now").tap()
+    XCTAssertTrue(control("mode.power").waitForExistence(timeout: 5))
+    let row = Self.modes.indices.map { control("mode." + ["kubb", "baseball", "power", "speed"][$0]).frame.minY }
+    XCTAssertEqual(row.min()!, row.max()!, accuracy: 2, "all in one row")
+    picture("wide-list")
   }
 
   func testInGerman() throws { try pictures("de") }

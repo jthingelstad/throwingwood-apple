@@ -35,8 +35,7 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   list (`PickFilter.tv`: All, By scene and the rest; Yours, Following and Played on only
   when signed in; never Near me), the chosen one an ink pill, then NEW PITCH (the go
   button, focused first), "Enter a code" and, on a TV, PRACTICE. On the right, the list:
-  the Backyard row first (a TV only; PLAY, you against the bot at the level kept on the
-  TV, "Playing on the TV" below), then the api's pitches (`PickList`, the iPhone's, owned
+  the game modes first (a TV only, "The modes" below), then the api's pitches (`PickList`, the iPhone's, owned
   by `DisplayModel` and polled only while the menu shows), couch-size rows, each the
   scene's picture, a bold name, a muted line and its word: HOST on a pitch you made
   (signed in, one of the account's lasting pitches), WATCH on every other. The TV never
@@ -49,6 +48,15 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   versions.json's `openGames` switch off hides the filters and the list and stops its
   requests (the web's docs/VERSIONS.md): the Backyard, NEW PITCH, Enter a code and
   PRACTICE stay, and a code still watches.
+- **The modes** (the web's Home, `src/ui/look/modes.jsx`; `TVModes.swift`). At the head of
+  the list: the shown mode's picture over its own scenery, an arrow either side, and its
+  card under it with PLAY (Kubb's is the Backyard, you against the bot at the level kept on
+  the TV). Left and Right on PLAY or on the picture change the mode, round the end, and the
+  focus stays where it was: the arrows are focusable edges that hand it back
+  (`DisplayHome.turned`). So the menu's column is a Left from the list under the modes, not
+  from the modes. Select on the picture lists them all. A brand-new player's locked mode has
+  the lock and the line and no PLAY. The picked mode is kept on the TV (`home.mode`).
+  `HomeModesRemoteTests` walks to every button with the arrows alone.
 - **Scene first.** NEW PITCH, the Backyard's PLAY and PRACTICE each open the scene picker
   before anything else: the nine scenes as pictures in three labelled rows (Everyday,
   Demanding, Unreal), the last scene picked on this TV focused, the scene's line beside them

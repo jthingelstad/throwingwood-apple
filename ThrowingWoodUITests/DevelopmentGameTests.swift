@@ -156,6 +156,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.handTaught", "NO", "-AppleLanguages", "(en)"]
     app.launchEnvironment["SOCIAL"] = "accounts,pitches"
+    app.launchEnvironment["HOME_MODE"] = "kubb"
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
@@ -188,8 +189,7 @@ import XCTest
     }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
-    tap("mode.speed")
+    HomeModesTests.open(app, "speed")
     tap(control("hand.resume").exists ? "hand.resume" : "hand.start")
     tap("emote-button")
     XCTAssertTrue(control("emote-picker").waitForExistence(timeout: 6))
@@ -232,11 +232,9 @@ import XCTest
     }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
-    if !control("mode.power").isHittable { app.swipeUp() }
     picture("home")
     for mode in ["speed", "many", "power"] {
-      tap(mode == "many" ? "mode.speed" : "mode." + mode)
+      HomeModesTests.open(app, mode == "many" ? "speed" : mode)
       if mode == "many" { tap("hand.mode.many") }
       if mode == "power" { XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Beta'")).firstMatch.exists) }
       picture(mode + "-setup")
@@ -269,6 +267,8 @@ import XCTest
       }
       tap("hand.close")
     }
+    // Practice is Kubb's
+    HomeModesTests.list(app, "kubb").tap()
     tap("look-practice")
     tap("throw-button")
     picture("ordinary-hand")

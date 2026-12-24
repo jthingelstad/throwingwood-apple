@@ -92,6 +92,15 @@ import SwiftUI
   }
   var layers: [(id: UUID, dismiss: () -> Void)] = []
   var hasPresentation: Bool { window?.rootViewController?.presentedViewController != nil }
+  /// The modes on Home (`ModeCarousel`): what Left and Right do there, and where it is.
+  @ObservationIgnored var modes: (area: CGRect, turn: (Int) -> Void)?
+  /// Left and Right change the mode while nothing has the focus or the modes have it.
+  func turnModes(dx: Int, dy: Int) -> Bool {
+    guard dx != 0, dy == 0, layers.isEmpty, let modes else { return false }
+    if let focused, targets.contains(focused), !modes.area.contains(CGPoint(x: focused.rect.midX, y: focused.rect.midY)) { return false }
+    modes.turn(dx)
+    return true
+  }
   func resetFocus() {
     focused?.selected = false
     focused = nil
