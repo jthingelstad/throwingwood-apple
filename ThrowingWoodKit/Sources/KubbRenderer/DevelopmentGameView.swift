@@ -873,8 +873,10 @@ public struct ModeGameView: View {
             #if os(tvOS)
             // A disabled button keeps the focus, and the board cannot take it from there:
             // Select would throw nothing. One that goes away gives it up, so this is another
-            // button once a throw is ready.
-            .id(info.canThrow)
+            // button once a throw is ready, and once a card or other buttons ask something:
+            // those lie out of the arrows' reach from here. The remote's own Menu still pauses.
+            .disabled(info.asks)
+            .id(info.canThrow || info.asks)
             #endif
         }
         Spacer()
@@ -1352,6 +1354,8 @@ private struct HandInfo: Equatable {
   /// web, and the rest is run out behind it.
   var early = false
   var ended: Bool { over || early }
+  /// Something other than a throw is to be pressed: a card, or the buttons at the foot.
+  var asks: Bool { !canThrow && (choose || ended || raising || punish || bot) }
   var step: HandThrow.Step = .throw
   var prompt: PitchController.Recovery?
   var hint = ""
@@ -1874,6 +1878,17 @@ extension Notification.Name {
   override var canBecomeFirstResponder: Bool { listening }
   #if os(tvOS)
   override var canBecomeFocused: Bool { running && game.canThrow }
+
+  /// UIKit leaves the focus where it is when `canBecomeFocused` turns false: it moves only
+  /// when an update is asked for, and from a board as large as the screen no arrow leads to
+  /// a button on it. So when something else is to be pressed the board asks. Through a
+  /// baton's flight it keeps the focus, or a spare press of Select would open Menu.
+  private func letGo() {
+    guard isFocused, !canBecomeFocused, shell.info.asks || shell.paused || !shell.live else { return }
+    let owner = sequence(first: self as UIResponder, next: \.next).lazy.compactMap { $0 as? UIViewController }.first
+    guard let owner else { return }
+    UIFocusSystem.focusSystem(for: self)?.requestFocusUpdate(to: owner)
+  }
   #endif
 
   func update(selection: HandGame.Mode, running: Bool, listening: Bool) {
@@ -1881,6 +1896,8 @@ extension Notification.Name {
     setNeedsDisplay()
     #if os(tvOS)
     if running && game.canThrow && !isFocused { setNeedsFocusUpdate() }
+    // after the card or the buttons that take it are there
+    DispatchQueue.main.async { [weak self] in self?.letGo() }
     #endif
     if listening != self.listening {
       setListening(listening)
@@ -1985,6 +2002,9 @@ extension Notification.Name {
       }
       try game.tick(dt: delta, at: now)
     }
+    #if os(tvOS)
+    letGo()
+    #endif
     setNeedsDisplay()
   }
 
