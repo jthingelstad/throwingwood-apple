@@ -1191,6 +1191,7 @@
 "One crack left" = "Noch ein Riss";
 "One field kubb was left standing. It joins {0}’s baseline." = "Ein Feldkubb blieb stehen. Er kommt auf die Grundlinie von {0}.";
 "One game" = "Ein Spiel";
+"One kubb too many cracks your pitch. {0} cracks and you are out." = "Ein Kubb zu viel lässt dein Spielfeld reißen. Bei {0} Rissen bist du raus.";
 "One more baton this turn" = "Ein zusätzliches Wurfholz in diesem Zug";
 "One more baton this turn." = "Ein zusätzliches Wurfholz in diesem Zug.";
 "One more ends the half" = "Noch einer, dann ist die Hälfte vorbei";
@@ -1210,6 +1211,7 @@
 "Only the player who made this pitch can pull up stakes." = "Nur der Ersteller kann das Feld abbauen.";
 "Only the player who made this pitch can set its place." = "Nur der Ersteller kann den Ort festlegen.";
 "Only you see it." = "Nur du siehst das.";
+"Only {0} left" = "Nur noch {0}";
 "Open" = "Offen";
 "Open games" = "Offene Spiele";
 "Open pitch" = "Offenes Spielfeld";
@@ -1572,6 +1574,7 @@
 "Send the link to a friend" = "Link an einen Freund senden";
 "Sending..." = "Wird gesendet…";
 "Sent" = "Geschickt";
+"Sent {0} to {1}" = "{0} an {1} geschickt";
 "Sent, thank you." = "Gesendet. Danke!";
 "Set up your game" = "Spiel einrichten";
 "Set when the pitch was made" = "Beim Erstellen des Spielfelds festgelegt";
@@ -2313,6 +2316,7 @@
 "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned." = "Du kannst weiter warten oder die Partie jetzt beenden. Sie zählt als Sieg für dich, als hätte {0} aufgegeben.";
 "You can play" = "Du kannst spielen";
 "You can watch it, and play" = "Du kannst zuschauen und spielen";
+"You cracked {0}" = "Riss im Spielfeld von {0}";
 "You follow 50 pitches already. Unfollow one first." = "Du folgst bereits 50 Spielfeldern. Entfolge zuerst einem davon.";
 "You follow 50 pitches, the most there can be. Unfollow one first." = "Du folgst schon 50 Spielfeldern, mehr sind nicht möglich. Entferne zuerst eins.";
 "You follow every pitch you play on, but the house pitches, so you can find it again. UNFOLLOW takes one off." = "Du folgst jedem Spielfeld, auf dem du spielst, damit du es wiederfindest. Spielfelder des Hauses zählen nicht. Mit NICHT MEHR FOLGEN entfernst du eins.";
@@ -2330,6 +2334,7 @@
 "You need a free account to play together." = "Zum gemeinsamen Spielen brauchst du ein kostenloses Konto.";
 "You played {0}" = "Deine Spiele: {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "Du hast das Feld abgebaut. Die Spiele bleiben im Spielverlauf aller Beteiligten.";
+"You put {0} out" = "Du hast {0} ausgeschaltet";
 "You send these in a match. Tap one to take it off." = "Diese schickst du im Spiel. Tippe auf ein Emote, um es zu entfernen.";
 "You were signed out because your account signed in on another device." = "Du wurdest abgemeldet, weil sich dein Konto auf einem anderen Gerät angemeldet hat.";
 "You were signed out. Sign in again to make this pitch." = "Du wurdest abgemeldet. Melde dich erneut an, um dieses Feld zu erstellen.";
@@ -2407,6 +2412,7 @@
 "batons {0} to {1}" = "Wurfhölzer {0} bis {1}";
 "beginner" = "Anfänger";
 "blocked" = "blockiert";
+"blocked {0}" = "{0} abgewehrt";
 "bot" = "Bot";
 "both king" = "beide trafen den König";
 "build {0}" = "Build {0}";
@@ -2572,6 +2578,7 @@
 "zero" = "null";
 "{0} BADGES" = "{0} ABZEICHEN";
 "{0} BASE {1}" = "{0} BASIS {1}";
+"{0} Blocked {1}" = "{0} Abgewehrt: {1}";
 "{0} Bot" = "Bot · {0}";
 "{0} CM AWAY" = "{0} CM ENTFERNT";
 "{0} DOWN" = "{0} GEFALLEN";
@@ -2623,6 +2630,7 @@
 "{0} is choosing to bat first or last." = "{0} entscheidet, wer zuerst schlägt.";
 "{0} is now {1}." = "{0} ist jetzt {1}.";
 "{0} is off the team." = "{0} ist nicht mehr im Team.";
+"{0} is out" = "{0} ist raus";
 "{0} joins {1} at {2}." = "{0} spielt jetzt für {1} auf Stufe {2}.";
 "{0} king" = "König ({0})";
 "{0} km" = "{0} km";
@@ -2661,6 +2669,7 @@
 "{0} of {1} · newest first" = "{0} von {1} · neueste zuerst";
 "{0} on kings" = "{0} nach Königen";
 "{0} on now" = "{0} jetzt da";
+"{0} out" = "{0} raus";
 "{0} pitches" = "{0} Spielfelder";
 "{0} pitches you follow." = "{0} Spielfelder, denen du folgst.";
 "{0} pitches you made." = "{0} Spielfelder, die du erstellt hast.";
@@ -2680,6 +2689,7 @@
 "{0} s behind" = "{0} s zurück";
 "{0} seats free" = "{0} Plätze frei";
 "{0} seats open: tap to fill" = "{0} freie Plätze. Zum Besetzen antippen";
+"{0} sent you {1}" = "{0} hat dir {1} geschickt";
 "{0} sets these." = "{0} legt das fest.";
 "{0} spent {1}" = "{0} hat {1} eingesetzt";
 "{0} standing" = "{0} für stehende Kubbs";
@@ -2708,6 +2718,7 @@
 "{0} wins" = "{0} gewinnt";
 "{0} wins in a row" = "{0} Siege in Folge";
 "{0} wins it in the last inning" = "{0} gewinnt im letzten Inning";
+"{0} with one baton!" = "{0} mit einem Wurfholz!";
 "{0} with {1}" = "{0} mit {1}";
 "{0} won" = "{0} hat gewonnen";
 "{0} won the lag" = "{0} hat den Eröffnungswurf gewonnen";
@@ -2728,6 +2739,7 @@
 "{0} · {1} at bat" = "{0} · {1} am Schlag";
 "{0} · {1} inkasts" = "{0} · {1} wirft ein";
 "{0} · {1} inkasts, {2} of {3}" = "{0} · {1} wirft ein, {2} von {3}";
+"{0} · {1} left" = "{0} · noch {1}";
 "{0} · {1} places a kubb" = "{0} · {1} platziert einen Kubb";
 "{0} · {1} raises" = "{0} · {1} stellt auf";
 "{0} · {1}, at the king" = "{0} · {1}, auf den König";
@@ -2745,6 +2757,7 @@
 "{0}, game {1}" = "{0}, Spiel {1}";
 "{0}, optional" = "{0}, optional";
 "{0}, player" = "{0}, Spieler";
+"{0}, then cracked" = "{0}, dann ein Riss";
 "{0}, {1} chips" = "{0}, {1} Chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} von {2} in {3}";
 "{0}. Show all modes" = "{0}. Alle Modi anzeigen";

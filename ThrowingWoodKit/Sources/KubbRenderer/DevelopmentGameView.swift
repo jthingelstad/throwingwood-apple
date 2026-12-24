@@ -954,7 +954,7 @@ public struct ModeGameView: View {
       }
       VStack(spacing: 4) {
         HStack(alignment: .top, spacing: 8) {
-          HandHeader(info: info, short: shell.size.height < 640, room: shell.size.width - 96, clock: { game.clock.ms }, strip: strip)
+          HandHeader(info: info, short: shell.size.height < 640, room: shell.size.width - 96, clock: { game.clock.ms }, play: game.clock.many, strip: strip)
             .environment(\.racePage, shell.size)
             .accessibilityIdentifier("hand.status")
             .allowsHitTesting(false)
@@ -1411,6 +1411,7 @@ private struct HandHeader: View {
   let short: Bool
   let room: CGFloat
   let clock: @MainActor () -> Int
+  var play: ManyPlay?
   var strip: ModeGameView.Strip?
   var body: some View {
     #if !os(tvOS)
@@ -1428,7 +1429,7 @@ private struct HandHeader: View {
     if let score = info.score, !info.lesson {
       BaseballHeader(score: score, status: info.title, note: info.detail, names: info.names, short: short)
     } else if let race = info.race, !info.lesson {
-      RaceHeader(race: race, me: info.lane, note: info.away, short: short, room: room, clock: clock)
+      RaceHeader(race: race, me: info.lane, note: info.away, short: short, room: room, play: play, clock: clock)
     } else { plain }
     #else
     plain

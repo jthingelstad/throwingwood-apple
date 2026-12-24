@@ -63,6 +63,10 @@ public struct Piece: Decodable, Sendable {
   }
   /// Populated from the active session when preparing the wood for drawing.
   var chamfer: Double? = nil
+  /// Kubb 99: a kubb a rival sent here is painted whole in their colour, with their number
+  /// over it while it stands.
+  struct Sent: Decodable, Sendable { let from: String, colour: Int; var tag: String? = nil }
+  var sent: Sent? = nil
   func placed(in projection: PitchProjection) -> Piece {
     guard aboveGround ?? (kind == "stake") else { return self }
     var shown = self
@@ -164,6 +168,8 @@ public struct PitchScene: Decodable, Sendable {
   /// The pieces on the pitches beside yours in the race hall, by where each stands (1: to
   /// your right); one left out stands set up and still. nil draws none.
   var sidePitches: [Int: [Piece]]? = nil
+  /// Kubb 99: your own field, under its kubbs (ManyPlay.swift).
+  var speedField: SpeedField? = nil
   /// The venue can be visible before the engine has a score to display.
   struct Furnace: Decodable {
     let opponent: String

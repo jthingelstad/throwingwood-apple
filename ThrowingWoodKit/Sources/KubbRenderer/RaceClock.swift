@@ -25,17 +25,37 @@ struct RaceScore: Decodable, Equatable {
     init(from decoder: Decoder) { items = (try? [Item](from: decoder)) ?? [] }
   }
   /// A kubb standing in a lane's field, and who sent it.
-  struct Sent: Decodable, Equatable { let from: String? }
+  struct Sent: Decodable, Equatable {
+    let from: String?
+    var id: String?
+    /// When it landed (ms since GO), and where.
+    var at: Int?, x, y: Double?
+    /// In a field over full: one of those that cracked it.
+    var new: Bool?
+  }
   /// Kubbs on their way to a lane, landing at `at` ms since GO.
   struct Coming: Decodable, Equatable { let from: String, n, at: Int }
-  struct Attack: Decodable, Equatable { let from, to: String, at: Int }
-  /// A lane's last throw: when it was released, ms since GO.
-  struct Thrown: Decodable, Equatable { let t: Int }
+  struct Attack: Decodable, Equatable {
+    let from, to: String, at: Int
+    var n: Int?
+    var key: String { "\(from)>\(to)@\(at)" }
+  }
+  /// A lane's last throw: when it was released, ms since GO, and in Kubb 99 what it did.
+  struct Thrown: Decodable, Equatable {
+    let t: Int
+    var took, blocked, landed, cracked, swept: Int?
+    /// The base kubbs stood up again, struck with the field still up.
+    var early: List<String>?
+    /// The field over full, as it stood before the crack swept it, and who cracked it.
+    var full: List<Sent>?, by: String?
+  }
   struct Lane: Decodable, Equatable {
     let name: String
     let left, batons, clock, known: Int
     let cpu, kingOpen: Bool
     let out: String?
+    /// Who put it out.
+    var by: String?
     let time, cracks, clears, sent, standing: Int?
     /// Kubb 99's place now, the lanes it put out, when it went out, and the kubbs on their way.
     var place, ko, outAt, incoming: Int?
@@ -116,13 +136,15 @@ extension RaceScore {
 
   /// The other lanes' throws, and their pieces by where the pitch stands (Rivals.swift).
   let rivals = Rivals()
+  let many: ManyPlay
+  init(defaults: UserDefaults) { many = ManyPlay(defaults: defaults) }
   var beside: [Int: [Piece]] = [:]
   /// The race after the last frame, which the board takes only once your baton has landed.
   private(set) var latest: RaceScore?
 
   func reset() {
     anchor = nil; saved = nil; previous = nil; ms = 0; step = nil; counted = false
-    rivals.reset(); beside = [:]; latest = nil
+    rivals.reset(); many.reset(); beside = [:]; latest = nil
   }
 
   /// What the count to GO gives now, once a step: 3, 2 and 1, then GO.

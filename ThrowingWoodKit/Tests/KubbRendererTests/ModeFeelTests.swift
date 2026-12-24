@@ -37,7 +37,7 @@ import Testing
     for i in 0...240 { try game.tick(dt: 1.0 / 60, at: 100 + Double(i) / 60) }
     let race = try #require(game.race)
     #expect(game.clock.ms > 0 && game.clock.beat(race) == nil)
-    let late = RaceClock()
+    let late = RaceClock(defaults: try #require(UserDefaults(suiteName: "feel-" + UUID().uuidString)))
     #expect(late.ms == 0 && late.beat(race) == nil)
   }
 

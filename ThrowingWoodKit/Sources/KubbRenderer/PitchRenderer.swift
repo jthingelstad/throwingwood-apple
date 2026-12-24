@@ -147,7 +147,9 @@ public enum PitchRenderer {
     if scene.speedLane != nil {
       p.speedway(scene.speedBoard, turned: scene.neighboursTurned)
       p.sidePitches(scene)
+      if let field = scene.speedField { p.speedField(field, turned: scene.neighboursTurned) }
       p.finishMode(scene)
+      if scene.speedField != nil { p.sentTags(scene.items) }
       return
     }
     if let power = scene.forge {

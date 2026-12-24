@@ -1191,6 +1191,7 @@
 "One crack left" = "Nog één barst";
 "One field kubb was left standing. It joins {0}’s baseline." = "Eén veldkubb bleef staan. Die gaat naar de basislijn van {0}.";
 "One game" = "Eén partij";
+"One kubb too many cracks your pitch. {0} cracks and you are out." = "Eén kubb te veel en je veld barst. Na {0} barsten lig je eruit.";
 "One more baton this turn" = "Eén werpstok extra in deze beurt";
 "One more baton this turn." = "Eén werpstok extra in deze beurt.";
 "One more ends the half" = "Nog één en de halve inning is voorbij";
@@ -1210,6 +1211,7 @@
 "Only the player who made this pitch can pull up stakes." = "Alleen de maker van dit veld kan het opruimen.";
 "Only the player who made this pitch can set its place." = "Alleen de maker van dit veld kan de plek instellen.";
 "Only you see it." = "Alleen jij ziet dit.";
+"Only {0} left" = "Alleen {0} is nog over";
 "Open" = "Open";
 "Open games" = "Open partijen";
 "Open pitch" = "Open veld";
@@ -1572,6 +1574,7 @@
 "Send the link to a friend" = "Stuur de link naar een vriend";
 "Sending..." = "Versturen...";
 "Sent" = "Gestuurd";
+"Sent {0} to {1}" = "{0} naar {1} gestuurd";
 "Sent, thank you." = "Verstuurd, bedankt.";
 "Set up your game" = "Stel je partij in";
 "Set when the pitch was made" = "Vastgelegd toen het veld werd gemaakt";
@@ -2313,6 +2316,7 @@
 "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned." = "Je kunt blijven wachten of de partij nu beëindigen. Dat telt als winst voor jou, alsof {0} heeft opgegeven.";
 "You can play" = "Je kunt de volgende spelen";
 "You can watch it, and play" = "Je kunt kijken en de volgende spelen";
+"You cracked {0}" = "Jij bezorgde {0} een barst";
 "You follow 50 pitches already. Unfollow one first." = "Je volgt al 50 velden. Ontvolg er eerst een.";
 "You follow 50 pitches, the most there can be. Unfollow one first." = "Je volgt 50 velden, meer kan niet. Ontvolg er eerst een.";
 "You follow every pitch you play on, but the house pitches, so you can find it again. UNFOLLOW takes one off." = "Je volgt elk veld waarop je speelt, behalve de velden van het huis, zodat je het terugvindt. Met ONTVOLGEN haal je er een weg.";
@@ -2330,6 +2334,7 @@
 "You need a free account to play together." = "Je hebt een gratis account nodig om samen te spelen.";
 "You played {0}" = "Jouw partijen: {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "Je hebt het veld opgeruimd. De partijen blijven in het logboek van elke speler staan.";
+"You put {0} out" = "Jij schakelde {0} uit";
 "You send these in a match. Tap one to take it off." = "Deze stuur je tijdens een partij. Tik er een aan om die weg te halen.";
 "You were signed out because your account signed in on another device." = "Je bent uitgelogd omdat je account op een ander apparaat is ingelogd.";
 "You were signed out. Sign in again to make this pitch." = "Je bent uitgelogd. Log opnieuw in om dit veld te maken.";
@@ -2407,6 +2412,7 @@
 "batons {0} to {1}" = "werpstok {0} tot en met {1}";
 "beginner" = "beginner";
 "blocked" = "geblokkeerd";
+"blocked {0}" = "{0} tegengehouden";
 "bot" = "bot";
 "both king" = "beiden op de koning";
 "build {0}" = "build {0}";
@@ -2572,6 +2578,7 @@
 "zero" = "nul";
 "{0} BADGES" = "{0} BADGES";
 "{0} BASE {1}" = "{0} {1} OP DE BASISLIJN";
+"{0} Blocked {1}" = "{0} {1} tegengehouden";
 "{0} Bot" = "{0}bot";
 "{0} CM AWAY" = "{0} CM ERVANDAAN";
 "{0} DOWN" = "{0} OM";
@@ -2623,6 +2630,7 @@
 "{0} is choosing to bat first or last." = "{0} kiest: als eerste of als laatste aan slag.";
 "{0} is now {1}." = "{0} heet nu {1}.";
 "{0} is off the team." = "{0} zit niet meer in het team.";
+"{0} is out" = "{0} ligt eruit";
 "{0} joins {1} at {2}." = "{0} doet mee bij {1} op niveau {2}.";
 "{0} king" = "Koning ({0})";
 "{0} km" = "{0} km";
@@ -2661,6 +2669,7 @@
 "{0} of {1} · newest first" = "{0} van {1} · nieuwste eerst";
 "{0} on kings" = "{0} op koningen";
 "{0} on now" = "{0} nu online";
+"{0} out" = "{0} eruit";
 "{0} pitches" = "{0} velden";
 "{0} pitches you follow." = "{0} velden die je volgt.";
 "{0} pitches you made." = "{0} velden die je hebt gemaakt.";
@@ -2680,6 +2689,7 @@
 "{0} s behind" = "{0} s achter";
 "{0} seats free" = "{0} plaatsen vrij";
 "{0} seats open: tap to fill" = "{0} plaatsen vrij: tik om te vullen";
+"{0} sent you {1}" = "{0} stuurde jou er {1}";
 "{0} sets these." = "{0} stelt deze in.";
 "{0} spent {1}" = "{0} gebruikte {1}";
 "{0} standing" = "{0} voor staande kubbs";
@@ -2708,6 +2718,7 @@
 "{0} wins" = "{0} wint";
 "{0} wins in a row" = "{0} zeges op rij";
 "{0} wins it in the last inning" = "{0} wint in de laatste inning";
+"{0} with one baton!" = "{0} met één werpstok!";
 "{0} with {1}" = "{0} met {1}";
 "{0} won" = "{0} heeft gewonnen";
 "{0} won the lag" = "{0} won de openingsworp";
@@ -2728,6 +2739,7 @@
 "{0} · {1} at bat" = "{0} · {1} aan slag";
 "{0} · {1} inkasts" = "{0} · {1} werpt terug";
 "{0} · {1} inkasts, {2} of {3}" = "{0} · {1} werpt terug, {2} van {3}";
+"{0} · {1} left" = "{0} · nog {1}";
 "{0} · {1} places a kubb" = "{0} · {1} plaatst een kubb";
 "{0} · {1} raises" = "{0} · {1} zet recht";
 "{0} · {1}, at the king" = "{0} · {1}, op de koning";
@@ -2745,6 +2757,7 @@
 "{0}, game {1}" = "{0}, partij {1}";
 "{0}, optional" = "{0}, niet verplicht";
 "{0}, player" = "{0}, speler";
+"{0}, then cracked" = "{0}, toen een barst";
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} van {2} in {3}";
 "{0}. Show all modes" = "{0}. Toon alle spelvormen";
