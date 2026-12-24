@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "ThrowingWoodKit/Sources"
 TABLE = SOURCES / "KubbPitch/Screens"
-LANGUAGES = ("sv", "de", "es")
+LANGUAGES = ("sv", "de", "es", "da", "fr", "nl")
 
 
 def literal(source, start):
@@ -52,9 +52,16 @@ def screen_keys():
         for filename in base.glob("*.swift"):
             for line in filename.read_text().splitlines():
                 for m in re.finditer(r'\bgameText\("', line):
-                    key, _ = literal(line, m.end() - 1)
-                    keys.add(key)
+                    key, end = literal(line, m.end() - 1)
+                    # one English word said two ways: gameText("Throw", sense: "heading")
+                    sense = re.match(r'\s*,\s*sense:\s*"(\w+)"', line[end:])
+                    keys.add(f"{sense[1]}.{key}" if sense else key)
     return keys
+
+
+def english(key):
+    """What the English table says: the key itself, without its sense."""
+    return key.split(".", 1)[1] if re.match(r"heading\.\S", key) else key
 
 
 def dump(rows):
@@ -133,7 +140,7 @@ if __name__ == "__main__":
         parser.error("pass the 4.x web checkout to regenerate")
     rows = generate(args.web) if args.web else shipped()
     for tag in ("en", *LANGUAGES):
-        output = dump({key: key if tag == "en" else text[tag] for key, text in rows.items()})
+        output = dump({key: english(key) if tag == "en" else text[tag] for key, text in rows.items()})
         path = table(tag)
         if args.check:
             if output != path.read_text():

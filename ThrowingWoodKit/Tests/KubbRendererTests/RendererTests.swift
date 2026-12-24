@@ -346,6 +346,7 @@ struct RendererTests {
       #expect(pitch.result == recorded.result)
       #expect(pitch.scene.geometry?["kubb"]?.outline == profile.outline)
       let report = try pitch.captureReport(size: CGSize(width: 390, height: 844), scale: 3)
+      #expect(report.fields.contains { $0.0 == "language" && $0.1 == .string("en") })
       let checkpoint = try #require(report.practiceBefore)
       let replay = try Engine(minor: nil, appVersion: "test", catalog: catalog)
       _ = try replay.call("setImpacts", json: #"{"on":true}"#)

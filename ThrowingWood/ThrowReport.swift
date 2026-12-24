@@ -207,6 +207,64 @@ struct ModeFeedback: View {
   }
 }
 
+/// What Settings opens from "Does a translation sound wrong? Tell us.": one box, sent as
+/// feedback with the language and no game (PitchReport.settings).
+struct TranslationReport: View {
+  static var title: String { gameText("Send feedback") }
+
+  let model: GameModel
+  let done: () -> Void
+  @State private var text = ""
+  @State private var sending = false
+  @State private var sent = false
+  @State private var status = ""
+  @FocusState private var typing: String?
+  @Environment(\.displayScale) private var scale
+  @Environment(\.screenGeometry) private var screen
+
+  private var ready: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      if sent {
+        Text(gameText("Sent, thank you.")).accessibilityIdentifier("settings-wrong-sent")
+        Button(gameText("DONE"), action: done).buttonStyle(WoodButton())
+      } else {
+        ReportField(
+          label: gameText("Which words are wrong, and what would you say instead?"), value: $text,
+          limit: PitchReport.feedbackChars, lines: 4...8, hint: nil, typing: $typing, sending: sending)
+        Text(gameText("This sends what you typed, your language and the game's version. It is kept privately and not published."))
+          .font(bodyFont(14, relativeTo: .footnote)).fixedSize(horizontal: false, vertical: true)
+        if !status.isEmpty {
+          Text(status).font(bodyFont(15, .bold)).fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("settings-wrong-status")
+        }
+        Button(sending ? gameText("SENDING…") : gameText("SEND"), action: send)
+          .buttonStyle(WoodButton()).disabled(sending || !ready)
+          .accessibilityIdentifier("settings-wrong-send")
+      }
+    }
+  }
+
+  private func send() {
+    sending = true
+    Task {
+      defer { sending = false }
+      do {
+        try await PitchConfiguration.client.report(
+          PitchReport.settings(
+            text, language: model.account.language.effective, version: GameModel.version,
+            size: screen.size, scale: scale))
+        sent = true
+        model.count(.feedbackSent)
+      } catch {
+        let why = (error as? PitchError).flatMap { ReportCard.failures[$0.code] } ?? gameText("Try again in a moment.")
+        status = gameText("\(gameText("Your feedback")) was not sent. \(why)")
+      }
+    }
+  }
+}
+
 /// One answer box: its label, any hint, and the field. Where the card is short (a phone
 /// on its side with the keyboard up, `cardShort`) the field keeps to three lines, so the
 /// line being typed stays in view over the keyboard.

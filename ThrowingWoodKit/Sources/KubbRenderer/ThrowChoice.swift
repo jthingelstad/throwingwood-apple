@@ -10,7 +10,7 @@ import Foundation
 public enum ThrowChoice {
   public static let key = "pitch.throw"
   /// The row's label, the web's.
-  public static var label: String { gameText("Throw") }
+  public static var label: String { gameText("Throw", sense: "heading") }
   public static let standard = "standard"
   /// The engine's ids (`THROW_LEVELS`) and their words.
   public static var choices: [(id: String, name: String)] {

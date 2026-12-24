@@ -364,11 +364,12 @@ struct YouName: View {
 struct SettingsCard: View {
   @Bindable var model: GameModel
   @State private var about = false
+  @State private var wrong = false
   var body: some View {
     CardScreen(width: 420) {
       VStack(alignment: .leading, spacing: 10) {
         Text(SettingsWords.title).cardTitle().accessibilityIdentifier("settings-title")
-        DeviceRows(model: model)
+        DeviceRows(model: model, wrong: { wrong = true })
         Button(AboutWords.title) { about = true }.buttonStyle(MenuRowStyle())
           .accessibilityIdentifier("settings-about")
       }
@@ -383,6 +384,17 @@ struct SettingsCard: View {
         }
         .padding(20)
         .presentationDetents([.medium])
+        .presentationBackground(Color.woodPaper)
+      }
+      .sheet(isPresented: $wrong) {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 12) {
+            Text(TranslationReport.title).cardTitle().accessibilityAddTraits(.isHeader)
+            TranslationReport(model: model) { wrong = false }
+          }
+          .padding(20)
+        }
+        .presentationDetents([.medium, .large])
         .presentationBackground(Color.woodPaper)
       }
     } buttons: {
@@ -428,6 +440,7 @@ struct AboutRows: View {
 /// "This device": Sound, Haptics, Throw and the app icon.
 struct DeviceRows: View {
   @Bindable var model: GameModel
+  let wrong: () -> Void
   @State private var icon = AppIconChoice()
   @State private var icons = false
   var body: some View {
@@ -436,7 +449,7 @@ struct DeviceRows: View {
       GuestNameRow(model: model)
       Rule().padding(.top, 4)
     }
-    LanguageRow(language: model.account.language)
+    LanguageRow(language: model.account.language, wrong: wrong)
     Text(SettingsWords.device).font(displayFont(24, relativeTo: .title2)).foregroundStyle(Color.woodInk)
       .accessibilityAddTraits(.isHeader).accessibilityIdentifier("settings-heading")
       .padding(.top, 4)
@@ -549,6 +562,7 @@ struct SettingsOver: View {
   @State private var pick: Pick?
   @State private var icons = false
   @State private var about = false
+  @State private var wrong = false
   @State private var icon = AppIconChoice()
   @State private var busy = false
   @State private var said = ""
@@ -590,6 +604,10 @@ struct SettingsOver: View {
         OverCard(id: "settings-icon-pick", width: 440, close: { icons = false }) { AppIconSettings(choice: icon) }
       } else if about {
         OverCard(title: AboutWords.title, id: "about", close: { about = false }) { AboutRows(model: model) }
+      } else if wrong {
+        OverCard(title: TranslationReport.title, id: "settings-wrong-card", width: 440, close: { wrong = false }) {
+          TranslationReport(model: model) { wrong = false }
+        }
       }
     }
     .toolbar(.hidden, for: .navigationBar)
@@ -600,7 +618,7 @@ struct SettingsOver: View {
 
   @ViewBuilder private var sections: some View {
     if model.profileName == nil { guestName }
-    LanguageRow(language: model.account.language).modifier(SetSection())
+    LanguageRow(language: model.account.language) { wrong = true }.modifier(SetSection())
     section(SettingsTabWords.device, id: "settings-device") {
       row(onOff(SettingsTabWords.sound, id: "mute", model.feedback.sound) { model.feedback.sound = $0 }, first: true)
       if FeedbackSettings.offersHaptics {
@@ -870,8 +888,8 @@ struct SetRow: View {
           words
         }
         VStack(alignment: .leading, spacing: 2) {
-          name
-          words
+          name.fixedSize(horizontal: false, vertical: true)
+          if !value.isEmpty { words }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 8)

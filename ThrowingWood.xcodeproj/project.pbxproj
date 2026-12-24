@@ -241,6 +241,9 @@
 				sv,
 				de,
 				es,
+				da,
+				fr,
+				nl,
 				Base,
 			);
 			mainGroup = 7B1E00000000000000000003;

@@ -54,7 +54,7 @@ import Testing
     }
     // the card over a match draws the rows; the page over the tabs (3.1, the web's
     // settings.jsx) the same settings as rows that open a card of choices, then the account
-    #expect(try body("Settings.swift", "SettingsCard").contains("DeviceRows(model: model)"))
+    #expect(try body("Settings.swift", "SettingsCard").contains("DeviceRows(model: model"))
     let over = try body("Settings.swift", "SettingsOver")
     for c in [
       "model.profileName == nil", "model.feedback.sound", "model.feedback.haptics",

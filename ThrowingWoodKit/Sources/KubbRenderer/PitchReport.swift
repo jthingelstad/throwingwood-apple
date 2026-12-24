@@ -218,6 +218,46 @@ public struct PitchReport {
   }
 }
 
+extension PitchReport {
+  /// Feedback sent from Settings with no game: a translation that sounds wrong (the web's
+  /// captureSettings, src/net/report.js). Only the text, the language, the build and the
+  /// size of the screen.
+  public static func settings(
+    _ text: String, language: GameLanguage, version: String, size: CGSize, scale: Double, now: Date = Date()
+  ) throws -> JSONText {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { throw PitchError("empty-report") }
+    return JS.object([
+      ("mode", .string("settings")), ("client", .string(ApiNames.client)),
+      ("language", .string(language.rawValue)),
+      ("at", .int(Int(now.timeIntervalSince1970 * 1000))),
+      ("build", build(version: version, label: nil)), ("viewport", viewport(size, scale: scale)),
+      ("kind", .string("feedback")),
+      ("text", .string(String(trimmed.unicodeScalars.prefix(feedbackChars)))),
+    ]).json
+  }
+
+  /// `label` is what the player sees in the menu, `0.2 (0.8.1)`; `number` the build's.
+  fileprivate static func build(version: String, label: String?) -> JS {
+    .object([
+      ("version", .string(version)), ("label", label.map(JS.string) ?? .null),
+      ("number", VersionLabel.bundleBuild.map(JS.string) ?? .null),
+      (
+        "commit",
+        (Bundle.main.object(forInfoDictionaryKey: "ThrowingWoodCommit") as? String).map(JS.string) ?? .null
+      ),
+      ("lua", .null),
+    ])
+  }
+
+  fileprivate static func viewport(_ size: CGSize, scale: Double) -> JS {
+    .object([
+      ("w", .int(Int(size.width.rounded()))), ("h", .int(Int(size.height.rounded()))),
+      ("dpr", .number(scale)),
+    ])
+  }
+}
+
 extension HandGame {
   /// The game as it stands, a shared pitch's with its pitch.
   func captureReport(size: CGSize, scale: Double) throws -> PitchReport {
@@ -263,29 +303,11 @@ extension PitchSession {
     var fields: [(String, JS)] = [
       ("mode", .string(online != nil ? "pitch" : (trail.now == nil ? "practice" : "solo"))),
       ("client", .string(ApiNames.client)),
+      ("language", .string(ScreenWords.shared.language.rawValue)),
       ("engine", .string(engine.engineVersion)),
       ("at", .int(Int(Date().timeIntervalSince1970 * 1000))),
-      (
-        "build",
-        .object([
-          ("version", .string(appVersion)),
-          // what the player sees in the menu, `0.2 (0.8.1)`, and the build number
-          ("label", .string(versionLabel.text)),
-          ("number", VersionLabel.bundleBuild.map(JS.string) ?? .null),
-          (
-            "commit",
-            (Bundle.main.object(forInfoDictionaryKey: "ThrowingWoodCommit") as? String).map(
-              JS.string) ?? .null
-          ), ("lua", .null),
-        ])
-      ),
-      (
-        "viewport",
-        .object([
-          ("w", .int(Int(size.width.rounded()))), ("h", .int(Int(size.height.rounded()))),
-          ("dpr", .number(scale)),
-        ])
-      ),
+      ("build", PitchReport.build(version: appVersion, label: versionLabel.text)),
+      ("viewport", PitchReport.viewport(size, scale: scale)),
       ("phase", .string(phase)), ("need", .object(summary)),
       ("level", .raw(view["aim"]?["plan"]?["level"]?.raw ?? .null)),
       ("last", .raw(trail.actions.last ?? .null)),

@@ -353,7 +353,7 @@ public struct ModeGameView: View {
           }
         }
         if !mode.racing {
-          option(gameText("Throw"), id: "throw", values: ThrowChoice.choices.map(\.id), selected: $level) { id in
+          option(gameText("Throw", sense: "heading"), id: "throw", values: ThrowChoice.choices.map(\.id), selected: $level) { id in
             ThrowChoice.choices.first { $0.id == id }?.name ?? id
           }
         }
@@ -466,7 +466,7 @@ public struct ModeGameView: View {
             option(gameText("Innings"), id: "innings", values: Array(6...9), selected: $innings) { String($0) }
           }
           if !mode.racing {
-          option(gameText("Throw"), id: "throw", values: ThrowChoice.choices.map(\.id), selected: $level) { id in
+          option(gameText("Throw", sense: "heading"), id: "throw", values: ThrowChoice.choices.map(\.id), selected: $level) { id in
             ThrowChoice.choices.first { $0.id == id }?.name ?? id
           }
           }

@@ -207,7 +207,7 @@ import Testing
     #expect(spanish.runs(0) == "0 carreras")
     #expect(spanish.runs(1) == "1 carrera")
     #expect(spanish.runs(2) == "2 carreras")
-    let english = HandWords(languages: ["nl-NL"])
+    let english = HandWords(languages: ["fi-FI"])
     #expect(english.button(.release) == "RELEASE")
     #expect(english.button(.throw) == "THROW")
     #expect(english.runs(0) == "0 runs")

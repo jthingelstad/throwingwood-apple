@@ -131,7 +131,7 @@ public enum SettingsTabWords {
   public static var sound: String { gameText("Sound") }
   public static var haptics: String { gameText("Haptics") }
   public static var appIcon: String { gameText("App icon") }
-  public static var `throw`: String { gameText("Throw") }
+  public static var `throw`: String { gameText("Throw", sense: "heading") }
   public static var signedInAs: String { gameText("Signed in as") }
   public static var newsletter: String { gameText("Newsletter") }
   public static var download: String { gameText("Download my data") }

@@ -152,6 +152,7 @@ Kubb on your Mac. Aim with the mouse or the arrow keys, throw on three clicks, a
 
 4,000 · 2,531 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve.
 **Check:** Before submission, confirm on the release service that every player gets Baseball, Speed and Power Kubb after a first finished game, that Power Kubb is still a beta, and that a paired controller works on the signed build. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number.
+**Check:** 4.0 also speaks Danish, French and Dutch. The line that lists the languages names four.
 
 Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch on your Mac. Drag or use the arrow keys to aim. Then click for THROW, click for POWER at the white mark, and click for RELEASE at the gold mark. Timing makes the throw, and real physics does the rest. A short first lesson shows you how, and you can skip it.
 
@@ -181,6 +182,7 @@ Names are made from the game's own words, or typed by a signed-in player and che
 
 4,000 · 647 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve.
 **Check:** Apple does not offer this field for a platform's first version, and refused it for the Apple TV's and Vision Pro's. Use these words for TestFlight's What to Test, or drop them.
+**Check:** 4.0 also speaks Danish, French and Dutch. The line that lists the languages names four.
 
 Kubb: Throwing Wood comes to the Mac.
 

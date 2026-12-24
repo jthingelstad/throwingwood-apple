@@ -10,6 +10,8 @@
 	<string>Sparas på ditt konto.</string>
 	<key>language.automatic</key>
 	<string>Automatiskt</string>
+	<key>language.da</key>
+	<string>Dansk</string>
 	<key>language.de</key>
 	<string>Deutsch</string>
 	<key>language.en</key>
@@ -18,8 +20,14 @@
 	<string>Español</string>
 	<key>language.failed</key>
 	<string>Det gick inte att spara språket. Försök igen.</string>
+	<key>language.fr</key>
+	<string>Français</string>
 	<key>language.guest</key>
 	<string>Sparas på den här enheten.</string>
+	<key>language.missing</key>
+	<string>Det gick inte att hämta språket. Kontrollera anslutningen och välj det igen.</string>
+	<key>language.nl</key>
+	<string>Nederlands</string>
 	<key>language.saving</key>
 	<string>Sparar…</string>
 	<key>language.sv</key>

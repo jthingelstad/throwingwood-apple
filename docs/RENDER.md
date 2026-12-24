@@ -20,7 +20,7 @@ bundle’s localized `InfoPlist.strings`, independent of the account.
 
 The app uses native tables generated from the [4.x web phrases](https://github.com/jthingelstad/throwingwood-web/pull/801)
 and `scripts/apple-phrases.json` for Apple copy and context. A standalone
-check verifies all four bundled tables, source templates and arguments.
+check verifies all seven bundled tables, source templates and arguments.
 With a 4.x web checkout, compare against the shared dictionary as well.
 
 ```sh
@@ -29,6 +29,15 @@ python3 scripts/screen-words.py "$WEB_SOURCE" --check
 python3 scripts/screen-words.py --check
 swift test --package-path ThrowingWoodKit --filter ScreenWordsTests
 ```
+
+One English word that other languages say in two ways takes a sense:
+`gameText("Throw", sense: "heading")` reads the key `heading.Throw`, a noun, and
+`gameText("Throw")` the verb. Its words are in `scripts/apple-phrases.json`.
+
+Danish, French and Dutch went live with 4.0 without native readers, so Settings asks a
+player in any language but English whether a translation sounds wrong. What they type goes
+as `feedback` with `mode: "settings"` and the language; every other report names the
+language too.
 
 ## Hand control for 4.x
 

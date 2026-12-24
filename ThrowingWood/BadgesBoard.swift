@@ -302,6 +302,7 @@ struct BadgesRow: View {
               VStack(spacing: 4) {
                 BadgeCoin(badge: b.id, level: b.level, size: 62, steps: b.steps)
                 Text(b.displayName).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
+                  .lineLimit(b.displayName.contains(" ") ? nil : 1).minimumScaleFactor(0.7)
                   .fixedSize(horizontal: false, vertical: true)
                 Text(BadgeWords.level(b)).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
               }

@@ -221,6 +221,7 @@
 "Add recovery email" = "Add recovery email";
 "Adjust to step along the line; the actions step forward and back." = "Adjust to step along the line; the actions step forward and back.";
 "After five minutes, the most kubbs down wins." = "After five minutes, the most kubbs down wins.";
+"Ahead when time ran out" = "Ahead when time ran out";
 "Aim" = "Aim";
 "Aim for the base kubbs." = "Aim for the base kubbs.";
 "Aim if you like" = "Aim if you like";
@@ -548,6 +549,7 @@
 "Disconnect " = "Disconnect ";
 "Disconnect {0}" = "Disconnect {0}";
 "Disconnect {0}? This signs out devices that use {1}. Your games, card and chips stay with this player." = "Disconnect {0}? This signs out devices that use {1}. Your games, card and chips stay with this player.";
+"Does a translation sound wrong? Tell us." = "Does a translation sound wrong? Tell us.";
 "Done" = "Done";
 "Done. Your TV is signed in." = "Done. Your TV is signed in.";
 "Double" = "Double";
@@ -678,6 +680,7 @@
 "For the next game only" = "For the next game only";
 "For this game: {0}" = "For this game: {0}";
 "Forgiving and relaxed: a weekend pitch in the corner of the park." = "Forgiving and relaxed: a weekend pitch in the corner of the park.";
+"From your next game." = "From your next game.";
 "From your profile." = "From your profile.";
 "Full" = "Full";
 "Full arsenal" = "Full arsenal";
@@ -1266,7 +1269,6 @@
 "POWER TOO SOON: SHORT" = "POWER TOO SOON: SHORT";
 "PRACTICE" = "PRACTICE";
 "PRACTICE ON {0}" = "PRACTICE ON {0}";
-"PREVIEW · WEB ONLY" = "PREVIEW · WEB ONLY";
 "PULL BACK TO THE STRIPES" = "PULL BACK TO THE STRIPES";
 "PULL DOWN ↓" = "PULL DOWN ↓";
 "PULL FURTHER, THEN LET GO" = "PULL FURTHER, THEN LET GO";
@@ -2014,6 +2016,7 @@
 "This score sheet cannot be imported into Pitchside." = "This score sheet cannot be imported into Pitchside.";
 "This sends what you typed with this game as it stands (its options, names and throws), so the throw can be played again and tested. It is kept privately and not published." = "This sends what you typed with this game as it stands (its options, names and throws), so the throw can be played again and tested. It is kept privately and not published.";
 "This sends what you typed with this game as it stands (its options, names and throws). It is kept privately and not published." = "This sends what you typed with this game as it stands (its options, names and throws). It is kept privately and not published.";
+"This sends what you typed, your language and the game's version. It is kept privately and not published." = "This sends what you typed, your language and the game's version. It is kept privately and not published.";
 "This sign-in option isn’t available." = "This sign-in option isn’t available.";
 "This signs you out on every phone and browser, this one too. Your account and profile stay. Sign in again with your email." = "This signs you out on every phone and browser, this one too. Your account and profile stay. Sign in again with your email.";
 "This takes a few seconds." = "This takes a few seconds.";
@@ -2161,6 +2164,7 @@
 "Use your location to see listed pitches near you." = "Use your location to see listed pitches near you.";
 "Use {0}" = "Use {0}";
 "Used up for this game" = "Used up for this game";
+"Used up for this turn" = "Used up for this turn";
 "Using an external display? Check its timing in the window or full screen." = "Using an external display? Check its timing in the window or full screen.";
 "VIEW" = "VIEW";
 "VIEW PROFILE" = "VIEW PROFILE";
@@ -2221,6 +2225,7 @@
 "Where" = "Where";
 "Where you stand" = "Where you stand";
 "Where you stand. Arrow keys move you." = "Where you stand. Arrow keys move you.";
+"Which words are wrong, and what would you say instead?" = "Which words are wrong, and what would you say instead?";
 "While you were away" = "While you were away";
 "Who" = "Who";
 "Who can find it" = "Who can find it";
@@ -2407,6 +2412,7 @@
 "hard but readable" = "hard but readable";
 "has" = "has";
 "have" = "have";
+"heading.Throw" = "Throw";
 "host" = "host";
 "in" = "in";
 "in a row" = "in a row";
@@ -2549,6 +2555,7 @@
 "{0} and {1} more playing" = "{0} and {1} more playing";
 "{0} at {1}" = "{0} at {1}";
 "{0} badge, {1}" = "{0} badge, {1}";
+"{0} baton" = "{0} baton";
 "{0} batons left" = "{0} batons left";
 "{0} behind" = "{0} behind";
 "{0} beta bonus" = "{0} beta bonus";
@@ -2579,7 +2586,9 @@
 "{0} is now {1}." = "{0} is now {1}.";
 "{0} is off the team." = "{0} is off the team.";
 "{0} joins {1} at {2}." = "{0} joins {1} at {2}.";
+"{0} king" = "{0} king";
 "{0} km" = "{0} km";
+"{0} kubb" = "{0} kubb";
 "{0} kubbs" = "{0} kubbs";
 "{0} kubbs stood up" = "{0} kubbs stood up";
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link.";
