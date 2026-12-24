@@ -4,13 +4,15 @@ import SwiftUI
 
 /// This game's options (LOptions, the web's lobby.jsx `OptionsCard`), on the lobby's
 /// centred card: the host's bars with their notes, or everyone else's words; a side of
-/// several's team name ("Them plays as"). The web's Sides row is the web's alone.
+/// several's team name ("Them plays as"). Sides is its first row: how many seats each
+/// side shows, never fewer than a side already has.
 struct LobbyOptions: View {
   let model: GameModel, online: OnlinePitch
   /// Each side's word (Us, Them; to a watcher, the team names).
   let words: [String: String]
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
+      sides
       ForEach(rows) { option in
         if option.id == "computer" {
           if let form = online.computerRow {
@@ -51,6 +53,33 @@ struct LobbyOptions: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("lobby-options")
+  }
+
+  /// Sides (the web's first `Row`): the host's bar, its parts smaller than a side already
+  /// is off; everyone else reads "Sides  2 v 2".
+  @ViewBuilder private var sides: some View {
+    let choices = LobbyPlan.sidesChoices(
+      ["A": online.players("A").map(\.id), "B": online.players("B").map(\.id)])
+    if online.isHost {
+      VStack(alignment: .leading, spacing: 6) {
+        Text(LobbyWords.sides).labelStyle().foregroundStyle(Color.woodInk)
+        Segmented(
+          label: LobbyWords.sides, choices: choices.map { ($0.n, $0.text) },
+          value: Binding(get: { online.sides }, set: { n in model.runOnline { try await online.sides(n) } }),
+          full: true, off: choices.filter(\.off).map(\.n))
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("lobby-opt-sides")
+    } else {
+      HStack {
+        Text(LobbyWords.sides).font(bodyFont(16)).foregroundStyle(Color.woodInk)
+        Spacer(minLength: 8)
+        Text(LobbyWords.sidesChoice(online.sides)).font(bodyFont(16, .bold)).foregroundStyle(Color.woodInk)
+      }
+      .frame(minHeight: 32)
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("lobby-opt-sides")
+    }
   }
 
   /// The engine's rows but the scene (the owner's Change scene), the set and Games, in the

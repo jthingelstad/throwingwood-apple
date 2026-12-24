@@ -30,6 +30,9 @@ struct LobbyWordsTests {
     #expect(LobbyWords.gameLine(options, wind: "Off") == "2-4-6 · wind off")
     let more = ["opening": "six", "raising": "auto", "wind": "light", "togo": "on"]
     #expect(LobbyWords.gameLine(more, wind: "Light") == "6 batons · raise auto · wind light · throw for first")
+    // the lobby's Sides lead the line (the web's `gameLine(options, { sides })`)
+    #expect(LobbyWords.gameLine(options, wind: "Off", sides: 2) == "2 v 2 · 2-4-6 · wind off")
+    #expect(LobbyWords.gameLine(options, wind: "Off", sides: 1) == "1 v 1 · 2-4-6 · wind off")
   }
 
   @Test func watchingNamesTwoThenCounts() {
@@ -59,6 +62,17 @@ struct LobbyWordsTests {
     #expect(LobbyPlan.personLine(you: false, host: false, away: true, throwLevel: "easy", guest: true) == "away")
     #expect(LobbyPlan.personLine(you: false, host: false, away: false, throwLevel: nil, guest: true) == "guest")
     #expect(LobbyPlan.personLine(you: false, host: false, away: false, throwLevel: "standard", guest: true) == "Standard throw")
+    // READY on a seat, after you and host, before away; never the host's
+    #expect(
+      LobbyPlan.personLine(you: false, host: false, ready: true, away: false, throwLevel: "hard", guest: true) == "ready")
+    #expect(
+      LobbyPlan.personLine(you: true, host: false, ready: true, away: false, throwLevel: "hard", guest: false)
+        == "you · ready")
+    #expect(
+      LobbyPlan.personLine(you: false, host: false, ready: true, away: true, throwLevel: nil, guest: false)
+        == "ready · away")
+    #expect(LobbyPlan.personLine(you: true, host: true, ready: true, away: false, throwLevel: nil, guest: false) == "you · host")
+    #expect(LobbyWords.readyButton(on: false) == "READY" && LobbyWords.readyButton(on: true) == "READY ✓")
     #expect(LobbyPlan.botLine(named: true, level: "pro", kid: false) == "bot")
     #expect(LobbyPlan.botLine(named: false, level: "club", kid: false) == "bot · Club")
     #expect(LobbyPlan.botLine(named: true, level: "club", kid: true) == "Kid")
@@ -71,7 +85,7 @@ struct LobbyWordsTests {
     // someone with no seat gets a seat to tap on each side with room
     let guest = LobbyPlan.seats(["A": ["h"], "B": ["b"]], unseated: true)
     #expect(guest.A == ["h", nil] && guest.B == ["b", nil] && guest.open == 0)
-    // the host gets no extra seat: only the mode's, as the web shows them without Sides
+    // at 1 v 1 the host gets no extra seat
     let host = LobbyPlan.seats(["A": ["h"], "B": ["b"]], unseated: false)
     #expect(host.A == ["h"] && host.B == ["b"])
     // a full side has no seat to tap, even for a viewer with none
@@ -80,6 +94,31 @@ struct LobbyWordsTests {
     #expect(viewer.A == full && viewer.B == ["b", nil])
     let seated = LobbyPlan.seats(["A": ["g"], "B": ["b"]], unseated: false)
     #expect(seated.A == ["g"] && seated.B == ["b"])
+  }
+
+  /// The host's Sides (the web's `seatPlan`, `sidesOf`, `sidesChoices`): each side shows
+  /// that many seats, and the open ones on a side someone sits on keep PLAY off.
+  @Test func sidesSetTheSeats() {
+    #expect(LobbyPlan.sides == [1, 2, 3, 6])
+    #expect(LobbyPlan.sidesOf(nil) == 1 && LobbyPlan.sidesOf(3) == 3 && LobbyPlan.sidesOf(4) == 1 && LobbyPlan.sidesOf(0) == 1)
+    let two = LobbyPlan.seats(["A": ["h"], "B": ["b"]], sides: 2, unseated: false)
+    #expect(two.A == ["h", nil] && two.B == ["b", nil] && two.open == 2 && two.empty.isEmpty)
+    // a side with nobody shows its seats and waits for nobody: a bot plays it
+    let bot = LobbyPlan.seats(["A": ["h", "g"], "B": []], sides: 2, unseated: false)
+    #expect(bot.A == ["h", "g"] && bot.B == [nil, nil] && bot.open == 0 && bot.empty == ["B"])
+    // a side never shows fewer seats than it has players
+    let over = LobbyPlan.seats(["A": ["a", "b", "c"], "B": ["d"]], sides: 2, unseated: false)
+    #expect(over.A == ["a", "b", "c"] && over.B == ["d", nil] && over.open == 1)
+    // someone with no seat still gets one to tap on a full side with room, not counted
+    let viewer = LobbyPlan.seats(["A": ["a", "b"], "B": ["d"]], sides: 2, unseated: true)
+    #expect(viewer.A == ["a", "b", nil] && viewer.B == ["d", nil] && viewer.open == 1)
+    let six = LobbyPlan.seats(["A": ["h"], "B": []], sides: 6, unseated: false)
+    #expect(six.A.count == 6 && six.B.count == 6 && six.open == 5)
+    // the bar: no choice smaller than a side already is
+    let choices = LobbyPlan.sidesChoices(["A": ["a", "b", "c"], "B": ["d"]])
+    #expect(choices.map(\.n) == [1, 2, 3, 6] && choices.map(\.off) == [true, true, false, false])
+    #expect(choices.map(\.text) == ["1 v 1", "2 v 2", "3 v 3", "6 v 6"])
+    #expect(LobbyPlan.sidesChoices([:]).allSatisfy { !$0.off })
   }
 
   @Test func theHintOverPlay() {
@@ -98,6 +137,21 @@ struct LobbyWordsTests {
         == "Brave Birch starts the game")
     #expect(LobbyPlan.hint(host: false, mySide: nil, hostName: nil, players: 2, plan: both, words: words, emptyBot: "") == "Tap a seat to play")
     #expect(LobbyWords.openSeats(1) == "1 seat open: tap it to fill" && LobbyWords.openSeats(3) == "3 seats open: tap to fill")
+    // the host with open seats under Sides, then with every seat filled and friends ready
+    let open = LobbyPlan.seats(["A": ["h"], "B": ["b"]], sides: 2, unseated: false)
+    #expect(
+      LobbyPlan.hint(host: true, mySide: "A", hostName: nil, players: 2, plan: open, words: words, emptyBot: "", ready: 1)
+        == "2 seats open: tap to fill")
+    #expect(
+      LobbyPlan.hint(host: true, mySide: "A", hostName: nil, players: 2, plan: both, words: words, emptyBot: "", ready: 1)
+        == "1 friend ready")
+    #expect(
+      LobbyPlan.hint(host: true, mySide: "A", hostName: nil, players: 4, plan: both, words: words, emptyBot: "", ready: 3)
+        == "3 friends ready")
+    // a guest's line is the host's name whatever is ready
+    #expect(
+      LobbyPlan.hint(host: false, mySide: "B", hostName: "Brave Birch", players: 2, plan: both, words: words, emptyBot: "", ready: 1)
+        == "Brave Birch starts the game")
   }
 
   @Test func shuffleKeepsEachSidesSize() {

@@ -688,7 +688,7 @@ struct DisplayLobby: View {
         ForEach(players) { entry in
           if let m = entry.member {
             let line = LobbyPlan.personLine(
-              you: false, host: m.host, away: !m.connected, throwLevel: m.throwLevel, guest: false)
+              you: false, host: m.host, ready: m.ready, away: !m.connected, throwLevel: m.throwLevel, guest: false)
             TVSeatCard(face: m.card.map { .card($0.king) } ?? .guest, name: m.name, line: line, ring: a, height: height)
               .opacity(m.connected ? 1 : 0.55)
               .accessibilityElement(children: .combine)

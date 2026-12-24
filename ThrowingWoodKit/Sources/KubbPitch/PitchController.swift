@@ -1263,6 +1263,22 @@ import KubbEngine
     } != nil
   }
 
+  /// The host's Sides (the web's setSides, its 3.1.3 LOptions board): how many seats each
+  /// side shows in the lobby, 1, 2, 3 or 6, in the document's own top-level `sides`, which
+  /// the engine's reducers keep as they keep `teamNames`. Only the lobby reads it: a match
+  /// plays whoever sits. False when nothing changes.
+  @discardableResult public func setSides(_ n: Int) async throws -> Bool {
+    guard !observing, pitch.isHost, state == .lobby || state == .versionMismatch, LobbyPlan.sides.contains(n)
+    else { return false }
+    return try await pitch.update { doc in
+      guard let d = try? JSONNode.parse(doc), d.kind == .object, d["started"]?.bool != true else { return nil }
+      if (d["sides"]?.int ?? 1) == n { return nil }
+      return Self.replacing(d, [("sides", .int(n))]).json
+    } != nil
+  }
+  /// The Sides the lobby shows: the document's, else one.
+  public var sides: Int { LobbyPlan.sidesOf((try? JSONNode.parse(pitch.document))?["sides"]?.int) }
+
   /// The host, in the lobby: a side of several with no team name gets one rolled, once,
   /// so everyone sees what it will play as (the web's rollTeamNames). The side's name
   /// when one was written.

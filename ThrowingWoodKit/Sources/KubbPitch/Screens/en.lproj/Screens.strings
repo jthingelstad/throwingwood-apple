@@ -2588,6 +2588,7 @@
 "{0} disconnected." = "{0} disconnected.";
 "{0} field kubbs were left standing. They join {1}’s baseline." = "{0} field kubbs were left standing. They join {1}’s baseline.";
 "{0} for {1} this half." = "{0} for {1} this half.";
+"{0} friends ready" = "{0} friends ready";
 "{0} full innings." = "{0} full innings.";
 "{0} games" = "{0} games";
 "{0} games with you" = "{0} games with you";
@@ -2674,6 +2675,7 @@
 "{0} took {1} field and {2} base kubbs." = "{0} took {1} field and {2} base kubbs.";
 "{0} toppled the king early" = "{0} toppled the king early";
 "{0} turns" = "{0} turns";
+"{0} v {1}" = "{0} v {1}";
 "{0} v {1} with bots" = "{0} v {1} with bots";
 "{0} vs {1}" = "{0} vs {1}";
 "{0} wait" = "{0} wait";

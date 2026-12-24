@@ -2588,6 +2588,7 @@
 "{0} disconnected." = "{0} har kopplats från.";
 "{0} field kubbs were left standing. They join {1}’s baseline." = "{0} fältkubbar står kvar. De flyttas till baslinjen för {1}.";
 "{0} for {1} this half." = "{0} för {1} i den här halvomgången.";
+"{0} friends ready" = "{0} vänner redo";
 "{0} full innings." = "{0} hela omgångar.";
 "{0} games" = "{0} matcher";
 "{0} games with you" = "{0} spel med dig";
@@ -2674,6 +2675,7 @@
 "{0} took {1} field and {2} base kubbs." = "{0} fällde {1} fältkubbar och {2} baskubbar.";
 "{0} toppled the king early" = "{0} fällde kungen för tidigt";
 "{0} turns" = "{0} omgångar";
+"{0} v {1}" = "{0} mot {1}";
 "{0} v {1} with bots" = "{0} mot {1} med bottar";
 "{0} vs {1}" = "{0} mot {1}";
 "{0} wait" = "{0} väntar";

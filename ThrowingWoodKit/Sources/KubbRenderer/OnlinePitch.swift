@@ -123,16 +123,20 @@ public struct PitchMember: Identifiable, Equatable {
   /// The member's throw (engine 1.3, `me.throw`), nil where the lobby's engine has none;
   /// Standard when the member names none.
   public var throwLevel: String? = nil
+  /// The member pressed READY in the lobby (`me.ready`, PROTOCOL.md "me"; the web's
+  /// 3.1 LGuest board). Never the host, who starts the game.
+  public var ready = false
   /// A signed-in member's card (revision 3, PROTOCOL.md section 3b): its king and
   /// country beside the name, and a signed-in mark. Nil for a guest, and always on
   /// revision 2.
   public var card: MemberCard? = nil
   public init(
     id: String, name: String, connected: Bool, host: Bool, you: Bool, side: String?, throwLevel: String? = nil,
-    card: MemberCard? = nil
+    ready: Bool = false, card: MemberCard? = nil
   ) {
     (self.id, self.name, self.connected, self.host, self.you, self.side) = (id, name, connected, host, you, side)
     self.throwLevel = throwLevel
+    self.ready = ready && !host
     self.card = card
   }
 }
@@ -222,6 +226,14 @@ public enum LobbyEntry: Identifiable, Equatable {
   public var anySeat: Bool { roster.values.contains { $0.contains { $0.seat != nil } } }
   public func players(_ side: String) -> [LobbyEntry] { roster[side] ?? [] }
   public private(set) var isHost = false
+  /// The host's Sides (the document's own `sides`, 1, 2, 3 or 6): how many seats each
+  /// side shows in the lobby. A match plays whoever sits.
+  public private(set) var sides = 1
+  /// This member pressed READY (`me.ready`): shown on its seat to everyone, and nothing
+  /// waits on it. Off again when the member leaves its seat or the match starts.
+  public private(set) var readyMe = false
+  /// The READY this device sent that the pitch has not sent back yet.
+  private var readySent: Bool?
   public private(set) var canStart = false
   /// Why START would be refused for the lineup itself (engine 0.17's `startCheck` `text`:
   /// "A match needs at least one person." for a pitch of computers only), nil while it
@@ -1037,6 +1049,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     if let m = controller.match, doc["started"]?.bool == true {
       stage = .match
+      // READY is for one game: off again as it starts (the web's pitch.js)
+      if readySent != false, readyMe || mine?["me"]?["ready"]?.bool == true { sendReady(false) }
       if controller.lanes != nil { return }
       // the faces of the players as the match starts, or as it is joined or reloaded
       // mid-match (a resync of the same match keeps the ones taken)
@@ -1071,6 +1085,13 @@ public enum LobbyEntry: Identifiable, Equatable {
     let shown = controller.shownNames().apart
     teamNames = ["A": controller.teamNameOf("A"), "B": controller.teamNameOf("B")]
     let takesThrow = controller.lobbyTakesThrow()
+    sides = LobbyPlan.sidesOf(doc["sides"]?.int)
+    // this member's READY as the pitch keeps it, or as this device last sent it
+    let served = mine?["me"]?["ready"]?.bool == true
+    if readySent == served { readySent = nil }
+    readyMe = readySent ?? served
+    // a READY left on: off again once you leave your seat (the web's lobby.js)
+    if readyMe, !a.contains(pitch.you), !b.contains(pitch.you) { sendReady(false) }
     members = pitch.members.compactMap { m in
       guard let id = m["id"]?.string else { return nil }
       return PitchMember(
@@ -1079,6 +1100,7 @@ public enum LobbyEntry: Identifiable, Equatable {
         side: a.contains(id) ? "A" : b.contains(id) ? "B" : nil,
         throwLevel: takesThrow
           ? (id == pitch.you ? throwLevel : (m["me"]?["throw"]?.string ?? ThrowChoice.standard)) : nil,
+        ready: id == pitch.you ? readyMe : m["me"]?["ready"]?.bool == true,
         card: pitch.speaksCards ? MemberCard.of(m) : nil)
     }
     isOpen = l["open"]?.bool == true
@@ -1292,6 +1314,39 @@ public enum LobbyEntry: Identifiable, Equatable {
       return m
     }
     changed?()
+  }
+  /// READY (the web's pitch.js setReady, its LGuest board): this member's own `me.ready`,
+  /// which the pitch merges and relays as it does any field of `me` (PROTOCOL.md "me":
+  /// true, or null to take it away). Everyone's lobby shows it on the seat. Nothing waits
+  /// on it: the host still starts the game. Only with a seat, in the lobby, and never the
+  /// host's.
+  public func ready(_ on: Bool) {
+    guard stage == .lobby, !observing, !isHost, on != readyMe else { return }
+    guard !on || members.contains(where: { $0.you && $0.side != nil }) else { return }
+    sendReady(on)
+    changed?()
+  }
+  private func sendReady(_ on: Bool) {
+    readySent = on
+    readyMe = on
+    pitch.setMe([("ready", on ? .bool(true) : .null)])
+    members = members.map { m in
+      guard m.you else { return m }
+      var m = m
+      m.ready = on && !m.host
+      return m
+    }
+  }
+  /// This member as the pitch lists it.
+  private var mine: JSONNode? { pitch.members.first { $0["id"]?.string == pitch.you } }
+  /// The host's Sides (the options card's first row): 1, 2, 3 or 6, never fewer than a
+  /// side already has.
+  public func sides(_ n: Int) async throws {
+    guard isHost, !observing, n >= max(players("A").count, players("B").count) else { return }
+    if try await controller.setSides(n) {
+      try refreshPitch()
+      changed?()
+    }
   }
   /// The host picks a side's team name in the lobby (its name row).
   public func teamName(_ side: String, _ text: String) async throws {

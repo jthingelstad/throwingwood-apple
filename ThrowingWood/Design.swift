@@ -111,12 +111,14 @@ struct QuietButton: View {
 /// solo card, the lobby, the menu's Raising, the score sheet's positions). VoiceOver
 /// reads the bar by its label and each part as "Clock, selected, 1 of 2"
 /// (`SegmentWords`). `full`: the parts share the width given (a row whose control has
-/// dropped under its label).
+/// dropped under its label). `off`: parts that cannot be picked now (the lobby's Sides
+/// smaller than a side already is), dimmed.
 struct Segmented<Value: Hashable>: View {
   let label: String
   let choices: [(value: Value, text: String)]
   @Binding var value: Value
   var full = false
+  var off: [Value] = []
   @Environment(\.isEnabled) private var enabled
   @Environment(\.dynamicTypeSize) private var type
   var body: some View {
@@ -150,8 +152,9 @@ struct Segmented<Value: Hashable>: View {
   private func parts(even: Bool = false) -> some View {
     ForEach(Array(choices.enumerated()), id: \.offset) { i, c in
       let on = c.value == value
-      Button {
-        if !on { value = c.value }
+      let isOff = off.contains(c.value)
+      let part = Button {
+        if !on, !isOff { value = c.value }
       } label: {
         ZStack {
           if even { ForEach(Array(choices.enumerated()), id: \.offset) { Text($0.element.text).hidden() } }
@@ -164,13 +167,25 @@ struct Segmented<Value: Hashable>: View {
         .frame(minWidth: 52, maxWidth: full ? .infinity : nil, minHeight: TW.touch)
         .background(on ? Color.woodInk : Color.woodField)
         .contentShape(Rectangle())
+        // an off part: the whole part at 40% over the bar's field (the web's
+        // `.seg-btn[disabled]` on `.seg`'s `--field`)
+        .opacity(isOff ? 0.4 : 1)
+        .background(Color.woodField)
       }
-      .buttonStyle(.gamePlain)
+      Group {
+        // the system's plain style dims a disabled label again, so an off part has none
+        if isOff { part.buttonStyle(OffPart()).disabled(true) } else { part.buttonStyle(.gamePlain) }
+      }
       .accessibilityLabel(c.text)
       .accessibilityValue(SegmentWords.value(index: i, count: choices.count, selected: on))
       .accessibilityIdentifier("seg-\(label)-\(i)")
     }
   }
+}
+
+/// An off part of a segmented bar: drawn as given, since nothing presses it.
+private struct OffPart: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
 
 extension Segmented where Value == Bool {

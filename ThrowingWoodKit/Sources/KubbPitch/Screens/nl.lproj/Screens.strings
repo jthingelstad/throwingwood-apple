@@ -2588,6 +2588,7 @@
 "{0} disconnected." = "{0} is ontkoppeld.";
 "{0} field kubbs were left standing. They join {1}’s baseline." = "{0} veldkubbs bleven staan. Die gaan naar de basislijn van {1}.";
 "{0} for {1} this half." = "{0} voor {1} in deze halve inning.";
+"{0} friends ready" = "{0} vrienden klaar";
 "{0} full innings." = "{0} volle innings.";
 "{0} games" = "{0} partijen";
 "{0} games with you" = "{0} partijen met jou";
@@ -2674,6 +2675,7 @@
 "{0} took {1} field and {2} base kubbs." = "{0} gooide {1} veldkubbs en {2} basiskubbs om.";
 "{0} toppled the king early" = "{0} gooide de koning te vroeg om";
 "{0} turns" = "{0} beurten";
+"{0} v {1}" = "{0} vs {1}";
 "{0} v {1} with bots" = "{0} tegen {1} met bots";
 "{0} vs {1}" = "{0} tegen {1}";
 "{0} wait" = "{0} in de wacht";
