@@ -7,7 +7,7 @@
 	<key>baseball.final</key>
 	<string>Resultado final, %1$lld a %2$lld</string>
 	<key>language.account</key>
-	<string>Se guardó en tu cuenta.</string>
+	<string>Se guarda en tu cuenta.</string>
 	<key>language.automatic</key>
 	<string>Automático</string>
 	<key>language.de</key>
@@ -19,7 +19,7 @@
 	<key>language.failed</key>
 	<string>No se pudo guardar el idioma. Inténtalo de nuevo.</string>
 	<key>language.guest</key>
-	<string>Se guardó en este dispositivo.</string>
+	<string>Se guarda en este dispositivo.</string>
 	<key>language.saving</key>
 	<string>Guardando…</string>
 	<key>language.sv</key>

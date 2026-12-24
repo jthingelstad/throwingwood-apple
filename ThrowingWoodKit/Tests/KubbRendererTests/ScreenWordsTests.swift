@@ -114,6 +114,8 @@ import Testing
       #expect(GiftWords.ok == "GOT IT")
       words.use(.de)
       #expect(Badges.levelNames["one"] == "Erhalten")
+      #expect(ChipsWords.parts(.init(played: 10, won: 10)) == "10 fürs Spielen + 10 für den Sieg")
+      #expect(BadgeWords.nth(12, words.label("double")) == "Zum 12. Mal: Doppeltreffer.")
       #expect(BadgeWords.gotIt == "Erhalten")
       #expect(GiftWords.ok == "VERSTANDEN")
       #expect(LobbyWords.newerOff(["Wind"]) == "Wind ist in diesem Spiel deaktiviert. Nicht alle haben die neueste Version von Throwing Wood.")
@@ -130,10 +132,12 @@ import Testing
       #expect(LobbyWords.throwLine("easy") == "Wurf: Leicht")
       words.use(.sv)
       #expect(Badges.levelNames["one"] == "Erhållet")
+      #expect(ChipsWords.parts(.init(played: 10, won: 10)) == "10 för matchen + 10 för vinst")
+      #expect(BadgeWords.nth(12, words.label("double")) == "För 12:e gången: dubbel.")
       #expect(BadgeWords.gotIt == "Erhållet")
       #expect(GiftWords.ok == "JAG FÖRSTÅR")
-      #expect(LobbyWords.newerOff(["Vind"]).hasPrefix("Vind är inte med i det här spelet."))
-      #expect(LobbyWords.newerOff(["Vind", "Stapling"]).hasPrefix("Vind och Stapling är inte med i det här spelet."))
+      #expect(LobbyWords.newerOff(["Vind"]).hasPrefix("Vind är inte med i det här spelet, "))
+      #expect(LobbyWords.newerOff(["Vind", "Stapling"]).hasPrefix("Vind och Stapling är inte med i det här spelet, "))
       #expect(SeatWords.throwing("Open") == "Open kastar")
       #expect(HeaderWords.aimsAt("FIELD 2") == "2 fältkubbar")
       #expect(HandoffWords.line(batons: 6, kubbs: 2, at: nil) == "Kasta två kubbar på andra planhalvan.")
@@ -162,7 +166,7 @@ import Testing
       #expect(ChipsWords.parts(.init(played: 10, won: 10)) == "10 por jugar + 10 por ganar")
       #expect(ChipsWords.lost("Open") == "Jugaste contra Open")
       #expect(PitchCardWords.stakesTitle("Cove") == "¿Desmontar el campo Cove?")
-      #expect(HandoffWords.line(batons: 1, kubbs: 0, at: "FIELD 2") == "Un bastón. Dos kubbs de campo por derribar primero.")
+      #expect(HandoffWords.line(batons: 1, kubbs: 0, at: "FIELD 2") == "Un palo. Dos kubbs de campo por derribar primero.")
     }
   }
 
