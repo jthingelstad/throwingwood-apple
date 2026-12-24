@@ -411,10 +411,11 @@ private struct ModePicker: View {
         if mode.locked { LockPlate() }
         PopTitle(text: mode.name, size: name)
         Text(mode.about).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodInk).padding(.top, 1)
-        VStack(spacing: 4) {
+        VStack(spacing: 4) { // the line as long as its words
           if now { Rectangle().fill(Color.woodGold).frame(height: 6) }
           Text(status).font(bodyFont(14, .bold, relativeTo: .footnote)).tracking(0.56).foregroundStyle(Color.woodInk)
         }
+        .fixedSize(horizontal: now, vertical: false)
         .frame(minHeight: 24, alignment: .top).padding(.top, 6)
       }
       .multilineTextAlignment(.center)

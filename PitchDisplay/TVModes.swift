@@ -218,8 +218,11 @@ struct TVModePicker: View {
         if mode.locked { LockPlate().scaleEffect(1.6) }
         TVPop(text: mode.name, size: 52)
         Text(mode.about).font(bigText(26)).foregroundStyle(Color.displayInk)
-        if now && !mode.locked { Rectangle().fill(Color.displayGo).frame(height: 8) }
-        Text(mode.status(shown: now)).font(bigText(26, .bold)).foregroundStyle(Color.displayInk)
+        VStack(spacing: 4) {
+          if now && !mode.locked { Rectangle().fill(Color.displayGo).frame(height: 8) }
+          Text(mode.status(shown: now)).font(bigText(26, .bold)).foregroundStyle(Color.displayInk)
+        }
+        .fixedSize(horizontal: now && !mode.locked, vertical: false)
       }
       .multilineTextAlignment(.center)
       .padding(16)
