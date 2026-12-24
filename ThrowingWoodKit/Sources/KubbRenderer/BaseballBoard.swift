@@ -21,10 +21,13 @@ struct BaseballWords {
   static func ordinal(_ n: Int) -> String {
     ScreenWords.shared.language == .es ? "\(n).ª" : BadgeWords.ordinal(n)
   }
-  private static func cap(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
+  /// Dutch keeps the accents of "één", but not on the capital: "Eén".
+  static func cap(_ s: String) -> String {
+    s.hasPrefix("één") ? "Eén" + s.dropFirst(3) : s.prefix(1).uppercased() + s.dropFirst()
+  }
 
   var half: String {
-    (score.half == "bottom" ? gameText("Bottom") : gameText("Top")) + " " + Self.ordinal(score.inning)
+    (score.half == "bottom" ? gameText("Bottom") : gameText("Top")) + " " + Self.inning(score.inning, half: true)
   }
 
   /// The line under the score: the half and who does what.
@@ -66,12 +69,12 @@ struct BaseballWords {
   func finish(winner won: String, me: String?) -> (title: String, line: String) {
     let lost = Self.other(won)
     let r = score.line[won]?.R ?? 0, l = score.line[lost]?.R ?? 0
-    let innings = Self.count(score.innings), last = Self.ordinal(score.innings)
+    let innings = Self.count(score.innings), last = Self.inning(score.innings)
     let who = won == me ? gameText("You win") : gameText("\(name(won)) wins")
     switch score.how {
     case "resigned":
       let loser = lost == me ? gameText("You") : name(lost)
-      return (who, gameText("\(loser) resigned in the \(Self.ordinal(score.inning))."))
+      return (who, gameText("\(loser) resigned in the \(Self.inning(score.inning))."))
     case "throwoff":
       return (gameText("\(who) the throw-off"),
         gameText("Tied \(r) to \(l) after \(innings), and level on kings. Settled in round \(score.throwoff?.round ?? 1)."))
@@ -123,10 +126,10 @@ extension BaseballScore {
 
 // MARK: - The line score
 
-private let boardInk = Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
-private let boardPaper = Color(red: 0xfb / 255, green: 0xf6 / 255, blue: 0xea / 255)
+let boardInk = Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
+let boardPaper = Color(red: 0xfb / 255, green: 0xf6 / 255, blue: 0xea / 255)
 private let boardHead = Color(red: 0xd9 / 255, green: 0xcb / 255, blue: 0xa8 / 255)
-private let boardGold = Color(red: 0xf2 / 255, green: 0xb7 / 255, blue: 0x05 / 255)
+let boardGold = Color(red: 0xf2 / 255, green: 0xb7 / 255, blue: 0x05 / 255)
 private let boardViolet = Color(red: 0xb0 / 255, green: 0x6f / 255, blue: 0xce / 255)
 
 /// A table's row: each cell its share of the width.
@@ -182,8 +185,9 @@ struct BaseballLine: View {
             cell(c.text, size: type, color: c.now ? boardInk : boardPaper)
               .background(c.now ? boardGold : .clear, in: RoundedRectangle(cornerRadius: 4))
           }
-          cell(String(line?.R ?? 0), size: type, color: boardGold)
+          cell(String(line?.R ?? 0), size: type, color: boardGold).modifier(BaseballBump(value: line?.R ?? 0))
           cell(String(line?.K ?? 0), size: type, color: decided == side ? boardGold : boardPaper)
+            .modifier(BaseballBump(value: line?.K ?? 0))
             .overlay { if decided == side { RoundedRectangle(cornerRadius: 4).strokeBorder(boardGold, lineWidth: 2) } }
           cell(String(line?.LS ?? 0), size: type, color: boardPaper)
         }
@@ -377,5 +381,19 @@ struct BaseballFinal: View {
     ([gameText("Box score")] + score.sides.map { side in
       name(side) + ": " + zip(Self.columns, values(side)).map { "\($0) \($1)" }.joined(separator: ", ")
     }).joined(separator: ". ")
+  }
+}
+
+/// A number that jumps when it changes: `.bb-bump`.
+struct BaseballBump: ViewModifier {
+  let value: Int
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  func body(content: Content) -> some View {
+    content.keyframeAnimator(initialValue: 1.0, trigger: value) { view, scale in
+      view.scaleEffect(reduced ? 1 : scale)
+    } keyframes: { _ in
+      CubicKeyframe(1.5, duration: 0.15)
+      CubicKeyframe(1, duration: 0.35)
+    }
   }
 }

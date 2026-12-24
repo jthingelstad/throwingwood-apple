@@ -13,10 +13,10 @@ enum PitchPress {
 
 extension HandGame {
   /// This player stands the next kubb up.
-  var raising: Bool { active && replay == nil && !board.playing && board.acceptsInput && board.raiseIsOurs }
+  var raising: Bool { active && replay == nil && !board.playing && !board.saying && board.acceptsInput && board.raiseIsOurs }
   /// This player puts a punishment kubb down.
   var placing: Bool {
-    active && replay == nil && !board.playing && board.acceptsInput && board.need?.kind == "punish" && board.need?.cpu != true
+    active && replay == nil && !board.playing && !board.saying && board.acceptsInput && board.need?.kind == "punish" && board.need?.cpu != true
   }
 
   /// The pitch takes a press as Kubb's own board does: a kubb is picked, then dragged or
@@ -55,6 +55,7 @@ extension HandGame {
   /// what Space does on Kubb's board. False when there is nothing.
   @discardableResult func proceed() throws -> Bool {
     guard active, replay == nil, lesson == nil else { return false }
+    if moments.skip() { return true }
     if board.raiseShowing {
       if let online { try online.skipRaise() } else { try board.skipRaise() }
     } else if raising {

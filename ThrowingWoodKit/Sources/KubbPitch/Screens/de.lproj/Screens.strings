@@ -32,6 +32,7 @@
 "+1 chip" = "+1 Chip";
 "+1 run · +1 king" = "+1 Run · +1 König";
 "+{0} chips" = "+{0} Chips";
+"+{0} · {1} this inning" = "+{0} · {1} in diesem Inning";
 ", drive" = ", flach";
 ", king down" = ", König gefallen";
 ", king open" = ", König frei";
@@ -1099,6 +1100,7 @@
 "No profile yet. Make one so players see your name and king." = "Noch kein Profil. Erstelle eins, damit andere deinen Namen und deinen König sehen.";
 "No regulars yet." = "Noch keine Stammspieler.";
 "No run" = "Kein Run";
+"No runs for {0} this half." = "Keine Runs für {0} in dieser Hälfte.";
 "No score sheet:" = "Kein Spielbericht:";
 "No signal." = "Kein Signal.";
 "No such pitch" = "Spielfeld nicht gefunden";
@@ -1142,6 +1144,7 @@
 "Nothing has that tag." = "Kein Treffer für dieses Tag.";
 "Nothing is lost from anyone's game log." = "In keinem Spielverlauf geht etwas verloren.";
 "Nothing painted" = "Keine Markierungen";
+"Nothing to inkast. {0} bats right away." = "Kein Einwurf. {0} schlägt sofort.";
 "Nothing to use it on" = "Kein passendes Ziel";
 "Nothing wasted" = "Nichts verschwendet";
 "OFF" = "AUS";
@@ -1182,6 +1185,7 @@
 "One by one the other five batons fly away. The last one freezes in the spotlight and sweats." = "Fünf Wurfhölzer fliegen nacheinander weg. Das letzte erstarrt schwitzend im Rampenlicht.";
 "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble." = "Aus einem Kichern werden drei laute Lacher. Der Kubb hüpft aus der Blase.";
 "One crack left" = "Noch ein Riss";
+"One field kubb was left standing. It joins {0}’s baseline." = "Ein Feldkubb blieb stehen. Er kommt auf die Grundlinie von {0}.";
 "One game" = "Ein Spiel";
 "One more baton this turn" = "Ein zusätzliches Wurfholz in diesem Zug";
 "One more baton this turn." = "Ein zusätzliches Wurfholz in diesem Zug.";
@@ -1460,9 +1464,11 @@
 "Right" = "Rechts";
 "Right stick" = "Rechter Stick";
 "Rivals" = "Gegner";
+"Round {0}" = "Runde {0}";
 "Run It Back" = "Noch mal";
 "Run!" = "Run!";
 "Runs" = "Runs";
+"Runs and kings are level. One baton each at the other baseline, {0} first. A hit beats a miss." = "Gleichstand bei Runs und Königen. Je ein Wurfholz auf die gegnerische Grundlinie, {0} beginnt. Treffer schlägt Fehlwurf.";
 "SAVE" = "SPEICHERN";
 "SCORE SHEET" = "SPIELBERICHT";
 "SCREENSAVER SOUND" = "TON DES BILDSCHIRMSCHONERS";
@@ -1703,6 +1709,7 @@
 "Stops one baton dead on the kubb you pick." = "Stoppt ein Wurfholz direkt am gewählten Kubb.";
 "Strike Three" = "Dritter Strike";
 "Strike two" = "Zweiter Strike";
+"Strike {0}" = "Strike {0}";
 "Strikes" = "Strikes";
 "Strong" = "Stark";
 "Supercharged" = "Aufgeladen";
@@ -1860,6 +1867,7 @@
 "The kept game could not be resumed:" = "Gespeichertes Spiel konnte nicht fortgesetzt werden:";
 "The kept match could not be resumed:" = "Gespeicherte Partie konnte nicht fortgesetzt werden:";
 "The king" = "Der König";
+"The king fell before its time: {0} gets a run and a king, and the pitch stands again." = "Der König fiel zu früh. {0} bekommt einen Run und einen König. Das Feld wird neu aufgebaut.";
 "The king fell before your {0} kubbs" = "Der König fiel vor deinen {0} Kubbs";
 "The king fell too soon" = "Der König fiel zu früh";
 "The king fills the power meter and shorts out." = "Der König füllt die Kraftanzeige und hat einen Kurzschluss.";
@@ -2063,8 +2071,10 @@
 "Throws" = "Würfe";
 "Ticked" = "Ausgewählt";
 "Tied after six" = "Gleichstand nach sechs Innings";
+"Tied after {0}" = "Gleichstand nach {0} Innings";
 "Tied {0} to {1} after {2}, and level on kings. Settled in round {3}." = "Gleichstand {0} zu {1} nach {2}, auch bei Königen. Entscheidung in Runde {3}.";
 "Tied {0} to {1} after {2}. {3} to {4} settles it." = "Gleichstand {0} zu {1} nach {2}. Entscheidung mit {3} zu {4}.";
+"Tied. The next run wins it for {0}. No limit on batons." = "Gleichstand. Der nächste Run bringt {0} den Sieg. Unbegrenzt viele Wurfhölzer.";
 "Tight drill" = "Enger Einwurf";
 "Tilt" = "Neigung";
 "Tilt leans the baton to steer it through a group." = "Neige das Wurfholz, um es durch eine Gruppe zu steuern.";
@@ -2377,6 +2387,8 @@
 "are" = "sind";
 "at the king" = "auf den König";
 "away" = "abwesend";
+"baseball.Away" = "Gast";
+"baseball.Home" = "Heim";
 "baton" = "Wurfholz";
 "batons" = "Wurfhölzer";
 "beginner" = "Anfänger";
@@ -2488,6 +2500,8 @@
 "ready" = "bereit";
 "resigned on turn {0}" = "in Zug {0} aufgegeben";
 "right" = "rechts";
+"run" = "Run";
+"runs" = "Runs";
 "scene" = "Kulisse";
 "scenes" = "Kulissen";
 "season" = "Saison";
@@ -2562,6 +2576,7 @@
 "{0} behind" = "{0} zurück";
 "{0} beta bonus" = "{0} Betabonus";
 "{0} bots" = "{0} Bots";
+"{0} can win it with a hit" = "{0} kann mit einem Treffer gewinnen";
 "{0} chip games today" = "{0} Spiele mit Chips heute";
 "{0} chips" = "{0} Chips";
 "{0} chips. Open the Locker" = "{0} Chips. Spind öffnen";
@@ -2571,9 +2586,12 @@
 "{0} degrees down" = "{0} Grad nach unten";
 "{0} degrees {1}" = "{0} Grad {1}";
 "{0} disconnected." = "Verbindung mit {0} getrennt.";
+"{0} field kubbs were left standing. They join {1}’s baseline." = "{0} Feldkubbs blieben stehen. Sie kommen auf die Grundlinie von {1}.";
+"{0} for {1} this half." = "{0} für {1} in dieser Hälfte.";
 "{0} full innings." = "{0} volle Innings.";
 "{0} games" = "{0} Spiele";
 "{0} games with you" = "{0} Spiele mit dir";
+"{0} gets a run and a king" = "{0} bekommt einen Run und einen König";
 "{0} had {1} {2} left." = "{0} hatte noch {1} {2}.";
 "{0} has changed since you started it. Start a new one to play by the rules as they are now." = "Seit deinem Start hat sich {0} geändert. Beginne ein neues Spiel mit den aktuellen Regeln.";
 "{0} has not thrown for a week" = "{0} hat seit einer Woche nicht geworfen";
@@ -2582,6 +2600,7 @@
 "{0} in air" = "{0} in der Luft";
 "{0} in the air" = "{0} in der Luft";
 "{0} in the field" = "{0} im Feld";
+"{0} inkasts {1}, then bats." = "Einwurf für {0}: {1}. Dann geht es an den Schlag.";
 "{0} innings" = "{0} Innings";
 "{0} is away. It is their turn: it keeps for a week." = "{0} ist weg. Der Zug bleibt eine Woche offen.";
 "{0} is choosing to bat first or last." = "{0} entscheidet, wer zuerst schlägt.";
@@ -2602,10 +2621,13 @@
 "{0} moves down." = "{0} rückt runter.";
 "{0} moves to {1}." = "{0} wechselt zu {1}.";
 "{0} moves up." = "{0} rückt hoch.";
+"{0} needs one to stay in it" = "{0} braucht einen Treffer zum Ausgleich";
+"{0} needs {1} to tie and {2} to win. No limit on batons." = "{0} muss zum Ausgleich noch {1} Mal punkten, zum Sieg {2} Mal. Unbegrenzt viele Wurfhölzer.";
 "{0} now plays at {1}." = "{0} spielt jetzt auf Stufe {1}.";
 "{0} numbers typed" = "{0} Ziffern eingegeben";
 "{0} of 3 strikes" = "{0} von 3 Strikes";
 "{0} of 8" = "{0} von 8";
+"{0} of the {1}" = "{0} des {1} Innings";
 "{0} of {1}" = "{0} von {1}";
 "{0} of {1} badges started" = "{0} von {1} Abzeichen begonnen";
 "{0} of {1} cracks" = "{0} von {1} Rissen";
@@ -2660,6 +2682,7 @@
 "{0} win" = "{0} für den Sieg";
 "{0} wins" = "{0} gewinnt";
 "{0} wins in a row" = "{0} Siege in Folge";
+"{0} wins it in the last inning" = "{0} gewinnt im letzten Inning";
 "{0} with {1}" = "{0} mit {1}";
 "{0} won" = "{0} hat gewonnen";
 "{0} won the lag" = "{0} hat den Eröffnungswurf gewonnen";
@@ -2684,6 +2707,7 @@
 "{0} · {1} raises" = "{0} · {1} stellt auf";
 "{0} · {1}, at the king" = "{0} · {1}, auf den König";
 "{0} · {1}, one strike to go" = "{0} · {1}, noch ein Strike";
+"{0}!" = "{0}!";
 "{0}'s best move took {1} kubbs" = "Bester Zug von {0}: {1} Kubbs";
 "{0}'s bomb took the king" = "Die Bombe von {0} hat den König umgeworfen";
 "{0}'s bomb took the king too soon" = "Die Bombe von {0} hat den König zu früh umgeworfen";

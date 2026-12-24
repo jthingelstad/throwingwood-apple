@@ -1693,7 +1693,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
   }
   private func drain() throws {
-    while !board.playing && board.raiseWatch.appliesIncoming, let first = queue.first {
+    while !board.playing && !board.saying && board.raiseWatch.appliesIncoming, let first = queue.first {
       let wait = first.2 - clock.ms
       // a throw waits for its aim to play out, but not for a watcher behind (more than this
       // one waiting): it catches up (`catchingUp`, the web's pitch.js drain)
@@ -1927,7 +1927,7 @@ public enum LobbyEntry: Identifiable, Equatable {
 
   /// The board is drawing something the queue waits behind: a throw's playback or a
   /// watched raise.
-  private var boardBusy: Bool { board.playing || board.raiseWatch != .none }
+  private var boardBusy: Bool { board.playing || board.saying || board.raiseWatch != .none }
   @discardableResult public func tick(_ dt: Double) throws -> Bool {
     // this member's aim as it stands before the frame: a release in this frame sends it
     // a baton to go is blind (engine 1.4.0): its aim is never cast
@@ -1976,7 +1976,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     // nor while a raise is watched (Codex on PR #46): its engine is at the next throw
     // already, and an aim shown then would take the raise view's camera mid-raise; the
     // newest aim is sampled again on the first frame after it, so the watcher is not behind
-    guard stage == .match, !board.acceptsInput, !board.playing, board.raiseWatch.drawsRemoteAim, waiting,
+    guard stage == .match, !board.acceptsInput, !board.playing, !board.saying, board.raiseWatch.drawsRemoteAim, waiting,
       board.need?.kind != "togo",
       let aim = aims.sample(now: now), aim != shownAim,
       let output: AimOutput = try? board.read("showAim", aim.text)

@@ -61,7 +61,7 @@ def screen_keys():
 
 def english(key):
     """What the English table says: the key itself, without its sense."""
-    return key.split(".", 1)[1] if re.match(r"heading\.\S", key) else key
+    return key.split(".", 1)[1] if re.match(r"(heading|baseball)\.[A-Z]", key) else key
 
 
 def dump(rows):

@@ -32,6 +32,7 @@
 "+1 chip" = "+1 chip";
 "+1 run · +1 king" = "+1 run · +1 king";
 "+{0} chips" = "+{0} chips";
+"+{0} · {1} this inning" = "+{0} · {1} this inning";
 ", drive" = ", drive";
 ", king down" = ", king down";
 ", king open" = ", king open";
@@ -1099,6 +1100,7 @@
 "No profile yet. Make one so players see your name and king." = "No profile yet. Make one so players see your name and king.";
 "No regulars yet." = "No regulars yet.";
 "No run" = "No run";
+"No runs for {0} this half." = "No runs for {0} this half.";
 "No score sheet:" = "No score sheet:";
 "No signal." = "No signal.";
 "No such pitch" = "No such pitch";
@@ -1142,6 +1144,7 @@
 "Nothing has that tag." = "Nothing has that tag.";
 "Nothing is lost from anyone's game log." = "Nothing is lost from anyone's game log.";
 "Nothing painted" = "Nothing painted";
+"Nothing to inkast. {0} bats right away." = "Nothing to inkast. {0} bats right away.";
 "Nothing to use it on" = "Nothing to use it on";
 "Nothing wasted" = "Nothing wasted";
 "OFF" = "OFF";
@@ -1182,6 +1185,7 @@
 "One by one the other five batons fly away. The last one freezes in the spotlight and sweats." = "One by one the other five batons fly away. The last one freezes in the spotlight and sweats.";
 "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble." = "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble.";
 "One crack left" = "One crack left";
+"One field kubb was left standing. It joins {0}’s baseline." = "One field kubb was left standing. It joins {0}’s baseline.";
 "One game" = "One game";
 "One more baton this turn" = "One more baton this turn";
 "One more baton this turn." = "One more baton this turn.";
@@ -1460,9 +1464,11 @@
 "Right" = "Right";
 "Right stick" = "Right stick";
 "Rivals" = "Rivals";
+"Round {0}" = "Round {0}";
 "Run It Back" = "Run It Back";
 "Run!" = "Run!";
 "Runs" = "Runs";
+"Runs and kings are level. One baton each at the other baseline, {0} first. A hit beats a miss." = "Runs and kings are level. One baton each at the other baseline, {0} first. A hit beats a miss.";
 "SAVE" = "SAVE";
 "SCORE SHEET" = "SCORE SHEET";
 "SCREENSAVER SOUND" = "SCREENSAVER SOUND";
@@ -1703,6 +1709,7 @@
 "Stops one baton dead on the kubb you pick." = "Stops one baton dead on the kubb you pick.";
 "Strike Three" = "Strike Three";
 "Strike two" = "Strike two";
+"Strike {0}" = "Strike {0}";
 "Strikes" = "Strikes";
 "Strong" = "Strong";
 "Supercharged" = "Supercharged";
@@ -1860,6 +1867,7 @@
 "The kept game could not be resumed:" = "The kept game could not be resumed:";
 "The kept match could not be resumed:" = "The kept match could not be resumed:";
 "The king" = "The king";
+"The king fell before its time: {0} gets a run and a king, and the pitch stands again." = "The king fell before its time: {0} gets a run and a king, and the pitch stands again.";
 "The king fell before your {0} kubbs" = "The king fell before your {0} kubbs";
 "The king fell too soon" = "The king fell too soon";
 "The king fills the power meter and shorts out." = "The king fills the power meter and shorts out.";
@@ -2063,8 +2071,10 @@
 "Throws" = "Throws";
 "Ticked" = "Ticked";
 "Tied after six" = "Tied after six";
+"Tied after {0}" = "Tied after {0}";
 "Tied {0} to {1} after {2}, and level on kings. Settled in round {3}." = "Tied {0} to {1} after {2}, and level on kings. Settled in round {3}.";
 "Tied {0} to {1} after {2}. {3} to {4} settles it." = "Tied {0} to {1} after {2}. {3} to {4} settles it.";
+"Tied. The next run wins it for {0}. No limit on batons." = "Tied. The next run wins it for {0}. No limit on batons.";
 "Tight drill" = "Tight drill";
 "Tilt" = "Tilt";
 "Tilt leans the baton to steer it through a group." = "Tilt leans the baton to steer it through a group.";
@@ -2377,6 +2387,8 @@
 "are" = "are";
 "at the king" = "at the king";
 "away" = "away";
+"baseball.Away" = "Away";
+"baseball.Home" = "Home";
 "baton" = "baton";
 "batons" = "batons";
 "beginner" = "beginner";
@@ -2488,6 +2500,8 @@
 "ready" = "ready";
 "resigned on turn {0}" = "resigned on turn {0}";
 "right" = "right";
+"run" = "run";
+"runs" = "runs";
 "scene" = "scene";
 "scenes" = "scenes";
 "season" = "season";
@@ -2562,6 +2576,7 @@
 "{0} behind" = "{0} behind";
 "{0} beta bonus" = "{0} beta bonus";
 "{0} bots" = "{0} bots";
+"{0} can win it with a hit" = "{0} can win it with a hit";
 "{0} chip games today" = "{0} chip games today";
 "{0} chips" = "{0} chips";
 "{0} chips. Open the Locker" = "{0} chips. Open the Locker";
@@ -2571,9 +2586,12 @@
 "{0} degrees down" = "{0} degrees down";
 "{0} degrees {1}" = "{0} degrees {1}";
 "{0} disconnected." = "{0} disconnected.";
+"{0} field kubbs were left standing. They join {1}’s baseline." = "{0} field kubbs were left standing. They join {1}’s baseline.";
+"{0} for {1} this half." = "{0} for {1} this half.";
 "{0} full innings." = "{0} full innings.";
 "{0} games" = "{0} games";
 "{0} games with you" = "{0} games with you";
+"{0} gets a run and a king" = "{0} gets a run and a king";
 "{0} had {1} {2} left." = "{0} had {1} {2} left.";
 "{0} has changed since you started it. Start a new one to play by the rules as they are now." = "{0} has changed since you started it. Start a new one to play by the rules as they are now.";
 "{0} has not thrown for a week" = "{0} has not thrown for a week";
@@ -2582,6 +2600,7 @@
 "{0} in air" = "{0} in air";
 "{0} in the air" = "{0} in the air";
 "{0} in the field" = "{0} in the field";
+"{0} inkasts {1}, then bats." = "{0} inkasts {1}, then bats.";
 "{0} innings" = "{0} innings";
 "{0} is away. It is their turn: it keeps for a week." = "{0} is away. It is their turn: it keeps for a week.";
 "{0} is choosing to bat first or last." = "{0} is choosing to bat first or last.";
@@ -2602,10 +2621,13 @@
 "{0} moves down." = "{0} moves down.";
 "{0} moves to {1}." = "{0} moves to {1}.";
 "{0} moves up." = "{0} moves up.";
+"{0} needs one to stay in it" = "{0} needs one to stay in it";
+"{0} needs {1} to tie and {2} to win. No limit on batons." = "{0} needs {1} to tie and {2} to win. No limit on batons.";
 "{0} now plays at {1}." = "{0} now plays at {1}.";
 "{0} numbers typed" = "{0} numbers typed";
 "{0} of 3 strikes" = "{0} of 3 strikes";
 "{0} of 8" = "{0} of 8";
+"{0} of the {1}" = "{0} of the {1}";
 "{0} of {1}" = "{0} of {1}";
 "{0} of {1} badges started" = "{0} of {1} badges started";
 "{0} of {1} cracks" = "{0} of {1} cracks";
@@ -2660,6 +2682,7 @@
 "{0} win" = "{0} win";
 "{0} wins" = "{0} wins";
 "{0} wins in a row" = "{0} wins in a row";
+"{0} wins it in the last inning" = "{0} wins it in the last inning";
 "{0} with {1}" = "{0} with {1}";
 "{0} won" = "{0} won";
 "{0} won the lag" = "{0} won the lag";
@@ -2684,6 +2707,7 @@
 "{0} · {1} raises" = "{0} · {1} raises";
 "{0} · {1}, at the king" = "{0} · {1}, at the king";
 "{0} · {1}, one strike to go" = "{0} · {1}, one strike to go";
+"{0}!" = "{0}!";
 "{0}'s best move took {1} kubbs" = "{0}'s best move took {1} kubbs";
 "{0}'s bomb took the king" = "{0}'s bomb took the king";
 "{0}'s bomb took the king too soon" = "{0}'s bomb took the king too soon";

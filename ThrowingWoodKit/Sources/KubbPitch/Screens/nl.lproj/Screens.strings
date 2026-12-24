@@ -32,6 +32,7 @@
 "+1 chip" = "+1 chip";
 "+1 run · +1 king" = "+1 punt · +1 koning";
 "+{0} chips" = "+{0} chips";
+"+{0} · {1} this inning" = "+{0} · {1} in deze inning";
 ", drive" = ", strak";
 ", king down" = ", koning om";
 ", king open" = ", koning vrij";
@@ -1099,6 +1100,7 @@
 "No profile yet. Make one so players see your name and king." = "Nog geen profiel. Maak er een, zodat spelers je naam en koning zien.";
 "No regulars yet." = "Nog geen vaste spelers.";
 "No run" = "Geen punt";
+"No runs for {0} this half." = "Geen punten voor {0} in deze halve inning.";
 "No score sheet:" = "Geen scoreblad:";
 "No signal." = "Geen verbinding.";
 "No such pitch" = "Dit veld bestaat niet";
@@ -1142,6 +1144,7 @@
 "Nothing has that tag." = "Er bestaat niets met die tag.";
 "Nothing is lost from anyone's game log." = "Uit niemands logboek gaat iets verloren.";
 "Nothing painted" = "Niets getekend";
+"Nothing to inkast. {0} bats right away." = "Niets terug te werpen. {0} gaat meteen aan slag.";
 "Nothing to use it on" = "Niets om het op te gebruiken";
 "Nothing wasted" = "Niets verspild";
 "OFF" = "UIT";
@@ -1182,6 +1185,7 @@
 "One by one the other five batons fly away. The last one freezes in the spotlight and sweats." = "Eén voor één vliegen de andere vijf werpstokken weg. De laatste staat verstijfd te zweten in de schijnwerper.";
 "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble." = "Eén grinnik wordt een drievoudige schaterlach. De kubb stuitert zo de bubbel uit.";
 "One crack left" = "Nog één barst";
+"One field kubb was left standing. It joins {0}’s baseline." = "Eén veldkubb bleef staan. Die gaat naar de basislijn van {0}.";
 "One game" = "Eén partij";
 "One more baton this turn" = "Eén werpstok extra in deze beurt";
 "One more baton this turn." = "Eén werpstok extra in deze beurt.";
@@ -1460,9 +1464,11 @@
 "Right" = "Rechts";
 "Right stick" = "Rechterstick";
 "Rivals" = "Tegenstanders";
+"Round {0}" = "Ronde {0}";
 "Run It Back" = "Nog een keer";
 "Run!" = "Punt!";
 "Runs" = "Punten";
+"Runs and kings are level. One baton each at the other baseline, {0} first. A hit beats a miss." = "Punten en koningen zijn gelijk. Elk één werpstok op de andere basislijn, {0} begint. Raak wint van mis.";
 "SAVE" = "OPSLAAN";
 "SCORE SHEET" = "SCOREBLAD";
 "SCREENSAVER SOUND" = "GELUID BIJ SCHERMBEVEILIGING";
@@ -1703,6 +1709,7 @@
 "Stops one baton dead on the kubb you pick." = "Houdt één werpstok tegen bij de kubb die je kiest.";
 "Strike Three" = "Drie slag";
 "Strike two" = "Twee slag";
+"Strike {0}" = "{0} slag";
 "Strikes" = "Slag";
 "Strong" = "Sterk";
 "Supercharged" = "Opgeladen";
@@ -1860,6 +1867,7 @@
 "The kept game could not be resumed:" = "De bewaarde partij kon niet worden hervat:";
 "The kept match could not be resumed:" = "De bewaarde partij kon niet worden hervat:";
 "The king" = "De koning";
+"The king fell before its time: {0} gets a run and a king, and the pitch stands again." = "De koning viel te vroeg: {0} krijgt een punt en een koning, en het veld wordt opnieuw opgezet.";
 "The king fell before your {0} kubbs" = "De koning viel vóór je {0} kubbs";
 "The king fell too soon" = "De koning viel te vroeg";
 "The king fills the power meter and shorts out." = "De koning vult de krachtmeter en slaat door.";
@@ -2063,8 +2071,10 @@
 "Throws" = "Worpen";
 "Ticked" = "Aangevinkt";
 "Tied after six" = "Gelijk na zes innings";
+"Tied after {0}" = "Gelijk na {0} innings";
 "Tied {0} to {1} after {2}, and level on kings. Settled in round {3}." = "Gelijk, {0} tegen {1} na {2} innings, en evenveel koningen. Beslist in ronde {3}.";
 "Tied {0} to {1} after {2}. {3} to {4} settles it." = "Gelijk, {0} tegen {1} na {2} innings. {3} tegen {4} geeft de doorslag.";
+"Tied. The next run wins it for {0}. No limit on batons." = "Gelijk. Met het volgende punt wint {0}. Er zijn onbeperkt werpstokken.";
 "Tight drill" = "Strakke groep";
 "Tilt" = "Kantel";
 "Tilt leans the baton to steer it through a group." = "Kantel de werpstok om hem door een groep te sturen.";
@@ -2377,6 +2387,8 @@
 "are" = "staan";
 "at the king" = "OP DE KONING";
 "away" = "afwezig";
+"baseball.Away" = "Uit";
+"baseball.Home" = "Thuis";
 "baton" = "werpstok";
 "batons" = "werpstokken";
 "beginner" = "beginner";
@@ -2488,6 +2500,8 @@
 "ready" = "klaar";
 "resigned on turn {0}" = "opgegeven in beurt {0}";
 "right" = "rechts";
+"run" = "punt";
+"runs" = "punten";
 "scene" = "decor";
 "scenes" = "decors";
 "season" = "seizoen";
@@ -2562,6 +2576,7 @@
 "{0} behind" = "{0} achter";
 "{0} beta bonus" = "{0} bètabonus";
 "{0} bots" = "Bots: {0}";
+"{0} can win it with a hit" = "{0} kan winnen met een treffer";
 "{0} chip games today" = "{0} partijen met chips vandaag";
 "{0} chips" = "{0} chips";
 "{0} chips. Open the Locker" = "{0} chips. Open het Kluisje";
@@ -2571,9 +2586,12 @@
 "{0} degrees down" = "{0} graden omlaag";
 "{0} degrees {1}" = "{0} graden {1}";
 "{0} disconnected." = "{0} is ontkoppeld.";
+"{0} field kubbs were left standing. They join {1}’s baseline." = "{0} veldkubbs bleven staan. Die gaan naar de basislijn van {1}.";
+"{0} for {1} this half." = "{0} voor {1} in deze halve inning.";
 "{0} full innings." = "{0} volle innings.";
 "{0} games" = "{0} partijen";
 "{0} games with you" = "{0} partijen met jou";
+"{0} gets a run and a king" = "{0} krijgt een punt en een koning";
 "{0} had {1} {2} left." = "{0} had nog {1} {2} over.";
 "{0} has changed since you started it. Start a new one to play by the rules as they are now." = "{0} is veranderd sinds je begon. Start een nieuw spel om met de regels van nu te spelen.";
 "{0} has not thrown for a week" = "{0} heeft al een week niet gegooid";
@@ -2582,6 +2600,7 @@
 "{0} in air" = "{0} in de lucht";
 "{0} in the air" = "{0} in de lucht";
 "{0} in the field" = "{0} in het veld";
+"{0} inkasts {1}, then bats." = "{0} werpt {1} terug en gaat dan aan slag.";
 "{0} innings" = "{0} innings";
 "{0} is away. It is their turn: it keeps for a week." = "{0} is weg. De beurt blijft een week staan.";
 "{0} is choosing to bat first or last." = "{0} kiest: als eerste of als laatste aan slag.";
@@ -2602,10 +2621,13 @@
 "{0} moves down." = "{0} gaat omlaag.";
 "{0} moves to {1}." = "{0} gaat naar {1}.";
 "{0} moves up." = "{0} gaat omhoog.";
+"{0} needs one to stay in it" = "{0} moet raken om erin te blijven";
+"{0} needs {1} to tie and {2} to win. No limit on batons." = "{0} heeft {1} nodig om gelijk te komen en {2} om te winnen. Er zijn onbeperkt werpstokken.";
 "{0} now plays at {1}." = "{0} speelt nu op niveau {1}.";
 "{0} numbers typed" = "{0} cijfers getypt";
 "{0} of 3 strikes" = "{0} van 3 slag";
 "{0} of 8" = "{0} van 8";
+"{0} of the {1}" = "{0} van de {1} inning";
 "{0} of {1}" = "{0} VAN {1}";
 "{0} of {1} badges started" = "{0} van {1} badges begonnen";
 "{0} of {1} cracks" = "{0} van {1} barsten";
@@ -2660,6 +2682,7 @@
 "{0} win" = "{0} voor winst";
 "{0} wins" = "{0} wint";
 "{0} wins in a row" = "{0} zeges op rij";
+"{0} wins it in the last inning" = "{0} wint in de laatste inning";
 "{0} with {1}" = "{0} met {1}";
 "{0} won" = "{0} heeft gewonnen";
 "{0} won the lag" = "{0} won de openingsworp";
@@ -2684,6 +2707,7 @@
 "{0} · {1} raises" = "{0} · {1} zet recht";
 "{0} · {1}, at the king" = "{0} · {1}, op de koning";
 "{0} · {1}, one strike to go" = "{0} · {1} staat op twee slag";
+"{0}!" = "{0}!";
 "{0}'s best move took {1} kubbs" = "De beste actie van {0} gooide {1} kubbs om";
 "{0}'s bomb took the king" = "De bom van {0} gooide de koning om";
 "{0}'s bomb took the king too soon" = "De bom van {0} gooide de koning te vroeg om";
