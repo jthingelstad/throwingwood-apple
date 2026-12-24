@@ -36,9 +36,10 @@ enum PowerWords {
 
 private func paint(_ p: SkinPaint) -> Color { Color(.sRGB, red: p.r, green: p.g, blue: p.b, opacity: p.a) }
 private func team(_ side: String) -> Color { paint(side == "B" ? SceneSkin.day.teamB : SceneSkin.day.teamA) }
-private let powerInk = Color(.sRGB, red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
-private let powerPaper = Color(.sRGB, red: 0xfb / 255, green: 0xf6 / 255, blue: 0xea / 255)
-private let powerGold = Color(.sRGB, red: 0xf2 / 255, green: 0xb7 / 255, blue: 0x05 / 255)
+// the web's own, from its power/style.css (PowerLook): never typed here
+private var powerInk: Color { PowerLook.ink }
+private var powerPaper: Color { PowerLook.paper }
+private var powerGold: Color { PowerLook.color("spend") }
 private func powerFace(_ size: CGFloat) -> Font { .custom("LondrinaSolid-Black", fixedSize: size) }
 
 /// Both sides' power on one scale, yours wide and theirs thin, ten cells each (the web's
@@ -48,6 +49,8 @@ struct PowerMeters: View {
   let me: String
   let tall: CGFloat
   let ready: Bool
+  /// The tray is out: the pill closes it.
+  var open = false
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   var body: some View {
@@ -56,10 +59,10 @@ struct PowerMeters: View {
         tube(me, width: 34, number: 30, column: 46)
         tube(me == "A" ? "B" : "A", width: 16, number: 19, column: 32)
       }
-      Text(gameText("Spend").uppercased()).font(powerFace(20)).foregroundStyle(powerInk)
+      Text((open ? gameText("Close") : gameText("Spend")).uppercased()).font(powerFace(20)).foregroundStyle(powerInk)
         .lineLimit(1).minimumScaleFactor(0.6)
         .padding(.horizontal, 12).frame(width: 104, height: 36)
-        .background(powerGold, in: Capsule())
+        .background(open ? PowerLook.color("spendOpen") : powerGold, in: Capsule())
         .overlay(Capsule().strokeBorder(powerInk, lineWidth: 3))
         .background(Capsule().fill(powerInk).offset(x: 3, y: 3))
         .opacity(ready ? 1 : 0)

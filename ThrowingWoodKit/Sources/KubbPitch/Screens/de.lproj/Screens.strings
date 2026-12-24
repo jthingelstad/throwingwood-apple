@@ -1377,6 +1377,7 @@
 "Power" = "Kraft";
 "Power moves" = "Kraftzüge";
 "Power {0} to {1}" = "Kraft {0} zu {1}";
+"Power: you have {0}, they have {1}.{2}" = "Kraft: Du hast {0}, die anderen haben {1}.{2}";
 "Practice" = "Üben";
 "Practice pitch. " = "Trainingsfeld. ";
 "Practice. {0}" = "Training. {0}";
@@ -2456,6 +2457,7 @@
 "last game {0}" = "letztes Spiel {0}";
 "last one {0}" = "zuletzt {0}";
 "last week" = "letzte Woche";
+"leaves {0}" = "{0} übrig";
 "left" = "links";
 "less than 0.01" = "weniger als 0,01";
 "level" = "Stufe";
@@ -2627,6 +2629,7 @@
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} verlässt dieses Spielfeld und kann nicht zurückkehren. Alle anderen können weiterhin über den Link beitreten.";
 "{0} left the race" = "{0} hat das Rennen verlassen";
 "{0} matches today earn chips." = "Heute gibt es für {0} Spiele Chips.";
+"{0} more" = "noch {0}";
 "{0} more chip games today" = "Heute noch {0} Spiele mit Chips";
 "{0} more matches earn chips today." = "Heute gibt es für noch {0} Spiele Chips.";
 "{0} more to {1}" = "Noch {0} bis {1}";
@@ -2674,6 +2677,7 @@
 "{0} seats free" = "{0} Plätze frei";
 "{0} seats open: tap to fill" = "{0} freie Plätze. Zum Besetzen antippen";
 "{0} sets these." = "{0} legt das fest.";
+"{0} spent {1}" = "{0} hat {1} eingesetzt";
 "{0} standing" = "{0} für stehende Kubbs";
 "{0} starts the game" = "{0} startet das Spiel";
 "{0} streak" = "{0} für die Siegesserie";
@@ -2740,6 +2744,7 @@
 "{0}, {1} chips" = "{0}, {1} Chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} von {2} in {3}";
 "{0}. Show all modes" = "{0}. Alle Modi anzeigen";
+"{0}. Try again" = "{0}. Versuch es erneut";
 "{0}. Your profile" = "{0}. Dein Profil";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} von 5 Kubbs gefallen";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} von 5 Kubbs gefallen, Wurfhölzer: {2}{3}";
