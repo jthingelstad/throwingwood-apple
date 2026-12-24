@@ -804,14 +804,21 @@ public struct ModeGameView: View {
   private func play(_ game: HandGame) -> some View {
     let info = shell.info
     return ZStack {
+      #if !os(tvOS)
+      if let race = info.race, !info.over, !info.lesson {
+        GeometryReader { area in
+          RaceCount(race: race, clock: { game.clock.ms }).position(x: area.size.width / 2, y: area.size.height * 0.36)
+        }.allowsHitTesting(false)
+      }
+      #endif
       VStack(spacing: 4) {
         HStack(alignment: .top, spacing: 8) {
-          HandHeader(info: info, short: shell.size.height < 640)
+          HandHeader(info: info, short: shell.size.height < 640, clock: { game.clock.ms })
             .accessibilityIdentifier("hand.status")
             .allowsHitTesting(false)
             // away under a card that says it all, as on the web
-            .opacity(info.score != nil && (info.over || info.choose) ? 0 : 1)
-            .accessibilityHidden(info.score != nil && info.over)
+            .opacity(info.drawn && (info.over || info.choose) ? 0 : 1)
+            .accessibilityHidden(info.drawn && info.over)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shell.header = $0 }
           Spacer(minLength: 0)
           #if !os(tvOS)
@@ -942,6 +949,7 @@ public struct ModeGameView: View {
             if let score = info.score {
               BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
             }
+            #if os(tvOS)
             if let race = game.race {
               Text(gameText("Final standings")).font(.headline)
               ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
@@ -955,6 +963,11 @@ public struct ModeGameView: View {
                 }
               }
             }
+            #else
+            if let race = info.race {
+              RaceFinal(race: race, me: info.lane, best: shell.best, placed: shell.placed)
+            }
+            #endif
             if let payment = shell.payment { Text(payment).font(.subheadline.bold()) }
             if let guest = shell.guest {
               Text(guest).font(.subheadline.bold())
@@ -1228,10 +1241,13 @@ private struct HandLook: ButtonStyle {
 private struct HandHeader: View {
   let info: HandInfo
   let short: Bool
+  let clock: @MainActor () -> Int
   var body: some View {
     #if !os(tvOS)
     if let score = info.score, !info.lesson {
       BaseballHeader(score: score, status: info.title, note: info.detail, names: info.names, short: short)
+    } else if let race = info.race, !info.lesson {
+      RaceHeader(race: race, me: info.lane, note: info.away, short: short, clock: clock)
     } else { plain }
     #else
     plain
@@ -1258,6 +1274,18 @@ private struct HandInfo: Equatable {
   /// Baseball's score, and its sides' names.
   var score: BaseballScore?
   var names: [String: String] = [:]
+  /// A race as the screen may tell it, this device's lane, and who is away.
+  var race: RaceScore?
+  var lane: String?
+  var away: String?
+  /// A mode's own header stands over the pitch.
+  var drawn: Bool {
+    #if os(tvOS)
+    false
+    #else
+    !lesson && (score != nil || race != nil)
+    #endif
+  }
   var step: HandThrow.Step = .throw
   var prompt: PitchController.Recovery?
   var hint = ""
@@ -1284,7 +1312,26 @@ private struct HandInfo: Equatable {
   var departure: ModeDeparture?
   private var recorded: String?
   private var finished = false
-  private var verdict = RaceVerdict.stands
+  private var verdict = RaceVerdict.stands { didSet { if verdict != oldValue { keepBest() } } }
+  /// This device's best King Race, said on the end card once the race is known to stand.
+  private(set) var best: String?
+  /// The end card may say who came first and second.
+  var placed: Bool { verdict == .stands }
+  private func keepBest() {
+    guard finished, verdict == .stands, info.over, let game, game.replay == nil, let race = info.race, race.many == nil,
+      let lane = info.lane, best == nil else { return }
+    best = RaceBest.keep(race.lanes[lane]?.time, in: game.defaults)
+  }
+  /// The race as it may be told: what your own baton did waits for its wood to do it.
+  @ObservationIgnored private var told: RaceScore?
+  private func telling(_ race: RaceScore?, lane: String?, at ms: Int) -> RaceScore? {
+    if let race, let lane, let old = told, old.game == race.game, race.phase != "over",
+      let mine = race.lanes[lane], let was = old.lanes[lane], mine.out == nil, mine.batons > was.batons, mine.known > ms {
+      return old
+    }
+    told = race
+    return race
+  }
   private var holding: Task<Void, Never>?
   var room: BaseballPitch?
   let ledger: ModeLedger?
@@ -1524,6 +1571,10 @@ private struct HandInfo: Equatable {
     state.misses = game.fumbles
     state.raising = game.raising
     state.punish = game.placing
+    if let race = game.race {
+      state.lane = room == nil ? race.lane ?? "A" : room?.side
+      state.race = telling(race, lane: state.lane, at: game.clock.ms)
+    } else { told = nil }
     if let score = game.score {
       state.score = score
       for side in ["A", "B"] {
@@ -1545,8 +1596,8 @@ private struct HandInfo: Equatable {
       if let baseball, let winner = board.need?.winner?.winner {
         (state.title, state.detail) = baseball.finish(winner: winner, me: room == nil ? "A" : room?.side)
       }
-      if let race = game.race, let said = race.deadHeat(winner: board.need?.winner?.winner) {
-        (state.title, state.detail) = (said.title, said.detail)
+      if let race = game.race {
+        (state.title, state.detail) = race.headline(winner: board.need?.winner?.winner, me: state.lane)
       }
       if let said = verdict.words { (state.title, state.detail) = (said.title, said.detail) }
     } else if let race = game.race {
@@ -1612,8 +1663,10 @@ private struct HandInfo: Equatable {
     }
     if !state.over, let away = room?.awayLine {
       state.detail = [state.detail, away].compactMap { $0 }.joined(separator: "\n")
+      state.away = away
     }
     if state != info { info = state }
+    if state.over { keepBest() } else if best != nil { best = nil }
     if game.replay == nil, state.live, !paused, !state.lesson {
       if let line = speech.hear(game.moment(title: state.title, detail: state.over ? state.detail : baseball?.spoken ?? state.detail)) { HandSpeech.post(line) }
     } else { speech = HandSpeech() }

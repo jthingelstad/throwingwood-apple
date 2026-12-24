@@ -18,18 +18,38 @@ extension MatchNeed.Winner {
   }
 }
 
-struct RaceScore: Decodable {
-  struct Lane: Decodable {
+struct RaceScore: Decodable, Equatable {
+  /// The engine's list: an empty Lua table can come as an object.
+  struct List<Item: Decodable & Equatable>: Decodable, Equatable {
+    let items: [Item]
+    init(from decoder: Decoder) { items = (try? [Item](from: decoder)) ?? [] }
+  }
+  /// A kubb standing in a lane's field, and who sent it.
+  struct Sent: Decodable, Equatable { let from: String? }
+  /// Kubbs on their way to a lane, landing at `at` ms since GO.
+  struct Coming: Decodable, Equatable { let from: String, n, at: Int }
+  struct Attack: Decodable, Equatable { let from, to: String, at: Int }
+  struct Lane: Decodable, Equatable {
     let name: String
     let left, batons, clock, known: Int
     let cpu, kingOpen: Bool
     let out: String?
     let time, cracks, clears, sent, standing: Int?
+    /// Kubb 99's place now, the lanes it put out, when it went out, and the kubbs on their way.
+    var place, ko, outAt, incoming: Int?
+    /// When each baseline kubb fell, ms since GO.
+    var splits: List<Int>?
+    var field: List<Sent>?
+    var waiting: List<Coming>?
     var done: Bool { time != nil || out != nil }
     /// The name a screen shows.
     var shownName: String { cpu ? SeatWords.seatLabel(name) : name }
   }
-  struct Many: Decodable { let cracksOut, pressure: Int }
+  struct Many: Decodable, Equatable {
+    let cracksOut, pressure: Int
+    var pressureNext, fieldMax, landMax, graceUntil: Int?
+    var attacks: List<Attack>?
+  }
   let game, phase: String
   let lane, leader, winner, how: String?
   let countdown, limit, kubbs: Int
