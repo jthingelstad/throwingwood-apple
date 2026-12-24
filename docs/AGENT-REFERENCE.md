@@ -97,7 +97,8 @@ review steps.
   kit change, `fullMatch` plays whole matches. A
   `// ci-reads: PitchController` line above a suite runs it when that kit source changes;
   a `// ci-screens: HomeShell` line in a UI test file runs that file's suites when that
-  app file changes. A kit suite that reads the app's own files (through `#filePath`, as
+  app file changes, and a kit source with that in its name. `KubbRenderer` in that line stands for
+  every drawing file no suite names. A kit suite that reads the app's own files (through `#filePath`, as
   `SettingsScopesTests` does) runs when a file in that app folder changes; the planner finds
   those by itself. Otherwise a source runs its declared `<stem>Tests`, then its whole
   test module. Use the manual test workflow with broad enabled for all kit suites and

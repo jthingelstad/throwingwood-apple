@@ -256,9 +256,12 @@ def plan(paths, broad=False):
             targets.update(ALL)
             if path.startswith("ThrowingWoodKit/Sources/"):
                 suites.update(source_suites(path))
-                for name, covering in screens().items():
-                    if name in stem:
-                        ui.update(covering)
+                covering = [suites for name, suites in screens().items() if name in stem]
+                # What draws a game but is named by no screen test: the suites that name the
+                # module, which show a game of each mode.
+                if not covering and path.endswith(".swift"):
+                    covering = [screens().get(path.split("/")[2], set())]
+                ui.update(*covering)
     if vendor(paths, broad):
         targets.add("kit")  # the sync rollback test runs in the kit job
     unknown = suites - MODULES - set.union(*declared().values())
