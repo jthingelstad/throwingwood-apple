@@ -282,15 +282,6 @@ private struct ShopButton: View {
   }
 }
 
-/// The site's chip art, a plain coin until it comes.
-private struct LockerChip: View {
-  let url: URL?
-  let size: CGFloat
-  var body: some View {
-    EmoteArt(url: url).frame(width: size, height: size).accessibilityHidden(true)
-  }
-}
-
 /// What was said (a refusal, a save that failed): bold 15, nothing when there is nothing.
 private struct LockerSaid: View {
   let text: String
@@ -421,7 +412,7 @@ private struct ChipsCard: View {
   var body: some View {
     let n = balance ?? chips?.balance ?? 0
     HStack(spacing: 12) {
-      LockerChip(url: EmoteStore.shared.catalog?.chipCounter, size: wide ? 72 : 64)
+      ChipPicture(size: wide ? 72 : 64)
       VStack(alignment: .leading, spacing: 0) {
         CountingText(n, format: EmoteWords.price).font(displayFont(wide ? 48 : 40, relativeTo: .largeTitle))
           .foregroundStyle(Color.woodInk)
@@ -627,7 +618,7 @@ private struct ShopTile: View {
           .clipped()
           .overlay(alignment: .bottom) { Rectangle().fill(Color.woodInk).frame(height: 2) }
         HStack(spacing: 4) {
-          LockerChip(url: cat.chipIcon, size: 16).opacity(short ? EmoteLook.short : 1)
+          ChipPicture(kind: .inline, size: 16).opacity(short ? EmoteLook.short : 1)
           Text(EmoteWords.price(price)).font(bodyFont(15, .heavy, relativeTo: .subheadline))
             .foregroundStyle(short ? Color.woodMuted : Color.woodInk)
             .lineLimit(1).minimumScaleFactor(0.8)
@@ -735,13 +726,13 @@ private struct LockerCard: View {
       }
       HStack(spacing: 12) {
         HStack(spacing: 6) {
-          LockerChip(url: cat.chipIcon, size: 26)
+          ChipPicture(kind: .inline, size: 26)
           Text(EmoteWords.price(price)).font(displayFont(28, relativeTo: .title)).foregroundStyle(Color.woodInk)
             .lineLimit(1)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EmoteWords.balance(price))
-        .overlay(alignment: .leading) { if got { ChipBurst(icon: cat.chipIcon) } }
+        .overlay(alignment: .leading) { if got { ChipBurst() } }
         Spacer(minLength: 0)
         if owned {
           Text(got ? EmoteWords.got : EmoteWords.owned).font(bodyFont(17, .heavy, relativeTo: .headline)).foregroundStyle(Color.woodInk)

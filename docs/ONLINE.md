@@ -284,7 +284,8 @@ pitch's place is a point (Jamie, 2026-12-09), never a town.
   the web (`tools/render-art.mjs`) and copied byte for byte by `scripts/vendor-art.sh`
   from one web commit (`REF`) into KubbRenderer's `Art/`: 28 avatars (each scene's king,
   kubb and baton, and Techno's two kubbs) and 21 badges at Beginner, Club and Pro, each
-  round with its ring built in, at 64, 128, 256 and 512 px. `check` (in CI) holds every
+  round with its ring built in, at 64, 128, 256 and 512 px. The wood chip's pictures
+  come with them, from the web's art/emotes/chips at `CHIPS` (`Art.chip`). `check` (in CI) holds every
   file to the manifest's sha256. Never edit them: the web renders them again, then move
   `REF`. `Art` is the web's src/ui/art.js: a card's `king` is an avatar's id (`mars-kubb`),
   or a scene's from before (`night`, the Camping king); anything else is the Park king.
@@ -570,7 +571,7 @@ reactions.
 - **Kept on the device** (3.1; the web's docs/EMOTES.md "Kept on the device"; Jamie,
   2026-12-15: "only kind of re-download when there's a change in art or a new emote
   added"): while the opening plays, `GamePreload` brings in the ready set (every still, the
-  bubbles, the button, the chips' icons, the free eight's animations, and their sounds
+  bubbles, the button, the free eight's animations, and their sounds
   while SOUND is on; about 15 MB the first time, a check after), shown as a thin line under
   "Setting out the pitch...". The opening's last frame waits for it at most 6 s more; a
   tap still skips, and a file that fails counts as done. Then every other animation and

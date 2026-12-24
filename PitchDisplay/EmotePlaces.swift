@@ -18,7 +18,7 @@ import UIKit
 // The art is the site's, fetched by the catalog's addresses and kept on the device
 // (`EmoteStore`); nothing of it is bundled.
 
-/// Any of the catalog's art (a still, a shell, the button, a chip icon), from the store:
+/// Any of the catalog's art (a still, a shell, the button), from the store:
 /// drawn at once when it is in memory, else once fetched or read from the device.
 struct EmoteArt: View {
   let url: URL?

@@ -120,11 +120,6 @@ public struct EmoteCatalog: Equatable, Sendable {
       && a.playMs == b.playMs
   }
 
-  /// The chips' icons beside a price and the shop's balance: the web's fixed paths, beside
-  /// the catalog (not in it).
-  public var chipIcon: URL? { Self.at("chips/inline.png", url) }
-  public var chipCounter: URL? { Self.at("chips/counter.png", url) }
-
   public func emote(_ id: String) -> Emote? { byId[id] }
 
   /// The bubble at a place, in the emote's tier's outline (docs/EMOTES.md; the plain one

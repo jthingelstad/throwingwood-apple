@@ -10,7 +10,7 @@ import Observation
 ///   need and again once 5 minutes old (`load`). The last good one is kept on the device
 ///   (Application Support) and held at once, before any ask; a failed ask, or a text this
 ///   build cannot read (`EmoteCatalog.read`), keeps it.
-/// - The art (stills, animations, the bubbles' shells, the button, the chips' icons) is
+/// - The art (stills, animations, the bubbles' shells, the button) is
 ///   fetched by the catalog's addresses and kept in Application Support (`keptArt`, not
 ///   backed up; Caches until 3.1, which iOS may empty, so art came again). Stills and animations are
 ///   content-addressed (`<id>.<hash>.png`), so a kept file is good for ever; the rest is
@@ -174,7 +174,7 @@ import Observation
   public func still(_ e: Emote) async -> Data? { await art(e.still, sha: nil, bytes: nil) }
   /// An animation's bytes (APNG), checked against the catalog's SHA-256 when it has one.
   public func animation(_ e: Emote) async -> Data? { await art(e.anim, sha: e.sha256, bytes: e.bytes) }
-  /// Any other art the catalog names (a shell, the button, a chip icon).
+  /// Any other art the catalog names (a shell, the button).
   public func art(_ url: URL) async -> Data? { await art(url, sha: nil, bytes: nil) }
 
   /// An emote's sound (a WAV), only when the index is this catalog's, was made for this
@@ -278,7 +278,7 @@ import Observation
   private func prune(_ cat: EmoteCatalog) {
     var named = Set(cat.list.flatMap { [key($0.still), key($0.anim)] })
     for s in (sounds?.sounds.values).map(Array.init) ?? [] { named.insert(key(s.url)) }
-    for u in cat.allShells + [cat.listShell(for: nil), cat.button.url, cat.chipIcon, cat.chipCounter].compactMap({ $0 }) {
+    for u in cat.allShells + [cat.listShell(for: nil), cat.button.url].compactMap({ $0 }) {
       named.insert(key(u, revision: cat.revision))
     }
     let fm = FileManager.default

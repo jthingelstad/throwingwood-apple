@@ -70,7 +70,6 @@ struct PopIn: ViewModifier {
 
 /// The chips that fly up off a price as it is paid (the web's .lk-chip-burst).
 struct ChipBurst: View {
-  let icon: URL?
   @State private var gone = false
   @Environment(\.accessibilityReduceMotion) private var still
   private static let paths: [(x: CGFloat, y: CGFloat, delay: Double)] = [
@@ -81,7 +80,7 @@ struct ChipBurst: View {
     if !still {
       ZStack {
         ForEach(Array(Self.paths.enumerated()), id: \.offset) { _, p in
-          BurstChip(icon: icon)
+          ChipPicture(kind: .inline, size: 22)
             .offset(x: gone ? p.x : 0, y: gone ? p.y : 0)
             .rotationEffect(.degrees(gone ? 200 : 0))
             .scaleEffect(gone ? 0.6 : 1)
@@ -93,12 +92,5 @@ struct ChipBurst: View {
       .accessibilityHidden(true)
       .onAppear { gone = true }
     }
-  }
-}
-
-private struct BurstChip: View {
-  let icon: URL?
-  var body: some View {
-    EmoteArt(url: icon).frame(width: 22, height: 22)
   }
 }
