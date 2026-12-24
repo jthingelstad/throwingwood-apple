@@ -121,7 +121,7 @@ public struct EndSides: Equatable, Sendable {
         if bot {
           let lvl = p["level"]?.string
           let level = ["beginner", "club", "pro"].contains(lvl ?? "") ? lvl! : "club"
-          let n = SeatWords.saysBot(pname) ? pname : SeatWords.botName(level)
+          let n = SeatWords.saysBot(pname) ? SeatWords.seatLabel(pname) : SeatWords.botName(level)
           out.people[side, default: []].append(EndPerson(name: n, face: .bot(level: level), kind: .bot(level: level)))
         } else {
           if out.me == nil { out.me = side }

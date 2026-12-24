@@ -56,6 +56,14 @@ public enum SeatWords {
   public static func saysBot(_ name: String) -> Bool {
     name.range(of: #"^(Beginner|Club|Pro) Bot( [0-9]+)?$"#, options: .regularExpression) != nil
   }
+  /// A computer seat's or lane's name as a screen shows it: the engine's "Beginner Bot 2" in
+  /// the player's language, any other name itself (the web's `seatLabel`). Only for a
+  /// computer's: the engine's name stays in saves, replays and checks.
+  public static func seatLabel(_ name: String) -> String {
+    guard saysBot(name) else { return name }
+    let words = name.split(separator: " ")
+    return botName(words[0].lowercased()) + (words.count > 2 ? " \(words[2])" : "")
+  }
   /// Everyone else's row: "Bold Birch · bot · Pro"; a bot name alone ("Club Bot").
   public static func line(_ name: String, _ level: String) -> String {
     saysBot(name) ? name : gameText("\(name) · bot · \(Self.level(level))")

@@ -167,6 +167,7 @@
 "A pitch with friends needs the internet. You can still play the computer or practice." = "A pitch with friends needs the internet. You can still play the computer or practice.";
 "A player" = "A player";
 "A player here needs to update Throwing Wood before this pitch can start." = "A player here needs to update Throwing Wood before this pitch can start.";
+"A player here no longer has this game mode, so another game cannot start." = "A player here no longer has this game mode, so another game cannot start.";
 "A pleading baton clasps its hands, leans in and squeezes out one enormous tear." = "A pleading baton clasps its hands, leans in and squeezes out one enormous tear.";
 "A problem, an idea, something you liked or did not. Anything." = "A problem, an idea, something you liked or did not. Anything.";
 "A proud baton gets hammered shorter twice, then glares at the hammer." = "A proud baton gets hammered shorter twice, then glares at the hammer.";
@@ -306,7 +307,7 @@
 "Ballpark" = "Ballpark";
 "Bare hands" = "Bare hands";
 "Baseball Kubb now plays six innings or more, and an early king gives the other side a run. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "Baseball Kubb now plays six innings or more, and an early king gives the other side a run. The game you had going began under the old rules, so it cannot go on. A new one is a tap away.";
-"Baseball Kubb was created by Andy Terveer. A preview on the web: its rules may change while we try it." = "Baseball Kubb was created by Andy Terveer. A preview on the web: its rules may change while we try it.";
+"Baseball Kubb was created by Andy Terveer." = "Baseball Kubb was created by Andy Terveer.";
 "Bases Loaded" = "Bases Loaded";
 "Bat first" = "Bat first";
 "Bat last" = "Bat last";
@@ -1419,6 +1420,7 @@
 "Regular" = "Regular";
 "Rejoining your place on the pitch…" = "Rejoining your place on the pitch…";
 "Release" = "Release";
+"Reload to get the newest version, then start: this game has an option yours does not know." = "Reload to get the newest version, then start: this game has an option yours does not know.";
 "Reload to play" = "Reload to play";
 "Remove" = "Remove";
 "Remove {0}" = "Remove {0}";
@@ -1972,6 +1974,7 @@
 "This pitch needs a newer Throwing Wood. Update it in the App Store on this {0}." = "This pitch needs a newer Throwing Wood. Update it in the App Store on this {0}.";
 "This pitch needs the newest version of Throwing Wood. {0}" = "This pitch needs the newest version of Throwing Wood. {0}";
 "This pitch needs the newest version of the game. Reload the page to update." = "This pitch needs the newest version of the game. Reload the page to update.";
+"This pitch plays a game mode your account does not have yet. Play Kubb with everyone at play.throwingwood.com." = "This pitch plays a game mode your account does not have yet. Play Kubb with everyone at play.throwingwood.com.";
 "This pitch plays on a newer Throwing Wood." = "This pitch plays on a newer Throwing Wood.";
 "This pitch plays on a newer Throwing Wood. Reload to get it, then join again." = "This pitch plays on a newer Throwing Wood. Reload to get it, then join again.";
 "This pitch uses a scene this {0} cannot draw ({1})." = "This pitch uses a scene this {0} cannot draw ({1}).";
@@ -2026,6 +2029,7 @@
 "Throw-off hit" = "Throw-off hit";
 "Thrower's" = "Thrower's";
 "Throwing Wood player" = "Throwing Wood player";
+"Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold." = "Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold.";
 "Throws" = "Throws";
 "Ticked" = "Ticked";
 "Tied after six" = "Tied after six";

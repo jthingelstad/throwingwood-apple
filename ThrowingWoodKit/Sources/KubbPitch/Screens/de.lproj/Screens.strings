@@ -167,6 +167,7 @@
 "A pitch with friends needs the internet. You can still play the computer or practice." = "Für ein Spiel mit Freunden brauchst du Internet. Du kannst weiter gegen den Computer spielen oder üben.";
 "A player" = "Ein Spieler";
 "A player here needs to update Throwing Wood before this pitch can start." = "Ein Spieler muss Throwing Wood aktualisieren, bevor es losgehen kann.";
+"A player here no longer has this game mode, so another game cannot start." = "Jemand hier hat diesen Spielmodus nicht mehr. Deshalb kann kein neues Spiel starten.";
 "A pleading baton clasps its hands, leans in and squeezes out one enormous tear." = "Ein flehendes Wurfholz faltet die Hände, beugt sich vor und drückt eine Riesenträne heraus.";
 "A problem, an idea, something you liked or did not. Anything." = "Ein Problem, eine Idee, was dir gefällt oder nicht. Was immer du möchtest.";
 "A proud baton gets hammered shorter twice, then glares at the hammer." = "Ein stolzes Wurfholz wird zweimal kürzer gehämmert und funkelt den Hammer an.";
@@ -306,7 +307,7 @@
 "Ballpark" = "Ballpark";
 "Bare hands" = "Bloße Hände";
 "Baseball Kubb now plays six innings or more, and an early king gives the other side a run. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "Baseball Kubb dauert jetzt mindestens sechs Innings. Ein zu früh gefällter König gibt dem Gegner einen Run. Dein Spiel hat nach den alten Regeln begonnen und kann nicht fortgesetzt werden. Tippe für ein neues Spiel.";
-"Baseball Kubb was created by Andy Terveer. A preview on the web: its rules may change while we try it." = "Andy Terveer hat Baseball Kubb erfunden. In der Webvorschau testen wir die Regeln und können sie noch ändern.";
+"Baseball Kubb was created by Andy Terveer." = "Andy Terveer hat Baseball Kubb erfunden.";
 "Bases Loaded" = "Alle Bases besetzt";
 "Bat first" = "Zuerst schlagen";
 "Bat last" = "Zuletzt schlagen";
@@ -1419,6 +1420,7 @@
 "Regular" = "Regulär";
 "Rejoining your place on the pitch…" = "Du kehrst auf deinen Platz zurück…";
 "Release" = "Loslassen";
+"Reload to get the newest version, then start: this game has an option yours does not know." = "Lade neu, um die neueste Version zu erhalten, und starte dann. Dieses Spiel hat eine Option, die deine Version nicht kennt.";
 "Reload to play" = "Zum Spielen neu laden";
 "Remove" = "Entfernen";
 "Remove {0}" = "{0} entfernen";
@@ -1972,6 +1974,7 @@
 "This pitch needs a newer Throwing Wood. Update it in the App Store on this {0}." = "Für dieses Spielfeld brauchst du eine neuere Version von Throwing Wood. Aktualisiere die App im App Store auf {0}.";
 "This pitch needs the newest version of Throwing Wood. {0}" = "Dieses Spielfeld erfordert die neueste Version von Throwing Wood. {0}";
 "This pitch needs the newest version of the game. Reload the page to update." = "Dieses Spielfeld braucht die neueste Spielversion. Lade die Seite zum Aktualisieren neu.";
+"This pitch plays a game mode your account does not have yet. Play Kubb with everyone at play.throwingwood.com." = "Dieses Spielfeld nutzt einen Spielmodus, den dein Konto noch nicht hat. Spiele Kubb mit allen auf play.throwingwood.com.";
 "This pitch plays on a newer Throwing Wood." = "Auf diesem Spielfeld läuft eine neuere Version von Throwing Wood.";
 "This pitch plays on a newer Throwing Wood. Reload to get it, then join again." = "Dieses Spielfeld verwendet eine neuere Version von Throwing Wood. Lade die Seite neu und tritt erneut bei.";
 "This pitch uses a scene this {0} cannot draw ({1})." = "Dieses Gerät ({0}) kann die Umgebung des Spielfelds nicht darstellen ({1}).";
@@ -2026,6 +2029,7 @@
 "Throw-off hit" = "Treffer im Stechen";
 "Thrower's" = "Des Werfers";
 "Throwing Wood player" = "Throwing Wood-Spieler";
+"Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold." = "Wurfhand. Drücke WERFEN, um auszuholen. Drücke KRAFT bei den weißen Streifen und dann LOSLASSEN bei Gold.";
 "Throws" = "Würfe";
 "Ticked" = "Ausgewählt";
 "Tied after six" = "Gleichstand nach sechs";
