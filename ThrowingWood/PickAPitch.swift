@@ -35,7 +35,12 @@ enum HomePage: Hashable {
 }
 
 #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
-  @MainActor enum PickReviewOpen { static var done = false }
+  @MainActor enum PickReviewOpen {
+    static var done = false
+    /// MORE's card is the review's to open until it has been closed: a Mac's window lays
+    /// the list out twice as it opens, and the first copy takes its card away with it.
+    static var moreClosed = false
+  }
 #endif
 
 /// The home: the tabs (HomeShell), with the pages they push.
@@ -139,6 +144,9 @@ struct PickAPitch: View {
     .accessibilityIdentifier("pick-a-pitch")
     .fullScreenCover(isPresented: $moreOpen) {
       MoreFiltersCard(picked: list.filter) { f in
+        #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
+          PickReviewOpen.moreClosed = true
+        #endif
         showMore(false)
         if let f { list.press(f) }
       }
@@ -159,14 +167,15 @@ struct PickAPitch: View {
           } else if PlayerPageReview.mode != nil {
             model.push(.tag("#K7QM3RXT"))
           }
-          // MORE's card up over the list, or one of its filters picked (PICK_REVIEW)
+          // one of MORE's filters picked (PICK_REVIEW)
           switch PickReview.mode {
-          case "more": showMore(true)
           case "scene": list.press(.scene)
           case "near": list.press(.near)
           default: break
           }
         }
+        // MORE's card up over the list (PICK_REVIEW=more)
+        if PickReview.mode == "more", !PickReviewOpen.moreClosed { showMore(true) }
       #endif
     }
     .onDisappear {
