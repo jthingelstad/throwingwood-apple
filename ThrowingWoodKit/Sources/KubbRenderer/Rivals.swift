@@ -190,7 +190,8 @@ extension RaceClock {
       }
     }
     // Kubb 99 draws the two who stand beside you
-    if race.many != nil { many.look(race, ms: raced(race, replaying: !flying), now: now, playing: flying && board.playing) }
+    let time = raced(race, replaying: !flying)
+    if race.many != nil { many.look(race, ms: time, now: now, playing: flying && board.playing) }
     let pair = many.pair.compactMap { $0 }
     let drawn = race.lanes.filter { $0.key != me && (race.many == nil || pair.contains($0.key)) }
     if drawn.contains(where: { rivals.stale($0, $1, frame: frame) }),
@@ -205,7 +206,7 @@ extension RaceClock {
       beside = Dictionary(uniqueKeysWithValues: SpeedwayHall.lanes.map { ($0, []) })
       for (n, id) in zip([-1, 1], many.pair) {
         guard let id, let items = rivals.pieces(id, clock: ms, now: now) else { continue }
-        beside[n] = race.painted(items, on: id, me: me, turned: frame == "B", ms: ms, reduced: rivals.reduced)
+        beside[n] = race.painted(items, on: id, me: me, turned: frame == "B", ms: time, reduced: rivals.reduced)
       }
     } else {
       beside = rivals.pieces(race.other(me), clock: ms, now: now).map { [1: $0] } ?? [:]
@@ -230,8 +231,9 @@ extension RaceClock {
   }
 
   /// Your own pitch in Kubb 99: the sent kubbs in their colours, and the ground under them.
-  func dress(_ scene: inout PitchScene, _ race: RaceScore, reduced: Bool) {
-    scene.items = many.dress(scene.items, race, turned: scene.neighboursTurned, reduced: reduced, ms: ms)
+  func dress(_ scene: inout PitchScene, _ race: RaceScore, reduced: Bool, replaying: Bool) {
+    scene.items = many.dress(scene.items, race, turned: scene.neighboursTurned, reduced: reduced,
+                             ms: raced(race, replaying: replaying))
     scene.speedField = many.field(race, reduced: reduced)
   }
 }
