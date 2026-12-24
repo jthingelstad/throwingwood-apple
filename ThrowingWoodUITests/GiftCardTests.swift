@@ -40,7 +40,9 @@ import XCTest
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file))
   }
 
-  private func gone(_ element: XCUIElement, _ seconds: Double = 5) -> Bool {
+  /// Long enough for a runner that stands still: on CI one stopped for 11 and 21 seconds
+  /// right after the tap, with the card already closed. A tap that is lost still fails.
+  private func gone(_ element: XCUIElement, _ seconds: Double = 40) -> Bool {
     let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
     return XCTWaiter.wait(for: [gone], timeout: seconds) == .completed
   }
