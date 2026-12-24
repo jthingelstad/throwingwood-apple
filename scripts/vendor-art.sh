@@ -13,7 +13,7 @@
 set -euo pipefail
 
 # the web commit whose public/art/ is vendored
-REF=87c493b6ceca4086892b0d3d6aad68e9f851ad38
+REF=5264f2270856c4bf09523bd1c4f17d95061f66d5
 # the web commit whose public/art/emotes/chips/ is vendored
 CHIPS=06cc3bed34366831a5fb0889556ee4bc73d0533a
 
