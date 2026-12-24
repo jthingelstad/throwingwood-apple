@@ -479,7 +479,8 @@ struct SignInCardView: View {
     Task { @MainActor in
       defer { busy = false }
       do {
-        try await model.account.api.start(email: email, newsletter: newsletter, existing: existing)
+        try await model.account.api.start(email: email, newsletter: newsletter, existing: existing,
+          language: ScreenWords.shared.language)
         said = ""
         code = ""
         stage = .code

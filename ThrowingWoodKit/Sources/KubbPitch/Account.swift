@@ -509,13 +509,16 @@ public enum AccountCookie {
 
   /// `POST account/start`: mail a link and a six-digit code. `turnstile` is Cloudflare's
   /// token where the app has one; the api checks it (observe mode refuses nothing).
-  public func start(email: String, newsletter: Bool, turnstile: String? = nil, existing: Bool = false) async throws {
+  public func start(email: String, newsletter: Bool, turnstile: String? = nil, existing: Bool = false,
+    language: GameLanguage? = nil) async throws {
     var fields: [(String, JS)] = [
       ("email", .string(email.trimmingCharacters(in: .whitespacesAndNewlines))),
     ]
     if let turnstile, !turnstile.isEmpty { fields.append(("turnstile", .string(turnstile))) }
     fields.append(("newsletter", .bool(newsletter)))
     if existing { fields.append(("intent", .string("existing"))) }
+    // the mail's language, for an address the api has none for (API.md "Language")
+    if let language { fields.append(("language", .string(language.rawValue))) }
     try await call(request("account/start", method: "POST", body: .object(fields)))
   }
 

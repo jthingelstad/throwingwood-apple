@@ -118,6 +118,17 @@ let cardedJSON =
     #expect(AccountCookie.change("x__Host-tw_session=AAAAAAAAAAAAAAAA.abc; Path=/") == nil)
   }
 
+  /// The mail comes in the language of the screen that asked (API.md "Language").
+  @Test func aSignInMailIsAskedForInTheScreensLanguage() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["POST /api/account/start"] = .init(status: 202, body: #"{"sent":true}"#)
+    let api = AccountAPI(base: base, appVersion: "4.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    for language in GameLanguage.allCases {
+      try await api.start(email: "player@example.com", newsletter: false, language: language)
+      #expect(try fake.body(fake.requests.count - 1)["language"]?.string == language.rawValue)
+    }
+  }
+
   @Test func signingInKeepsTheSessionAndSendsItBack() async throws {
     let fake = FakeAccountAPI()
     fake.answers["POST /api/account/start"] = .init(status: 202, body: #"{"sent":true}"#)
@@ -133,6 +144,7 @@ let cardedJSON =
     let start = try fake.body(0)
     #expect(start["email"]?.string == "player@example.com")
     #expect(start["over13"] == nil && start["newsletter"]?.bool == false, "no age box (Jamie, 2026-12-11)")
+    #expect(start["language"] == nil, "only when the screen's is given")
     #expect(start["turnstile"] == nil, "no token yet (Jamie, 2026-12-09)")
     #expect(fake.requests[0].value(forHTTPHeaderField: "Origin") == nil)
     #expect(fake.requests[0].value(forHTTPHeaderField: "Cookie") == nil)

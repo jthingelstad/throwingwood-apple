@@ -132,6 +132,8 @@ import Foundation
 
   let code: String
   var links: [Link] = []
+  /// The next start is refused with this code (PROTOCOL.md section 4e).
+  var refuseStart: String?
   var members: [String: Member] = [:]
   var s = 0
   var host: String?
@@ -344,6 +346,7 @@ import Foundation
       link.push(.object([("t", .string("ok")), ("re", .string("set")), ("id", .raw(msg["id"]!.raw)), ("v", .int(v)), ("s", .int(s)), ("ts", .int(ts))]))
     case "start":
       guard id == host else { return error(link, "not-host", re: "start", id: msg["id"]) }
+      if let code = refuseStart { return error(link, code, re: "start", id: msg["id"]) }
       let n = (match?.n ?? 0) + 1
       guard msg["n"]?.int == n else { return error(link, "bad-match", re: "start", id: msg["id"]) }
       guard msg["base"]?.int == v else { return no(link, msg) }

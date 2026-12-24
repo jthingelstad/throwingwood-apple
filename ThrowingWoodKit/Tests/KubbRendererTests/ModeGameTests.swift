@@ -306,6 +306,29 @@ import Testing
     }
   }
 
+  /// Feedback from a mode names it, and which of its games; Kubb's names neither.
+  @Test(arguments: [HandGame.Mode.kubb, .baseball, .power, .kingrace, .many])
+  func feedbackNamesTheMode(_ mode: HandGame.Mode) throws {
+    try temporary { defaults, dir in
+      let g = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
+      try g.begin(.init(mode: mode, seed: 7))
+      if mode.racing {
+        try g.tick(dt: 0.016, at: 0)
+        try g.tick(dt: 0.016, at: 5)
+      }
+      if g.canThrow {
+        try stroke(g, 5)
+        try g.board.skipPlayback()
+      }
+      let report = try g.captureReport(size: CGSize(width: 390, height: 844), scale: 3)
+      let sent = try JSONNode.parse(report.feedback("Good game"))
+      #expect(sent["mode"]?.string == "solo" && sent["kind"]?.string == "feedback")
+      #expect(sent["variant"]?.string == mode.variant)
+      #expect(sent["game"]?.string == (mode.racing ? mode.rawValue : nil))
+      #expect(sent["options"]?["variant"]?.string == mode.variant)
+    }
+  }
+
   @Test func powerTurnAndShop() throws {
     try temporary { defaults, dir in
       let g = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)

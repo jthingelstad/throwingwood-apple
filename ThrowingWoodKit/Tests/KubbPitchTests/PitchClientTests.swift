@@ -463,6 +463,28 @@ func fastTiming() -> PitchClient.Timing {
     try await eventually { pitch.outbox.map(\.id) == ["act-1"] }
   }
 
+  /// A mode the account does not have: final, with the server's reason, which has words.
+  @Test func aJoinRefusedForTheAccountKeepsItsReason() async throws {
+    let error = PitchError("variant", "English.", re: "join", why: "account")
+    #expect(RefusalWords.join(error)?.hasPrefix("This pitch plays a game mode your account does not have yet.") == true)
+    #expect(RefusalWords.join(PitchError("variant", re: "join", why: "expired")) == nil)
+    #expect(RefusalWords.join(PitchError("variant")) == nil && RefusalWords.join(PitchError("full", why: "account")) == nil)
+    #expect(RefusalWords.start(PitchError("variant", re: "start", why: "account"))?.hasPrefix("A player here no longer has") == true)
+    #expect(RefusalWords.start(PitchError("options"))?.contains("an option yours does not know") == true)
+    #expect(RefusalWords.start(PitchError("not-host")) == nil)
+
+    let socket = MockTransport()
+    let pitch = try PitchClient(
+      url: URL(string: "ws://127.0.0.1:1")!, pitch: "k7mpq2rstwxy", appVersion: "4.0.0", store: MemoryID(),
+      variant: "power", timing: fastTiming(), factory: { _ in socket })
+    defer { pitch.close() }
+    pitch.connect()
+    try await eventually { !socket.sent.isEmpty }
+    socket.push(#"{"t":"error","re":"join","code":"variant","why":"account","variant":"power","message":"English."}"#)
+    try await eventually { pitch.status == .closed }
+    #expect(pitch.finalError == error)
+  }
+
   /// A join refused for now (not in the web's FINAL list) is tried again; one refused for
   /// good closes the client.
   @Test func aJoinRefusedForNowIsTriedAgain() async throws {

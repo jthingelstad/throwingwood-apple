@@ -166,8 +166,12 @@ public struct PitchReport {
     var typed = typed
     if let painted { typed.append(("paint", painted)) }
     let shown = painted == nil ? pieces : candidates.map(\.pose)
-    // what goes first to fit: the history, the pieces (never when painted), the after
-    let drops = ["history", "pieces", "after"].filter { painted == nil || $0 != "pieces" }
+    // what goes first to fit: the history, the pieces (never when painted), the after, and
+    // in a game mode's match last the before (a late race of eight lanes is too big alone)
+    let moded = fields.contains { $0.0 == "variant" }
+    let drops = ["history", "pieces", "after", "before"].filter {
+      (painted == nil || $0 != "pieces") && (moded || $0 != "before")
+    }
     for pass in 0...drops.count {
       let cut = Set(drops.prefix(pass))
       var contents = fields
@@ -179,7 +183,7 @@ public struct PitchReport {
             "snapshots",
             .object([
               ("start", !cut.contains("history") ? trail.start.map(JS.string) ?? .null : .null),
-              ("before", trail.before.map(JS.string) ?? .null),
+              ("before", !cut.contains("before") ? trail.before.map(JS.string) ?? .null : .null),
               ("now", !cut.contains("after") ? .string(now) : .null),
             ])
           ),
@@ -211,6 +215,13 @@ public struct PitchReport {
       if pass < drops.count { dropped.append(drops[pass]) }
     }
     throw PitchError("too-big")
+  }
+}
+
+extension HandGame {
+  /// The game as it stands, a shared pitch's with its pitch.
+  func captureReport(size: CGSize, scale: Double) throws -> PitchReport {
+    try online?.captureReport(size: size, scale: scale) ?? board.captureReport(size: size, scale: scale)
   }
 }
 
@@ -301,7 +312,13 @@ extension PitchSession {
       ids.insert(pitch.you)
     }
     if let snapshot = trail.now {
-      fields.append(("options", .raw(try JSONNode.parse(snapshot)["opts"]?.raw ?? .null)))
+      let opts = try JSONNode.parse(snapshot)["opts"]
+      fields.append(("options", .raw(opts?.raw ?? .null)))
+      // a game mode's match names the mode, and which of its games; neither for Kubb
+      if let variant = opts?["variant"]?.string {
+        fields.append(("variant", .string(variant)))
+        if let game = opts?["game"]?.string { fields.append(("game", .string(game))) }
+      }
       if online != nil {
         for snap in Set([trail.start, trail.before, trail.now].compactMap { $0 }) {
           for team in try JSONNode.parse(snap)["opts"]?["teams"]?.members ?? [] {

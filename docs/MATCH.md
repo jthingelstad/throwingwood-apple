@@ -83,6 +83,9 @@ state and, when anything is painted, `paint: { brush, strokes: [[[x, y], ...]] }
 pitch's metres (2 decimals, x within -6..6 and y -4..12, brush 0.05 to 1; `ReportPaint`).
 With `paint`, `pieces` are the pieces the picture showed, and they and `paint` are never
 dropped to fit the size limit. No piece is picked by name (no `selectedPieces`).
+Every game mode offers it too, in its menu (`ModeFeedback`): its report adds `variant`, the
+mode, and `game`, which of its games where it has several, and may drop
+`snapshots.before` last, listed as `before` in `dropped`. Kubb's never does either.
 A failed send keeps the draft open. Resuming a solo save starts its
 report history at that checkpoint.
 When practice history exceeds the report size limit, the report keeps the engine's

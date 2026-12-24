@@ -39,6 +39,10 @@ public struct ModeGameView: View {
   private let launch: ModeLaunch?
   private let emotes: ModeEmoteDisplay?
   private let move: (@MainActor (PitchMove) -> Void)?
+  /// The app's feedback card over this mode, and what closes it. Nil (a TV): no button.
+  public typealias Feedback = @MainActor (PitchReport, @escaping @MainActor () -> Void) -> AnyView
+  private let feedback: Feedback?
+  @State private var report: PitchReport?
   @State private var other = false
   @State private var stayed = false
   @State private var entered = false
@@ -56,6 +60,7 @@ public struct ModeGameView: View {
   @State private var innings = 6
   @State private var level: String
   @Environment(\.scenePhase) private var phase
+  @Environment(\.displayScale) private var scale
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   #if DEBUG
@@ -63,6 +68,7 @@ public struct ModeGameView: View {
     launch = nil
     emotes = nil
     move = nil
+    feedback = nil
     let model = HandShell(lag: lag)
     _shell = State(initialValue: model)
     _level = State(initialValue: model.game?.level ?? "easy")
@@ -70,10 +76,12 @@ public struct ModeGameView: View {
 
   #endif
 
-  public init(launch: ModeLaunch, emotes: ModeEmoteDisplay? = nil, move: (@MainActor (PitchMove) -> Void)? = nil) {
+  public init(launch: ModeLaunch, emotes: ModeEmoteDisplay? = nil, move: (@MainActor (PitchMove) -> Void)? = nil,
+              feedback: Feedback? = nil) {
     self.launch = launch
     self.emotes = emotes
     self.move = move
+    self.feedback = feedback
     let model = HandShell(lag: launch.lag, launch: launch)
     _shell = State(initialValue: model)
     _mode = State(initialValue: launch.variant == "speed" ? .kingrace : HandGame.Mode(rawValue: launch.variant) ?? .practice)
@@ -87,7 +95,8 @@ public struct ModeGameView: View {
           .ignoresSafeArea()
           .allowsHitTesting(shell.live && !shell.paused)
         if shell.live {
-          if let replay = game.replay { playback(replay) }
+          if let report, let feedback { feedback(report) { self.report = nil } }
+          else if let replay = game.replay { playback(replay) }
           else if other, let room = shell.room, shell.info.canMove { changeGame(room) }
           else if let room = shell.room, room.online.stage != .match {
             lobby(room)
@@ -525,7 +534,7 @@ public struct ModeGameView: View {
         if let blocked = room.online.engineLine {
           Text(blocked)
         } else if room.refused {
-          Text(gameText("Could not start the match."))
+          Text(room.refusal ?? gameText("Could not start the match."))
           Button(gameText("Try again")) { shell.request { try await room.start() } }
         } else {
           Text(room.online.observing ? gameText("Waiting for players") : gameText("Waiting for a friend"))
@@ -600,6 +609,11 @@ public struct ModeGameView: View {
       }
       if game.power != nil && game.canThrow {
         Button(gameText("Power")) { shop = true }.buttonStyle(HandButton())
+      }
+      if feedback != nil && !shell.info.lesson && game.board.need != nil {
+        Button(gameText("Send feedback")) {
+          shell.run { report = try game.captureReport(size: shell.size, scale: scale) }
+        }.buttonStyle(HandButton()).accessibilityIdentifier("hand.feedback")
       }
       #if os(tvOS)
       if game.lesson == .repeatField {
@@ -1043,6 +1057,11 @@ private struct HandInfo: Equatable {
       do { try await operation() }
       catch {
         guard !Task.isCancelled else { return }
+        if let refusal = (error as? PitchError).flatMap(RefusalWords.join) {
+          issue = refusal
+          failed = true
+          return
+        }
         switch (error as? PitchError)?.code {
         case "active-elsewhere":
           retry = operation
@@ -1053,7 +1072,8 @@ private struct HandInfo: Equatable {
         case "no-pitch": issue = JoinWords.wrong
         case "variant": issue = gameText("This one is not open yet")
         case "version": issue = gameText("This game needs a newer version of Throwing Wood.")
-        case "join", "start-refused", "options": issue = gameText("Could not open this pitch")
+        case "start-refused": issue = room?.refusal ?? gameText("Could not start the match.")
+        case "join", "options": issue = gameText("Could not open this pitch")
         default: issue = AccountWords.of(error)
         }
         failed = true

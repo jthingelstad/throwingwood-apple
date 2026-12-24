@@ -250,6 +250,8 @@ struct GameView: View {
         ModeGameView(launch: route, emotes: model.modeEmotes, move: { [weak model = self.model] target in
           guard model?.modeLaunch?.id == route.id else { return }
           model?.receiveMove(target)
+        }, feedback: { [model = self.model] report, done in
+          AnyView(ModeFeedback(model: model, report: report, done: done))
         })
         .id(route.id)
         .interactiveDismissDisabled()

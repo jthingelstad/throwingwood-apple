@@ -1414,7 +1414,13 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   @discardableResult public func start(seed: Int, at: JSONText) async throws -> Bool {
     note = ""
-    let started = try await controller.start(seed: seed, at: at)
+    let started: Bool
+    do { started = try await controller.start(seed: seed, at: at) }
+    catch let error as PitchError {
+      guard let words = RefusalWords.start(error) else { throw error }
+      note = words
+      return false
+    }
     // the host's START is answered `ok`, not `start`: its document event came before the
     // controller held the match, so the pitch is taken up here
     if started, !ended { try refreshPitch() }
