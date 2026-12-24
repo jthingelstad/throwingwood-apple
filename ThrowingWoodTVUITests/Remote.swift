@@ -4,6 +4,8 @@ import XCTest
 @MainActor func tvApp() -> XCUIApplication {
   let app = XCUIApplication()
   app.launchEnvironment["TV_FOCUS_PROBE"] = "1"
+  // the start screen on Kubb, whatever mode the last test left it on
+  app.launchEnvironment["HOME_MODE"] = "kubb"
   return app
 }
 
