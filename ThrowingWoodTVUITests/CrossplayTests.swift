@@ -41,11 +41,10 @@ final class CrossplayTests: XCTestCase {
     app.launch()
 
     // the start screen: the host button has the focus
-    let host = app.buttons["display-host"]
+    let host = app.buttons["tv-friend"]
     XCTAssertTrue(host.waitForExistence(timeout: 30))
     shot("1-start")
-    XCTAssertTrue(homeFocus(app), "NEW PITCH has the focus")
-    XCUIRemote.shared.press(.select)
+    newPitch(app)
     takeTheFocusedScene(app)
 
     // the lobby: the code goes to the browser, which joins Team A

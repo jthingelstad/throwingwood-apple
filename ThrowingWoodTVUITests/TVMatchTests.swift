@@ -96,10 +96,10 @@ final class TVMatchTests: XCTestCase {
 
   @MainActor private func playToTheEnd(level: String, scene: String) {
     let app = launch()
-    let play = app.buttons["tv-play-computer"].firstMatch
+    let play = app.buttons["tv-change"].firstMatch
     XCTAssertTrue(play.waitForExistence(timeout: 30))
     shot(app, "\(level)-start")
-    guard open(app, play, expect: app.buttons["level-\(level)"].firstMatch) else { return XCTFail("PLAY opens the scene picker") }
+    guard open(app, play, expect: app.buttons["level-\(level)"].firstMatch) else { return XCTFail("CHANGE opens the scene picker") }
     pick(app, scene: scene, level: level)
     let meter = app.otherElements["tv-meter"].firstMatch
     guard meter.waitForExistence(timeout: 20) else { return XCTFail("the match waits for the click") }

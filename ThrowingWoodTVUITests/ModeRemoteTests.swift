@@ -21,7 +21,7 @@ import XCTest
     let app = try resumed("power", "power", "power-end")
     throwOnce(app)
     ended(app, press: app.buttons["Home"])
-    XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 30), "Home")
+    XCTAssertTrue(app.buttons["tv-modes-now"].waitForExistence(timeout: 30), "Home")
   }
   func testAutoAll() throws { try foot("power-raise", "AUTO ALL") }
 
@@ -89,7 +89,7 @@ import XCTest
     XCUIRemote.shared.press(.select)
     ended(app, press: app.buttons[press], within: 330)
     if press == "Home" {
-      XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 30), "Home")
+      XCTAssertTrue(app.buttons["tv-modes-now"].waitForExistence(timeout: 30), "Home")
     } else {
       XCTAssertTrue(ready(app), "the next race")
     }
@@ -163,9 +163,9 @@ import XCTest
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     // on the start screen: its picture keeps the focus and there is no PLAY
-    XCTAssertTrue(homeFocus(app), "the home has the focus")
-    let play = app.buttons["tv-play-computer"], now = app.buttons["tv-modes-now"]
-    XCTAssertTrue(focus(app, on: play), "Kubb's PLAY")
+    XCTAssertTrue(homeFocus(app), "Kubb's PLAY")
+    let now = app.buttons["tv-modes-now"]
+    XCTAssertTrue(focus(app, on: now))
     for name in ["Baseball Kubb", "Power Kubb"] {
       XCUIRemote.shared.press(.right)
       XCTAssertTrue(eventually(5) { now.label.hasPrefix(name + ".") }, name)

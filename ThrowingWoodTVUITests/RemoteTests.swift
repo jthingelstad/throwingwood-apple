@@ -33,7 +33,7 @@ final class RemoteTests: XCTestCase {
     app.launch()
 
     // from the screensaver: a press wakes the menu, a second starts the pitch by hand
-    let host = app.buttons["display-host"]
+    let host = app.buttons["tv-play-computer"]
     XCTAssertTrue(host.waitForExistence(timeout: 30))
     let cover = app.buttons["screensaver"]
     XCTAssertTrue(cover.waitForExistence(timeout: 40))
@@ -44,8 +44,8 @@ final class RemoteTests: XCTestCase {
     }
     let screensaverCode = shown.label
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually(10) { focused(host, in: app) }, "NEW PITCH is lit after the wake")
-    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(10) { focused(host, in: app) }, "PLAY is lit after the wake")
+    newPitch(app)
     takeTheFocusedScene(app)
     let code = app.staticTexts["pitch-code"]
     XCTAssertTrue(code.waitForExistence(timeout: 30))
@@ -93,6 +93,7 @@ final class RemoteTests: XCTestCase {
     XCTAssertTrue(host.waitForExistence(timeout: 20), "LEAVE PITCH: the start menu")
 
     // a pitch watched by its code: Enter a code, twelve boxes and the TV's keyboard
+    openPitches(app)
     let enter = app.buttons["tv-enter-code"]
     XCTAssertTrue(focus(app, on: enter))
     XCUIRemote.shared.press(.select)

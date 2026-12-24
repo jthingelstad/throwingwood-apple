@@ -26,12 +26,11 @@ final class ScenePickerTests: XCTestCase {
     // the picker opens on the scene last picked on this TV: Park here
     app.launchArguments += ["-tv.scene", "day"]
     app.launch()
-    let host = app.buttons["display-host"].firstMatch
+    let host = app.buttons["tv-friend"].firstMatch
     XCTAssertTrue(host.waitForExistence(timeout: 30))
     // a press while the opening plays only skips it
     XCTAssertTrue(eventually(30) { !app.buttons["opening-skip"].exists }, "the opening is over")
-    try await Task.sleep(for: .seconds(1))
-    XCUIRemote.shared.press(.select)
+    newPitch(app)
     XCTAssertTrue(app.buttons["scene-go"].firstMatch.waitForExistence(timeout: 20), "the scene picker")
 
     // every scene, as a picture, none of them over another
@@ -44,15 +43,14 @@ final class ScenePickerTests: XCTestCase {
     }
     shot("scene-picker")
 
-    // Menu: the start again, no pitch made, and the focus back on NEW PITCH (it went to the
-    // first filter), so the next SELECT opens the picker again
+    // Menu: the start again, no pitch made, and the focus back on PLAY
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(eventually(10) { !app.buttons["scene-go"].exists && host.exists })
     XCTAssertFalse(app.staticTexts["pitch-code"].exists)
     try await Task.sleep(for: .seconds(1))
 
     // pick Beach: the pitch is made there and its lobby says so
-    XCUIRemote.shared.press(.select)
+    newPitch(app)
     XCTAssertTrue(app.buttons["scene-beach"].firstMatch.waitForExistence(timeout: 10))
     // one right of Park, by the presses alone: the tvOS 27.3 simulator does not always say
     // what has the focus

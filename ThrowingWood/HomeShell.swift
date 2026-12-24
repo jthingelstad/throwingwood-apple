@@ -608,40 +608,6 @@ private struct TabArt: View {
   }
 }
 
-/// The Pitches tab's picture (the web's `PitchArt`): a pitch from above, its lines, ten
-/// kubbs and the King.
-struct PitchArt: View {
-  let height: CGFloat
-  var body: some View {
-    Canvas { ctx, size in
-      let k = size.height / 36
-      func r(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
-        CGRect(x: x * k, y: y * k, width: w * k, height: h * k)
-      }
-      let field = Path(roundedRect: r(0.75, 0.75, 23, 34.5), cornerRadius: 4 * k)
-      ctx.fill(field, with: .color(Color(red: 0x4F / 255, green: 0x9A / 255, blue: 0x3B / 255)))
-      ctx.stroke(field, with: .color(.woodInk), lineWidth: 1.5 * k)
-      var lines = Path()
-      for y in [4.7, 18, 31.3] {
-        lines.move(to: CGPoint(x: 2.5 * k, y: y * k))
-        lines.addLine(to: CGPoint(x: 22 * k, y: y * k))
-      }
-      ctx.stroke(lines, with: .color(.woodPaper), lineWidth: k)
-      var pieces = Path()
-      for i in 0..<5 {
-        let x = 3.5 + Double(i) * 4.25
-        pieces.addRect(r(x, 3, 2.6, 3.4))
-        pieces.addRect(r(x, 29.6, 2.6, 3.4))
-      }
-      pieces.addRect(r(10.6, 15.4, 3.3, 5.2))
-      ctx.fill(pieces, with: .color(HomeLook.wood))
-      ctx.stroke(pieces, with: .color(.woodInk), lineWidth: 0.6 * k)
-    }
-    .frame(width: (height * 0.68).rounded(), height: height)
-    .accessibilityHidden(true)
-  }
-}
-
 /// The phone's game bar: the tabs on ink, PLAY the King medallion standing up out of it.
 private struct GameBar: View {
   let model: GameModel

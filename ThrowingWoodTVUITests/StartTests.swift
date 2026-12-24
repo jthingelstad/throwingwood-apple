@@ -48,22 +48,28 @@ final class StartTests: XCTestCase {
     XCTAssertTrue(eventually(10) { !app.staticTexts["about-name"].exists && about.exists }, "Menu goes back to Settings")
   }
 
-  /// The start screen is Pick a pitch (the 3.0 polish, the TV board): the filters down the
-  /// left with NEW PITCH, Enter a code and PRACTICE under them; the Backyard to play a bot
-  /// first in the list; the gear. CHECK THE REMOTE is in Settings.
+  /// The start screen is Home on PLAY, the web's wide one; Pitches keeps the filters with NEW
+  /// PITCH and Enter a code under them and the Backyard first in the list, and Menu goes back
+  /// to PLAY. CHECK THE REMOTE is in Settings.
   @MainActor func testStartScreen() {
     let app = tvApp()
     app.launch()
-    XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 20))
+    XCTAssertTrue(homeFocus(app), "Home opens on PLAY")
+    for id in ["tv-change", "tv-friend", "tv-practice", "tv-watch", "tv-tab-pitches", "display-settings"] {
+      XCTAssertTrue(app.buttons[id].exists, id)
+    }
+    XCTAssertTrue(app.buttons["tv-tab-play"].isSelected)
+    XCTAssertFalse(app.buttons["display-host"].exists, "no list of pitches on Home")
+    XCTAssertFalse(app.buttons["tv-check-remote"].exists, "CHECK THE REMOTE is in Settings")
+    openPitches(app)
     XCTAssertEqual(app.buttons["display-host"].label, "NEW PITCH")
     XCTAssertTrue(app.staticTexts["pick-title"].exists)
     XCTAssertTrue(app.buttons["pick-filter-all"].exists)
     XCTAssertFalse(app.buttons["pick-filter-near"].exists, "Near me is never on a TV")
-    // the Backyard is the list's first row, which comes after the menu
-    XCTAssertTrue(app.buttons["tv-play-computer"].waitForExistence(timeout: 10))
-    XCTAssertTrue(app.buttons["tv-practice"].exists)
+    XCTAssertTrue(app.buttons["tv-yard"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["tv-enter-code"].exists)
-    XCTAssertFalse(app.buttons["tv-check-remote"].exists, "CHECK THE REMOTE is in Settings")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(eventually(10) { !app.buttons["display-host"].exists }, "Menu goes back to PLAY")
     settings(app)
     XCTAssertTrue(app.buttons["tv-check-remote"].waitForExistence(timeout: 10))
     XCUIRemote.shared.press(.menu)
@@ -80,7 +86,7 @@ final class StartTests: XCTestCase {
     XCTAssertTrue(app.buttons["pick-filter-playing"].waitForExistence(timeout: 20))
     XCTAssertTrue(app.buttons["pick-filter-house"].exists && app.buttons["pick-filter-scene"].exists)
     XCTAssertFalse(app.buttons["pick-filter-yours"].exists, "Yours only signed in")
-    let yard = app.buttons["tv-play-computer"]
+    let yard = app.buttons["tv-yard"]
     XCTAssertTrue(yard.label.hasPrefix("Play, Backyard"), yard.label)
     let row = app.buttons["pick-row-cpfn6uwazzzz"]
     XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -108,7 +114,6 @@ final class StartTests: XCTestCase {
   @MainActor func testArrowsAloneKeepTheMenu() {
     let app = tvApp()
     app.launch()
-    XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 20))
     XCTAssertTrue(homeFocus(app))
     for press in 0..<10 {
       XCUIRemote.shared.press(press.isMultiple(of: 2) ? .up : .down)

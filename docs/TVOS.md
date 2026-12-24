@@ -12,7 +12,7 @@ can also play on Apple TV"; "Playing on the TV", below). No phone-motion control
 changes nothing about how the iPhone app throws.
 
 The start menu gets the same one-time opening as the phone (docs/RENDER.md).
-Select, Back or Play/Pause skips it. Focus returns to NEW PITCH.
+Select, Back or Play/Pause skips it. Focus returns to PLAY.
 
 It is the `ThrowingWoodTV` target and scheme in the iPhone project, tvOS 26 and later,
 bundle id `com.throwingwood.app` like the iPhone and visionOS apps (one App Store record).
@@ -26,16 +26,30 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
 
 ## The screens
 
-- **Start: Pick a pitch** (3.0, the TV's Pick a pitch board). One plate over a match of
-  the computer against the computer. The head says "Pitches" big; on its right, with
+- **Start: Home** (4.0, the web's wide Home; `TVHome.swift`, an Apple TV only). The shown
+  mode's scenery over the whole screen, and inside the safe area one bar (the logo; Pitches,
+  PLAY and You in an ink pill; the chips or SIGN IN, and the gear), the greeting, the mode's
+  picture with an arrow either side, its card at the bottom left and the ways more to play at
+  the bottom right. Focus starts on the big button. Kubb's PLAY starts at once in the last
+  scene against the last bot, and CHANGE opens the scene picker; another mode's opens its
+  setup card, and CHANGE its bot. Kubb's tiles are Play a friend (a pitch this TV hosts),
+  Practice and Watch bots (the match under the menu, until a press); a mode's is How it
+  plays. Left and Right on the picture change the mode, round the end: the arrows are
+  focusable edges that hand the focus back (`DisplayStart.turned`). Select on it lists every
+  mode. A brand-new player's locked mode has the lock and the line and no PLAY. The picked
+  mode is kept on the TV (`home.mode`). Menu on Home is the system's, on Pitches it goes back
+  to PLAY. The TV has no Locker or Badges tab. `HomeModesRemoteTests` walks to every button
+  with the arrows alone. An iPad's pitch display has no Home: it opens on Pitches.
+- **Pitches** (3.0, the Pick a pitch board; the bar's tab on a TV, the start on an iPad). One plate over a match of
+  the computer against the computer. The head says "Pitches" big; on its right (on a TV in the bar instead), with
   no box, your face and name when signed in (it opens Settings) or a plain "Sign in"
   (the code card, "Signing in" below), both only while `social.accounts` is on, then the
   gear, which opens Settings (the kiosk's two settings, "Attract mode" below, SOUND, and on
   a TV CHECK THE REMOTE with the lag it last measured). The left column is the filters as a
   list (`PickFilter.tv`: All, By scene and the rest; Yours, Following and Played on only
   when signed in; never Near me), the chosen one an ink pill, then NEW PITCH (the go
-  button, focused first), "Enter a code" and, on a TV, PRACTICE. On the right, the list:
-  the game modes first (a TV only, "The modes" below), then the api's pitches (`PickList`, the iPhone's, owned
+  button, focused first on an iPad) and "Enter a code". On the right, the list:
+  the Backyard first, then the api's pitches (`PickList`, the iPhone's, owned
   by `DisplayModel` and polled only while the menu shows), couch-size rows, each the
   scene's picture, a bold name, a muted line and its word: HOST on a pitch you made
   (signed in, one of the account's lasting pitches), WATCH on every other. The TV never
@@ -46,18 +60,9 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   After 20 s with no press the menu fades to the screensaver (and an open scene picker
   closes with it).
   versions.json's `openGames` switch off hides the filters and the list and stops its
-  requests (the web's docs/VERSIONS.md): the Backyard, NEW PITCH, Enter a code and
-  PRACTICE stay, and a code still watches.
-- **The modes** (the web's Home, `src/ui/look/modes.jsx`; `TVModes.swift`). At the head of
-  the list: the shown mode's picture over its own scenery, an arrow either side, and its
-  card under it with PLAY (Kubb's is the Backyard, you against the bot at the level kept on
-  the TV). Left and Right on PLAY or on the picture change the mode, round the end, and the
-  focus stays where it was: the arrows are focusable edges that hand it back
-  (`DisplayHome.turned`). So the menu's column is a Left from the list under the modes, not
-  from the modes. Select on the picture lists them all. A brand-new player's locked mode has
-  the lock and the line and no PLAY. The picked mode is kept on the TV (`home.mode`).
-  `HomeModesRemoteTests` walks to every button with the arrows alone.
-- **Scene first.** NEW PITCH, the Backyard's PLAY and PRACTICE each open the scene picker
+  requests (the web's docs/VERSIONS.md): the Backyard, NEW PITCH and Enter a code
+  stay, and a code still watches.
+- **Scene first.** NEW PITCH, Home's CHANGE and Practice and the Backyard's row each open the scene picker
   before anything else: the nine scenes as pictures in three labelled rows (Everyday,
   Demanding, Unreal), the last scene picked on this TV focused, the scene's line beside them
   and the go button with its name ("START ON SNOW", "PLAY SNOW", "PRACTICE ON SNOW"). PLAY
@@ -343,8 +348,7 @@ ten minutes; SHOW A NEW CODE asks for another. SETTINGS then says whom it is sig
 with SIGN OUT (this TV only). About, beside DONE at its foot, has the version and
 Baseball's credit (`AboutWords`).
 
-The TV has no tab bar: Pick a pitch stays its home (Jamie, 2026-12-15, the 3.1 leftovers).
-Selecting the signed-in name in the head opens a read-only profile card (`TVProfileCard`):
+Selecting the signed-in name in the bar opens a read-only profile card (`TVProfileCard`):
 the face, the name, the tag, the three numbers (games, won, pitches; `YouTabWords.numbers`)
 and the badges' strip of the newest coins, as the iPhone's You tab shows them.
 The TV uses the same served badge list and icon fallback as the phone. It has no
