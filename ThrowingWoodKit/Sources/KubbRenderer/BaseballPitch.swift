@@ -131,8 +131,11 @@ import Observation
     fill()
   }
 
+  /// How long a join may take before the player is told; longer in tests on a busy machine.
+  var joinWait: Duration = .seconds(12)
+
   func waitForJoin() async throws {
-    let until = ContinuousClock.now + .seconds(12)
+    let until = ContinuousClock.now + joinWait
     while ContinuousClock.now < until {
       switch online.stage {
       case .lobby, .match:
