@@ -931,6 +931,8 @@ public struct ModeGameView: View {
         bought: { id in purchase(game, id) }, mark: mark
       ).environment(\.handCard, pick.open)
     }
+    // what a throw earned on its way to the meter, and a purchase called out (PowerMoments.swift)
+    PowerCalls(power: power, me: shell.room?.side ?? "A", game: game, foot: foot, names: shell.info.names)
   }
   #endif
 

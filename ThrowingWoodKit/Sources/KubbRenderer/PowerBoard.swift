@@ -54,10 +54,25 @@ struct PowerMeters: View {
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   var body: some View {
+    // the next move to save for, at its price beside the tubes (hud.js `nextUp`); not
+    // while the tray is out or a move rides the baton
+    let next = open || power.armed != nil ? nil : PowerPay.next(power.moves, have: power.power[me] ?? 0)
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .bottom, spacing: 7) {
         tube(me, width: 34, number: 30, column: 46)
         tube(me == "A" ? "B" : "A", width: 16, number: 19, column: 32)
+      }
+      .overlay(alignment: .bottomTrailing) {
+        if let next {
+          HStack(spacing: -7) {
+            powerPaper.frame(width: 12, height: 3).overlay(Rectangle().strokeBorder(powerInk, lineWidth: 1.5).padding(-1.5))
+            PowerIcon(id: next.id, size: 34)
+          }
+          .opacity(0.94)
+          .offset(x: 34 - 8 - 1, y: 17 - tall * CGFloat(next.cost) / CGFloat(max(1, power.cap)))
+          .animation(reduced ? nil : .easeOut(duration: 0.25), value: next.cost)
+          .accessibilityHidden(true)
+        }
       }
       Text((open ? gameText("Close") : gameText("Spend")).uppercased()).font(powerFace(20)).foregroundStyle(powerInk)
         .lineLimit(1).minimumScaleFactor(0.6)

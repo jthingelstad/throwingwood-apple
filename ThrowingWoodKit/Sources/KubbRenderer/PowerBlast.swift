@@ -8,9 +8,13 @@ import simd
 /// engine says when and how wide (`recording.result.blast`); the place is where the baton
 /// stands on the screen at that moment. Presentation only.
 struct PowerBlast: Decodable, Equatable {
-  static let life = 1.25, scorch = 150.0, most = 8
-  static let fire = [0xe5482d, 0xff8a1f, 0xffd23f, 0xfbf6ea]
-  static let smoke = 0xd9d3c7, paper = 0xfbf6ea, ash = 0x1d1517, stone = 0x8d8390
+  static let most = 8
+  /// How long the fire burns and the scorch stays, s, and the colours: the web's, from
+  /// PowerArt/look.json (fx.js `LIFE`, `FIRE`, `SMOKE`), the fire's coolest first.
+  static let life = PowerLook.life("blast"), scorch = PowerLook.life("scorch")
+  static let fire: [Int] = (PowerLook.file?.fire ?? []).reversed().map { PowerLook.rgb($0).rgb }
+  static let smoke = PowerLook.rgb("smoke").rgb, paper = PowerLook.rgb("paper").rgb
+  static let ash = PowerLook.rgb("scorch").rgb, stone = PowerLook.rgb("stone").rgb
   /// On the pitch as Team A sees it, m.
   let x, y, r: Double
   var age = 0.0

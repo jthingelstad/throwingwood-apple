@@ -239,6 +239,13 @@ extension Painter {
                        qw: 1, qx: 0, qy: 0, qz: 0)
       solids.append(Solid(item, projection.c, halfSize: V3(box.hx, box.hy, box.hz)))
     }
+    // Power's boulder, standing (PowerMarks.swift): a piece like the rest, hiding and hidden
+    for rock in scene.marks?.rocks ?? [] where rock.up && marker == nil {
+      let p = PowerMarks.turn(rock.x, rock.y, scene.neighboursTurned)
+      let item = Piece(id: "boulder\(rock.id)", kind: "rock", team: nil, x: p.x, y: p.y,
+                       z: projection.height(p.x, p.y) + rock.hz + rock.lift(reduced: false), qw: 1, qx: 0, qy: 0, qz: 0)
+      solids.append(Solid(item, projection.c, halfSize: V3(rock.half, rock.half, rock.hz)))
+    }
     if let fire {
       let item = Piece(id: "campfire", kind: "campfire", team: nil, x: fire.x, y: 4,
                        z: projection.height(fire.x, 4) + 0.45, qw: 1, qx: 0, qy: 0, qz: 0)

@@ -864,6 +864,9 @@ public final class PitchSession {
     scene.forge = v.need.variant?.power.map(PitchScene.Furnace.init)
     if scene.forge == nil { blasts.clear() }
     scene.blasts = blasts.list.isEmpty ? nil : blasts.list
+    marks = PowerMarks(v.need.variant?.power, turn: v.need.turn, was: marks, first: !marked)
+    marked = scene.forge != nil
+    scene.marks = marks
     dial = v.dial
     adoptAim(v)
     if need != nil {
@@ -1343,8 +1346,14 @@ public final class PitchSession {
   private func burn(_ dt: Double) -> Bool {
     let burning = blasts.tick(dt)
     scene.blasts = blasts.list.isEmpty ? nil : blasts.list
-    return burning
+    let falling = marks?.tick(dt) == true
+    if falling { scene.marks = marks }
+    return burning || falling
   }
+  /// Power's shields and boulder; `marked`: a Power view has been seen, so a boulder that
+  /// appears now comes down.
+  private var marks: PowerMarks?
+  private var marked = false
 
   private func tickAim(_ dt: Double) throws -> Bool {
     if saying { return false }

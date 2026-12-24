@@ -63,6 +63,10 @@ struct PowerScore: Decodable {
     }
   }
   var totals: Totals?
+  /// What stands on the pitch, what the last action caused, and the boulder's size (PowerMarks.swift).
+  var effects: PowerList<PowerEffect>?
+  var events: PowerList<PowerEvent>?
+  var boulder: PowerBoulder?
 }
 
 /// Read from need().variant, never reconstructed from hits in the client.

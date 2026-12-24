@@ -15,6 +15,10 @@ enum PowerLook {
     let colors: [String: [Double]]
     let shade, fire: [[Double]]
     let tune: [String: Double]
+    /// An amount's type by how much it is (hud.js `tune.size`).
+    let sizes: [String: Double]?
+    /// How long each moment on the pitch lasts, s (fx.js `LIFE`).
+    let life: [String: Double]?
   }
 
   static let folder = "PowerArt"

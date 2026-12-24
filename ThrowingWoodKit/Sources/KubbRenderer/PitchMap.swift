@@ -130,6 +130,7 @@ extension PitchScene {
       ctx.addPath(path)
       ctx.strokePath()
     }
+    marks?.map(in: ctx, items: items, turned: neighboursTurned, scale: s, point: point)
     if let m = marker, m.shown != false {
       let p = point(m.x, m.y)
       if landing == true {

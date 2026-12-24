@@ -81,6 +81,12 @@ const colors = {
   shield: color(js(fx, /const SHIELD = "([^"]+)"/, "SHIELD")[1]),
   rock: color(js(fx, /const ROCK = "([^"]+)"/, "ROCK")[1]),
   smoke: color(js(fx, /const SMOKE = "([^"]+)"/, "SMOKE")[1]),
+  // a bomb's scorch on the floor, and the stones it throws out
+  scorch: color(js(fx, /LIFE\.scorch;[\s\S]*?ctx\.fillStyle = "([^"]+)";\s*ctx\.beginPath\(\);\s*groundCircle/, "the scorch")[1]),
+  stone: color(js(fx, /\/\/ stones thrown out[\s\S]*?ctx\.fillStyle = "([^"]+)"/, "the stones")[1]),
+  // where a boulder will come down, and a shield's glass
+  ghost: color(js(fx, /if \(color === INK\) \{\s*ctx\.fillStyle = "([^"]+)"/, "the boulder's place")[1]),
+  shieldGlass: color(js(fx, /path\(1\);\s*ctx\.fillStyle = "([^"]+)"/, "the shield's glass")[1]),
 };
 const shade = all(prop(".pw-shade", "background"));
 if (shade.length !== 3) fail("the shade's three stops");
@@ -92,5 +98,15 @@ const block = js(hud, /export const tune = \{([\s\S]*?)\n\};/, "tune")[1];
 for (const m of block.matchAll(/^\s*(\w+): ([\d.]+),/gm)) tune[m[1]] = Number(m[2]);
 for (const k of ["stagger", "rise", "fly", "ease", "got", "call", "look", "pick"]) if (!(k in tune)) fail(`tune.${k}`);
 
-const look = { web: ref, size: SIZE, icons, colors, shade, fire, tune };
+// an amount's type by how much it is
+const sizes = {};
+for (const m of js(block, /size: \{([^}]+)\}/, "tune.size")[1].matchAll(/(\d+): ([\d.]+)/g)) sizes[m[1]] = Number(m[2]);
+if (!Object.keys(sizes).length) fail("tune.size");
+
+// how long each moment on the pitch lasts
+const life = {};
+for (const m of js(fx, /export const LIFE = \{([\s\S]*?)\n\};/, "LIFE")[1].matchAll(/^\s*(\w+): ([\d.]+),/gm)) life[m[1]] = Number(m[2]);
+for (const k of ["blast", "broke", "stood", "landed", "fall", "scorch"]) if (!(k in life)) fail(`LIFE.${k}`);
+
+const look = { web: ref, size: SIZE, icons, colors, shade, fire, tune, sizes, life };
 fs.writeFileSync(path.join(dest, "look.json"), JSON.stringify(look, null, 1) + "\n");

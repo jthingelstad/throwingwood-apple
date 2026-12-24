@@ -13,7 +13,7 @@ import Testing
     return try JSONDecoder().decode(PowerScore.Move.self, from: Data(raw.utf8))
   }
 
-  private func temporary(_ body: (UserDefaults, URL) throws -> Void) throws {
+  static func temporary(_ body: (UserDefaults, URL) throws -> Void) throws {
     let id = UUID().uuidString
     let dir = FileManager.default.temporaryDirectory.appending(path: id)
     let defaults = try #require(UserDefaults(suiteName: id))
@@ -25,25 +25,34 @@ import Testing
     try body(defaults, dir)
   }
 
+  private func offered(_ id: String, _ body: (HandGame) throws -> Void) throws { try Self.offered(id, body) }
+
+  /// One timed throw, and the game run on until something is asked of the player again.
+  static func step(_ g: HandGame, _ i: Int) throws {
+    if g.canThrow {
+      let dial = try #require(g.board.dial.timing), now = Double(i) * 4
+      let p = now + dial.back / dial.descent
+      for t in [now, p, p + (dial.back + dial.stop) / dial.sweep] {
+        try g.down(.space, at: t)
+        g.up(.space)
+      }
+    }
+    try g.tick(dt: 0.05, at: Double(i) * 4 + 3)
+    if g.board.playing { try g.board.skipPlayback() }
+    if g.board.raiseShowing { try g.board.finishRaiseShows() }
+    if g.board.raiseIsOurs { _ = try g.board.raise() }
+  }
+
   /// A Power game against the computer at the player's throw with `id` on offer.
-  private func offered(_ id: String, _ body: (HandGame) throws -> Void) throws {
-    try temporary { defaults, dir in
+  static func offered(_ id: String, _ body: (HandGame) throws -> Void) throws {
+    try Self.temporary { defaults, dir in
       let g = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
       try g.begin(.init(mode: .power, seed: 7))
       for i in 1...1500 {
         if g.canThrow {
           if g.power?.moves.contains(where: { $0.ok && $0.id == id }) == true { return try body(g) }
-          let dial = try #require(g.board.dial.timing), now = Double(i) * 4
-          let p = now + dial.back / dial.descent
-          for t in [now, p, p + (dial.back + dial.stop) / dial.sweep] {
-            try g.down(.space, at: t)
-            g.up(.space)
-          }
         }
-        try g.tick(dt: 0.05, at: Double(i) * 4 + 3)
-        if g.board.playing { try g.board.skipPlayback() }
-        if g.board.raiseShowing { try g.board.finishRaiseShows() }
-        if g.board.raiseIsOurs { _ = try g.board.raise() }
+        try step(g, i)
       }
       Issue.record("\(id) never came on offer")
     }
@@ -88,7 +97,7 @@ import Testing
   }
 
   @Test func everyMoveTheEngineSellsHasItsIcon() throws {
-    try temporary { defaults, dir in
+    try Self.temporary { defaults, dir in
       let g = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
       try g.begin(.init(mode: .power, seed: 7))
       let ids = try #require(g.power?.moves.map(\.id))

@@ -156,7 +156,14 @@ public enum PitchRenderer {
       p.forge(power)
       let blasts = scene.blasts ?? [], turned = scene.neighboursTurned
       p.scorches(blasts, turned: turned)
+      if let marks = scene.marks { p.powerUnder(marks, items: scene.items, turned: turned) }
+      var scene = scene
+      if reduced { scene.marks?.still() }
       p.finishMode(scene)
+      if let marks = scene.marks {
+        p.powerOver(marks, items: scene.items, turned: turned)
+        p.powerMoments(marks, items: scene.items, turned: turned, reduced: reduced)
+      }
       p.fires(blasts, turned: turned, reduced: reduced)
       return
     }

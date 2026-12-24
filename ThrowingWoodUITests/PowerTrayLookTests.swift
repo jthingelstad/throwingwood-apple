@@ -158,6 +158,39 @@ import XCTest
     XCTAssertTrue(control(app, "hand.shop").waitForExistence(timeout: 8))
   }
 
+  /// A move with nothing to aim rides the next baton: it is called out, then shown beside
+  /// the hand, and the throw's earnings fly to the meter.
+  func testAMoveOnTheBaton() throws {
+    let app = try open("many")
+    tap(app, "hand.shop")
+    XCTAssertTrue(control(app, "hand.tray").waitForExistence(timeout: 5))
+    let move = ["giant", "bonus", "lowg", "bomb"].first { control(app, "hand.buy.\($0)").isEnabled }
+    tap(app, "hand.buy.\(try XCTUnwrap(move))")
+    XCTAssertTrue(control(app, "hand.tray").waitForNonExistence(timeout: 5))
+    XCTAssertTrue(control(app, "hand.power.armed").waitForExistence(timeout: 5))
+    Thread.sleep(forTimeInterval: 1.2)
+    picture("37-armed-power")
+  }
+
+  /// A throw's earnings on their way to the meter. A burst of pictures: an amount stands
+  /// over what paid it for a fifth of a second and flies for less than half.
+  func testAThrowsEarnings() throws {
+    let app = try open("few")
+    let board = control(app, "hand.board")
+    XCTAssertTrue(board.waitForExistence(timeout: 5))
+    board.tap()
+    Thread.sleep(forTimeInterval: 2.1)
+    if board.exists { board.tap() }
+    Thread.sleep(forTimeInterval: 0.8)
+    if board.exists { board.tap() }
+    // the throw is watched first: what it earned is shown when the pieces have settled
+    Thread.sleep(forTimeInterval: 1.5)
+    for n in 1...60 {
+      picture("42-moment-power-earned-" + String(format: "%02d", n))
+      Thread.sleep(forTimeInterval: 0.1)
+    }
+  }
+
   func testTheTrayInGerman() throws {
     language = "de"
     let app = try open("few")

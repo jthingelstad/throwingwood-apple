@@ -241,6 +241,16 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   `PowerTrayTests` checks them): never type one in Swift. Apple TV and VoiceOver keep
   the card of buttons (`shopCard`): the remote has no pointer, and the card is the list
   VoiceOver reads. Pictures for a look: `PowerTrayLookTests` (on request).
+- **Power Kubb's moves on the pitch and the meter's moments** are the web's
+  `src/modes/power/fx.js` and `hud.js`. `PowerMarks.swift` reads the Power view's
+  `effects` and `events` (`PitchSession.adopt`, `scene.marks`): a boulder's place until
+  its turn, then the rock coming down and standing (a fixture in `Wood.swift`); a shield
+  under and before its kubb; a shield flying apart, a healed kubb standing; the same on
+  the small map. `PowerMoments.swift` (`PowerCalls`) is over the pitch: a throw's amounts
+  from what paid them to the meter, DOUBLE and TRIPLE, a purchase called out, the move
+  on the baton beside the hand, and the moves an earning brought within reach. A
+  picture only: what a shield stops is the engine's. A throw's events are shown when its
+  playback ends. Colours, sizes and timings come from `PowerArt/look.json`.
 - **The 1.0 design** (`ThrowingWood/Design.swift`, the day's `SceneSkin`): ink `#16130f`,
   paper, marigold the one go colour per screen, violet Team B; 3 pt ink lines, radius 6
   on controls and 8 on cards; Londrina Solid for titles, buttons and flags, Inter for the

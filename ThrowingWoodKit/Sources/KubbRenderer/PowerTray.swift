@@ -140,15 +140,12 @@ struct PowerLayer: View {
 
   var body: some View {
     GeometryReader { area in
-      let box = area.frame(in: .global), wide = box.width > box.height, shape = PowerShape(box.size)
-      // under the score and, upright, the emote button; over the bottom row
-      let top = max(0, foot - box.minY) + (wide ? 4 : 62)
-      let room = box.height - 70 - top - 36 - 44
-      let lead: CGFloat = wide ? 74 : 10
+      let box = area.frame(in: .global), shape = PowerShape(box.size)
+      let (lead, tall) = Self.place(box: box, foot: foot, shape: shape)
       ZStack(alignment: .bottomLeading) {
         if pick.open { PowerShade { pick.close(game) } }
         PowerDock(
-          power: power, me: me, tall: min(shape.tube(box.height), max(64, room)), can: can, open: pick.open, shape: shape,
+          power: power, me: me, tall: tall, can: can, open: pick.open, shape: shape,
           room: CGSize(width: box.width - lead, height: box.height - 70 - max(0, foot - box.minY) - 8),
           toggle: { if pick.open { pick.close(game) } else { open() } },
           buy: { move in
@@ -166,6 +163,16 @@ struct PowerLayer: View {
     // the turn went while the tray was out
     .onChange(of: can) { _, now in if !now, pick.open { pick.close(game) } }
     .onDisappear { if pick.open { pick.close(game) } }
+  }
+
+  /// Where the meters stand in `box` (the screen's): how far from its leading edge, and
+  /// how tall a tube is. They sit 70 pt over its foot, the pill under them.
+  static func place(box: CGRect, foot: CGFloat, shape: PowerShape) -> (lead: CGFloat, tall: CGFloat) {
+    let wide = box.width > box.height
+    // under the score and, upright, the emote button; over the bottom row
+    let top = max(0, foot - box.minY) + (wide ? 4 : 62)
+    let room = box.height - 70 - top - 36 - 44
+    return (wide ? 74 : 10, min(shape.tube(box.height), max(64, room)))
   }
 }
 
