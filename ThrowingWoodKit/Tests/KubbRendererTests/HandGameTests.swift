@@ -14,7 +14,7 @@ import Testing
   // second run is enabled on a host with an exported tag, for parity work.
   @Test func taggedBaseball() throws { try reference(catalog: .development(), suffix: "-4.1") }
 
-  @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_BASEBALL_40_DIR"] != nil))
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_BASEBALL_40_DIR"] != nil, "needs an engine exported by hand (TW_BASEBALL_40_DIR)"))
   func webPreviewBaseball() throws {
     let path = try #require(ProcessInfo.processInfo.environment["TW_BASEBALL_40_DIR"])
     try reference(catalog: EngineCatalog(newest: URL(fileURLWithPath: path)), suffix: "")

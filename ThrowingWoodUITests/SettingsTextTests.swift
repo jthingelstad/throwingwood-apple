@@ -17,7 +17,7 @@ import XCTest
     guard language.appears(within: 5) else { return XCTFail("Language menu missing") }
     XCTAssertEqual(language.label, "Idioma")
     XCTAssertEqual(language.value as? String, "Automático")
-    XCTAssertEqual(app.staticTexts["settings-language-status"].label, "Se guardó en este dispositivo.")
+    XCTAssertEqual(app.staticTexts["settings-language-status"].label, "Se guarda en este dispositivo.")
     language.tap()
     XCTAssertTrue(app.buttons["Español"].appears(within: 5))
   }

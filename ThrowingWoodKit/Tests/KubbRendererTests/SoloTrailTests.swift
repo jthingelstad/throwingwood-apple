@@ -69,9 +69,9 @@ import Testing
     try await checkFinishedMatch(catalog: .bundled)
   }
 
-  @Test func developmentPieceProfileBackyard() async throws {
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["KUBB_FIELD_PRACTICE"] == "1", "needs KUBB_FIELD_PRACTICE=1 and the trial engine it was written for (KUBB_DEVELOPMENT_ENGINE)"))
+  func developmentPieceProfileBackyard() async throws {
     let env = ProcessInfo.processInfo.environment
-    guard env["KUBB_FIELD_PRACTICE"] == "1" else { return }
     let folder = try #require(env["KUBB_DEVELOPMENT_ENGINE"])
     let catalog = EngineCatalog(newest: URL(fileURLWithPath: folder))
     try #require(catalog.carried == ["3.2"])

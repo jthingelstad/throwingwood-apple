@@ -7,21 +7,20 @@ import Testing
 /// Sharing a match against the computer (the web's backend/api/API.md "share" and
 /// docs/CHECKS.md "The share card"), against vectors the web's own code made
 /// (`node tools/share-vectors.mjs --web <web checkout>`).
-/// The web made the vectors on its engine; a match is renamed only on its own.
-func shareVectorMinor() -> String {
-  let url = Bundle.module.url(forResource: "Fixtures/share-vectors", withExtension: "json")!
-  let v = try? JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
-  return Engine.majorMinor(v?["webEngine"] as? String) ?? ""
-}
-let carriesVectors = Engine.carried.contains(shareVectorMinor())
-
+/// The web made the vectors on its engine, and a match is renamed only on its own. When the
+/// app drops that engine these tests fail: make the vectors again on one it carries. (They
+/// were skipped instead, from the day 3.0 was dropped until 2026-12-24.)
 @Suite @MainActor struct ShareTests {
   static let vectors: [String: Any] = {
     let url = Bundle.module.url(forResource: "Fixtures/share-vectors", withExtension: "json")!
     return try! JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
   }()
   var v: [String: Any] { Self.vectors }
-  func vectorEngine() throws -> Engine { try Engine(minor: shareVectorMinor(), appVersion: "0.0-test") }
+  func vectorEngine() throws -> Engine {
+    let minor = try #require(Engine.majorMinor(v["webEngine"] as? String))
+    try #require(Engine.carried.contains(minor), "run tools/share-vectors.mjs on an engine the app carries")
+    return try Engine(minor: minor, appVersion: "0.0-test")
+  }
   var match: [String: Any] { v["match"] as! [String: Any] }
 
   func source(engine: String? = nil, actions: [JSONText]? = nil) throws -> ShareSource {
@@ -139,7 +138,7 @@ let carriesVectors = Engine.carried.contains(shareVectorMinor())
 
   // ---------- the message ----------
 
-  @Test(.enabled(if: carriesVectors)) func theMessageIsTheWebsWithTheIPhonesClient() throws {
+  @Test func theMessageIsTheWebsWithTheIPhonesClient() throws {
     let engine = try vectorEngine()
     for case let m as [String: Any] in v["messages"] as! [Any] {
       let name = m["name"] as! String
@@ -169,7 +168,7 @@ let carriesVectors = Engine.carried.contains(shareVectorMinor())
         == (v["messages"] as! [[String: Any]])[1]["bytes"] as? Int)
   }
 
-  @Test(.enabled(if: carriesVectors)) func theRenamedMatchReplaysToItsEndWithTheChecks() throws {
+  @Test func theRenamedMatchReplaysToItsEndWithTheChecks() throws {
     let engine = try vectorEngine()
     guard case .message(let text, _) = try ShareMessage.make(
       engine: engine, source: source(), name: "Lucky Larch")
@@ -200,7 +199,7 @@ let carriesVectors = Engine.carried.contains(shareVectorMinor())
     #expect(try ShareMessage.make(engine: engine, source: source(engine: future), name: "Brave Birch") == .refused(.engine))
   }
 
-  @Test(.enabled(if: carriesVectors)) func aMatchPastTheLimitsIsTooLongBeforeAnythingIsSent() throws {
+  @Test func aMatchPastTheLimitsIsTooLongBeforeAnythingIsSent() throws {
     let engine = try vectorEngine()
     let one = try source().actions[0]
     // more actions than the server takes
@@ -239,7 +238,7 @@ let carriesVectors = Engine.carried.contains(shareVectorMinor())
   }
 
   /// One `POST share { g }`: the message's `g` byte for byte, waiting the share's time.
-  @Test(.enabled(if: carriesVectors)) func oneCallWithTheMessagesMatch() async throws {
+  @Test func oneCallWithTheMessagesMatch() async throws {
     let fake = FakeAPI(#"{"code":"abcdefgh23","v":1}"#)
     let engine = try vectorEngine()
     guard case .message(let text, _) = try ShareMessage.make(engine: engine, source: source(), name: "Lucky Larch")
