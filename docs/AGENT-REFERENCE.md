@@ -60,35 +60,46 @@ review steps.
 - The pull request jobs verify the vendored files and version arithmetic on a Linux
   runner. The sync rollback test (BSD sed) runs in the kit job when the sync script, the
   vendored engines, the golden corpus or Package.swift change. Swift changes also exercise the affected targets in
-  parallel: a sample of kit tests and simulator builds of each affected app and its UI
-  test bundle. The Mac build has a runner of its own. A kit selection that takes in a
-  whole test module (the broad run, a change to a test helper) and costs more than one
-  runner's share (240 s) runs on up to four runners, each a disjoint list of suites packed
-  by cost with the sync rollback test (`scripts/ci.py` `kit_shards`); a smaller one stays on one. The costs,
-  `scripts/kit-costs.json`, are each suite's serial seconds on a Mac (`swift test
-  --no-parallel --xunit-output`) times its module's measured CI factor (engine 0.74, pitch
-  1.5, renderer 2.0); a suite not listed costs 1 s. Measure again when a suite grows past
-  a few seconds. The kit job restores the Debug build the `warm` workflow saves from each push
-  to main (a pull request cannot read another's cache), and `scripts/kit-cache.sh pin`
-  sets mtimes so that only the files changed since that commit recompile. Changed kit suites
-  and the words and protocol contracts run with the kit. Changed iOS UI suites and mapped
-  screens run on iPhone 17 simulators. With no selected tests CI only builds for testing.
-  For up to four suites the same runner builds and tests. For five or more, or a full
-  UI run, two runners share the same compiled apps and xctestrun. Both must pass. Every
-  simulator boots while its app builds: the two UI runners start beside the build and
-  wait for its artifact (`scripts/wait-for-job.sh`), and the TV smoke test
-  runs the build its job made with `test-without-building`. `scripts/smoke_device.py`
-  picks each device by UDID.
-  Changes to a shared UI test helper run the whole bundle. For these, one runner takes
-  three named suites and the other takes everything else, including new suites.
-  The kit planner (`scripts/ci.py`) reads its lists from the test files. A suite's
+  parallel: a sample of kit tests and builds of each affected app and its UI
+  test bundle. No simulator starts on a pull request. `scripts/ci.py` shares the
+  work out over few runners, because the account has five Mac runners, of three cores, for
+  every pull request at once. **The kit** runs on up to three, each in three processes side by
+  side (`scripts/kit-tests.sh`): most kit tests queue for one process's main actor, so one
+  `swift test` leaves a runner idle. Suites are packed by `scripts/kit-costs.json`, each
+  suite's seconds alone on a Mac (`swift test --no-parallel`, its "Suite X passed after"
+  line); one not listed costs 1 s, so measure again when a suite grows past a few seconds.
+  **The apps** build on one runner, or two when all three do.
+  Every build starts from the one the `warm` workflow saves on each push to `main` and
+  `integration/**` (a pull request can read its base branch's caches and main's, not another
+  pull request's); `scripts/build-cache.sh pin` sets mtimes so that only the files changed
+  since that commit recompile. A new long-lived base branch belongs in `warm.yml`'s list.
+  Builds are for the runner's own architecture; the archives build every one. Changed kit
+  suites and the words and protocol contracts run with the kit. `scripts/smoke_device.py`
+  picks each simulator by UDID. Scripts only a release runs start no
+  Mac job (`RELEASE_ONLY` in `scripts/ci.py`); `scripts/test-ci.py` checks them on Linux.
+- **The screen tests run on a Mac of ours before a merge**, not on GitHub's (Jamie,
+  2026-12-24): there a pull request's Mac jobs waited 10 minutes for a runner at the median
+  and 52 at worst, and tests that take 46 s here ran out of time. On the pushed branch,
+  rebased on its pull request's base:
+
+      scripts/ui-lane.sh changed
+
+  It plays what the branch's changes select (changed UI suites and those of mapped screens;
+  the whole bundle for a shared helper; the TV's start screen for a TV change), one
+  simulator at a time, and records the result on the commit as the status `ui-tests`.
+  `--all` plays everything. **Merge a pull request that touches app or UI test code only
+  with `ui-tests` successful on its last commit**; CI's `changes` job prints a notice when
+  one is needed, and `test` does not wait for it. A new commit or a rebase needs a new
+  record. The slow net is `nightly.yml`: every iPhone UI test and the TV's start screen on
+  `main`, once a night if `main` moved, blocking nothing. The release suite runs them all.
+- How CI chooses what to run: the planner (`scripts/ci.py`) reads its lists from the test files. A suite's
   `@Suite(.tags(...))` (each test target's `CITags.swift`): `everyChange` runs on every
   kit change, `fullMatch` plays whole matches. A
   `// ci-reads: PitchController` line above a suite runs it when that kit source changes;
   a `// ci-screens: HomeShell` line in a UI test file runs that file's suites when that
   app file changes. Otherwise a source runs its declared `<stem>Tests`, then its whole
-  test module. Use the manual test workflow with broad enabled for all kit suites, all
-  phone suites and the TV's simulator smoke test. A kit run is one parallel pass over its
+  test module. Use the manual test workflow with broad enabled for all kit suites and
+  every app's build, and the manual nightly workflow for the screen tests. A kit run is one parallel pass over its
   selection: no suite waits on the host's time (`KitClock`, below), so none
   needs a pass of its own.
   Markdown-only changes skip the Mac jobs. Run focused tests on Otto for the behaviour
