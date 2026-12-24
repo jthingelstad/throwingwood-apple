@@ -56,6 +56,15 @@ class EngineCallsTests(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("has no call gone", problems[0])
 
+    def test_a_modes_call_is_held_to_engines_that_have_modes(self):
+        with tempfile.TemporaryDirectory() as d:
+            before, after = Path(d) / "before.json", Path(d) / "after.json"
+            before.write_text(json.dumps({"version": "3.3.4", "calls": [{"name": "advance"}]}))
+            after.write_text(json.dumps({"version": "4.0.0", "calls": [{"name": "advance"}]}))
+            files = [(KIT, 'engine.call("modes")')]
+            self.assertEqual(ec.check([before], files=files)[0], [])
+            self.assertEqual(len(ec.check([after], files=files)[0]), 1)
+
     def test_forms_and_namespaces(self):
         calls, computed = found(
             (KIT, '''
