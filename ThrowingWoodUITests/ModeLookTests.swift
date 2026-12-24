@@ -23,9 +23,10 @@ import XCTest
 
   /// A finished game played again, both sides' throws.
   func testKingRaceReplay() throws { try onRequest(); replay("speed") }
+  func testKubb99Replay() throws { try onRequest(); replay("speed", game: "many") }
   func testPowerReplay() throws { try onRequest(); replay("power") }
 
-  private func replay(_ mode: String) {
+  private func replay(_ mode: String, game: String? = nil) {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
@@ -43,11 +44,14 @@ import XCTest
         else if control("hand.menu").exists, control("hand.menu").isHittable { control("hand.menu").tap() }
       }
       XCTAssertTrue(control("hand.endTitle").exists)
+      // the others race on, and the game is whole once they are done
+      if game != nil { XCTAssertTrue(control("hand.finishing").waitForNonExistence(timeout: 180)) }
     }
     func open() {
       app.launch()
       HomeAccountChipTests.pastTheOpening(app)
       tap("mode." + mode)
+      if let game { tap("hand.mode." + game) }
     }
     open()
     if control("hand.resume").waitForExistence(timeout: 3) { tap("hand.resume"); leave(); app.terminate(); open() }
@@ -65,7 +69,7 @@ import XCTest
     for n in 1...12 {
       Thread.sleep(forTimeInterval: 1.2)
       let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-      shot.name = "look-replay-\(mode)-" + String(format: "%02d", n)
+      shot.name = "look-replay-\(game ?? mode)-" + String(format: "%02d", n)
       shot.lifetime = .keepAlways
       add(shot)
     }
