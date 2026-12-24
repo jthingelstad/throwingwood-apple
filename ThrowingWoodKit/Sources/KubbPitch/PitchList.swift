@@ -6,15 +6,17 @@ import Foundation
 /// pitches"); the app never reorders a row. The Backyard, the device's own pitch, is the
 /// client's row, first under All only (`Backyard`).
 public enum PickFilter: String, CaseIterable, Sendable, Identifiable {
-  case all, playing, need, yours, following, played, house, near, new, scene
+  // the board's order (the web's `FILTERS`): the first `shown` in the joined bar, the
+  // rest in MORE's card
+  case all, playing, yours, need, following, played, house, near, new, scene
   public var id: String { rawValue }
-  /// The chip's words, in the board's order (`FILTERS`).
+  /// The filter's words, as the web's `FILTERS` says them.
   public var words: String {
     switch self {
     case .all: gameText("All")
-    case .playing: gameText("Playing now")
-    case .need: gameText("Need players")
+    case .playing: gameText("Playing")
     case .yours: gameText("Yours")
+    case .need: gameText("Need players")
     case .following: gameText("Following")
     case .played: gameText("Played on")
     case .house: gameText("House")
@@ -25,6 +27,18 @@ public enum PickFilter: String, CaseIterable, Sendable, Identifiable {
   }
   /// Signed out these ask to sign in instead of asking the api (its 401 signed-out).
   public var needsSignIn: Bool { self == .yours || self == .following || self == .played }
+  /// How many stand in the joined bar (the web's `FILTERS_SHOWN`): All, Playing, Yours.
+  public static let shown = 3
+  /// The joined bar's filters, and the ones in MORE's card.
+  public static let bar = Array(allCases.prefix(shown))
+  public static let more = Array(allCases.dropFirst(shown))
+  /// In MORE's card, not in the bar: MORE is pressed and wears this filter's words.
+  public var isMore: Bool { !Self.bar.contains(self) }
+  /// What the MORE button says while `picked` is the filter: "More", or the picked
+  /// filter's own words when it is one from the card (the web's `pressFilter`).
+  public static func moreWords(_ picked: PickFilter) -> String {
+    picked.isMore ? picked.words : PickWords.moreFilters
+  }
   /// The Apple TV's filters (the TV board): never Near me.
   public static let tv: [PickFilter] = allCases.filter { $0 != .near }
 }
@@ -40,6 +54,9 @@ public enum PickWords {
   public static var join: String { gameText("Join") }
   public static var watch: String { gameText("Watch") }
   public static var more: String { gameText("Show 20 more") }
+  /// The button beside the joined bar, and its card's title.
+  public static var moreFilters: String { gameText("More") }
+  public static var moreTitle: String { gameText("More filters") }
   public static var yourGames: String { gameText("Your games") }
   public static let pin = "PIN"
   public static var house: String { gameText("House") }

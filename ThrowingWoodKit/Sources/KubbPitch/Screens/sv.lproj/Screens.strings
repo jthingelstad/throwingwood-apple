@@ -651,6 +651,7 @@
 "Finish" = "Mål";
 "Finish a game in different modes in one day." = "Spela klart i olika spellägen på en dag.";
 "Finish a game in different modes." = "Spela klart i olika spellägen.";
+"Finish a game of Kubb to open this mode." = "Spela klart ett parti kubb för att öppna det här spelläget.";
 "Finish a game with one person in different modes." = "Spela klart med samma person i olika spellägen.";
 "Finish in the Apple window. If it didn’t open, allow pop-ups and try again." = "Slutför i Apple-fönstret. Om det inte öppnades, tillåt popupfönster och försök igen.";
 "Finished" = "Avslutat";
@@ -969,6 +970,7 @@
 "More" = "Mer";
 "More at midnight" = "Fler vid midnatt";
 "More emotes" = "Fler reaktioner";
+"More filters" = "Fler filter";
 "More of yours" = "Fler av dina";
 "More ways to play" = "Fler sätt att spela";
 "Most games" = "Flest spel";

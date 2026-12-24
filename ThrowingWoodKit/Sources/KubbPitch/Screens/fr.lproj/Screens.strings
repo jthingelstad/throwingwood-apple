@@ -651,6 +651,7 @@
 "Finish" = "Arrivée";
 "Finish a game in different modes in one day." = "Finis une partie dans des modes différents en une journée.";
 "Finish a game in different modes." = "Finis une partie dans des modes différents.";
+"Finish a game of Kubb to open this mode." = "Finis une partie de kubb pour ouvrir ce mode.";
 "Finish a game with one person in different modes." = "Finis une partie avec la même personne dans des modes différents.";
 "Finish in the Apple window. If it didn’t open, allow pop-ups and try again." = "Termine dans la fenêtre Apple. Si elle ne s’est pas ouverte, autorise les fenêtres pop-up et réessaie.";
 "Finished" = "Terminées";
@@ -969,6 +970,7 @@
 "More" = "Plus";
 "More at midnight" = "La suite à minuit";
 "More emotes" = "Plus d’émotes";
+"More filters" = "Plus de filtres";
 "More of yours" = "Tes autres émotes";
 "More ways to play" = "D’autres façons de jouer";
 "Most games" = "Le plus de parties";

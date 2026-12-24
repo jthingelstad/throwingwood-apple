@@ -793,5 +793,6 @@
   "{0} king": {"sv": "Kung ({0})", "de": "König ({0})", "es": "Rey ({0})", "da": "Konge ({0})", "fr": "Roi ({0})", "nl": "Koning ({0})"},
   "{0} kubb": {"sv": "Kubb ({0})", "de": "Kubb ({0})", "es": "Kubb ({0})", "da": "Kubb ({0})", "fr": "Kubb ({0})", "nl": "Kubb ({0})"},
   "{0} baton": {"sv": "Kastpinne ({0})", "de": "Wurfholz ({0})", "es": "Palo ({0})", "da": "Kastepind ({0})", "fr": "Bâton ({0})", "nl": "Werpstok ({0})"},
-  "heading.Throw": {"sv": "Kast", "de": "Wurf", "es": "Lanzamiento", "da": "Kast", "fr": "Lancer", "nl": "Worp"}
+  "heading.Throw": {"sv": "Kast", "de": "Wurf", "es": "Lanzamiento", "da": "Kast", "fr": "Lancer", "nl": "Worp"},
+  "More filters": {"sv": "Fler filter", "de": "Weitere Filter", "es": "Más filtros", "da": "Flere filtre", "fr": "Plus de filtres", "nl": "Meer filters"}
 }

@@ -33,6 +33,7 @@ extension GameModel {
         making = MakingState(scene: "beach")
         if mode == "makenearby" {
           making?.mode = .nearby
+          making?.pinOn = true
           making?.pin = "4071"
         }
         makingReturn = .onlineEntry

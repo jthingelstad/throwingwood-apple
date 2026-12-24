@@ -4,7 +4,9 @@ import KubbRenderer
 import SwiftUI
 
 /// Making a pitch (3.0, the pitch record; the web's src/ui/make-pitch.js and pitch.js
-/// `showRecordCard`): START A PITCH, while accounts and `social.pitches` are on and the
+/// `showRecordCard`; the card is the web's, part for part: the nine scenes flat, the name
+/// "(you can skip it)", who can find it as one bar, the PIN Off or On with four boxes):
+/// START A PITCH, while accounts and `social.pitches` are on and the
 /// newest engine fixes a pitch's own fields, opens this card before any join. Its scene,
 /// name, who can find it and PIN are asked once and stay with the pitch; the api makes it
 /// (`POST pitches`) and its code is joined. A guest makes a Quick Pitch (Invite only, no
@@ -80,6 +82,8 @@ extension GameModel {
 @Observable @MainActor final class MakingState {
   var scene: String
   var mode: PitchVisibility = .invite
+  /// The PIN's bar: Off, or On and four boxes (the web's `pinOn`).
+  var pinOn = false
   var pin = ""
   var point: PitchPoint?
   /// (3.0, `social.typedNames`) a lasting pitch's typed name: empty is none.
@@ -110,7 +114,6 @@ struct MakePitchCard: View {
   var body: some View {
     CardScreen(width: 520) {
       VStack(alignment: .leading, spacing: 12) {
-        Text(MakeWords.kicker).labelStyle()
         Text(MakeWords.title).cardTitle()
         Text(MakeWords.lead).helperText()
         Rule()
@@ -128,7 +131,7 @@ struct MakePitchCard: View {
           .accessibilityIdentifier("make-pitch-cancel")
       } trailing: {
         Button(action: make) {
-          Text(busy ? MakeWords.making : MakeWords.make).frame(minWidth: 160)
+          Text(busy ? MakeWords.making : quick ? MakeWords.quickGo : MakeWords.make).frame(minWidth: 160)
         }
         .buttonStyle(WoodButton(accent: true))
         .disabled(busy || (state.mode == .nearby && quick))
@@ -149,33 +152,33 @@ struct MakePitchCard: View {
           guard v != state.scene else { return }
           state.scene = v
         })
-      ForEach(SceneWords.groups, id: \.id) { g in
-        let mine = row.scenes(in: g.id)
-        if !mine.choices.isEmpty {
-          Text(g.word).labelStyle().foregroundStyle(Color.woodInk).accessibilityAddTraits(.isHeader)
-          SceneTiles(scenery: scenery, row: mine, value: value, columns: 3)
-            .accessibilityIdentifier("make-pitch-scene-\(g.id)")
-        }
-      }
+      // the nine flat, three by three, and the picked scene's line with its group in it
+      SceneTiles(scenery: scenery, row: row, value: value)
+        .accessibilityIdentifier("make-pitch-scene")
       let name = row.choices.first { $0.first == state.scene }?.last ?? state.scene
-      Text(SceneWords.line(state.scene, name))
+      Text(SceneWords.lineFlat(state.scene, name))
         .font(bodyFont(15, relativeTo: .body)).foregroundStyle(Color.woodInk)
         .fixedSize(horizontal: false, vertical: true)
+        .accessibilityIdentifier("make-pitch-scene-line")
     }
     // the name: typed, or none (a lasting pitch only, while typing is on)
     if !quick, let typed = state.typed {
       Rule()
-      (Text(MakeWords.name) + Text(" " + PinWords.optional).foregroundStyle(Color.woodMuted))
-        .labelStyle()
+      // "NAME (you can skip it)": the label in capitals, the aside as written
+      (Text(MakeWords.name.uppercased()).font(bodyFont(14, .bold, relativeTo: .subheadline)).tracking(14 * 0.06)
+        + Text(" " + MakeWords.skip).font(bodyFont(15, relativeTo: .subheadline)))
+        .foregroundStyle(Color.woodInk)
         .accessibilityHidden(true)
-      TypedNameField(model: typed, label: MakeWords.name, id: "make-pitch-name-typed", focusFirst: false)
-      Text(MakeWords.nameNote).helperText().accessibilityIdentifier("make-pitch-name-note")
+      // its one note is under the field: what an empty name means, then the check as typed
+      TypedNameField(
+        model: typed, label: MakeWords.name, id: "make-pitch-name-typed", focusFirst: false,
+        placeholder: MakeWords.namePlaceholder)
     }
   }
 
   private func readyTyped() {
     guard state.typed == nil, model.socialOn(.typedNames), let names = model.offline?.names else { return }
-    state.typed = TypedNameModel(names: names, kind: .pitch)
+    state.typed = TypedNameModel(names: names, kind: .pitch, hint: MakeWords.nameNote)
   }
 
   // MARK: - A guest's Quick Pitch
@@ -197,41 +200,39 @@ struct MakePitchCard: View {
   // MARK: - A lasting pitch: who can find it, where, its PIN
 
   @ViewBuilder private var lastingSteps: some View {
-    FormRow(MakeWords.mode) { full in
+    Text(MakeWords.mode).labelStyle().foregroundStyle(Color.woodInk).accessibilityAddTraits(.isHeader)
+    // Invite, Open, Nearby: one size each across the card (the web's `.make-pitch .seg`)
+    Segmented(
+      label: MakeWords.mode, choices: PitchVisibility.allCases.map { ($0, MakeWords.modeWords($0)) },
+      value: Binding(
+        get: { state.mode },
+        set: {
+          state.mode = $0
+          said = ""
+        }), full: true
+    )
+    .accessibilityIdentifier("make-pitch-mode")
+    Text(MakeWords.modeNote(state.mode)).helperText().accessibilityIdentifier("make-pitch-mode-note")
+    if state.mode == .nearby { placeStep }
+    Rule()
+    // the PIN: Off or On, then four boxes over one real field
+    FormRow(MakeWords.pin) { full in
       Segmented(
-        label: MakeWords.mode, choices: PitchVisibility.allCases.map { ($0, $0.words) },
+        label: MakeWords.pin, choices: [(false, MakeWords.pinOff), (true, MakeWords.pinOn)],
         value: Binding(
-          get: { state.mode },
+          get: { state.pinOn },
           set: {
-            state.mode = $0
+            state.pinOn = $0
             said = ""
           }), full: full)
     }
-    .accessibilityIdentifier("make-pitch-mode")
-    Text(state.mode.note).helperText()
-    if state.mode == .nearby { placeStep }
-    Rule()
-    (Text(MakeWords.pin) + Text(" " + PinWords.optional).foregroundStyle(Color.woodMuted))
-      .labelStyle()
-      .accessibilityLabel(gameText("\(MakeWords.pin), optional"))
-    TextField(PinWords.none, text: Binding(get: { state.pin }, set: { state.pin = $0 }),
-      prompt: Text(PinWords.noPin).foregroundStyle(Color.woodMuted))
-      .keyboardType(.numberPad).autocorrectionDisabled()
-      .font(displayFont(30, relativeTo: .title))
-      .multilineTextAlignment(.center)
-      .focused($typingPin)
-      .padding(.horizontal, 10)
-      .frame(maxWidth: 180, minHeight: TW.touch)
-      .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-      .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-      .accessibilityLabel(MakeWords.pin)
-      .accessibilityIdentifier("make-pitch-pin")
-      .onChange(of: state.pin) { _, text in
-        // numbers only, four at most (the web's input filter)
-        let kept = String(text.filter(\.isASCII).filter(\.isNumber).prefix(4))
-        if kept != text { state.pin = kept }
-      }
-    Text(MakeWords.pinNote).helperText()
+    // On puts the keyboard on the boxes once they are there, as the web's does
+    .onChange(of: state.pinOn) { _, on in typingPin = on }
+    .accessibilityIdentifier("make-pitch-pin-row")
+    if state.pinOn {
+      MakePinBoxes(pin: Binding(get: { state.pin }, set: { state.pin = $0 }), focused: $typingPin, submit: make)
+    }
+    Text(MakeWords.pinNote).helperText().accessibilityIdentifier("make-pitch-pin-note")
   }
 
   @ViewBuilder private var placeStep: some View {
@@ -315,8 +316,12 @@ struct MakePitchCard: View {
     guard !busy else { return }
     said = ""
     typingPin = false
-    let pin = quick ? "" : state.pin
-    if !pin.isEmpty && !PinWords.isPin(pin) {
+    // Off sends none; On needs all four numbers
+    let pin: String
+    switch MakeWords.pin(on: !quick && state.pinOn, typed: state.pin) {
+    case .none: pin = ""
+    case .pin(let four): pin = four
+    case .bad:
       said = MakeWords.badPin
       return
     }
@@ -350,5 +355,51 @@ struct MakePitchCard: View {
         said = MakeWords.said(error)
       }
     }
+  }
+}
+
+/// Make a pitch's PIN while its bar is On (the web's `.pin-boxes` over one real field):
+/// four boxes, a number in each as typed, a marigold ring round the next one while the
+/// field has the keyboard. The field itself is clear over them, so a tap anywhere on the boxes
+/// brings the number pad; numbers only, four at most. To VoiceOver it is the one field,
+/// "PIN to get in".
+struct MakePinBoxes: View {
+  @Binding var pin: String
+  var focused: FocusState<Bool>.Binding
+  let submit: () -> Void
+  var body: some View {
+    let typed = Array(pin)
+    HStack(spacing: 10) {
+      ForEach(0..<4, id: \.self) { i in
+        let next = focused.wrappedValue && i == min(typed.count, 3)
+        Text(i < typed.count ? String(typed[i]) : " ")
+          .font(displayFont(28, relativeTo: .title))
+          .frame(width: 56, height: 56)
+          .background(HomeLook.white, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+          .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+          .modifier(PickedRing(on: next, radius: TW.controlRadius, offset: 1))
+      }
+    }
+    .accessibilityHidden(true)
+    .overlay {
+      TextField("", text: $pin)
+        .keyboardType(.numberPad).autocorrectionDisabled().textContentType(.oneTimeCode)
+        .focused(focused)
+        .foregroundStyle(.clear).tint(.clear)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onSubmit(submit)
+        .onChange(of: pin) { _, text in
+          // numbers only, four at most (the web's input filter)
+          let kept = String(text.filter(\.isASCII).filter(\.isNumber).prefix(4))
+          if kept != text { pin = kept }
+        }
+        .accessibilityLabel(MakeWords.pin)
+        .accessibilityValue(PinWords.typed(pin.count))
+        .accessibilityIdentifier("make-pitch-pin")
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("make-pitch-pin-boxes")
   }
 }

@@ -269,22 +269,54 @@ public struct PitchPlayersPage: Equatable, Sendable {
 public enum MakeWords {
   public static var kicker: String { gameText("NEW PITCH") }
   public static var title: String { gameText("Make your pitch") }
-  public static var lead: String { gameText("Pick these once. They stay with the pitch. The game's options are in the lobby.") }
+  public static var lead: String { gameText("Who can find it and the PIN are set for good. The scene can change later.") }
   public static var scene: String { gameText("Scene") }
   public static var name: String { gameText("Name") }
+  /// Beside "Name", muted: the name is not asked for.
+  public static var skip: String { gameText("(you can skip it)") }
+  /// The empty name field's example.
+  public static var namePlaceholder: String { gameText("Like Lakeside Lawn") }
   public static var mode: String { gameText("Who can find it") }
   public static var pin: String { gameText("PIN to get in") }
   /// Under the typed name (3.0, web #408): an empty one is none.
-  public static var nameNote: String { gameText("Leave it empty and the pitch goes by its tag.") }
-  public static var pinNote: String {
-    gameText("Leave it empty and anyone with the link gets in. With four numbers here, anyone new needs the link and the PIN.")
+  public static var nameNote: String { gameText("Leave it empty and the pitch goes by its tag. We check every name is kind.") }
+  /// Who can find it, one size each in the card's bar (the web's `modes`), and the note
+  /// under the bar for the one picked (`modeNote`).
+  public static func modeWords(_ mode: PitchVisibility) -> String {
+    switch mode {
+    case .invite: gameText("Invite")
+    case .open: gameText("Open")
+    case .nearby: gameText("Nearby")
+    }
   }
-  public static var badPin: String { gameText("A PIN is four numbers. Or leave it empty.") }
+  public static func modeNote(_ mode: PitchVisibility) -> String {
+    switch mode {
+    case .invite: gameText("Only people with the link can join.")
+    case .open: gameText("Listed for everyone. Anyone can find it and join.")
+    case .nearby: gameText("Open, and listed near its place. Anyone close by can find it and join.")
+    }
+  }
+  /// The PIN's bar: Off, or On and four boxes (the web's `pinOff`).
+  public static var pinOff: String { gameText("Off") }
+  public static var pinOn: String { gameText("On") }
+  public static var pinNote: String {
+    gameText("Anyone new needs the link and the PIN to play or watch, like a lock on the gate.")
+  }
+  public static var badPin: String { gameText("A PIN is four numbers. Or turn it off.") }
+  /// What MAKE THE PITCH does with the PIN (the web's `make()`): off sends none; on
+  /// needs exactly four numbers, else the card says `badPin` and nothing is made.
+  public enum Pin: Equatable, Sendable { case none, pin(String), bad }
+  public static func pin(on: Bool, typed: String) -> Pin {
+    guard on else { return .none }
+    return PinWords.isPin(typed) ? .pin(typed) : .bad
+  }
   public static var make: String { gameText("MAKE THE PITCH") }
   public static var making: String { gameText("MAKING…") }
   public static var cancel: String { gameText("CANCEL") }
   public static var failed: String { gameText("Could not reach the server. Check the connection and try again.") }
   public static var quick: String { gameText("Quick Pitch") }
+  /// A guest's go button: the pitch starts at once, with no sign-in.
+  public static var quickGo: String { gameText("START A QUICK PITCH") }
   public static var quickNote: String {
     gameText("For the friends you send the link to. It ends a day after everyone leaves. Sign in to make a pitch that lasts: open to others, nearby, or with a PIN.")
   }
@@ -295,7 +327,7 @@ public enum MakeWords {
     [
       "make-signed-out": gameText("You were signed out. Sign in again to make this pitch."),
       "make-failed": gameText("Couldn't make the pitch. Try again."),
-      "bad-pin": gameText("A PIN is four numbers. Or leave it empty."),
+      "bad-pin": gameText("A PIN is four numbers. Or turn it off."),
       "slow-down": gameText("Lots of new pitches from here just now. Wait a while and try again."),
     ]
   }

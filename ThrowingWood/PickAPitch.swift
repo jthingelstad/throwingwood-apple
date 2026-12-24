@@ -5,8 +5,10 @@ import SwiftUI
 // Pick a pitch, the Pitches tab (Throwing Wood 3.0 polish, a tab since 3.1; the web's
 // src/ui/pick-pitch.js, the Pitches, Filters, Kinds and States boards; Jamie, 2026-12-11).
 // The tab's page (HomeShell.swift) carries the title "Pitches" and NEW PITCH, the top bar
-// your chips, Sign in and the gear; here the one field "Name, code or #tag", the filters;
-// then the list: your Backyard first (All only, nothing typed), then the api's ranked rows
+// your chips, Sign in and the gear; here the one field "Name, code or #tag", the filters
+// (All, Playing and Yours in one joined bar, and MORE, whose card holds the rest: the
+// web's 3.1.3 look, src/styles/game/look.css "Pitches"); then the list, each row a white
+// card: your Backyard first (All only, nothing typed), then the api's ranked rows
 // (`GET pitches/list`, KubbPitch PitchList.swift), never reordered, 20 a page with SHOW 20
 // MORE, asked again every 30 s while the first page shows. At the foot YOUR GAMES and the
 // version. The pages it opens (a pitch's card, a player, your profile, Settings, Your
@@ -86,6 +88,10 @@ struct PickAPitch: View {
   @FocusState private var fieldFocused: Bool
   /// The field's width: the magnifier shows only where the words still fit beside it.
   @State private var fieldWidth: CGFloat = 400
+  /// The filters' own width: MORE takes at most 40% of it (the web's `max-width: 40%`).
+  @State private var filtersWidth: CGFloat = 340
+  /// MORE's card, over the whole screen.
+  @State private var moreOpen = false
   @Environment(\.scenePhase) private var phase
   @Environment(\.dynamicTypeSize) private var type
 
@@ -107,12 +113,20 @@ struct PickAPitch: View {
         if model.update == .available { HomeUpdateLine(model: model).padding(.bottom, 10) }
         if let text = model.announcement { HomeAnnouncementLine(model: model, text: text).padding(.bottom, 6) }
         if listOn {
-          fieldBox.padding(.bottom, 12)
-          filters.padding(.bottom, 4)
-          if list.filter == .scene { sceneTiles.padding(.vertical, 8) }
+          if wide {
+            // a wide page: the field, and the filters at its right (the web's 360)
+            HStack(spacing: 16) {
+              fieldBox
+              filters.frame(width: PickLayout.wideFilters)
+            }
+            .padding(.bottom, 14)
+          } else {
+            fieldBox.padding(.bottom, 12)
+            filters.padding(.bottom, 12)
+          }
+          if list.filter == .scene { sceneTiles.padding(.bottom, 12) }
         }
-        Rectangle().fill(Color.woodInk).frame(height: TW.line)
-        if listOn { rowsAndStates } else { BackyardPickRow(model: model); PickRule() }
+        if listOn { rowsAndStates } else { BackyardPickRow(model: model, plate: true) }
         foot.padding(.top, 20)
       }
       .accessibilityHidden(showingOpening)
@@ -123,9 +137,17 @@ struct PickAPitch: View {
     }
     .scrollDismissesKeyboard(.immediately)
     .accessibilityIdentifier("pick-a-pitch")
+    .fullScreenCover(isPresented: $moreOpen) {
+      MoreFiltersCard(picked: list.filter) { f in
+        showMore(false)
+        if let f { list.press(f) }
+      }
+      .presentationBackground(.clear)
+    }
     .onAppear {
       list.level = model.selections["computer"]
       list.setSignedIn(model.account.isOn && model.account.signedIn)
+      PickShown.count += 1
       if listOn { list.start() }
       #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         // the review pictures: the card (PITCH_CARD_REVIEW) or a player's page
@@ -137,10 +159,25 @@ struct PickAPitch: View {
           } else if PlayerPageReview.mode != nil {
             model.push(.tag("#K7QM3RXT"))
           }
+          // MORE's card up over the list, or one of its filters picked (PICK_REVIEW)
+          switch PickReview.mode {
+          case "more": showMore(true)
+          case "scene": list.press(.scene)
+          case "near": list.press(.near)
+          default: break
+          }
         }
       #endif
     }
-    .onDisappear { list.stop() }
+    .onDisappear {
+      // a window turning wide puts the wide list up before the narrow one goes: the list
+      // they share stops only when neither shows
+      PickShown.count -= 1
+      if PickShown.count <= 0 {
+        PickShown.count = 0
+        list.stop()
+      }
+    }
     .onChange(of: listOn) { _, on in if on { list.start() } else { list.stop() } }
     .onChange(of: model.account.signedIn) { _, on in list.setSignedIn(model.account.isOn && on) }
     .onChange(of: model.account.isOn) { _, on in list.setSignedIn(on && model.account.signedIn) }
@@ -160,7 +197,7 @@ struct PickAPitch: View {
         Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .bold)).accessibilityHidden(true)
       }
       TextField(PickWords.field, text: $field)
-        .font(bodyFont(16, relativeTo: .body))
+        .font(bodyFont(17, relativeTo: .body))
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .submitLabel(.go)
         .focused($fieldFocused)
@@ -177,10 +214,10 @@ struct PickAPitch: View {
       }
     }
     .foregroundStyle(Color.woodInk)
-    .padding(.horizontal, 10)
+    .padding(.horizontal, 12)
     .frame(minHeight: TW.touch)
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { fieldWidth = $0 }
-    .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+    .background(HomeLook.white, in: RoundedRectangle(cornerRadius: TW.controlRadius))
     .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
     .opacity(offline ? 0.45 : 1)
     .disabled(offline)
@@ -198,20 +235,30 @@ struct PickAPitch: View {
     }
   }
 
+  /// MORE's card opens and closes at once, as the web's does: no slide from the foot.
+  private func showMore(_ on: Bool) {
+    var now = Transaction()
+    now.disablesAnimations = true
+    withTransaction(now) { moreOpen = on }
+  }
+
+  /// All, Playing and Yours as one joined bar, the pressed part ink with paper words, and
+  /// MORE beside it: it opens the card of the other filters, and while one of those is
+  /// the filter it is pressed too and says that filter's name.
   private var filters: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: 8) {
-        ForEach(PickFilter.allCases) { f in
+    HStack(spacing: 8) {
+      HStack(spacing: 0) {
+        ForEach(Array(PickFilter.bar.enumerated()), id: \.element) { i, f in
           let on = list.filter == f
+          if i > 0 { Rectangle().fill(Color.woodInk).frame(width: TW.line) }
           Button {
             list.press(f)
           } label: {
-            Text(f.words).font(bodyFont(16, .semibold, relativeTo: .callout)).lineLimit(1)
-              .padding(.horizontal, 14).frame(minHeight: 40)
+            Text(f.words).font(displayFont(17, relativeTo: .callout)).lineLimit(1).minimumScaleFactor(0.7)
+              .padding(.horizontal, 6)
+              .frame(maxWidth: .infinity, minHeight: PickLayout.filter, maxHeight: .infinity)
               .foregroundStyle(on ? Color.woodPaper : Color.woodInk)
-              .background(on ? Color.woodInk : Color.woodPaper, in: Capsule())
-              .overlay(Capsule().strokeBorder(Color.woodInk, lineWidth: 2))
-              .frame(minHeight: TW.touch)
+              .background(on ? Color.woodInk : HomeLook.white)
               .contentShape(Rectangle())
           }
           .buttonStyle(.gamePlain)
@@ -219,30 +266,54 @@ struct PickAPitch: View {
           .accessibilityIdentifier("pick-filter-\(f.rawValue)")
         }
       }
-      .padding(.vertical, 2)
+      .clipShape(RoundedRectangle(cornerRadius: PickLayout.filterRadius))
+      .overlay(RoundedRectangle(cornerRadius: PickLayout.filterRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+      let extra = list.filter.isMore
+      Button {
+        fieldFocused = false
+        showMore(true)
+      } label: {
+        Text(PickFilter.moreWords(list.filter).uppercased()).font(displayFont(17, relativeTo: .callout))
+          .lineLimit(1).truncationMode(.tail)
+          .padding(.horizontal, 12)
+          .frame(minWidth: TW.touch, maxWidth: max(TW.touch, 0.4 * filtersWidth), minHeight: PickLayout.filter, maxHeight: .infinity)
+          .fixedSize(horizontal: true, vertical: false)
+          .foregroundStyle(extra ? Color.woodPaper : Color.woodInk)
+          .background(extra ? Color.woodInk : HomeLook.white, in: RoundedRectangle(cornerRadius: PickLayout.filterRadius))
+          .overlay(
+            RoundedRectangle(cornerRadius: PickLayout.filterRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.gamePlain)
+      .accessibilityLabel(extra ? "\(PickWords.moreFilters), \(list.filter.words)" : PickWords.moreFilters)
+      .accessibilityAddTraits(extra ? .isSelected : [])
+      .accessibilityIdentifier("pick-filters-more")
     }
+    .fixedSize(horizontal: false, vertical: true)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { filtersWidth = $0 }
     .opacity(offline ? 0.45 : 1)
     .disabled(offline)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(gameText("Filters"))
   }
 
-  /// By scene: the nine as picture tiles, three by three; one press picks.
+  /// By scene: the nine as picture tiles, three by three; one press picks, and the one
+  /// picked wears a marigold ring (the web's `.pick-scene`).
   @ViewBuilder private var sceneTiles: some View {
     if let scenery = model.pitch?.scene.scenery {
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: wide ? 9 : 3), spacing: 8) {
         ForEach(PitchListQuery.sceneOrder, id: \.self) { id in
           let on = list.scene == id
           Button {
             list.pick(scene: id)
           } label: {
-            VStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: 4) {
               ScenePostcard(scenery: scenery, id: id)
-                .aspectRatio(96 / 56, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-                .overlay(
-                  RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: on ? TW.line : 1.5))
-              Text(SceneID.entry(id).name).font(bodyFont(14, .semibold, relativeTo: .footnote))
+                .aspectRatio(88 / 56, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.woodInk, lineWidth: 2))
+                .modifier(PickedRing(on: on, radius: 6))
+              Text(SceneID.entry(id).name).font(bodyFont(14, .bold, relativeTo: .footnote))
                 .foregroundStyle(Color.woodInk).lineLimit(1).minimumScaleFactor(0.8)
             }
             .contentShape(Rectangle())
@@ -253,6 +324,9 @@ struct PickAPitch: View {
           .accessibilityIdentifier("pick-scene-\(id)")
         }
       }
+      // room for the ring past the pictures' edges
+      .padding(.horizontal, 5).padding(.top, 5)
+      .accessibilityIdentifier("pick-scenes")
     }
   }
 
@@ -306,9 +380,11 @@ struct PickAPitch: View {
     }
   }
 
+  /// A phone's list: each row a white card of its own, 10 pt apart (the web's
+  /// `.lk-host .pick-list`).
   private var rows: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      if list.showsBackyard { BackyardPickRow(model: model); PickRule() }
+    VStack(alignment: .leading, spacing: PickLayout.gap) {
+      if list.showsBackyard { BackyardPickRow(model: model, plate: true) }
       switch list.state {
       case .ready:
         ready
@@ -363,12 +439,10 @@ struct PickAPitch: View {
       }
       ForEach(list.fallback) { r in
         PitchListRow(model: model, row: r, filter: list.filter, sceneName: sceneName)
-        PickRule()
       }
     } else {
       ForEach(list.rows) { r in
         PitchListRow(model: model, row: r, filter: list.filter, sceneName: sceneName)
-        PickRule()
       }
       if list.next != nil {
         Button(action: list.more) {
@@ -376,10 +450,10 @@ struct PickAPitch: View {
         }
         .buttonStyle(WoodButton())
         .disabled(list.loadingMore)
-        .padding(.top, 14)
+        .padding(.top, 4)
         .accessibilityIdentifier("pick-more")
       } else if let count = PickEmpty.count(list.filter, list.total ?? list.rows.count, q: list.q) {
-        Text(count).helperText().padding(.top, 12).accessibilityIdentifier("pick-count")
+        Text(count).helperText().padding(.top, 2).accessibilityIdentifier("pick-count")
       }
     }
   }
@@ -408,9 +482,8 @@ struct PickAPitch: View {
   @ViewBuilder private var footButtons: some View {
     QuietButton(PickWords.yourGames.uppercased()) { model.push(.games) }
       .accessibilityIdentifier("home-games")
-    // the practice pitch, where nothing counts (the web's is /practice/ on its landing)
-    QuietButton(gameText("PRACTICE"), action: model.openPractice)
-      .accessibilityIdentifier("home-practice")
+    // Practice is Home's tile, as on the web: the list's foot has YOUR GAMES and the
+    // version alone
     if model.offersDisplay {
       // the Apple TV's pitch display on a spare iPad (docs/ONLINE.md "An iPad as the
       // pitch display")
@@ -422,11 +495,17 @@ struct PickAPitch: View {
 
   @ViewBuilder private var version: some View {
     if let label = model.pitch?.versionLabel {
-      Text(label.text).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
-        .accessibilityLabel("Throwing Wood \(label.text)")
+      // the game's name before the label, as the web's foot has it
+      Text(verbatim: "Throwing Wood \(label.text)").font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
         .accessibilityIdentifier("home-version")
     }
   }
+}
+
+/// How many Pick a pitch lists are on screen: one, or two for the moment a window changes
+/// between a phone's rows and a wide page's cards.
+@MainActor enum PickShown {
+  static var count = 0
 }
 
 /// A row's picture and words: side by side, or at an accessibility text size the picture
@@ -447,6 +526,77 @@ enum PickLayout {
   /// The list's width at most (an iPad, a phone on its side): the board's phone column.
   static let width: CGFloat = 640
   static let picture = CGSize(width: 86, height: 50)
+  /// A phone's row in the list (the web's `.lk-host .pick-row`): a 48 pt square of the
+  /// scene's picture, the row at least 66 tall, 8 and 10 in, 10 between rows.
+  static let square = CGSize(width: 48, height: 48)
+  static let row: CGFloat = 66
+  static let gap: CGFloat = 10
+  /// The joined bar and MORE: 48 tall in all, radius 10; 360 wide beside a wide page's field.
+  static let filter: CGFloat = 48
+  static let filterRadius: CGFloat = 10
+  static let wideFilters: CGFloat = 360
+}
+
+/// A marigold ring round the one picked, 3 pt, 2 pt clear of its edge (the web's
+/// `outline: 3px solid var(--marigold); outline-offset: 2px`).
+struct PickedRing: ViewModifier {
+  let on: Bool
+  let radius: CGFloat
+  var offset: CGFloat = 2
+  func body(content: Content) -> some View {
+    content.overlay {
+      if on {
+        RoundedRectangle(cornerRadius: radius + offset + 3).strokeBorder(Color.woodGold, lineWidth: 3)
+          .padding(-(offset + 3))
+      }
+    }
+  }
+}
+
+/// A phone's row as a card of its own: white in a 2 pt ink line, radius 8.
+struct PickRowPlate: ViewModifier {
+  var on = true
+  func body(content: Content) -> some View {
+    if on {
+      content
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(minHeight: PickLayout.row)
+        .background(HomeLook.white, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodInk, lineWidth: 2))
+    } else {
+      content.padding(.vertical, 10)
+    }
+  }
+}
+
+/// MORE's card (the web's "More filters"): the filters past the joined bar as pills that
+/// wrap, the one picked ink with paper words. A press picks and closes; the round ×, a
+/// press beside the card or Escape closes with no change. `done` gets the pick, or nil.
+struct MoreFiltersCard: View {
+  let picked: PickFilter
+  let done: (PickFilter?) -> Void
+  var body: some View {
+    OverCard(title: PickWords.moreTitle, id: "pick-filters-card", close: { done(nil) }) {
+      FlowRow(spacing: 8) {
+        ForEach(PickFilter.more) { f in
+          let on = picked == f
+          Button {
+            done(f)
+          } label: {
+            Text(f.words).font(bodyFont(15, .bold, relativeTo: .callout)).lineLimit(1)
+              .padding(.horizontal, 12).frame(minHeight: 44)
+              .foregroundStyle(on ? Color.woodPaper : Color.woodInk)
+              .background(on ? Color.woodInk : HomeLook.white, in: Capsule())
+              .overlay(Capsule().strokeBorder(Color.woodInk, lineWidth: TW.line))
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.gamePlain)
+          .accessibilityAddTraits(on ? .isSelected : [])
+          .accessibilityIdentifier("pick-filter-\(f.rawValue)")
+        }
+      }
+    }
+  }
 }
 
 /// Your Backyard (the device's own pitch, no signal needed): the scene's picture,
@@ -454,6 +604,9 @@ enum PickLayout {
 /// the rest of the row opens the Backyard. Pick a pitch's first row, and a dead link's.
 struct BackyardPickRow: View {
   let model: GameModel
+  /// In Pick a pitch's list: a white card of its own with the square picture and a wood
+  /// PLAY. Elsewhere (a dead link's card) the flat row it was.
+  var plate = false
   @Environment(\.dynamicTypeSize) private var type
   var body: some View {
     let scene = SceneID.shown(model.selections["scene"])
@@ -461,12 +614,12 @@ struct BackyardPickRow: View {
     return HStack(spacing: 12) {
       Button(action: model.openBackyard) {
         PickRowLayout.of(type).callAsFunction {
-          PitchPicture(model: model, scene: scene)
+          PitchPicture(model: model, scene: scene, size: plate ? PickLayout.square : PickLayout.picture)
           VStack(alignment: .leading, spacing: 2) {
-            Text(PickWords.backyard).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
+            Text(PickWords.backyard).font(displayFont(plate ? 20 : 22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
               .lineLimit(1).minimumScaleFactor(0.5)
             Text(yard.line(sceneName: SceneWords.info[scene] != nil ? SceneID.entry(scene).name : scene)).font(bodyFont(14, relativeTo: .subheadline))
-              .foregroundStyle(Color.woodInk).fixedSize(horizontal: false, vertical: true)
+              .foregroundStyle(plate ? Color.woodMuted : Color.woodInk).fixedSize(horizontal: false, vertical: true)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -474,10 +627,10 @@ struct BackyardPickRow: View {
       }
       .buttonStyle(.gamePlain)
       .accessibilityIdentifier("pick-backyard-open")
-      PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", action: model.playBackyard)
+      PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", wood: plate, action: model.playBackyard)
         .accessibilityIdentifier("pick-backyard-play")
     }
-    .padding(.vertical, 10)
+    .modifier(PickRowPlate(on: plate))
     .accessibilityIdentifier("pick-backyard")
   }
 }
@@ -488,9 +641,12 @@ struct PitchPicture: View {
   let scene: String
   var size = PickLayout.picture
   var body: some View {
+    // the postcard keeps its own shape (96 by 56) and fills the frame, cut at the sides
+    // where the frame is squarer (the web's `object-fit: cover`)
+    let wide = max(size.width, size.height * 96 / 56)
     Group {
       if let scenery = model.pitch?.scene.scenery, SceneWords.info[scene] != nil {
-        ScenePostcard(scenery: scenery, id: scene)
+        ScenePostcard(scenery: scenery, id: scene).frame(width: wide, height: wide * 56 / 96)
       } else {
         Color.woodMuted.opacity(0.2)
       }
@@ -509,17 +665,30 @@ struct PickRule: View {
   }
 }
 
-/// A row's action: JOIN, WATCH or PLAY, an underlined display word at the right.
+/// A row's action, JOIN, WATCH or PLAY. In Pick a pitch (`wood`) a small wood button:
+/// a 2 pt ink line, radius 8, 36 tall, display capitals at 16 (the web's `.lk-host
+/// .pick-act`), inside a full touch target. Elsewhere an underlined display word.
 struct PickAct: View {
   let words: String
   let label: String
+  var wood = false
   let action: () -> Void
   var body: some View {
     Button(action: action) {
-      Text(words.uppercased()).font(displayFont(20, relativeTo: .headline)).underline()
-        .foregroundStyle(Color.woodInk).lineLimit(1).fixedSize()
-        .frame(minWidth: TW.touch, minHeight: TW.touch)
-        .contentShape(Rectangle())
+      Group {
+        if wood {
+          Text(words.uppercased()).font(displayFont(16, relativeTo: .callout))
+            .foregroundStyle(Color.woodInk).lineLimit(1).fixedSize()
+            .padding(.horizontal, 10).frame(minHeight: 36)
+            .background(HomeLook.wood, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodInk, lineWidth: 2))
+        } else {
+          Text(words.uppercased()).font(displayFont(20, relativeTo: .headline)).underline()
+            .foregroundStyle(Color.woodInk).lineLimit(1).fixedSize()
+        }
+      }
+      .frame(minWidth: TW.touch, minHeight: TW.touch)
+      .contentShape(Rectangle())
     }
     .buttonStyle(.gamePlain)
     .accessibilityLabel(label)
@@ -566,12 +735,12 @@ struct PitchListRow: View {
         if row.house != nil { model.joinRow(row, watch: false) } else { model.push(.pitch(row.code)) }
       } label: {
         PickRowLayout.of(type).callAsFunction {
-          PitchPicture(model: model, scene: row.scene)
-          VStack(alignment: .leading, spacing: 3) {
+          PitchPicture(model: model, scene: row.scene, size: PickLayout.square)
+          VStack(alignment: .leading, spacing: 2) {
             if t.isTag {
               TagChip(tag: t.text)
             } else {
-              Text(t.text).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
+              Text(t.text).font(displayFont(20, relativeTo: .title3)).foregroundStyle(Color.woodInk)
                 .lineLimit(1).minimumScaleFactor(0.5)
             }
             line
@@ -585,10 +754,10 @@ struct PitchListRow: View {
       .accessibilityIdentifier("pick-row-open")
       switch act {
       case .join:
-        PickAct(words: PickWords.join, label: "\(PickWords.join), \(t.text)") { model.joinRow(row, watch: false) }
+        PickAct(words: PickWords.join, label: "\(PickWords.join), \(t.text)", wood: true) { model.joinRow(row, watch: false) }
           .accessibilityIdentifier("pick-row-join")
       case .watch:
-        PickAct(words: PickWords.watch, label: "\(PickWords.watch), \(t.text)") { model.joinRow(row, watch: true) }
+        PickAct(words: PickWords.watch, label: "\(PickWords.watch), \(t.text)", wood: true) { model.joinRow(row, watch: true) }
           .accessibilityIdentifier("pick-row-watch")
       case .open:
         Button {
@@ -602,7 +771,7 @@ struct PitchListRow: View {
         .accessibilityIdentifier("pick-row-card")
       }
     }
-    .padding(.vertical, 10)
+    .modifier(PickRowPlate())
     .accessibilityIdentifier("pick-row")
   }
 
@@ -616,7 +785,7 @@ struct PitchListRow: View {
       case .pin: text = text + Text(Image(systemName: "lock.fill")) + Text(" " + PickWords.pin)
       }
     }
-    return text.font(bodyFont(14, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
+    return text.font(bodyFont(14, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
       .fixedSize(horizontal: false, vertical: true)
   }
 }
@@ -691,7 +860,7 @@ struct BackyardGridCard: View {
       Spacer(minLength: 0)
       HStack {
         Spacer()
-        PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", action: model.playBackyard)
+        PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", wood: true, action: model.playBackyard)
           .accessibilityIdentifier("pick-backyard-play")
       }
     }
@@ -750,10 +919,10 @@ struct PitchGridCard: View {
         Spacer()
         switch row.action {
         case .join:
-          PickAct(words: PickWords.join, label: "\(PickWords.join), \(t.text)") { model.joinRow(row, watch: false) }
+          PickAct(words: PickWords.join, label: "\(PickWords.join), \(t.text)", wood: true) { model.joinRow(row, watch: false) }
             .accessibilityIdentifier("pick-row-join")
         case .watch:
-          PickAct(words: PickWords.watch, label: "\(PickWords.watch), \(t.text)") { model.joinRow(row, watch: true) }
+          PickAct(words: PickWords.watch, label: "\(PickWords.watch), \(t.text)", wood: true) { model.joinRow(row, watch: true) }
             .accessibilityIdentifier("pick-row-watch")
         case .open:
           Button {

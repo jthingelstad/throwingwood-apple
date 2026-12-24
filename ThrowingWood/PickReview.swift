@@ -4,7 +4,8 @@
 
   /// PICK_REVIEW (simulator only): Pick a pitch's list from invented pitches, the Pitches
   /// board's rows, in place of the api. `list` the signed-in list, `following` one filter,
-  /// `empty` nothing found. Every name here is invented.
+  /// `empty` nothing found; `more` the list under MORE's card, `scene` and `near` with
+  /// that filter of the card's picked. Every name here is invented.
   enum PickReview {
     /// The review set's home picture (`MATCH_REVIEW=home`) is the signed-in list too.
     static var mode: String? {

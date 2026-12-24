@@ -651,6 +651,7 @@
 "Finish" = "Finish";
 "Finish a game in different modes in one day." = "Finish a game in different modes in one day.";
 "Finish a game in different modes." = "Finish a game in different modes.";
+"Finish a game of Kubb to open this mode." = "Finish a game of Kubb to open this mode.";
 "Finish a game with one person in different modes." = "Finish a game with one person in different modes.";
 "Finish in the Apple window. If it didn’t open, allow pop-ups and try again." = "Finish in the Apple window. If it didn’t open, allow pop-ups and try again.";
 "Finished" = "Finished";
@@ -969,6 +970,7 @@
 "More" = "More";
 "More at midnight" = "More at midnight";
 "More emotes" = "More emotes";
+"More filters" = "More filters";
 "More of yours" = "More of yours";
 "More ways to play" = "More ways to play";
 "Most games" = "Most games";
