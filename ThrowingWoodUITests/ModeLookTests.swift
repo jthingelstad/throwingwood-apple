@@ -51,7 +51,7 @@ import XCTest
     func open() {
       app.launch()
       HomeAccountChipTests.pastTheOpening(app)
-      tap("mode." + mode)
+      HomeModesTests.open(app, mode)
       if let game { tap("hand.mode." + game) }
     }
     open()
@@ -178,13 +178,17 @@ import XCTest
   private func locked(_ language: String, text: String? = nil) {
     continueAfterFailure = false
     let app = XCUIApplication()
-    app.launchArguments = ["-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
+    // new, whatever an earlier test finished on this simulator; and Baseball, which none of
+    // this file's tests leaves a game open in
+    app.launchArguments = ["-pitch.finishedGame", "NO", "-pitch.handFinished", "NO", "-pitch.throwsMade", "0",
+      "-pitch.upgradeAsked", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
     if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
     app.launchEnvironment["SOCIAL"] = "accounts"
+    app.launchEnvironment["HOME_MODE"] = "kubb"
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    let row = HomeModesTests.list(app, "power", locked: true)
+    let row = HomeModesTests.list(app, "baseball", locked: true)
     let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     shot.name = "look-locked-\(language)\(text == nil ? "" : "-large")"
     shot.lifetime = .keepAlways
@@ -192,6 +196,6 @@ import XCTest
     row.tap()
     XCTAssertFalse(app.descendants(matching: .any)["hand.start"].firstMatch.waitForExistence(timeout: 2))
     XCTAssertTrue(row.exists)
-    XCTAssertFalse(app.descendants(matching: .any)["mode.power"].firstMatch.exists)
+    XCTAssertFalse(app.descendants(matching: .any)["mode.baseball"].firstMatch.exists)
   }
 }
