@@ -85,10 +85,12 @@ struct ModeEntry: Identifiable {
   let launch: ModeLaunch
   let owner: String?
   var signed: Bool { owner != nil && owner == launch.player?.id }
-  let sent = SoloRecordings.shared
+  let sent: SoloRecordings
 
-  init(_ launch: ModeLaunch) {
+  /// The games on their way are the app's one list; a test brings its own.
+  init(_ launch: ModeLaunch, sent: SoloRecordings = .shared) {
     self.launch = launch
+    self.sent = sent
     owner = launch.player?.id
   }
 
