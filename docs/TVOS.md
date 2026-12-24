@@ -463,6 +463,12 @@ xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWoodTV \
 
 ## Verify
 
+The UI tests ask what has the focus of the app's own focus system (`TV_FOCUS_PROBE`,
+`ThrowingWoodTV/FocusProbe.swift`, Debug only) as well as XCTest, whose `hasFocus` on some
+launches says nothing has it, on every element. Start the app with `tvApp()` and read the
+focus with `focused(_:in:)`, `focus(_:on:)` and `homeFocus(_:)` (Remote.swift), never by
+pressing blind from an edge: a focus that is missing, or on the wrong button, must fail.
+
 The kit's tests (`swift test --package-path ThrowingWoodKit --filter ShotReplayTests`) pin
 which throws are replayed and that a replay is the throw that was shown, frame for frame,
 slower, ending on the recording's last pose, with the match untouched.

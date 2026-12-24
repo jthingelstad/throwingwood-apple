@@ -1,29 +1,19 @@
 import XCTest
 
 final class StartTests: XCTestCase {
-  // On subsequent tvOS simulator launches XCTest can report no focused
-  // button even though arrows and Select still work. In that case drive
-  // from the edge of the menu. Each caller checks the result of Select.
-  @MainActor private func select(_ target: XCUIElement, in app: XCUIApplication, fromEdge: () -> Void) {
-    if app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists {
-      XCTAssertTrue(focus(app, on: target))
-    } else {
-      fromEdge()
-    }
+  @MainActor private func select(_ target: XCUIElement, in app: XCUIApplication) {
+    XCTAssertTrue(focus(app, on: target), "\(target.identifier) takes the focus")
     XCUIRemote.shared.press(.select)
   }
 
   @MainActor private func settings(_ app: XCUIApplication) {
-    let gear = app.buttons["display-settings"]
-    XCTAssertTrue(gear.waitForExistence(timeout: 20))
-    select(gear, in: app) {
-      for _ in 0..<10 { XCUIRemote.shared.press(.up) }
-      XCUIRemote.shared.press(.right)
-    }
+    // the opening's first press only skips it
+    XCTAssertTrue(homeFocus(app), "the home has the focus")
+    select(app.buttons["display-settings"], in: app)
   }
 
   @MainActor func testSpanishLanguageChoiceOnTV() {
-    let app = XCUIApplication()
+    let app = tvApp()
     app.launchArguments = ["-AppleLanguages", "(es-ES, en-US)", "-AppleLocale", "es_ES"]
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
@@ -34,31 +24,23 @@ final class StartTests: XCTestCase {
     guard spanish.waitForExistence(timeout: 10) else { return XCTFail("Spanish missing from TV Settings") }
     XCTAssertEqual(spanish.label, "Español")
     XCTAssertEqual(app.buttons["setting-language-auto"].label, "Automático")
-    select(spanish, in: app) {
-      for _ in 0..<6 { XCUIRemote.shared.press(.up) }
-      for _ in 0..<5 { XCUIRemote.shared.press(.right) }
-    }
+    select(spanish, in: app)
     XCTAssertTrue(eventually(5) { spanish.isSelected })
     let automatic = app.buttons["setting-language-auto"]
-    select(automatic, in: app) {
-      for _ in 0..<5 { XCUIRemote.shared.press(.left) }
-    }
+    select(automatic, in: app)
     XCTAssertTrue(eventually(5) { automatic.isSelected })
   }
 
   /// About, at the foot of Settings: the name, the version and Baseball's credit.
   @MainActor func testAboutOpensFromTheFootOfSettings() {
-    let app = XCUIApplication()
+    let app = tvApp()
     app.launchArguments = ["-AppleLanguages", "(en)"]
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[service] = "1" }
     app.launch()
     settings(app)
     let about = app.buttons["settings-about"]
     XCTAssertTrue(about.waitForExistence(timeout: 10))
-    select(about, in: app) {
-      for _ in 0..<10 { XCUIRemote.shared.press(.down) }
-      XCUIRemote.shared.press(.right)
-    }
+    select(about, in: app)
     XCTAssertTrue(app.staticTexts["about-name"].waitForExistence(timeout: 10), "About opens")
     XCTAssertTrue(app.staticTexts["about-version"].exists)
     XCTAssertEqual(app.staticTexts["about-credit"].label, "Baseball Kubb was created by Andy Terveer.")
@@ -70,7 +52,7 @@ final class StartTests: XCTestCase {
   /// left with NEW PITCH, Enter a code and PRACTICE under them; the Backyard to play a bot
   /// first in the list; the gear. CHECK THE REMOTE is in Settings.
   @MainActor func testStartScreen() {
-    let app = XCUIApplication()
+    let app = tvApp()
     app.launch()
     XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 20))
     XCTAssertEqual(app.buttons["display-host"].label, "NEW PITCH")
@@ -92,7 +74,7 @@ final class StartTests: XCTestCase {
   /// a WATCH row and no JOIN anywhere; then Enter a code takes twelve letters and no more,
   /// and WATCH waits for a whole code.
   @MainActor func testPickAPitchAndEnterACode() {
-    let app = XCUIApplication()
+    let app = tvApp()
     app.launchEnvironment["TV_REVIEW"] = "home"
     app.launch()
     XCTAssertTrue(app.buttons["pick-filter-playing"].waitForExistence(timeout: 20))
@@ -107,16 +89,13 @@ final class StartTests: XCTestCase {
 
     let enter = app.buttons["tv-enter-code"]
     XCTAssertTrue(enter.exists)
-    select(enter, in: app) {
-      for _ in 0..<10 { XCUIRemote.shared.press(.down) }
-      XCUIRemote.shared.press(.up)
-    }
+    select(enter, in: app)
     let field = app.textFields["tv-code-field"]
     XCTAssertTrue(field.waitForExistence(timeout: 10))
     let watch = app.buttons["tv-code-watch"]
     XCTAssertTrue(watch.waitForExistence(timeout: 10))
     XCTAssertFalse(watch.isEnabled, "no code yet")
-    XCTAssertTrue(eventually(5) { field.hasFocus })
+    XCTAssertTrue(eventually(5) { focused(field, in: app) })
     XCUIRemote.shared.press(.select)
     field.typeText("k7mp q2rs twxy abcd")
     XCTAssertTrue(eventually(10) { (field.value as? String) == "k7mpq2rstwxy" }, String(describing: field.value))
@@ -127,7 +106,7 @@ final class StartTests: XCTestCase {
   /// The remote's arrows reach no recognizer, so a viewer browsing with them alone once got
   /// the screensaver 20 s after their last click. A move of the focus keeps the menu.
   @MainActor func testArrowsAloneKeepTheMenu() {
-    let app = XCUIApplication()
+    let app = tvApp()
     app.launch()
     XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 20))
     XCTAssertTrue(homeFocus(app))

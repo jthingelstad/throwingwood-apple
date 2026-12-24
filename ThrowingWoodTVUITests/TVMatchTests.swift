@@ -45,7 +45,7 @@ final class TVMatchTests: XCTestCase {
   }
 
   @MainActor private func launch() -> XCUIApplication {
-    let app = XCUIApplication()
+    let app = tvApp()
     // measured already, so play opens on its first throw, not the latency check
     app.launchArguments += ["-tv.latency", "<real>0.05</real>"]
     app.launchEnvironment["TV_PRESS_ON_PLAN"] = "1"
@@ -56,15 +56,12 @@ final class TVMatchTests: XCTestCase {
   }
 
   /// SELECT on `target` from the start, until the scene picker opens with `expect` on it.
-  /// PRACTICE is a link whose focus XCUITest does not report as a button's, so `focus`
-  /// cannot move from it: up first goes to Enter a code, which it can. A press that opened
+  /// A press that opened
   /// the other picker (PRACTICE's has no level chips) is closed with Menu and tried again;
   /// Menu only off the start, where it would leave the app.
   @MainActor private func open(_ app: XCUIApplication, _ target: XCUIElement, expect: XCUIElement? = nil) -> Bool {
     let picker = app.buttons["scene-go"].firstMatch
-    let focused = app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
     for _ in 0..<4 {
-      if !focused.exists { XCUIRemote.shared.press(.up) }
       _ = focus(app, on: target)
       XCUIRemote.shared.press(.select)
       if picker.waitForExistence(timeout: 10) {
@@ -88,9 +85,9 @@ final class TVMatchTests: XCTestCase {
       XCTAssertTrue(eventually(5) { chip.label.hasSuffix(", selected") }, chip.label)
       // the chips are the right column's: left, past the chips to their left, goes into
       // the scenes' grid
-      let inGrid = app.buttons.matching(NSPredicate(
-        format: "hasFocus == true AND identifier BEGINSWITH 'scene-' AND identifier != 'scene-go'")).firstMatch
-      for _ in 0..<4 where !inGrid.exists { XCUIRemote.shared.press(.left) }
+      let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scene-' AND identifier != 'scene-go'"))
+      let inGrid = { tiles.allElementsBoundByIndex.contains { focused($0, in: app) } }
+      for _ in 0..<4 where !eventually(0.4, inGrid) { XCUIRemote.shared.press(.left) }
     }
     let tile = app.buttons["scene-\(scene)"].firstMatch
     XCTAssertTrue(focus(app, on: tile), "the \(scene) tile takes the focus")

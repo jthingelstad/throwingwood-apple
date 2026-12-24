@@ -32,7 +32,7 @@ final class CrossplayTests: XCTestCase {
       try? XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appending(path: name + ".png"))
     }
     let initial = try await peer()
-    let app = XCUIApplication()
+    let app = tvApp()
     app.launchEnvironment["PITCH_DEV_PORT"] = String(initial.port)
     app.launchEnvironment["API_DEV_PORT"] = String(initial.port)
     if let site = env["TV_SITE_PORT"] { app.launchEnvironment["REELS_DEV_PORT"] = site }
@@ -70,8 +70,7 @@ final class CrossplayTests: XCTestCase {
     let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: start)
     await fulfillment(of: [enabled], timeout: 60)
     // the focus moves to START MATCH once it may be pressed
-    let focused = expectation(for: NSPredicate(format: "hasFocus == true"), evaluatedWith: start)
-    await fulfillment(of: [focused], timeout: 10)
+    XCTAssertTrue(eventually(10) { focused(start, in: app) }, "START MATCH has the focus")
     try await Task.sleep(for: .seconds(1))
     shot("2-hosting")
     XCUIRemote.shared.press(.select)
@@ -129,8 +128,7 @@ final class CrossplayTests: XCTestCase {
       // on the same teams (engine 1.13.1's `again`, which this TV, the host, answers with
       // START)
       let again = app.buttons["NEXT GAME"]
-      let onIt = expectation(for: NSPredicate(format: "hasFocus == true"), evaluatedWith: again)
-      await fulfillment(of: [onIt], timeout: 10)
+      XCTAssertTrue(eventually(10) { focused(again, in: app) }, "NEXT GAME has the focus")
       XCUIRemote.shared.press(.select)
       XCTAssertTrue(eventually(30) { !again.exists && probe.exists && !app.buttons["start-match"].exists }, "NEXT GAME plays the next match")
       shot("6-next-game")
