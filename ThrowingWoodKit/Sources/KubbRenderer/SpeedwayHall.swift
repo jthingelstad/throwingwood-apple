@@ -9,7 +9,7 @@ import KubbPitch
 /// its colour down its sides, a bay behind its far baseline that its wood stands clear
 /// against, and a timing board with three start lights. Measures are metres and the web's.
 enum SpeedwayHall {
-  /// The parts of the hall, each with a colour of its own (ModePaint.hall).
+  /// The parts of the hall, each with a colour of its own (SpeedwayColors.hall).
   enum Part: String, CaseIterable {
     case glass, cloud, far, bar, wall, steel, steelDark, banner, foot, light, ink, rail
   }
@@ -134,7 +134,7 @@ struct SpeedBoard: Equatable, Decodable, Sendable {
 extension Painter {
   /// The hall, its floor and its boards, under the pitch's own lines, marks and pieces.
   func speedway(_ board: SpeedBoard?, turned: Bool) {
-    let S = SpeedwayHall.self, paint = ModePaint.self
+    let S = SpeedwayHall.self, paint = SpeedwayColors.self
     let field = PitchField.plain, half = field.halfWidth
     func fy(_ y: Double) -> Double { turned ? field.length - y : y }
     func fx(_ x: Double) -> Double { turned ? -x : x }
@@ -143,7 +143,7 @@ extension Painter {
     }
     ctx.setFillColor(color(paint.hall(.wall)))
     ctx.fill(projection.viewport)
-    strip(-S.sideX, S.backY, S.sideX, S.wallY, paint.boards)
+    strip(-S.sideX, S.backY, S.sideX, S.wallY, paint.floor)
     // the walls that face the camera, the far one last: the boards stand before it
     wall(S.far, V3(fx(-S.sideX), fy(S.backY), 0), V3(fx(S.sideX), fy(S.backY), 0))
     wall(S.side, V3(fx(-S.sideX), fy(S.backY), 0), V3(fx(-S.sideX), fy(S.wallY), 0))
@@ -151,13 +151,13 @@ extension Painter {
     wall(S.far, V3(fx(-S.sideX), fy(S.wallY), 0), V3(fx(S.sideX), fy(S.wallY), 0))
     for i in -3...3 {
       let x = fx((Double(i) + 0.5) * S.spacing)
-      stroke(line(V3(x, fy(-6), 0), V3(x, fy(S.wallY - 0.5), 0)), paint.line, 2)
+      stroke(line(V3(x, fy(-6), 0), V3(x, fy(S.wallY - 0.5), 0)), paint.floorLine, 2)
     }
     for n in S.lanes {
       let x = fx(Double(n) * S.spacing), tone = paint.lane(n)
       for i in 0..<5 {
         let x0 = x - half + Double(i) * half * 2 / 5
-        strip(x0, 0, x0 + half * 2 / 5, field.length, i % 2 == 0 ? paint.stripes : paint.floor)
+        strip(x0, 0, x0 + half * 2 / 5, field.length, i % 2 == 0 ? paint.turfStripe : paint.turf)
       }
       strip(x - half, -1.3, x + half, -0.7, tone)
       strip(x - half, field.length, x + half, S.bay, paint.bay)
@@ -172,7 +172,7 @@ extension Painter {
       for at in [-2.98, 2.76] { strip(x + at, -6, x + at + 0.22, S.wallY, tone) }
       if n != 0 {
         let box = [V3(x - half, 0, 0), V3(x + half, 0, 0), V3(x + half, field.length, 0), V3(x - half, field.length, 0)]
-        stroke(poly(box), paint.line, 1.2)
+        stroke(poly(box), paint.floorLine, 1.2)
       }
     }
     for n in S.lanes { timingBoard(n, at: V3(fx(Double(n) * S.spacing), fy(12.2), 0), board, turned: turned) }
@@ -194,7 +194,7 @@ extension Painter {
         seen.closeSubpath()
       }
       guard !seen.isEmpty else { continue }
-      ctx.setFillColor(color(ModePaint.hall(part)))
+      ctx.setFillColor(color(SpeedwayColors.hall(part)))
       ctx.addPath(seen)
       ctx.fillPath(using: .winding)
     }
@@ -209,9 +209,9 @@ extension Painter {
 
   /// A lane's timing board: its time, or how many are in, and its three start lights.
   private func timingBoard(_ n: Int, at: V3, _ board: SpeedBoard?, turned: Bool) {
-    let half = 1.15, foot = 0.3, top = 0.86, lights = 0.5, housing = 0.3, e = 0.045, paint = ModePaint.self
-    _ = upright(at, -half - e, foot - e, half + e, top + e, paint.frame)
-    _ = upright(at, -lights - e, top, lights + e, top + housing + e, paint.frame)
+    let half = 1.15, foot = 0.3, top = 0.86, lights = 0.5, housing = 0.3, e = 0.045, paint = SpeedwayColors.self
+    _ = upright(at, -half - e, foot - e, half + e, top + e, paint.cream)
+    _ = upright(at, -lights - e, top, lights + e, top + housing + e, paint.cream)
     let face = upright(at, -half, foot, half, top, paint.board)
     _ = upright(at, -lights, top, lights, top + housing, paint.board)
     guard !face.isNull else { return }
@@ -230,7 +230,7 @@ extension Painter {
       guard let c = projection.project(at + V3(x, 0, z)), let edge = projection.project(at + V3(x + r, 0, z)) else { continue }
       let radius = abs(edge.x - c.x)
       guard radius >= 1 else { continue }
-      let tone = lit == 4 ? paint.go : i < lit ? paint.stop : paint.unlit
+      let tone = lit == 4 ? paint.bulb.green : i < lit ? paint.bulb.red : paint.bulb.off
       ctx.setFillColor(color(tone))
       ctx.fillEllipse(in: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2))
     }

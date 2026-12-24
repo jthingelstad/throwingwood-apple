@@ -98,7 +98,7 @@ struct BaseballScore: Decodable, Equatable {
   enum Mode: String, CaseIterable {
     case kubb, baseball, power, kingrace, many, practice
     var racing: Bool { self == .kingrace || self == .many }
-    var darkVenue: Bool { self == .power || racing }
+    var darkVenue: Bool { self == .power }
     var variant: String? { self == .kubb || self == .practice ? nil : racing ? "speed" : rawValue }
   }
   enum Lesson { case guided, repeatField }

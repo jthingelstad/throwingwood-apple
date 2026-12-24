@@ -163,8 +163,8 @@ struct MapPaint {
   let drop: (rgb: Int, a: Double)
   static func of(_ look: String, _ surface: Surface) -> MapPaint {
     switch look {
-    case "speedway", "forge":
-      return MapPaint(ink: ModePaint.line, paper: ModePaint.dark, ground: look == "forge" ? ModePaint.ash : ModePaint.floor,
+    case "forge":
+      return MapPaint(ink: ModePaint.line, paper: ModePaint.dark, ground: ModePaint.ash,
                       line: ModePaint.line, teamA: ModePaint.amber, teamB: ModePaint.violet, king: ModePaint.red,
                       drop: (ModePaint.dark, 0.45))
     case "night":
