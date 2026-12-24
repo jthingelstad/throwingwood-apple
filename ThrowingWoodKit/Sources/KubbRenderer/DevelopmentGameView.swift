@@ -1285,10 +1285,11 @@ private struct HandFace: View {
       .overlay(RoundedRectangle(cornerRadius: 6).stroke(.black, lineWidth: 2.5))
       .background(RoundedRectangle(cornerRadius: 6).fill(.black).offset(y: pressed ? 0 : 2))
       .offset(y: pressed ? 2 : 0)
-      .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.black, lineWidth: focused ? 5 : 0))
-      .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white, lineWidth: focused ? 3 : 0).padding(-3))
+      // round the button, not over it: a row with two lines of words fills it to the edge
+      .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.black, lineWidth: focused ? 5 : 0).padding(-4))
+      .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.white, lineWidth: focused ? 3 : 0).padding(-7))
       // after the outline, so that it grows with the button
-      .scaleEffect(focused ? 1.04 : 1)
+      .scaleEffect(focused ? 1.02 : 1)
       .contentShape(Rectangle())
   }
 }
