@@ -13,12 +13,12 @@ import Testing
   func save(_ id: String) { self.id = id }
 }
 
-@MainActor private func soon(_ test: () -> Bool) async throws {
+@MainActor private func soon(_ test: () -> Bool, line: Int = #line) async throws {
   for _ in 0..<5000 {
     if test() { return }
     try await Task.sleep(for: .milliseconds(2))
   }
-  throw PitchError("test-timeout")
+  throw PitchError("test-timeout at line \(line)")
 }
 
 private func quick() -> PitchClient.Timing {
@@ -148,10 +148,12 @@ private func quick() -> PitchClient.Timing {
     try await host.team("B")
     guest.connect()
     try await guest.pitch.ready()
+    try guest.setMe(name: "Lucky Juniper", throw: "easy")
     try await guest.joinTeam("A")
     try await soon { host.players("A").count == 1 && host.players("B").count == 1 }
+    _ = try await host.controller.reduce("setOptions", fields: [("options", .object([("togo", .string("off"))]))])
     let start = JSONText(#"{"year":2026,"month":12,"day":23,"hour":12,"min":0,"utcOffset":-360}"#)
-    #expect(try await host.controller.start(seed: 4242, at: start))
+    #expect(try await host.start(seed: 4242, at: start))
     try await soon { host.stage == .match && guest.state == .match && guest.mayAct }
     #expect(host.controller.engine.minor == "4.1" && !host.controller.mayAct)
 
