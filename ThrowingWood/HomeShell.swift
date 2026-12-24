@@ -935,7 +935,7 @@ struct PlayTab: View {
 
   private func carousel(_ mode: HomeMode, art: CGFloat, wide: Bool, small: Bool = false) -> some View {
     ModeCarousel(modes: modes, mode: mode, art: art, wide: wide, small: small, keys: over == nil,
-                 onMode: model.homeMode.choose, onAll: { over = .modes })
+                 pick: model.homeMode, onAll: { over = .modes })
   }
 
   private func foot(_ mode: HomeMode) -> some View {

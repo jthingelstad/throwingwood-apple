@@ -77,7 +77,7 @@ struct ModeCarousel: View {
   var small = false
   /// The arrow keys are this carousel's: nothing lies over the home.
   let keys: Bool
-  let onMode: (HomeMode) -> Void
+  let pick: HomeModePick
   let onAll: () -> Void
   @State private var turn = Turn()
   @Environment(\.accessibilityReduceMotion) private var still
@@ -108,7 +108,7 @@ struct ModeCarousel: View {
     }
     .contentShape(Rectangle())
     .gesture(SidewaysSwipe { swipe in if let by = HomeModes.step(swipe: swipe) { go(by) } })
-    .background { if keys { arrowKeys } }
+    .background { if keys { ArrowKeys(turn: go) } }
     #if targetEnvironment(macCatalyst)
       // a controller's Left and Right
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { area = $0 }
@@ -123,9 +123,10 @@ struct ModeCarousel: View {
   }
 
   private func go(_ by: Int) {
-    guard let next = HomeModes.beside(mode.id, by: by, in: modes) else { return }
+    // from the one shown now: a key's action can be an earlier drawing's
+    guard let next = HomeModes.beside(pick.shown(in: modes).id, by: by, in: modes) else { return }
     turn = Turn(count: turn.count + 1, from: CGFloat(by))
-    onMode(next)
+    pick.choose(next)
   }
 
   private var middle: some View {
@@ -162,15 +163,55 @@ struct ModeCarousel: View {
     .accessibilityIdentifier(by < 0 ? "modes-prev" : "modes-next")
     .zIndex(1)
   }
+}
 
-  /// Left and Right on a keyboard, wherever its focus is.
-  private var arrowKeys: some View {
-    ZStack {
-      Button("") { go(-1) }.keyboardShortcut(.leftArrow, modifiers: [])
-      Button("") { go(1) }.keyboardShortcut(.rightArrow, modifiers: [])
-    }
-    .buttonStyle(.plain).opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+/// Left and Right on a keyboard. SwiftUI's own shortcuts lose an arrow to the system, which
+/// moves its focus with it, so these are key commands that come first. They are heard while
+/// no text field has the keyboard.
+private struct ArrowKeys: UIViewRepresentable {
+  let turn: (Int) -> Void
+  func makeUIView(context: Context) -> Keys { Keys() }
+  func updateUIView(_ view: Keys, context: Context) {
+    view.turn = turn
+    view.listen()
   }
+
+  final class Keys: UIView {
+    var turn: (Int) -> Void = { _ in }
+    override init(frame: CGRect) {
+      super.init(frame: frame)
+      isUserInteractionEnabled = false
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(freed), name: UITextField.textDidEndEditingNotification, object: nil)
+    }
+    required init?(coder: NSCoder) { nil }
+    override var canBecomeFirstResponder: Bool { true }
+    override var keyCommands: [UIKeyCommand]? {
+      [UIKeyCommand.inputLeftArrow, UIKeyCommand.inputRightArrow].map {
+        let key = UIKeyCommand(input: $0, modifierFlags: [], action: #selector(pressed(_:)))
+        key.wantsPriorityOverSystemBehavior = true
+        return key
+      }
+    }
+    @objc private func pressed(_ key: UIKeyCommand) { turn(key.input == UIKeyCommand.inputLeftArrow ? -1 : 1) }
+    @objc private func freed() { Task { @MainActor [weak self] in self?.listen() } }
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      listen()
+    }
+    /// Never from a field someone types in, or a game over the home.
+    func listen() {
+      guard window != nil, !isFirstResponder else { return }
+      Found.responder = nil
+      UIApplication.shared.sendAction(#selector(UIResponder.reportFirst), to: nil, from: nil, for: nil)
+      if let taken = Found.responder as? UIView, !(taken is UIWindow) { return }
+      becomeFirstResponder()
+    }
+  }
+}
+@MainActor private enum Found { static weak var responder: UIResponder? }
+extension UIResponder {
+  @objc fileprivate func reportFirst() { Found.responder = self }
 }
 
 /// A sideways pan alone: one that starts up or down is the page's, to scroll.

@@ -124,7 +124,8 @@ import XCTest
     for id in ["mode-play", "mode-level", "mode-friend"] { XCTAssertFalse(control(id).exists, id) }
     picture("locked")
     control("modes-now").tap()
-    let locked = control("mode-locked.power")
+    // no other test leaves a saved game of Baseball's, which would keep it open
+    let locked = control("mode-locked.baseball")
     XCTAssertTrue(locked.waitForExistence(timeout: 5))
     XCTAssertTrue(locked.label.contains("Finish a game of Kubb to open this mode."))
     picture("locked-list")
