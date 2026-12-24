@@ -7,7 +7,8 @@ import UIKit
 // ".emote-place"), shared by the iPhone and iPad app and the Apple TV: three places, each
 // the catalog's 164 by 124 artboard with the bubble's shell under the emote, in the
 // emote's tier's outline (Club marigold, Pro violet; Beginner and the flags plain). Far, the
-// other side, centred at the top past the header; near, this view's side, low at the
+// other side, at the top past the header (centred, but at the left where the aimed kubb is
+// in the middle); near, this view's side, low at the
 // left; crowd, a watcher's, at the left or right edge (the watcher's `CrowdSide`; web
 // 3.2.22), sliding in from it, its bubble's tail to that edge, on a dashed tag. Each
 // shows one emote at a time (a newer one
@@ -52,8 +53,9 @@ struct EmoteArt: View {
 
 /// Where the three places stand on a screen, in its points (the web's game.css).
 struct EmoteSpots: Equatable {
-  /// The far place's top (it is centred across).
+  /// The far place's top, and its left edge; no left edge: centred across.
   var farTop: CGFloat
+  var farLeft: CGFloat?
   /// The near place's left edge, and its foot's distance from the screen's foot.
   var nearLeft: CGFloat
   var nearBottom: CGFloat
@@ -75,9 +77,18 @@ struct EmoteSpots: Equatable {
   static let tv = EmoteSpots(
     farTop: 150, nearLeft: 80, nearBottom: 200, crowdRight: 80, crowdTop: 400, crowdLeft: 80, crowdTopLeft: 300, scale: 2)
 
+  /// From the middle of a phone on its side to the far place's left edge: the bubble (16 to
+  /// 96 of its 164) ends 44 pt short of the middle.
+  static let besideAim: CGFloat = 140
+
   static func phone(size: CGSize, safe: ScreenInsets, upright: Bool, headerBottom: CGFloat?) -> EmoteSpots {
-    EmoteSpots(
+    // The kubb aimed at stands in the middle of a phone's screen, so the far emote stands at
+    // the left there (Jamie, 2026-12-24: it was "almost directly over the Kubb you are aiming
+    // at"). A bigger screen on its side shows the whole pitch under it: centred.
+    let phone = min(size.width, size.height) < 500
+    return EmoteSpots(
       farTop: upright ? (headerBottom ?? (safe.top + 66)) + 96 : safe.top + 84,
+      farLeft: upright ? safe.left : phone ? size.width / 2 - besideAim : nil,
       nearLeft: safe.left + 6, nearBottom: safe.bottom + size.height * 0.18,
       crowdRight: safe.right + 4, crowdTop: size.height * 0.41, crowdLeft: safe.left + 4,
       crowdTopLeft: size.height * 0.27)
@@ -103,7 +114,7 @@ struct EmotePlacesView: View {
             let k = place == .crowd ? s * Self.crowdScale : s
             let centre: CGPoint =
               switch place {
-              case .far: CGPoint(x: size.width / 2, y: spots.farTop + h * s / 2)
+              case .far: CGPoint(x: spots.farLeft.map { $0 + w * s / 2 } ?? size.width / 2, y: spots.farTop + h * s / 2)
               case .near: CGPoint(x: spots.nearLeft + w * s / 2, y: size.height - spots.nearBottom - h * s / 2)
               case .crowd:
                 showing.side == .left
