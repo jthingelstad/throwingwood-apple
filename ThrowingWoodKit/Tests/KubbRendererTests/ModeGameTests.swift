@@ -188,6 +188,20 @@ import Testing
     }
   }
 
+  /// A new player who opened a friend's link and left before throwing finds that game's mode
+  /// on Home; the others stay hidden.
+  @Test func aFriendsGameKeepsItsModeInReach() throws {
+    try temporary { defaults, _ in
+      let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
+                           session: MemoryAccountSession())
+      let access = ModeAccess(api: api, defaults: defaults)
+      let player = Account(id: "123", email: "local@test.invalid", newsletter: false, card: nil)
+      defaults.set("k7mpq2rstwxy", forKey: "com.throwingwood.modes.baseball.123")
+      #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults) == ["baseball"])
+      #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults).isEmpty)
+    }
+  }
+
   /// A first run signed out with no network: nothing is kept and `GET modes` never answers.
   /// Every mode still opens (a link, or Home after the first throw).
   @Test func aFirstRunOfflineOffersEveryMode() async throws {
