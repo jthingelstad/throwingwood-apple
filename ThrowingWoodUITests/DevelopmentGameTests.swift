@@ -44,7 +44,8 @@ import XCTest
     app.launch()
     tap("mode.baseball")
     XCTAssertFalse(element("shared").exists)
-    XCTAssertTrue(element("credit").waitForExistence(timeout: 5), "who made Baseball Kubb")
+    XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Terveer'")).count, 0,
+      "the credit is in Settings' About")
     tap("innings.9")
     picture("setup")
     tap("start")

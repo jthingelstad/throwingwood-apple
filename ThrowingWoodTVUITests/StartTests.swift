@@ -46,6 +46,32 @@ final class StartTests: XCTestCase {
     XCTAssertTrue(eventually(5) { automatic.isSelected })
   }
 
+  /// About, at the foot of Settings: Baseball's credit only for a player who has Baseball.
+  @MainActor func testAboutNamesBaseballsMakerOnlyWithBaseball() {
+    for modes in [#"["speed"]"#, #"["speed","baseball"]"#] {
+      let saved = #"{"engine":"4.1","public":\#(modes),"disabled":[],"beta":[]}"#
+      let hex = saved.utf8.map { String(format: "%02x", $0) }.joined()
+      let app = XCUIApplication()
+      app.launchArguments = ["-pitch.finishedGame", "YES", "-AppleLanguages", "(en)",
+        "-pitch.publicModes.4.1.http://127.0.0.1:1/api/", "<" + hex + ">"]
+      for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[service] = "1" }
+      app.launch()
+      settings(app)
+      let about = app.buttons["settings-about"]
+      XCTAssertTrue(about.waitForExistence(timeout: 10))
+      select(about, in: app) {
+        for _ in 0..<10 { XCUIRemote.shared.press(.down) }
+        XCUIRemote.shared.press(.right)
+      }
+      XCTAssertTrue(app.staticTexts["about-name"].waitForExistence(timeout: 10), "About opens")
+      XCTAssertTrue(app.staticTexts["about-version"].exists)
+      XCTAssertEqual(app.staticTexts["about-credit"].exists, modes.contains("baseball"))
+      XCUIRemote.shared.press(.menu)
+      XCTAssertTrue(eventually(10) { !app.staticTexts["about-name"].exists && about.exists }, "Menu goes back to Settings")
+      app.terminate()
+    }
+  }
+
   /// The start screen is Pick a pitch (the 3.0 polish, the TV board): the filters down the
   /// left with NEW PITCH, Enter a code and PRACTICE under them; the Backyard to play a bot
   /// first in the list; the gear. CHECK THE REMOTE is in Settings.

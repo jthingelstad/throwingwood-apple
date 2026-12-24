@@ -714,7 +714,23 @@ struct DisplaySettingsCard: View {
   var signIn: () -> Void = {}
   let close: () -> Void
   @FocusState private var doneFocused: Bool
+  #if os(tvOS)
+    /// About takes the card's place. An iPad's is in the app's own Settings.
+    @State private var about = false
+  #endif
   var body: some View {
+    #if os(tvOS)
+      if about {
+        DisplayAboutCard(model: model) { about = false }
+      } else {
+        settings
+      }
+    #else
+      settings
+    #endif
+  }
+
+  private var settings: some View {
     ZStack {
       Color.displayInk.opacity(0.5).ignoresSafeArea()
       DisplayPlate {
@@ -761,9 +777,16 @@ struct DisplaySettingsCard: View {
             }
             .remoteSection()
           }
-          DisplayButton(title: SceneWords.done, go: true, action: close)
-            .focused($doneFocused)
-            .accessibilityIdentifier("settings-done")
+          HStack(spacing: 24) {
+            DisplayButton(title: SceneWords.done, go: true, action: close)
+              .focused($doneFocused)
+              .accessibilityIdentifier("settings-done")
+            #if os(tvOS)
+              DisplayButton(title: AboutWords.title, small: true) { about = true }
+                .accessibilityIdentifier("settings-about")
+            #endif
+          }
+          .remoteSection()
         }
         .frame(width: 1000, alignment: .leading)
       }
@@ -824,6 +847,42 @@ struct DisplaySettingsCard: View {
     .remoteSection()
   }
 }
+
+#if os(tvOS)
+  /// About, from the foot of SETTINGS: DONE or Menu goes back to it.
+  private struct DisplayAboutCard: View {
+    let model: DisplayModel
+    let close: () -> Void
+    @FocusState private var doneFocused: Bool
+    var body: some View {
+      ZStack {
+        Color.displayInk.opacity(0.5).ignoresSafeArea()
+        DisplayPlate {
+          VStack(alignment: .leading, spacing: 22) {
+            Text(AboutWords.title).font(bigDisplay(64)).accessibilityIdentifier("about-title")
+            Text(AboutWords.name).font(bigText(32, .bold)).accessibilityIdentifier("about-name")
+            if let label = AboutWords.version(app: DisplayModel.version) {
+              Text(([label.text] + label.detail).joined(separator: "\n")).font(bigText(24))
+                .accessibilityIdentifier("about-version")
+            }
+            if let credit = AboutWords.credit(
+              modes: ModeLaunch.choices(access: model.modes, player: model.account.account)) {
+              Text(credit).font(bigText(24)).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("about-credit")
+            }
+            DisplayButton(title: SceneWords.done, go: true, action: close)
+              .focused($doneFocused)
+              .accessibilityIdentifier("about-done")
+          }
+          .foregroundStyle(Color.displayInk)
+          .frame(width: 1000, alignment: .leading)
+        }
+      }
+      .onAppear { doneFocused = true }
+      .onRemoteExit(close)
+    }
+  }
+#endif
 
 /// Pick a scene (the Scenes board, scene first; the iPhone's PickAScene at TV size): the
 /// engine's three labelled rows, Everyday, Demanding and Unreal, each scene as a picture.

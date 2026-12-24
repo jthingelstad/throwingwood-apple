@@ -69,19 +69,21 @@ import Testing
     }
   }
 
-  /// Baseball's maker, and an app told to update (the web says to reload), in every language.
-  @Test func baseballsCreditAndTheUpdateLineAreInEveryLanguage() {
+  /// About, Baseball's maker, and an app told to update (the web says to reload), in every language.
+  @Test func aboutAndTheUpdateLineAreInEveryLanguage() {
     let words = ScreenWords()
     ScreenWords.$shared.withValue(words) {
-      let said: [(GameLanguage, String, String)] = [
-        (.en, "Baseball Kubb was created by Andy Terveer.", "Update the app"),
-        (.sv, "Andy Terveer skapade Baseball Kubb.", "Uppdatera appen"),
-        (.de, "Andy Terveer hat Baseball Kubb erfunden.", "Aktualisiere die App"),
-        (.es, "Andy Terveer creó Baseball Kubb.", "Actualiza la app"),
+      let said: [(GameLanguage, String, String, String)] = [
+        (.en, "About", "Baseball Kubb was created by Andy Terveer.", "Update the app"),
+        (.sv, "Om", "Andy Terveer skapade Baseball Kubb.", "Uppdatera appen"),
+        (.de, "Über", "Andy Terveer hat Baseball Kubb erfunden.", "Aktualisiere die App"),
+        (.es, "Acerca de", "Andy Terveer creó Baseball Kubb.", "Actualiza la app"),
       ]
-      for (language, credit, update) in said {
+      for (language, title, credit, update) in said {
         words.use(language)
-        #expect(HandGame.baseballCredit == credit)
+        #expect(AboutWords.title == title)
+        #expect(AboutWords.credit(modes: ["speed", "baseball"]) == credit)
+        #expect(AboutWords.credit(modes: ["speed", "power"]) == nil && AboutWords.credit(modes: []) == nil)
         #expect(RefusalWords.start(PitchError("options"))?.hasPrefix(update) == true)
       }
     }

@@ -354,7 +354,7 @@ struct YouName: View {
 /// screen's line, the match and pitch menus and the practice menu. Nothing about one game is here: those
 /// are the game's options (the solo options, the practice menu, the lobby). The 1.0
 /// design: the name picker (2.1.2, the Names board), Sound, Haptics, one muted line,
-/// the version at the foot and DONE, go, at the bottom right. The Meter and Meter side
+/// About at the foot (the version is in it) and DONE, go, at the bottom right. The Meter and Meter side
 /// rows went with the timed throw, the one throw (the owner, 2026-12-03).
 /// App icon follows them: the home screen's icon, a tile per scene's king (the owner's
 /// direction, 2026-11-22).
@@ -363,19 +363,31 @@ struct YouName: View {
 /// profile and the game settings should be two diff things"), on its own page.
 struct SettingsCard: View {
   @Bindable var model: GameModel
-  @Environment(\.dynamicTypeSize) private var type
-  @Environment(\.screenGeometry) private var screen
+  @State private var about = false
   var body: some View {
-    let footInRows = FootInRows.at(type, wide: screen.wide)
     CardScreen(width: 420) {
       VStack(alignment: .leading, spacing: 10) {
         Text(SettingsWords.title).cardTitle().accessibilityIdentifier("settings-title")
         DeviceRows(model: model)
-        if footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label) }
+        Button(AboutWords.title) { about = true }.buttonStyle(MenuRowStyle())
+          .accessibilityIdentifier("settings-about")
+      }
+      .sheet(isPresented: $about) {
+        VStack(alignment: .leading, spacing: 12) {
+          Text(AboutWords.title).cardTitle().accessibilityAddTraits(.isHeader)
+          AboutRows(model: model)
+          HStack {
+            Spacer()
+            QuietButton(gameText("DONE")) { about = false }
+          }
+        }
+        .padding(20)
+        .presentationDetents([.medium])
+        .presentationBackground(Color.woodPaper)
       }
     } buttons: {
       ButtonRow {
-        if !footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label) }
+        EmptyView()
       } trailing: {
         Button {
           model.screen = model.settingsReturn
@@ -383,6 +395,32 @@ struct SettingsCard: View {
           Text(gameText("DONE")).frame(minWidth: 96)
         }
         .buttonStyle(WoodButton(accent: true))
+      }
+    }
+  }
+}
+
+/// What About holds, in the page's card and the match card's sheet.
+struct AboutRows: View {
+  let model: GameModel
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text(AboutWords.name).font(displayFont(24, relativeTo: .title2)).foregroundStyle(Color.woodInk)
+        .accessibilityIdentifier("about-name")
+      if let label = model.pitch?.versionLabel ?? AboutWords.version(app: GameModel.version) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(label.text)
+          ForEach(label.detail, id: \.self) { Text($0) }
+        }
+        .font(bodyFont(16)).foregroundStyle(Color.woodMuted)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("about-version")
+      }
+      if let credit = AboutWords.credit(
+        modes: ModeLaunch.choices(access: model.modes, player: model.account.account)) {
+        Text(credit).font(bodyFont(16)).foregroundStyle(Color.woodInk)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier("about-credit")
       }
     }
   }
@@ -506,13 +544,14 @@ struct SettingsButton: View {
 
 /// Settings over the tabs, from the gear or You's "Settings and account": on the sky with
 /// the round back, sections of rows, a centred card of choices for a row, the account's
-/// rows and buttons, and the version at the foot.
+/// rows and buttons, and About at the foot.
 struct SettingsOver: View {
   @Bindable var model: GameModel
   /// Over the tabs on a wide screen (the bar at the top): the page's head as the tabs'.
   var wide = false
   @State private var pick: Pick?
   @State private var icons = false
+  @State private var about = false
   @State private var icon = AppIconChoice()
   @State private var busy = false
   @State private var said = ""
@@ -552,6 +591,8 @@ struct SettingsOver: View {
         OverCard(title: pick.label, id: "\(pick.id)-pick", close: { self.pick = nil }) { choices(pick) }
       } else if icons {
         OverCard(id: "settings-icon-pick", width: 440, close: { icons = false }) { AppIconSettings(choice: icon) }
+      } else if about {
+        OverCard(title: AboutWords.title, id: "about", close: { about = false }) { AboutRows(model: model) }
       }
     }
     .toolbar(.hidden, for: .navigationBar)
@@ -596,12 +637,8 @@ struct SettingsOver: View {
     if let account = model.account.account { signedIn(account) }
     let line = said.isEmpty ? (model.signOutAllFailed ?? (model.account.endedElsewhere ? AccountWords.endedElsewhere : "")) : said
     AccountStatus(text: line)
-    if let label = model.pitch?.versionLabel {
-      Text(label.text).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .accessibilityIdentifier("settings-version")
-    }
+    SetRow(label: AboutWords.title, value: "", id: "settings-about", rule: false) { about = true }
+      .modifier(SetSection())
   }
 
   @ViewBuilder private func signedIn(_ account: Account) -> some View {
