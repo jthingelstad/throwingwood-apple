@@ -159,7 +159,7 @@ import Testing
         let scene = game.picture(selected: mode, aiming: false)
         #expect(game.venue(selected: mode).darkVenue == (mode == .power))
         #expect((scene.forge != nil) == (mode == .power))
-        #expect((scene.baseballAway != nil) == (mode == .baseball))
+        #expect((scene.park != nil) == (mode == .baseball))
         #expect((scene.speedLane != nil) == mode.racing)
         #expect(scene.arc == nil && scene.marker == nil && scene.thrower == nil)
       }
@@ -179,10 +179,10 @@ import Testing
       #expect(game.venue(selected: .baseball).darkVenue)
       try game.close()
       let next = game.picture(selected: .baseball, aiming: false)
-      #expect(next.baseballAway != nil && next.forge == nil)
+      #expect(next.park != nil && next.forge == nil)
       try game.begin(.init(mode: .baseball, seed: 7))
       try game.board.resign()
-      #expect(game.picture(selected: .power, aiming: true).baseballAway != nil)
+      #expect(game.picture(selected: .power, aiming: true).park != nil)
     }
   }
 
@@ -199,7 +199,7 @@ import Testing
       #expect(game.board.need?.variant == nil)
       let scene = game.picture(selected: .kubb, aiming: true)
       #expect((scene.forge != nil) == (variant == "power"))
-      #expect((scene.baseballAway != nil) == (variant == "baseball"))
+      #expect((scene.park != nil) == (variant == "baseball"))
       #expect((scene.speedLane != nil) == (variant == "speed"))
       #expect(scene.arc == nil && scene.marker == nil && scene.thrower == nil)
     }

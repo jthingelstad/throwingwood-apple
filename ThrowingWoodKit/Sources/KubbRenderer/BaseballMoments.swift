@@ -224,6 +224,8 @@ extension BaseballScore {
   private(set) var kept = false
   /// Counts the times the crowd has jumped.
   private(set) var cheers = 0
+  /// Seconds since the last of them.
+  @ObservationIgnored private(set) var cheerAge: Double?
   @ObservationIgnored private var waiting: [Shown] = []
   @ObservationIgnored private var seen: BaseballScore?
   @ObservationIgnored private var age = 0.0
@@ -241,6 +243,7 @@ extension BaseballScore {
     if kept { kept = false }
     waiting = []
     seen = nil
+    cheerAge = nil
   }
 
   func see(_ score: BaseballScore?, need: MatchNeed?) {
@@ -278,11 +281,15 @@ extension BaseballScore {
     guard let shown else { return }
     // one word at a time
     opening = nil
-    if case .word(let event) = shown.step, BaseballWords(score: shown.score, name: { $0 }).flash(event)?.cheer == true { cheers += 1 }
+    if case .word(let event) = shown.step, BaseballWords(score: shown.score, name: { $0 }).flash(event)?.cheer == true {
+      cheers += 1
+      cheerAge = 0
+    }
   }
 
   func tick(_ dt: Double) {
     let dt = min(max(dt, 0), 0.1)
+    if let cheerAge { self.cheerAge = cheerAge < 10 ? cheerAge + dt : nil }
     if let opening {
       openingAge += dt
       if openingAge * 1000 >= Double(opening.ms) { self.opening = nil }

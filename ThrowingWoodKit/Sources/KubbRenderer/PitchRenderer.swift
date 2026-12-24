@@ -188,17 +188,20 @@ public enum PitchRenderer {
     }
     if scenery {
       let t = reduced ? 0 : time
-      p.ground(scene, sky: { l, r in p.parkSky(l, r, time: t, still: reduced) })
-      p.parkThings()
-      if let away = scene.baseballAway { p.ballpark(away: away, scene: scene) }
+      if let park = scene.park {
+        p.ballpark(park, scene: scene, time: t, still: reduced, cheered: scene.cheered)
+      } else {
+        p.ground(scene, sky: { l, r in p.parkSky(l, r, time: t, still: reduced) })
+        p.parkThings()
+      }
     } else {
       p.ground(scene)
     }
     p.marks(scene)
     p.kidCones(scene)
-    if scene.baseballAway != nil { p.modeArc(scene) }
+    if scene.park != nil { p.modeArc(scene) }
     p.pieces(scene)
-    if let arc = scene.arc, scene.baseballAway == nil { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
+    if let arc = scene.arc, scene.park == nil { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 }
 
@@ -292,7 +295,8 @@ extension Painter {
   /// the rough before its texture: the sea, distant ground). The day passes none.
   func ground(
     _ scene: PitchScene, colors: GroundColors? = nil, sky: ((CGPoint, CGPoint) -> Void)? = nil,
-    beyond: (() -> Void)? = nil, specksBetween: ClosedRange<Double>? = nil
+    beyond: (() -> Void)? = nil, specksBetween: ClosedRange<Double>? = nil,
+    bare: Bool = false, striped: Bool = false
   ) {
     let g = colors ?? GroundColors(scene.surface)
     let c = projection.c
@@ -337,13 +341,13 @@ extension Painter {
     }
     beyond?()
 
-    if scene.surface != .foam {
+    if scene.surface != .foam, !bare {
       specks(scene.surface, g.speck, inside: specksBetween.map { (-400, 400, $0.lowerBound, $0.upperBound) })
     }
     fill(quad(-2.5, 0, 2.5, 8), g.pitch)
     if scene.surface == .foam {
       courtPaint(g)
-    } else if scene.look == "tournament" && scene.surface == .grass {
+    } else if striped || (scene.look == "tournament" && scene.surface == .grass) {
       for x in [-2.5, -0.5, 1.5] { fill(quad(x, 0, x + 1, 8), g.stripe) }
     }
     terrainPatches()

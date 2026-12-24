@@ -186,7 +186,8 @@ struct BaseballScore: Decodable, Equatable {
     let mode = venue(selected: selected)
     let live = active && (online == nil || online?.stage == .match)
     let status = live ? board.need?.variant : nil
-    scene.baseballAway = mode == .baseball ? status?.baseball?.away ?? "B" : nil
+    scene.park = mode == .baseball ? status?.baseball.map { ParkBoard($0) } ?? ParkBoard() : nil
+    scene.cheered = moments.cheerAge
     scene.forge = mode == .power ? PitchScene.Furnace(status?.power) : nil
     scene.speedLane = mode.racing ? status?.race?.lane ?? "A" : nil
     scene.speedBoard = mode.racing ? status?.race.map { SpeedBoard(clock.told($0), at: clock.raced($0, replaying: replay != nil)) } : nil
