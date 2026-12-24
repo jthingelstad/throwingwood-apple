@@ -25,8 +25,7 @@ final class LobbyComputersTests: XCTestCase {
     app.launchEnvironment["PITCH_DEV_PORT"] = String(peer.port)
     app.launchEnvironment["API_DEV_PORT"] = String(peer.port)
     app.launch()
-    XCTAssertTrue(homeFocus(app), "NEW PITCH has the focus")
-    XCUIRemote.shared.press(.select)
+    newPitch(app)
     takeTheFocusedScene(app)
     XCTAssertTrue(app.staticTexts["pitch-code"].waitForExistence(timeout: 30))
     let start = app.buttons["start-match"].firstMatch

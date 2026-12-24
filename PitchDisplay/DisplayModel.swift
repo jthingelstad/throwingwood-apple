@@ -295,6 +295,8 @@ import SwiftUI
     }
     /// The mode the start screen shows (TVModes.swift).
     let homeMode = HomeModePick.launched()
+    /// The start screen's page (TVHome.swift): PLAY, or Pitches.
+    var page: HomeTab = ["home", "code"].contains(DisplayModel.review) ? .pitches : .play
     @ObservationIgnored lazy var modes: ModeAccess = {
       let access = ModeAccess(api: account.api, before: { HandMilestones.shared.played })
       // the TV keeps no games; its lag is measured before the first throw on it
@@ -349,8 +351,13 @@ import SwiftUI
 
     /// PRACTICE: throws at the kubbs alone, in the scene the attract match shows.
     func practice() { startPlay(.practice(scene: attract?.scene ?? "day")) }
-    /// PLAY THE COMPUTER: a match against the computer at `playLevel`.
-    func playComputer() { startPlay(.match(scene: attract?.scene ?? "day", level: playLevel)) }
+    /// Home's PLAY: at once, as last time, in the scene last picked and against `playLevel`.
+    func playComputer() { startPlay(.match(scene: lastScene, level: playLevel)) }
+    /// Home's Watch bots: the match under the menu, which goes until a press.
+    func watchBots() {
+      remote()
+      menuShown = false
+    }
     /// CHECK THE REMOTE: the latency check on its own, then the start again.
     func calibrate() {
       afterCheck = nil

@@ -96,7 +96,7 @@ final class KioskTests: XCTestCase {
     let launched = Date()
 
     // 1. the menu over the attract match, then the screensaver after about 20 s
-    let host = app.buttons["display-host"]
+    let host = app.buttons["tv-play-computer"]
     XCTAssertTrue(host.waitForExistence(timeout: 30))
     try await Task.sleep(for: .seconds(4))
     shot("01-menu")
@@ -113,7 +113,7 @@ final class KioskTests: XCTestCase {
     XCTAssertTrue(eventually(5) { !cover.exists && host.isEnabled })
     let woke = eventually(6) { focused(host, in: app) }
     shot("03-woken")
-    XCTAssertTrue(woke, "NEW PITCH has the focus after the wake")
+    XCTAssertTrue(woke, "PLAY has the focus after the wake")
     XCTAssertFalse(app.staticTexts["pitch-code"].exists, "the press only woke the menu")
     shot("03-menu-again")
     XCUIRemote.shared.press(.down)

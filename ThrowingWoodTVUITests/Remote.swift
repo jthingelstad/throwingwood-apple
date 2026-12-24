@@ -76,21 +76,37 @@ import XCTest
   return focused(target, in: app)
 }
 
-/// The home with NEW PITCH focused, as a launch leaves it. The opening plays first and a
-/// press only skips it; the menu fades into the screensaver after about 20 s and a press
-/// only wakes it. Down does either and presses nothing. It is pressed only for those, or
-/// where nothing has the focus: a focus on another of the menu's buttons is a failure, not
-/// something to walk to NEW PITCH.
+/// Home with its big button focused (a locked mode's picture), as a launch leaves it. The
+/// opening plays first and a press only skips it; the menu fades into the screensaver after
+/// about 20 s and a press only wakes it. Down does either and presses nothing. It is pressed
+/// only for those, or where nothing has the focus: a focus on another of the menu's buttons
+/// is a failure, not something to walk from.
 @MainActor func homeFocus(_ app: XCUIApplication) -> Bool {
-  let host = app.buttons["display-host"]
-  guard host.waitForExistence(timeout: 30) else { return false }
+  let now = app.buttons["tv-modes-now"]
+  guard now.waitForExistence(timeout: 30) else { return false }
+  let big = ["tv-play-computer", "tv-mode-play"].map { app.buttons[$0] }.first { $0.exists } ?? now
   for _ in 0..<3 {
-    if eventually(8, { focused(host, in: app) }) { return true }
+    if eventually(8, { focused(big, in: app) }) { return true }
     let covered = app.buttons["opening-skip"].exists || app.buttons["screensaver"].exists
     if !covered, focusedFrame(app) != nil { return false }
     XCUIRemote.shared.press(.down)
   }
-  return focused(host, in: app)
+  return focused(big, in: app)
+}
+
+/// Kubb's Play a friend, from Home: the scene picker for a pitch this TV hosts.
+@MainActor func newPitch(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+  XCTAssertTrue(homeFocus(app), "the home has the focus", file: file, line: line)
+  XCTAssertTrue(focus(app, on: app.buttons["tv-friend"]), "Play a friend", file: file, line: line)
+  XCUIRemote.shared.press(.select)
+}
+
+/// The bar's Pitches, from Home.
+@MainActor func openPitches(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+  XCTAssertTrue(homeFocus(app), "the home has the focus", file: file, line: line)
+  XCTAssertTrue(focus(app, on: app.buttons["tv-tab-pitches"]), "the Pitches tab", file: file, line: line)
+  XCUIRemote.shared.press(.select)
+  XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 10), "Pitches", file: file, line: line)
 }
 
 /// The lobby's computer seats on the TV, as buttons (the host's), on `side`'s card when
