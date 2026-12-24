@@ -30,6 +30,7 @@
 "(optional)" = "(optional)";
 "(you can skip it)" = "(kannst du überspringen)";
 "+1 chip" = "+1 Chip";
+"+1 run · +1 king" = "+1 Run · +1 König";
 "+{0} chips" = "+{0} Chips";
 ", drive" = ", flach";
 ", king down" = ", König gefallen";
@@ -382,6 +383,7 @@
 "Cancel" = "Abbrechen";
 "Cancel request" = "Anfrage abbrechen";
 "Cancelled" = "Abgebrochen";
+"Cannot come along: {0}. That takes the newest version of the game and being signed in." = "Nicht dabei: {0}. Dafür braucht man die neueste Version des Spiels und muss angemeldet sein.";
 "Cannot continue this match" = "Spiel kann nicht fortgesetzt werden";
 "Cannot reach the pitch. Reconnecting…" = "Spielfeld nicht erreichbar. Neuer Verbindungsversuch…";
 "Cannot reach the server" = "Server nicht erreichbar";
@@ -531,7 +533,7 @@
 "DOWNLOAD" = "HERUNTERLADEN";
 "DOWNLOAD MY DATA" = "MEINE DATEN HERUNTERLADEN";
 "DRAW BACK" = "ZURÜCKZIEHEN";
-"DRIVE" = "FLACHWURF";
+"DRIVE" = "FLACH";
 "DRIVE {0}°" = "FLACH {0}°";
 "Dead Heat" = "Totes Rennen";
 "Dead heat" = "Totes Rennen";
@@ -682,6 +684,7 @@
 "GET THE LINK" = "LINK HOLEN";
 "GIFTS FROM THROWING WOOD" = "GESCHENKE VON THROWING WOOD";
 "GO" = "LOS";
+"GO WITHOUT THEM" = "OHNE SIE GEHEN";
 "GOOD THROW" = "GUTER WURF";
 "GOT IT" = "VERSTANDEN";
 "Game" = "Spiel";
@@ -1017,7 +1020,7 @@
 "New rules, new game" = "Neue Regeln, neues Spiel";
 "Newsletter" = "Newsletter";
 "Next" = "Weiter";
-"Next throw: crack" = "Nächster Wurf bringt einen Riss";
+"Next throw: crack" = "Gleich: ein Riss";
 "Next up" = "Als Nächstes";
 "Next: {0}" = "Weiter: {0}";
 "Next: {0} · {1}" = "Weiter: {0} · {1}";
@@ -1849,7 +1852,7 @@
 "The king shot" = "Der Königswurf";
 "The king wobbles, drops flat and sees a little constellation of stars." = "Der König wankt, fällt um und sieht Sterne.";
 "The lag" = "Der Eröffnungswurf";
-"The lag · closest to the king wins it" = "Eröffnungswurf · wer dem König am nächsten kommt, gewinnt";
+"The lag · closest to the king wins it" = "Eröffnungswurf · näher am König gewinnt";
 "The last inning never runs dry" = "Im letzten Inning gehen die Wurfhölzer nie aus";
 "The last inning never runs dry: batons keep coming until three strikes." = "Im letzten Inning gibt es immer neue Wurfhölzer bis zum dritten Strike.";
 "The last match is no longer available for replay." = "Die letzte Partie ist nicht mehr als Wiederholung verfügbar.";
@@ -2460,6 +2463,8 @@
 "sound index unavailable" = "Tonliste nicht verfügbar";
 "surface" = "Untergrund";
 "surfaces" = "Untergründe";
+"tap" = "Eingabe";
+"taps" = "Eingaben";
 "ten" = "zehn";
 "the gentlest" = "am leichtesten";
 "the hardest" = "am schwersten";
@@ -2528,9 +2533,11 @@
 "{0} games" = "{0} Spiele";
 "{0} games with you" = "{0} Spiele mit dir";
 "{0} had {1} {2} left." = "{0} hatte noch {1} {2}.";
+"{0} has changed since you started it. Start a new one to play by the rules as they are now." = "Seit deinem Start hat sich {0} geändert. Beginne ein neues Spiel mit den aktuellen Regeln.";
 "{0} has not thrown for a week" = "{0} hat seit einer Woche nicht geworfen";
 "{0} hit the king" = "{0} hat den König getroffen";
 "{0} icon" = "Symbol für {0}";
+"{0} is away. It is their turn: it keeps for a week." = "{0} ist weg. Der Zug bleibt eine Woche offen.";
 "{0} is now {1}." = "{0} ist jetzt {1}.";
 "{0} is off the team." = "{0} ist nicht mehr im Team.";
 "{0} joins {1} at {2}." = "{0} spielt jetzt für {1} auf Stufe {2}.";

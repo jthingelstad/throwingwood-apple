@@ -30,6 +30,7 @@
 "(optional)" = "(valfritt)";
 "(you can skip it)" = "(du kan hoppa över det)";
 "+1 chip" = "+1 spelmark";
+"+1 run · +1 king" = "+1 poäng · +1 kung";
 "+{0} chips" = "+{0} marker";
 ", drive" = ", lågt";
 ", king down" = ", kungen nere";
@@ -382,6 +383,7 @@
 "Cancel" = "Avbryt";
 "Cancel request" = "Avbryt begäran";
 "Cancelled" = "Avbrutet";
+"Cannot come along: {0}. That takes the newest version of the game and being signed in." = "Kan inte följa med: {0}. Det kräver den senaste versionen av spelet och att man är inloggad.";
 "Cannot continue this match" = "Matchen kan inte fortsätta";
 "Cannot reach the pitch. Reconnecting…" = "Kan inte nå planen. Ansluter igen…";
 "Cannot reach the server" = "Kan inte nå servern";
@@ -531,7 +533,7 @@
 "DOWNLOAD" = "LADDA NED";
 "DOWNLOAD MY DATA" = "LADDA NED MINA DATA";
 "DRAW BACK" = "DRA BAKÅT";
-"DRIVE" = "LÅGT KAST";
+"DRIVE" = "LÅGT";
 "DRIVE {0}°" = "LÅGT {0}°";
 "Dead Heat" = "Dött lopp";
 "Dead heat" = "Dött lopp";
@@ -682,6 +684,7 @@
 "GET THE LINK" = "HÄMTA LÄNKEN";
 "GIFTS FROM THROWING WOOD" = "GÅVOR FRÅN THROWING WOOD";
 "GO" = "KÖR";
+"GO WITHOUT THEM" = "GÅ UTAN DEM";
 "GOOD THROW" = "BRA KAST";
 "GOT IT" = "JAG FÖRSTÅR";
 "Game" = "Spel";
@@ -1017,7 +1020,7 @@
 "New rules, new game" = "Nya regler, nytt spel";
 "Newsletter" = "Nyhetsbrev";
 "Next" = "Nästa";
-"Next throw: crack" = "Nästa kast ger en spricka";
+"Next throw: crack" = "Snart: en spricka";
 "Next up" = "På tur";
 "Next: {0}" = "Nästa: {0}";
 "Next: {0} · {1}" = "Nästa: {0} · {1}";
@@ -2460,6 +2463,8 @@
 "sound index unavailable" = "ljudlistan är inte tillgänglig";
 "surface" = "underlag";
 "surfaces" = "underlag";
+"tap" = "tryck";
+"taps" = "tryck";
 "ten" = "tio";
 "the gentlest" = "lättast";
 "the hardest" = "svårast";
@@ -2528,9 +2533,11 @@
 "{0} games" = "{0} matcher";
 "{0} games with you" = "{0} spel med dig";
 "{0} had {1} {2} left." = "{0} hade {1} {2} kvar.";
+"{0} has changed since you started it. Start a new one to play by the rules as they are now." = "{0} har ändrats sedan du började. Starta ett nytt spel med de nya reglerna.";
 "{0} has not thrown for a week" = "{0} har inte kastat på en vecka";
 "{0} hit the king" = "{0} träffade kungen";
 "{0} icon" = "{0}-ikon";
+"{0} is away. It is their turn: it keeps for a week." = "{0} är borta. Turen väntar i en vecka.";
 "{0} is now {1}." = "{0} är nu {1}.";
 "{0} is off the team." = "{0} har lämnat laget.";
 "{0} joins {1} at {2}." = "{0} går med i {1} på nivå {2}.";

@@ -30,6 +30,7 @@
 "(optional)" = "(optional)";
 "(you can skip it)" = "(you can skip it)";
 "+1 chip" = "+1 chip";
+"+1 run · +1 king" = "+1 run · +1 king";
 "+{0} chips" = "+{0} chips";
 ", drive" = ", drive";
 ", king down" = ", king down";
@@ -382,6 +383,7 @@
 "Cancel" = "Cancel";
 "Cancel request" = "Cancel request";
 "Cancelled" = "Cancelled";
+"Cannot come along: {0}. That takes the newest version of the game and being signed in." = "Cannot come along: {0}. That takes the newest version of the game and being signed in.";
 "Cannot continue this match" = "Cannot continue this match";
 "Cannot reach the pitch. Reconnecting…" = "Cannot reach the pitch. Reconnecting…";
 "Cannot reach the server" = "Cannot reach the server";
@@ -682,6 +684,7 @@
 "GET THE LINK" = "GET THE LINK";
 "GIFTS FROM THROWING WOOD" = "GIFTS FROM THROWING WOOD";
 "GO" = "GO";
+"GO WITHOUT THEM" = "GO WITHOUT THEM";
 "GOOD THROW" = "GOOD THROW";
 "GOT IT" = "GOT IT";
 "Game" = "Game";
@@ -2460,6 +2463,8 @@
 "sound index unavailable" = "sound index unavailable";
 "surface" = "surface";
 "surfaces" = "surfaces";
+"tap" = "tap";
+"taps" = "taps";
 "ten" = "ten";
 "the gentlest" = "the gentlest";
 "the hardest" = "the hardest";
@@ -2528,9 +2533,11 @@
 "{0} games" = "{0} games";
 "{0} games with you" = "{0} games with you";
 "{0} had {1} {2} left." = "{0} had {1} {2} left.";
+"{0} has changed since you started it. Start a new one to play by the rules as they are now." = "{0} has changed since you started it. Start a new one to play by the rules as they are now.";
 "{0} has not thrown for a week" = "{0} has not thrown for a week";
 "{0} hit the king" = "{0} hit the king";
 "{0} icon" = "{0} icon";
+"{0} is away. It is their turn: it keeps for a week." = "{0} is away. It is their turn: it keeps for a week.";
 "{0} is now {1}." = "{0} is now {1}.";
 "{0} is off the team." = "{0} is off the team.";
 "{0} joins {1} at {2}." = "{0} joins {1} at {2}.";

@@ -26,6 +26,58 @@ import Testing
     }
   }
 
+  /// A game kept by an older engine, or under older rules, cannot go on and never blocks a new one.
+  @Test(arguments: [HandGame.Mode.kubb, .baseball, .power, .kingrace, .many])
+  func aKeptGameOfOlderRulesGivesWay(_ mode: HandGame.Mode) throws {
+    try temporary { defaults, dir in
+      let first = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      #expect(first.kept(mode) == .none)
+      try first.begin(.init(mode: mode, seed: 7))
+      try first.close()
+      #expect(first.kept(mode) == .resumable)
+      #expect(throws: HandGame.Failure.self) { try first.begin(.init(mode: mode, seed: 8)) }
+      let file = dir.appending(path: mode.rawValue + ".json")
+      let text = try String(contentsOf: file, encoding: .utf8)
+      func keep(_ change: (inout [String: Any]) -> Void) throws {
+        var snap = try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        change(&snap)
+        try JSONSerialization.data(withJSONObject: snap).write(to: file)
+      }
+      func inside(_ snap: inout [String: Any], _ key: String, _ field: String, _ value: Any) {
+        var part = snap[key] as? [String: Any] ?? [:]
+        part[field] = value
+        snap[key] = part
+      }
+      try keep { inside(&$0, "engine", "match", "4.0") }
+      #expect(first.kept(mode) == .changed)
+      if mode != .kubb {
+        try keep { inside(&$0, "opts", "variantRev", 99) }
+        #expect(first.kept(mode) == .changed)
+      }
+      try Data("{".utf8).write(to: file)
+      #expect(first.kept(mode) == .unread)
+      try keep { inside(&$0, "engine", "match", "4.0") }
+      let next = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      try next.begin(.init(mode: mode, seed: 9))
+      #expect(next.active)
+      try next.close()
+      #expect(next.kept(mode) == .resumable)
+      try next.resume(mode)
+      #expect(next.active)
+    }
+  }
+
+  @Test func aRaceNobodyWonIsADeadHeat() throws {
+    func race(_ how: String) throws -> RaceScore {
+      try JSONDecoder().decode(RaceScore.self, from: Data(
+        #"{"game":"kingrace","phase":"over","how":"\#(how)","countdown":3000,"limit":300000,"kubbs":5,"lanes":{}}"#.utf8))
+    }
+    let level = try #require(race("dead heat").deadHeat(winner: nil))
+    #expect(level.title == gameText("Dead heat") && level.detail == gameText("Level to the last thousandth"))
+    #expect(try race("out").deadHeat(winner: nil)?.title == gameText("Dead heat"))
+    #expect(try race("king").deadHeat(winner: "B") == nil)
+  }
+
   @Test func waitingForAWeek() throws {
     let match = try JSONNode.parse(#"{"n":3,"seq":42,"claim":123000}"#)
     func claim(_ now: Int, own: String? = "A", observing: Bool = false,

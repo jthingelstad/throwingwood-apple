@@ -1500,6 +1500,18 @@ import KubbEngine
     return "\(away) \(AwayWords.other(nameOf(actor).uppercased(), kind))"
   }
 
+  /// The player whose turn it is and who is not here, in a match where a seat is kept for its
+  /// player (a mode's; the web's modes/pitch.js `awayLine`); nil when they are, for a
+  /// computer's turn and for this player's own.
+  public var awayPlayer: String? {
+    guard state == .match, let n = try? JSONNode.parse(need), n["kind"]?.string != "over", n["cpu"]?.bool != true,
+      let actor = try? pitchCall("shownActor", [("need", .raw(need)), ("ctx", context())]).string,
+      actor != "cpu", actor != pitch.you,
+      !pitch.members.contains(where: { $0["id"]?.string == actor && $0["connected"]?.bool == true })
+    else { return nil }
+    return nameOf(actor)
+  }
+
   public var actorDescription: String {
     guard let n = try? JSONNode.parse(need),
       let actor = try? pitchCall("shownActor", [("need", .raw(need)), ("ctx", context())]).string

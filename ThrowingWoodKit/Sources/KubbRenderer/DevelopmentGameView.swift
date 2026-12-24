@@ -59,6 +59,8 @@ public struct ModeGameView: View {
   @State private var bot = "beginner"
   @State private var innings = 6
   @State private var level: String
+  /// The mode whose kept game would not open.
+  @State private var unread: HandGame.Mode?
   @Environment(\.scenePhase) private var phase
   @Environment(\.displayScale) private var scale
   @Environment(\.accessibilityReduceMotion) private var reduced
@@ -244,7 +246,8 @@ public struct ModeGameView: View {
   }
 
   private func setup(_ game: HandGame) -> some View {
-    let saved = mode != .practice && ((try? game.save(mode).holdsUnfinished()) == true)
+    let found = game.kept(mode), kept = found == .resumable && unread == mode ? .unread : found
+    let saved = kept == .resumable
     let choices: [HandGame.Mode] = launch == nil ? [.kubb, .baseball, .practice] : mode.racing ? [.kingrace, .many] : []
     return HandCard {
       HStack {
@@ -274,6 +277,11 @@ public struct ModeGameView: View {
         Text(gameText("Each baseline kubb scores a run. Field kubbs score no runs."))
           .font(.subheadline)
       }
+      if kept == .changed || kept == .unread {
+        Text(gameText("This game cannot go on")).font(.headline)
+        Text(kept == .changed ? gameText("\(title) has changed since you started it. Start a new one to play by the rules as they are now.")
+          : gameText("The game you had going could not be read on this device. Start a new one."))
+      }
       if !saved && launch?.canStart == false {
         Text(RefusalWords.paused)
       } else {
@@ -298,7 +306,12 @@ public struct ModeGameView: View {
       }
       Button(saved ? gameText("Resume") + " · " + title : gameText("Play") + " · " + title) {
         shell.run {
-          if saved { try game.resume(mode) }
+          if saved {
+            do { try game.resume(mode) } catch {
+              unread = mode
+              throw error
+            }
+          }
           else {
             guard launch?.canStart != false else { throw PitchError.paused }
             if !mode.racing {
@@ -307,7 +320,8 @@ public struct ModeGameView: View {
             }
             let name: String = try launch?.playerName ?? game.board.names.roll(NameKind.player)?.text ?? Names.playerDefault(1)
             try game.begin(.init(mode: mode, name: name, level: mode.racing ? ThrowChoice.standard : level,
-                                 computer: bot, innings: innings))
+                                 computer: bot, innings: innings), replacing: kept == .unread)
+            unread = nil
           }
         }
       }
@@ -1259,6 +1273,9 @@ private struct HandInfo: Equatable {
         state.title = gameText("\(room.online.sideName(winner)) wins")
       } else { state.title = board.need?.winner?.winner == "A" ? gameText("You won") : gameText("You lost") }
       if let score = game.score { state.detail = words.finalScore(a: score.line["A"]?.R ?? 0, b: score.line["B"]?.R ?? 0) }
+      if let race = game.race, let said = race.deadHeat(winner: board.need?.winner?.winner) {
+        (state.title, state.detail) = (said.title, said.detail)
+      }
       if let said = verdict.words { (state.title, state.detail) = (said.title, said.detail) }
     } else if let race = game.race {
       let mine = race.lane ?? "A"
@@ -1310,6 +1327,9 @@ private struct HandInfo: Equatable {
       if let move = power.moves.first(where: { $0.id == power.armed }) {
         state.detail = ScreenWords.shared.label(move.name)
       }
+    }
+    if !state.over, let away = room?.awayLine {
+      state.detail = [state.detail, away].compactMap { $0 }.joined(separator: "\n")
     }
     if state != info { info = state }
   }
