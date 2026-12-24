@@ -187,7 +187,8 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   frames and makes the pitch calls it asks for. It is drawn as a light heads-up bar above the THROW button
   (`ThrowHud`, the web's `throw-hud.js`), with an idle ghost of the gesture
   (`ThrowGhost`). ARC and TILT slide from their closed plates. STAND has no plate: two
-  fingers walk the stance; VoiceOver keeps an adjustable Stand element. Clock, Linear and
+  fingers walk the stance; VoiceOver keeps an adjustable Stand element,
+  and Aim left and Aim right as actions on THROW. Clock, Linear and
   Direct are gone from the iPhone; their geometry stays for layout. On Apple TV throw with a remote click or a controller's A (`CouchThrow`,
   docs/TVOS.md "Playing on the TV").
   docs/RENDER.md "The meter".

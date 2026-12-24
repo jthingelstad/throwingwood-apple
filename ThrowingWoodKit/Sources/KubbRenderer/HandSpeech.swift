@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import KubbPitch
 
@@ -88,9 +89,18 @@ extension HandGame {
                  swinging: swinging, over: !board.playing && board.need?.kind == "over")
   }
 
+  var spokenAim: String? { board.spokenAim }
+}
+
+extension PitchSession {
   /// Said when VoiceOver has moved the aim: the picture shows it, and nothing else tells.
-  var spokenAim: String? {
-    HandSpeech.aim(metres: board.distance, x: board.scene.marker.map { $0.x } ?? 0)
+  public var spokenAim: String? {
+    guard let m = scene.marker else { return HandSpeech.aim(metres: distance, x: 0) }
+    // left and right as seen: the far side's thrower looks the other way down the pitch
+    let p = scene.projection(CGSize(width: 100, height: 100), camera)
+    let here = p.project(V3(m.x, m.y, 0)), across = p.project(V3(m.x + 1, m.y, 0))
+    let turned = if let here, let across { across.x < here.x } else { false }
+    return HandSpeech.aim(metres: distance, x: turned ? -m.x : m.x)
   }
 }
 
