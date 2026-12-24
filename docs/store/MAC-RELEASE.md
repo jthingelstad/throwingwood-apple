@@ -43,8 +43,9 @@ agent's drafts. The app was not run for this: anything marked "on hardware" is u
 All done, checked in `integration/4` on 2026-12-24.
 
 1. **Done:** `scripts/testflight.sh --mac --external` makes a build the store can take, and
-   every Mac upload has its final signature checked first. The export itself is unproven
-   until the first signed run.
+   every Mac upload has its final signature checked first. Tried
+   on 2026-12-24 without uploading: the archive of build 1028 (3.3.0), exported for the store,
+   passes `scripts/check-mac-export.py`. Apple has not been sent a store build yet.
 2. **Done:** the copyright line, the name "Throwing Wood" and Game Mode. Finder still shows
    "ThrowingWood": that is `PRODUCT_NAME`, which the scripts depend on.
 3. **Done:** a link to the privacy policy at the bottom of Settings (`settings-privacy`).
