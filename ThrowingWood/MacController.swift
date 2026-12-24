@@ -19,8 +19,18 @@ import SwiftUI
   private var held: [Axis: Action] = [:]
   private var repeats: [Axis: Task<Void, Never>] = [:]
 
-  func connect(_ model: GameModel, devices: [GCController] = GCController.controllers()) {
+  /// The controllers there are; the smoke check has its own.
+  var devices: () -> [GCController] = { GCController.controllers() }
+
+  /// Sets every handler again, the same controller's too: a lesson or a mode has had them.
+  func reclaim(_ model: GameModel) {
+    disconnect()
+    connect(model)
+  }
+
+  func connect(_ model: GameModel, devices: [GCController]? = nil) {
     self.model = model
+    let devices = devices ?? self.devices()
     let device = devices.first { $0.extendedGamepad != nil }
     guard controller !== device else { return }
     disconnect()

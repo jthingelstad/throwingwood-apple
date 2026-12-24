@@ -86,8 +86,15 @@ extension GameModel {
     case .pitches: showTab(.pitches)
     case .score: showSheet()
     case .howTo:
-      howToReturn = screen
-      screen = .howTo
+      if pitch?.engine.minor == "4.1" {
+        // over the pause menu, so a match waits and a practice opens again after the lesson
+        if screen == .match { screen = .menu }
+        if screen == .practice { screen = .practiceMenu }
+        openHowTo()
+      } else {
+        howToReturn = screen
+        screen = .howTo
+      }
     case .controls:
       mac.showControls = true
     case .menu, .back:

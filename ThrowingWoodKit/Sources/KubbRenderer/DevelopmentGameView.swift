@@ -1235,6 +1235,12 @@ private struct HandPitch: UIViewRepresentable {
   static func dismantleUIView(_ view: HandBoard, coordinator: ()) { view.stop() }
 }
 
+extension Notification.Name {
+  /// The hand's board has let go of the game controller: it takes the buttons' handlers while
+  /// it runs, so whoever had them before must set theirs again.
+  public static let handLeftController = Notification.Name("pitch.handLeftController")
+}
+
 /// The picture samples the hand without moving it. Only original touch,
 /// pointer, key and gamepad events can make an engine input.
 @MainActor private final class HandBoard: UIView {
@@ -1309,6 +1315,7 @@ private struct HandPitch: UIViewRepresentable {
     throwing = nil
     aiming = nil
     clearPad()
+    NotificationCenter.default.post(name: .handLeftController, object: nil)
   }
   override func layoutSubviews() {
     super.layoutSubviews()
