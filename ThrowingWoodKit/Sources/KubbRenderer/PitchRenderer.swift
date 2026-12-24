@@ -151,7 +151,10 @@ public enum PitchRenderer {
     }
     if let power = scene.forge {
       p.forge(power)
+      let blasts = scene.blasts ?? [], turned = scene.neighboursTurned
+      p.scorches(blasts, turned: turned)
       p.finishMode(scene)
+      p.fires(blasts, turned: turned, reduced: reduced)
       return
     }
     if scene.surface == .foam || scene.surface == .regolith {

@@ -2317,6 +2317,7 @@
 "Your account is deleted." = "Your account is deleted.";
 "Your badges" = "Your badges";
 "Your baton came to rest closest to the king." = "Your baton came to rest closest to the king.";
+"Your best move took {0} kubbs" = "Your best move took {0} kubbs";
 "Your best {0}" = "Your best {0}";
 "Your chips" = "Your chips";
 "Your chips today" = "Your chips today";
@@ -2387,6 +2388,7 @@
 "doubles" = "doubles";
 "drill" = "drill";
 "drills" = "drills";
+"earned {0}, spent {1}" = "earned {0}, spent {1}";
 "eight" = "eight";
 "end {0}{1}{2}" = "end {0}{1}{2}";
 "fades in {0} days" = "fades in {0} days";
@@ -2470,6 +2472,7 @@
 "punishment kubb" = "punishment kubb";
 "punishment kubbs" = "punishment kubbs";
 "race again" = "race again";
+"race.Left" = "race.Left";
 "race.level" = "race.level";
 "raise auto" = "raise auto";
 "raise {0}" = "raise {0}";
@@ -2615,6 +2618,7 @@
 "{0} plays as" = "{0} plays as";
 "{0} punishment kubbs placed" = "{0} punishment kubbs placed";
 "{0} regulars" = "{0} regulars";
+"{0} resigned" = "{0} resigned";
 "{0} resigned in the {1}." = "{0} resigned in the {1}.";
 "{0} s ahead" = "{0} s ahead";
 "{0} s behind" = "{0} s behind";
@@ -2668,6 +2672,9 @@
 "{0} · {1} raises" = "{0} · {1} raises";
 "{0} · {1}, at the king" = "{0} · {1}, at the king";
 "{0} · {1}, one strike to go" = "{0} · {1}, one strike to go";
+"{0}'s best move took {1} kubbs" = "{0}'s best move took {1} kubbs";
+"{0}'s bomb took the king" = "{0}'s bomb took the king";
+"{0}'s bomb took the king too soon" = "{0}'s bomb took the king too soon";
 "{0}'s games" = "{0}'s games";
 "{0}'s level" = "{0}'s level";
 "{0}'s pitch" = "{0}'s pitch";

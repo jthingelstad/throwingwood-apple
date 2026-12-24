@@ -437,6 +437,13 @@ import Testing
       #expect(try g.board.engine.hash() == hash)
       try g.tick(dt: 0.016, at: 0)
       try g.clock.resign(game: g, side: "A")
+      if let race = g.race, race.many != nil {
+        // out of it, and the computers play on: the end can show at once, your place final
+        #expect(race.computersOnly == true && race.phase != "over")
+        #expect(race.standings.last == "A" && race.standings.count == race.lanes.count)
+        #expect(race.place("A") == race.lanes.count)
+        #expect(race.outHeadline(me: "A").title == "You're out")
+      }
       for i in 1...650 where g.race?.phase != "over" {
         try g.tick(dt: 0.016, at: Double(i))
       }

@@ -47,6 +47,22 @@ struct PowerScore: Decodable {
   let cap: Int
   let armed: String?
   let frame: String
+  struct Side: Decodable { let earned, spent: Int }
+  /// The move that took the most, `felled` kubbs; empty until one has been used.
+  struct Best: Decodable { let move, side: String?, felled: Int? }
+  struct Totals: Decodable {
+    let A, B: Side?
+    let best: Best?
+    subscript(side: String) -> Side? { side == "B" ? B : A }
+    private enum Key: String, CodingKey { case A, B, best }
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: Key.self)
+      A = try c.decodeIfPresent(Side.self, forKey: .A)
+      B = try c.decodeIfPresent(Side.self, forKey: .B)
+      best = try? c.decodeIfPresent(Best.self, forKey: .best)
+    }
+  }
+  var totals: Totals?
 }
 
 /// Read from need().variant, never reconstructed from hits in the client.
@@ -223,6 +239,7 @@ struct BaseballScore: Decodable, Equatable {
   }
 
   private func field(_ step: Lesson) throws {
+    board.clearBlasts()
     try interrupt()
     try board.practice(throw: "easy")
     let v: ViewOutput = try board.read("new", #"{"mode":"practice","throw":"easy","scene":"day","lesson":"field","seed":7}"#)
@@ -247,6 +264,7 @@ struct BaseballScore: Decodable, Equatable {
   }
 
   private func launch(_ setup: Setup) throws {
+    board.clearBlasts()
     switch setup.mode {
     case .practice:
       try board.practice(throw: setup.level)

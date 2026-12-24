@@ -291,6 +291,8 @@ public struct MatchNeed: Decodable {
   public let kid: Bool?
   public let kind: String, side, team: String?, cpu: Bool?, setup: Setup?
   var variant: ModeView? = nil
+  /// A finished mode game in the engine's own words.
+  var lines: [String]? = nil
   public let turn, n, of: Int?, teams: [String: String]?, standing: [String: Int]?
   public let card: Card?, winner: Winner?, how, short: String?
   public internal(set) var ends: [End]?
