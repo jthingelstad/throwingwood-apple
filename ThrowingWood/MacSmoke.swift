@@ -186,6 +186,13 @@ import UIKit
         guard model.homeMode.shown(in: modes).id == next.id else { throw Failure.modes }
         try capture("home-" + next.id)
       }
+      // and the keyboard's arrows
+      for (by, id) in [(1, modes[1].id), (1, modes[2].id), (-1, modes[1].id)] {
+        _ = tester.perform(NSSelectorFromString("arrow:"), with: NSNumber(value: by))
+        try await Task.sleep(for: .milliseconds(300))
+        guard model.homeMode.shown(in: modes).id == id else { throw Failure.modeKeys }
+      }
+      model.homeMode.choose(modes[0])
       _ = tester.perform(NSSelectorFromString("settings"))
       try await Task.sleep(for: .milliseconds(400))
       guard model.settingsOver else { throw Failure.settings }
@@ -338,7 +345,7 @@ import UIKit
 
   private enum Failure: Error {
     case endpoints, home, signIn, account, signOut, board, throwing, menu
-    case modes, stance, restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger, scroll
+    case modes, modeKeys, stance, restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger, scroll
   }
 }
 #endif
