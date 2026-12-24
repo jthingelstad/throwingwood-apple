@@ -76,6 +76,26 @@ import Testing
     #expect(kept["pieces"]?.items.count == rest.count && kept["pieces"]?.items.first?["x"]?.double == 0.1)
     #expect(kept["paint"]?["brush"]?.double == 0.2)
   }
+
+  /// A mode's snapshot can be too big alone (Kubb 99's late race): it goes last, and only
+  /// in a mode's report, never Kubb's.
+  @Test func onlyAModesReportDropsTheSnapshotBefore() throws {
+    let huge = String(repeating: "x", count: 70_000)
+    func report(_ more: [(String, JS)]) -> PitchReport {
+      var trail = ReportTrail(snapshot: huge)
+      trail.append(JSONText(#"{"type":"raise"}"#), snapshot: huge)
+      return PitchReport(
+        fields: [("mode", .string("solo"))] + more, ids: [], trail: trail, candidates: [], pieces: [],
+        practiceBefore: nil, surface: "grass")
+    }
+    let sent = try JSONNode.parse(
+      report([("variant", .string("speed")), ("game", .string("many"))]).feedback("One more race"))
+    #expect(sent["dropped"]?.items.compactMap(\.string) == ["history", "pieces", "after", "before"])
+    #expect(sent["snapshots"]?["before"]?.isNull == true && sent["text"]?.string == "One more race")
+    #expect(sent["variant"]?.string == "speed" && sent["game"]?.string == "many")
+    #expect(throws: PitchError("too-big")) { try report([]).feedback("Kubb") }
+  }
+
   /// The picture (the web's src/net/paint.js pictureBounds, footprint and src/ui/paint.js
   /// pictureFit): its box, a standing and a lying kubb, and the mapping both ways.
   @Test func thePictureShowsThePitchAndItsPieces() throws {

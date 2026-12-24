@@ -84,9 +84,9 @@ extension GameModel {
   }
 
   /// Whether the home may show the card now: nothing else over it (the opening, a Locker
-  /// card, a page, a sheet), and the gifts are the signed-in account's.
+  /// card, a page, a sheet, a game mode), and the gifts are the signed-in account's.
   func giftsShowable(opening: Bool, lockerCard: Bool) -> Bool {
-    gifts != nil && giftsFor != nil && giftsFor == account.account?.id && !opening && !lockerCard && screen == .home && homePath.isEmpty && accountSheet == nil && !settingsOver
+    gifts != nil && giftsFor != nil && giftsFor == account.account?.id && !opening && !lockerCard && screen == .home && modeLaunch == nil && homePath.isEmpty && accountSheet == nil && !settingsOver
       && error == nil && notice == nil && update != .updateToKeepPlaying && webReplay == nil
       && homeWho.signedIn
   }

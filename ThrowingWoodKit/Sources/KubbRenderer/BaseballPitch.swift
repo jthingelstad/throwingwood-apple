@@ -16,6 +16,8 @@ import Observation
   private var starting = false
   private var closed = false
   private(set) var refused = false
+  /// Why the last start was refused, when there are words for it.
+  private(set) var refusal: String?
 
   struct Server {
     let socket: URL
@@ -141,7 +143,7 @@ import Observation
       case .connecting, .reconnecting: break
       case .update: throw PitchError("version")
       case .elsewhere: throw PitchError("active-elsewhere")
-      default: throw PitchError(online.pitch.finalError?.code ?? "join")
+      default: throw online.pitch.finalError ?? PitchError("join")
       }
       try online.tick(1.0 / 60)
       try await Task.sleep(for: .milliseconds(16))
@@ -203,10 +205,12 @@ import Observation
     starting = true
     defer { starting = false }
     refused = false
+    refusal = nil
     guard online.stage == .lobby, !online.players("A").isEmpty, !online.players("B").isEmpty,
       try online.controller.roomEngine()["engine"]?.string == "4.1" || online.pitch.variant == nil,
       try await online.start(seed: seed, at: MatchClock.start().json) else {
       refused = true
+      refusal = online.note.isEmpty ? nil : online.note
       throw PitchError("start-refused")
     }
   }

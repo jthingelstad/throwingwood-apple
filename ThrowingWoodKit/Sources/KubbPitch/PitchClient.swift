@@ -712,7 +712,8 @@ import Foundation
       }
     case "error":
       let error = PitchError(
-        msg["code"]?.string ?? "bad-message", msg["message"]?.string ?? "", re: msg["re"]?.string)
+        msg["code"]?.string ?? "bad-message", msg["message"]?.string ?? "", re: msg["re"]?.string,
+        why: msg["why"]?.string)
       let id = msg["id"]?.string ?? msg["id"]?.int.map(String.init)
       if error.code == "elsewhere" {
         // one device in use (server 42): a joined watcher watches on without its card; a

@@ -59,6 +59,8 @@ struct ReportCard: View {
   }
 
   let model: GameModel, report: PitchReport
+  /// Closes the card where a game mode shows it, over its own screens.
+  var done: (@MainActor () -> Void)?
   @State private var kind: Kind
   @State private var happened = ""
   @State private var should = ""
@@ -69,8 +71,9 @@ struct ReportCard: View {
   @State private var status = ""
   @FocusState private var typing: String?
 
-  init(model: GameModel, report: PitchReport, kind: Kind? = nil) {
+  init(model: GameModel, report: PitchReport, kind: Kind? = nil, done: (@MainActor () -> Void)? = nil) {
     self.model = model
+    self.done = done
     self.report = report
     _kind = State(initialValue: kind ?? (report.hasLastThrow ? .throw : .feedback))
     #if targetEnvironment(simulator)
@@ -171,6 +174,7 @@ struct ReportCard: View {
   }
 
   private func close() {
+    if let done { return done() }
     model.report = nil
     model.screen = model.reportReturn
   }
@@ -181,6 +185,25 @@ struct ReportCard: View {
   ) -> some View {
     ReportField(
       label: label, value: value, limit: limit, lines: lines, hint: hint, typing: $typing, sending: sending)
+  }
+}
+
+/// The feedback card over a game mode's board, which is a screen of its own: the room and
+/// colours GameView gives the card over Kubb.
+struct ModeFeedback: View {
+  let model: GameModel, report: PitchReport
+  let done: @MainActor () -> Void
+
+  var body: some View {
+    GeometryReader { g in
+      let i = g.safeAreaInsets
+      ReportCard(model: model, report: report, done: done)
+        .environment(\.reportViewport, g.size)
+        .environment(\.screenGeometry, ScreenGeometry(
+          size: CGSize(width: g.size.width + i.leading + i.trailing, height: g.size.height + i.top + i.bottom),
+          safe: ScreenInsets(top: i.top, left: i.leading, bottom: i.bottom, right: i.trailing)))
+        .environment(\.colorScheme, SkinStore.shared.skin.light ? .light : .dark)
+    }
   }
 }
 

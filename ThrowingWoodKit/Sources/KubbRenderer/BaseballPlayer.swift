@@ -66,7 +66,7 @@ import Observation
 
   func send() async throws {
     guard owner == nil else { throw PitchError("account-changed") }
-    try await api.start(email: email, newsletter: false)
+    try await api.start(email: email, newsletter: false, language: ScreenWords.shared.language)
     sent = true
   }
 
