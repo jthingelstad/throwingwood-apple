@@ -86,7 +86,7 @@ import XCTest
     HomeAccountChipTests.pastTheOpening(app)
     shows("Speed Kubb")
     control("mode-play").tap()
-    XCTAssertTrue(control("hand.start").waitForExistence(timeout: 30) || control("hand.resume").exists)
+    XCTAssertTrue(control("hand.start").waitForExistence(timeout: 30) || control("hand.resume").exists || control("hand.game.kingrace").exists)
   }
 
   func testTheArrowsTheListAndTheLevel() {

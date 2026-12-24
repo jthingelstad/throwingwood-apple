@@ -155,7 +155,7 @@ struct BaseballScore: Decodable, Equatable {
   private var miss: (reason: HandThrow.Miss, at: TimeInterval)?
   private let lag: TimeInterval
   static let learned = "pitch.handTaught"
-  static let levelKey = "pitch.handLevel"
+  nonisolated static let levelKey = "pitch.handLevel"
   var active: Bool { current != nil || replay != nil }
   var swinging: Bool { hand?.aimLocked == true }
   var score: BaseballScore? { board.need?.variant?.baseball }

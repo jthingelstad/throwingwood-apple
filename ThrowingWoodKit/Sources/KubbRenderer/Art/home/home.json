@@ -57,5 +57,23 @@
         "sha256": "67a3377f4946dac74ff33d4c2a3842dc8f504bf0bc3a6516c8f506c86237b361"
       }
     }
+  ],
+  "rules": [
+    {
+      "file": "baseball-rule-1.png",
+      "sha256": "490bfa9c1d3f32b063973adb8d61fe76483a754a271d8240a3e51697c99bc44f"
+    },
+    {
+      "file": "baseball-rule-2.png",
+      "sha256": "d919c21ca80e99cac657368a700090a99dab5b8e1fc6c84d624e9dd71fe61e69"
+    },
+    {
+      "file": "baseball-rule-3.png",
+      "sha256": "997761c62e363ce7a421ff1b21af31146bfbb35830812ae16ff5f907b66a9aa3"
+    },
+    {
+      "file": "baseball-rule-4.png",
+      "sha256": "5dd38486d740e3a7b488ad96c1f48af81b89ec4edc401af7dc4e35e44d03c1f0"
+    }
   ]
 }

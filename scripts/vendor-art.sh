@@ -11,7 +11,9 @@
 #
 # The game modes' pictures on Home (the web's modes.jsx and src/modes/*) come at HOME_REF, into
 # Art/home, with home.json: their order, base colours and the scenery's numbers as the web's
-# source has them. SVGs, which `VectorArt` draws at the size a screen asks for.
+# source has them. SVGs, which `VectorArt` draws at the size a screen asks for. The pictures
+# beside Baseball's rules are drawn as PNGs by the web's resvg, so a sync needs the web
+# checkout's packages installed.
 #
 # Never edit the files here: the web renders them (tools/render-art.mjs), then move REF.
 set -euo pipefail
@@ -50,16 +52,16 @@ for s in chips:
         bad.append(f"missing {rel}")
     elif hashlib.sha256(open(p, "rb").read()).hexdigest() != s["sha256"]:
         bad.append(f"changed {rel}")
-home = json.load(open(os.path.join(dest, "home", "home.json")))["modes"]
-for mode in home:
-    for s in (mode["art"], mode["scenery"]):
-        rel = "home/" + s["file"]
-        named.add(rel)
-        p = os.path.join(dest, rel)
-        if not os.path.isfile(p):
-            bad.append(f"missing {rel}")
-        elif hashlib.sha256(open(p, "rb").read()).hexdigest() != s["sha256"]:
-            bad.append(f"changed {rel}")
+look = json.load(open(os.path.join(dest, "home", "home.json")))
+home = look["modes"]
+for s in [mode[k] for mode in home for k in ("art", "scenery")] + look["rules"]:
+    rel = "home/" + s["file"]
+    named.add(rel)
+    p = os.path.join(dest, rel)
+    if not os.path.isfile(p):
+        bad.append(f"missing {rel}")
+    elif hashlib.sha256(open(p, "rb").read()).hexdigest() != s["sha256"]:
+        bad.append(f"changed {rel}")
 for d, _, files in os.walk(dest):
     for f in files:
         rel = os.path.relpath(os.path.join(d, f), dest)
@@ -127,6 +129,7 @@ case "${1:-}" in
     mkdir "$tmp/home"
     git -C "$source_dir" archive "$HOME_REF" src/ui/look src/modes src/styles/game | tar -x -C "$tmp/home"
     home "$tmp/home"
+    node "$root/scripts/vendor-rules-art.mjs" "$source_dir" "$tmp/home/src/modes/baseball/how.js" "$dest/home"
     check
     ;;
   check) check ;;

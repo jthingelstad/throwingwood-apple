@@ -50,6 +50,12 @@ import UIKit
       try await Task.sleep(for: .seconds(2))
       return try await take(name, 60)
     }
+    if name != "home" {
+      // the match kept for this picture, as its card's RESUME opens it: never Home, nor a new one
+      model.solo()
+      try await Task.sleep(for: .seconds(2))
+      guard model.screen == .match, board(window) != nil else { throw Failure.resume }
+    }
     guard env["TW_MAC_STORE_THROW"] == "1" else { return try await take(name, name == "home" ? 1 : 60) }
     guard let view = board(window), let timing = view.pitch.dial.timing else { throw Failure.board }
     try await take(name + "-aim")

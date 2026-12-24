@@ -318,6 +318,7 @@
 "Baton stays level." = "El palo se mantiene horizontal.";
 "Batons" = "Palos";
 "Batons keep coming in the last inning" = "En la última entrada no se acaban los palos";
+"Batons keep coming until three strikes. Tied after {0}? Most kings wins, then a throw-off: one baton each, away first." = "Sigues lanzando hasta sumar tres strikes. Si hay empate tras {0} entradas, gana quien haya derribado más reyes. Si sigue el empate, cada equipo lanza un palo. Empieza el visitante.";
 "Beach" = "Playa";
 "Beat the Pro bot" = "Vence al bot Pro";
 "Beat the Pro bot in different modes." = "Vence al bot Pro en distintos modos.";
@@ -1193,6 +1194,7 @@
 "One more baton this turn" = "Un palo más este turno";
 "One more baton this turn." = "Un palo más este turno.";
 "One more ends the half" = "Uno más y acaba la media entrada";
+"One move a baton. The meter holds {0}. Topple the king early and you still lose, whatever knocked him over." = "Una jugada por palo. El medidor admite hasta {0}. Si el rey cae antes de tiempo, pierdes sin importar qué lo derribó.";
 "One move a throw" = "Una jugada por lanzamiento";
 "One of the first 100 players with an account." = "Entre los primeros 100 jugadores con cuenta.";
 "One of the first 25 players to make a pitch." = "Entre los primeros 25 jugadores que crearon un campo.";
@@ -2351,6 +2353,7 @@
 "Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps." = "Tus clics fueron irregulares. Puede que el televisor esté suavizando la imagen. Prueba a activar el modo de juego en los ajustes de imagen del televisor.";
 "Your emotes" = "Tus gestos";
 "Your feedback" = "Tus comentarios";
+"Your field holds {0}. One more and your pitch cracks. {1} cracks and you are out." = "En tu campo caben {0}. Uno más y se abre una grieta. Con {1} grietas quedas fuera.";
 "Your first King Race time" = "Tu primer tiempo en King Race";
 "Your game is open in another tab" = "Tu partida está abierta en otra pestaña";
 "Your game is waiting" = "Tu partida te espera";
@@ -2666,6 +2669,7 @@
 "{0} pitches. The ones you made come first." = "{0} campos. Los que creaste aparecen primero.";
 "{0} played" = "{0} por jugar";
 "{0} players" = "{0} jugadores";
+"{0} players, each on their own pitch, all at once. The last one in wins." = "{0} jugadores a la vez, cada uno en su campo. Gana quien quede en juego al final.";
 "{0} playing" = "{0} jugando";
 "{0} plays as" = "{0} juega como";
 "{0} punishment kubbs placed" = "{0} kubbs de castigo colocados";
@@ -2746,6 +2750,7 @@
 "{0}. Show all modes" = "{0}. Mostrar todos los modos";
 "{0}. Try again" = "{0}. Vuelve a intentarlo";
 "{0}. Your profile" = "{0}. Tu perfil";
+"{0}: how well the computer plays" = "{0}: nivel de juego de la computadora";
 "{0}: {1} of 5 kubbs down" = "{0} · {1} de 5 kubbs derribados";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0} · {1} de 5 kubbs derribados · Palos {2}{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0} · {1} de 5 kubbs derribados · Palos {2}{3}";

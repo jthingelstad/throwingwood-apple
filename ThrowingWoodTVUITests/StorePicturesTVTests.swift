@@ -62,7 +62,6 @@ import XCTest
     XCTAssertTrue(row.waitForExistence(timeout: 30), home)
     if scene == "baseball" { take("home") }
     choose(row)
-    if mode == "many" { choose(app.buttons["hand.mode.many"]) }
     choose(app.buttons["hand.resume"])
     let board = app.descendants(matching: .any)["hand.board"].firstMatch
     XCTAssertTrue(board.waitForExistence(timeout: 25))

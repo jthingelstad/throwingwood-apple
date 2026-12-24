@@ -52,11 +52,12 @@ import XCTest
       app.launch()
       HomeAccountChipTests.pastTheOpening(app)
       HomeModesTests.open(app, mode)
-      if let game { tap("hand.mode." + game) }
+      XCTAssertTrue(control("hand.exit").waitForExistence(timeout: 30))
+      if let game, control("hand.mode." + game).exists { tap("hand.mode." + game) }
     }
     open()
     if control("hand.resume").waitForExistence(timeout: 3) { tap("hand.resume"); leave(); app.terminate(); open() }
-    tap("hand.start")
+    tap(mode == "speed" ? "hand.game." + (game ?? "kingrace") : "hand.start")
     XCTAssertTrue(control("hand.status").waitForExistence(timeout: 12))
     Thread.sleep(forTimeInterval: 4)
     for wait in [2.1, 0.8, 9] {
@@ -115,8 +116,8 @@ import XCTest
       app.launch()
       HomeAccountChipTests.pastTheOpening(app)
       HomeModesTests.open(app, mode)
-      XCTAssertTrue(control("hand.start").waitForExistence(timeout: 30) || control("hand.resume").exists)
-      if let game { tap("hand.mode." + game) }
+      XCTAssertTrue(control("hand.exit").waitForExistence(timeout: 30))
+      if let game, control("hand.mode." + game).exists { tap("hand.mode." + game) } // the other one is waiting
     }
     // out of Kubb 99 the end shows at once, and again when the others are done
     func resign(_ out: () -> Void = {}) {
@@ -139,7 +140,7 @@ import XCTest
     // a game an earlier test left behind
     if control("hand.resume").exists { tap("hand.resume"); resign(); app.terminate(); open() }
     picture("setup")
-    tap("hand.start")
+    tap(mode == "speed" ? "hand.game." + (game ?? "kingrace") : "hand.start")
     Thread.sleep(forTimeInterval: 1.2)
     picture("start")
     XCTAssertTrue(control("hand.status").waitForExistence(timeout: 12))

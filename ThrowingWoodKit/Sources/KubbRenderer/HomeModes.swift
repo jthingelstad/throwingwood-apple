@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import KubbPitch
 import Observation
 
@@ -86,6 +87,8 @@ public enum HomeModeWords {
   public static var sub: String { gameText("The same wood and the same throw, with different rules.") }
   public static var close: String { gameText("CLOSE") }
   public static var levels: String { gameText("Who do you play?") }
+  public static var how: String { gameText("How it plays") }
+  public static var howLine: String { gameText("What changes from Kubb") }
 }
 
 @MainActor public enum HomeModes {
@@ -94,9 +97,8 @@ public enum HomeModeWords {
     let rows = ModeLaunch.home(access: access, player: player, defaults: defaults)
     guard !rows.isEmpty else { return [] }
     return [HomeMode(id: HomeMode.kubb)] + rows.map { row in
-      // Power Kubb is a beta in this release whatever the api says (the web's betaOnRelease)
       HomeMode(id: row.id, locked: row.locked, resumeOnly: !row.locked && !access.offers(row.id),
-               beta: row.id == "power" || access.list?.beta.contains(row.id) == true)
+               beta: access.isBeta(row.id))
     }
   }
 
@@ -174,6 +176,8 @@ public enum HomeArt {
     }
     let look: Look
     let modes: [Mode]
+    /// The pictures beside Baseball's rules, in the page's order.
+    let rules: [File]
   }
   /// The web's numbers on .lk-scenery: what lies over the picture and how much, its colour,
   /// the time from one to the next, and on a tall screen its share of the height and where
@@ -191,6 +195,13 @@ public enum HomeArt {
   }()
   public static let look = manifest?.look ?? Look(dim: 0, saturation: 1, fade: 0, tall: 1, fadeFrom: 1, over: "#000000")
   static func base(_ id: String) -> CGColor? { manifest?.modes.first { $0.id == id }.flatMap { VectorArt.color($0.base) } }
+
+  static func rule(_ n: Int) -> CGImage? {
+    guard let rules = manifest?.rules, rules.indices.contains(n),
+      let url = Bundle.module.url(forResource: rules[n].file, withExtension: nil, subdirectory: "Art/home"),
+      let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    return CGImageSourceCreateImageAtIndex(source, 0, nil)
+  }
 
   static func picture(_ id: String, scenery: Bool) -> VectorArt? {
     guard let mode = manifest?.modes.first(where: { $0.id == id }) else { return nil }

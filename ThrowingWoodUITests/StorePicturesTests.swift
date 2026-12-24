@@ -104,7 +104,7 @@ import XCTest
     let app = try launch(scene, as: "solo-modes/" + mode)
     HomeAccountChipTests.pastTheOpening(app)
     HomeModesTests.open(app, card)
-    if mode == "many" { tap(app, "hand.mode.many") }
+    if mode == "many", !control(app, "hand.resume").waitForExistence(timeout: 5) { tap(app, "hand.mode.many") }
     tap(app, "hand.resume")
     return app
   }

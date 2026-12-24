@@ -318,6 +318,7 @@
 "Baton stays level." = "De werpstok blijft recht.";
 "Batons" = "Werpstokken";
 "Batons keep coming in the last inning" = "In de laatste inning blijven er werpstokken komen";
+"Batons keep coming until three strikes. Tied after {0}? Most kings wins, then a throw-off: one baton each, away first." = "Je krijgt werpstokken tot je drie slag hebt. Gelijk na {0} innings? Wie de meeste koningen heeft, wint. Nog steeds gelijk? Dan beslissende worpen: elk één werpstok, het uitteam begint.";
 "Beach" = "Strand";
 "Beat the Pro bot" = "Versla de Probot";
 "Beat the Pro bot in different modes." = "Versla de Probot in verschillende spelvormen.";
@@ -1193,6 +1194,7 @@
 "One more baton this turn" = "Eén werpstok extra in deze beurt";
 "One more baton this turn." = "Eén werpstok extra in deze beurt.";
 "One more ends the half" = "Nog één en de halve inning is voorbij";
+"One move a baton. The meter holds {0}. Topple the king early and you still lose, whatever knocked him over." = "Eén actie per werpstok. In de meter past {0}. Valt de koning te vroeg, dan verlies je, wat hem ook omgooide.";
 "One move a throw" = "Eén actie per worp";
 "One of the first 100 players with an account." = "Een van de eerste 100 spelers met een account.";
 "One of the first 25 players to make a pitch." = "Een van de eerste 25 spelers die een veld maakten.";
@@ -2351,6 +2353,7 @@
 "Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps." = "Je klikte ongelijk. Misschien maakt de tv het beeld vloeiender. Zet de spelmodus aan bij de beeldinstellingen van de tv, dat helpt.";
 "Your emotes" = "Je emotes";
 "Your feedback" = "Je feedback";
+"Your field holds {0}. One more and your pitch cracks. {1} cracks and you are out." = "In je veld passen er {0}. Nog één erbij en je veld barst. Na {1} barsten lig je eruit.";
 "Your first King Race time" = "Je eerste tijd in King Race";
 "Your game is open in another tab" = "Je partij is open in een ander tabblad";
 "Your game is waiting" = "Je partij wacht op je";
@@ -2666,6 +2669,7 @@
 "{0} pitches. The ones you made come first." = "{0} velden. De velden die je zelf maakte, staan eerst.";
 "{0} played" = "{0} voor spelen";
 "{0} players" = "{0} spelers";
+"{0} players, each on their own pitch, all at once. The last one in wins." = "{0} spelers, ieder op een eigen veld, allemaal tegelijk. Wie als laatste overblijft, wint.";
 "{0} playing" = "Nu op het veld: {0}";
 "{0} plays as" = "{0} speelt als";
 "{0} punishment kubbs placed" = "{0} strafkubbs geplaatst";
@@ -2746,6 +2750,7 @@
 "{0}. Show all modes" = "{0}. Toon alle spelvormen";
 "{0}. Try again" = "{0}. Probeer opnieuw";
 "{0}. Your profile" = "{0}. Je profiel";
+"{0}: how well the computer plays" = "{0}: hoe goed de computer speelt";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} van 5 kubbs om";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} van 5 kubbs om, werpstokken: {2}{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} van 5 kubbs om, werpstokken: {2}{3}";

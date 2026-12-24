@@ -318,6 +318,7 @@
 "Baton stays level." = "Baton stays level.";
 "Batons" = "Batons";
 "Batons keep coming in the last inning" = "Batons keep coming in the last inning";
+"Batons keep coming until three strikes. Tied after {0}? Most kings wins, then a throw-off: one baton each, away first." = "Batons keep coming until three strikes. Tied after {0}? Most kings wins, then a throw-off: one baton each, away first.";
 "Beach" = "Beach";
 "Beat the Pro bot" = "Beat the Pro bot";
 "Beat the Pro bot in different modes." = "Beat the Pro bot in different modes.";
@@ -1193,6 +1194,7 @@
 "One more baton this turn" = "One more baton this turn";
 "One more baton this turn." = "One more baton this turn.";
 "One more ends the half" = "One more ends the half";
+"One move a baton. The meter holds {0}. Topple the king early and you still lose, whatever knocked him over." = "One move a baton. The meter holds {0}. Topple the king early and you still lose, whatever knocked him over.";
 "One move a throw" = "One move a throw";
 "One of the first 100 players with an account." = "One of the first 100 players with an account.";
 "One of the first 25 players to make a pitch." = "One of the first 25 players to make a pitch.";
@@ -2351,6 +2353,7 @@
 "Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps." = "Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps.";
 "Your emotes" = "Your emotes";
 "Your feedback" = "Your feedback";
+"Your field holds {0}. One more and your pitch cracks. {1} cracks and you are out." = "Your field holds {0}. One more and your pitch cracks. {1} cracks and you are out.";
 "Your first King Race time" = "Your first King Race time";
 "Your game is open in another tab" = "Your game is open in another tab";
 "Your game is waiting" = "Your game is waiting";
@@ -2666,6 +2669,7 @@
 "{0} pitches. The ones you made come first." = "{0} pitches. The ones you made come first.";
 "{0} played" = "{0} played";
 "{0} players" = "{0} players";
+"{0} players, each on their own pitch, all at once. The last one in wins." = "{0} players, each on their own pitch, all at once. The last one in wins.";
 "{0} playing" = "{0} playing";
 "{0} plays as" = "{0} plays as";
 "{0} punishment kubbs placed" = "{0} punishment kubbs placed";
@@ -2746,6 +2750,7 @@
 "{0}. Show all modes" = "{0}. Show all modes";
 "{0}. Try again" = "{0}. Try again";
 "{0}. Your profile" = "{0}. Your profile";
+"{0}: how well the computer plays" = "{0}: how well the computer plays";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} of 5 kubbs down";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} of 5 kubbs down, {2} batons{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} of 5 kubbs down, {2} baton{3}";
