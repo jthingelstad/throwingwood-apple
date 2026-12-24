@@ -16,7 +16,7 @@ final class AttractTests: XCTestCase {
       try? FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
       try? XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appending(path: name + ".png"))
     }
-    let app = XCUIApplication()
+    let app = tvApp()
     if let port = env["TV_PITCH_PORT"] {
       app.launchEnvironment["PITCH_DEV_PORT"] = port
       app.launchEnvironment["API_DEV_PORT"] = port

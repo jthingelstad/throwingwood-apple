@@ -201,8 +201,10 @@ struct DisplayRoot: View {
           }
         }
         .id(launch.id) // A moved spectator opens a new room in the same cover.
+        .focusProbed()
       }
     }
+    .focusProbed()
     #endif
   }
 }

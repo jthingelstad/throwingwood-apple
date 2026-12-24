@@ -6,7 +6,7 @@ import XCTest
 /// lets go of it.
 final class TVPlayTests: XCTestCase {
   @MainActor func testPlayTheComputerTakesTheRemote() {
-    let app = XCUIApplication()
+    let app = tvApp()
     // measured already, so the match opens on its first throw, not the latency check
     app.launchArguments += ["-tv.latency", "<real>0.05</real>"]
     app.launchArguments += ["-pitch.handTaught", "YES"]

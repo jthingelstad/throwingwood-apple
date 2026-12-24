@@ -26,7 +26,7 @@ final class RemoteTests: XCTestCase {
     }
     let (data, _) = try await URLSession.shared.data(from: base.appending(path: "state"))
     let peer = try JSONDecoder().decode(Peer.self, from: data)
-    let app = XCUIApplication()
+    let app = tvApp()
     app.launchEnvironment["PITCH_DEV_PORT"] = String(peer.port)
     app.launchEnvironment["API_DEV_PORT"] = String(peer.port)
     app.launchEnvironment["TV_PITCH_PROBE"] = "1"
@@ -41,7 +41,7 @@ final class RemoteTests: XCTestCase {
     XCTAssertTrue(shown.waitForExistence(timeout: 60))
     let screensaverCode = shown.label
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually(5) { host.hasFocus })
+    XCTAssertTrue(eventually(5) { focused(host, in: app) })
     XCUIRemote.shared.press(.select)
     takeTheFocusedScene(app)
     let code = app.staticTexts["pitch-code"]
@@ -55,7 +55,7 @@ final class RemoteTests: XCTestCase {
     XCTAssertFalse(app.descendants(matching: .any)["kiosk-countdown"].exists, "no countdown on a pitch hosted by hand")
     XCTAssertTrue(start.exists, "nothing started by itself: still the lobby")
     shot("11-hosted-by-hand")
-    XCTAssertTrue(eventually(10) { start.hasFocus })
+    XCTAssertTrue(eventually(10) { focused(start, in: app) })
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(eventually(30) { !start.exists }, "START MATCH from the remote")
     // the score bug says what its numbers are, in the iPhone's words (QA tvos 4)
@@ -73,7 +73,7 @@ final class RemoteTests: XCTestCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(question.waitForExistence(timeout: 10), "Menu in a hosted match asks before leaving")
     XCTAssertTrue(app.staticTexts["Leave this pitch?"].exists)
-    XCTAssertTrue(eventually(5) { stay.hasFocus }, "STAY has the focus")
+    XCTAssertTrue(eventually(5) { focused(stay, in: app) }, "STAY has the focus")
     shot("15-leave-this-pitch")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(eventually(5) { !question.exists }, "STAY closes the question")

@@ -21,7 +21,7 @@ final class LobbyComputersTests: XCTestCase {
     }
     let (data, _) = try await URLSession.shared.data(from: try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/state")))
     let peer = try JSONDecoder().decode(Peer.self, from: data)
-    let app = XCUIApplication()
+    let app = tvApp()
     app.launchEnvironment["PITCH_DEV_PORT"] = String(peer.port)
     app.launchEnvironment["API_DEV_PORT"] = String(peer.port)
     app.launch()
