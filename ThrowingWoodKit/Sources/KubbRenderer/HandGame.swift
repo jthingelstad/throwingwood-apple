@@ -192,7 +192,7 @@ struct BaseballScore: Decodable, Equatable {
     scene.speedLane = mode.racing ? status?.race?.lane ?? "A" : nil
     scene.speedBoard = mode.racing ? status?.race.map { clock.board($0, replaying: replay != nil) } : nil
     scene.sidePitches = mode.racing ? (status?.race == nil ? [:] : clock.beside) : nil
-    if mode == .many, let race = status?.race { clock.dress(&scene, race, reduced: board.reduceMotion) }
+    if mode == .many, let race = status?.race { clock.dress(&scene, race, reduced: board.reduceMotion, replaying: replay != nil) }
     if !aiming || !live || board.need?.kind == "over" {
       scene.arc = nil
       scene.marker = nil

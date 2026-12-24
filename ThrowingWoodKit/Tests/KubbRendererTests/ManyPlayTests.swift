@@ -81,6 +81,23 @@ import Testing
     #expect(try Self.race(["B": #""out":"cracked""#, "C": #""out":"cracked""#]).besides("A", was: ["D", "C"]) == ["D", "C"])
   }
 
+  /// A replay never runs the race's clock: a kubb sent to you stands all the same.
+  @Test func aReplayKeepsTheKubbsSentToYou() throws {
+    let suite = UUID().uuidString, defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let clock = RaceClock(defaults: defaults)
+    let race = try Self.race(["A": #""clock":9000,"field":[{"id":"f1","from":"B","at":5000,"x":1,"y":6}]"#])
+    func dressed(replaying: Bool) throws -> [Piece] {
+      var scene = try JSONDecoder().decode(PitchScene.self, from: Data(#"{"surface":"grass","set":"classic","items":[]}"#.utf8))
+      scene.items = [Piece(id: "f1", kind: "kubb", team: "B", x: 1, y: 6, z: 0.075, qw: 1, qx: 0, qy: 0, qz: 0)]
+      clock.many.look(race, ms: clock.raced(race, replaying: replaying), now: 1)
+      clock.dress(&scene, race, reduced: false, replaying: replaying)
+      return scene.items
+    }
+    #expect(try dressed(replaying: false).isEmpty)
+    #expect(try dressed(replaying: true).first?.sent?.from == "B")
+  }
+
   @Test func numbersNeverLieOverEachOther() {
     let kubbs = (0..<4).map { (id: "\($0)", box: CGRect(x: 100 + Double($0) * 6, y: 100, width: 10, height: 20)) }
     let laid = Painter.laid(kubbs.map { ($0.id, $0.box.midX, 100, 20, 16) }, over: kubbs)
