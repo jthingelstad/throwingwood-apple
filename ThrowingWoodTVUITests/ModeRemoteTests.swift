@@ -25,6 +25,19 @@ import XCTest
   }
   func testAutoAll() throws { try foot("power-raise", "AUTO ALL") }
 
+  /// The raising is over and one kubb, out twice, is left to put down.
+  func testPlace() throws {
+    let app = try resumed("Power", "power", "power-place")
+    let all = app.buttons["AUTO ALL"], place = app.buttons["PLACE"]
+    XCTAssertTrue(all.waitForExistence(timeout: 30), "AUTO ALL")
+    reach(app, all, "AUTO ALL")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(place.waitForExistence(timeout: 60), "PLACE")
+    reach(app, place, "PLACE")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(ready(app), "PLACE was pressed")
+  }
+
   func testPowersMoves() throws {
     let app = try resumed("Power", "power", "power-moves")
     XCTAssertTrue(ready(app))
