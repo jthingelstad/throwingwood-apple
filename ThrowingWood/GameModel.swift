@@ -316,7 +316,7 @@ import UIKit
         self.modeLaunch = nil
         if learned { after?() }
         if wantsAccount {
-          Task { if await self.signInOrMakeProfile() { self.showMode(id, link: link) } }
+          Task { if await self.signInOrMakeProfile() { self.showMode(id, link: link, friend: friend) } }
         }
       }
     launch.friend = friend
