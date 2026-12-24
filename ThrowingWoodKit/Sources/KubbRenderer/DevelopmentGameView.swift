@@ -140,6 +140,13 @@ public struct ModeGameView: View {
         enter(link.observe ? .watch : .join, link: link)
         #endif
       }
+      #if DEBUG && targetEnvironment(macCatalyst)
+      // the store's pictures (tools/store-mac.py): straight into the kept game
+      if let kept = ProcessInfo.processInfo.environment["TW_MAC_STORE_MODE"].flatMap(HandGame.Mode.init) {
+        mode = kept
+        shell.run { try shell.solo?.resume(kept) }
+      }
+      #endif
     }
     .onChange(of: shell.info.lesson) { was, now in
       guard was, !now, shell.live else { return }
