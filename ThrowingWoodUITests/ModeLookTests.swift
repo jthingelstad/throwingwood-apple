@@ -3,19 +3,26 @@ import XCTest
 
 /// Speed and Power as they are played: the score over the pitch, the throw, and the end
 /// card with its way back in. Every service points at port 1, so nothing leaves the
-/// simulator.
+/// simulator. German and large text are for looking at, minutes long, and run only on
+/// request: `TEST_RUNNER_TW_MODE_PICTURES=1` in xcodebuild's environment.
 @MainActor final class ModeLookTests: XCTestCase {
   func testKingRace() { play("speed", shot: "race", parts: ["hand.raceTime"]) }
-  func testKingRaceInGerman() { play("speed", shot: "race", "de", parts: ["hand.raceTime"]) }
+  func testKingRaceInGerman() throws { try onRequest(); play("speed", shot: "race", "de", parts: ["hand.raceTime"]) }
   func testKubb99() { play("speed", shot: "many", game: "many", parts: ["hand.standings"]) }
-  func testKubb99InGerman() { play("speed", shot: "many", "de", game: "many", parts: ["hand.standings"]) }
-  func testKubb99InLargeText() {
+  func testKubb99InGerman() throws { try onRequest(); play("speed", shot: "many", "de", game: "many", parts: ["hand.standings"]) }
+  func testKubb99InLargeText() throws {
+    try onRequest()
     play("speed", shot: "many", game: "many", text: "UICTContentSizeCategoryAccessibilityXL", parts: ["hand.standings"])
   }
   func testPower() { play("power", shot: "power", parts: ["hand.power"]) }
-  func testPowerInGerman() { play("power", shot: "power", "de", parts: ["hand.power"]) }
-  func testPowerInLargeText() {
+  func testPowerInGerman() throws { try onRequest(); play("power", shot: "power", "de", parts: ["hand.power"]) }
+  func testPowerInLargeText() throws {
+    try onRequest()
     play("power", shot: "power", text: "UICTContentSizeCategoryAccessibilityXL", parts: ["hand.power"])
+  }
+
+  private func onRequest() throws {
+    try XCTSkipIf(ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] == nil, "pictures, on request")
   }
 
   private func play(_ mode: String, shot: String, _ language: String = "en", game: String? = nil, text: String? = nil,
@@ -97,6 +104,7 @@ import XCTest
     picture("end")
     tap("hand.again")
     XCTAssertTrue(control("hand.status").waitForExistence(timeout: 12))
-    resign()
+    // a second Kubb 99 is left as it stands: its bots would take a minute more
+    if game == nil { resign() }
   }
 }
