@@ -29,6 +29,8 @@ struct RaceScore: Decodable, Equatable {
   /// Kubbs on their way to a lane, landing at `at` ms since GO.
   struct Coming: Decodable, Equatable { let from: String, n, at: Int }
   struct Attack: Decodable, Equatable { let from, to: String, at: Int }
+  /// A lane's last throw: when it was released, ms since GO.
+  struct Thrown: Decodable, Equatable { let t: Int }
   struct Lane: Decodable, Equatable {
     let name: String
     let left, batons, clock, known: Int
@@ -41,6 +43,7 @@ struct RaceScore: Decodable, Equatable {
     var splits: List<Int>?
     var field: List<Sent>?
     var waiting: List<Coming>?
+    var last: Thrown?
     var done: Bool { time != nil || out != nil }
     /// The name a screen shows.
     var shownName: String { cpu ? SeatWords.seatLabel(name) : name }
@@ -53,7 +56,7 @@ struct RaceScore: Decodable, Equatable {
   let game, phase: String
   let lane, leader, winner, how: String?
   let countdown, limit, kubbs: Int
-  let lanes: [String: Lane]
+  var lanes: [String: Lane]
   let order: [String]?
   let computersOnly: Bool?
   let many: Many?
@@ -107,7 +110,13 @@ extension RaceScore {
   private var previous: Int?
   private(set) var ms = 0
 
-  func reset() { anchor = nil; saved = nil; previous = nil; ms = 0 }
+  /// The other lanes' throws, and their pieces by where the pitch stands (Rivals.swift).
+  let rivals = Rivals()
+  var beside: [Int: [Piece]] = [:]
+  /// The race after the last frame, which the board takes only once your baton has landed.
+  private(set) var latest: RaceScore?
+
+  func reset() { anchor = nil; saved = nil; previous = nil; ms = 0; rivals.reset(); beside = [:]; latest = nil }
   func pause() { if anchor != nil { saved = ms; anchor = nil } }
 
   /// The race's own time: it stands still where the race ended, though this clock runs on. A
@@ -186,6 +195,7 @@ extension RaceScore {
     }
     let raw = try board.engine.call("frame", json: JS.object(args).ascii)
     let frame = try JSONDecoder().decode(Frame.self, from: Data(raw.utf8))
+    latest = frame.need.variant?.race
     if !frame.hashes.isEmpty {
       let actions = try JSONNode.parse(raw)["actions"]?.items ?? []
       guard actions.count == frame.hashes.count else { throw HandGame.Failure.refused }

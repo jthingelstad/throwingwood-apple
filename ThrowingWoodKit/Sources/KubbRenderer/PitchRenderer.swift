@@ -146,6 +146,7 @@ public enum PitchRenderer {
     let p = Painter(ctx: context, projection: scene.projection(size, camera))
     if scene.speedLane != nil {
       p.speedway(scene.speedBoard, turned: scene.neighboursTurned)
+      p.sidePitches(scene)
       p.finishMode(scene)
       return
     }

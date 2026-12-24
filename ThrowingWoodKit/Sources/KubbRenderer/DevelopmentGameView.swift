@@ -1707,7 +1707,7 @@ private struct HandInfo: Equatable {
     state.punish = game.placing
     if let race = game.race {
       state.lane = room == nil ? race.lane ?? "A" : room?.side
-      state.race = telling(race, lane: state.lane, at: game.clock.ms)
+      state.race = telling(game.clock.told(race), lane: state.lane, at: game.clock.ms)
     } else { told = nil }
     state.score = game.score
     if game.score != nil || game.power != nil {
