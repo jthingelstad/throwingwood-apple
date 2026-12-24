@@ -186,6 +186,7 @@ import XCTest
     XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Baseball Kubb'")).firstMatch.exists, "the mode's own screen")
     XCTAssertTrue(any(app, "hand.exit").exists, "the mode's own screen")
     XCTAssertFalse(any(app, "hand.makeProfile").exists)
-    XCTAssertFalse(app.alerts.firstMatch.exists, "no error over it")
+    // the setup card is modal, and so counts as an alert itself
+    XCTAssertFalse(app.alerts["Error"].exists || app.buttons["OK"].exists, "no error over it")
   }
 }
