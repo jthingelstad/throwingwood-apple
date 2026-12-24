@@ -215,6 +215,8 @@ import XCTest
     continueAfterFailure = false
     app.terminate()
     try clear(mode)
+    // the other Speed game kept is what Speed would open on, in place of the pick
+    if mode == "many" || mode == "kingrace" { try clear(mode == "many" ? "kingrace" : "many") }
   }
 
   /// The list of every mode, by a Select on the shown one's picture.
