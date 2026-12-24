@@ -126,4 +126,29 @@ import Testing
     #expect(FocusStep.next(from: rects[3], in: rects, dx: 0, dy: 1) == nil)
     #expect(FocusStep.next(from: nil, in: [], dx: 0, dy: 1) == nil)
   }
+
+  /// A TV watching Power says whose throw it is, never "Your throw".
+  @Test func aWatcherIsNotToldItIsTheirThrow() {
+    #expect(TurnWords.of(room: "Lucky Larch throws", bot: false) == "Lucky Larch throws")
+    #expect(TurnWords.of(room: "", bot: false) == gameText("Waiting for the others"))
+    #expect(TurnWords.of(room: nil, bot: false) == gameText("Your throw"))
+    #expect(TurnWords.of(room: nil, bot: true) == gameText("Bot throws"))
+  }
+
+  @Test func backGivesUpAPitchThatIsStillOpening() {
+    #expect(BusyBack.of(room: false, link: true) == .close)
+    #expect(BusyBack.of(room: false, link: false) == .cancel)
+    #expect(BusyBack.of(room: true, link: true) == .wait)
+  }
+
+  /// The larger button on a TV still leaves the throw's picture clear above it.
+  @Test func theLargerButtonStaysClearOfThePicture() {
+    let size = CGSize(width: 1920, height: 1080), safe = ScreenInsets(top: 60, left: 80, bottom: 60, right: 80)
+    let large = HandScale.button(1.5)
+    #expect(large.width == ThrowHud.button.width * 1.5)
+    let button = ThrowHud.throwButton(size: size, safe: safe, button: large)
+    let box = HandOverlay.bounds(size: size, safe: safe, button: large)
+    #expect(box.maxY < button.minY)
+    #expect(button.maxX <= size.width - safe.right && button.maxY <= size.height - safe.bottom)
+  }
 }

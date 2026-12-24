@@ -9,8 +9,10 @@ public enum HandOverlay {
 
   /// Keep the button fixed and the upper pitch clear. Wide screens put the
   /// hand over the throwing thumb's side, with room for the target beside it.
-  public static func bounds(size: CGSize, safe: ScreenInsets, side: MeterSide = .right) -> CGRect {
-    let button = ThrowHud.throwButton(size: size, safe: safe, side: side)
+  public static func bounds(
+    size: CGSize, safe: ScreenInsets, side: MeterSide = .right, button b: ThrowHud.Button = ThrowHud.button
+  ) -> CGRect {
+    let button = ThrowHud.throwButton(size: size, safe: safe, side: side, button: b)
     let floor = button.minY - 10
     let wide = WideLayout.isWide(size)
     let width = size.width - safe.left - safe.right - 20

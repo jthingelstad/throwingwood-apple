@@ -70,6 +70,40 @@ extension HandGame {
   }
 }
 
+/// Whose throw a mode's title names. On a pitch it is the pitch's own line, so a watcher
+/// is never told that it is their throw.
+enum TurnWords {
+  static func of(room: String?, bot: Bool) -> String {
+    guard let room else { return bot ? gameText("Bot throws") : gameText("Your throw") }
+    return room.isEmpty ? gameText("Waiting for the others") : room
+  }
+}
+
+/// What going back does while a mode is opening or waiting for the server.
+enum BusyBack {
+  case wait, cancel, close
+  /// `room`: a pitch is open already, so its own work finishes. `link`: the mode was opened
+  /// for one pitch and has nothing else to show.
+  static func of(room: Bool, link: Bool) -> BusyBack { room ? .wait : link ? .close : .cancel }
+}
+
+/// A mode's screen on a TV is read from the couch, so what is drawn at a phone's size
+/// grows by half there.
+enum HandScale {
+  #if os(tvOS)
+  static let of: CGFloat = 1.5
+  #else
+  static let of: CGFloat = 1
+  #endif
+  static let button = button(of)
+  static func button(_ scale: CGFloat) -> ThrowHud.Button {
+    var b = ThrowHud.button
+    b.width *= scale
+    b.height *= scale
+    return b
+  }
+}
+
 /// Moves between a card's buttons without a pointer. Live rectangles, so a resize or
 /// larger text needs no second map.
 enum FocusStep {
