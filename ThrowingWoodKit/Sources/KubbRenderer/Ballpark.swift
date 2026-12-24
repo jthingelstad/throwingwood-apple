@@ -3,34 +3,21 @@ import CoreText
 import Foundation
 import simd
 
-/// The ballpark's colours: the web's src/modes/baseball/paint.js, read from the file
-/// scripts/vendor-park.sh writes. None is typed here.
+/// The ballpark's colours: the web's src/modes/baseball/paint.js, read by
+/// scripts/vendor-places.sh. None is typed here.
 struct ParkPaint: Decodable {
   struct Sky: Decodable { let top, low: Hex }
   struct Cloud: Decodable { let face: Hex }
   struct Ground: Decodable { let haze, line, pitch, stripe, rough, sky, speck: Hex }
   struct Oak: Decodable { let leaf, lit, trunk: Hex }
-  struct Hex: Decodable {
-    let rgb: Int
-    init(from decoder: Decoder) throws {
-      let text = try decoder.singleValueContainer().decode(String.self)
-      guard text.count == 7, text.hasPrefix("#"), let n = Int(text.dropFirst(), radix: 16) else {
-        throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: text))
-      }
-      rgb = n
-    }
-  }
+  typealias Hex = Places.Hex
   let sky: Sky, cloud: Cloud, ground: Ground, oak: Oak
   let mown, dirt, dirtEdge, track, chalk, bag, bagSide, wall, wallShade, dugout, cap, bench, benchLine, back: Hex
   let roof, roofShade, post, board, cell, bulb, paper, ink: Hex
   let shirts, skin: [Hex]
 
-  private struct File: Decodable { let park: ParkPaint }
-  static let web: ParkPaint = {
-    guard let url = Bundle.module.url(forResource: "Ballpark", withExtension: "json"), let data = try? Data(contentsOf: url),
-      let file = try? JSONDecoder().decode(File.self, from: data) else { fatalError("Ballpark.json: run scripts/vendor-park.sh sync") }
-    return file.park
-  }()
+  // in the bundle and checked by a test: without it there is no app to run
+  static let web: ParkPaint = try! Places.read("ballpark")
 }
 
 /// The park's shapes in metres, in the HOME frame: home's baseline is y = 0, the far one

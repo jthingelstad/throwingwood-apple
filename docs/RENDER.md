@@ -149,7 +149,7 @@ The paired 4.x engine and the app views remain separate integration work.
 - **Baseball's ballpark** (`Ballpark.swift`): the web's `modes/baseball/ballpark.js`, shape for
   shape: the field, wall, dugouts, seats and crowd, scoreboard, lights, roof, net and poles, in
   the home frame, drawn through the opposite-end camera when home is at the far end. The colours
-  are `Ballpark.json`, written from the web by `scripts/vendor-park.sh sync` at the commit it
+  are `Places.json`, written from the web by `scripts/vendor-places.sh sync` at the commit it
   names; none is typed in Swift. The crowd jumps for 1.4 s when a moment cheers, never under
   Reduce Motion.
 - **Baseball's moments** (`BaseballMoments`, `BaseballCards`; the web's `src/modes/baseball/moments.js`, `words.js` and `style.css`): what a throw did, from the engine's `view.events`, said big over the pitch one after another (Run!, King!, Strike 2, Walk-off!), then between halves a card with what ended it, the runs, who bats next and the box score. The game stands still for them: `PitchSession.saying` stops the aim, the computer, the raise and, online, what the others have sent. Each goes by itself (1.1 to 2.4 s, the card 3.8 or 6.5 s) or on a tap, Space, Return, Escape or A; the card stays while the box score is read. "Play ball!" stands over the first aim and nothing waits for it. A game opened part way says nothing it said before, and the end card waits for the last word. Reduce Motion: no movement.
