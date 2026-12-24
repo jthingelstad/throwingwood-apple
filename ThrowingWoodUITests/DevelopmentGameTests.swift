@@ -188,7 +188,8 @@ import XCTest
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     app.launchEnvironment = [
       "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": String(port ?? 1),
-      "SOCIAL": "accounts,pitches,emotes", "REVIEW_ACCOUNT": "Maple", "EMOTES_REVIEW": "full"
+      "SOCIAL": "accounts,pitches,emotes", "REVIEW_ACCOUNT": "Maple", "EMOTES_REVIEW": "full",
+      "MODE_SAVES_REVIEW": UUID().uuidString
     ]
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
     func tap(_ id: String) {
@@ -226,6 +227,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     app.launchEnvironment["SOCIAL"] = "accounts"
+    app.launchEnvironment["MODE_SAVES_REVIEW"] = UUID().uuidString
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
     func picture(_ label: String) {
