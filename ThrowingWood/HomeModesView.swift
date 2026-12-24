@@ -297,7 +297,7 @@ struct ModeCard: View {
           .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 6))
           .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.woodInk, lineWidth: 2))
           // over the card's edge by its foot, clear of the head however big the words are
-          .alignmentGuide(.top) { $0[.bottom] - 10 }.offset(x: 18)
+          .visualEffect { tag, room in tag.offset(x: 18, y: 10 - room.size.height) }
       }
     }
     .accessibilityElement(children: .contain)
