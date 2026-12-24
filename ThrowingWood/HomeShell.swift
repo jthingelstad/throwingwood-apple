@@ -432,6 +432,8 @@ struct ChipArt: View {
     }
     .frame(width: size, height: size)
     .accessibilityHidden(true)
+    // the emotes' catalog, asked as the home shows: the gift card and the Locker wait for it
+    .task { await EmoteStore.shared.load() }
   }
 }
 
