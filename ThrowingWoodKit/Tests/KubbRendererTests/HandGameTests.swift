@@ -157,6 +157,25 @@ import Testing
     }
   }
 
+  /// The two opening throws the Apple TV's tests ask for by name (ModeRemoteTests).
+  @Test(arguments: ["won", "lost"])
+  func aNamedOpeningThrowIsWonOrLost(_ name: String) throws {
+    let opening = try #require(HandGame.testThrow(name))
+    try temporary { defaults, dir in
+      defaults.set(true, forKey: HandGame.learned)
+      let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      try g.begin(.init(mode: .baseball, seed: opening.seed))
+      #expect(g.board.togoToThrow)
+      let contact = try #require(g.board.beginMeterInput())
+      #expect(try g.board.applyHand(opening.hand(#require(g.board.dial.timing)), contact: contact, lesson: false))
+      try g.board.skipPlayback()
+      #expect(g.choosing == (name == "won"))
+      #expect(g.score?.chooser == (name == "won" ? "A" : "B"))
+      try g.close()
+    }
+    #expect(HandGame.testThrow(nil) == nil && HandGame.testThrow("else") == nil)
+  }
+
   @Test func guidedFieldBotAndRelaunch() throws {
     try temporary { defaults, dir in
       let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)

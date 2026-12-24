@@ -15,7 +15,7 @@ extension View {
 }
 
 #if DEBUG
-  /// The focus system's focused item as `x y width height` on the screen, or `none`. It is
+  /// The focus system's focused item as `x y width height Type` on the screen, or `none`. It is
   /// asked, never the app's own idea of the focus, so a focus that is really missing reads
   /// as missing.
   private struct FocusProbe: View {
@@ -41,6 +41,7 @@ extension View {
           if let container = at.focusItemContainer {
             let r = container.coordinateSpace.convert(item.frame, to: scene.screen.coordinateSpace)
             return [r.minX, r.minY, r.width, r.height].map { String(Int($0.rounded())) }.joined(separator: " ")
+              + " " + String(describing: type(of: item)).replacing(" ", with: "")
           }
           parent = at.parentFocusEnvironment
         }
