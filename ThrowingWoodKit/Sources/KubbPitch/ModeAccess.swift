@@ -11,12 +11,12 @@ import Observation
     public let available, disabled, beta: [String]
     private enum CodingKeys: String, CodingKey { case engine, available = "public", disabled, beta }
 
+    /// The answer for the modes this app carries. A mode from a later app is left out, and
+    /// the rest of the answer, its pauses included, still counts.
     static func validated(_ data: Data) -> Self? {
-      guard let item = try? JSONDecoder().decode(Self.self, from: data),
-        item.engine == "4.1", [item.available, item.disabled, item.beta].allSatisfy({
-          Set($0).count == $0.count && Set($0).isSubset(of: ModeAccess.modes)
-        }) else { return nil }
-      return item
+      guard let item = try? JSONDecoder().decode(Self.self, from: data), item.engine == "4.1" else { return nil }
+      func known(_ ids: [String]) -> [String] { ModeAccess.modes.filter(ids.contains) }
+      return Self(engine: item.engine, available: known(item.available), disabled: known(item.disabled), beta: known(item.beta))
     }
   }
 

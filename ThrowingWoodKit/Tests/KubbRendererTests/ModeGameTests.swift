@@ -169,6 +169,10 @@ import Testing
       access.update(Data(#"{"engine":"4.1","public":["speed","power"],"disabled":["power"],"beta":["power"]}"#.utf8))
       #expect(access.paused("power") && !access.offers("power"))
       #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults) == ["baseball", "speed"])
+      // a mode this app does not carry is left out, and the rest of the answer counts
+      access.update(Data(#"{"engine":"4.1","public":["golf","speed"],"disabled":["golf","power"],"beta":["golf"],"new":1}"#.utf8))
+      #expect(access.paused("power") && access.offers("speed") && access.offers("baseball") && !access.offers("golf"))
+      #expect(access.list?.disabled == ["power"] && access.list?.beta == [])
       // the pause is kept on the device, through an answer that is no good
       let later = ModeAccess(api: api, defaults: defaults)
       for bad in [#"{"engine":"4.2","public":[],"disabled":[],"beta":[]}"#, #"{"error":"not-found"}"#, "<html>"] {
@@ -182,6 +186,27 @@ import Testing
       later.update(Data(#"{"engine":"4.1","public":["speed","power"],"disabled":[],"beta":["power"]}"#.utf8))
       #expect(later.offers("power"))
     }
+  }
+
+  /// A first run signed out with no network: nothing is kept and `GET modes` never answers.
+  /// Every mode still opens (a link, or Home after the first throw).
+  @Test func aFirstRunOfflineOffersEveryMode() async throws {
+    let suite = "mode-offline-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
+                         session: MemoryAccountSession())
+    let hand = HandMilestones(defaults: defaults) { _ in }
+    let access = ModeAccess(api: api, defaults: defaults, begun: { hand.begun })
+    await access.refresh()
+    #expect(access.list == nil)
+    for id in ModeAccess.modes {
+      let launch = ModeLaunch(variant: id, name: "Mighty Maple", access: access, account: nil,
+                              socket: URL(string: "ws://127.0.0.1:1")!) { _, _ in }
+      #expect(launch.canStart, "\(id)")
+    }
+    _ = hand.released()
+    #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults) == ModeAccess.modes)
   }
 
   @Test func aFirstThrowLessonOrMatchShowsTheModes() throws {
