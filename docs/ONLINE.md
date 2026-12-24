@@ -72,12 +72,28 @@ faded or house pitch, or to a watcher; `LobbyFollow.offered`), FOLLOW / FOLLOWIN
 (`LobbyFollowToggle`, the web's 3.2.24 `lb-follow`) and the line a tap leaves under it
 ("Follow a pitch" below). Then one paper box: the two sides under Us and Them (your side first and marigold; a
 watcher sees the team names), each seat a card (face ringed in its side's colour, name,
-"you · host", "Hard throw", "guest", "bot · Club"), an open seat dashed, "+" and "Tap to
-fill" ("Tap to sit" while you have no seat). Under the seats "This game: …" and, while
+"you · host", "ready", "Hard throw", "guest", "bot · Club"), an open seat dashed, "+" and
+"Tap to fill" ("Tap to sit" while you have no seat). Each side shows as many seats as the
+host's Sides. Under the seats "This game: …" and, while
 anyone watches, "Watching: …" ("Watching: You" when only you do; hidden when nobody
-does). The engine line, the note, then the host's PLAY across the
-foot (UPDATE when this app is the one behind) or the hint over it ("Waiting for <host>
-to start."). The web's READY and Sides are the web's alone.
+does). The engine line, the note, the one line over the button ("2 seats open: tap to
+fill", "Them: Club Bot plays", "1 friend ready"; a guest's "<host> starts the game"), then
+the host's PLAY across the foot (UPDATE when this app is the one behind) or everyone
+else's READY.
+
+**READY and Sides** (Jamie, 2026-12-24: "Follow the web on all of those"; the web's
+src/net/pitch.js `setReady` and `setSides`, src/ui/lobby.js). READY is a member's own
+`me.ready` (PROTOCOL.md "me": `{ "t": "me", "me": { "ready": true } }`, `null` to take it
+away; `OnlinePitch.ready`), for everyone but the host and only with a seat. The button is
+marigold, then paper with "READY ✓"; the seat reads "ready" on every lobby, the Apple TV's
+too. Nothing waits on it: the host still starts the game. It goes off when the member
+leaves its seat and as the match starts. Sides is the host's first row on the options
+card, 1 v 1, 2 v 2, 3 v 3 or 6 v 6, never fewer than a side already has (those parts are
+off), kept as the document's own top-level `sides` (`PitchController.setSides`; the
+engine's reducers keep it as they keep `teamNames`). Only the lobby reads it:
+`LobbyPlan.seats` lays out that many seats a side, the open ones on a side someone sits on
+keep PLAY off, and a match plays whoever sits. "This game:" leads with it ("2 v 2 ·
+2-4-6 · wind off"). `LobbyWordsTests`, `LobbyReadyTests`.
 
 Every seat opens a centred card (`OverCard`, never a sheet): yours (a guest's SETTINGS,
 where the name changes; your throw, which is locked with "Locked until this game ends."
@@ -91,8 +107,7 @@ level). The pitch menu (`LobbyMenu`) holds the rest: Share, Options (the host's 
 side of several's team name; everyone else reads them), Change scene for the owner, the
 PIN, Shuffle teams for the host (`OnlinePitch.shuffleTeams`: everyone off, the bots
 dealt by `moveComputer`, the people by `joinTeam`, each side keeping its size, in one
-`pitch.update`), Last game and This pitch (the pitch's card). The host gets one more open
-seat on a side with room than the web shows, because the Apple apps have no Sides row.
+`pitch.update`), Last game and This pitch (the pitch's card).
 Who can join and the PIN are fixed when the pitch is made.
 
 Review: `LOBBY_REVIEW=seats` (or `menu`, `options`, `watchers`, `open`, `you`, `player`,

@@ -7,9 +7,11 @@ import SwiftUI
 /// name and one pill of facts ("Park · Invite only · PIN · #PK7MPQ2R"); a box of seats
 /// under Us and Them (your side first), each seat a card with a face, a name and one line,
 /// an open seat "Tap to fill"; the box's foot, "This game: …" and, while someone watches,
-/// "Watching: …"; the one line over PLAY and the host's PLAY. Every seat, the
-/// menu, the options and who is watching open a centred card (OverCard), never a sheet.
-/// READY and Sides are the web's alone (Jamie, 2026-12-15).
+/// "Watching: …"; the one line over the button, then the host's PLAY or everyone else's
+/// READY (shown on their seat; nothing waits on it). Every seat, the menu, the options and
+/// who is watching open a centred card (OverCard), never a sheet. Each side shows as many
+/// seats as the host's Sides (the options card's first row), and PLAY waits for the open
+/// ones on a side someone sits on.
 struct LobbyCard: View {
   let model: GameModel, online: OnlinePitch
   @Environment(\.screenGeometry) private var screen
@@ -112,7 +114,7 @@ struct LobbyCard: View {
   private var plan: LobbyPlan.Plan {
     LobbyPlan.seats(
       ["A": online.players("A").map(\.id), "B": online.players("B").map(\.id)],
-      unseated: mySide == nil)
+      sides: online.sides, unseated: mySide == nil)
   }
   private var people: Int {
     (online.players("A") + online.players("B")).filter { $0.member != nil }.count
@@ -134,7 +136,7 @@ struct LobbyCard: View {
   private var pinShown: Bool { house == nil && !quick && (record?.pin == true || online.pinOn) }
   private var gameLine: String {
     let wind = online.optionRows.first { $0.id == "wind" }?.choices.first { $0.first == online.options["wind"] }?.last
-    return LobbyWords.gameLine(online.options, wind: wind)
+    return LobbyWords.gameLine(online.options, wind: wind, sides: online.sides)
   }
   /// A member is a guest (no card) while the pitches part is on; you are never one
   /// signed in, even before your card reaches the pitch.
@@ -308,7 +310,7 @@ struct LobbyCard: View {
       .accessibilityIdentifier("seat-bot")
     } else if let m = member(id) {
       let line = LobbyPlan.personLine(
-        you: m.you, host: m.host, away: !m.connected,
+        you: m.you, host: m.host, ready: m.ready, away: !m.connected,
         throwLevel: you?.throwLevel != nil ? (m.throwLevel ?? ThrowChoice.standard) : nil, guest: guest(m))
       Button { shown = .seat(id) } label: {
         VStack(spacing: 4) {
@@ -367,7 +369,8 @@ struct LobbyCard: View {
   private var hint: String? {
     LobbyPlan.hint(
       host: online.isHost, mySide: mySide, hostName: online.members.first(where: \.host)?.name, players: people,
-      plan: plan, words: words, emptyBot: LobbyWords.botName(online.options["computer"] ?? "club"))
+      plan: plan, words: words, emptyBot: LobbyWords.botName(online.options["computer"] ?? "club"),
+      ready: (online.players("A") + online.players("B")).filter { $0.member?.ready == true }.count)
   }
 
   private var foot: some View {
@@ -393,8 +396,21 @@ struct LobbyCard: View {
           Text(LobbyWords.play).frame(maxWidth: .infinity)
         }
         .buttonStyle(PlayStyle())
-        .disabled(!online.canStart)
+        // the open seats on a side someone sits on keep PLAY off (the web's `canPlay`)
+        .disabled(!online.canStart || plan.open > 0)
         .accessibilityIdentifier("lobby-start")
+      } else {
+        // everyone else's READY: marigold until pressed, then paper with its tick
+        let on = online.readyMe
+        Button { online.ready(!on) } label: {
+          Text(LobbyWords.readyButton(on: on)).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PlayStyle(plain: on))
+        .disabled(mySide == nil || online.stage != .lobby)
+        .accessibilityLabel(LobbyWords.ready)
+        .accessibilityValue(on ? LobbyWords.isReady : "")
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("lobby-ready")
       }
     }
     .frame(maxWidth: tablet ? 420 : .infinity)
@@ -932,17 +948,25 @@ private struct LobbyNote: View {
 /// PLAY (the web's `.lk-big-xl`): marigold, 68 pt tall, display at 32; while it cannot
 /// start, a flat tan with muted words and no shadow.
 private struct PlayStyle: GameButtonStyle {
-  func makeBody(configuration: ButtonStyleConfiguration) -> some View { Face(configuration: configuration) }
+  /// Paper in place of marigold: READY once it is pressed (the web's `lk-big-plain`).
+  var plain = false
+  func makeBody(configuration: ButtonStyleConfiguration) -> some View {
+    Face(configuration: configuration, plain: plain)
+  }
   private struct Face: View {
     let configuration: ButtonStyleConfiguration
+    let plain: Bool
     @Environment(\.isEnabled) private var enabled
     var body: some View {
       let shape = RoundedRectangle(cornerRadius: 10)
       configuration.label
         .font(displayFont(32, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.6)
-        .foregroundStyle(enabled ? Color.woodOnGold : Color(red: 0x8A / 255, green: 0x7A / 255, blue: 0x5C / 255))
+        .foregroundStyle(
+          enabled ? (plain ? Color.woodInk : Color.woodOnGold) : Color(red: 0x8A / 255, green: 0x7A / 255, blue: 0x5C / 255)
+        )
         .frame(maxWidth: .infinity, minHeight: 68)
-        .background(shape.fill(enabled ? Color.woodGold : Color(red: 0xE3 / 255, green: 0xD7 / 255, blue: 0xBD / 255)))
+        .background(
+          shape.fill(enabled ? (plain ? Color.woodField : Color.woodGold) : Color(red: 0xE3 / 255, green: 0xD7 / 255, blue: 0xBD / 255)))
         .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
         .background(shape.fill(Color.woodInk).offset(x: enabled ? TW.cardShadow : 0, y: enabled ? TW.cardShadow : 0))
         .offset(y: configuration.isPressed && enabled ? 2 : 0)
@@ -974,7 +998,7 @@ private struct PlayStyle: GameButtonStyle {
           PitchMember(id: "rv-b4", name: "Tom Reyes", connected: true, host: false, you: false, side: nil, card: card("Tom Reyes", "day-king")),
           PitchMember(id: "rv-b3", name: "Lea Moss", connected: true, host: false, you: false, side: nil, card: card("Lea Moss", "snow-king")),
           PitchMember(id: "rv-b2", name: "Ana Quill", connected: true, host: false, you: false, side: "B", throwLevel: "standard", card: card("Ana Quill", "night-king")),
-          PitchMember(id: "rv-b1", name: "Jo Berg", connected: true, host: false, you: false, side: "B", throwLevel: "standard", card: card("Jo Berg", "beach-king")),
+          PitchMember(id: "rv-b1", name: "Jo Berg", connected: true, host: false, you: false, side: "B", throwLevel: "standard", ready: true, card: card("Jo Berg", "beach-king")),
           PitchMember(id: "rv-a4", name: "Sam Ortiz", connected: true, host: false, you: false, side: "A", throwLevel: "standard", card: card("Sam Ortiz", "day-king")),
           PitchMember(id: "rv-a3", name: "Lucky Birch", connected: true, host: false, you: false, side: "A", throwLevel: "easy"),
           PitchMember(id: "rv-a2", name: "Kai Halvorsen", connected: true, host: false, you: false, side: "A", throwLevel: "hard", card: card("Kai Halvorsen", "snow-king")),

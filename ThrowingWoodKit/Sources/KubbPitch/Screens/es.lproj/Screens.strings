@@ -2588,6 +2588,7 @@
 "{0} disconnected." = "Se desvinculó {0}.";
 "{0} field kubbs were left standing. They join {1}’s baseline." = "{0} kubbs de campo quedaron en pie. Pasan a la línea de fondo de {1}.";
 "{0} for {1} this half." = "{0} para {1} en esta media entrada.";
+"{0} friends ready" = "{0} amigos listos";
 "{0} full innings." = "{0} entradas completas.";
 "{0} games" = "{0} partidas";
 "{0} games with you" = "{0} partidas contigo";
@@ -2674,6 +2675,7 @@
 "{0} took {1} field and {2} base kubbs." = "{0} derribó {1} kubbs de campo y {2} de base.";
 "{0} toppled the king early" = "{0} derribó al rey antes de tiempo";
 "{0} turns" = "{0} turnos";
+"{0} v {1}" = "{0} vs. {1}";
 "{0} v {1} with bots" = "{0} contra {1} con bots";
 "{0} vs {1}" = "{0} contra {1}";
 "{0} wait" = "{0} esperan";
