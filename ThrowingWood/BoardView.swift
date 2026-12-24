@@ -790,13 +790,16 @@ import UIKit
                            words: .selected, reduceMotion: UIAccessibility.isReduceMotionEnabled)
         }
       } else if watching {
-        let team = pitch.need?.side == "B"
-        let bar = homeBar
-        let d = pitch.dial
-        ThrowHud.draw(ctx, bar, d, alpha: ThrowHud.tune.watchAlpha, mono: skin.mono)
-        hud.hudWords(
-          bar, d, lines: [ThrowHud.watchWords], width: bounds.width, alpha: ThrowHud.tune.watchAlpha,
-          fill: skin.mono ? .white : UIColor(team ? skin.teamB : skin.teamA))
+        // the old ring's alone: a hand's throw shows another's turn no meter, as on the web
+        if !pitch.throwsHand {
+          let team = pitch.need?.side == "B"
+          let bar = homeBar
+          let d = pitch.dial
+          ThrowHud.draw(ctx, bar, d, alpha: ThrowHud.tune.watchAlpha, mono: skin.mono)
+          hud.hudWords(
+            bar, d, lines: [ThrowHud.watchWords], width: bounds.width, alpha: ThrowHud.tune.watchAlpha,
+            fill: skin.mono ? .white : UIColor(team ? skin.teamB : skin.teamA))
+        }
       } else if let bar = hudShown() {
         let d = timed.dial
         ThrowHud.draw(ctx, bar.g, d, alpha: bar.alpha, mono: skin.mono)
