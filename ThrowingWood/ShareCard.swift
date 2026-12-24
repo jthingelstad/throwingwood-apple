@@ -31,7 +31,7 @@ extension GameModel {
   /// only ever one kept from before Kid mode left the apps) has none.
   func prepareShare() {
     guard !Self.offlineCandidate, online == nil, sealed == nil else { return }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if ProcessInfo.processInfo.environment["SHARE_REVIEW"] != nil { return }  // its own
     #endif
     guard let pitch = offline, pitch.need?.kid != true,
@@ -270,7 +270,7 @@ struct SealedCard: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   extension GameModel {
     /// The review tools' share card, with no network: SHARE_REVIEW names the state, the
     /// match behind it is the solo "over" fixture, and every answer is a stand-in

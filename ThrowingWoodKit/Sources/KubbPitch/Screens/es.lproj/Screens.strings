@@ -1367,6 +1367,7 @@
 "Put ' - . & between letters." = "Usa ' - . & entre letras.";
 "Put out" = "Fuera";
 "Put rivals out with the kubbs you send." = "Elimina rivales con los kubbs que envías.";
+"Put this Mac where everyone can see it. It shows the match, and everyone joins and throws on their phone." = "Pon este Mac donde todos puedan verlo. Mostrará la partida y cada persona podrá entrar y lanzar desde su teléfono.";
 "QUIET" = "BAJO";
 "Quick Pitch" = "Campo rápido";
 "Quick Pitch · today only" = "Campo rápido · solo por hoy";
@@ -1918,6 +1919,8 @@
 "They win" = "Ganan";
 "They win, a long name" = "Ganan, con un nombre largo";
 "Thinking Kubb" = "Kubb pensativo";
+"This Mac did not share your location. Allow it in System Settings, or add a city to your profile in Settings to search from it." = "Este Mac no compartió tu ubicación. Permite el acceso en Ajustes del Sistema o añade una ciudad a tu perfil en Ajustes para buscar desde allí.";
+"This Mac did not share your location. Allow it in System Settings, or pick a town." = "Este Mac no compartió tu ubicación. Permite el acceso en Ajustes del Sistema o elige una localidad.";
 "This TV's lag: {0}." = "Retardo del televisor: {0}.";
 "This TV: {0} lag." = "Este televisor tiene {0} de retardo.";
 "This browser cannot play this match's version of Throwing Wood, so the bots cannot take their turns from here. Leave the pitch and another player becomes the host, or reload to get the newest version." = "Este navegador no admite la versión de Throwing Wood de esta partida, así que los bots no pueden jugar sus turnos desde aquí. Sal del campo para que otro jugador sea el anfitrión o recarga la página para obtener la última versión.";
@@ -2031,6 +2034,7 @@
 "Throw-off" = "Desempate";
 "Throw-off hit" = "Acierto en el desempate";
 "Thrower's" = "Del lanzador";
+"Throwing Wood Support" = "Ayuda de Throwing Wood";
 "Throwing Wood player" = "Jugador de Throwing Wood";
 "Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold." = "Mano de lanzamiento. Pulsa LANZAR para llevar el brazo hacia atrás. Pulsa POTENCIA en las franjas blancas y luego SOLTAR en la franja dorada.";
 "Throws" = "Lanzamientos";

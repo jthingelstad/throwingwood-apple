@@ -42,14 +42,14 @@ import UIKit
   /// it for a second; the controls drawn over the pitch stay still.
   private var king = KingMoment.Clock()
   private let kingWord = KingWordView()
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var reviewNudge: Double?
     /// The ring frozen at this time for the POWER and RELEASE stills.
     private var reviewNow: TimeInterval?
     /// A review still with the finger held on the meter (wind, drivemeterwound).
     private var reviewHeld = false
   #endif
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var reviewReady = false, signalled = false
     private let reviewMode = ProcessInfo.processInfo.environment["PITCH_REVIEW"]
     private let matchReview = ProcessInfo.processInfo.environment["MATCH_REVIEW"]
@@ -140,7 +140,7 @@ import UIKit
   static let calmRate = CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
   private var calmed = false
   private func calm(_ on: Bool) {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if matchReview == "neighbourstiming" { return }  // measured at the full rate
     #endif
     guard on != calmed, let display else { return }
@@ -150,7 +150,7 @@ import UIKit
   func wake() {
     nudgeWake?.invalidate()
     nudgeWake = nil
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewReady && (matchReview != nil || (reviewMode != nil && reviewMode != "timing")) {
         return
       }
@@ -218,7 +218,7 @@ import UIKit
     let now = link.targetTimestamp
     let dt = previous.map { now - $0 } ?? (now - link.timestamp)
     previous = now
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if ProcessInfo.processInfo.environment["ONLINE_REVIEW"] == "flight", pitch.playing {
         if !reviewReady {
           reviewReady = true
@@ -378,7 +378,7 @@ import UIKit
         if mode != "timing" { return }
       }
     #endif
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       let start = CACurrentMediaTime()
       if reviewMode == "timing", pitch.result != nil { timing.finish() }
     #endif
@@ -428,7 +428,7 @@ import UIKit
         if pitch.playing { gesture = nil }
         model.refresh()
         setNeedsDisplay()
-        #if targetEnvironment(simulator)
+        #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
           if reviewMode == "timing", pitch.playing, pitch.result == nil { timing.tick(start) }
         #endif
       } else if gesture == nil && !pitch.playing && pitch.result == nil && !pitch.wantsFrames && !neighboursLive {
@@ -554,7 +554,7 @@ import UIKit
     setNeedsDisplay()
   }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var lastReviewLayout = ""
     /// The review's layout on a phone on its side, for the review tools: the safe
     /// area iOS gives, the meter, the plan block's place and the minimap, in
@@ -629,7 +629,7 @@ import UIKit
     guard let ctx = UIGraphicsGetCurrentContext() else { return }
     syncWide()
     syncRail()
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       let start = CACurrentMediaTime()
       defer { if reviewMode == "timing" { timing.draw(start) } }
     #endif
@@ -663,7 +663,7 @@ import UIKit
         neighbours: backdrop ? nil : model.neighbours.drawn(turned: pitch.scene.neighboursTurned),
         scenery: true)
     }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if matchReview == "neighbourstiming" { neighbourTiming.frame(board: self, look: look, reduced: reduced) }
       if reviewMode != nil || matchReview != nil { writeReviewLayout() }
       if let mode = reviewMode, matchReview == nil, reviewReady, !signalled, model.error == nil,
@@ -1418,14 +1418,14 @@ import UIKit
     return nudgeShow.show && nudgeShow.alpha > 0 ? nudgeShow.t : nil
   }
   private var ghostReduced: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewGhost, ProcessInfo.processInfo.environment["NUDGE_STILL"] != nil { return true }
     #endif
     return UIAccessibility.isReduceMotionEnabled
   }
   private var reviewGhost: Bool { reviewNudgeAt != nil }
   private var reviewNudgeAt: Double? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       return reviewNudge
     #else
       return nil
@@ -1435,7 +1435,7 @@ import UIKit
   /// The heads-up display's bar at its home and its alpha: while the ring runs (or a
   /// review still holds it), and while the tap's arm is held and fading.
   private func hudShown() -> (g: LinearMeter, alpha: CGFloat)? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewHeld { return (homeBar, 1) }
     #endif
     return input.hudAlpha(now: CACurrentMediaTime()).map { (homeBar, $0) }
@@ -1445,7 +1445,7 @@ import UIKit
   /// last tap's arm and words a moment after it, else the engine's (the web's timedDial).
   private func timedDial(linear: Bool) -> (dial: DialState, prompt: String?) {
     var now = CACurrentMediaTime()
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let t = reviewNow { now = t }
     #endif
     let (shown, words) = input.dial(pitch.dial, now: now)
@@ -1580,7 +1580,7 @@ import UIKit
     wake()
   }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// Review stills use the actual pitch, dial input, clock and drawing layers.
     private func prepareReview(_ mode: String) throws {
       guard ["aim", "flight", "rest", "timing", "wind", "beside", "marks", "nudge", "power", "release", "slide"].contains(mode)

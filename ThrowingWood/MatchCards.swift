@@ -1317,7 +1317,7 @@ struct MatchScreen: View {
       if model.online == nil, model.sealed == nil, let found = model.save.finishedMatch() {
         soloSides = EndSides.solo(start: found.start, name: model.playedName, face: myFace)
       }
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         // the review picture of the alerts ask (MATCH_REVIEW=moment with ALERTS_ASK=1)
         if ProcessInfo.processInfo.environment["ALERTS_ASK"] != nil { leaving = {} }
       #endif

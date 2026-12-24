@@ -8,7 +8,7 @@ agent's drafts. The app was not run for this: anything marked "on hardware" is u
 
 ## In order
 
-1. [ ] Make the code changes below. The first one blocks the release.
+1. [ ] Make the code changes below. Items 3 and 5 are left.
 2. [ ] Jamie: the privacy page and App Privacy answers.
 3. [ ] Upload a Mac build that Apple will accept for the store, from the release commit.
 4. [ ] Try that build on hardware, installed from TestFlight.
@@ -22,7 +22,7 @@ agent's drafts. The app was not run for this: anything marked "on hardware" is u
 | Topic | Verdict |
 | --- | --- |
 | Sandbox and entitlements | **Fine.** The sandbox, outgoing network, location and user-selected files are on, and nothing wider. The Release archive has the hardened runtime. |
-| Upload | **Needs a change**, `scripts/testflight.sh`. Every Mac build so far is internal only, and Apple does not let such a build go to outside testers or customers. |
+| Upload | **Ready to try:** `scripts/testflight.sh --mac --external`. Every Mac build so far is internal only, and Apple does not let such a build go to outside testers or customers. |
 | Rules for Mac apps (guideline 2.4.5) | **Fine.** One self-contained bundle, no launch at login, no updater, no downloaded code. |
 | Category | **Fine.** `public.app-category.games` in the app; Games, Sports and Family in App Store Connect. |
 | Minimum system | **Fine.** macOS 26.0, for Apple silicon and Intel. |
@@ -34,33 +34,27 @@ agent's drafts. The app was not run for this: anything marked "on hardware" is u
 | Sign in with Apple | **Fine in the code**, and the release script checks the signature. Try it on hardware: no Mac build in the store path has proved it. |
 | Player content (1.2) | **A risk to know.** Typed names are filtered and there is a contact, but no way to report or block a player was found. Review passed this on the iPhone. |
 | App icon | **Fine.** Apple's processing took it. The largest size in the `.icns` is 256 pixels, so check that it is sharp in Finder and the Dock. |
-| Copyright and app name | **Needs a change**, `Config/Info.plist`: there is no copyright line, and the menu bar's name is "ThrowingWood". |
+| Copyright and app name | **Fine.** `Config/Info.plist` has both. |
 | Windows | **Fine in the code.** One window, 1040 by 660 points at least, full screen, its place remembered. On hardware: close it, reopen it from the Dock, and try a small display. |
-| Menus | **Fine.** Settings is Command-comma and unusable commands are dimmed. Two small points: Command-P pauses where people expect Print, and the Help menu has no help behind it unless the system fills it, which was not checked. |
+| Menus | **Fine.** Settings is Command-comma and unusable commands are dimmed. Help opens the support page. One small point: Command-P pauses where people expect Print. |
 
 ## Changes the code needs
 
-Lines are at `919da48c`.
+Lines are at `919da48c`. Items 3 and 5 are still open.
 
-1. **Blocks the release:** `scripts/testflight.sh:64` refuses `--mac --external`, and `:185`
-   stops a Mac build that is not internal only. Allow it, leave out
-   `testFlightInternalTestingOnly`, and check the exported app has production push, Sign in
-   with Apple and no `get-task-allow`.
-2. `Config/Info.plist`: add `NSHumanReadableCopyright`; set `CFBundleName` to
-   "Throwing Wood"; for the Mac set `LSSupportsGameMode`, since
-   `ThrowingWood/MacControls.swift:158` tells players to try Game Mode. Changing
-   `PRODUCT_NAME` would also fix the name in Finder, but the scripts depend on it.
-3. `ThrowingWood/Settings.swift`, near the account rows: a link to the privacy policy.
-4. Words that call a Mac an iPhone or iPad: `ThrowingWood/PushAlerts.swift:222`,
-   `ThrowingWoodKit/Sources/KubbPitch/PitchPlaces.swift:85` and `:124`, and
-   `PitchDisplay/DisplayViews.swift:38`. The last is the pitch display, which
-   `ThrowingWood/GameModel.swift:1211` offers on a Mac: keep it with a Mac's words, or hide it.
+1. **Done:** `scripts/testflight.sh --mac --external` makes a build the store can take, and
+   every Mac upload has its final signature checked first. The export itself is unproven
+   until the first signed run.
+2. **Done:** the copyright line, the name "Throwing Wood" and Game Mode. Finder still shows
+   "ThrowingWood": that is `PRODUCT_NAME`, which the scripts depend on.
+3. `ThrowingWood/Settings.swift`, near the account rows: a link to the privacy policy. 3.3 adds it at the bottom of
+   Settings, and it comes to 4.0 from there.
+4. **Done:** alerts, location and the pitch display say "Mac" on a Mac. The Mac still offers
+   the pitch display (`offersDisplay` in `ThrowingWood/GameModel.swift`): keep it, or hide it.
 5. `ThrowingWood/Settings.swift:568`: hide the Haptics switch on a Mac.
-6. For the pictures: let a Debug Mac build open the `MATCH_REVIEW` fixtures, which compile
-   only for a simulator now.
-7. Small: `ThrowingWood/PushAlerts.swift` looks for the iPhone's provisioning file name, so
-   a development-signed Mac build registers for production push. Store builds are right.
-8. Small: point the Help menu at the support page (`ThrowingWood/MacCommands.swift`).
+6. **Done:** a Debug Mac build opens the review fixtures.
+7. **Done:** a development-signed Mac build registers for development push.
+8. **Done:** the Help menu opens the support page.
 
 ### The update card
 
@@ -142,8 +136,8 @@ Worth showing, gameplay only (Jamie, 2026-11-22: "show gameplay"), best first:
 **How to make them.** `tools/store-snapshots.sh` and `tools/solo-snapshots.py` drive a
 simulator, so they cannot do it. The Mac smoke check can: `ThrowingWood/MacSmoke.swift`
 already draws its own window to a file, with no desktop around it. It needs three things: a
-window with 1440 × 900 points of content, `format.scale = 2` (1 now), and the fixtures of
-change 6. Then `tools/flatten-png.swift` removes the transparency, and
+window with 1440 × 900 points of content, `format.scale = 2` (1 now), and a review
+fixture for each screen. Then `tools/flatten-png.swift` removes the transparency, and
 `tools/asc-upload-media.py shots APP_DESKTOP <files>` uploads them, on Jamie's word. The
 run opens windows, so do it when nobody is using that Mac.
 

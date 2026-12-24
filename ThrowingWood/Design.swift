@@ -340,7 +340,7 @@ extension CardScreen {
   /// Where a card's scrolling rows open: the top, or the foot for a review picture of
   /// a card's last rows (`REVIEW_CARD_FOOT`, the simulator only).
   static var anchor: UnitPoint {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if ProcessInfo.processInfo.environment["REVIEW_CARD_FOOT"] != nil { return .bottom }
     #endif
     return .top

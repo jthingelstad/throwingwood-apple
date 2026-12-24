@@ -370,7 +370,7 @@ struct PitchCardSheet: View {
       return
     }
     if p == nil { stage = .loading }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = PitchCardReview.record(code) {
         p = review
         first = PitchCardReview.players(code)
@@ -541,7 +541,7 @@ struct PlayedHerePage: View {
     status = PitchCardWords.loading
     loading = true
     defer { if ask == asked { loading = false } }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = PitchCardReview.players(of.code) {
         rows = review.players
         total = review.total
@@ -568,7 +568,7 @@ extension Int {
   fileprivate var nonZero: Int? { self == 0 ? nil : self }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// PITCH_CARD_REVIEW (simulator only, with REVIEW_ACCOUNT and SOCIAL=accounts,pitches):
   /// Your pitches and the card with invented pitches, no api asked. `list`: the list
   /// alone; `mine`: the owner's card with its PIN; `theirs`: someone else's; `stakes`: the
@@ -692,7 +692,7 @@ enum AccountPitches {
   /// hears that a newer one is kept (load again to have it).
   @MainActor static func load(_ model: GameModel, onFresh: (@MainActor () -> Void)? = nil) async -> [PitchRecord] {
     guard model.socialOn(.pitches), model.account.account != nil else { return [] }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = PitchCardReview.list() { return review }
     #endif
     return (try? await model.account.api.accountPitches(onFresh: onFresh)) ?? []

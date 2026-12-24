@@ -1367,6 +1367,7 @@
 "Put ' - . & between letters." = "Setze ' - . & zwischen Buchstaben.";
 "Put out" = "Ausgeschieden";
 "Put rivals out with the kubbs you send." = "Schalte Gegner mit den Kubbs aus, die du schickst.";
+"Put this Mac where everyone can see it. It shows the match, and everyone joins and throws on their phone." = "Stelle diesen Mac gut sichtbar auf. Er zeigt das Spiel. Alle treten auf ihrem Handy bei und werfen damit.";
 "QUIET" = "LEISE";
 "Quick Pitch" = "Schnellspielfeld";
 "Quick Pitch · today only" = "Schnellspielfeld · nur heute";
@@ -1918,6 +1919,8 @@
 "They win" = "Sie gewinnen";
 "They win, a long name" = "Sie gewinnen, langer Name";
 "Thinking Kubb" = "Grübelnder Kubb";
+"This Mac did not share your location. Allow it in System Settings, or add a city to your profile in Settings to search from it." = "Dieser Mac hat deinen Standort nicht geteilt. Erlaube das in den Systemeinstellungen oder füge deinem Profil in den Einstellungen eine Stadt als Suchort hinzu.";
+"This Mac did not share your location. Allow it in System Settings, or pick a town." = "Dieser Mac hat deinen Standort nicht geteilt. Erlaube es in den Systemeinstellungen oder wähle einen Ort.";
 "This TV's lag: {0}." = "Verzögerung dieses Fernsehers: {0}.";
 "This TV: {0} lag." = "Dieser Fernseher: {0} Verzögerung.";
 "This browser cannot play this match's version of Throwing Wood, so the bots cannot take their turns from here. Leave the pitch and another player becomes the host, or reload to get the newest version." = "Dieser Browser unterstützt die Version dieser Partie nicht. Die Bots können hier nicht ziehen. Verlasse das Feld, damit jemand anderes Gastgeber wird, oder lade die Seite für die neueste Version neu.";
@@ -2031,6 +2034,7 @@
 "Throw-off" = "Stechen";
 "Throw-off hit" = "Treffer im Stechen";
 "Thrower's" = "Des Werfers";
+"Throwing Wood Support" = "Hilfe zu Throwing Wood";
 "Throwing Wood player" = "Throwing Wood-Spieler";
 "Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold." = "Wurfhand. Drücke WERFEN, um auszuholen. Drücke KRAFT bei den weißen Streifen und dann LOSLASSEN bei Gold.";
 "Throws" = "Würfe";

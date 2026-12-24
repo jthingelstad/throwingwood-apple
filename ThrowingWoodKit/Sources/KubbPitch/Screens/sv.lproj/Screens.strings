@@ -1367,6 +1367,7 @@
 "Put ' - . & between letters." = "Placera ' - . & mellan bokstäver.";
 "Put out" = "Utslagen";
 "Put rivals out with the kubbs you send." = "Slå ut motståndare med kubbarna du skickar.";
+"Put this Mac where everyone can see it. It shows the match, and everyone joins and throws on their phone." = "Ställ den här Macen där alla ser den. Den visar matchen medan alla går med och kastar på sina telefoner.";
 "QUIET" = "LÅGT";
 "Quick Pitch" = "Snabbplan";
 "Quick Pitch · today only" = "Snabbplan · bara i dag";
@@ -1918,6 +1919,8 @@
 "They win" = "De vinner";
 "They win, a long name" = "De vinner, långt namn";
 "Thinking Kubb" = "Funderande kubb";
+"This Mac did not share your location. Allow it in System Settings, or add a city to your profile in Settings to search from it." = "Den här Macen delade inte din plats. Tillåt det i Systeminställningar eller lägg till en ort i din profil i Inställningar för att söka därifrån.";
+"This Mac did not share your location. Allow it in System Settings, or pick a town." = "Den här Macen delade inte din plats. Tillåt det i Systeminställningar eller välj en ort.";
 "This TV's lag: {0}." = "Tv:ns fördröjning: {0}.";
 "This TV: {0} lag." = "Den här tv:n: {0} fördröjning.";
 "This browser cannot play this match's version of Throwing Wood, so the bots cannot take their turns from here. Leave the pitch and another player becomes the host, or reload to get the newest version." = "Den här webbläsaren stöder inte matchens version av Throwing Wood. Botarna kan inte spela sina turer härifrån. Lämna planen så blir en annan spelare värd eller ladda om för att få senaste versionen.";
@@ -2031,6 +2034,7 @@
 "Throw-off" = "Särspel";
 "Throw-off hit" = "Träff i särspel";
 "Thrower's" = "Kastarens";
+"Throwing Wood Support" = "Hjälp med Throwing Wood";
 "Throwing Wood player" = "Throwing Wood-spelare";
 "Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold." = "Kasthand. Tryck på KASTA för att börja baksvingen. Tryck på KRAFT vid de vita strecken och sedan på SLÄPP vid guld.";
 "Throws" = "Kast";

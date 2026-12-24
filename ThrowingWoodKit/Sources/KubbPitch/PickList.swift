@@ -31,7 +31,7 @@ import Observation
   @ObservationIgnored private let api: () -> AccountAPI?
   @ObservationIgnored private let online: () -> Bool
   @ObservationIgnored private let locate: () async throws -> PitchPoint
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// PICK_REVIEW's invented list in place of the api (PickReview.swift).
     @ObservationIgnored public var review: ((PitchListQuery) -> PitchListPage)?
   #endif
@@ -198,7 +198,7 @@ import Observation
       fallback = []
       return
     }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review {
         let page = review(PitchListQuery(filter: filter, q: q, scene: scene, level: level, point: point, cursor: cursor))
         (rows, next, total, fallback, state) = (page.pitches, page.next, page.total, page.fallback, .ready)

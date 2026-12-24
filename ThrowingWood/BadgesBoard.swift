@@ -274,7 +274,7 @@ struct BadgesRow: View {
     _ model: GameModel, wait: Bool = false, onFresh: (@MainActor () -> Void)? = nil
   ) async throws -> MyBadges? {
     guard model.badgesShown, model.account.account != nil else { return nil }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = BadgesReview.mine() { return review }
     #endif
     Task { await BadgeDefs.check.ask() }
@@ -323,7 +323,7 @@ struct BadgesRow: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The review pictures' badges (simulator only, BADGES_REVIEW=1): the board's example
   /// player, 25 doubles at Club, 3 triples, 9 played, 4 wins and a run of 2.
   @MainActor enum BadgesReview {

@@ -19,7 +19,7 @@ extension GameModel {
       }
     }
   }
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     func beginReview(_ mode: String) {
       switch mode {
       case "entry", "opengames": screen = .onlineEntry
@@ -102,7 +102,7 @@ struct OnlineCards: View {
 
   /// A card with its own BACK is up (a dead link's, GoneCard.swift; the welcome).
   private var goneShown: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if model.reviewGone != nil { return true }
     #endif
     guard model.screen == .pitch, let online = model.online else { return false }
@@ -126,7 +126,7 @@ struct OnlineCards: View {
         JoinCodeRows(model: model)
       case .invalidLink: connection(.notFound)
       default:
-        #if targetEnvironment(simulator)
+        #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
           if let g = model.reviewGone { GoneCard(model: model, code: "k7m2q4rstwx3", closed: g.closed, scene: g.scene) }
         #endif
         if let online = model.online {

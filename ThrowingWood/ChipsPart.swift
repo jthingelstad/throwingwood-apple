@@ -192,7 +192,7 @@ struct ChipsRow: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The review pictures' chips (simulator only, CHIPS_REVIEW, with REVIEW_ACCOUNT and
   /// SOCIAL=accounts,badges,chips to show them): `1` a day part way (two of five paid, a
   /// run of 3), `locker` the same with the Locker review's 1,340, `down` all five paid,

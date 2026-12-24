@@ -659,7 +659,7 @@ struct LobbyCard: View {
   /// house pitch or as an observer). `ask`: the pitch is asked to read it again too, when
   /// its scene is not the lobby's (the owner changed it on the card).
   private func loadRecord(ask: Bool = false) async {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewing { return }
     #endif
     guard namesOpen, online.houseLevel == nil, !online.observing else { return }
@@ -687,7 +687,7 @@ struct LobbyCard: View {
   // MARK: the review pictures (simulator only)
 
   private var reviewing: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       ProcessInfo.processInfo.environment["LOBBY_REVIEW"] != nil
     #else
       false
@@ -695,7 +695,7 @@ struct LobbyCard: View {
   }
 
   private func review() {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       let env = ProcessInfo.processInfo.environment
       if env["SHARE_REVIEW"] != nil { shown = .share }
       if let kind = env["LOBBY_REVIEW"] {
@@ -950,7 +950,7 @@ private struct PlayStyle: GameButtonStyle {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The Lobby board's pitch with invented players (LOBBY_REVIEW, simulator only): Kelp
   /// Cove. The people are shown as if they had joined (`reviewLobby`); the bots are the
   /// local pitch server's own seats. Nothing reaches a live server.

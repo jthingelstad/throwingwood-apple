@@ -26,7 +26,7 @@ struct GoneCard: View {
   /// Its maker, signed in, on a faded pitch: OPEN AGAIN.
   private var mine: Bool { !closed && record?.mine == true && (model.account.signedIn || reviewing) }
   private var reviewing: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       model.reviewGone != nil
     #else
       false
@@ -101,7 +101,7 @@ struct GoneCard: View {
   /// A faded pitch's maker is known from its record (read with the sign-in); anyone else
   /// gets the top of the list.
   private func load() async {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = model.reviewGone {
         (record, rows) = (review.record, review.rows)
         return

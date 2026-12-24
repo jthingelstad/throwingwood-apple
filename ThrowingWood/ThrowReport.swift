@@ -76,7 +76,7 @@ struct ReportCard: View {
     self.done = done
     self.report = report
     _kind = State(initialValue: kind ?? (report.hasLastThrow ? .throw : .feedback))
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       // the "painted" review: a stroke over the near kubbs and a dab at the far ones
       if ProcessInfo.processInfo.environment["MATCH_REVIEW"] == "painted" {
         _paint = State(

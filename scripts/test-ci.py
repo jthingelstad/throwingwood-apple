@@ -241,6 +241,42 @@ def check_signin_inputs(platform):
 
 for platform in ["iOS", "macOS"]:
     check_signin_inputs(platform)
+
+# The exported Mac app: the App Store's signature, never the archive's development one.
+spec = importlib.util.spec_from_file_location("macexport", "scripts/check-mac-export.py")
+mac_export = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mac_export)
+
+def mac_export_error(arch=None, authority="Apple Distribution: Example", profile=None, changed=None):
+    good = {**plistlib.loads(mac_export.ENTITLEMENTS.read_bytes()), **dict.fromkeys(mac_export.PUSH, "production"),
+            "com.apple.application-identifier": "TEAM." + mac_export.APP}
+
+    def read(args, **kwargs):
+        if args[0] == "security":
+            return plistlib.dumps({"Entitlements": {mac_export.SIGN_IN: ["Default"]}, **(profile or {})})
+        this = args[args.index("--arch") + 1]
+        if "-dvv" in args:
+            return f"Identifier=x\nAuthority={authority}\nAuthority=Apple Root CA\n".encode()
+        signed = {**good, **(changed or {})} if this == arch else good
+        return plistlib.dumps({key: value for key, value in signed.items() if value is not None})
+
+    try:
+        mac_export.check(Path("Game.app"), read)
+    except ValueError as error:
+        return str(error)
+
+assert mac_export_error() is None
+assert "distribution" in mac_export_error(authority="Apple Development: Example")
+assert "named devices" in mac_export_error(profile={"ProvisionedDevices": ["one"]})
+assert "Sign in with Apple" in mac_export_error(profile={"Entitlements": {}})
+for arch in ("arm64", "x86_64"):
+    for key, value, words in [("get-task-allow", True, "debugging"), ("aps-environment", "development", "push"),
+                              (mac_export.SIGN_IN, None, mac_export.SIGN_IN),
+                              ("com.apple.security.app-sandbox", None, "app-sandbox"),
+                              ("com.apple.application-identifier", "TEAM.other", "identifier")]:
+        error = mac_export_error(arch, changed={key: value})
+        assert error and words in error and error.endswith(arch), (arch, key, error)
+
 # The release status is posted once, and a rerun restores one a failed post left missing.
 import os, stat, subprocess
 def release_status(existing, post_fails=False):
@@ -269,6 +305,10 @@ for existing in ("", "failure", "pending"):
 code, posts, err = release_status("", post_fails=True)
 assert code == 1 and len(posts) == 1 and "Restore the release record" in err
 flight = Path("scripts/testflight.sh").read_text()
+# A Mac build is internal only unless --external says otherwise, and never uploads unchecked.
+assert flight.index("check-mac-export.py") < flight.rindex("xcodebuild -exportArchive")
+for args in (["--mac", "--external", "--archive-only"], ["--mac", "--all"]):
+    assert subprocess.run(["scripts/testflight.sh", *args], capture_output=True).returncode == 64, args
 taken = flight.index("already has $platform build")
 assert flight.index("scripts/release-status.sh", taken) < flight.index("exit 0", taken)
 assert flight.rstrip().endswith('scripts/release-status.sh "$repo" "$sha" "$version" "$build"')

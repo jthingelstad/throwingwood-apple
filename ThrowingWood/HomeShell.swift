@@ -74,7 +74,7 @@ extension GameModel {
       homeChips = nil
       return
     }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = ChipsReview.mine() {
         homeChips = review
         noteEmotesPreview(review)
@@ -110,7 +110,7 @@ extension GameModel {
 /// Whose tabs were asked for ahead.
 @MainActor enum TabPrefetch { static var done: String? }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The tab the simulator opens on: HOME_TAB, else Pitches for the reviews of Pick a
   /// pitch and the pages it pushes, else PLAY.
   @MainActor enum HomeTabReview {
@@ -193,7 +193,7 @@ struct HomeShell: View {
       Task { await model.loadGifts() }
     }
     .onAppear {
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if !HomeTabReview.done {
           HomeTabReview.done = true
           if let t = HomeTabReview.start { model.homeTab = t }

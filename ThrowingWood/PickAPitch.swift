@@ -32,7 +32,7 @@ enum HomePage: Hashable {
   case emotes
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   @MainActor enum PickReviewOpen { static var done = false }
 #endif
 
@@ -127,7 +127,7 @@ struct PickAPitch: View {
       list.level = model.selections["computer"]
       list.setSignedIn(model.account.isOn && model.account.signedIn)
       if listOn { list.start() }
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         // the review pictures: the card (PITCH_CARD_REVIEW) or a player's page
         // (PLAYER_PAGE_REVIEW) pushed once over the list, as a tap would
         if !PickReviewOpen.done {

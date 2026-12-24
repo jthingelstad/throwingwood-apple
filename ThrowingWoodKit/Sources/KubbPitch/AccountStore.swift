@@ -76,7 +76,7 @@ import Observation
 
   /// Ask the api who this device is (at launch, and when the app comes back).
   public func refresh() async {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewing { return }
     #endif
     guard api.holdsSession else {
@@ -274,7 +274,7 @@ import Observation
     endedElsewhere = false
   }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// The review pictures' signed-in account (the simulator's REVIEW_ACCOUNT, an invented
     /// player): shown as signed in, no api asked.
     public func review(_ next: Account) {

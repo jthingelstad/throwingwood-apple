@@ -1367,6 +1367,7 @@
 "Put ' - . & between letters." = "Put ' - . & between letters.";
 "Put out" = "Put out";
 "Put rivals out with the kubbs you send." = "Put rivals out with the kubbs you send.";
+"Put this Mac where everyone can see it. It shows the match, and everyone joins and throws on their phone." = "Put this Mac where everyone can see it. It shows the match, and everyone joins and throws on their phone.";
 "QUIET" = "QUIET";
 "Quick Pitch" = "Quick Pitch";
 "Quick Pitch · today only" = "Quick Pitch · today only";
@@ -1918,6 +1919,8 @@
 "They win" = "They win";
 "They win, a long name" = "They win, a long name";
 "Thinking Kubb" = "Thinking Kubb";
+"This Mac did not share your location. Allow it in System Settings, or add a city to your profile in Settings to search from it." = "This Mac did not share your location. Allow it in System Settings, or add a city to your profile in Settings to search from it.";
+"This Mac did not share your location. Allow it in System Settings, or pick a town." = "This Mac did not share your location. Allow it in System Settings, or pick a town.";
 "This TV's lag: {0}." = "This TV's lag: {0}.";
 "This TV: {0} lag." = "This TV: {0} lag.";
 "This browser cannot play this match's version of Throwing Wood, so the bots cannot take their turns from here. Leave the pitch and another player becomes the host, or reload to get the newest version." = "This browser cannot play this match's version of Throwing Wood, so the bots cannot take their turns from here. Leave the pitch and another player becomes the host, or reload to get the newest version.";
@@ -2031,6 +2034,7 @@
 "Throw-off" = "Throw-off";
 "Throw-off hit" = "Throw-off hit";
 "Thrower's" = "Thrower's";
+"Throwing Wood Support" = "Throwing Wood Support";
 "Throwing Wood player" = "Throwing Wood player";
 "Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold." = "Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold.";
 "Throws" = "Throws";

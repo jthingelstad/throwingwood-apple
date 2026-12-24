@@ -34,8 +34,14 @@ import SwiftUI
   static var home: String { gameText("HOME") }
   static var wideView: String { gameText("WIDE VIEW") }
   static var throwersView: String { gameText("THROWER’S VIEW") }
-  /// Play online's line under PITCH DISPLAY, on an iPad.
-  static var offer: String { gameText("Stand this iPad where everyone can see it. It shows the match, and everyone joins and throws on their phone.") }
+  /// Play online's line under PITCH DISPLAY, on an iPad or a Mac.
+  static var offer: String {
+    #if targetEnvironment(macCatalyst)
+      gameText("Put this Mac where everyone can see it. It shows the match, and everyone joins and throws on their phone.")
+    #else
+      gameText("Stand this iPad where everyone can see it. It shows the match, and everyone joins and throws on their phone.")
+    #endif
+  }
 
   /// "Lucky Larch’s turn · They throw 6 batons."
   static func handoff(_ c: MatchNeed.Handoff) -> String {

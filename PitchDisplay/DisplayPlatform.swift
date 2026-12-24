@@ -14,6 +14,10 @@ enum DisplayDevice {
     static let word = "TV"
     /// "Update it in the App Store on this Apple TV."
     static let full = "Apple TV"
+  #elseif targetEnvironment(macCatalyst)
+    static let isTV = false
+    static let word = "Mac"
+    static let full = "Mac"
   #else
     static let isTV = false
     static let word = "iPad"
