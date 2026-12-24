@@ -169,6 +169,27 @@ import XCTest
     picture("wide-list")
   }
 
+  /// Each mode's rules and the card its PLAY opens, to lay beside the web's.
+  func testSetupsAndRules() throws { try setups("en") }
+  func testSetupsAndRulesInGerman() throws { try setups("de") }
+  private func setups(_ language: String) throws {
+    try XCTSkipIf(ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] == nil, "pictures, on request")
+    for mode in ["baseball", "power", "speed"] {
+      start(language: language, mode: mode)
+      control("mode-how").tap()
+      XCTAssertTrue(control("mode-rules-close").waitForExistence(timeout: 5), mode)
+      picture("rules-\(mode)-\(language)")
+      control("mode-rules-close").tap()
+      XCTAssertTrue(control("mode-rules-close").waitForNonExistence(timeout: 5), mode)
+      control("mode-play").tap()
+      XCTAssertTrue(control("hand.exit").waitForExistence(timeout: 12), mode)
+      if control("hand.fresh").waitForExistence(timeout: 2) { picture("kept-\(mode)-\(language)"); control("hand.fresh").tap() }
+      XCTAssertTrue(control(mode == "speed" ? "hand.game.kingrace" : "hand.start").waitForExistence(timeout: 5), mode)
+      picture("setup-\(mode)-\(language)")
+      app.terminate()
+    }
+  }
+
   func testInGerman() throws { try pictures("de") }
   func testInLargeText() throws { try pictures("en", text: "UICTContentSizeCategoryAccessibilityXL") }
   private func pictures(_ language: String, text: String? = nil) throws {
