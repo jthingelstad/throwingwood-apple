@@ -162,7 +162,7 @@ extension GameModel {
   func refreshAccount() {
     account.isOn = socialOn(.accounts)
     guard account.isOn else { return }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       // the review pictures' signed-in player (REVIEW_ACCOUNT=<an invented name>), Snow king
       // of an invented city: no api asked
       if let name = ProcessInfo.processInfo.environment["REVIEW_ACCOUNT"], !name.isEmpty {
@@ -601,7 +601,7 @@ struct PlayerCardEditor: View {
       typed = TypedNameModel(names: names, kind: .player, text: cardTyped ? card?.name ?? "" : "")
       typing = cardTyped
     }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       // the review pictures (TYPED_REVIEW typed or refused; invented names, no api asked)
       if let mode = ProcessInfo.processInfo.environment["TYPED_REVIEW"], let typed {
         typing = true

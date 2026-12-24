@@ -108,7 +108,12 @@ import UserNotifications
   /// Whether this build's signature uses Apple's development push server (a build Xcode
   /// signed); TestFlight and the App Store use production.
   static let sandbox: Bool = {
-    let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
+    #if targetEnvironment(macCatalyst)
+      // a Mac app's profile has another name, and is in Contents, outside its resources
+      let url: URL? = Bundle.main.bundleURL.appending(path: "Contents/embedded.provisionprofile")
+    #else
+      let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
+    #endif
     return PushToken.sandbox(profile: url.flatMap { try? Data(contentsOf: $0) })
   }()
 
@@ -209,7 +214,13 @@ struct LobbyFollowToggle: View {
     .task(id: code) { await load() }
   }
 
-  static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+  static var device: String {
+    #if targetEnvironment(macCatalyst)
+      "Mac"
+    #else
+      UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+    #endif
+  }
 
   private func load() async {
     let list = try? await WatchCalls(send: model.account.api.sendCall).watching()

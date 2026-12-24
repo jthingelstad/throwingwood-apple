@@ -79,7 +79,7 @@ struct SharePitchSheet: View {
     .task(id: online.link.code) {
       // the record says who owns it and its PIN (signed in, accounts on); a moment's wait
       // keeps SHARE from going before the owner's box can show
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if ProcessInfo.processInfo.environment["SHARE_REVIEW"] != nil {
           read = true
           return

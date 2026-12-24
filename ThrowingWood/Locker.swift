@@ -52,7 +52,7 @@ enum LockerWant: Equatable {
   /// Whose emotes these are.
   private var loadedFor: String?
   private weak var game: GameModel?
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var reviewed = false
   #endif
 
@@ -105,7 +105,7 @@ enum LockerWant: Equatable {
     } else if said == EmoteWords.failed {
       said = ""
     }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if !reviewed {
         reviewed = true
         LockerReview.open(self)
@@ -142,7 +142,7 @@ enum LockerWant: Equatable {
   @MainActor static func loadMine(
     _ model: GameModel, onFresh: (@MainActor () -> Void)? = nil
   ) async throws -> MyEmotes? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = EmoteReview.mine() { return review }
     #endif
     return try await model.emotesCalls(onFresh: onFresh).mine()
@@ -177,7 +177,7 @@ enum LockerWant: Equatable {
       guard loadedFor == owner, model.account.account?.id == owner else { return }
       do {
         let r: MyEmotes
-        #if targetEnvironment(simulator)
+        #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
           if var review = EmoteReview.mine() {
             review.fav = sent
             r = review
@@ -368,7 +368,7 @@ struct LockerPage: View {
 
   /// Where the page opens: the top, or its foot for a review picture (`EMOTE_PAGE=bottom`).
   static var anchor: UnitPoint {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if EmoteReview.mode != nil, ProcessInfo.processInfo.environment["EMOTE_PAGE"] == "bottom" { return .bottom }
     #endif
     return .top
@@ -945,7 +945,7 @@ struct LockerPushed: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The Locker as a review picture asks for it (EMOTE_PAGE, with EMOTES_REVIEW):
   /// `shop` the Shop, `card` a Club emote's card over it (BUY), `short` a Pro emote's
   /// (the chips still to earn), `owned` an owned emote's, `fullsaid` the line at eight,

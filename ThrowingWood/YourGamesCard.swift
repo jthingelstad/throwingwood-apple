@@ -136,7 +136,7 @@ struct YourGamesPage: View {
     if first { status = "" }
     do {
       let page: PlayedGamesPage
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if let review = GamesReview.page(first ? nil : next) {
           page = review
         } else {
@@ -256,7 +256,7 @@ struct YourGamesPage: View {
 /// pitch games that ended today, from the kept list (`OnlineGames`), newest first.
 @MainActor enum GuestGames {
   static func today(now: Date = Date(), calendar: Calendar = .current) -> [OnlineGame] {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = GamesReview.guest() { return review }
     #endif
     return OnlineGames.list().filter { g in
@@ -267,7 +267,7 @@ struct YourGamesPage: View {
 
   /// Today's Backyard games played as a guest on this device.
   static func backyard(now: Date = Date()) -> [GuestBackyardGame] {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = GamesReview.backyard() { return review }
     #endif
     return GuestBackyardGames().today(now: now)
@@ -477,7 +477,7 @@ struct OneGamePage: View {
       return
     }
     var outcome: TagOutcome?
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       outcome = GamesReview.lookUp(tag)
     #endif
     if outcome == nil { outcome = await model.account.api.lookUpTag(tag) }
@@ -486,7 +486,7 @@ struct OneGamePage: View {
       return
     }
     if let code = game.pitch?.code {
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         record = GamesReview.record(code)
       #endif
       if record == nil { record = (try? await model.account.api.pitchRecord(code: code)) ?? nil }
@@ -495,7 +495,7 @@ struct OneGamePage: View {
     status = ""
     // FOLLOW for a lasting pitch you do not follow yet, signed in
     if let code, model.account.signedIn, model.socialOn(.pitches), record?.quick != true {
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if GamesReview.mode != nil {
           follows = false
           return
@@ -508,7 +508,7 @@ struct OneGamePage: View {
   private func follow() async {
     guard let code else { return }
     following = true
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if GamesReview.mode != nil { return }
     #endif
     do {
@@ -519,7 +519,7 @@ struct OneGamePage: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// GAMES_REVIEW (simulator only, with REVIEW_ACCOUNT and SOCIAL=accounts,pitches): Your
   /// games with invented games and people, no api asked. `log`: the log and its games;
   /// `empty`: no games yet; `guest`: a guest's games of today, two on pitches and one in the Backyard.

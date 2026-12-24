@@ -27,7 +27,7 @@ extension GameModel {
   /// The pitch's emotes, this device's own match's with no pitch, or the review
   /// pictures'. A shared match opened by its code (watched from its kept replay) has none.
   var emotes: PitchEmotes? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let reviewEmotes { return reviewEmotes }
     #endif
     if let online { return online.emotes }
@@ -38,7 +38,7 @@ extension GameModel {
   /// Never hidden for this device's own aim: a tap on it or in the picker is not a touch
   /// on the pitch, so it never starts, moves or lets go a throw.
   var emoteMay: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewEmotes != nil { return true }
     #endif
     return emotes?.may == true
@@ -66,7 +66,7 @@ extension GameModel {
   private func configurePlayerEmotes(_ emotes: PitchEmotes) {
     emotes.loadMine = { [weak self] in
       guard let self, account.isOn, account.signedIn else { return nil }
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if let review = EmoteReview.mine() { return review }
       #endif
       return try await EmotesCalls(send: account.api.sendCall).mine()
@@ -176,7 +176,7 @@ extension GameModel {
   func emotesFavSaved(_ mine: MyEmotes) {
     online?.emotes.favSaved(mine)
     localEmotes.favSaved(mine)
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       reviewEmotes?.favSaved(mine)
     #endif
   }
@@ -186,7 +186,7 @@ extension GameModel {
   func emotesBought() {
     online?.emotes.bought()
     localEmotes.bought()
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       reviewEmotes?.bought()
     #endif
   }
@@ -694,7 +694,7 @@ struct MostUsedSection: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The review pictures' emotes (simulator only, EMOTES_REVIEW with REVIEW_ACCOUNT): an
   /// invented account's, never a real one's. `EMOTES_REVIEW=full` has eight favorites;
   /// `EMOTE_PAGE` opens the Locker as a review asks (`LockerReview`).

@@ -219,7 +219,7 @@ struct GameView: View {
     }
     .onChange(of: phase) { if phase != .active { model.mac.placement.save() } }
     #endif
-    #if targetEnvironment(simulator) && !KUBB_FIELD_PREVIEW
+    #if (targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)) && !KUBB_FIELD_PREVIEW
       .modifier(OnlineReview(model: model))
       .modifier(ShareReview(model: model))
     #endif
@@ -354,7 +354,7 @@ struct GameView: View {
   /// The feedback card's kind in the simulator's "report" and "feedback" reviews (else the
   /// card's default).
   private var reviewReportKind: ReportCard.Kind? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       let env = ProcessInfo.processInfo.environment
       return switch env["ONLINE_REVIEW"] ?? env["MATCH_REVIEW"] {
       case "report", "painted": .throw  // the review's match has no last throw yet

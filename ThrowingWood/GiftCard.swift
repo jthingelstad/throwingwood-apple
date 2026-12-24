@@ -41,7 +41,7 @@ extension GameModel {
     let cat = await EmoteStore.shared.load()
     guard account.account?.id == id else { return giftAsks.done(id) }
     var known: ((String) -> Bool)? = cat.map { cat in { cat.emote($0) != nil } }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if GiftReview.on { known = GiftReview.known }
     #endif
     // an emote gift with no catalog to show it from waits, unseen, for the next return
@@ -56,7 +56,7 @@ extension GameModel {
 
   /// The api's answer, nil when it gave none.
   private func askedNews() async -> GiftNews? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = GiftReview.news() { return review }
     #endif
     return (try? await NewsCalls(send: account.api.sendCall).mine()) ?? nil
@@ -75,7 +75,7 @@ extension GameModel {
     giftsFor = nil
     Task { [weak self] in
       guard let self else { return }
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if GiftReview.on { return }
       #endif
       let after = try? await NewsCalls(send: account.api.sendCall).seen(view.ids)
@@ -385,7 +385,7 @@ private struct GiftEmote: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The card as a review asks for it (GIFT_REVIEW `chips`, `emote`, `several`, or `held`:
   /// an emote gift with no catalog to show it from until the home asks a second time):
   /// gifts made up here, never asked of an api, and never marked seen.

@@ -41,6 +41,12 @@ struct MacGameCommands: Commands {
         .keyboardShortcut("k", modifiers: .command)
         .disabled(game?.canMacCommand(.controls) != true)
     }
+    // the app has no help book: the system's own Help item would open nothing
+    CommandGroup(replacing: .help) {
+      Button(gameText("Throwing Wood Support")) {
+        UIApplication.shared.open(PitchEndpoints.productionSite.appending(path: "support/"))
+      }
+    }
   }
 }
 

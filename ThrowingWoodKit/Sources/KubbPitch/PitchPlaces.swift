@@ -82,7 +82,11 @@ public enum PlaceWords {
   public static var nearUse: String { gameText("USE MY LOCATION") }
   public static var nearNone: String { gameText("No pitches set near you yet. Start one and set its place.") }
   public static var nearDenied: String {
-    gameText("The iPhone did not share your location. Allow it in Settings, or add a city to your profile in Settings to search from it.")
+    #if targetEnvironment(macCatalyst)
+      gameText("This Mac did not share your location. Allow it in System Settings, or add a city to your profile in Settings to search from it.")
+    #else
+      gameText("The iPhone did not share your location. Allow it in Settings, or add a city to your profile in Settings to search from it.")
+    #endif
   }
   public static var nearNoFix: String { gameText("Your location could not be found just now. Try again.") }
   public static var offline: String { gameText("Couldn't load pitches.") }
@@ -116,12 +120,19 @@ public enum PlaceWords {
   public static var visUnknown: String { gameText("Couldn't check where this pitch is listed. Try again.") }
   public static var visFailed: String { gameText("Couldn't change who can join. Try again.") }
   public static var saved: String { gameText("Saved.") }
+  static var denied: String {
+    #if targetEnvironment(macCatalyst)
+      gameText("This Mac did not share your location. Allow it in System Settings, or pick a town.")
+    #else
+      gameText("The iPhone did not share your location. Allow it in Settings, or pick a town.")
+    #endif
+  }
   public static var byCode: [String: String] {
     [
       "not-maker": gameText("Only the player who made this pitch can set its place."),
       "bad-name": gameText("That name cannot be used. Shuffle for another."),
       "bad-point": gameText("Set where it is: use your location or pick a town."),
-      "denied": gameText("The iPhone did not share your location. Allow it in Settings, or pick a town."),
+      "denied": denied,
       "no-fix": gameText("Your location could not be found just now. Try again, or pick a town."),
       "bad-town": gameText("Pick a town from the list."),
       "signed-out": gameText("Sign in to set this pitch's place."),

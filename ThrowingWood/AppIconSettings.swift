@@ -16,7 +16,7 @@ import UIKit
   }
   var available: Bool { UIApplication.shared.supportsAlternateIcons }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// The review pictures: the icon a review launch asks for (`REVIEW_APP_ICON`, a
     /// scene id), chosen as a player would once the card is on screen.
     func reviewChoice() async {
@@ -87,7 +87,7 @@ struct AppIconSettings: View {
         tiles
         if choice.refused { Text(gameText("This device kept the icon it had.")).helperText() }
       }
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         .task { await choice.reviewChoice() }
       #endif
     }

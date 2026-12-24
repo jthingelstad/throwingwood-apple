@@ -16,6 +16,9 @@
 #
 #   scripts/testflight.sh --mac --archive-only         signed local Mac Catalyst archive
 #   scripts/testflight.sh --mac                        internal macOS upload (separate from --all)
+#   scripts/testflight.sh --mac --external             a Mac build the App Store can take, and
+#                                                      outside testers. Never the default: an
+#                                                      internal build can't be promoted later.
 #
 # The team has no Apple TV registered, so there is no tvOS development
 # profile to archive with. The tvOS archive is built unsigned and signed for
@@ -45,7 +48,7 @@ scheme=ThrowingWood
 archive_only=0
 external=0
 all=0
-usage() { echo "Usage: scripts/testflight.sh [--all | --tvos] [--external | --archive-only] or --mac [--archive-only]"; }
+usage() { echo "Usage: scripts/testflight.sh [--all | --tvos] [--external | --archive-only] or --mac [--external | --archive-only]"; }
 for arg in "$@"; do
   case $arg in
     --mac|--tvos|--all)
@@ -61,7 +64,7 @@ for arg in "$@"; do
     *) usage >&2; exit 64 ;;
   esac
 done
-if (( external )) && [[ $archive_only == 1 || $platform == macOS ]]; then usage >&2; exit 64; fi
+if (( external && archive_only )); then usage >&2; exit 64; fi
 
 if (( all )); then
   [[ $platform == iOS ]] || { usage >&2; exit 64; }
@@ -153,7 +156,11 @@ if (( external )); then
   cp "$options" "$out/ExportOptions-external.plist"
   options=$out/ExportOptions-external.plist
   /usr/libexec/PlistBuddy -c "Delete :testFlightInternalTestingOnly" "$options"
-  echo "For outside testers too, once Beta App Review passes it."
+  if [[ $platform == macOS ]]; then
+    echo "This Mac build can go to the App Store, and to outside testers once Beta App Review passes it."
+  else
+    echo "For outside testers too, once Beta App Review passes it."
+  fi
 fi
 archive="$out/$scheme.xcarchive"
 echo "Throwing Wood for $platform $version, build $build ($sha)"
@@ -182,7 +189,13 @@ if [[ $platform == macOS ]]; then
   destination+=',variant=Mac Catalyst'
   bundle=ThrowingWood.app
   contents=/Contents
-  [[ $(/usr/libexec/PlistBuddy -c 'Print :testFlightInternalTestingOnly' "$options") == true ]] || exit 1
+  internal=$(/usr/libexec/PlistBuddy -c 'Print :testFlightInternalTestingOnly' "$options" 2>/dev/null || echo false)
+  wanted=true
+  if (( external )); then wanted=false; fi
+  if [[ $internal != "$wanted" ]]; then
+    echo "The Mac export options do not match the build asked for." >&2
+    exit 1
+  fi
 fi
 xcodebuild -project ThrowingWood.xcodeproj -scheme "$scheme" -configuration Release \
   -destination "$destination" -archivePath "$archive" -xcconfig "$signing" \
@@ -255,6 +268,22 @@ fi
 if (( archive_only )); then
   echo "Verified signed archive: $archive"
   exit 0
+fi
+if [[ $platform == macOS ]]; then
+  # The archive is signed for development. Export a local copy as the App Store
+  # gets it and check that signature before anything uploads.
+  local_options=$out/ExportOptions-macOS-local.plist
+  cp "$options" "$local_options"
+  /usr/libexec/PlistBuddy -c "Set :destination export" "$local_options"
+  xcodebuild -exportArchive -archivePath "$archive" \
+    -exportOptionsPlist "$local_options" -exportPath "$out/signed" \
+    -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
+  package=$(find "$out/signed" -maxdepth 1 -name '*.pkg')
+  pkgutil --check-signature "$package"
+  pkgutil --expand-full "$package" "$out/signed/pkg"
+  signed_app=$(find "$out/signed/pkg" -type d -name ThrowingWood.app -prune)
+  codesign --verify --deep --strict "$signed_app"
+  python3 -B scripts/check-mac-export.py "$signed_app"
 fi
 xcodebuild -exportArchive -archivePath "$archive" \
   -exportOptionsPlist "$options" -exportPath "$out/export" \

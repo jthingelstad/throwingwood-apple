@@ -106,7 +106,7 @@ struct SlowBar: View {
     .accessibilityElement().accessibilityLabel(gameText("Checking the match"))
   }
   private var reviewing: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       ProcessInfo.processInfo.environment["SHARE_REVIEW"] != nil
     #else
       false

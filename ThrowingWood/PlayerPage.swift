@@ -176,7 +176,7 @@ struct PlayerPage: View {
     if !whole {
       if let tag, Tags.read(tag) != nil {
         if given == nil { stage = .loading }
-        #if targetEnvironment(simulator)
+        #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
           if let review = PlayerPageReview.card(tag) {
             stage = .shown(review)
             mine = await codes
@@ -198,7 +198,7 @@ struct PlayerPage: View {
   /// The codes of the pitches you play on, for "you play here too": none for a guest or
   /// on a failure.
   private func yourCodes() async -> Set<String> {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if PlayerPageReview.mode != nil { return ["abcdefghjkmn"] }
     #endif
     guard model.account.signedIn else { return [] }
@@ -207,7 +207,7 @@ struct PlayerPage: View {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The Player board's two players, invented (PLAYER_PAGE_REVIEW regular or new).
   enum PlayerPageReview {
     static var mode: String? { ProcessInfo.processInfo.environment["PLAYER_PAGE_REVIEW"] }

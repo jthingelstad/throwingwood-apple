@@ -23,7 +23,7 @@ enum PlayerWho: Identifiable, Equatable {
     }
   }
 
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// The review pictures' players (PLAYER_REVIEW player, profile, guest or bot).
     static func review(_ kind: String) -> PlayerWho {
       switch kind {
@@ -93,7 +93,7 @@ struct PlayerSheet: View {
     .accessibilityIdentifier("player-sheet")
     .onAppear {
       if opensFull { full = true }
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         if ProcessInfo.processInfo.environment["PLAYER_REVIEW"] == "profile" { full = true }
       #endif
     }

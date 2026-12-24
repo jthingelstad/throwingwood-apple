@@ -31,7 +31,7 @@ struct PitchGamesButton: View {
         .fullScreenCover(isPresented: $open) { PitchGamesSheet(online: online, record: record) { open = false } }
         .onAppear {
           // the review pictures' sheet (simulator only)
-          #if targetEnvironment(simulator)
+          #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
             if ProcessInfo.processInfo.environment["GAMES_REVIEW"] == "sheet" { open = true }
           #endif
         }

@@ -57,6 +57,11 @@ App Store Connect and Jamie still owe it, and the screenshot plan.
   entitlements, then uploads to the existing app. Use `--mac --archive-only` for
   a local signed archive with existing profiles. Mac stays separate from `--all`.
   Verify the build under macOS in TestFlight and confirm internal availability.
+  Before a Mac upload the script exports a local copy and `scripts/check-mac-export.py`
+  checks its App Store signature: production push, no debugging, Sign in with Apple and
+  the sandbox, on both architectures.
+- `scripts/testflight.sh --mac --external` makes a build the App Store and outside
+  testers can take. An internal build can never be promoted, so the release needs this one.
 
 Click the pitch or press Space or Return for THROW, POWER and RELEASE. Drag or
 use arrows to aim. W A S D move stance, and so does a sideways scroll (a trackpad's
@@ -83,6 +88,10 @@ the sideways and shift-wheel scrolls through AppKit), a simulated controller and
 loopback account fixtures. The full-screen transition needs an
 active desktop. On hardware, check pointer feedback, a paired controller and a
 round trip through full screen during a game.
+
+A Debug Mac build opens the simulator's review fixtures (`MATCH_REVIEW` and the other
+`_REVIEW` settings), for the store pictures. They read the fixture from the Mac's temporary
+folder and write `review-ready` there. A Release build has none of them.
 
 Before distribution, confirm the Mac platform record, sandbox, associated domains,
 push, provisioning and store products on the signing machine. Test a signed build for

@@ -60,7 +60,7 @@ import UIKit
   /// This account sees emotes before the switch is on (the chips answer's `preview`,
   /// remembered on the device until signing out; the web's notePreview).
   var emotesPreview = EmotePreview.on()
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// The review pictures' emotes over a solo match (MATCH_REVIEW emotes, emoted).
     var reviewEmotes: PitchEmotes?
   #endif
@@ -170,7 +170,7 @@ import UIKit
     let list = PickList(
       api: { [weak self] in self?.account.api }, online: { NetworkPath.shared.reachable },
       locate: { try await DeviceLocation.shared.locate() })
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       list.review = PickReview.page
     #endif
     return list
@@ -662,7 +662,7 @@ import UIKit
     picker.onChange = { [weak self] in self?.name = $0 }
     namePicker = picker
     perform {
-      #if targetEnvironment(simulator) && !KUBB_FIELD_PREVIEW
+      #if (targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)) && !KUBB_FIELD_PREVIEW
         if let mode = ProcessInfo.processInfo.environment["GONE_REVIEW"] {
           beginGoneReview(mode)
           return
@@ -944,11 +944,11 @@ import UIKit
       pitch.pitchNames = socialOn(.accounts) && socialOn(.names)
       // faces beside names (3.0, web #403)
       pitch.facesOn = socialOn(.pitches)
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         // the host's PIN row with its digits (PIN_REVIEW=host beside ONLINE_REVIEW=host)
         if ProcessInfo.processInfo.environment["PIN_REVIEW"] == "host" { pitch.reviewPin("4071") }
       #endif
-      #if targetEnvironment(simulator)
+      #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
         // the review pictures' games: tonight's three, a streak, and an evening before
         if ProcessInfo.processInfo.environment["GAMES_REVIEW"] != nil {
           let now = Int(Date().timeIntervalSince1970 * 1000), min = 60_000
@@ -1117,7 +1117,7 @@ import UIKit
   var welcomeCode: String?
   /// A device that has never thrown (the web's `firstVisit`: no throw of its own kept).
   static var firstVisit: Bool {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       // the welcome's review picture (FIRST_VISIT=1)
       if ProcessInfo.processInfo.environment["FIRST_VISIT"] == "1" { return true }
     #endif
@@ -1144,20 +1144,20 @@ import UIKit
   }
   /// The card a pitch with a PIN shows someone new (PinViews.swift), while it asks.
   var pinGate: PinGate? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let reviewPinGate { return reviewPinGate }
     #endif
     return online?.pinGate
   }
   /// JUST WATCH on it: to watch instead (asked for the PIN too); not for a watcher.
   var pinGateWatch: (() -> Void)? {
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewPinGate != nil { return {} }
     #endif
     guard let online, !online.observing else { return nil }
     return { [weak self] in self?.enter(online.link.observing(true), create: false) }
   }
-  #if targetEnvironment(simulator)
+  #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// PIN_REVIEW's gate, with invented names and no pitch behind it (OnlineCards.swift).
     var reviewPinGate: PinGate?
     /// GONE_REVIEW's dead link (OnlineCards.swift).
@@ -1234,7 +1234,7 @@ import UIKit
   func home() {
     feedback.silence()
     if replay != nil { closeReplay() }
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       reviewPinGate = nil
       reviewGone = nil
     #endif
