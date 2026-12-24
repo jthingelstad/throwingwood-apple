@@ -204,7 +204,15 @@ import XCTest
       // the winner of Baseball's opening throw is asked when to bat
       let bat = app.buttons["hand.batFirst"]
       let ready = { board.exists && board.label == "THROW" }
-      XCTAssertTrue(eventually(60) { ready() || bat.exists }, "\(when), baton \(baton)")
+      // a saved game can open in the bot's half: its six batons, and a word after each
+      let go = app.buttons["hand.half.go"]
+      XCTAssertTrue(eventually(150) { ready() || bat.exists || go.exists }, "\(when), baton \(baton)")
+      if go.exists {
+        // the card between halves starts on the button that goes on
+        XCTAssertTrue(eventually(3) { go.hasFocus }, "the halves card: \(focusName(app))")
+        XCUIRemote.shared.press(.select)
+        XCTAssertTrue(eventually(60) { ready() || bat.exists }, "\(when), baton \(baton), after the card")
+      }
       XCTAssertEqual(bat.exists, asked && baton == 2, "the choice: \(when), baton \(baton)")
       if bat.exists {
         reach(app, bat, "Bat first")

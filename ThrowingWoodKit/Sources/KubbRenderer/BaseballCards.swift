@@ -140,6 +140,7 @@ struct BaseballHalfCard: View {
   let box: () -> Void
   let go: () -> Void
   @State private var full = false
+  @FocusState private var going: Bool
 
   var body: some View {
     BaseballCard(size: size) {
@@ -171,11 +172,16 @@ struct BaseballHalfCard: View {
             }
         }
         .buttonStyle(HandButton(active: true, main: true))
+        .focused($going)
         .accessibilityIdentifier("hand.half.go")
       }
       .textCase(.uppercase)
     }
-    .onAppear { withAnimation(.linear(duration: Double(half.ms) / 1000)) { full = true } }
+    .defaultFocus($going, true)
+    .onAppear {
+      going = true
+      withAnimation(.linear(duration: Double(half.ms) / 1000)) { full = true }
+    }
   }
   private func fill(_ tone: BaseballHalf.Tone) -> Color {
     switch tone {
