@@ -176,15 +176,19 @@ struct DisplayStart: View {
   /// woken over a live kiosk pitch, the menu cannot at once: nothing had it for a moment
   /// (about three seconds after a wake), then the first filter did. So NEW PITCH is asked
   /// again for a few seconds, until the viewer presses something (`presses` counts the
-  /// wake's own press) or moves the focus (`moved`).
+  /// wake's own press) or moves the focus (`moved`). A press while nothing has the focus
+  /// went nowhere, so it does not end the asking: a second press right after the wake once
+  /// left the menu with no button lit until the next one.
   private func hostFocus() {
     focus = .host
-    let pressed = model.presses
+    var pressed = model.presses
     moved = false
     Task { @MainActor in
       for ms in [80, 300, 700, 1200, 2000, 3000, 4500] {
         try? await Task.sleep(for: .milliseconds(ms))
-        guard model.menuShown, !covered, model.presses == pressed, !moved else { return }
+        guard model.menuShown, !covered, !codeOpen, !moved else { return }
+        if focus == nil { pressed = model.presses }
+        guard model.presses == pressed else { return }
         if focus != .host { focus = .host }
       }
     }
