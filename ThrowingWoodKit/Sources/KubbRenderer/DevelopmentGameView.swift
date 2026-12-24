@@ -474,6 +474,24 @@ public struct ModeGameView: View {
     }
   }
 
+  /// The same pitch entered again, as Kubb does after USE HERE: a new room with a new card.
+  private func reopen(_ room: BaseballPitch, useHere: Bool = false) {
+    guard let local = shell.local else { return }
+    let link = room.online.link
+    shell.request {
+      if useHere { try await local.api.useHere() }
+      guard shell.room === room else { return }
+      room.close()
+      let next = try await open(local, role: link.observe ? .watch : .join, link: link)
+      guard !Task.isCancelled, shell.room === room else { next.close(); return }
+      if let launch {
+        guard launch.player?.id == next.accountID else { next.close(); throw PitchError("account-changed") }
+        next.online.board.handCounts = .shared
+      }
+      shell.room = next
+    }
+  }
+
   private func open(_ local: BaseballPlayer, role: BaseballPitch.Role, link: PitchLink?) async throws -> BaseballPitch {
     // A watcher moved to a new pitch can arrive before its first player.
     // Retry an empty room briefly, keeping the observer role on every join.
@@ -548,6 +566,9 @@ public struct ModeGameView: View {
         } else if room.refused {
           Text(room.refusal ?? gameText("Could not start the match."))
           Button(gameText("Try again")) { shell.request { try await room.start() } }
+        } else if let name = room.waitingFor {
+          Text(gameText("Waiting for \(name)"))
+          Text(gameText("The race starts when you are both here."))
         } else {
           Text(room.online.observing ? gameText("Waiting for players") : gameText("Waiting for a friend"))
         }
@@ -561,7 +582,15 @@ public struct ModeGameView: View {
         }
         #endif
       case .update: Text(gameText("This game needs a newer version of Throwing Wood."))
-      default: Text(gameText("Could not open this pitch"))
+      case .elsewhere:
+        Text(ActiveWords.title).font(.title2.bold())
+        Text(ActiveWords.line)
+        Button(ActiveWords.useHere) { reopen(room, useHere: true) }.accessibilityIdentifier("hand.useHere")
+      default:
+        Text(room.online.pitch.finalError.flatMap(RefusalWords.join) ?? gameText("Could not open this pitch"))
+        if room.online.stage == .unreachable || room.online.stage == .replaced {
+          Button(gameText("Try again")) { reopen(room) }
+        }
       }
       Button(gameText("Close")) { shell.leave() }.accessibilityIdentifier("hand.close")
     }
@@ -1097,9 +1126,8 @@ private struct HandInfo: Equatable {
   }
 
   func foreground() {
-    guard suspended, let room else { return }
     suspended = false
-    request { try await room.foreground() }
+    room?.foreground()
   }
 
   func leave() {

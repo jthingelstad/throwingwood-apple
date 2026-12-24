@@ -654,7 +654,7 @@ public enum AccountCookie {
   private var expires = Date.distantPast
   private var asking: Task<String?, Never>?
   /// The api said there is no card to have (signed out, no card, accounts off).
-  private var none = false
+  public private(set) var none = false
   /// The api's last answer was that another device of the account is the one in use
   /// (`409 active-elsewhere`, API.md "The device in use"): no card until USE HERE. Not
   /// `none`: the next join asks again.

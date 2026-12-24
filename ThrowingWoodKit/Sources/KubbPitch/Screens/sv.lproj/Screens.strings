@@ -36,7 +36,6 @@
 ", king open" = ", kungen fri";
 ", plays this side if nobody joins it" = ", spelar för laget om ingen går med";
 ", selected" = ", vald";
-". Your games, card and chips stay with this player." = ". Dina spel, ditt spelarkort och dina marker stannar hos den här spelaren.";
 "1 BADGE" = "1 MÄRKE";
 "1 DOWN" = "1 FÄLLD";
 "1 chip" = "1 spelmark";
@@ -67,8 +66,6 @@
 "8 innings" = "8 omgångar";
 "9 innings" = "9 omgångar";
 ": {0} {1} {2} standing, {3} {4}" = ": {0} {1} {2} står, {3} {4}";
-"? Apple will open this player on other devices." = "? Apple öppnar den här spelaren på andra enheter.";
-"? This signs out devices that use" = "? Då loggas enheter ut som använder";
 "A DRIVE NEEDS MORE POWER." = "ETT LÅGT KAST KRÄVER MER KRAFT.";
 "A GIFT FROM THROWING WOOD" = "EN GÅVA FRÅN THROWING WOOD";
 "A Kid bot plays Team {0}." = "En barnbot spelar för lag {0}.";
@@ -763,6 +760,7 @@
 "IN" = "INNE";
 "IN FOR NOW" = "INNE ÄN SÅ LÄNGE";
 "INVITE BY LINK" = "BJUD IN VIA LÄNK";
+"IS CHOOSING" = "VÄLJER";
 "If it helps, paint where it happened on the pitch." = "Markera gärna på planen var det hände.";
 "In the ring" = "I ringen";
 "Inkast" = "Inkast";
@@ -779,6 +777,7 @@
 "It ducks a flying baton, checks that it is safe and blows an enormous raspberry." = "Den duckar för en flygande pinne, ser sig om och räcker ut tungan med ett pruttljud.";
 "It is Kubb, and what you do on the pitch fills your meter. Spend it on a move before you throw." = "Det är kubb där det du gör på planen fyller mätaren. Använd kraften för ett drag innan du kastar.";
 "It was close." = "Det var nära.";
+"It was made on a newer version of the game, so it cannot go on in this one. It stays on this device until the newer version is open here again. You can play another match now." = "Den startades i en nyare version av spelet och kan inte fortsätta i den här. Den ligger kvar på enheten, och du kan fortsätta den när den nyare versionen öppnas här igen. Du kan spela en annan match nu.";
 "Its eyes light up and the baton kicks from side to side to a shower of notes." = "Ögonen lyser och pinnen sparkar åt sidorna i ett regn av noter.";
 "Its spot is kept to about 1 km. Others see only how far away it is." = "Platsen sparas med ungefär en kilometers noggrannhet. Andra ser bara avståndet.";
 "JOIN" = "GÅ MED";
@@ -1189,6 +1188,7 @@
 "Open seat" = "Ledig plats";
 "Open somewhere else" = "Öppet någon annanstans";
 "Open somewhere else." = "Öppet någon annanstans.";
+"Open this game on the device you threw on. If you cannot, you can end the game. It will not count." = "Öppna spelet på enheten du kastade på. Om det inte går kan du avsluta spelet. Då räknas det inte.";
 "Open, and listed near its place. Anyone close by can find it and join." = "Öppen och synlig i närheten av platsen. Alla i närheten kan hitta den och gå med.";
 "Open, nearby" = "Öppen, i närheten";
 "Opening" = "Öppning";
@@ -1272,6 +1272,7 @@
 "Photo finish" = "Målfoto";
 "Pick a city from the list." = "Välj en ort i listan.";
 "Pick a game" = "Välj spel";
+"Pick a king to save." = "Välj en kung för att spara.";
 "Pick a name for your side." = "Välj ett namn för ditt lag.";
 "Pick a name the game makes." = "Välj ett namn som spelet föreslår.";
 "Pick a scene" = "Välj miljö";
@@ -1828,12 +1829,13 @@
 "The game file" = "Spelfilen";
 "The game is about to start." = "Spelet börjar snart.";
 "The game shows here when it starts." = "Spelet visas här när det börjar.";
-"The game starts when they open it. Leave any time: it waits in Games." = "Spelet börjar när de öppnar det. Du kan gå när du vill. Spelet väntar under Spel.";
+"The game starts when they open it and sign in. Leave any time: it waits in Games." = "Spelet börjar när de öppnar länken och loggar in. Du kan gå när du vill. Spelet väntar under Spel.";
 "The game stopped" = "Spelet stannade";
 "The game you had going could not be read on this device. Start a new one." = "Den här enheten kunde inte läsa ditt pågående spel. Starta ett nytt.";
 "The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device." = "Matcher du har spelat på en plan på den här enheten, nyaste först. Varje match har en länk för att se den igen eller dela den. Listan stannar på enheten.";
 "The hardest real ground in the game, and the easiest to read." = "Spelets hårdaste naturliga underlag och det lättaste att läsa.";
 "The host starts the game" = "Värden startar spelet";
+"The host took you off this pitch, so you can't follow it." = "Värden tog bort dig från planen, så du kan inte följa den.";
 "The host took you off this pitch." = "Värden tog bort dig från planen.";
 "The iPhone did not share your location. Allow it in Settings, or add a city to your profile in Settings to search from it." = "Din iPhone delade inte din plats. Tillåt det i Inställningar eller lägg till en ort i din profil i Inställningar för att söka därifrån.";
 "The iPhone did not share your location. Allow it in Settings, or pick a town." = "Din iPhone delade inte din plats. Tillåt det i Inställningar eller välj en ort.";
@@ -1962,6 +1964,8 @@
 "This pitch" = "Den här planen";
 "This pitch has a PIN. Ask the host." = "Planen har en PIN-kod. Fråga värden.";
 "This pitch has a PIN. Only the device that set it can show it." = "Planen har en PIN-kod. Bara enheten som ställde in den kan visa den.";
+"This pitch has a PIN. Play here first, then follow it." = "Planen har en PIN-kod. Spela här först, sedan kan du följa den.";
+"This pitch has a PIN. Play here to see who else does." = "Planen har en PIN-kod. Spela här för att se vilka andra som gör det.";
 "This pitch has a PIN. Type four numbers to change it, or CLEAR." = "Planen har en PIN-kod. Ange fyra siffror för att ändra den eller välj RENSA.";
 "This pitch has a PIN. Watch it from a phone." = "Den här planen har en PIN-kod. Titta från en mobil.";
 "This pitch has faded." = "Planen har försvunnit.";
@@ -2163,6 +2167,7 @@
 "Waiting for the host to start the match." = "Väntar på att värden startar matchen.";
 "Waiting for the host to start the next match." = "Väntar på att värden ska starta nästa match.";
 "Waiting for the others" = "Väntar på de andra";
+"Waiting for {0}" = "Väntar på {0}";
 "Waiting for {0} to start the match." = "Väntar på att {0} ska starta matchen.";
 "Walk-Off" = "Avgörande poäng";
 "Walk-off" = "Avgörande poäng";
@@ -2236,9 +2241,11 @@
 "Write what you would like to tell us." = "Skriv vad du vill berätta för oss.";
 "Wrong End" = "Fel ände";
 "YOU ARE WATCHING THIS MATCH." = "DU TITTAR PÅ DEN HÄR MATCHEN.";
+"YOU RESIGNED. THE GAME ENDS ON YOUR TURN." = "DU GAV UPP. SPELET SLUTAR NÄR DET ÄR DIN TUR.";
 "YOU {0} FOR THEM." = "DU TAR ÖVER: {0}.";
 "YOUR BASELINE" = "DIN BASLINJE";
 "YOUR CHIPS" = "DINA MARKER";
+"YOUR CHOICE" = "DITT VAL";
 "YOUR ONLINE GAMES" = "DINA ONLINEMATCHER";
 "YOUR PITCHES" = "DINA PLANER";
 "YOUR RAISE" = "RES DINA KUBBAR";
@@ -2271,6 +2278,7 @@
 "You left the race" = "Du lämnade loppet";
 "You lost" = "Du förlorade";
 "You made this pitch" = "Du skapade den här planen";
+"You need a free account to play together." = "Du behöver ett gratiskonto för att spela tillsammans.";
 "You played {0}" = "Dina spel: {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "Du tog bort planen. Spelen finns kvar i varje spelares historik.";
 "You send these in a match. Tap one to take it off." = "Dessa kan du skicka i en match. Tryck för att ta bort en.";
@@ -2304,6 +2312,7 @@
 "Your location could not be found just now. Try again, or pick a town." = "Kunde inte hitta din plats just nu. Försök igen eller välj en ort.";
 "Your location could not be found just now. Try again." = "Kunde inte hitta din plats just nu. Försök igen.";
 "Your location, to about 1 km" = "Din plats med ungefär 1 km noggrannhet";
+"Your match is still kept" = "Din match finns kvar";
 "Your match is waiting" = "Din match väntar";
 "Your name" = "Ditt namn";
 "Your name for now" = "Ditt namn just nu";
@@ -2311,6 +2320,7 @@
 "Your name, sound, haptics and app icon" = "Namn, ljud, haptik och appsymbol";
 "Your next baton is twice as long." = "Din nästa pinne är dubbelt så lång.";
 "Your online games" = "Dina onlinematcher";
+"Your opening throw is on another device" = "Ditt öppningskast finns på en annan enhet";
 "Your pitches" = "Dina planer";
 "Your place has been opened on another connection." = "Din plats används via en annan anslutning.";
 "Your profile" = "Din profil";
@@ -2501,6 +2511,7 @@
 "{0} OF {1}" = "{0} AV {1}";
 "{0} OUT: THROW AGAIN" = "{0} UTE: KASTA IGEN";
 "{0} PUNISHMENT KUBBS" = "{0} STRAFFKUBBAR";
+"{0} RESIGNED. THE GAME ENDS ON THEIR TURN." = "{0} GAV UPP. SPELET SLUTAR NÄR DET ÄR DERAS TUR.";
 "{0} and {1} more playing" = "{0} och {1} till spelar";
 "{0} at {1}" = "{0} kl. {1}";
 "{0} badge, {1}" = "Märke {0}, {1}";

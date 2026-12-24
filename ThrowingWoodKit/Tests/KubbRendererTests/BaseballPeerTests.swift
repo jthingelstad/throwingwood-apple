@@ -200,7 +200,7 @@ import Testing
       case "choose":
         guard room.mayAct, game.choosing else { throw PitchError("not-acting") }
         try game.bat(first: c["bat"]?.string != "last")
-      case "reconnect": room.background(); try await room.foreground()
+      case "reconnect": room.background(); room.foreground(); try await room.waitForJoin()
       case "claim":
         guard let choice = room.recovery, case .overdue = choice else { throw PitchError("not-acting") }
         try room.recover(choice)

@@ -715,5 +715,6 @@
   "{0}: {1}. Choose another": {"sv": "{0}: {1}. Välj ett annat", "de": "{0}: {1}. Ein anderes wählen", "es": "{0}: {1}. Elige otra opción"},
   "{0}’ turn": {"sv": "Tur för {0}", "de": "{0} ist dran", "es": "Turno de {0}"},
   "{0}’s turn": {"sv": "Tur för {0}", "de": "{0} ist dran", "es": "Turno de {0}"},
-  "1 DOWN": {"sv": "1 FÄLLD", "de": "1 GEFALLEN", "es": "1 DERRIBADO"}
+  "1 DOWN": {"sv": "1 FÄLLD", "de": "1 GEFALLEN", "es": "1 DERRIBADO"},
+  "Waiting for {0}": {"sv": "Väntar på {0}", "de": "Warte auf {0}", "es": "Esperando a {0}"}
 }
