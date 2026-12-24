@@ -169,6 +169,9 @@ public final class PitchSession {
   /// The engine this session runs on now: the newest, or the one a match belongs to
   /// (`useEngine(minor:)`).
   public private(set) var engine: Engine
+  /// This pitch throws with the hand (4.1), not the older engines' ring: what is drawn while
+  /// a throw flies and what VoiceOver says of the control follow it.
+  public var throwsHand: Bool { engine.minor == "4.1" }
   /// The newest engine's full version (its `engineVersion`), whatever this session runs now.
   public let newestVersion: String
   /// One Lua state per major.minor this session has run, made the first time.

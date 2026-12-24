@@ -811,7 +811,7 @@ public struct ModeGameView: View {
               ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
                 if let lane = race.lanes[id] {
                   HStack {
-                    Text("\(i + 1). " + lane.name).bold(id == race.lane)
+                    Text("\(i + 1). " + lane.shownName).bold(id == race.lane)
                     Spacer()
                     if let cracks = lane.cracks { Text(gameText("Cracks") + " \(cracks)") }
                     else { Text(lane.time.map { RaceClock.shown($0) } ?? "\(race.kubbs - lane.left)/\(race.kubbs)") }
@@ -1181,7 +1181,7 @@ private struct HandInfo: Equatable {
         state.detail = ["A", "B"].compactMap { id -> String? in
           guard let value = race.lanes[id] else { return nil }
           let count = value.kingOpen ? "♔" : "\(race.kubbs - value.left)/\(race.kubbs)"
-          return value.name + " " + count
+          return value.shownName + " " + count
         }.joined(separator: " · ")
       }
       if race.phase == "countdown" { state.title = gameText("Countdown") + " \(max(1, (-game.clock.ms + 999) / 1000))" }

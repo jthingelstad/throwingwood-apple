@@ -67,24 +67,24 @@ import UIKit
     var timingRate: Int { window?.windowScene?.screen.maximumFramesPerSecond ?? 60 }
   #endif
 
-  static var practiceWords: String {
-    gameText("Practice pitch. ") + MeterPlace.howTo
+  static func practiceWords(hand: Bool) -> String {
+    gameText("Practice pitch. ") + (hand ? MeterWords.spokenHand : MeterPlace.howTo)
   }
 
   /// What VoiceOver reads for the pitch: only where the pitch itself is the screen
   /// (practice). In a match its drawn controls are read through MatchScreen's readers, in
   /// order; behind home, a card or a lobby it is scenery, and no element at all.
   override var isAccessibilityElement: Bool {
-    get { Self.spoken(model.screen) != nil }
+    get { Self.spoken(model.screen, hand: pitch.throwsHand) != nil }
     set {}
   }
   override var accessibilityLabel: String? {
-    get { Self.spoken(model.screen) }
+    get { Self.spoken(model.screen, hand: pitch.throwsHand) }
     set {}
   }
-  static func spoken(_ screen: GameModel.Screen) -> String? {
+  static func spoken(_ screen: GameModel.Screen, hand: Bool) -> String? {
     switch screen {
-    case .practice: practiceWords
+    case .practice: practiceWords(hand: hand)
     default: nil
     }
   }
@@ -758,8 +758,8 @@ import UIKit
     // The tap's held display (its arm 1.2 s, gone at 1.6 s) stays up while the throw
     // flies, as on the web (Codex on PR 143: the flight starts at the tap, so drawn only
     // under the guard below it vanished at once); never over a watched raise or the
-    // hand-off.
-    if pitch.playing, model.screen == .practice || model.screen == .match, !pitch.raiseShowing, !pitch.wideOn,
+    // hand-off. The old ring's alone: a hand's throw never had this meter on screen.
+    if pitch.playing, !pitch.throwsHand, model.screen == .practice || model.screen == .match, !pitch.raiseShowing, !pitch.wideOn,
       pitch.handoff == nil, let bar = hudShown()
     {
       let timed = timedDial(linear: true)

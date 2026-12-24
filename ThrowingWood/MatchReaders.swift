@@ -35,7 +35,7 @@ struct MeterReader: View {
             .accessibilitySortPriority(2)
         }
         element(frames.meter)
-          .accessibilityLabel(MeterWords.spokenMeter(watching: watching))
+          .accessibilityLabel(MeterWords.spokenMeter(watching: watching, hand: pitch.throwsHand))
           .accessibilitySortPriority(1)
         if !watching {
           // the THROW button BoardView draws (web 3.1.15): THROW, then POWER, then RELEASE
@@ -46,7 +46,7 @@ struct MeterReader: View {
           Color.clear.frame(width: b.width, height: b.height)
             .offset(x: b.minX, y: b.minY)
             .accessibilityElement()
-            .accessibilityLabel(CountWords.sentence((model.throwStep ?? "throw").lowercased()))
+            .accessibilityLabel(MeterWords.spokenStep(model.throwStep))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("throw-button")
             .accessibilityAction { model.throwPress?(CACurrentMediaTime()) }

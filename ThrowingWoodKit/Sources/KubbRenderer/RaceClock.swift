@@ -26,6 +26,8 @@ struct RaceScore: Decodable {
     let out: String?
     let time, cracks, clears, sent, standing: Int?
     var done: Bool { time != nil || out != nil }
+    /// The name a screen shows.
+    var shownName: String { cpu ? SeatWords.seatLabel(name) : name }
   }
   struct Many: Decodable { let cracksOut, pressure: Int }
   let game, phase: String

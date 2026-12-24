@@ -156,11 +156,24 @@ public enum MeterWords {
   /// The WATCH tab on the computer's or another player's turn.
   public static var watch: String { gameText("WATCH") }
   /// The meter, spoken (its marks by shape, as the coach names them), the web's words
-  /// (its hud.js `words.meter`): one throw meter since the timed throw, no clock or linear.
-  public static func spokenMeter(watching: Bool) -> String {
-    watching
+  /// (its hud.js `words.meter`): the hand on a 4.1 pitch, the ring on an older engine's.
+  public static func spokenMeter(watching: Bool, hand: Bool) -> String {
+    if hand && !watching { return spokenHand }
+    return watching
       ? gameText("Throw meter, shown for watching only.")
       : gameText("Throw meter. Press THROW and the ring drops. Press again in the stripes for power, then on the solid mark to release.")
+  }
+  public static var spokenHand: String {
+    gameText("Throwing hand. Press THROW to start the backswing. Press POWER at the white stripes, then RELEASE at gold.")
+  }
+  /// The THROW button, spoken: its step ("throw", "power", "release") in the player's language.
+  public static func spokenStep(_ step: String?) -> String {
+    let word = switch step {
+    case "power": gameText("POWER")
+    case "release": gameText("RELEASE")
+    default: gameText("THROW")
+    }
+    return CountWords.sentence(word.lowercased())
   }
   /// The minimap as one image, the web's words (its hud.js mapSummary): "Map of the
   /// pitch: Mighty Maple 5 kubbs standing, Computer 4. The target is 8 metres out."

@@ -166,12 +166,14 @@ import Testing
       let snapshot = try #require(try save.read())
       try current.restore(snapshot, save: save)
       #expect(current.engine.minor == minor)
+      #expect(!current.throwsHand)
       try current.resign()
       try current.finishFlight()
       #expect(current.need?.kind == "over")
       #expect(try !save.holdsUnfinished())
       try current.practice()
       #expect(current.engine.minor == "4.1")
+      #expect(current.throwsHand)
       #expect(current.dial.timing != nil)
     }
   }

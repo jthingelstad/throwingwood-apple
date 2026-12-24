@@ -43,6 +43,32 @@ import Testing
     }
   }
 
+  /// The throw's step, the hand and a computer's name in every language, never the engine's
+  /// English. A person who happens to be called a bot's name is not one: only `cpu` lanes are.
+  @Test func theThrowAndTheBotsAreSaidInThePlayersLanguage() throws {
+    let words = ScreenWords()
+    try ScreenWords.$shared.withValue(words) {
+      let lanes = #"{"left":5,"batons":0,"clock":0,"known":0,"kingOpen":false,"#
+      let bot = try JSONDecoder().decode(RaceScore.Lane.self, from: Data((lanes + #""name":"Beginner Bot","cpu":true}"#).utf8))
+      let person = try JSONDecoder().decode(RaceScore.Lane.self, from: Data((lanes + #""name":"Club Bot","cpu":false}"#).utf8))
+      let said: [(GameLanguage, [String], String, String, String)] = [
+        (.en, ["Throw", "Power", "Release"], "Beginner Bot", "Club Bot 2", "Throwing hand."),
+        (.sv, ["Kasta", "Kraft", "Släpp"], "Bot · Nybörjare", "Bot · Klubb 2", "Kasthand."),
+        (.de, ["Werfen", "Kraft", "Loslassen"], "Bot · Anfänger", "Bot · Verein 2", "Wurfhand."),
+        (.es, ["Lanzar", "Potencia", "Soltar"], "Bot Principiante", "Bot Club 2", "Mano de lanzamiento."),
+      ]
+      for (language, steps, beginner, club, hand) in said {
+        words.use(language)
+        #expect([nil, "power", "release"].map(MeterWords.spokenStep) == steps)
+        #expect(bot.shownName == beginner)
+        #expect(person.shownName == "Club Bot")
+        #expect(SeatWords.seatLabel("Club Bot 2") == club)
+        #expect(SeatWords.seatLabel("Mighty Maple") == "Mighty Maple")
+        #expect(MeterWords.spokenMeter(watching: false, hand: true).hasPrefix(hand))
+      }
+    }
+  }
+
   @Test func onlyTheTemplateIsTranslated() {
     let words = ScreenWords()
     ScreenWords.$shared.withValue(words) {
