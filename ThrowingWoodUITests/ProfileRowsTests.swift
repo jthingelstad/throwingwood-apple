@@ -8,8 +8,10 @@ import XCTest
 /// the simulator. TW_SHOTS_DIR keeps a picture of each screen.
 @MainActor final class ProfileRowsTests: XCTestCase {
   private func launch(_ social: String, chips: String? = nil, port: String = "1", backyard: Bool = false,
-                      modeBadges: Bool = false, linked: String? = nil, more: [String: String] = [:]) -> XCUIApplication {
+                      modeBadges: Bool = false, linked: String? = nil, more: [String: String] = [:],
+                      arguments: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
+    app.launchArguments += arguments
     app.launchEnvironment["SOCIAL"] = social
     app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
     app.launchEnvironment["BADGES_REVIEW"] = "1"
@@ -189,6 +191,31 @@ import XCTest
     XCTAssertFalse(needed.exists)
   }
 
+  /// A mode's shared pitch takes a player by their profile, so one who has none is told so
+  /// and brought to the card, not told to check the connection. LATER comes back to the mode.
+  func testAModesPitchAsksForAProfileFirst() throws {
+    let listener = try fixture()
+    defer { listener.cancel() }
+    let port = try XCTUnwrap(listener.port?.rawValue)
+    let app = launch("accounts,pitches", port: String(port), more: ["REVIEW_CARD": "none"], arguments: ["-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"])
+    let any = { (id: String) in app.descendants(matching: .any)[id].firstMatch }
+    func ask(_ from: String) {
+      XCTAssertTrue(any("hand.makeProfile").appears(within: 10), from)
+      XCTAssertTrue(any("hand.noProfile").exists, from)
+      XCTAssertFalse(any("hand.join").exists, from)
+      XCTAssertFalse(app.alerts.firstMatch.exists, from)
+    }
+    app.open(URL(string: "https://play.throwingwood.com/p/cpfn6uwazzzz")!)
+    ask("a friend's link")
+    save("mode-link-no-profile")
+    any("hand.makeProfile").tap()
+    XCTAssertTrue(app.staticTexts["card-king-needed"].appears(within: 5), "the profile's card")
+    app.buttons["LATER"].tap()
+    ask("after LATER")
+    any("hand.back").tap()
+    XCTAssertTrue(any("hand.start").appears(within: 5), "the computer needs no profile")
+  }
+
   /// Chips (3.0) in the Locker: hidden while social.chips is off, shown when it is on, or
   /// with it off for an account the api marks `preview`.
   func testChipsShowWithTheSwitchOrAPreview() {
@@ -241,6 +268,8 @@ import XCTest
                "words":"Use fewer batons.","levels":{"beginner":20,"club":14,"pro":9},
                "count":12,"level":"club","earned":{"club":123}}]}
             """
+        } else if request.hasPrefix("GET /api/pitch/cpfn6uwazzzz?") {
+          body = #"{"pitch":{"code":"cpfn6uwazzzz","variant":"baseball","scene":"day"}}"#
         } else if request.hasPrefix("GET /api/account/badges ") {
           body = #"{"badges":[],"levels":0,"adornment":0}"#
         } else if request.hasPrefix("GET /art/emotes/catalog.json") {
