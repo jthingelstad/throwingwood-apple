@@ -175,7 +175,8 @@ struct BaseballScore: Decodable, Equatable {
     scene.baseballAway = mode == .baseball ? status?.baseball?.away ?? "B" : nil
     scene.forge = mode == .power ? PitchScene.Furnace(status?.power) : nil
     scene.speedLane = mode.racing ? status?.race?.lane ?? "A" : nil
-    scene.speedBoard = mode.racing ? status?.race.map { SpeedBoard($0, at: clock.raced($0, replaying: replay != nil)) } : nil
+    scene.speedBoard = mode.racing ? status?.race.map { SpeedBoard(clock.told($0), at: clock.raced($0, replaying: replay != nil)) } : nil
+    scene.sidePitches = mode.racing ? (status?.race == nil ? [:] : clock.beside) : nil
     if !aiming || !live || board.need?.kind == "over" {
       scene.arc = nil
       scene.marker = nil
@@ -353,7 +354,11 @@ struct BaseballScore: Decodable, Equatable {
   }
 
   func tick(dt: Double, at now: TimeInterval) throws {
-    if let replay { try replay.tick(dt); return }
+    if let replay {
+      try replay.tick(dt)
+      clock.look(board, race: race, flying: false, now: now)
+      return
+    }
     guard active else { return }
     if race != nil {
       // Lanes use their own frame pump instead of OnlinePitch.tick.
@@ -361,6 +366,7 @@ struct BaseballScore: Decodable, Equatable {
       if let event = hand?.expire(through: now) { try handle(event, at: now) }
       if let online, online.stage != .match || online.pitch.status != .open { try interrupt(); return }
       try clock.advance(game: self, dt: dt, now: now)
+      clock.look(board, race: race, now: now)
       if swinging && !canThrow { try interrupt() }
       return
     }
