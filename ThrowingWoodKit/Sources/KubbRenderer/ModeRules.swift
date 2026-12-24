@@ -20,6 +20,15 @@ public struct ModeRules<Go: View>: View {
     self.go = go()
   }
 
+  /// Wider on a television, where the arrows cannot scroll a card: every rule shows at once.
+  private static var width: CGFloat {
+    #if os(tvOS)
+      1340
+    #else
+      600 * HandScale.of
+    #endif
+  }
+
   public static var gotIt: String { gameText("GOT IT") }
 
   private var words: (title: String, lead: String?, label: String) {
@@ -43,7 +52,7 @@ public struct ModeRules<Go: View>: View {
           .clipShape(RoundedRectangle(cornerRadius: 10))
           .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.setupInk, lineWidth: 3))
           .background(RoundedRectangle(cornerRadius: 10).fill(Color.setupInk).offset(x: 6, y: 6))
-          .frame(maxWidth: 600 * HandScale.of)
+          .frame(maxWidth: Self.width)
           .padding(24)
       }
     } else {

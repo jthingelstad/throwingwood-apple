@@ -17,6 +17,8 @@ struct DisplayStart: View {
   @FocusState private var focus: Spot?
   /// The viewer moved the focus since the menu came back (the arrows reach no recognizer,
   /// so this is read from the focus itself).
+  /// Until then the focus is still on its way back to where the menu starts.
+  @State private var settled = Date.distantPast
   @State private var moved = false
   @Environment(\.isEnabled) private var enabled
   @State private var settingsOpen = false
@@ -56,7 +58,8 @@ struct DisplayStart: View {
   var body: some View {
     ZStack {
       menu
-        .opacity(covered ? 0 : 1)
+        // Home stays under its cards, as the web's does; the list gives them the pitch
+        .opacity(covered && !(home && model.picking == nil) ? 0 : 1)
         .disabled(covered)
         .accessibilityHidden(covered)
       if let what = model.picking, let scenery = model.attract?.board.scene.scenery {
@@ -233,6 +236,11 @@ struct DisplayStart: View {
       // bound (`Spot.other`), so a viewer's move always comes from one and lands on one
       // (Codex on #338)
       #if os(tvOS)
+        // as a card closes over Home, the system picks what lay under its button first
+        if home, let new, new != landing, Date() < settled {
+          focus = landing
+          return
+        }
         if let new, turned(old, new) { return }
       #endif
       guard let old, let new, new != landing else { return }
@@ -299,6 +307,7 @@ struct DisplayStart: View {
   /// went nowhere, so it does not end the asking: a second press right after the wake once
   /// left the menu with no button lit until the next one.
   private func hostFocus() {
+    settled = Date().addingTimeInterval(0.5)
     focus = landing
     var pressed = model.presses
     moved = false

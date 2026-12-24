@@ -78,8 +78,7 @@ import XCTest
     XCTAssertTrue(eventually(5) { self.app.staticTexts["tv-mode-line"].label.contains("Pro Bot") }, app.staticTexts["tv-mode-line"].label)
     XCTAssertTrue(focus(app, on: app.buttons["tv-how"]))
     remote.press(.select)
-    has("tv-rules-close", "GOT IT")
-    picture("rules")
+    rulesFit("rules")
     remote.press(.menu)
     XCTAssertTrue(app.buttons["tv-rules-close"].waitForNonExistence(timeout: 5))
     has("tv-mode-play", "back on PLAY BALL")
@@ -107,6 +106,22 @@ import XCTest
     has("tv-tab-play", "Up from the picture")
     remote.press(.down)
     has("tv-modes-now", "Down from the bar")
+    // the other modes' rules, each whole
+    for name in ["Speed Kubb", "Power Kubb"] {
+      XCTAssertTrue(focus(app, on: app.buttons["tv-modes-now"]))
+      remote.press(.left)
+      shows(name)
+      XCTAssertTrue(focus(app, on: app.buttons["tv-how"]))
+      remote.press(.select)
+      rulesFit("rules-" + name)
+      remote.press(.select)
+      has("tv-mode-play", "GOT IT goes back to PLAY")
+    }
+    XCTAssertTrue(focus(app, on: app.buttons["tv-modes-now"]))
+    remote.press(.right)
+    remote.press(.right)
+    shows("Kubb")
+    XCTAssertTrue(focus(app, on: app.buttons["tv-play-computer"]))
     // Pitches: everything there, and the bar over it
     openPitches(app)
     for id in ["display-host", "tv-enter-code", "pick-filter-all", "tv-yard", "tv-tab-play", "display-settings"] {
@@ -121,6 +136,16 @@ import XCTest
     XCTAssertTrue(app.buttons["screensaver"].waitForExistence(timeout: 5))
     remote.press(.select)
     XCTAssertTrue(homeFocus(app), "a press brings Home back")
+  }
+
+  /// A mode's rules with GOT IT focused, and no line of them under it: the arrows cannot scroll.
+  private func rulesFit(_ name: String) {
+    has("tv-rules-close", "GOT IT")
+    picture(name)
+    let foot = app.buttons["tv-rules-close"].frame.minY
+    let rows = app.descendants(matching: .any)["mode-rules"].firstMatch.descendants(matching: .staticText).allElementsBoundByIndex
+    XCTAssertGreaterThan(rows.count, 2, name)
+    for row in rows { XCTAssertLessThanOrEqual(row.frame.maxY, foot + 1, row.label) }
   }
 
   func testInGermanAndNew() throws {
