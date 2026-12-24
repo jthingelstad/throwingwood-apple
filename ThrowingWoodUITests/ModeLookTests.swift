@@ -75,7 +75,9 @@ import XCTest
       XCTAssertTrue(control("hand.endTitle").waitForExistence(timeout: 20))
       guard control("hand.finishing").exists else { return }
       out()
-      XCTAssertTrue(control("hand.finishing").waitForNonExistence(timeout: 120))
+      // The bots' race is hurried on by the frame, so a hosted runner that draws few of them
+      // takes minutes: 65 to 117 seconds in green runs, and over 120 twice.
+      XCTAssertTrue(control("hand.finishing").waitForNonExistence(timeout: 300))
     }
     open()
     // a game an earlier test left behind
