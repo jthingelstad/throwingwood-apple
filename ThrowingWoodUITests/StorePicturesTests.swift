@@ -118,7 +118,7 @@ import XCTest
     tap(app, "hand.shop")
     Thread.sleep(forTimeInterval: 0.6)
     take("power-shop")
-    app.buttons["Back"].firstMatch.tap()
+    tap(app, "hand.shop")
     handThrow(app, "hand.board", "power")
   }
 

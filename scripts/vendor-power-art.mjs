@@ -1,0 +1,96 @@
+// scripts/vendor-power-art.sh sync runs this: node vendor-power-art.mjs <web> <tmp> <dest> <ref>.
+// <tmp> holds the web's moves.js (as moves.mjs), style.css, fx.js and hud.js at <ref>.
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [web, tmp, dest, ref] = process.argv.slice(2);
+const require = createRequire(path.join(web, "package.json"));
+const { initWasm, Resvg } = require("@resvg/resvg-wasm");
+await initWasm(fs.readFileSync(require.resolve("@resvg/resvg-wasm/index_bg.wasm")));
+
+const fail = (what) => {
+  console.error(`vendor-power-art: ${what}: the web's file has changed, read it and this script again`);
+  process.exit(1);
+};
+
+// ---------- the icons ----------
+const moves = await import(pathToFileURL(path.join(tmp, "moves.mjs")));
+const SIZE = 192; // px: a 48 pt icon at 4x
+const icons = {};
+const draw = (name, svg) => {
+  const whole = svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
+  const png = new Resvg(whole, { fitTo: { mode: "width", value: SIZE } }).render().asPng();
+  fs.writeFileSync(path.join(dest, `${name}.png`), png);
+  icons[name] = { path: `${name}.png`, sha256: createHash("sha256").update(png).digest("hex") };
+};
+for (const id of Object.keys(moves.MOVES)) draw(id, moves.MOVES[id].icon);
+// a move the page does not know, and the mark beside an amount: white, to be tinted
+draw("bolt", moves.boltSvg());
+draw("bolt-plain", moves.boltSvg("#ffffff"));
+
+// ---------- the colours ----------
+const css = fs.readFileSync(path.join(tmp, "style.css"), "utf8");
+const fx = fs.readFileSync(path.join(tmp, "fx.js"), "utf8");
+const hud = fs.readFileSync(path.join(tmp, "hud.js"), "utf8");
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [
+  m[1].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim(),
+  m[2],
+]);
+const prop = (selector, name) => {
+  const rule = rules.find(([s]) => s === selector) ?? fail(`no rule ${selector}`);
+  const m = rule[1].match(new RegExp(`(?:^|[;\\s])${name}\\s*:\\s*([^;]+);`)) ?? fail(`no ${name} in ${selector}`);
+  return m[1].replace(/\s+/g, " ").trim();
+};
+// "#16130f", "rgb(58 40 50 / 0.96)" or "rgba(22, 19, 15, 0.84)" as [r, g, b, a]
+const color = (text) => {
+  const hex = text.match(/^#([0-9a-f]{6})$/i);
+  if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1);
+  const n = text.match(/^rgba?\(([^)]+)\)$/)?.[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+  if (!n || n.length < 3 || n.some(Number.isNaN)) fail(`not a colour: ${text}`);
+  return [n[0], n[1], n[2], n[3] ?? 1];
+};
+const all = (text) => [...text.matchAll(/#[0-9a-f]{6}\b|rgba?\([^)]+\)/gi)].map((m) => color(m[0]));
+const js = (source, pattern, what) => source.match(pattern) ?? fail(what);
+const held = ".pw-row:not([disabled]):is(:hover, :focus-visible, .held)";
+const pick = js(fx, /T\.at\.ok\s*\?\s*"([^"]+)"\s*:\s*"([^"]+)"/, "the pick's colours");
+const colors = {
+  ink: color(prop(".pw", "color")),
+  paper: color(prop(".pw-word", "color")),
+  me: color(prop(".pw", "--pw-me")),
+  them: color(prop(".pw", "--pw-them")),
+  row: color(prop(".pw-row", "background")),
+  rowWords: color(prop(".pw-row", "color")),
+  rowSmall: color(prop(".pw-row small", "color")),
+  rowOff: color(prop(".pw-row[disabled]", "background")),
+  rowHeld: color(prop(held, "background")),
+  rowHeldWords: color(prop(held, "color")),
+  price: color(prop(".pw-price b", "color")),
+  priceOff: color(prop(".pw-row[disabled] .pw-price b", "color")),
+  spend: color(prop(".pw-spend", "background")),
+  spendOpen: color(prop(".pw-dock.open .pw-spend", "background")),
+  tip: color(prop(".pw-tip", "background")),
+  tipWords: color(prop(".pw-tip", "color")),
+  cancel: color(prop(".pw-cancel", "background")),
+  area: color(js(fx, /polyPath\(ctx, half\);\s*ctx\.clip\(\);\s*ctx\.fillStyle = "([^"]+)"/, "the lit ground")[1]),
+  pickOk: color(pick[1]),
+  pickBad: color(pick[2]),
+  gold: color(js(fx, /const GOLD = "([^"]+)"/, "GOLD")[1]),
+  shield: color(js(fx, /const SHIELD = "([^"]+)"/, "SHIELD")[1]),
+  rock: color(js(fx, /const ROCK = "([^"]+)"/, "ROCK")[1]),
+  smoke: color(js(fx, /const SMOKE = "([^"]+)"/, "SMOKE")[1]),
+};
+const shade = all(prop(".pw-shade", "background"));
+if (shade.length !== 3) fail("the shade's three stops");
+const fire = all(js(fx, /const FIRE = \[([^\]]+)\]/, "FIRE")[1]);
+
+// ---------- the numbers of the meter's moments ----------
+const tune = {};
+const block = js(hud, /export const tune = \{([\s\S]*?)\n\};/, "tune")[1];
+for (const m of block.matchAll(/^\s*(\w+): ([\d.]+),/gm)) tune[m[1]] = Number(m[2]);
+for (const k of ["stagger", "rise", "fly", "ease", "got", "call", "look", "pick"]) if (!(k in tune)) fail(`tune.${k}`);
+
+const look = { web: ref, size: SIZE, icons, colors, shade, fire, tune };
+fs.writeFileSync(path.join(dest, "look.json"), JSON.stringify(look, null, 1) + "\n");

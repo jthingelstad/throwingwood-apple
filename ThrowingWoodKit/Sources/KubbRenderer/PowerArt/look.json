@@ -1,0 +1,248 @@
+{
+ "web": "5264f2270856c4bf09523bd1c4f17d95061f66d5",
+ "size": 192,
+ "icons": {
+  "bonus": {
+   "path": "bonus.png",
+   "sha256": "ffdbce2bdef97cf47481f46c326ae54bf4e7d7b7c70ba72ea1bb9adb37d4853c"
+  },
+  "giant": {
+   "path": "giant.png",
+   "sha256": "d6693596ee9fea04350b9371b03af6c64dd2f63d9f354e2ba33fbb795299dd46"
+  },
+  "lowg": {
+   "path": "lowg.png",
+   "sha256": "1a3a3a3c9f4766f6ebd3407a44ef2b1da4054e1720926fa1f6fb8dc4df81752f"
+  },
+  "boulder": {
+   "path": "boulder.png",
+   "sha256": "448f8a04e7a3c6f590a287a31dff65b09e2cda144c0c4f2ff7b1fbb7812cc7f8"
+  },
+  "bomb": {
+   "path": "bomb.png",
+   "sha256": "f4c3ba35d0f2b7364ac84eed5ea725f0dcd89be2ed9a226d573a2a394094f520"
+  },
+  "shield": {
+   "path": "shield.png",
+   "sha256": "80a70e558038ab4ef3f623efa024dc9cce76574602e02193e19ab8843ecb1611"
+  },
+  "bandit": {
+   "path": "bandit.png",
+   "sha256": "74d7d296e4f8665a97f800eda870dc6511abe13c0a46c34a8935cab4a5aa50e9"
+  },
+  "heal": {
+   "path": "heal.png",
+   "sha256": "1354ed7036c88550d58cfcd3951651275d11e7d538289529bc3ebb8996453791"
+  },
+  "bolt": {
+   "path": "bolt.png",
+   "sha256": "aa576efd8da5c0cf2a89adaae779a02e4e174fea601d7a8eb4d4e71858bf8cd2"
+  },
+  "bolt-plain": {
+   "path": "bolt-plain.png",
+   "sha256": "d3a4cc0d1c2315f1475b0cc98701047872c5635aef47f22d4b9407a3026a0555"
+  }
+ },
+ "colors": {
+  "ink": [
+   22,
+   19,
+   15,
+   1
+  ],
+  "paper": [
+   251,
+   246,
+   234,
+   1
+  ],
+  "me": [
+   242,
+   183,
+   5,
+   1
+  ],
+  "them": [
+   142,
+   68,
+   173,
+   1
+  ],
+  "row": [
+   58,
+   40,
+   50,
+   0.96
+  ],
+  "rowWords": [
+   251,
+   246,
+   234,
+   1
+  ],
+  "rowSmall": [
+   234,
+   223,
+   198,
+   1
+  ],
+  "rowOff": [
+   24,
+   20,
+   22,
+   0.94
+  ],
+  "rowHeld": [
+   242,
+   183,
+   5,
+   1
+  ],
+  "rowHeldWords": [
+   22,
+   19,
+   15,
+   1
+  ],
+  "price": [
+   255,
+   210,
+   63,
+   1
+  ],
+  "priceOff": [
+   251,
+   246,
+   234,
+   1
+  ],
+  "spend": [
+   242,
+   183,
+   5,
+   1
+  ],
+  "spendOpen": [
+   251,
+   246,
+   234,
+   1
+  ],
+  "tip": [
+   22,
+   19,
+   15,
+   0.84
+  ],
+  "tipWords": [
+   251,
+   246,
+   234,
+   1
+  ],
+  "cancel": [
+   251,
+   246,
+   234,
+   1
+  ],
+  "area": [
+   251,
+   246,
+   234,
+   0.24
+  ],
+  "pickOk": [
+   242,
+   183,
+   5,
+   0.55
+  ],
+  "pickBad": [
+   229,
+   72,
+   45,
+   0.5
+  ],
+  "gold": [
+   242,
+   183,
+   5,
+   1
+  ],
+  "shield": [
+   127,
+   208,
+   238,
+   1
+  ],
+  "rock": [
+   185,
+   138,
+   104,
+   1
+  ],
+  "smoke": [
+   217,
+   211,
+   199,
+   1
+  ]
+ },
+ "shade": [
+  [
+   22,
+   19,
+   15,
+   0.62
+  ],
+  [
+   22,
+   19,
+   15,
+   0.4
+  ],
+  [
+   22,
+   19,
+   15,
+   0.12
+  ]
+ ],
+ "fire": [
+  [
+   251,
+   246,
+   234,
+   1
+  ],
+  [
+   255,
+   210,
+   63,
+   1
+  ],
+  [
+   255,
+   138,
+   31,
+   1
+  ],
+  [
+   229,
+   72,
+   45,
+   1
+  ]
+ ],
+ "tune": {
+  "stagger": 0.11,
+  "rise": 0.2,
+  "fly": 0.42,
+  "ease": 13,
+  "got": 1.7,
+  "call": 2100,
+  "look": 1700,
+  "pick": 46
+ }
+}

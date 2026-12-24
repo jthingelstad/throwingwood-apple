@@ -1377,6 +1377,7 @@
 "Power" = "Kracht";
 "Power moves" = "Krachtacties";
 "Power {0} to {1}" = "Kracht {0} tegen {1}";
+"Power: you have {0}, they have {1}.{2}" = "Kracht: jij hebt {0}, je tegenstander {1}.{2}";
 "Practice" = "Oefenen";
 "Practice pitch. " = "Oefenveld. ";
 "Practice. {0}" = "Oefenen. {0}";
@@ -2456,6 +2457,7 @@
 "last game {0}" = "laatste partij {0}";
 "last one {0}" = "laatste {0}";
 "last week" = "vorige week";
+"leaves {0}" = "{0} over";
 "left" = "links";
 "less than 0.01" = "minder dan 0,01";
 "level" = "niveau";
@@ -2627,6 +2629,7 @@
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} gaat van dit veld af en kan niet meer meedoen. Alle anderen kunnen nog meedoen via de link.";
 "{0} left the race" = "{0} verliet de race";
 "{0} matches today earn chips." = "Vandaag leveren {0} partijen chips op.";
+"{0} more" = "nog {0}";
 "{0} more chip games today" = "Nog {0} partijen met chips vandaag";
 "{0} more matches earn chips today." = "Vandaag leveren nog {0} partijen chips op.";
 "{0} more to {1}" = "Nog {0} voor {1}";
@@ -2674,6 +2677,7 @@
 "{0} seats free" = "{0} plaatsen vrij";
 "{0} seats open: tap to fill" = "{0} plaatsen vrij: tik om te vullen";
 "{0} sets these." = "{0} stelt deze in.";
+"{0} spent {1}" = "{0} gebruikte {1}";
 "{0} standing" = "{0} voor staande kubbs";
 "{0} starts the game" = "{0} start de partij";
 "{0} streak" = "{0} voor je reeks";
@@ -2740,6 +2744,7 @@
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} van {2} in {3}";
 "{0}. Show all modes" = "{0}. Toon alle spelvormen";
+"{0}. Try again" = "{0}. Probeer opnieuw";
 "{0}. Your profile" = "{0}. Je profiel";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} van 5 kubbs om";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} van 5 kubbs om, werpstokken: {2}{3}";
