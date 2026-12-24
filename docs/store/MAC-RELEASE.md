@@ -8,7 +8,7 @@ agent's drafts. The app was not run for this: anything marked "on hardware" is u
 
 ## In order
 
-1. [ ] Make the code changes below. Items 3 and 5 are left.
+1. [x] Make the code changes below. All are done (2026-12-24).
 2. [ ] Jamie: the privacy page and App Privacy answers.
 3. [ ] Upload a Mac build that Apple will accept for the store, from the release commit.
 4. [ ] Try that build on hardware, installed from TestFlight.
@@ -29,7 +29,7 @@ agent's drafts. The app was not run for this: anything marked "on hardware" is u
 | Export compliance | **Fine.** Only the system's own encryption, already declared in `Config/Info.plist`. |
 | Privacy manifest | **Fine.** `ThrowingWood/PrivacyInfo.xcprivacy` is in the Mac app. |
 | Privacy answers and policy | **Jamie's**, below. |
-| Privacy policy inside the app (5.1.1) | **Needs a change.** Apple asks for a link in the app as well as in App Store Connect. The app has none, on any device; review has passed the iPhone without it. |
+| Privacy policy inside the app (5.1.1) | **Fine.** Settings ends with a link to it, on every device. |
 | Account deletion (5.1.1) | **Fine.** DELETE ACCOUNT ends Settings. Try it on hardware. |
 | Sign in with Apple | **Fine in the code**, and the release script checks the signature. Try it on hardware: no Mac build in the store path has proved it. |
 | Player content (1.2) | **A risk to know.** Typed names are filtered and there is a contact, but no way to report or block a player was found. Review passed this on the iPhone. |
@@ -40,18 +40,17 @@ agent's drafts. The app was not run for this: anything marked "on hardware" is u
 
 ## Changes the code needs
 
-Lines are at `919da48c`. Items 3 and 5 are still open.
+All done, checked in `integration/4` on 2026-12-24.
 
 1. **Done:** `scripts/testflight.sh --mac --external` makes a build the store can take, and
    every Mac upload has its final signature checked first. The export itself is unproven
    until the first signed run.
 2. **Done:** the copyright line, the name "Throwing Wood" and Game Mode. Finder still shows
    "ThrowingWood": that is `PRODUCT_NAME`, which the scripts depend on.
-3. `ThrowingWood/Settings.swift`, near the account rows: a link to the privacy policy. 3.3 adds it at the bottom of
-   Settings, and it comes to 4.0 from there.
+3. **Done:** a link to the privacy policy at the bottom of Settings (`settings-privacy`).
 4. **Done:** alerts, location and the pitch display say "Mac" on a Mac. The Mac still offers
    the pitch display (`offersDisplay` in `ThrowingWood/GameModel.swift`): keep it, or hide it.
-5. `ThrowingWood/Settings.swift:568`: hide the Haptics switch on a Mac.
+5. **Done:** a Mac has no Haptics switch (`FeedbackSettings.offersHaptics`).
 6. **Done:** a Debug Mac build opens the review fixtures.
 7. **Done:** a development-signed Mac build registers for development push.
 8. **Done:** the Help menu opens the support page.
@@ -64,7 +63,7 @@ there. Release the Mac first, or give it an entry of its own on the web first.
 
 ## App Store Connect
 
-Read on 2026-12-23. The app has a macOS version already: **3.2.0, Prepare for Submission**,
+Read on 2026-12-23, and again on 2026-12-24 with nothing changed. The app has a macOS version already: **3.2.0, Prepare for Submission**,
 English (U.S.) only. The category, age rating, free price and App Privacy belong to the app
 and cover the Mac.
 
@@ -81,7 +80,8 @@ and cover the Mac.
 
 ## Only Jamie can do
 
-- [ ] Rewrite or approve each draft, and approve changing the version to 4.0.0.
+- [ ] Rewrite or approve each draft, and approve changing the version to 4.0.0. The drafts name
+      four languages; if Danish, French and Dutch are in the build, the words need them too.
 - [ ] Update the privacy page before review, and check the App Privacy answers against 4.0
       ([worksheet](../DISTRIBUTION.md#40-privacy-check)). The questions:
   - The page names every platform except the Mac. Add it, including where the page speaks of
