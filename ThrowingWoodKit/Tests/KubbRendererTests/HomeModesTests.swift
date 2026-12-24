@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
 @testable import KubbPitch
 @testable import KubbRenderer
@@ -41,6 +42,43 @@ import Testing
                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
     cg.draw(image, in: CGRect(x: -x, y: y - image.height + 1, width: image.width, height: image.height))
     return bytes.map { CGFloat($0) / 255 }
+  }
+
+  /// Every picture as a browser draws the same file (Fixtures/home-art, by Chromium): a path
+  /// left out, a wrong colour or a shape out of place is a share of pixels far off.
+  @Test func drawnAsTheBrowserDrawsThem() throws {
+    let folder = try #require(Bundle.module.url(forResource: "home-art", withExtension: nil, subdirectory: "Fixtures"))
+    let modes = try #require(HomeArt.manifest).modes.map(\.id)
+    #expect(modes.count == 4)
+    for id in modes {
+      for scenery in [false, true] {
+        let name = scenery ? id + "-scenery" : id
+        let source = try #require(CGImageSourceCreateWithURL(folder.appending(path: name + ".png") as CFURL, nil), "\(name)")
+        let browser = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let ours = try #require(HomeArt.picture(id, scenery: scenery)?.image(pixels: browser.width), "\(name)")
+        #expect(ours.width == browser.width && ours.height == browser.height, "\(name)")
+        let a = try #require(bytes(ours)), b = try #require(bytes(browser))
+        try #require(a.count == b.count)
+        var total = 0, far = 0
+        for i in a.indices {
+          let off = abs(Int(a[i]) - Int(b[i]))
+          total += off
+          if off > 64 { far += 1 }
+        }
+        // the edges differ a little, as two programs smooth them
+        let mean = Double(total) / Double(a.count), share = Double(far) / Double(a.count)
+        #expect(mean < 1.5 && share < 0.004, "\(name): mean \(mean), far off \(share)")
+      }
+    }
+  }
+
+  private func bytes(_ image: CGImage) -> [UInt8]? {
+    var all = [UInt8](repeating: 0, count: image.width * image.height * 4)
+    guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+      let cg = CGContext(data: &all, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                         space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    cg.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    return all
   }
 
   /// The Speedway's shadows are see-through: the system's own SVG drawing makes them black.
