@@ -109,8 +109,9 @@ docs/AGENT-REFERENCE.md from "The game on the phone". The rules that cut across 
 
 - Keep physics, cameras, slow motion and verdicts in the engine's session. Lobby, seat and
   sync rules are the engine's `pitch.*` alone; keep engine JSON as raw text.
-- **The pieces, the pitch and the scenes' colours are the engine's**: never keep a copy in
-  Swift: a colour, line or model changes in kubb-engine.
+- **The pieces, the pitch and the scenes' colours are the engine's**, and a mode's place takes
+  its colours from vendored art or from `Places.json`, which `scripts/vendor-places.sh` writes
+  from the web: never type one in Swift; a colour, line or model changes at its source.
 - Nothing another member sends is trusted: every incoming action goes through the engine's
   `applyFrom`. Tests make honest throws, never a scripted launch, wherever another member
   checks them.
