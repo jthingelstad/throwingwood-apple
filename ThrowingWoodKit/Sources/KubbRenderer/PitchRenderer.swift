@@ -188,7 +188,7 @@ public enum PitchRenderer {
     }
     if scenery {
       let t = reduced ? 0 : time
-      if let park = scene.park {
+      if let park = scene.park, ParkPaint.read != nil {
         p.ballpark(park, scene: scene, time: t, still: reduced, cheered: scene.cheered)
       } else {
         p.ground(scene, sky: { l, r in p.parkSky(l, r, time: t, still: reduced) })
