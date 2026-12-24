@@ -167,7 +167,6 @@
 "A pitch with friends needs the internet. You can still play the computer or practice." = "Para jugar con amigos en un campo necesitas internet. Puedes jugar contra la computadora o practicar.";
 "A player" = "Un jugador";
 "A player here needs to update Throwing Wood before this pitch can start." = "Alguien en este campo debe actualizar Throwing Wood para que pueda empezar la partida.";
-"A player here no longer has this game mode, so another game cannot start." = "Alguien en este campo ya no tiene este modo de juego, así que no se puede iniciar otra partida.";
 "A pleading baton clasps its hands, leans in and squeezes out one enormous tear." = "Un bastón junta las manos en señal de súplica, se inclina y deja caer una lágrima enorme.";
 "A problem, an idea, something you liked or did not. Anything." = "Un problema, una idea, algo que te gustó o que no te gustó. Lo que quieras.";
 "A proud baton gets hammered shorter twice, then glares at the hammer." = "Dos martillazos acortan a un bastón orgulloso que mira con rabia al martillo.";
@@ -1940,8 +1939,6 @@
 "This is what other players see." = "Esto es lo que ven los demás jugadores.";
 "This link has no game behind it, or its game has faded." = "Este enlace no lleva a ninguna partida o la partida ya caducó.";
 "This link holds a recorded match." = "Este enlace lleva a una partida grabada.";
-"This link is for a game that a few players are trying out first. If you are one of them, sign in." = "Este enlace lleva a un juego que unos pocos jugadores están probando antes que los demás. Si formas parte del grupo, inicia sesión.";
-"This link is for a game that a few players are trying out first. There is plenty of Kubb to play meanwhile." = "Este enlace lleva a un juego que unos pocos jugadores están probando antes que los demás. Mientras tanto, queda mucho Kubb por jugar.";
 "This link is not complete. Open the newest sign-in mail again, or sign in from Settings." = "El enlace está incompleto. Vuelve a abrir el último correo de inicio de sesión o inicia sesión desde Ajustes.";
 "This match could not be shared." = "No se pudo compartir esta partida.";
 "This match could not be shared. Not this time." = "Esta vez no se pudo compartir la partida.";
@@ -1980,7 +1977,6 @@
 "This pitch needs a newer Throwing Wood. Update it in the App Store on this {0}." = "Este campo requiere una versión más reciente de Throwing Wood. Actualiza el juego en el App Store de este {0}.";
 "This pitch needs the newest version of Throwing Wood. {0}" = "Este campo requiere la última versión de Throwing Wood. {0}";
 "This pitch needs the newest version of the game. Reload the page to update." = "Este campo requiere la última versión del juego. Recarga la página para actualizarlo.";
-"This pitch plays a game mode your account does not have yet. Play Kubb with everyone at play.throwingwood.com." = "Este campo usa un modo de juego que tu cuenta aún no tiene. Juega Kubb con todos en play.throwingwood.com.";
 "This pitch plays on a newer Throwing Wood." = "Este campo usa una versión más reciente de Throwing Wood.";
 "This pitch plays on a newer Throwing Wood. Reload to get it, then join again." = "Este campo usa una versión más reciente de Throwing Wood. Recarga la página para obtenerla y vuelve a unirte.";
 "This pitch uses a scene this {0} cannot draw ({1})." = "Este campo usa un escenario que este {0} no puede mostrar ({1}).";

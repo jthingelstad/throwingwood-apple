@@ -1,10 +1,14 @@
 import Foundation
 import KubbPitch
+import Observation
 
 /// Installation-wide, independent of account, named pitches and game ids.
 /// A let-down or do-over never advances the number of live batons.
-@MainActor public final class HandMilestones {
+@Observable @MainActor public final class HandMilestones {
   public static let shared = HandMilestones()
+  /// A throw made here, a lesson finished or a match: Home shows the modes from then on
+  /// (`ModeAccess.returning`). The 3.x throws count.
+  public private(set) var begun: Bool
   private let defaults: UserDefaults
   private let count: (CountedAction) -> Void
   public init(defaults: UserDefaults = .standard, count: @escaping (CountedAction) -> Void = {
@@ -12,6 +16,8 @@ import KubbPitch
   }) {
     self.defaults = defaults
     self.count = count
+    begun = ["pitch.handBegun", "pitch.handStarted", "pitch.handFinished"].contains { defaults.bool(forKey: $0) }
+      || defaults.integer(forKey: "pitch.throwsMade") > 0
   }
 
   public var taught: Bool { defaults.bool(forKey: HandGame.learned) }
@@ -19,7 +25,14 @@ import KubbPitch
     creating && minor == "4.1" && !taught
   }
 
+  private func begin() {
+    guard !begun else { return }
+    begun = true
+    defaults.set(true, forKey: "pitch.handBegun")
+  }
+
   public func lesson(skipped: Bool) {
+    if !skipped { begin() }
     guard !taught else { return }
     defaults.set(true, forKey: HandGame.learned)
     count(skipped ? .handLessonSkip : .handLessonDone)
@@ -27,6 +40,7 @@ import KubbPitch
 
   // Reserve this throw's place at release, even if playback is interrupted.
   func released() -> Int? {
+    begin()
     if !defaults.bool(forKey: "pitch.handStarted") {
       defaults.set(true, forKey: "pitch.handStarted")
       count(.handStarted)
@@ -47,6 +61,7 @@ import KubbPitch
   }
 
   public func finished() {
+    begin()
     guard !defaults.bool(forKey: "pitch.handFinished") else { return }
     defaults.set(true, forKey: "pitch.handFinished")
     count(.handGameFinished)

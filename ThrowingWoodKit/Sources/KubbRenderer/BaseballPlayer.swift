@@ -17,7 +17,6 @@ import Observation
   private let keychain: KeychainAccountSession?
   private let scope: String
   private(set) var player: Account?
-  private(set) var enabled = false
   private(set) var sent = false
   private(set) var recent: PitchLink?
 
@@ -33,8 +32,12 @@ import Observation
     session = MemoryAccountSession()
     keychain = nil
     player = account
-    enabled = account.modes.contains(variant)
-    recent = defaults.string(forKey: scope + "." + account.id).flatMap(PitchLink.init)
+    recent = Self.recent(variant, owner: account.id, defaults: defaults)
+  }
+
+  /// The last pitch of a mode this player opened here.
+  static func recent(_ variant: String, owner: String, defaults: UserDefaults) -> PitchLink? {
+    defaults.string(forKey: "com.throwingwood.modes." + variant + "." + owner).flatMap(PitchLink.init)
   }
 
   #if DEBUG
@@ -86,14 +89,10 @@ import Observation
       let result = try await api.send("account")
       guard let node = result["account"], let user = Account.read(node), (owner == nil ? user.email == email : user.id == owner),
         user.card != nil else { throw PitchError("no-card") }
-      enabled = node["modes"]?.items.contains { $0.string == variant } == true
-      let ended = node["modesEnded"]?.items.contains { $0.string == variant } == true
-      guard enabled || ended else { throw PitchError("variant") }
       player = user
       recent = defaults.string(forKey: scope + "." + user.id).flatMap(PitchLink.init)
     } catch {
       player = nil
-      enabled = false
       if (error as? PitchError)?.code == "signed-out" {
         session.clear()
         keychain?.clear()

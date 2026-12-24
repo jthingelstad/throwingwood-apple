@@ -1,8 +1,10 @@
 import Foundation
 import Observation
 
-/// /modes is deliberately fetched without a session. No response to
-/// /account (or a private invitation) can grant a guest access later.
+/// Which game modes this app offers (the web's src/modes/availability.js): every one it
+/// carries, to everybody, but those the last good `GET modes` said are paused. No answer, an
+/// old server's or an error hides nothing. An account's own list is never asked: the pitch
+/// server decides who may join.
 @Observable @MainActor public final class ModeAccess {
   public struct PublicList: Codable, Equatable, Sendable {
     public let engine: String
@@ -12,29 +14,40 @@ import Observation
     static func validated(_ data: Data) -> Self? {
       guard let item = try? JSONDecoder().decode(Self.self, from: data),
         item.engine == "4.1", [item.available, item.disabled, item.beta].allSatisfy({
-          Set($0).count == $0.count && Set($0).isSubset(of: ["baseball", "speed", "power"])
+          Set($0).count == $0.count && Set($0).isSubset(of: ModeAccess.modes)
         }) else { return nil }
       return item
     }
   }
 
+  /// In the order Home shows them.
+  public nonisolated static let modes = ["baseball", "speed", "power"]
+
   private let defaults: UserDefaults
   private let api: AccountAPI
   private let key: String
   public private(set) var list: PublicList?
-  public private(set) var returning: Bool
+  private var played: Bool
+  @ObservationIgnored private let begun: @MainActor () -> Bool
+  @ObservationIgnored private var asked: String?
   private var revision = 0
 
-  public init(api: AccountAPI, defaults: UserDefaults = .standard, returning: Bool = false) {
+  /// Not a brand-new player, who sees Kubb alone on Home until a first game: one finished
+  /// here (`finished`), a throw or a lesson of theirs (`begun`), or games on their account.
+  public var returning: Bool { played || begun() }
+
+  public init(api: AccountAPI, defaults: UserDefaults = .standard, returning: Bool = false,
+              begun: @escaping @MainActor () -> Bool = { false }) {
     self.defaults = defaults
     self.api = AccountAPI(base: api.base, appVersion: api.appVersion, session: MemoryAccountSession())
     key = "pitch.publicModes.4.1." + api.base.absoluteString
     list = defaults.data(forKey: key).flatMap(PublicList.validated)
-    self.returning = returning || defaults.bool(forKey: "pitch.finishedGame")
+    self.begun = begun
+    played = returning || defaults.bool(forKey: "pitch.finishedGame")
   }
 
   public func finished() {
-    returning = true
+    played = true
     defaults.set(true, forKey: "pitch.finishedGame")
   }
 
@@ -42,6 +55,18 @@ import Observation
   /// thrown here (`played`) before the 4.0 lesson (`taught`) counts as returning, once.
   public func upgraded(played: Bool, taught: Bool) {
     if played, !taught, !returning { finished() }
+  }
+
+  /// Somebody signed in on a new device: games on their account say they are no new player.
+  public func history(api: AccountAPI, player: @MainActor () -> String?) async {
+    guard !returning, let id = player(), asked != id else { return }
+    asked = id
+    do {
+      let page = try await api.games()
+      if player() == id, !page.games.isEmpty { finished() }
+    } catch {
+      if asked == id { asked = nil }
+    }
   }
 
   public func refresh() async {
@@ -57,8 +82,8 @@ import Observation
     if let clean = try? JSONEncoder().encode(valid) { defaults.set(clean, forKey: key) }
   }
 
-  public func allowed(_ mode: String, for player: Account?) -> Bool {
-    guard ["baseball", "speed", "power"].contains(mode), list?.disabled.contains(mode) != true else { return false }
-    return player?.modes.contains(mode) ?? (list?.available.contains(mode) == true)
-  }
+  /// A paused mode starts no new game. One under way is played to its end.
+  public func paused(_ mode: String) -> Bool { list?.disabled.contains(mode) == true }
+
+  public func offers(_ mode: String) -> Bool { Self.modes.contains(mode) && !paused(mode) }
 }

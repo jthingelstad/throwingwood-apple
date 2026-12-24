@@ -100,7 +100,7 @@ import XCTest
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     app.launchEnvironment = [
       "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": String(port ?? 1),
-      "SOCIAL": "accounts,pitches,emotes", "REVIEW_ACCOUNT": "Maple", "REVIEW_MODES": "1", "EMOTES_REVIEW": "full"
+      "SOCIAL": "accounts,pitches,emotes", "REVIEW_ACCOUNT": "Maple", "EMOTES_REVIEW": "full"
     ]
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
     func tap(_ id: String) {
@@ -133,14 +133,11 @@ import XCTest
     tap("hand.close")
   }
 
-  /// Real Home, with a returning guest's validated offline public cache.
+  /// Real Home, with a returning guest who has heard nothing from the server.
   func testModesFromHome() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
-    let saved = #"{"engine":"4.1","public":["speed","power","baseball"],"disabled":[],"beta":["power"]}"#
-    let hex = saved.utf8.map { String(format: "%02x", $0) }.joined()
-    app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES",
-      "-pitch.publicModes.4.1.http://127.0.0.1:1/api/", "<" + hex + ">", "-AppleLanguages", "(en)"]
+    app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     app.launchEnvironment["SOCIAL"] = "accounts"
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }

@@ -10,7 +10,6 @@ import Observation
   let online: OnlinePitch
   let hand: HandGame
   let accountID: String
-  let enabled: Bool
   private let cards: CardKeeper
   private var begunFor: Int?
   private var starting = false
@@ -44,12 +43,11 @@ import Observation
   }
 
   private init(
-    online: OnlinePitch, cards: CardKeeper, accountID: String, enabled: Bool, lag: TimeInterval, defaults: UserDefaults
+    online: OnlinePitch, cards: CardKeeper, accountID: String, lag: TimeInterval, defaults: UserDefaults
   ) throws {
     self.online = online
     self.cards = cards
     self.accountID = accountID
-    self.enabled = enabled
     hand = try HandGame(appVersion: online.appVersion, defaults: defaults,
                         directory: .temporaryDirectory, lag: lag, online: online)
   }
@@ -81,9 +79,6 @@ import Observation
     guard owner == nil || owner == accountID else { throw PitchError("account-changed") }
     let variant: String? = id == "kubb" ? nil : id
     guard variant == nil || PitchClient.modeScenes[id] != nil else { throw PitchError("variant") }
-    let enabled = variant == nil || node["modes"]?.items.contains { $0.string == id } == true
-    let ended = node["modesEnded"]?.items.contains { $0.string == id } == true
-    guard enabled || (role == .join && ended) else { throw PitchError("variant") }
     let result: JSONNode
     if let link {
       result = try await account.send("pitch/\(link.code)", query: [.init(name: "variant", value: "any")])
@@ -113,14 +108,12 @@ import Observation
       observerStore: ObserverMemberIDStore(), defaults: defaults, identities: identities, reveals: reveals,
       catalog: catalog, variant: variant,
       cards: PitchCards(current: { keeper.current() }, renew: { await keeper.renew() }))
-    let room = try BaseballPitch(online: game, cards: keeper, accountID: accountID,
-                                 enabled: enabled, lag: lag, defaults: defaults)
+    let room = try BaseballPitch(online: game, cards: keeper, accountID: accountID, lag: lag, defaults: defaults)
     do {
       configure?(game)
       game.connect()
       try await room.waitForJoin()
-      guard enabled || game.stage == .match else { throw PitchError("variant") }
-      if enabled, game.stage == .lobby, !watch {
+      if game.stage == .lobby, !watch {
         if role == .host, id == "baseball", innings != 6 { try await room.chooseInnings(innings) }
         try await room.takeSeat()
       }
@@ -177,7 +170,7 @@ import Observation
   }
 
   func chooseInnings(_ n: Int) async throws {
-    guard (6...9).contains(n), enabled, online.stage == .lobby, online.isHost, !online.observing else {
+    guard (6...9).contains(n), online.stage == .lobby, online.isHost, !online.observing else {
       throw PitchError("options")
     }
     let options: JS = .object([("variantOptions", .object([("innings", .int(n))]))])
@@ -187,7 +180,7 @@ import Observation
 
   /// Like src/modes/pitch.js fill(), start just once per lobby number.
   private func fill() {
-    guard !closed, !starting, !online.observing, enabled, online.isHost, online.stage == .lobby,
+    guard !closed, !starting, !online.observing, online.isHost, online.stage == .lobby,
       online.pitch.status == .open, online.canStart, !online.players("A").isEmpty, !online.players("B").isEmpty
     else { return }
     let n = document?["n"]?.int ?? 0
@@ -200,7 +193,7 @@ import Observation
   }
 
   func start(seed: Int = Int.random(in: 1...0x7fffffff)) async throws {
-    guard !closed, enabled, online.isHost, !online.observing else { throw PitchError("not-host") }
+    guard !closed, online.isHost, !online.observing else { throw PitchError("not-host") }
     if starting || online.stage == .match { return }
     starting = true
     defer { starting = false }
@@ -252,7 +245,7 @@ import Observation
   }
 
   func rematch(_ again: Bool = true) async throws {
-    guard enabled, ready, side != nil, online.board.need?.kind == "over" else { throw PitchError("not-over") }
+    guard ready, side != nil, online.board.need?.kind == "over" else { throw PitchError("not-over") }
     try await online.playAgain(again)
   }
 

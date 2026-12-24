@@ -127,7 +127,9 @@ import XCTest
     app.buttons["settings-back"].tap()
     any("you-badges").tap()
     let badge = app.buttons["badges-item-nothingWasted"]
-    for _ in 0..<10 where !badge.isHittable { app.swipeUp() }
+    // clear of the tab bar, which takes the taps over it
+    let bar = any("look-gamebar").frame
+    for _ in 0..<10 where !badge.isHittable || badge.frame.maxY > bar.minY { app.swipeUp() }
     guard badge.isHittable else { return XCTFail("Mode badge missing from Badges") }
     XCTAssertTrue(any("mode-badges-kingrace").exists)
     save("mode-badges")

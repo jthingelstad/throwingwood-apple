@@ -35,9 +35,12 @@ struct ThrowingWoodTVApp: App {
         .onChange(of: phase, initial: true) { _, phase in
           if phase == .active {
             model.account.language.systemChanged()
-            Task { await model.modes.refresh() }
+            Task { await model.modes.refresh(); await model.modes.history(api: model.account.api) { model.account.account?.id } }
           }
           model.phase(phase)
+        }
+        .onChange(of: model.account.account?.id) { _, _ in
+          Task { await model.modes.history(api: model.account.api) { model.account.account?.id } }
         }
   }
 }

@@ -167,7 +167,6 @@
 "A pitch with friends needs the internet. You can still play the computer or practice." = "A pitch with friends needs the internet. You can still play the computer or practice.";
 "A player" = "A player";
 "A player here needs to update Throwing Wood before this pitch can start." = "A player here needs to update Throwing Wood before this pitch can start.";
-"A player here no longer has this game mode, so another game cannot start." = "A player here no longer has this game mode, so another game cannot start.";
 "A pleading baton clasps its hands, leans in and squeezes out one enormous tear." = "A pleading baton clasps its hands, leans in and squeezes out one enormous tear.";
 "A problem, an idea, something you liked or did not. Anything." = "A problem, an idea, something you liked or did not. Anything.";
 "A proud baton gets hammered shorter twice, then glares at the hammer." = "A proud baton gets hammered shorter twice, then glares at the hammer.";
@@ -1940,8 +1939,6 @@
 "This is what other players see." = "This is what other players see.";
 "This link has no game behind it, or its game has faded." = "This link has no game behind it, or its game has faded.";
 "This link holds a recorded match." = "This link holds a recorded match.";
-"This link is for a game that a few players are trying out first. If you are one of them, sign in." = "This link is for a game that a few players are trying out first. If you are one of them, sign in.";
-"This link is for a game that a few players are trying out first. There is plenty of Kubb to play meanwhile." = "This link is for a game that a few players are trying out first. There is plenty of Kubb to play meanwhile.";
 "This link is not complete. Open the newest sign-in mail again, or sign in from Settings." = "This link is not complete. Open the newest sign-in mail again, or sign in from Settings.";
 "This match could not be shared." = "This match could not be shared.";
 "This match could not be shared. Not this time." = "This match could not be shared. Not this time.";
@@ -1980,7 +1977,6 @@
 "This pitch needs a newer Throwing Wood. Update it in the App Store on this {0}." = "This pitch needs a newer Throwing Wood. Update it in the App Store on this {0}.";
 "This pitch needs the newest version of Throwing Wood. {0}" = "This pitch needs the newest version of Throwing Wood. {0}";
 "This pitch needs the newest version of the game. Reload the page to update." = "This pitch needs the newest version of the game. Reload the page to update.";
-"This pitch plays a game mode your account does not have yet. Play Kubb with everyone at play.throwingwood.com." = "This pitch plays a game mode your account does not have yet. Play Kubb with everyone at play.throwingwood.com.";
 "This pitch plays on a newer Throwing Wood." = "This pitch plays on a newer Throwing Wood.";
 "This pitch plays on a newer Throwing Wood. Reload to get it, then join again." = "This pitch plays on a newer Throwing Wood. Reload to get it, then join again.";
 "This pitch uses a scene this {0} cannot draw ({1})." = "This pitch uses a scene this {0} cannot draw ({1}).";

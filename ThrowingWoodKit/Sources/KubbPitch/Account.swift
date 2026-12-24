@@ -71,8 +71,6 @@ public struct Account: Equatable, Sendable {
   public var deviceLanguage: GameLanguage?
   /// Omitted when this account has no modes. This choice follows the player.
   public var turnNotices: Bool?
-  public var modes: Set<String> = []
-  public var modesEnded: Set<String> = []
 
   public init(
     id: String, email: String, newsletter: Bool, card: AccountCard?, tag: String? = nil, emotes: [EmoteCount] = []
@@ -96,8 +94,6 @@ public struct Account: Equatable, Sendable {
     account.emailDisabled = node["emailDisabled"]?.bool == true
     account.appleInactive = node["appleInactive"]?.bool == true
     account.turnNotices = node["turnNotices"]?.bool
-    account.modes = Set(node["modes"]?.items.compactMap(\.string) ?? [])
-    account.modesEnded = Set(node["modesEnded"]?.items.compactMap(\.string) ?? [])
     account.language = node["language"]?.string.flatMap(GameLanguage.init(rawValue:))
     account.deviceLanguage = node["deviceLanguage"]?.string.flatMap(GameLanguage.init(rawValue:))
     return account

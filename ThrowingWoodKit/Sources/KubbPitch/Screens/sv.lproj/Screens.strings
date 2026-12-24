@@ -167,7 +167,6 @@
 "A pitch with friends needs the internet. You can still play the computer or practice." = "Du behöver internet för att spela med vänner. Du kan fortfarande spela mot datorn eller träna.";
 "A player" = "En spelare";
 "A player here needs to update Throwing Wood before this pitch can start." = "En spelare här behöver uppdatera Throwing Wood innan ni kan börja.";
-"A player here no longer has this game mode, so another game cannot start." = "En spelare här har inte längre det här spelläget, så det går inte att starta ett nytt spel.";
 "A pleading baton clasps its hands, leans in and squeezes out one enormous tear." = "En vädjande pinne knäpper händerna, lutar sig fram och pressar fram en jättetår.";
 "A problem, an idea, something you liked or did not. Anything." = "Ett problem, en idé, något du gillade eller inte. Vad som helst.";
 "A proud baton gets hammered shorter twice, then glares at the hammer." = "En stolt pinne bankas kortare två gånger och blänger sedan på hammaren.";
@@ -1940,8 +1939,6 @@
 "This is what other players see." = "Det här ser andra spelare.";
 "This link has no game behind it, or its game has faded." = "Länken saknar ett spel eller så har spelet försvunnit.";
 "This link holds a recorded match." = "Länken går till en inspelad match.";
-"This link is for a game that a few players are trying out first. If you are one of them, sign in." = "Den här länken går till ett spel som några spelare testar först. Logga in om du är en av dem.";
-"This link is for a game that a few players are trying out first. There is plenty of Kubb to play meanwhile." = "Den här länken går till ett spel som några spelare testar först. Under tiden kan du spela massor av kubb.";
 "This link is not complete. Open the newest sign-in mail again, or sign in from Settings." = "Länken är ofullständig. Öppna det senaste inloggningsmejlet igen eller logga in via Inställningar.";
 "This match could not be shared." = "Matchen kunde inte delas.";
 "This match could not be shared. Not this time." = "Matchen kunde inte delas den här gången.";
@@ -1980,7 +1977,6 @@
 "This pitch needs a newer Throwing Wood. Update it in the App Store on this {0}." = "Planen kräver en nyare version av Throwing Wood. Uppdatera appen i App Store på {0}.";
 "This pitch needs the newest version of Throwing Wood. {0}" = "Planen kräver den senaste versionen av Throwing Wood. {0}";
 "This pitch needs the newest version of the game. Reload the page to update." = "Planen behöver den senaste spelversionen. Uppdatera genom att ladda om sidan.";
-"This pitch plays a game mode your account does not have yet. Play Kubb with everyone at play.throwingwood.com." = "Planen använder ett spelläge som ditt konto inte har än. Spela Kubb med alla på play.throwingwood.com.";
 "This pitch plays on a newer Throwing Wood." = "Planen använder en nyare version av Throwing Wood.";
 "This pitch plays on a newer Throwing Wood. Reload to get it, then join again." = "Planen använder en nyare version av Throwing Wood. Ladda om och gå sedan med igen.";
 "This pitch uses a scene this {0} cannot draw ({1})." = "Planen använder en miljö som den här enheten ({0}) inte kan visa ({1}).";

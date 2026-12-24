@@ -116,5 +116,7 @@ public struct PitchError: Error, Sendable, Equatable, CustomStringConvertible {
     self.re = re
     self.why = why
   }
+  /// A mode this device knows is paused, as the pitch server would refuse it.
+  public static let paused = PitchError("variant", why: "account")
   public var description: String { "\(code): \(message)" }
 }

@@ -45,6 +45,31 @@ let cardedJSON =
 @Suite @MainActor struct AccountTests {
   let base = URL(string: "http://127.0.0.1:8798/api/")!
 
+  /// Signed in on a new device: games on the account say they are no new player.
+  @Test func gamesOnTheAccountShowTheModes() async throws {
+    let name = "mode-history-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    let fake = FakeAccountAPI()
+    let api = AccountAPI(base: base, appVersion: "4.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    let store = AccountStore(api: api)
+    let modes = ModeAccess(api: api, defaults: defaults)
+    await modes.history(api: api) { store.account?.id }
+    #expect(fake.requests.isEmpty && !modes.returning, "nobody signed in: nothing asked")
+    store.signedIn(Account(id: "cedar", email: "", newsletter: false, card: nil))
+    // no answer is asked again; none played is not
+    await modes.history(api: api) { store.account?.id }
+    fake.answers["GET /api/account/games"] = .init(body: #"{"games":[],"next":null}"#)
+    await modes.history(api: api) { store.account?.id }
+    await modes.history(api: api) { store.account?.id }
+    #expect(fake.requests.filter { $0.url?.path == "/api/account/games" }.count == 2 && !modes.returning)
+    store.signedIn(Account(id: "maple", email: "", newsletter: false, card: nil))
+    fake.answers["GET /api/account/games"] = .init(body: #"{"games":[{"at":1,"kind":"device"}],"next":null}"#)
+    await modes.history(api: api) { store.account?.id }
+    #expect(modes.returning)
+    #expect(ModeAccess(api: api, defaults: defaults).returning, "kept")
+  }
+
   @Test func turnNoticeAccountAndUpgrade() async throws {
     let fake = FakeAccountAPI()
     let endpoint = "PUT /api/account/turn-notices"

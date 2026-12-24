@@ -10,8 +10,8 @@ extension Optional where Wrapped == ModeLaunch {
   }
 }
 
-/// Authenticated invitations and in-progress games bypass discovery. They
-/// never bypass the mode or engine checks made again when opening a pitch.
+/// Invitations and in-progress games bypass discovery, and open in a paused mode too: the
+/// pitch server says who still has a seat in its match.
 @MainActor public struct ModeLaunch: Identifiable {
   public nonisolated let id = UUID()
   public var followingHost = false
@@ -36,7 +36,7 @@ extension Optional where Wrapped == ModeLaunch {
   let lag: TimeInterval
   let exit: @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void
   public var lesson: Bool { variant == "lesson" }
-  var canStart: Bool { lesson || access.allowed(variant, for: player) }
+  var canStart: Bool { lesson || access.offers(variant) }
   var title: String { Self.title(variant) }
 
   public init(variant: String, name: String, access: ModeAccess, account: AccountStore?,
@@ -80,9 +80,12 @@ extension Optional where Wrapped == ModeLaunch {
     }
   }
 
-  public static func choices(access: ModeAccess, player: Account?) -> [String] {
-    ["baseball", "speed", "power"].filter { id in
-      (access.returning && access.allowed(id, for: player)) || hasSave(id, player: player) || player?.modesEnded.contains(id) == true
+  /// Home's. A paused mode stays for what is under way in it: a save here, or the last pitch
+  /// this player was on.
+  public static func choices(access: ModeAccess, player: Account?, defaults: UserDefaults = .standard) -> [String] {
+    ModeAccess.modes.filter { id in
+      (access.returning && access.offers(id)) || hasSave(id, player: player)
+        || (access.paused(id) && player.map { BaseballPlayer.recent(id, owner: $0.id, defaults: defaults) != nil } == true)
     }
   }
 }

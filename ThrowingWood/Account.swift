@@ -175,13 +175,7 @@ extension GameModel {
           card: env["REVIEW_CARD"] == "none" ? nil : AccountCard(name: name, king: "snow", city: city), tag: "#K7QM3RXT",
           emotes: EmoteReview.mine() == nil
             ? [] : [EmoteCount(id: "on-fire", count: 12), EmoteCount(id: "ready", count: 7), EmoteCount(id: "crown-tip", count: 3)])
-        if ProcessInfo.processInfo.environment["REVIEW_MODES"] == "1" {
-          player.modes = ["speed", "baseball", "power"]
-        }
-        if ProcessInfo.processInfo.environment["REVIEW_MODE_BADGES"] == "1" {
-          player.modes.insert("speed")
-          player.turnNotices = true
-        }
+        if env["REVIEW_MODE_BADGES"] == "1" { player.turnNotices = true }
         // REVIEW_LINKED=apple,steam: the sign-in methods linked to it
         player.linked = (ProcessInfo.processInfo.environment["REVIEW_LINKED"] ?? "").split(separator: ",").map(String.init)
         account.review(player)
