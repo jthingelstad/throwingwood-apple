@@ -185,19 +185,17 @@ struct SignInMethodsCard: View {
       Button(gameText("Link Apple")) { message = ""; step = .apple }
         .buttonStyle(WoodButton()).accessibilityIdentifier("link-apple")
     }
-    if model.socialOn(.accountRecovery) {
-      if account.recoveryEmail == nil {
-        Button(gameText("Add recovery email")) { message = ""; step = .email }
-          .buttonStyle(WoodButton()).accessibilityIdentifier("recovery-add")
-      }
-      ForEach(["apple", "steam"].filter { account.linked.contains($0) }, id: \.self) { method in
-        Button(gameText("Manage \(method.capitalized)")) {
-          run {
-            try await model.account.checkDisconnect(player: id, method: method)
-            step = .disconnect(method)
-          }
-        }.buttonStyle(WoodButton())
-      }
+    if model.socialOn(.accountRecovery) && account.recoveryEmail == nil {
+      Button(gameText("Add recovery email")) { message = ""; step = .email }
+        .buttonStyle(WoodButton()).accessibilityIdentifier("recovery-add")
+    }
+    ForEach(account.manageable(model.socialOn), id: \.self) { method in
+      Button(gameText("Manage \(method.capitalized)")) {
+        run {
+          try await model.account.checkDisconnect(player: id, method: method)
+          step = .disconnect(method)
+        }
+      }.buttonStyle(WoodButton()).accessibilityIdentifier("manage-\(method)")
     }
   }
 

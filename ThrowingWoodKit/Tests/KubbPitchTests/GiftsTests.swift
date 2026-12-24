@@ -56,9 +56,16 @@ import Testing
     let e = GiftView.of([emote], known: known, locker: true)
     #expect(e?.kind == .emote && e?.go == .locker && e?.chips == false)
     #expect(GiftView.of([both], known: known, locker: true)?.chips == true)
-    // an emote the catalog does not know reads as a chips gift (of none)
-    let u = GiftView.of([unknown], known: known, locker: true)
+    // an emote the catalog does not know, with chips, reads as a chips gift; with none it waits
+    let u = GiftView.of([Gift(id: "u", chips: 50, emote: "not-in-catalog")], known: known, locker: true)
     #expect(u?.kind == .chips && u?.items.first?.emote == nil)
+    #expect(GiftView.of([unknown], known: known, locker: true) == nil)
+    #expect(GiftView.of([chips, unknown], known: known, locker: true)?.ids == ["c"])
+    // no catalog: every gift with an emote waits, and is not among those marked seen
+    #expect(GiftView.of([emote], known: nil, locker: true) == nil)
+    #expect(GiftView.of([both], known: nil, locker: true) == nil)
+    let held = GiftView.of([chips, emote, both], known: nil, locker: true)
+    #expect(held?.kind == .chips && held?.ids == ["c"])
 
     let many = GiftView.of([chips, emote], known: known, locker: true)
     #expect(many?.kind == .several && many?.go == .shop && many?.many == true && many?.ids == ["c", "e"])
@@ -67,6 +74,35 @@ import Testing
     #expect(GiftView.of([chips], known: known, locker: false)?.go == .ok)
     #expect(GiftView.of([emote], known: known, locker: false)?.go == .ok)
     #expect(GiftView.of([chips, emote], known: known, locker: false)?.go == .ok)
+  }
+
+  @Test func theHomeAsksAgainOnAReturnAtMostEveryFiveMinutes() {
+    let t = Date(timeIntervalSince1970: 1_766_642_400)
+    var asks = GiftAsks()
+    // #expect cannot call a mutating method itself
+    func start(_ id: String, _ now: Date) -> Bool { asks.start(id, now: now) }
+    #expect(start("a", t))
+    // out, or its card waits or shows: not asked, however long
+    #expect(!start("a", t + 900))
+    asks.done("a")
+    #expect(!start("a", t + 299))
+    #expect(start("a", t + 300))
+    // a failed ask: the next return asks at once
+    asks.done("a", retry: true)
+    #expect(start("a", t + 301))
+    // an emote held back while the card shows the other gifts: asked once it closes
+    asks.retry("a")
+    #expect(!start("a", t + 302))
+    asks.done("a")
+    #expect(start("a", t + 303))
+    // another account asks at once, and the first one's late answer does not free it
+    #expect(start("b", t + 304))
+    asks.done("a", retry: true)
+    #expect(!start("b", t + 900))
+    asks.done("b")
+    #expect(!start("b", t + 305))
+    // a clock set back does not hold it
+    #expect(start("b", t))
   }
 
   @Test func theWordsAreTheWebs() {
@@ -78,6 +114,9 @@ import Testing
     let item = GiftView.Item(id: "c", chips: 5, emote: nil, title: "Merry Christmas", message: "From us.")
     #expect(GiftWords.note(item) == "Merry Christmas. From us.")
     #expect(GiftWords.note(GiftView.Item(id: "c", chips: 5, emote: nil, title: "", message: "From us.")) == "From us.")
+    // one emote's headline: the gift's title, else A new emote
+    #expect(GiftWords.headline(item) == "Merry Christmas")
+    #expect(GiftWords.headline(GiftView.Item(id: "c", chips: 0, emote: "e", title: "", message: "")) == "A new emote")
     #expect(GiftWords.balanceSpoken(1240) == "Your chips, 1,240")
   }
 

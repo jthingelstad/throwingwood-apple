@@ -296,6 +296,12 @@ public enum ChipsWords {
   /// A payment's amount: "+36", or a spend's "-250" with a minus sign (the web's earned
   /// and spent).
   public static func amount(_ amount: Int) -> String { amount < 0 ? "\u{2212}\(count(-amount))" : plus(amount) }
+  /// A row's amount, nil for a gift that carried only an emote: nothing to add up, so
+  /// nothing shown or spoken.
+  public static func amount(_ payment: ChipsPayment) -> String? {
+    if case .gift = payment.kind, payment.amount == 0 { return nil }
+    return amount(payment.amount)
+  }
   /// The end card's line (the web's END_TEXT.chips): "+40 chips".
   public static func paid(_ n: Int) -> String { gameText("+\(count(n)) chips") }
   /// The end card's balance: "1,240".

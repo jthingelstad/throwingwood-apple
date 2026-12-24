@@ -178,6 +178,8 @@ extension GameModel {
           player.modes.insert("speed")
           player.turnNotices = true
         }
+        // REVIEW_LINKED=apple,steam: the sign-in methods linked to it
+        player.linked = (ProcessInfo.processInfo.environment["REVIEW_LINKED"] ?? "").split(separator: ",").map(String.init)
         account.review(player)
         return
       }
