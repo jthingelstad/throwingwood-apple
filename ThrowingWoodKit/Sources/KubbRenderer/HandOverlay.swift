@@ -12,7 +12,12 @@ public enum HandOverlay {
   public static func bounds(
     size: CGSize, safe: ScreenInsets, side: MeterSide = .right, button b: ThrowHud.Button = ThrowHud.button
   ) -> CGRect {
-    let button = ThrowHud.throwButton(size: size, safe: safe, side: side, button: b)
+    bounds(size: size, safe: safe, side: side, over: ThrowHud.throwButton(size: size, safe: safe, side: side, button: b))
+  }
+
+  /// `button`: where the THROW button really stands. Kubb's wide screens lift it over the
+  /// ARC and TILT row.
+  public static func bounds(size: CGSize, safe: ScreenInsets, side: MeterSide = .right, over button: CGRect) -> CGRect {
     let floor = button.minY - 10
     let wide = WideLayout.isWide(size)
     let width = size.width - safe.left - safe.right - 20

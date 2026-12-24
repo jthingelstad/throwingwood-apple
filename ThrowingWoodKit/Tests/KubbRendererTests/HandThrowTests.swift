@@ -251,6 +251,20 @@ import Testing
     }
   }
 
+  /// Kubb's own button stands over the ARC and TILT row on a wide screen, and the whole
+  /// ring over the button.
+  @Test func ringStandsOverKubbsOwnButton() {
+    for size in [CGSize(width: 844, height: 390), CGSize(width: 1366, height: 1024), CGSize(width: 1514, height: 945)] {
+      let safe = ScreenInsets(top: 28, left: 12, bottom: 20, right: 14)
+      for side in [MeterSide.left, .right] {
+        let button = MatchLook.wide(size: size, safe: safe, side: side).hint
+        let box = HandOverlay.bounds(size: size, safe: safe, side: side, over: button)
+        #expect(button.minY < ThrowHud.throwButton(size: size, safe: safe, side: side).minY)
+        #expect(box.maxY < button.minY && box.minY >= safe.top && box.width > 150)
+      }
+    }
+  }
+
   @Test func assembledGripIsTranslucentAndOnlyShownDuringTheSwing() throws {
     let size = CGSize(width: 360, height: 360)
     var input = try make(strokes()[0])
