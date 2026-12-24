@@ -81,6 +81,8 @@ import Testing
     for _ in 0..<200 { m.tick(0.1) }
     #expect(m.card && m.reading)  // the box score is being read
     m.read(false)
+    for _ in 0..<200 { m.tick(0.1) }
+    #expect(m.card && !m.reading)  // and then the card waits for its button
     #expect(m.skip() && !m.holding && !m.skip())
     m.see(try score([["kind": "king", "side": "B"]], ["half": "top", "inning": 4]), need: nil)
     #expect(m.cheers == 1)

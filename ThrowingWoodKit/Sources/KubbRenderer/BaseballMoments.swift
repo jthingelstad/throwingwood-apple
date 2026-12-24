@@ -218,8 +218,10 @@ extension BaseballScore {
   private(set) var shown: Shown?
   /// "Play ball!" stands over the first aim and nothing waits for it.
   private(set) var opening: Shown?
-  /// The box score is open: the card no longer goes by itself.
+  /// The box score is open.
   private(set) var reading = false
+  /// It has been: the card stays until its button is pressed, and no longer goes by itself.
+  private(set) var kept = false
   /// Counts the times the crowd has jumped.
   private(set) var cheers = 0
   @ObservationIgnored private var waiting: [Shown] = []
@@ -236,6 +238,7 @@ extension BaseballScore {
     if shown != nil { shown = nil }
     if opening != nil { opening = nil }
     if reading { reading = false }
+    if kept { kept = false }
     waiting = []
     seen = nil
   }
@@ -270,6 +273,7 @@ extension BaseballScore {
   private func advance() {
     age = 0
     reading = false
+    kept = false
     shown = waiting.isEmpty ? nil : waiting.removeFirst()
     guard let shown else { return }
     // one word at a time
@@ -283,7 +287,7 @@ extension BaseballScore {
       openingAge += dt
       if openingAge * 1000 >= Double(opening.ms) { self.opening = nil }
     }
-    guard let shown, !reading else { return }
+    guard let shown, !kept else { return }
     age += dt
     if age * 1000 >= Double(shown.ms) { advance() }
   }
@@ -294,5 +298,8 @@ extension BaseballScore {
     advance()
     return true
   }
-  func read(_ on: Bool) { reading = on && card }
+  func read(_ on: Bool) {
+    reading = on && card
+    if reading { kept = true }
+  }
 }

@@ -82,7 +82,9 @@ import XCTest
     XCTAssertTrue(control("hand.half.back").waitForExistence(timeout: 5))
     Thread.sleep(forTimeInterval: 7)  // longer than the card stands by itself
     picture("box")
-    control("hand.half.back").tap()
+    // Space presses the page's button, not the card's under it
+    if turned { control("hand.half.back").tap() } else { app.typeKey(" ", modifierFlags: []) }
+    XCTAssertTrue(control("hand.half.back").waitForNonExistence(timeout: 5))
     XCTAssertTrue(control("hand.half.go").waitForExistence(timeout: 5))
     control("hand.half.go").tap()
     XCTAssertTrue(control("hand.half").waitForNonExistence(timeout: 5))
