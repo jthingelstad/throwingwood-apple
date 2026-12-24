@@ -745,5 +745,7 @@
   "{0} · {1} places a kubb": {"sv": "{0} · {1} placerar en kubb", "de": "{0} · {1} platziert einen Kubb", "es": "{0} · {1} coloca un kubb"},
   "{0} · {1} raises": {"sv": "{0} · {1} reser", "de": "{0} · {1} stellt auf", "es": "{0} · {1} pone los kubbs de pie"},
   "{0} · {1}, at the king": {"sv": "{0} · {1}, mot kungen", "de": "{0} · {1}, auf den König", "es": "{0} · {1}, apunta al rey"},
-  "{0} · {1}, one strike to go": {"sv": "{0} · {1}, en strike kvar", "de": "{0} · {1}, noch ein Strike", "es": "{0} · {1}, falta un strike"}
+  "{0} · {1}, one strike to go": {"sv": "{0} · {1}, en strike kvar", "de": "{0} · {1}, noch ein Strike", "es": "{0} · {1}, falta un strike"},
+  "{0} won the lag and bats {1}": {"sv": "{0} vann öppningskastet och slår {1}", "de": "{0} hat den Eröffnungswurf gewonnen und schlägt {1}", "es": "{0} ganó el lanzamiento inicial y batea {1}"},
+  "last": {"sv": "sist", "de": "zuletzt", "es": "en segundo lugar"}
 }

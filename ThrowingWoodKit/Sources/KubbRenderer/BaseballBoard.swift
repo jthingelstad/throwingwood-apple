@@ -49,6 +49,11 @@ struct BaseballWords {
     return score.strikes == 2 ? gameText("\(half) · \(up), one strike to go") : gameText("\(half) · \(up) at bat")
   }
 
+  /// The lag, once its winner has chosen: who won it and what they took.
+  func lag(wonBy side: String) -> String {
+    gameText("\(name(side)) won the lag and bats \(side == score.away ? gameText("first") : gameText("last"))")
+  }
+
   /// The score said in a line: for VoiceOver, and where there is no room for the table.
   var spoken: String {
     let sides = score.sides.map { "\(name($0)) \(score.line[$0]?.R ?? 0)" }.joined(separator: " – ")

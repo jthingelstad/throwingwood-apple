@@ -2408,6 +2408,7 @@
 "kubb" = "kubb";
 "kubb stacking" = "apilar kubbs";
 "kubbs" = "kubbs";
+"last" = "en segundo lugar";
 "last game {0}" = "última partida {0}";
 "last one {0}" = "última partida {0}";
 "last week" = "la semana pasada";
@@ -2618,6 +2619,7 @@
 "{0} with {1}" = "{0} con {1}";
 "{0} won" = "{0} ganó";
 "{0} won the lag" = "{0} ganó el lanzamiento inicial";
+"{0} won the lag and bats {1}" = "{0} ganó el lanzamiento inicial y batea {1}";
 "{0} {1} a newer version of Throwing Wood than this app. {2} Until then, {3} can watch." = "{0} {1} una versión de Throwing Wood más reciente que la de esta aplicación. {2} Mientras tanto, la partida estará visible para {3}.";
 "{0} {1} in, then {2} batons." = "{0} {1} al campo y luego {2} palos.";
 "{0} {1} of badges" = "{0} {1} de insignias";

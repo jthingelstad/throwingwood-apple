@@ -78,10 +78,15 @@ import XCTest
   func testBaseballsScoreAndEnd() throws { try baseball("en", batting: "at bat", final: "Six full innings|resigned") }
   func testBaseballsScoreAndEndInGerman() throws { try baseball("de", batting: "am Schlag", final: "Aufgabe") }
 
-  private func baseball(_ language: String, batting: String, final: String) throws {
+  func testBaseballsScoreAndEndInLargeText() throws {
+    try baseball("en", batting: "at bat", final: "resigned", text: "UICTContentSizeCategoryAccessibilityXL")
+  }
+
+  private func baseball(_ language: String, batting: String, final: String, text: String? = nil) throws {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-TW4", "-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
+    if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
     app.launchEnvironment["TW4_TEST_GAME"] = UUID().uuidString
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)["hand." + id].firstMatch }
@@ -92,7 +97,7 @@ import XCTest
     }
     func picture(_ name: String) {
       let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-      shot.name = "baseball-\(language)-\(name)"
+      shot.name = "baseball-\(language)\(text == nil ? "" : "-large")-\(name)"
       shot.lifetime = .keepAlways
       add(shot)
     }
@@ -131,6 +136,8 @@ import XCTest
     picture("end")
     app.swipeUp()
     picture("end-foot")
+    tap("again")
+    XCTAssertTrue(element("board").waitForExistence(timeout: 12))
   }
 
   func testNewPitchOffersTheLessonBeforeCreation() {
