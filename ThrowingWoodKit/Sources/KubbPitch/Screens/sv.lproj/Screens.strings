@@ -2598,6 +2598,7 @@
 "{0} {1} of badges" = "{0} märkes{1}";
 "{0} {1} of {2}" = "{0} {1} av {2}";
 "{0} {1} off for this game: not every player has the newest Throwing Wood." = "{0} {1} inte med i det här spelet, eftersom alla inte har senaste versionen av Throwing Wood.";
+"{0} {1} or fewer" = "Högst {0} {1}";
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} uppdatera Throwing Wood innan spelet kan börja.";
 "{0} {1}S FOR THEM." = "{0} TAR ÖVER: {1}.";
 "{0} · bot · {1}" = "{0} · bot · {1}";

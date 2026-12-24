@@ -319,7 +319,7 @@ struct DisplayStart: View {
             .focused($focus, equals: .other("tv-play-computer"))
           .accessibilityIdentifier("tv-play-computer")
           }
-          ForEach(ModeLaunch.choices(access: model.modes, player: model.account.account), id: \.self) { id in
+          ForEach(ModeLaunch.choices(access: model.modes, player: model.account.player), id: \.self) { id in
             DisplayLink(title: ModeLaunch.title(id)) { model.mode(id) }
               .focused($focus, equals: .other("tv-" + id))
               .accessibilityIdentifier("tv-" + id)

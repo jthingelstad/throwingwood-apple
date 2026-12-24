@@ -27,6 +27,10 @@ public struct MatchReceipt: Sendable {
     fileprivate var attempts: Int
   }
 
+  /// What says nothing of the game itself: no connection, a slow or busy api, an ask given
+  /// up. The game waits, for its day, and none of these is one of its two tries.
+  static let passing: Set<String> = ["closed", "timeout", "unavailable", "failed", "slow-down"]
+
   private let defaults: UserDefaults
   private let key = "pitch.pendingSolo"
   private var sending = Set<UUID>()
@@ -70,8 +74,8 @@ public struct MatchReceipt: Sendable {
     } catch {
       var list = games
       if let i = list.firstIndex(where: { $0.token == game.token }) {
-        list[i].attempts += 1
         let code = (error as? PitchError)?.code ?? ""
+        if !(error is CancellationError), !Self.passing.contains(code) { list[i].attempts += 1 }
         if list[i].attempts >= 2 || ["variant", "bad-message", "too-big", "bad-variant"].contains(code) {
           list.remove(at: i)
         }

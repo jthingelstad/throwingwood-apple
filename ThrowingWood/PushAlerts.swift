@@ -105,6 +105,10 @@ import UserNotifications
     await registration.takeOff(token: token, calls: WatchCalls(send: store.api.sendCall))
   }
 
+  /// Signed out by another device: no call is left to make, but the next sign-in here gives
+  /// the token again.
+  func signedOut() { registration.ended() }
+
   /// Whether this build's signature uses Apple's development push server (a build Xcode
   /// signed); TestFlight and the App Store use production.
   static let sandbox: Bool = {
@@ -168,6 +172,7 @@ extension GameModel {
     alerts.open = { [weak self] code in self?.join(PitchEndpoints.link(code).absoluteString) }
     alerts.showing = { [weak self] in self?.modeLaunch?.pitchCode ?? self?.online?.link.code }
     account.willSignOut.append { await PushAlerts.shared.signingOut() }
+    account.didSignOut.append { PushAlerts.shared.signedOut() }
     // a sign-in asks for the token where the account changes (GameView)
     alerts.ready()
   }

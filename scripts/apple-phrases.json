@@ -716,5 +716,6 @@
   "{0}’ turn": {"sv": "Tur för {0}", "de": "{0} ist dran", "es": "Turno de {0}"},
   "{0}’s turn": {"sv": "Tur för {0}", "de": "{0} ist dran", "es": "Turno de {0}"},
   "1 DOWN": {"sv": "1 FÄLLD", "de": "1 GEFALLEN", "es": "1 DERRIBADO"},
-  "Waiting for {0}": {"sv": "Väntar på {0}", "de": "Warte auf {0}", "es": "Esperando a {0}"}
+  "Waiting for {0}": {"sv": "Väntar på {0}", "de": "Warte auf {0}", "es": "Esperando a {0}"},
+  "{0} {1} or fewer": {"sv": "Högst {0} {1}", "de": "Höchstens {0} {1}", "es": "{0} {1} o menos"}
 }

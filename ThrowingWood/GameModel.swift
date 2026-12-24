@@ -75,6 +75,9 @@ import UIKit
   @ObservationIgnored let recordings = SoloRecordings.shared
   @ObservationIgnored var badgeStart: (key: String, owner: String, task: Task<(guest: Bool, mine: MyBadges?)?, Never>)?
   @ObservationIgnored var momentFor: String?
+  /// The room this app saw a match still being played in: its end card is news, not one
+  /// opened again later.
+  @ObservationIgnored weak var playedLive: OnlinePitch?
   /// A guest's Backyard games going to the account (BadgeMoment.swift `sendGuestGames`).
   @ObservationIgnored var guestSending: [String: Task<Int, Never>] = [:]
   /// One game's replay, the web's, in a Safari sheet (OnlineGamesKeep.swift).
@@ -1078,7 +1081,13 @@ import UIKit
         case .kubb: joinKubb(link, linkPin: linkPin)
         case .none: screen = .invalidLink
         case .mode(let mode):
-          if !account.signedIn, !(await self.signIn()) { return }
+          // an alert tapped from a cold start is here before the api has said who this is
+          if !account.signedIn {
+            account.isOn = socialOn(.accounts)
+            await account.settle()
+          }
+          guard !Task.isCancelled else { return }
+          if account.player == nil, !(await self.signIn()) { return }
           guard !Task.isCancelled else { return }
           if online != nil { leaveOnline() }
           showMode(mode, link: link)
@@ -1088,6 +1097,14 @@ import UIKit
         notice = AccountWords.of(error)
       }
     }
+  }
+
+  /// A pitch opened as Kubb because the api was slow, and refused as too new for this app:
+  /// opened in its own mode once the api says it has one (PitchDoor.mode).
+  func openInItsMode() async {
+    guard let room = online, let mode = await PitchDoor.mode(of: room.link.code, api: account.api),
+      !Task.isCancelled, online === room else { return }
+    join(room.link, variant: mode)
   }
 
   private func joinKubb(_ link: PitchLink, linkPin: String?) {

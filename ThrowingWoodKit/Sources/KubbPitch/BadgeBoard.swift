@@ -439,6 +439,10 @@ extension BoardBadge {
     guard count > 0 else { return BadgeWords.notYet }
     return gameText("Best · \(count) batons")
   }
+  /// What a level asks: "25 doubles", or where fewer is better "12 batons or fewer".
+  public func target(_ n: Int) -> String {
+    best ? gameText("\(n) \(gameText("batons")) or fewer") : BadgeWords.count(id, n)
+  }
 }
 
 extension AccountAPI {

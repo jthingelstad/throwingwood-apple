@@ -875,6 +875,11 @@ public struct ModeGameView: View {
               }
             }
             if let payment = shell.payment { Text(payment).font(.subheadline.bold()) }
+            if let guest = shell.guest {
+              Text(guest).font(.subheadline.bold())
+              Button(gameText("SIGN IN")) { shell.leave(); launch?.exit(false, true) }
+                .buttonStyle(HandButton()).accessibilityIdentifier("hand.guestSignIn")
+            }
             if let room = shell.room, room.side != nil, launch?.canStart != false {
               Button(gameText("Play again")) { shell.request { try await room.rematch() } }
                 .disabled(!info.rematch).buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.rematch")
@@ -1032,6 +1037,8 @@ private struct HandInfo: Equatable {
   private var replaying: HandGame?
   var game: HandGame? { replaying ?? room?.hand ?? solo }
   var payment: String?
+  /// A guest's end card: what signing in keeps (ModeLedger.guest).
+  var guest: String?
   private var receipt: UUID?
   private var activeReceipt: Task<Void, Never>?
 
@@ -1175,6 +1182,7 @@ private struct HandInfo: Equatable {
     var state = HandInfo()
     state.live = game.active
     room?.checkWaiting()
+    launch?.room.code = room?.online.link.code
     state.prompt = room?.recovery
     state.resign = room?.mayResign ?? true
     state.canMove = room?.online.mayMove == true
@@ -1202,6 +1210,7 @@ private struct HandInfo: Equatable {
     if !state.live || !state.over {
       finished = false
       if payment != nil { payment = nil; receipt = nil }
+      if guest != nil { guest = nil }
       verdict = .stands
       holding?.cancel()
     }
@@ -1209,6 +1218,7 @@ private struct HandInfo: Equatable {
       finished = true
       launch.access.finished()
       HandMilestones.shared.finished()
+      guest = ledger?.guest(game)
       if let ledger, ledger.signed, game.current?.mode.variant != nil {
         let pending = room == nil ? ledger.reserve(game) : nil
         let key = UUID(), code = room?.online.link.code, number = room?.online.controller.matchNumber

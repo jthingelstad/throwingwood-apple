@@ -10,6 +10,9 @@ extension Optional where Wrapped == ModeLaunch {
   }
 }
 
+/// The shared pitch a mode's screen has open now, nil for none.
+@MainActor final class ModeRoom { var code: String? }
+
 /// Invitations and in-progress games bypass discovery, and open in a paused mode too: the
 /// pitch server says who still has a seat in its match.
 @MainActor public struct ModeLaunch: Identifiable {
@@ -19,7 +22,9 @@ extension Optional where Wrapped == ModeLaunch {
   let playerName: String
   let access: ModeAccess
   let store: AccountStore?
-  var player: Account? { store?.account ?? television?() }
+  /// Before the api has answered too (AccountStore.player): a game begun offline is saved
+  /// in its player's own folder and stays open when the account comes.
+  var player: Account? { store?.player ?? television?() }
   var client: AccountAPI? { store?.api ?? displayAPI }
   var language: LanguageSettings? { store?.language ?? displayLanguage }
   private var displayAPI: AccountAPI?
@@ -31,7 +36,10 @@ extension Optional where Wrapped == ModeLaunch {
     television = player
   }
   let socket: URL
-  public var pitchCode: String? { link?.code }
+  /// The pitch on this screen: the one it was opened with, or since then one made or joined
+  /// inside the mode, so its alert is not shown over itself.
+  public var pitchCode: String? { room.code ?? link?.code }
+  let room = ModeRoom()
   let link: PitchLink?
   let lag: TimeInterval
   let exit: @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void

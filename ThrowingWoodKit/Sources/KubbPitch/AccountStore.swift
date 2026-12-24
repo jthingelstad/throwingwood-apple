@@ -11,6 +11,12 @@ import Observation
   @ObservationIgnored public let language: LanguageSettings
   /// The account, nil when signed out (or not yet checked: see `checked`).
   public private(set) var account: Account?
+  /// Who the kept session was last for, until the api answers (KeptPlayer).
+  private var expected: Account?
+  /// The player at this device: the account, or before the api has answered (offline, a
+  /// slow start) the one its session was last for. What a game is saved and sent under;
+  /// `account` is for what only the api can say.
+  public var player: Account? { account ?? (isOn ? expected : nil) }
   // Survives dismissing Settings, never a relaunch or a replacement session.
   public struct SteamRequest {
     public let code: SteamPairCode
@@ -33,6 +39,10 @@ import Observation
   @ObservationIgnored public var willSignOut: [@MainActor () async -> Void] = []
   /// Run after every sign-in, with the account.
   @ObservationIgnored public var didSignIn: [@MainActor (Account) -> Void] = []
+  /// Run whenever this device stops being signed in, however it came about: signed out here,
+  /// or the session ended elsewhere (then with no call of the api left to make).
+  @ObservationIgnored public var didSignOut: [@MainActor () -> Void] = []
+  @ObservationIgnored private let defaults: UserDefaults
   /// Run whenever the card changes (saved, or signed in or out): the pitch's name follows it.
   @ObservationIgnored public var cardChanged: [@MainActor (AccountCard?) -> Void] = []
 
@@ -48,9 +58,12 @@ import Observation
 
   public init(api: AccountAPI, defaults: UserDefaults = .standard, languages: [String] = Locale.preferredLanguages) {
     self.api = api
+    self.defaults = defaults
     language = LanguageSettings(api: api, defaults: defaults, languages: languages)
     cards = CardKeeper(api: api)
-    if !api.holdsSession {
+    if api.holdsSession {
+      expected = KeptPlayer.load(defaults)
+    } else {
       checked = true
       cards.forget()
     }
@@ -64,7 +77,13 @@ import Observation
   /// A call answered `signed-out` while this device was signed in: back to the guest,
   /// quietly, with one plain line (Jamie, 2026-12-10: one sign-in at a time).
   func sessionEnded() {
-    guard account != nil else { return }
+    guard account != nil else {
+      if expected != nil {
+        checked = true
+        set(nil)
+      }
+      return
+    }
     endedElsewhere = true
     checked = true
     set(nil)
@@ -114,6 +133,13 @@ import Observation
       unreachable = true
     }
     checked = true
+  }
+
+  /// Who this device is, asked now unless the api has said: for a door that opens only to a
+  /// signed-in player, so nobody signed in is asked to sign in while the app starts.
+  public func settle() async {
+    guard account == nil, api.holdsSession, !checked || unreachable else { return }
+    await refresh()
   }
 
   /// A sign-in the sheet finished: kept, the card asked for, the hooks told.
@@ -290,7 +316,10 @@ import Observation
     if next?.id != account?.id || next?.linked.contains("steam") == true { reservedSteam = nil }
     let before = account?.card
     account = next
+    expected = nil
+    KeptPlayer.save(next, defaults)
     if next == nil {
+      for hook in didSignOut { hook() }
       language.replaceSession(nil)
       generation += 1
       cards.forget()

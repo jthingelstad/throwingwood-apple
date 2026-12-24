@@ -24,6 +24,7 @@ import SwiftUI
     // the TV's session is apart from the one device in use (API.md "The device in use")
     language = LanguageSettings(api: api)
     api.inUse = false
+    if api.holdsSession { expected = KeptAccount.load() }
     language.didSave = { [weak self] saved in
       guard let self, let current = self.account, current.id == saved.id else { return }
       self.account = self.language.preservingLanguage(in: current)
@@ -38,7 +39,14 @@ import SwiftUI
   private func setSession(_ next: Account?) {
     language.replaceSession(next)
     account = next
+    expected = nil
+    KeptAccount.save(next)
   }
+
+  /// Who the kept session was last for, until the api answers.
+  private var expected: Account?
+  /// The player on this TV, before the api has answered too (AccountStore.player).
+  var player: Account? { account ?? expected }
 
   var signedIn: Bool { account != nil }
 
@@ -69,6 +77,7 @@ import SwiftUI
     guard language.session == session else { return }
     if let refreshed {
       account = language.refreshed(refreshed, since: revision)
+      KeptAccount.save(refreshed)
       await recordings.retry(current: { self.account?.id }, using: send)
     } else if !api.holdsSession { setSession(nil) }
   }
