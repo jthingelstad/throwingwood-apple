@@ -10,6 +10,8 @@
 	<string>Wird in deinem Konto gespeichert.</string>
 	<key>language.automatic</key>
 	<string>Automatisch</string>
+	<key>language.da</key>
+	<string>Dansk</string>
 	<key>language.de</key>
 	<string>Deutsch</string>
 	<key>language.en</key>
@@ -18,8 +20,14 @@
 	<string>Español</string>
 	<key>language.failed</key>
 	<string>Die Sprache konnte nicht gespeichert werden. Versuche es erneut.</string>
+	<key>language.fr</key>
+	<string>Français</string>
 	<key>language.guest</key>
 	<string>Wird auf diesem Gerät gespeichert.</string>
+	<key>language.missing</key>
+	<string>Die Sprache konnte nicht geladen werden. Prüfe deine Verbindung und wähle sie noch einmal.</string>
+	<key>language.nl</key>
+	<string>Nederlands</string>
 	<key>language.saving</key>
 	<string>Wird gespeichert…</string>
 	<key>language.sv</key>
@@ -27,9 +35,9 @@
 	<key>language.title</key>
 	<string>Sprache</string>
 	<key>sharePitch.askMaker</key>
-	<string>Sie brauchen die PIN von %@.</string>
+	<string>Andere brauchen die PIN von %@.</string>
 	<key>sharePitch.askOwner</key>
-	<string>Sie brauchen die PIN vom Besitzer des Spielfelds.</string>
+	<string>Andere brauchen die PIN vom Besitzer des Spielfelds.</string>
 	<key>sharePitch.close</key>
 	<string>SCHLIESSEN</string>
 	<key>sharePitch.copied</key>
@@ -51,7 +59,7 @@
 	<key>sharePitch.skip</key>
 	<string>PIN mit diesem Link überspringen</string>
 	<key>sharePitch.skipOff</key>
-	<string>Sie brauchen die PIN von dir.</string>
+	<string>Andere brauchen die PIN von dir.</string>
 	<key>sharePitch.skipOn</key>
 	<string>Mit diesem Link kann jeder beitreten. Schalte die Option aus, damit man dich nach der PIN fragen muss.</string>
 	<key>sharePitch.title</key>

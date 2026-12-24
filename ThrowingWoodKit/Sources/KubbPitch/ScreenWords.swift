@@ -70,7 +70,7 @@ public final class ScreenWords: Sendable, Observable {
   public func decimal(_ number: String) -> String {
     switch language {
     case .en: number
-    case .sv, .de, .es: number.replacingOccurrences(of: ".", with: ",")
+    default: number.replacingOccurrences(of: ".", with: ",")
     }
   }
 
@@ -82,8 +82,9 @@ public final class ScreenWords: Sendable, Observable {
     return table.localizedString(forKey: source, value: source, table: "Screens")
   }
 
-  public func render(_ phrase: ScreenPhrase) -> String {
-    let text = label(phrase.key)
+  public func render(_ phrase: ScreenPhrase, sense: String = "") -> String {
+    var text = label(sense + phrase.key)
+    if !sense.isEmpty, text == sense + phrase.key { text = label(phrase.key) }
     guard !phrase.arguments.isEmpty else { return text }
     var result = ""
     var remaining = text[...]
@@ -103,3 +104,10 @@ public final class ScreenWords: Sendable, Observable {
 }
 
 public func gameText(_ literal: ScreenPhrase) -> String { ScreenWords.shared.render(literal) }
+
+/// One English word that other languages say in two ways: "Throw" over Easy, Standard and
+/// Hard is a noun, and on a step a verb. The table's key is "heading.Throw", in
+/// scripts/apple-phrases.json; without one the plain word stands in.
+public func gameText(_ literal: ScreenPhrase, sense: StaticString) -> String {
+  ScreenWords.shared.render(literal, sense: "\(sense).")
+}

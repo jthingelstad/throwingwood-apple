@@ -17,7 +17,7 @@ import Testing
       if request.url?.path == gate?.path { await gate?.pause() }
       return try await fake.fetch(request)
     }
-    return AccountStore(api: api, defaults: UserDefaults(suiteName: suite)!, languages: ["fr", "de-AT", "sv-SE"])
+    return AccountStore(api: api, defaults: UserDefaults(suiteName: suite)!, languages: ["it", "de-AT", "sv-SE"])
   }
 
   private func signIn() { session.save(name: "tw_session", value: player + ".first") }
@@ -75,7 +75,8 @@ import Testing
     defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
     #expect(GameLanguage.preferred(["it-IT", "sv_FI", "en-GB"]) == .sv)
     #expect(GameLanguage.preferred(["en-US", "de"]) == .en)
-    #expect(GameLanguage.preferred(["fr-FR", "nl"]) == .en)
+    #expect(GameLanguage.preferred(["fr-CA", "nl"]) == .fr)
+    #expect(GameLanguage.preferred(["it-IT", "fi"]) == .en)
     #expect(GameLanguage.preferred([]) == .en)
     let app = store()
     #expect(app.language.selection == nil && app.language.effective == .de)
@@ -97,7 +98,7 @@ import Testing
 
   @Test func spanishRegionsUseOneAccountAndDeviceCode() async throws {
     defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
-    #expect(GameLanguage.preferred(["fr-FR", "es-MX", "sv-SE"]) == .es)
+    #expect(GameLanguage.preferred(["it-IT", "es-MX", "sv-SE"]) == .es)
     #expect(GameLanguage.preferred(["es-ES"]) == .es)
     #expect(GameLanguage.preferred(["de", "es-419"]) == .de)
     #expect(GameLanguage.preferred(["ES_ar"]) == .es)

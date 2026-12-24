@@ -11,9 +11,9 @@ import Testing
     defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
     let api = AccountAPI(base: URL(string: "http://127.0.0.1:8798/api/")!, appVersion: "test",
       session: MemoryAccountSession()) { _ in throw URLError(.notConnectedToInternet) }
-    let language = LanguageSettings(api: api, defaults: UserDefaults(suiteName: suite)!, languages: ["fr", "sv-FI"])
+    let language = LanguageSettings(api: api, defaults: UserDefaults(suiteName: suite)!, languages: ["it", "sv-FI"])
     #expect(language.words.languageTitle == "Språk")
-    #expect(GameLanguage.choices.map(language.words.languageName) == ["Automatiskt", "English", "Svenska", "Deutsch", "Español"])
+    #expect(GameLanguage.choices.map(language.words.languageName) == ["Automatiskt", "English", "Svenska", "Deutsch", "Español", "Dansk", "Français", "Nederlands"])
     #expect(language.words.button(.release) == "SLÄPP")
     #expect(language.words.finalScore(a: 2, b: 3) == "Slutresultat, 2 mot 3")
     #expect(language.words.shareMessage(nil) == "Kom och spela kubb med mig.")
@@ -21,7 +21,7 @@ import Testing
     #expect(language.words.languageTitle == "Sprache")
     #expect(language.words.shareTitle("Birke 50%") == "Birke 50% teilen")
     #expect(language.words.shareMessage("Kelp Cove") == "Spiel mit mir Kubb auf Kelp Cove.")
-    #expect(language.words.askMaker("Ulf") == "Sie brauchen die PIN von Ulf.")
+    #expect(language.words.askMaker("Ulf") == "Andere brauchen die PIN von Ulf.")
     #expect(language.words.button(.release) == "LOSLASSEN")
     var account = Account(id: "A", email: "guest@example.test", newsletter: false, card: nil)
     account.language = .en

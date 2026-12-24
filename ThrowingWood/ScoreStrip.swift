@@ -419,7 +419,7 @@ struct CornerRow: View {
           .accessibilityIdentifier("drill")
       }
       .accessibilityElement(children: .contain)
-      .accessibilityLabel(gameText("Throw"))
+      .accessibilityLabel(gameText("Throw", sense: "heading"))
       Button(gameText("RESET")) { act { try pitch.practiceReset() } }
         .buttonStyle(CornerPlate(pressedOn: false, edge: nil))
         .accessibilityIdentifier("reset")

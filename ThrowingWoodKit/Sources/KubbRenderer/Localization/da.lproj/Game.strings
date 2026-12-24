@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>active.failed</key>
+	<string>Det virkede ikke. Prøv igen om lidt.</string>
+	<key>baseball.final</key>
+	<string>Slutresultat %1$lld-%2$lld</string>
+	<key>language.account</key>
+	<string>Gemt på din konto.</string>
+	<key>language.automatic</key>
+	<string>Automatisk</string>
+	<key>language.da</key>
+	<string>Dansk</string>
+	<key>language.de</key>
+	<string>Deutsch</string>
+	<key>language.en</key>
+	<string>English</string>
+	<key>language.es</key>
+	<string>Español</string>
+	<key>language.failed</key>
+	<string>Sproget kunne ikke gemmes. Prøv igen.</string>
+	<key>language.fr</key>
+	<string>Français</string>
+	<key>language.guest</key>
+	<string>Gemt på denne enhed.</string>
+	<key>language.missing</key>
+	<string>Sproget kunne ikke hentes. Tjek din forbindelse, og vælg det igen.</string>
+	<key>language.nl</key>
+	<string>Nederlands</string>
+	<key>language.saving</key>
+	<string>Gemmer…</string>
+	<key>language.sv</key>
+	<string>Svenska</string>
+	<key>language.title</key>
+	<string>Sprog</string>
+	<key>sharePitch.askMaker</key>
+	<string>Andre skal bruge pinkoden fra %@.</string>
+	<key>sharePitch.askOwner</key>
+	<string>Andre skal bruge pinkoden fra banens ejer.</string>
+	<key>sharePitch.close</key>
+	<string>LUK</string>
+	<key>sharePitch.copied</key>
+	<string>Kopieret. Send det til en ven.</string>
+	<key>sharePitch.invite</key>
+	<string>INVITER MED LINK</string>
+	<key>sharePitch.message</key>
+	<string>Kom og spil kubb på %@.</string>
+	<key>sharePitch.messageQuick</key>
+	<string>Kom og spil kubb med mig.</string>
+	<key>sharePitch.modeMessage</key>
+	<string>Kom og spil %@ med mig.</string>
+	<key>sharePitch.modeShare</key>
+	<string>DEL LINKET</string>
+	<key>sharePitch.modeTitle</key>
+	<string>Spil med en ven</string>
+	<key>sharePitch.share</key>
+	<string>DEL</string>
+	<key>sharePitch.skip</key>
+	<string>Lad linket springe pinkoden over</string>
+	<key>sharePitch.skipOff</key>
+	<string>Andre skal bruge pinkoden fra dig.</string>
+	<key>sharePitch.skipOn</key>
+	<string>Alle med linket kan komme ind. Slå det fra, hvis de skal spørge dig om pinkoden.</string>
+	<key>sharePitch.title</key>
+	<string>Del %@</string>
+	<key>sharePitch.titleQuick</key>
+	<string>Del denne bane</string>
+	<key>timedHand.again</key>
+	<string>Vis mig</string>
+	<key>timedHand.aim</key>
+	<string>Vælg et mål, og tryk på KAST.</string>
+	<key>timedHand.aimAgain</key>
+	<string>God timing. Tjek dit sigte.</string>
+	<key>timedHand.blocked</key>
+	<string>Du strejfede liggende træ. Tag et skridt til siden.</string>
+	<key>timedHand.field</key>
+	<string>Felt · 4,25 m</string>
+	<key>timedHand.gold</key>
+	<string>Tryk på SLIP ved guld.</string>
+	<key>timedHand.guided</key>
+	<string>Kast med hjælp</string>
+	<key>timedHand.left</key>
+	<string>For langt til venstre. Tryk lidt tidligere ved guld.</string>
+	<key>timedHand.letGo</key>
+	<string>Tryk på SLIP for at give slip.</string>
+	<key>timedHand.long</key>
+	<string>For langt. Tryk lidt tidligere ved hvid.</string>
+	<key>timedHand.missedPower</key>
+	<string>Du missede KRAFT. Tryk ved hvid.</string>
+	<key>timedHand.missedRelease</key>
+	<string>Du missede SLIP. Tryk ved guld.</string>
+	<key>timedHand.moving</key>
+	<string>Denne gang bliver hånden ved med at bevæge sig.</string>
+	<key>timedHand.power</key>
+	<string>KRAFT</string>
+	<key>timedHand.race</key>
+	<string>I et løb bruges Standard-tempo.</string>
+	<key>timedHand.ready</key>
+	<string>Tryk på KAST. Følg spidsen.</string>
+	<key>timedHand.release</key>
+	<string>SLIP</string>
+	<key>timedHand.right</key>
+	<string>For langt til højre. Tryk lidt senere ved guld.</string>
+	<key>timedHand.set</key>
+	<string>Tryk på KRAFT for at svinge fremad.</string>
+	<key>timedHand.short</key>
+	<string>For kort. Tryk lidt senere ved hvid.</string>
+	<key>timedHand.skip</key>
+	<string>Spring over</string>
+	<key>timedHand.soon</key>
+	<string>For tidligt. Vent på guld.</string>
+	<key>timedHand.start</key>
+	<string>For tidligt. Vent på hvid.</string>
+	<key>timedHand.throw</key>
+	<string>KAST</string>
+	<key>timedHand.waitGold</key>
+	<string>Følg spidsen til guld.</string>
+	<key>timedHand.waitWhite</key>
+	<string>Følg spidsen til hvid.</string>
+	<key>timedHand.white</key>
+	<string>Tryk på KRAFT ved de hvide striber.</string>
+</dict>
+</plist>

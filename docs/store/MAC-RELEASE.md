@@ -82,7 +82,7 @@ and cover the Mac.
 ## Only Jamie can do
 
 - [ ] Rewrite or approve each draft, and approve changing the version to 4.0.0. The drafts name
-      four languages; if Danish, French and Dutch are in the build, the words need them too.
+      four languages; Danish, French and Dutch are in the build, so the words need them too.
 - [ ] Update the privacy page before review, and check the App Privacy answers against 4.0
       ([worksheet](../DISTRIBUTION.md#40-privacy-check)). The questions:
   - The page names every platform except the Mac. Add it, including where the page speaks of

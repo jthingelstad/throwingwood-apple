@@ -6,6 +6,8 @@ import SwiftUI
 /// for a guest. Hold the session number while the menu is open.
 struct LanguageRow: View {
   let language: LanguageSettings
+  /// Opens the form for a wrong translation (TranslationReport).
+  let wrong: () -> Void
 
   var body: some View {
     let session = language.session
@@ -37,6 +39,10 @@ struct LanguageRow: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 14).padding(.bottom, 10)
         .accessibilityIdentifier("settings-language-status")
+      if language.effective != .en {
+        SetRow(label: gameText("Does a translation sound wrong? Tell us."), value: "", id: "settings-wrong",
+          action: wrong)
+      }
     }
     .id(session)
   }

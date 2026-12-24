@@ -169,7 +169,9 @@ struct BadgeShelf: View {
               } label: {
                 VStack(spacing: 3) {
                   BadgeCoin(badge: b.id, level: b.level, size: 64, steps: b.steps)
-                  Text(b.displayName).font(bodyFont(14, .bold)).multilineTextAlignment(.center).lineLimit(2)
+                  // one long word ("Motståndare") gets smaller; it never breaks inside
+                  Text(b.displayName).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
+                    .lineLimit(b.displayName.contains(" ") ? 2 : 1).minimumScaleFactor(0.7)
                   Text(BadgeWords.level(b)).font(bodyFont(14))
                     .foregroundStyle(Color.woodMuted)
                 }

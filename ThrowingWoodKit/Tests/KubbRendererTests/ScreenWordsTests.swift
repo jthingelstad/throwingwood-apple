@@ -88,6 +88,52 @@ import Testing
     }
   }
 
+  /// "Throw" over Easy, Standard and Hard is a noun; the step on the dial is a verb.
+  @Test func throwIsANounOverTheLevelsAndAVerbOnTheDial() {
+    let words = ScreenWords()
+    ScreenWords.$shared.withValue(words) {
+      let said: [(GameLanguage, String, String)] = [
+        (.en, "Throw", "Throw"), (.sv, "Kast", "Kasta"), (.de, "Wurf", "Werfen"), (.es, "Lanzamiento", "Lanzar"),
+      ]
+      for (language, heading, step) in said {
+        words.use(language)
+        #expect(ThrowChoice.label == heading)
+        #expect(SettingsTabWords.throw == heading)
+        #expect(HowToThrow.steps.first?.title == step)
+        // a line with no words of its own for the sense says the plain ones
+        #expect(gameText("Settings", sense: "heading") == gameText("Settings"))
+      }
+    }
+  }
+
+  @Test func danishFrenchAndDutchAreOffered() {
+    #expect(GameLanguage.allCases == [.en, .sv, .de, .es, .da, .fr, .nl])
+    #expect(GameLanguage.preferred(["da-DK", "sv-SE"]) == .da)
+    let words = ScreenWords()
+    ScreenWords.$shared.withValue(words) {
+      let said = [GameLanguage.da, .fr, .nl].map { language in
+        words.use(language)
+        return gameText("Settings")
+      }
+      #expect(said == ["Indstillinger", "Réglages", "Instellingen"])
+    }
+  }
+
+  /// Feedback from Settings has no game: the text, the language, the build and the screen
+  /// (the web's captureSettings, src/net/report.js).
+  @Test func aWrongTranslationIsSentWithItsLanguageAndNoGame() throws {
+    let size = CGSize(width: 390, height: 844)
+    let sent = try JSONNode.parse(PitchReport.settings(
+      "  Udkast → indkast \n", language: .da, version: "4.0.0", size: size, scale: 3).text)
+    #expect(sent["mode"]?.string == "settings" && sent["kind"]?.string == "feedback")
+    #expect(sent["language"]?.string == "da" && sent["text"]?.string == "Udkast → indkast")
+    #expect(sent["build"]?["version"]?.string == "4.0.0" && sent["viewport"]?["w"]?.int == 390)
+    #expect(Set(sent.members.map(\.key)) == ["mode", "client", "language", "at", "build", "viewport", "kind", "text"])
+    #expect(throws: PitchError.self) {
+      try PitchReport.settings(" \n", language: .da, version: "4.0.0", size: size, scale: 3)
+    }
+  }
+
   @Test func onlyTheTemplateIsTranslated() {
     let words = ScreenWords()
     ScreenWords.$shared.withValue(words) {

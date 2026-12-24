@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import KubbPitch
 
 /// The avatars and badge icons (Throwing Wood 2.1.2; Jamie, 2026-12-09: renders of the
 /// engine's own pieces and scenes, nothing drawn by hand). The web's public/art/, copied
@@ -66,7 +67,14 @@ public enum Art {
     let id = avatarId(king)
     guard let a = avatars.first(where: { $0.id == id }) else { return nil }
     let scene = SceneID.catalogue.first { $0.id == a.scene }?.name ?? a.scene
-    return "\(scene) \(a.piece)" + (a.team.map { " \($0)" } ?? "")
+    // whole lines, not two words: "König (Schnee)", "Kubb (Techno) B" (the web's `PIECES`)
+    let name = switch a.piece {
+    case "king": gameText("\(scene) king")
+    case "kubb": gameText("\(scene) kubb")
+    case "baton": gameText("\(scene) baton")
+    default: scene
+    }
+    return name + (a.team.map { " \($0)" } ?? "")
   }
 
   /// What the profile's picker offers, as (id, name): every avatar (Jamie, 2026-12-09:

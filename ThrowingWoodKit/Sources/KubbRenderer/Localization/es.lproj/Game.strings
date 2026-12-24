@@ -10,6 +10,8 @@
 	<string>Se guarda en tu cuenta.</string>
 	<key>language.automatic</key>
 	<string>Automático</string>
+	<key>language.da</key>
+	<string>Dansk</string>
 	<key>language.de</key>
 	<string>Deutsch</string>
 	<key>language.en</key>
@@ -18,8 +20,14 @@
 	<string>Español</string>
 	<key>language.failed</key>
 	<string>No se pudo guardar el idioma. Inténtalo de nuevo.</string>
+	<key>language.fr</key>
+	<string>Français</string>
 	<key>language.guest</key>
 	<string>Se guarda en este dispositivo.</string>
+	<key>language.missing</key>
+	<string>No se pudo cargar el idioma. Revisa tu conexión y vuelve a elegirlo.</string>
+	<key>language.nl</key>
+	<string>Nederlands</string>
 	<key>language.saving</key>
 	<string>Guardando…</string>
 	<key>language.sv</key>
