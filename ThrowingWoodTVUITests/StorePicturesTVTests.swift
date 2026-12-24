@@ -35,12 +35,12 @@ import XCTest
     }
   }
 
-  func testBaseball() throws { try mode("baseball", "baseball", "Baseball") }
-  func testPower() throws { try mode("power", "power", "Power") }
-  func testRace() throws { try mode("race", "kingrace", "Speed") }
-  func testMany() throws { try mode("many", "many", "Speed") }
+  func testBaseball() throws { try mode("baseball", "baseball", "baseball") }
+  func testPower() throws { try mode("power", "power", "power") }
+  func testRace() throws { try mode("race", "kingrace", "speed") }
+  func testMany() throws { try mode("many", "many", "speed") }
 
-  private func mode(_ scene: String, _ mode: String, _ title: String) throws {
+  private func mode(_ scene: String, _ mode: String, _ home: String) throws {
     try ready()
     let app = tvApp()
     app.terminate()
@@ -51,14 +51,15 @@ import XCTest
     // measured already, so a mode opens on its game, not the latency check
     app.launchArguments = ["-pitch.finishedGame", "YES", "-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
+    app.launchEnvironment["HOME_MODE"] = home
     app.launch()
     func choose(_ target: XCUIElement) {
       XCTAssertTrue(target.waitForExistence(timeout: 30), "\(target)")
       XCTAssertTrue(focus(app, on: target), "\(target)")
       XCUIRemote.shared.press(.select)
     }
-    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
-    XCTAssertTrue(row.waitForExistence(timeout: 30), title)
+    let row = app.buttons["tv-mode-play"]
+    XCTAssertTrue(row.waitForExistence(timeout: 30), home)
     if scene == "baseball" { take("home") }
     choose(row)
     if mode == "many" { choose(app.buttons["hand.mode.many"]) }
