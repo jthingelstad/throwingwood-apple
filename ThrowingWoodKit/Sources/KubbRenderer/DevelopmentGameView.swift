@@ -23,6 +23,12 @@ public typealias DevelopmentGameView = ModeGameView
     self.layer = layer
   }
 
+  /// A layer with places of its own, as on the TV.
+  public init(enabled: @escaping @MainActor () -> Bool, configure: @escaping @MainActor (PitchEmotes) -> Void,
+              layer: @escaping @MainActor (PitchEmotes, Bool) -> AnyView) {
+    self.init(enabled: enabled, configure: configure) { emotes, swinging, _ in layer(emotes, swinging) }
+  }
+
   func prepare(_ emotes: PitchEmotes) {
     configure(emotes)
     emotes.turn(enabled())
