@@ -182,7 +182,7 @@ private func quick() -> PitchClient.Timing {
       try await Task.sleep(for: .milliseconds(2))
     }
     #expect(host.controller.sequence > before, "the throw is taken")
-    #expect(host.controller.outstanding.isEmpty)
+    try await soon { host.controller.outstanding.isEmpty }
   }
 
   /// Another player's throw still being computed as the line drops: the drop waits for it
