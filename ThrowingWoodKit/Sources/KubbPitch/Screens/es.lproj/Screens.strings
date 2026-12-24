@@ -30,6 +30,7 @@
 "(optional)" = "(opcional)";
 "(you can skip it)" = "(puedes omitirlo)";
 "+1 chip" = "+1 ficha";
+"+1 run · +1 king" = "+1 carrera · +1 rey";
 "+{0} chips" = "+{0} fichas";
 ", drive" = ", raso";
 ", king down" = ", rey derribado";
@@ -382,6 +383,7 @@
 "Cancel" = "Cancelar";
 "Cancel request" = "Cancelar solicitud";
 "Cancelled" = "Se canceló";
+"Cannot come along: {0}. That takes the newest version of the game and being signed in." = "Sin poder venir: {0}. Hace falta la última versión del juego y haber iniciado sesión.";
 "Cannot continue this match" = "No se puede continuar esta partida";
 "Cannot reach the pitch. Reconnecting…" = "No se puede acceder al campo. Reconectando…";
 "Cannot reach the server" = "No se puede conectar con el servidor";
@@ -531,7 +533,7 @@
 "DOWNLOAD" = "DESCARGAR";
 "DOWNLOAD MY DATA" = "DESCARGAR MIS DATOS";
 "DRAW BACK" = "TIRA HACIA ATRÁS";
-"DRIVE" = "LANZAMIENTO RASO";
+"DRIVE" = "RASO";
 "DRIVE {0}°" = "RASO {0}°";
 "Dead Heat" = "Empate exacto";
 "Dead heat" = "Empate exacto";
@@ -682,6 +684,7 @@
 "GET THE LINK" = "OBTENER EL ENLACE";
 "GIFTS FROM THROWING WOOD" = "REGALOS DE THROWING WOOD";
 "GO" = "YA";
+"GO WITHOUT THEM" = "IR SIN ELLOS";
 "GOOD THROW" = "BUEN LANZAMIENTO";
 "GOT IT" = "ENTENDIDO";
 "Game" = "Partida";
@@ -1017,7 +1020,7 @@
 "New rules, new game" = "Nuevas reglas, nueva partida";
 "Newsletter" = "Boletín";
 "Next" = "Siguiente";
-"Next throw: crack" = "Próximo lanzamiento: una grieta";
+"Next throw: crack" = "Luego: una grieta";
 "Next up" = "A continuación";
 "Next: {0}" = "Siguiente: {0}";
 "Next: {0} · {1}" = "Siguiente: {0} · {1}";
@@ -1849,7 +1852,7 @@
 "The king shot" = "El lanzamiento al rey";
 "The king wobbles, drops flat and sees a little constellation of stars." = "El rey se tambalea, cae de bruces y ve toda una constelación de estrellitas.";
 "The lag" = "El lanzamiento inicial";
-"The lag · closest to the king wins it" = "Lanzamiento inicial · Gana quien quede más cerca del rey";
+"The lag · closest to the king wins it" = "Lanzamiento inicial · gana el más cercano";
 "The last inning never runs dry" = "En la última entrada no se acaban los palos";
 "The last inning never runs dry: batons keep coming until three strikes." = "En la última entrada no se acaban los palos. Sigues lanzando hasta acumular tres strikes.";
 "The last match is no longer available for replay." = "La última partida ya no está disponible para volver a verla.";
@@ -2461,6 +2464,8 @@
 "sound index unavailable" = "índice de sonidos no disponible";
 "surface" = "superficie";
 "surfaces" = "superficies";
+"tap" = "toque";
+"taps" = "toques";
 "ten" = "diez";
 "the gentlest" = "el más fácil";
 "the hardest" = "el más difícil";
@@ -2529,9 +2534,11 @@
 "{0} games" = "{0} partidas";
 "{0} games with you" = "{0} partidas contigo";
 "{0} had {1} {2} left." = "{0} aún tenía {1} {2}.";
+"{0} has changed since you started it. Start a new one to play by the rules as they are now." = "{0} cambió desde que empezaste. Inicia otra partida para jugar con las reglas actuales.";
 "{0} has not thrown for a week" = "{0} lleva una semana sin lanzar";
 "{0} hit the king" = "{0} golpeó al rey";
 "{0} icon" = "Icono de {0}";
+"{0} is away. It is their turn: it keeps for a week." = "{0} está ausente. Tiene una semana para jugar su turno.";
 "{0} is now {1}." = "{0} ahora es {1}.";
 "{0} is off the team." = "{0} ya no está en el equipo.";
 "{0} joins {1} at {2}." = "{0} se une a {1} en {2}.";

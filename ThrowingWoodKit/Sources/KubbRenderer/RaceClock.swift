@@ -67,6 +67,14 @@ enum RaceVerdict: Equatable {
   }
 }
 
+extension RaceScore {
+  /// The end card's words for a race nobody won (the web's speed/pages.js `headline`).
+  func deadHeat(winner: String?) -> (title: String, detail: String?)? {
+    guard winner == nil else { return nil }
+    return (gameText("Dead heat"), how == "dead heat" ? gameText("Level to the last thousandth") : nil)
+  }
+}
+
 /// Seconds on the local monotonic clock become integer milliseconds since
 /// GO. Shared games anchor GO to the server stamp; suspending one screen
 /// never stops the other player's clock. Home games resume at the last mark.

@@ -68,6 +68,13 @@ struct BaseballScore: Decodable {
     var variant: String? { self == .kubb || self == .practice ? nil : racing ? "speed" : rawValue }
   }
   enum Lesson { case guided, repeatField }
+  /// What is kept of a game under way (the web's modes/solo.js).
+  enum Kept: Equatable {
+    case none, resumable
+    /// Begun by an older engine or an older revision of the mode's rules: it cannot go on.
+    case changed
+    case unread
+  }
   enum Failure: Error { case unsupported, noSave, refused }
   struct Setup {
     var mode: Mode
@@ -167,11 +174,27 @@ struct BaseballScore: Decodable {
     return "easy"
   }
 
-  func begin(_ setup: Setup, guide: Bool = false) throws {
+  func kept(_ mode: Mode) -> Kept {
+    guard mode != .practice, (try? save(mode).holdsUnfinished()) == true else { return .none }
+    guard let text = try? save(mode).read(), let snap = try? JSONNode.parse(text), snap.kind == .object else { return .unread }
+    guard PitchSession.engineOf(text) == board.catalog.newest else { return .changed }
+    guard let id = mode.variant else { return .resumable }
+    guard let modes = try? JSONNode.parse(board.engine.call("modes")),
+      let now = modes["modes"]?.items.first(where: { $0["id"]?.string == id }) else { return .resumable }
+    let opts = snap["opts"]
+    // a race keeps its game's rules number in its options
+    let made = mode.racing ? opts?["variantOptions"] : snap["save"]?["game"]?["variant"]
+    guard opts?["variantRev"]?.int == now["rev"]?.int else { return .changed }
+    let rules = now["games"]?.items.first { $0["id"]?.string == opts?["game"]?.string }?["rules"]?.int
+    return made?["rules"]?.int == rules ? .resumable : .changed
+  }
+
+  /// `replacing`: a kept game that turned out not to open gives way too.
+  func begin(_ setup: Setup, guide: Bool = false, replacing: Bool = false) throws {
     guard !active, ThrowChoice.choices.contains(where: { $0.id == setup.level }),
       board.options.levels.contains(setup.computer), (6...9).contains(setup.innings)
     else { throw Failure.refused }
-    if setup.mode != .practice, try save(setup.mode).holdsUnfinished() { throw Failure.refused }
+    if !replacing, kept(setup.mode) == .resumable { throw Failure.refused }
     try board.useEngine(minor: nil)
     if guide || !defaults.bool(forKey: Self.learned) {
       try field(.guided)

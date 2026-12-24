@@ -718,5 +718,7 @@
   "{0}’s turn": {"sv": "Tur för {0}", "de": "{0} ist dran", "es": "Turno de {0}"},
   "1 DOWN": {"sv": "1 FÄLLD", "de": "1 GEFALLEN", "es": "1 DERRIBADO"},
   "Waiting for {0}": {"sv": "Väntar på {0}", "de": "Warte auf {0}", "es": "Esperando a {0}"},
-  "{0} {1} or fewer": {"sv": "Högst {0} {1}", "de": "Höchstens {0} {1}", "es": "{0} {1} o menos"}
+  "{0} {1} or fewer": {"sv": "Högst {0} {1}", "de": "Höchstens {0} {1}", "es": "{0} {1} o menos"},
+  "{0} is away. It is their turn: it keeps for a week.": {"sv": "{0} är borta. Turen väntar i en vecka.", "de": "{0} ist weg. Der Zug bleibt eine Woche offen.", "es": "{0} está ausente. Tiene una semana para jugar su turno."},
+  "{0} has changed since you started it. Start a new one to play by the rules as they are now.": {"sv": "{0} har ändrats sedan du började. Starta ett nytt spel med de nya reglerna.", "de": "Seit deinem Start hat sich {0} geändert. Beginne ein neues Spiel mit den aktuellen Regeln.", "es": "{0} cambió desde que empezaste. Inicia otra partida para jugar con las reglas actuales."}
 }

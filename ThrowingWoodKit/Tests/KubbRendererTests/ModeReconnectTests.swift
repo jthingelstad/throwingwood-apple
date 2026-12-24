@@ -169,6 +169,25 @@ import Testing
     try await soon { starts() > first }
   }
 
+  /// Said to the one who waits, and only while it is the other's turn.
+  @Test func theOtherPlayerAwayIsSaid() async throws {
+    let fake = pitch("power")
+    let (a, b) = try await match(fake, Cards("Brave"), Cards("Lucky"))
+    defer { a.close(); b.close() }
+    try await soon { a.online.controller.mayAct || b.online.controller.mayAct }
+    let (here, away) = a.online.controller.mayAct ? (b, a) : (a, b)
+    #expect(here.awayLine == nil)
+    let name = here.online.sideName(try #require(away.side))
+    away.background()
+    try await soon { here.awayLine != nil }
+    #expect(here.awayLine == gameText("\(name) is away. It is their turn: it keeps for a week."))
+    away.foreground()
+    try await soon { open(away) && here.awayLine == nil }
+    here.background()
+    try await soon { away.online.pitch.members.contains { $0["connected"]?.bool != true } }
+    #expect(away.awayLine == nil, "their own turn")
+  }
+
   @Test func aGameOfTurnsWaitsForNobody() async throws {
     let fake = pitch("power")
     fake.refuseStart = "busy"

@@ -233,6 +233,14 @@ import Observation
   private var stuckSince: TimeInterval?
   var recovery: PitchController.Recovery? { ready ? online.controller.recovery : nil }
 
+  /// Said over the pitch while the player whose turn it is has gone. Theirs to take for a
+  /// week, then this player may end the game.
+  var awayLine: String? {
+    guard online.stage == .match, online.pitch.status == .open, let name = online.controller.awayPlayer else { return nil }
+    if case .overdue = recovery { return gameText("\(name) has not thrown for a week") }
+    return gameText("\(name) is away. It is their turn: it keeps for a week.")
+  }
+
   func checkWaiting() {
     let now = ProcessInfo.processInfo.systemUptime
     guard !online.observing, online.pitch.variant == "power" || online.pitch.variant == "baseball",
