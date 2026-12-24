@@ -118,7 +118,7 @@ import XCTest
     let listener = try fixture()
     defer { listener.cancel() }
     let port = try XCTUnwrap(listener.port).rawValue
-    let app = launch("accounts,badges,pitches", port: String(port), modeBadges: true)
+    let app = launch("accounts,badges,pitches", port: String(port), modeBadges: true, arguments: ["-pitch.finishedGame", "YES"])
     let any = { (id: String) in app.descendants(matching: .any)[id] }
     let you = app.buttons["home-account"]
     guard you.appears(within: 15) else { return XCTFail("Signed-in player missing") }

@@ -319,6 +319,9 @@ struct TabPage<Action: View, Content: View>: View {
     if wide {
       VStack(alignment: .leading, spacing: 0) {
         top.padding(.horizontal, 26).padding(.top, 22).padding(.bottom, 12)
+          // a head of its own (You) stands over the page's centred column
+          .frame(maxWidth: head == nil ? .infinity : 1100 + 20)
+          .frame(maxWidth: .infinity)
         content().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .background(Color.woodPaper)
@@ -852,7 +855,9 @@ struct PlayTab: View {
   let wide: Bool
 
   var body: some View {
-    let hello = PlayWords.hello(model.homeWho == .signedIn ? model.account.account?.card?.name : nil)
+    // "Back for more" is for somebody who has played before, not an account made just now
+    let hello = PlayWords.hello(
+      model.homeWho == .signedIn && model.modes.returning ? model.account.account?.card?.name : nil)
     if wide {
       #if targetEnvironment(macCatalyst)
       // The desktop park has a centred play area below the account bar.
@@ -1032,7 +1037,8 @@ private struct BackyardCard: View {
         .accessibilityIdentifier("look-backyard-change")
       }
       Button(action: model.playBackyard) {
-        Text(PlayWords.play).font(displayFont(wide ? 34 : 28, relativeTo: .title)).foregroundStyle(Color.woodOnGold)
+        Text(model.leftGame ? gameText("Resume").uppercased() : PlayWords.play)
+          .font(displayFont(wide ? 34 : 28, relativeTo: .title)).foregroundStyle(Color.woodOnGold)
           .lineLimit(1).minimumScaleFactor(0.6)
           .frame(maxWidth: .infinity, minHeight: wide ? 72 : 60)
           .background(Color.woodGold, in: RoundedRectangle(cornerRadius: TW.controlRadius))
@@ -1041,7 +1047,7 @@ private struct BackyardCard: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(PressDown())
-      .accessibilityLabel(PlayWords.playLabel)
+      .accessibilityLabel(model.leftGame ? gameText("Resume") + ", " + PlayWords.backyard : PlayWords.playLabel)
       .accessibilityIdentifier("look-backyard-play")
       if let line = HomeTabs.chipLine(who, paid: chips?.paid, of: chips?.of) {
         if who == .out {

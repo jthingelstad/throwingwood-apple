@@ -98,7 +98,8 @@ struct ScoreStrip: View {
   private func side(_ s: StripSide, trailing: Bool) -> some View {
     VStack(alignment: trailing ? .trailing : .leading, spacing: 4) {
       Text(s.name).font(.custom("LondrinaSolid-Black", size: 17)).foregroundStyle(Color.woodInk)
-        .lineLimit(1).truncationMode(.tail).minimumScaleFactor(menu == nil ? 0.5 : 1)
+        // a long name ("Bot · Nybörjare") is set smaller before it is cut
+        .lineLimit(1).minimumScaleFactor(menu == nil ? 0.5 : 0.7).truncationMode(.tail)
       if let advantage = s.advantage {
         Text(advantage).font(.system(size: 14, weight: .heavy)).foregroundStyle(Color.woodInk)
           .lineLimit(1).minimumScaleFactor(0.7)

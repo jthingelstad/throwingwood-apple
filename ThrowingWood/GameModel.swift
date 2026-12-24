@@ -337,6 +337,7 @@ import UIKit
       // the end card's badge row stays through a visit to MENU, the score sheet, Settings,
       // a share (Codex on #261) or the match's REPLAY (Codex on #309); a new match drops it
       // (`dropMoment`), and so does leaving the game
+      if screen == .home || screen == .match, oldValue != screen { noteLeftGame() }
       if !screen.keepsEndCard {
         endBadges = nil
         endChips = nil
@@ -595,6 +596,10 @@ import UIKit
         if ProcessInfo.processInfo.environment["MATCH_REVIEW"] != nil {
           return URL.temporaryDirectory.appending(path: "review-kept-match.json")
         }
+        // a UI test of a game left and gone back to, over several launches
+        if let own = ProcessInfo.processInfo.environment["KEPT_MATCH_REVIEW"], UUID(uuidString: own) != nil {
+          return URL.temporaryDirectory.appending(path: "review-kept-\(own).json")
+        }
       #endif
       return URL.applicationSupportDirectory.appending(path: "solo-match.json")
     #endif
@@ -836,7 +841,9 @@ import UIKit
         }
       #endif
       // a kept Kid match is never carried on (Kid mode is gone: `PitchSession.isKidMatch`)
-      if let snapshot = try save.read(), !PitchSession.isKidMatch(snapshot), try resumeKept(snapshot, on: pitch) {
+      if UserDefaults.standard.bool(forKey: Self.leftGameKey), try save.holdsUnfinished() {
+        leftGame = true
+      } else if let snapshot = try save.read(), !PitchSession.isKidMatch(snapshot), try resumeKept(snapshot, on: pitch) {
         screen = .match
       }
     }
@@ -1215,15 +1222,17 @@ import UIKit
   /// USE HERE (web 3.2.25): this device becomes the account's one in use, then the pitch
   /// is entered again with a card asked for it. False when the api did not take it.
   func useHere(_ link: PitchLink) async -> Bool {
-    do {
-      try await account.api.useHere()
-    } catch {
-      return false
-    }
     // the card renewed for this pitch, then the pitch joined again with it
-    _ = await account.cards.renew()
+    guard await useThisDevice() else { return false }
     guard screen == .pitch, online?.link.code == link.code else { return true }
     enter(link, create: false, counted: false)
+    return true
+  }
+  /// This device becomes the account's one in use, and its card is renewed. False when the
+  /// api did not take it.
+  func useThisDevice() async -> Bool {
+    do { try await account.api.useHere() } catch { return false }
+    _ = await account.cards.renew()
     return true
   }
   // MARK: - An iPad as the pitch display
@@ -1281,6 +1290,19 @@ import UIKit
       if pitch?.need?.kind == "over" { try save.clear() }
       try pitch?.practice(scene: practiceScene, surface: practiceSurface, throw: throwLevel)
       screen = .home
+    }
+  }
+  /// The Backyard's game left in the middle: Home's button says Resume.
+  private(set) var leftGame = false
+  /// Set while a game was left by HOME: the next launch opens on Home, which offers it. A
+  /// game the app was closed in still opens again at once.
+  private static let leftGameKey = "solo.left"
+  private func noteLeftGame() {
+    leftGame = (try? save.holdsUnfinished()) == true
+    if screen == .home {
+      UserDefaults.standard.set(leftGame, forKey: Self.leftGameKey)
+    } else if online == nil {
+      UserDefaults.standard.set(false, forKey: Self.leftGameKey)
     }
   }
   /// PLAY THE COMPUTER: the kept match carried on, else the Backyard lobby. A kept Kid

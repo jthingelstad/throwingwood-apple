@@ -129,6 +129,18 @@ struct BaseballScore: Decodable, Equatable {
   private(set) var lesson: Lesson?
   private var awaitingLanding = false
   private(set) var fumbles = 0
+  /// What to change after a lesson throw that knocked nothing down, a `timedHand` word:
+  /// the web's `correction` (src/game/hand.js), nil where no one thing would put it right.
+  private(set) var correction: String?
+  static func correction(_ result: ThrowResult) -> String? {
+    guard (result.down ?? 0) == 0, result.legal != false, result.hit == nil,
+      let v = result.verdicts, let power = v.powerV, let release = v.releaseV else { return nil }
+    if power != 0 { return release != 0 ? nil : power < 0 ? "short" : "long" }
+    let side = v.sideV ?? 0
+    if release < 0, side > 0 { return "right" }
+    if release > 0, side < 0 { return "left" }
+    return release == 0 ? "aimAgain" : nil
+  }
   private var contact: UInt64?
   private var held: Set<HandThrow.Button> = []
   private(set) var hand: HandThrow?
@@ -246,6 +258,7 @@ struct BaseballScore: Decodable, Equatable {
     try board.adopt(v)
     lesson = step
     fumbles = 0
+    correction = nil
     awaitingLanding = false
   }
 
@@ -375,6 +388,7 @@ struct BaseballScore: Decodable, Equatable {
       else {
         awaitingLanding = false
         fumbles += 1
+        correction = board.result.flatMap(Self.correction)
       }
     }
   }
@@ -384,7 +398,7 @@ struct BaseballScore: Decodable, Equatable {
     if let frame = hand?.frame(at: now) { return words.cue(frame) }
     if let miss, now < miss.at + 3 { return words.cue(miss.reason) }
     if lesson == .guided { return words.message("timedHand.ready") }
-    if lesson == .repeatField { return words.message("timedHand.moving") }
+    if lesson == .repeatField { return words.message("timedHand." + (correction ?? "moving")) }
     return words.message("timedHand.aim")
   }
 

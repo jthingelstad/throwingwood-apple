@@ -468,7 +468,7 @@ struct WatchCard: View {
 
 /// Another device of the account is the one in use (web 3.2.25, `ActiveWords`; API.md
 /// "The device in use"): this one stays signed in. USE HERE makes it the one and joins
-/// the pitch again; HOME goes home. Never shown to a watcher.
+/// the pitch again; the card's own HOME goes home. Never shown to a watcher.
 struct ElsewhereCard: View {
   let model: GameModel
   let link: PitchLink
@@ -488,7 +488,5 @@ struct ElsewhereCard: View {
     }
     .buttonStyle(WoodButton(accent: true)).disabled(busy)
     .accessibilityIdentifier("elsewhere-use-here")
-    QuietButton(ActiveWords.home, action: model.home)
-      .accessibilityIdentifier("elsewhere-home")
   }
 }

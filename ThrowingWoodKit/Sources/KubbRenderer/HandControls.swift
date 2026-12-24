@@ -85,6 +85,9 @@ enum BusyBack {
   /// `room`: a pitch is open already, so its own work finishes. `link`: the mode was opened
   /// for one pitch and has nothing else to show.
   static func of(room: Bool, link: Bool) -> BusyBack { room ? .wait : link ? .close : .cancel }
+  /// Whether Esc, B or Menu is heard: also while a pitch opens, when no other key is. A
+  /// finished game has no menu to open.
+  static func heard(busy: Bool, presenting: Bool, over: Bool) -> Bool { !presenting && (busy || !over) }
 }
 
 /// A mode's screen on a TV is read from the couch, so what is drawn at a phone's size
