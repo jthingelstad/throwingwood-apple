@@ -123,7 +123,7 @@ import Testing
       let view = try game.board.engine.call("view")
       for mode in HandGame.Mode.allCases {
         let scene = game.picture(selected: mode, aiming: false)
-        #expect(game.venue(selected: mode).darkVenue == (mode == .power || mode.racing))
+        #expect(game.venue(selected: mode).darkVenue == (mode == .power))
         #expect((scene.forge != nil) == (mode == .power))
         #expect((scene.baseballAway != nil) == (mode == .baseball))
         #expect((scene.speedLane != nil) == mode.racing)
@@ -172,8 +172,7 @@ import Testing
   }
 
   @Test func modePaletteIsTheEmbeddedLook() {
-    #expect(ModePaint.colors["neon.ground.pitch"] == ModePaint.floor)
-    #expect(ModePaint.colors["neon.ground.glow"] == ModePaint.cyan)
+    #expect(ModePaint.colors["neon.ground.floor"] == ModePaint.dark)
     #expect(ModePaint.colors["neon.team.B.dimDeep"] == ModePaint.ash)
     #expect(ModePaint.colors["mars.ground.line"] == ModePaint.beam)
   }

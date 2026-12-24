@@ -3,8 +3,9 @@ import Foundation
 
 /// Distinct worlds for the two mode pitches. All decoration is outside
 /// the play surface and projected by the same camera as the engine pieces.
-// The 4.1 modes name dark venues, with no separate palette entries yet.
-// Use the tagged engine's neon and mars looks, including any served
+// The 4.1 modes name venues with no separate palette entries yet. The race hall's
+// colours are in SpeedwayColors.swift.
+// The Forge uses the tagged engine's neon and mars looks, including any served
 // replacements. Swift arranges the decorations but owns no colour table.
 enum ModePaint {
   static let colors: [String: Int] = {
@@ -23,47 +24,19 @@ enum ModePaint {
   }()
   private static func tone(_ route: String, fallback: Int) -> Int { colors[route] ?? fallback }
   static let dark = tone("neon.ground.floor", fallback: ink)
-  static let shade = tone("neon.ground.sheen", fallback: dark)
-  static let cyan = tone("neon.ground.glow", fallback: white)
   static let amber = tone("neon.team.A.lit", fallback: paper)
   static let violet = tone("neon.team.B.lit", fallback: white)
   static let red = tone("neon.scenery.arena.red", fallback: amber)
-  static let green = tone("day.ground.pitch", fallback: cyan)
-  static let line = tone("speedway.ground.line", fallback: tone("neon.ground.line", fallback: paper))
+  static let line = tone("neon.ground.line", fallback: paper)
   static let flame = tone("snow.cone.cone", fallback: amber)
   static let stone = tone("mars.ground.speck", fallback: ink)
-  static let stripes = tone("speedway.ground.stripe", fallback: shade)
-  static let floor = tone("speedway.ground.pitch", fallback: tone("neon.ground.pitch", fallback: dark))
-  // the race hall (SpeedwayHall.swift), by its parts
-  static let boards = tone("speedway.ground.rough", fallback: dark)
-  static let bay = tone("speedway.hall.bay", fallback: shade)
-  static let frame = tone("speedway.hall.cream", fallback: paper)
-  static let board = tone("speedway.board.face", fallback: dark)
-  static let digits = tone("speedway.board.digits", fallback: amber)
-  static let unlit = tone("speedway.board.off", fallback: shade)
-  static let stop = tone("speedway.board.red", fallback: red)
-  static let go = tone("speedway.board.green", fallback: green)
-  static func lane(_ n: Int) -> Int { lanes[n == 0 ? 0 : n == 1 ? 1 : n == -1 ? 2 : n == 2 ? 3 : 4] }
-  private static let lanes = (0..<5).map { tone("speedway.lane.\($0)", fallback: $0 % 2 == 0 ? amber : cyan) }
-  static func hall(_ part: SpeedwayHall.Part) -> Int { halls[part] ?? dark }
-  private static let halls: [SpeedwayHall.Part: Int] = Dictionary(uniqueKeysWithValues: SpeedwayHall.Part.allCases.map { part in
-    let nearest = switch part {
-    case .glass, .cloud, .far: shade
-    case .bar, .steel: cyan
-    case .wall, .steelDark, .foot, .ink: dark
-    case .banner: amber
-    case .light: line
-    case .rail: red
-    }
-    return (part, tone("speedway.hall." + part.rawValue, fallback: nearest))
-  })
   static let ash = tone("forge.ground.pitch", fallback: tone("neon.team.B.dimDeep", fallback: stone))
   static let beam = tone("forge.ground.line", fallback: tone("mars.ground.line", fallback: paper))
 }
 
 extension Painter {
   func finishMode(_ scene: PitchScene) {
-    pitchLines(scene, paint: scene.forge == nil ? ModePaint.line : ModePaint.beam)
+    pitchLines(scene, paint: scene.forge == nil ? SpeedwayColors.floorLine : ModePaint.beam)
     marks(scene, track: (white, 0.25))
     modeArc(scene)
     // Keep the wood legible even when looking directly down the arc.
