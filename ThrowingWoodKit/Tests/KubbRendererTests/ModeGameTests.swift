@@ -356,7 +356,10 @@ import Testing
     }
     // thrown before 4.0
     try temporary { defaults, _ in
+      let running = HandMilestones(defaults: defaults) { _ in }
+      #expect(running.firstVisit)
       defaults.set(3, forKey: "pitch.throwsMade")
+      #expect(!running.firstVisit, "throws on a 3.x pitch count before the app starts again")
       #expect(HandMilestones(defaults: defaults) { _ in }.played)
     }
   }

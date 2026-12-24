@@ -25,7 +25,10 @@ import Observation
   }
 
   /// Nobody has thrown on this device (the web's `firstVisit`). A lesson alone leaves it so.
-  public var firstVisit: Bool { !played && !defaults.bool(forKey: "pitch.handStarted") }
+  /// A 3.x pitch's throws are counted elsewhere, so their count is read each time.
+  public var firstVisit: Bool {
+    !played && !defaults.bool(forKey: "pitch.handStarted") && defaults.integer(forKey: "pitch.throwsMade") == 0
+  }
 
   public func lesson(skipped: Bool) {
     guard !taught else { return }
