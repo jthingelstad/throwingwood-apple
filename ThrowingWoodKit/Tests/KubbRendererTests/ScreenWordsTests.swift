@@ -82,8 +82,7 @@ import Testing
       for (language, title, credit, update) in said {
         words.use(language)
         #expect(AboutWords.title == title)
-        #expect(AboutWords.credit(modes: ["speed", "baseball"]) == credit)
-        #expect(AboutWords.credit(modes: ["speed", "power"]) == nil && AboutWords.credit(modes: []) == nil)
+        #expect(AboutWords.credit == credit)
         #expect(RefusalWords.start(PitchError("options"))?.hasPrefix(update) == true)
       }
     }

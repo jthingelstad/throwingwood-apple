@@ -331,8 +331,8 @@ backend/api/API.md "Signing in a TV"). SETTINGS, SIGN IN THIS TV asks the api fo
 TV polls (`POST account/tv/poll`, every 5 seconds with a secret only it holds) and takes a
 session of its own, kept in the Keychain (`DisplayAccount`, `TVSignInModel`). A code lasts
 ten minutes; SHOW A NEW CODE asks for another. SETTINGS then says whom it is signed in as,
-with SIGN OUT (this TV only). About, beside DONE at its foot, has the version, and
-Baseball's credit for a player who has Baseball (`AboutWords`).
+with SIGN OUT (this TV only). About, beside DONE at its foot, has the version and
+Baseball's credit (`AboutWords`).
 
 The TV has no tab bar: Pick a pitch stays its home (Jamie, 2026-12-15, the 3.1 leftovers).
 Selecting the signed-in name in the head opens a read-only profile card (`TVProfileCard`):

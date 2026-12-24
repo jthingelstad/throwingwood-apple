@@ -416,12 +416,9 @@ struct AboutRows: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("about-version")
       }
-      if let credit = AboutWords.credit(
-        modes: ModeLaunch.choices(access: model.modes, player: model.account.account)) {
-        Text(credit).font(bodyFont(16)).foregroundStyle(Color.woodInk)
-          .fixedSize(horizontal: false, vertical: true)
-          .accessibilityIdentifier("about-credit")
-      }
+      Text(AboutWords.credit).font(bodyFont(16)).foregroundStyle(Color.woodInk)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityIdentifier("about-credit")
     }
   }
 }
