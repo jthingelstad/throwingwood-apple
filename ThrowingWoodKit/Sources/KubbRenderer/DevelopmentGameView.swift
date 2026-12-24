@@ -131,6 +131,8 @@ public struct ModeGameView: View {
       entered = true
       if launch.lesson {
         shell.run { try shell.solo?.begin(.init(mode: .practice, level: level), guide: true) }
+      } else if launch.needsProfile, launch.link != nil {
+        shared = true // the link's setup says what is missing
       } else if let link = launch.link {
         #if os(tvOS)
         enter(.watch, link: link)
@@ -373,7 +375,15 @@ public struct ModeGameView: View {
   private func sharedSetup(_ local: BaseballPlayer, game: HandGame) -> some View {
     HandCard {
       Text(title).font(.title.bold())
-      if let player = local.player {
+      if launch?.needsProfile == true {
+        // a shared pitch takes a player by their profile's name (the web's modes/door.js)
+        Text(gameText("No profile yet. Make one so players see your name and king."))
+          .accessibilityIdentifier("hand.noProfile")
+        if launch?.store != nil {
+          Button(gameText("MAKE YOUR PROFILE")) { launch?.exit(false, true) }
+            .buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.makeProfile")
+        }
+      } else if let player = local.player {
         if let name = player.card?.name { Text(name).font(.headline) }
         #if !os(tvOS)
         if let previous = local.recent {
@@ -429,7 +439,7 @@ public struct ModeGameView: View {
       Button(gameText("Back")) { shared = false }.accessibilityIdentifier("hand.back")
     }
     .buttonStyle(HandButton())
-    .task { shell.request { try await local.refresh() } }
+    .task { if launch?.needsProfile != true { shell.request { try await local.refresh() } } }
   }
 
   private func enter(_ role: BaseballPitch.Role, link: PitchLink? = nil) {

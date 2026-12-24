@@ -36,6 +36,8 @@ extension Optional where Wrapped == ModeLaunch {
   let lag: TimeInterval
   let exit: @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void
   public var lesson: Bool { variant == "lesson" }
+  /// Signed in with no profile yet (LATER on a new account's card): no shared pitch takes them.
+  var needsProfile: Bool { player.map { $0.card == nil } == true }
   var canStart: Bool { lesson || access.offers(variant) }
   var title: String { Self.title(variant) }
 

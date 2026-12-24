@@ -299,7 +299,7 @@ import UIKit
         self.modeLaunch = nil
         if learned { after?() }
         if wantsAccount {
-          Task { if await self.signIn() { self.showMode(id, link: link) } }
+          Task { if await self.signInOrMakeProfile() { self.showMode(id, link: link) } }
         }
       }
   }

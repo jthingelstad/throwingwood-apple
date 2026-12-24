@@ -148,6 +148,14 @@ extension GameModel {
     return await withCheckedContinuation { signInWaiters.append($0) }
   }
 
+  /// What a mode's shared pitch still needs: the sign-in, or the profile of a player who has
+  /// none yet. True when signed in, with LATER too: the mode opens again and says it.
+  func signInOrMakeProfile() async -> Bool {
+    guard let player = account.account, player.card == nil else { return await signIn() }
+    accountSheet = .card(first: true)
+    return await withCheckedContinuation { signInWaiters.append($0) }
+  }
+
   /// The account cards close; anyone waiting on a sign-in is told how it went.
   func closeAccountSheet() {
     accountSheet = nil
