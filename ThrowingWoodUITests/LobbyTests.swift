@@ -89,6 +89,9 @@ import XCTest
     app.terminate()
     app = try launch(review, reviewSeats: false)
     XCTAssertTrue(any(app, "winner").waitForExistence(timeout: 30), "the finished match is there")
+    // the same player comes back (the seat's key is in the keychain, which a signed build has)
+    XCTAssertTrue(
+      app.staticTexts.matching(NSPredicate(format: "label ==[c] 'You win!'")).firstMatch.exists, "still the winner's own card")
     XCTAssertFalse(app.buttons["end-badge"].firstMatch.waitForExistence(timeout: 8), "its badge was said already")
     XCTAssertFalse(any(app, "end-chips").exists)
     XCTAssertFalse(any(app, "end-signin").exists)
