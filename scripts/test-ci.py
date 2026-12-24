@@ -161,13 +161,18 @@ assert destination("iPadOS", phones) == "ipad"
 assert workflow(plan(["ThrowingWoodUITests/ElementWait.swift"]))["iphone"] == "split"
 
 names = sorted(p.stem for p in Path("ThrowingWoodUITests").glob("*Tests.swift"))
+from ci import LONG_UI
+assert LONG_UI <= set(names)  # a renamed suite is renamed there too
+for chosen in (sorted(LONG_UI), sorted(LONG_UI | {"HomeAccountChipTests", "SettingsTextTests"}), names):
+    parts = [{f.split("/")[1] for f in g["flags"]} for g in workflow({"targets": ["iOS"], "ui": chosen})["groups"]]
+    assert len(parts) == 2 and all(len(part & LONG_UI) == 1 for part in parts)  # never both on one runner
 universe = set(names) | {"NewTests"}
 for size in range(1, len(names) + 1):
     chosen = names[:size]
     for request in (chosen, ["*", *chosen]):
         full = "*" in request
         jobs = workflow({"targets": ["iOS"], "ui": request})
-        assert jobs["iphone"] == ("split" if full or size >= 5 else "test")
+        assert jobs["iphone"] == ("split" if full or size >= 5 or LONG_UI <= set(chosen) else "test")
         groups = []
         for group in jobs["groups"]:
             flags = group["flags"]
