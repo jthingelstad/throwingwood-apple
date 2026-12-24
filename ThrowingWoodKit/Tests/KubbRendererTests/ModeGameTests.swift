@@ -449,7 +449,7 @@ import Testing
       }
       #expect(g.race?.phase == "over")
       let end = g.picture(selected: .power, aiming: true)
-      #expect(end.speedLane != nil && end.speedLights == nil && end.forge == nil)
+      #expect(end.speedLane != nil && end.speedBoard?.lit == 0 && end.forge == nil)
       #expect(g.race?.order?.count == r.lanes.count)
       #expect(try !g.save(mode).holdsUnfinished())
       let finished = try #require(g.save(mode).finishedMatch())

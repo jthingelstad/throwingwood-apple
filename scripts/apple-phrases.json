@@ -764,6 +764,7 @@
   "The others finish the race.": {"sv": "De andra kör klart loppet.", "de": "Die anderen beenden das Rennen.", "es": "Los demás terminan la carrera.", "da": "De andre gør løbet færdigt.", "fr": "Les autres finissent la course.", "nl": "De anderen maken de race af."},
   "You're out": {"sv": "Du är ute", "de": "Du bist raus", "es": "Quedas fuera", "da": "Du er ude", "fr": "Tu as perdu", "nl": "Je ligt eruit"},
   "race.Left": {"sv": "Lämnade", "de": "Verlassen", "es": "Abandonó", "da": "Udgået", "fr": "Abandon", "nl": "Weggegaan"},
+  "{0} of {1} in": {"sv": "{0} av {1} kvar", "de": "{0} von {1} übrig", "es": "Siguen en juego {0} de {1}", "da": "{0} af {1} tilbage", "fr": "{0} sur {1} en jeu", "nl": "{0} van {1} over"},
   "race.level": {"sv": "lika", "de": "gleichauf", "es": "empate", "da": "lige", "fr": "à égalité", "nl": "gelijk"},
   "x{0} in {1} s": {"sv": "x{0} om {1} s", "de": "x{0} in {1} s", "es": "x{0} en {1} s", "da": "x{0} om {1} s", "fr": "x{0} dans {1} s", "nl": "x{0} over {1} s"},
   "{0} ahead": {"sv": "{0} före", "de": "{0} vorn", "es": "Ventaja de {0}", "da": "{0} foran", "fr": "{0} d’avance", "nl": "{0} voor"},

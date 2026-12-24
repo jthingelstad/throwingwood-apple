@@ -157,7 +157,7 @@ public struct PitchScene: Decodable, Sendable {
   var frameSide: String? = nil
   var baseballAway: String? = nil
   var speedLane: String?
-  var speedLights: Int?
+  var speedBoard: SpeedBoard? = nil
   /// The venue can be visible before the engine has a score to display.
   struct Furnace: Decodable {
     let opponent: String

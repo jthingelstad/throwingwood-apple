@@ -144,8 +144,8 @@ public enum PitchRenderer {
     // its own look keeps its exact terrain, including practice with an unnamed pitch.
     let scene = shown == SceneID.shown(scene.look) ? scene : scene.dressed(shown)
     let p = Painter(ctx: context, projection: scene.projection(size, camera))
-    if let lane = scene.speedLane {
-      p.speedway(lane: lane, lights: scene.speedLights ?? 0)
+    if scene.speedLane != nil {
+      p.speedway(scene.speedBoard, turned: scene.neighboursTurned)
       p.finishMode(scene)
       return
     }

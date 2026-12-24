@@ -34,6 +34,29 @@ enum ModePaint {
   static let stone = tone("mars.ground.speck", fallback: ink)
   static let stripes = tone("speedway.ground.stripe", fallback: shade)
   static let floor = tone("speedway.ground.pitch", fallback: tone("neon.ground.pitch", fallback: dark))
+  // the race hall (SpeedwayHall.swift), by its parts
+  static let boards = tone("speedway.ground.rough", fallback: dark)
+  static let bay = tone("speedway.hall.bay", fallback: shade)
+  static let frame = tone("speedway.hall.cream", fallback: paper)
+  static let board = tone("speedway.board.face", fallback: dark)
+  static let digits = tone("speedway.board.digits", fallback: amber)
+  static let unlit = tone("speedway.board.off", fallback: shade)
+  static let stop = tone("speedway.board.red", fallback: red)
+  static let go = tone("speedway.board.green", fallback: green)
+  static func lane(_ n: Int) -> Int { lanes[n == 0 ? 0 : n == 1 ? 1 : n == -1 ? 2 : n == 2 ? 3 : 4] }
+  private static let lanes = (0..<5).map { tone("speedway.lane.\($0)", fallback: $0 % 2 == 0 ? amber : cyan) }
+  static func hall(_ part: SpeedwayHall.Part) -> Int { halls[part] ?? dark }
+  private static let halls: [SpeedwayHall.Part: Int] = Dictionary(uniqueKeysWithValues: SpeedwayHall.Part.allCases.map { part in
+    let nearest = switch part {
+    case .glass, .cloud, .far: shade
+    case .bar, .steel: cyan
+    case .wall, .steelDark, .foot, .ink: dark
+    case .banner: amber
+    case .light: line
+    case .rail: red
+    }
+    return (part, tone("speedway.hall." + part.rawValue, fallback: nearest))
+  })
   static let ash = tone("forge.ground.pitch", fallback: tone("neon.team.B.dimDeep", fallback: stone))
   static let beam = tone("forge.ground.line", fallback: tone("mars.ground.line", fallback: paper))
 }
@@ -68,49 +91,6 @@ extension Painter {
     let p = V3(x - width * 0.5, y, z)
     let dx = V3(width, 0, 0), dz = V3(0, 0, height)
     fill(poly([p, p + dx, p + dx + dz, p + dz]), paint)
-  }
-
-  /// Speedway. The lane's cyan or amber line runs right up to its timing
-  /// gate, with three red lamps turning green together on GO.
-  func speedway(lane: String, lights: Int) {
-    ctx.setFillColor(color(ModePaint.dark))
-    ctx.fill(projection.viewport)
-    let cyan = ModePaint.cyan, amber = ModePaint.amber
-    let field = PitchField.plain, half = PitchField.plain.halfWidth
-    let own = lane == "B" ? amber : cyan
-    for n in -2...2 {
-      let x = Double(n) * (half * 2 + 1.5)
-      let tone = n == 0 ? own : own == cyan ? amber : cyan
-      fill(quad(x - half - 0.65, -field.length, x + half + 0.65, field.length + 6), ModePaint.shade)
-      for i in -2...5 {
-        let y = Double(i * 2)
-        fill(quad(x - half, y, x + half, y + 2), i % 2 == 0 ? ModePaint.floor : ModePaint.stripes)
-      }
-      for sign in [-1.0, 1.0] {
-        let edge = x + sign * (half + 0.22)
-        fill(quad(edge - 0.08, -7, edge + 0.08, 11.9), tone, alpha: 0.28)
-        fill(quad(edge - 0.025, -7, edge + 0.025, 11.9), tone)
-        panel(edge, 12, 0, 0.075, 4, tone)
-        panel(edge + 0.13 * sign, 12, 0, 0.06, 4, ModePaint.shade)
-      }
-      panel(x, 12.1, 0, 5.35, 4, ModePaint.dark)
-      for j in 0..<8 { panel(x, 12.08, Double(j) * 0.45, 5.35, 0.012, ModePaint.shade) }
-      panel(x, 12, 0, 5.36, 0.045, tone)
-      panel(x, 12, 1.75, 5.36, 0.09, tone)
-      panel(x, 11.82, 0.55, 2, 0.77, ModePaint.dark)
-      for j in 0...2 {
-        let dx = Double(j - 1) * 0.56
-        let light = lights <= 0 ? ModePaint.green : j < lights ? ModePaint.red : ModePaint.shade
-        panel(x + dx, 11.8, 0.68, 0.44, 0.47, ModePaint.shade)
-        panel(x + dx, 11.79, 0.72, 0.36, 0.39, light)
-      }
-      let delta = half / 14
-      for i in -14..<14 {
-        let px = x + Double(i) * delta
-        fill(quad(px, field.length + 0.52, px + delta, field.length + 0.70), i % 2 == 0 ? ModePaint.line : ModePaint.dark)
-        fill(quad(px, field.length + 0.70, px + delta, field.length + 0.88), i % 2 == 0 ? ModePaint.dark : ModePaint.line)
-      }
-    }
   }
 
   /// Forge. Packed ash inside a ring of basalt, lava just beyond, with
