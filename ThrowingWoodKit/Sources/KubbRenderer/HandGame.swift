@@ -118,6 +118,12 @@ struct BaseballScore: Decodable, Equatable {
     var innings = 6
     var seed: Int?
     var start: JS?
+    /// The same game again: a new seed, and a start of its own.
+    var again: Setup {
+      var next = self
+      (next.seed, next.start) = (nil, nil)
+      return next
+    }
   }
 
   let board: PitchSession
@@ -321,7 +327,7 @@ struct BaseballScore: Decodable, Equatable {
     else { throw Failure.unsupported }
     try board.restore(text, save: save(mode))
     clock.reset()
-    current = Setup(mode: mode)
+    current = Setup(mode: mode, saved: snap["opts"])
     lesson = nil
     awaitingLanding = false
   }
@@ -512,5 +518,19 @@ struct BaseballScore: Decodable, Equatable {
     lesson = nil
     current = nil
     awaitingLanding = false
+  }
+}
+
+extension HandGame.Setup {
+  /// The setup a saved match was made with, from its options, so that a rematch plays the
+  /// game resumed (the web's src/modes/solo.js). The engine leaves out what is its own
+  /// default: a Club computer, the Standard throw. A race has no throw level.
+  init(mode: HandGame.Mode, saved opts: JSONNode?) {
+    self.init(mode: mode)
+    let me = opts?["teams"]?["A"]?["players"]?.items.first
+    if let kept = me?["name"]?.string { name = kept }
+    level = me?["throw"]?.string ?? ThrowChoice.standard
+    computer = opts?["computer"]?.string ?? "club"
+    innings = opts?["variantOptions"]?["innings"]?.int ?? innings
   }
 }

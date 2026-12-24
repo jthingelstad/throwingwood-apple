@@ -1600,8 +1600,7 @@ private struct HandInfo: Equatable {
 
   /// The same game against the computer once more, from its end card.
   func playAgain() {
-    guard room == nil, let game, game.replay == nil, var setup = game.current else { return }
-    (setup.seed, setup.start) = (nil, nil)
+    guard room == nil, let game, game.replay == nil, let setup = game.current?.again else { return }
     leave()
     run { try game.begin(setup) }
   }
