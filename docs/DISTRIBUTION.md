@@ -37,6 +37,9 @@ The `ThrowingWoodMac` scheme uses the iPhone and iPad target through Mac Catalys
 own sandbox and archive. It shares the Apple app's social switches and iOS online
 version policy. Keep online compatibility in sync when scheduling separate releases.
 
+Its first App Store release is 4.0: [the checklist](store/MAC-RELEASE.md) has what the code,
+App Store Connect and Jamie still owe it, and the screenshot plan.
+
 - `scripts/mac-build.sh --check` builds the host Mac in Debug with an isolated ID.
   CI selects it for shared game changes and Mac inputs. No simulator is needed.
 - `scripts/mac-build.sh --smoke` ad hoc signs that Debug build for local execution.
