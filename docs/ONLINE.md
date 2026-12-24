@@ -633,7 +633,8 @@ reactions.
   VoiceOver's adjustable action turns it); one tap sends and closes, a tap anywhere else
   closes it. Your own plays at once (the pitch sends no echo); another
   member's plays far (the other team), near (yours) or crowd (watchers, or a member with
-  no seat) with the sender's name (`EmotePlacesView`, `EmoteSpots.phone`). A watcher's
+  no seat) with the sender's name (`EmotePlacesView`, `EmoteSpots.phone`). On a phone the
+  far place stands left of the middle, where the kubb aimed at is. A watcher's
   enters the crowd from the left or the right of the screen, the side its member id
   gives (`CrowdSide.of`, the web's `crowdSide`, PROTOCOL.md section 12 item 20), so
   every screen puts one watcher's on the same side; it slides in with a small turn (none
