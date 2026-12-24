@@ -129,6 +129,8 @@ struct ModeEntry: Identifiable {
       if let (list, _) = try? await page(), let row = list.first(where: {
         id != nil ? $0.id == id : $0.code == code && $0.n == n
       }), row.old || row.chips != nil || row.checked == false {
+        // the player may have left or begun another game while the answer was on its way
+        guard signed && showing() && !Task.isCancelled else { return nil }
         found(row)
         return row.payment
       }
