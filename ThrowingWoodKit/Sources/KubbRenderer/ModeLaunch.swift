@@ -35,7 +35,7 @@ extension Optional where Wrapped == ModeLaunch {
   let link: PitchLink?
   let lag: TimeInterval
   let exit: @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void
-  var lesson: Bool { variant == "lesson" }
+  public var lesson: Bool { variant == "lesson" }
   var canStart: Bool { lesson || access.allowed(variant, for: player) }
   var title: String { Self.title(variant) }
 
