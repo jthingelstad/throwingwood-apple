@@ -940,7 +940,7 @@ struct PlayTab: View {
           Button { model.showMode(id) } label: {
             HStack {
               Image(systemName: id == "speed" ? "timer" : id == "power" ? "bolt.fill" : "baseball.fill")
-                .frame(width: 28)
+                .frame(minWidth: 28)
               Text(ModeLaunch.title(id)).font(.headline)
               Spacer()
               Image(systemName: "chevron.right")
