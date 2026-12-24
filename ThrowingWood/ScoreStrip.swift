@@ -27,28 +27,14 @@ struct ScoreStrip: View {
   var pillLine: String = ""
   /// The counts spoken ("Kubbs standing: Mighty Maple 5, Club Bot 5").
   var counts: String? = nil
-  let menu: () -> Void
+  /// Nil: no menu button (a mode has its own).
+  let menu: (() -> Void)?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 6) {
         plate.frame(maxWidth: 312)
-        Button(action: menu) {
-          VStack(spacing: 3) {
-            ForEach(0..<3, id: \.self) { _ in
-              RoundedRectangle(cornerRadius: 2).fill(Color.woodInk).frame(width: 18, height: 3)
-            }
-          }
-          .frame(width: 48, height: 48)
-          .background(Circle().fill(Color.woodPaper))
-          .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: TW.line))
-          .background(Circle().fill(Color.woodInk).offset(x: 3, y: 3))
-          .frame(width: TW.touch, height: TW.touch)
-          .contentShape(Circle())
-        }
-        .buttonStyle(.gamePlain)
-        .accessibilityLabel(HeaderWords.menuLabel)
-        .accessibilityIdentifier("menu")
+        if let menu { menuButton(menu) }
         Spacer(minLength: 0)
       }
       if !pillName.isEmpty || !pillLine.isEmpty {
@@ -56,6 +42,25 @@ struct ScoreStrip: View {
       }
     }
     .dynamicTypeSize(.xSmall ... .accessibility1)
+  }
+
+  private func menuButton(_ menu: @escaping () -> Void) -> some View {
+    Button(action: menu) {
+      VStack(spacing: 3) {
+        ForEach(0..<3, id: \.self) { _ in
+          RoundedRectangle(cornerRadius: 2).fill(Color.woodInk).frame(width: 18, height: 3)
+        }
+      }
+      .frame(width: 48, height: 48)
+      .background(Circle().fill(Color.woodPaper))
+      .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: TW.line))
+      .background(Circle().fill(Color.woodInk).offset(x: 3, y: 3))
+      .frame(width: TW.touch, height: TW.touch)
+      .contentShape(Circle())
+    }
+    .buttonStyle(.gamePlain)
+    .accessibilityLabel(HeaderWords.menuLabel)
+    .accessibilityIdentifier("menu")
   }
 
   private var plate: some View {
@@ -93,7 +98,7 @@ struct ScoreStrip: View {
   private func side(_ s: StripSide, trailing: Bool) -> some View {
     VStack(alignment: trailing ? .trailing : .leading, spacing: 4) {
       Text(s.name).font(.custom("LondrinaSolid-Black", size: 17)).foregroundStyle(Color.woodInk)
-        .lineLimit(1).truncationMode(.tail)
+        .lineLimit(1).truncationMode(.tail).minimumScaleFactor(menu == nil ? 0.5 : 1)
       if let advantage = s.advantage {
         Text(advantage).font(.system(size: 14, weight: .heavy)).foregroundStyle(Color.woodInk)
           .lineLimit(1).minimumScaleFactor(0.7)
@@ -128,6 +133,15 @@ struct ScoreStrip: View {
     .background(Color.woodInk, in: RoundedRectangle(cornerRadius: 14))  // the scene's ink, as the web's var(--ink)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("status-pill")
+  }
+}
+
+extension ScoreStrip {
+  /// A mode's score, scored as Kubb is.
+  init(_ s: ModeStrip) {
+    func side(_ x: ModeStrip.Side) -> StripSide { StripSide(name: x.name, face: x.face, team: x.team, pips: x.pips) }
+    self.init(us: side(s.us), them: side(s.them), pillFace: s.pillFace, pillName: s.pillName, pillLine: s.pillLine,
+              counts: s.counts, menu: nil)
   }
 }
 

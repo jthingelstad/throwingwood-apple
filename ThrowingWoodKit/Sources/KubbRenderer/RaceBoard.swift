@@ -5,6 +5,8 @@ import SwiftUI
 /// The words and numbers of Speed Kubb's two races (the web's modes/speed/words.js,
 /// pages.js and many-view.js). The race is the engine's: nothing here decides it.
 enum RaceWords {
+  /// Out of a race by leaving it.
+  static var left: String { ScreenWords.shared.language == .en ? "Left" : gameText("race.Left") }
   static let kubbs = 5
 
   /// 42.3, 1:07.9: cut, never rounded up.
@@ -152,6 +154,22 @@ extension RaceScore {
     }
     return (title, nil)
   }
+  /// The head of the end shown as you go out, before the race is over: your place is final.
+  func outHeadline(me: String) -> (title: String, detail: String?) {
+    let place = place(me) ?? lanes.values.filter { !$0.done }.count + 1
+    return (gameText("You're out"), gameText("You came \(RaceWords.finishPlace(place)) of \(lanes.count)"))
+  }
+
+  /// The lanes from the first place to the last; while the race runs, those still in lead.
+  var standings: [String] {
+    if let order, Set(order) == Set(lanes.keys) { return order }
+    func rank(_ id: String) -> (Int, Int) {
+      guard let lane = lanes[id] else { return (.max, 0) }
+      return lane.done ? (lane.place ?? lanes.count, -(lane.outAt ?? 0)) : (0, lane.cracks ?? 0)
+    }
+    return lanes.keys.sorted().sorted { rank($0) < rank($1) }
+  }
+
   func name(_ id: String, me: String?) -> String {
     id == me ? gameText("You") : lanes[id]?.shownName ?? gameText("Lane \(id)")
   }
@@ -297,19 +315,26 @@ struct RaceHeader: View {
   let me: String?
   var note: String?
   var short = false
+  /// How wide it may stand, beside the menu.
+  var room = CGFloat.infinity
   /// ms since GO, read as the clock is drawn.
   let clock: @MainActor () -> Int
 
   var body: some View {
-    Sized(race: race, me: me, note: note, short: short, clock: clock)
+    Sized(race: race, me: me, note: note, short: short, room: room, clock: clock)
       .dynamicTypeSize(.xSmall ... .accessibility1)
   }
 
   private struct Sized: View {
-    let race: RaceScore, me: String?, note: String?, short: Bool
+    let race: RaceScore, me: String?, note: String?, short: Bool, room: CGFloat
     let clock: @MainActor () -> Int
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
-    private var scale: CGFloat { min(scaled, 1.3) * (short ? 0.82 : 1) }
+    private var scale: CGFloat {
+      let wanted = min(scaled, 1.3) * (short ? 0.82 : 1)
+      // before the first layout there is no width to go by
+      return race.many == nil || room <= 0 ? wanted : min(wanted, room / Self.plateWidth)
+    }
+    private static let plateWidth: CGFloat = 249
     private var side: String { me ?? race.lane ?? "A" }
 
     var body: some View {
@@ -467,7 +492,7 @@ struct RaceHeader: View {
         }.frame(height: 30 * scale)
       }
       .padding(.horizontal, 8).padding(.vertical, 4)
-      .frame(width: 249 * scale)
+      .frame(width: Self.plateWidth * scale)
       .background(raceSlate)
       .overlay(alignment: .bottom) { Rectangle().fill(warn ? raceBehind : raceMe).frame(height: 3) }
       .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -508,6 +533,8 @@ struct RaceFinal: View {
   var best: String?
   /// While a close finish is looked at, and when it stays too close, no place is said.
   var placed = true
+  /// The race runs on without you: those still in have no place yet.
+  var early = false
   private let ink = raceInk
 
   var body: some View {
@@ -519,21 +546,27 @@ struct RaceFinal: View {
   @ViewBuilder private var king: some View {
     let big = race.bigTime(me: me), other = race.other(side)
     VStack(spacing: 4) {
-      InkWord(text: big.time, size: 64, color: raceMe, edge: 4).accessibilityLabel(big.time).accessibilityIdentifier("hand.raceTime")
+      // a word in place of a time can be long: "Ausgeschieden"
+      ViewThatFits(in: .horizontal) {
+        ForEach([64, 50, 38, 28], id: \.self) { InkWord(text: big.time, size: $0, color: raceMe, edge: 4) }
+      }
+      .accessibilityElement(children: .ignore).accessibilityLabel(big.time).accessibilityIdentifier("hand.raceTime")
       if let under = big.under { Text(under).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
       if let best { Text(best).font(.subheadline.bold()) }
     }.frame(maxWidth: .infinity)
     if let mine = race.lanes[side], let theirs = race.lanes[other] {
-      Grid(alignment: .trailing, horizontalSpacing: 3, verticalSpacing: 6) {
-        GridRow {
-          Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+      VStack(spacing: 6) {
+        HStack(spacing: 3) {
+          Color.clear.frame(width: 62, height: 1)
           ForEach(0..<6, id: \.self) { i in
-            if i < 5 { KubbPip(height: 18, down: true, color: hex(0xecd09a)) } else { KingPip(height: 20, color: raceMe, strong: true) }
+            Group {
+              if i < 5 { KubbPip(height: 18, down: true, color: hex(0xecd09a)) } else { KingPip(height: 20, color: raceMe, strong: true) }
+            }.frame(maxWidth: .infinity, alignment: .trailing)
           }
-          BatonPip(height: 18)
+          BatonPip(height: 18).frame(width: 18, alignment: .trailing)
         }
         splits(side, mine, theirs)
-        Rectangle().fill(ink.opacity(0.25)).frame(height: 1).gridCellUnsizedAxes(.horizontal)
+        Rectangle().fill(ink.opacity(0.25)).frame(height: 1)
         splits(other, theirs, mine)
       }
       .dynamicTypeSize(...DynamicTypeSize.large)
@@ -546,7 +579,7 @@ struct RaceFinal: View {
   private func at(_ lane: RaceScore.Lane, _ i: Int) -> Int? { i == 5 ? lane.time : lane.times.indices.contains(i) ? lane.times[i] : nil }
 
   private func splits(_ id: String, _ lane: RaceScore.Lane, _ rival: RaceScore.Lane) -> some View {
-    GridRow {
+    HStack(spacing: 3) {
       Text(race.name(id, me: me)).font(.system(size: 13, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
         .frame(width: 62, alignment: .leading)
       ForEach(0..<6, id: \.self) { i in
@@ -554,7 +587,7 @@ struct RaceFinal: View {
         Text(RaceWords.finishes(t, o).0).font(.system(size: 12, weight: faster ? .bold : .medium)).monospacedDigit()
           .foregroundStyle(faster ? hex(0x0c7a3e) : ink).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
       }
-      Text(String(lane.batons)).font(.system(size: 12, weight: .medium)).monospacedDigit().frame(minWidth: 16, alignment: .trailing)
+      Text(String(lane.batons)).font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(width: 18, alignment: .trailing)
     }
   }
 
@@ -568,7 +601,7 @@ struct RaceFinal: View {
 
   private var many: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text(gameText("Final standings")).font(.headline)
+      if !early { Text(gameText("Final standings")).font(.headline) }
       Grid(alignment: .trailing, horizontalSpacing: 6, verticalSpacing: 6) {
         GridRow {
           Text("").gridCellColumns(2)
@@ -576,12 +609,12 @@ struct RaceFinal: View {
             Text($0).lineLimit(2).multilineTextAlignment(.trailing).minimumScaleFactor(0.6)
           }
         }.font(.system(size: 11, weight: .semibold))
-        ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
+        ForEach(Array(race.standings.enumerated()), id: \.element) { i, id in
           if let lane = race.lanes[id] {
             GridRow {
-              Text(placed || i > 1 ? String(lane.place ?? i + 1) : "–").monospacedDigit()
+              Text(early && !lane.done ? "" : placed || i > 1 ? String(lane.place ?? i + 1) : "–").monospacedDigit()
               Text(race.manyName(id, me: side)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading)
-              Text(lane.out == "early" ? gameText("Early king") : "\(lane.cracks ?? 0)/\(race.many?.cracksOut ?? 3)")
+              Text(lane.out == "early" ? gameText("Early king") : lane.out == "left" ? RaceWords.left : "\(lane.cracks ?? 0)/\(race.many?.cracksOut ?? 3)")
                 .lineLimit(1).minimumScaleFactor(0.6)
               Text(String(lane.sent ?? 0)).monospacedDigit()
               Text(String(lane.ko ?? 0)).monospacedDigit()

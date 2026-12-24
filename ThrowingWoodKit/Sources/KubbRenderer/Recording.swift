@@ -24,6 +24,9 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
     var codes: [String] { (parts?.compactMap(\.code)).flatMap { $0.isEmpty ? nil : $0 } ?? (code.map { [$0] } ?? []) }
   }
   let ruling: Ruling?
+  /// Where, when and how wide a Bomb Baton went off (engine 4.0.2).
+  struct Blast: Decodable, Equatable, Sendable { let t, r: Double }
+  var blast: Blast? = nil
   /// The throw to go's verdict (engine 1.4.0, `recording.result` of kind "togo"): each
   /// side's baton (`gap` in m to the king's side, 0 touching; `toppled` the king), the
   /// side that throws first, how ("closer", "king", "again") and why again ("tie", "both

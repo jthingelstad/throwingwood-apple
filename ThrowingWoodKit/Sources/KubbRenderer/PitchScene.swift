@@ -173,6 +173,8 @@ public struct PitchScene: Decodable, Sendable {
     }
   }
   var forge: Furnace?
+  /// Bomb Batons gone off, and their scorches.
+  var blasts: [PowerBlast]? = nil
   /// The neighbours are drawn turned half round: the board draws in Team B's frame. The
   /// watcher's wide view is the world frame (Team A's), except a raise or punishment
   /// scene (`stillZoom`, or the engine's held raise camera), which keeps its own camera on

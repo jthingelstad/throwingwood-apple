@@ -2317,6 +2317,7 @@
 "Your account is deleted." = "Se eliminó tu cuenta.";
 "Your badges" = "Tus insignias";
 "Your baton came to rest closest to the king." = "Tu palo quedó más cerca del rey.";
+"Your best move took {0} kubbs" = "En tu mejor jugada derribaste {0} kubbs";
 "Your best {0}" = "Tu récord de {0}";
 "Your chips" = "Tus fichas";
 "Your chips today" = "Tus fichas de hoy";
@@ -2387,6 +2388,7 @@
 "doubles" = "dobles";
 "drill" = "grupo";
 "drills" = "grupos";
+"earned {0}, spent {1}" = "ganada: {0}, gastada: {1}";
 "eight" = "ocho";
 "end {0}{1}{2}" = "extremo {0}{1}{2}";
 "fades in {0} days" = "caduca en {0} días";
@@ -2470,6 +2472,7 @@
 "punishment kubb" = "kubb de castigo";
 "punishment kubbs" = "kubbs de castigo";
 "race again" = "volver a competir";
+"race.Left" = "Abandonó";
 "race.level" = "empate";
 "raise auto" = "poner de pie automáticamente";
 "raise {0}" = "poner de pie {0}";
@@ -2615,6 +2618,7 @@
 "{0} plays as" = "{0} juega como";
 "{0} punishment kubbs placed" = "{0} kubbs de castigo colocados";
 "{0} regulars" = "{0} jugadores habituales";
+"{0} resigned" = "{0} se rindió";
 "{0} resigned in the {1}." = "{0} se rindió en la {1} entrada.";
 "{0} s ahead" = "Ventaja de {0} s";
 "{0} s behind" = "Desventaja de {0} s";
@@ -2668,6 +2672,9 @@
 "{0} · {1} raises" = "{0} · {1} pone los kubbs de pie";
 "{0} · {1}, at the king" = "{0} · {1}, apunta al rey";
 "{0} · {1}, one strike to go" = "{0} · {1}, falta un strike";
+"{0}'s best move took {1} kubbs" = "{0} derribó {1} kubbs en su mejor jugada";
+"{0}'s bomb took the king" = "La bomba de {0} derribó al rey";
+"{0}'s bomb took the king too soon" = "La bomba de {0} derribó al rey antes de tiempo";
 "{0}'s games" = "Partidas de {0}";
 "{0}'s level" = "Nivel de {0}";
 "{0}'s pitch" = "Campo de {0}";

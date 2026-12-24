@@ -2317,6 +2317,7 @@
 "Your account is deleted." = "Ditt konto har raderats.";
 "Your badges" = "Dina märken";
 "Your baton came to rest closest to the king." = "Din kastpinne stannade närmast kungen.";
+"Your best move took {0} kubbs" = "Ditt bästa drag fällde {0} kubbar";
 "Your best {0}" = "Ditt rekord {0}";
 "Your chips" = "Dina marker";
 "Your chips today" = "Dina marker i dag";
@@ -2387,6 +2388,7 @@
 "doubles" = "dubblar";
 "drill" = "grupp";
 "drills" = "grupper";
+"earned {0}, spent {1}" = "tjänade {0}, använde {1}";
 "eight" = "åtta";
 "end {0}{1}{2}" = "ände {0}{1}{2}";
 "fades in {0} days" = "försvinner om {0} dagar";
@@ -2470,6 +2472,7 @@
 "punishment kubb" = "straffkubb";
 "punishment kubbs" = "straffkubbar";
 "race again" = "kör igen";
+"race.Left" = "Lämnade";
 "race.level" = "lika";
 "raise auto" = "res automatiskt";
 "raise {0}" = "res {0}";
@@ -2615,6 +2618,7 @@
 "{0} plays as" = "{0} spelar som";
 "{0} punishment kubbs placed" = "{0} straffkubbar placerade";
 "{0} regulars" = "{0} stamspelare";
+"{0} resigned" = "{0} gav upp";
 "{0} resigned in the {1}." = "{0} gav upp i {1} omgången.";
 "{0} s ahead" = "{0} s före";
 "{0} s behind" = "{0} s efter";
@@ -2668,6 +2672,9 @@
 "{0} · {1} raises" = "{0} · {1} reser";
 "{0} · {1}, at the king" = "{0} · {1}, mot kungen";
 "{0} · {1}, one strike to go" = "{0} · {1}, en strike kvar";
+"{0}'s best move took {1} kubbs" = "Bästa draget för {0} fällde {1} kubbar";
+"{0}'s bomb took the king" = "Bomben från {0} fällde kungen";
+"{0}'s bomb took the king too soon" = "Bomben från {0} fällde kungen för tidigt";
 "{0}'s games" = "Matcher för {0}";
 "{0}'s level" = "Nivå för {0}";
 "{0}'s pitch" = "Plan för {0}";

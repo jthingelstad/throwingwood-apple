@@ -843,6 +843,8 @@ public final class PitchSession {
     scene.baseballAway = v.need.variant?.baseball?.away
     scene.speedLane = v.need.variant?.race?.lane ?? (v.need.variant?.id == "speed" ? "A" : nil)
     scene.forge = v.need.variant?.power.map(PitchScene.Furnace.init)
+    if scene.forge == nil { blasts.clear() }
+    scene.blasts = blasts.list.isEmpty ? nil : blasts.list
     dial = v.dial
     adoptAim(v)
     if need != nil {
@@ -1294,10 +1296,20 @@ public final class PitchSession {
       return true
     }
     // the dust of the last throw settles while the next is aimed
-    let settling = effects?.active == true
+    var settling = effects?.active == true
     if settling { effects?.tick(dt) }
+    if burn(dt) { settling = true }
     let changed = try tickAim(dt)
     return changed || settling || eased
+  }
+
+  /// The Bomb Batons' fires and scorches, by real time.
+  private var blasts = PowerBlasts()
+  func clearBlasts() { blasts.clear() }
+  private func burn(_ dt: Double) -> Bool {
+    let burning = blasts.tick(dt)
+    scene.blasts = blasts.list.isEmpty ? nil : blasts.list
+    return burning
   }
 
   private func tickAim(_ dt: Double) throws -> Bool {
@@ -1428,6 +1440,7 @@ public final class PitchSession {
     }
     playback = p
     effects?.watch(recording)
+    blasts.watch(recording)
     result = nil
     scene.arc = nil
     scene.marker = nil
@@ -1442,6 +1455,10 @@ public final class PitchSession {
     cancelFeedback?()
     // a throw already at rest was counted as it landed
     if !p.finished || result == nil { land(p.recording) }
+    // a bomb skipped over still goes off
+    if let blast = p.recording.result.blast {
+      blasts.observe(scene.wide ? scene.items : p.pieces(at: blast.t), blast.t, turned: scene.neighboursTurned)
+    }
     bursts = []
     playback = nil
     playedOut()
@@ -1511,6 +1528,7 @@ public final class PitchSession {
       scene.spins = SpinTune.spins(from: p.lastShown, to: scene.items)
       p.lastShown = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
       effects?.observe(scene.items, t)
+      blasts.observe(scene.items, t, turned: scene.neighboursTurned)
       slow = shown.speed < 0.99
       // the other side's throw from the player's end (engine 1.4.1) follows the projectile;
       // Reduce Motion holds its first frame's camera, which frames the whole throw
@@ -1555,6 +1573,7 @@ public final class PitchSession {
         room: scene.railRoom)
     }
     p.realTime += dt
+    _ = burn(dt)
     if p.rest >= Pacing.restAfterThrow && bursts.isEmpty {
       playback = nil
       playedOut()

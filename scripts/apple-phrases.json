@@ -761,6 +761,9 @@
   "You had {0} of {1} kubbs down": {"sv": "Du fällde {0} av {1} kubbar", "de": "Du hast {0} von {1} Kubbs umgeworfen", "es": "Derribaste {0} de {1} kubbs"},
   "Your best {0}": {"sv": "Ditt rekord {0}", "de": "Deine Bestzeit {0}", "es": "Tu récord de {0}"},
   "of {0}": {"sv": "av {0}", "de": "von {0}", "es": "de {0}"},
+  "The others finish the race.": {"sv": "De andra kör klart loppet.", "de": "Die anderen beenden das Rennen.", "es": "Los demás terminan la carrera."},
+  "You're out": {"sv": "Du är ute", "de": "Du bist raus", "es": "Quedas fuera"},
+  "race.Left": {"sv": "Lämnade", "de": "Verlassen", "es": "Abandonó"},
   "race.level": {"sv": "lika", "de": "gleichauf", "es": "empate"},
   "x{0} in {1} s": {"sv": "x{0} om {1} s", "de": "x{0} in {1} s", "es": "x{0} en {1} s"},
   "{0} ahead": {"sv": "{0} före", "de": "{0} vorn", "es": "Ventaja de {0}"},
@@ -779,5 +782,11 @@
   "{0}'s time. {1}.": {"sv": "Tid för {0}. {1}.", "de": "Zeit von {0}. {1}.", "es": "Tiempo de {0}. {1}."},
   "{0}: {1} of 5 kubbs down": {"sv": "{0}: {1} av 5 kubbar fällda", "de": "{0}: {1} von 5 Kubbs gefallen", "es": "{0} · {1} de 5 kubbs derribados"},
   "{0}: {1} of 5 kubbs down, {2} baton{3}": {"sv": "{0}: {1} av 5 kubbar fällda, kastpinnar: {2}{3}", "de": "{0}: {1} von 5 Kubbs gefallen, Wurfhölzer: {2}{3}", "es": "{0} · {1} de 5 kubbs derribados · Palos {2}{3}"},
-  "{0}: {1} of 5 kubbs down, {2} batons{3}": {"sv": "{0}: {1} av 5 kubbar fällda, kastpinnar: {2}{3}", "de": "{0}: {1} von 5 Kubbs gefallen, Wurfhölzer: {2}{3}", "es": "{0} · {1} de 5 kubbs derribados · Palos {2}{3}"}
+  "{0}: {1} of 5 kubbs down, {2} batons{3}": {"sv": "{0}: {1} av 5 kubbar fällda, kastpinnar: {2}{3}", "de": "{0}: {1} von 5 Kubbs gefallen, Wurfhölzer: {2}{3}", "es": "{0} · {1} de 5 kubbs derribados · Palos {2}{3}"},
+  "Your best move took {0} kubbs": {"sv": "Ditt bästa drag fällde {0} kubbar", "de": "Dein bester Zug traf {0} Kubbs", "es": "En tu mejor jugada derribaste {0} kubbs"},
+  "earned {0}, spent {1}": {"sv": "tjänade {0}, använde {1}", "de": "{0} erhalten, {1} verbraucht", "es": "ganada: {0}, gastada: {1}"},
+  "{0} resigned": {"sv": "{0} gav upp", "de": "{0} hat aufgegeben", "es": "{0} se rindió"},
+  "{0}'s best move took {1} kubbs": {"sv": "Bästa draget för {0} fällde {1} kubbar", "de": "Bester Zug von {0}: {1} Kubbs", "es": "{0} derribó {1} kubbs en su mejor jugada"},
+  "{0}'s bomb took the king": {"sv": "Bomben från {0} fällde kungen", "de": "Die Bombe von {0} hat den König umgeworfen", "es": "La bomba de {0} derribó al rey"},
+  "{0}'s bomb took the king too soon": {"sv": "Bomben från {0} fällde kungen för tidigt", "de": "Die Bombe von {0} hat den König zu früh umgeworfen", "es": "La bomba de {0} derribó al rey antes de tiempo"}
 }

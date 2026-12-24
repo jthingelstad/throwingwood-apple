@@ -220,9 +220,9 @@ extension GameModel {
   var modeEmotes: ModeEmoteDisplay {
     ModeEmoteDisplay(enabled: { [weak self] in self?.emotesShown == true }, configure: { [weak self] emotes in
       self?.configurePlayerEmotes(emotes)
-    }, layer: { [weak self] emotes, swinging in
+    }, layer: { [weak self] emotes, swinging, foot in
       guard let self else { return AnyView(EmptyView()) }
-      return AnyView(ModeReactions(model: self, emotes: emotes, swinging: swinging))
+      return AnyView(ModeReactions(model: self, emotes: emotes, swinging: swinging, foot: foot))
     })
   }
 }
@@ -231,8 +231,11 @@ private struct ModeReactions: View {
   let model: GameModel
   let emotes: PitchEmotes
   let swinging: Bool
+  /// How far down the screen the score reaches: the button stands under it.
+  let foot: CGFloat
   var body: some View {
     GeometryReader { geometry in
+      let under = foot - geometry.frame(in: .global).minY + 6
       let screen = ScreenGeometry(size: geometry.size)
       ZStack(alignment: .topLeading) {
         EmotePlacesView(emotes: emotes,
@@ -240,7 +243,7 @@ private struct ModeReactions: View {
         if emotes.buttonShown {
           EmoteButton(model: model, emotes: emotes, round: true)
             .opacity(swinging ? EmoteTune.swingDim : 1)
-            .padding(.leading, 10).padding(.top, screen.wide ? 74 : 105)
+            .padding(.leading, 10).padding(.top, max(screen.wide ? 74 : 105, under))
           if model.emoteOpen {
             EmotePicker(model: model, emotes: emotes)
               .environment(\.screenGeometry, screen)
