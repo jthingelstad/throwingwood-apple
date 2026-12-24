@@ -1577,11 +1577,76 @@ public enum LobbyEntry: Identifiable, Equatable {
     return pitch.members.contains { $0["id"]?.string == id && $0["role"]?.string == "observer" }
   }
 
+  // MARK: RESIGN on a shared pitch (the web's menu and game.js `resign`)
+
+  /// Asked for here while others' actions still play: in after them (the web's `resignNext`).
+  private var resignNext: (n: Int, side: String)?
+  /// How long a resigned throw to go has stood unfinished, on this device's clock.
+  private var stuck: (n: Int, since: TimeInterval)?
+
+  /// RESIGN is for a player in the match, never for one watching or sitting out.
+  public var offersResign: Bool {
+    stage == .match && !observing && controller.playingSide != nil && board.need.map { $0.kind != "over" } ?? false
+  }
+  /// Asked for already, and waiting for the side's turn.
+  public var resigning: Bool { resignNext != nil || board.need?.resignPending != nil }
+
+  public func resign() throws {
+    guard offersResign, !resigning, let n = controller.matchNumber, let side = controller.playingSide else { return }
+    resignNext = (n, side)
+    try resignWaiting()
+    try seat()
+  }
+
+  /// The resignation goes in once nothing waits here, unless the match ended first.
+  func resignWaiting() throws {
+    guard let next = resignNext else { return }
+    guard stage == .match, controller.matchNumber == next.n, controller.playingSide == next.side,
+      (try? JSONNode.parse(controller.need)["kind"]?.string) != "over" else {
+      resignNext = nil
+      return
+    }
+    guard !boardBusy, queue.isEmpty, !writing, controller.mayResign else { return }
+    resignNext = nil
+    try controller.resign(at: board.stamp())
+  }
+
+  private var resignLine: String {
+    guard controller.stuckOpening else { return controller.resignLine(asked: resignNext?.side) }
+    // nothing in its first moment: a baton shown late is no loss
+    guard let stuck, ProcessInfo.processInfo.systemUptime - stuck.since >= 2 else { return "" }
+    return AwayWords.lostOpening
+  }
+
+  /// A throw to go both have thrown that is never shown once a side has resigned: said to
+  /// everyone after a moment, and the host's device goes back to the lobby (the web's
+  /// `watchTogoLost` and `endTogo`). A mode's own is `BaseballPitch.checkWaiting`.
+  func watchOpening() {
+    guard pitch.variant == nil, stage == .match, controller.stuckOpening, let n = controller.matchNumber else {
+      stuck = nil
+      return
+    }
+    let now = ProcessInfo.processInfo.systemUptime
+    guard let stuck, stuck.n == n else {
+      self.stuck = (n, now)
+      return
+    }
+    if awayLine != resignLine { awayLine = resignLine }
+    guard isHost, now - stuck.since >= 10 else { return }
+    self.stuck = nil
+    Task { [weak self] in
+      guard let self, self.isHost, self.controller.matchNumber == n, self.controller.stuckOpening else { return }
+      try? await self.rematch()
+      if self.stage == .lobby { self.note = AwayWords.lostOpening }
+    }
+  }
+
   /// Each frame and each clock tick: the watchers' row kept (changed only when it
   /// changes: a view reads it).
   func watchersFrame() {
     let w = watchersNow()
     if matchWatchers != w { matchWatchers = w }
+    watchOpening()
   }
 
   /// (internal for the tests, which hand it actions as the controller would)
@@ -1679,7 +1744,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     board.runsComputer = caughtUp && (try? JSONNode.parse(control)["cpu"]?.bool) == true
     // with no side in the match this board watches (the watcher's view and free camera)
     board.watching = stage == .match && (observing || controller.playingSide == nil)
-    awayLine = current ? controller.awayLine : ""
+    let gone = current ? resignLine : ""
+    awayLine = gone.isEmpty && current ? controller.awayLine : gone
     if current {
       turnLabel = controller.actorDescription
       // (3.0, web #403) the face of whoever the turn line names, and the throw owner's
@@ -1949,6 +2015,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       try seat()
     }
     wasBusy = boardBusy
+    try resignWaiting()
     let now = clock.ms
     watchersFrame()
     emotes.frame(now: now)

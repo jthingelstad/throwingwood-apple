@@ -225,6 +225,8 @@ import UIKit
   var feelsPitch: Bool { screen.usesFeedback || modeLaunch != nil }
   /// RESIGN was pressed in the menu, and its question stands in the menu's place.
   var askingResign = false
+  /// The kept match's card stands in the Backyard lobby's place (KeptMatchCard).
+  var keptWaits = false
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
     before: { HandMilestones.shared.played })
@@ -350,6 +352,7 @@ import UIKit
         checkForUpdate()
       }
       if screen != .menu { askingResign = false }
+      if screen != .options { keptWaits = false }
       feedback.onPitch = feelsPitch
       syncNeighbours()
       countScreen()
@@ -1318,9 +1321,15 @@ import UIKit
       if let pitch, let text = try save.read(), !PitchSession.isKidMatch(text), try resumeKept(text, on: pitch) {
         screen = .match
       } else {
+        // nothing to carry on (an older engine's match was let go just now)
+        keptWaits = false
         screen = .options
       }
     }
+  }
+  /// A match still to finish is asked about first, over the Backyard: RESUME or NEW MATCH.
+  func askKept() {
+    keptWaits = (try? save.holdsUnfinished()) == true
   }
   /// PLAY in the Backyard lobby: the lineup's match, with this game's throw (`play`, from
   /// the lobby; else the device's). The options and the lineup are kept for next time,

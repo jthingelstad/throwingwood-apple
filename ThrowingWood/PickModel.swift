@@ -48,13 +48,19 @@ extension GameModel {
   func openBackyard() {
     leaveOnline()  // a dead link's row: off the pitch first
     homePath = []
+    askKept()
     screen = .options
   }
-  /// PLAY on the Backyard row: the kept match carried on, else a new one as chosen.
+  /// PLAY on the Backyard row: the kept match's card, else a new one as chosen. A button that
+  /// says Resume (`leftGame`) has answered the card already: the match goes on.
   func playBackyard() {
     leaveOnline()
     homePath = []
+    askKept()
+    if keptWaits, !leftGame { screen = .options; return }
+    keptWaits = false
     perform {
+      // one that is over goes straight to its winner card
       if let pitch, let text = try save.read(), !PitchSession.isKidMatch(text), try resumeKept(text, on: pitch) {
         screen = .match
       } else {

@@ -56,6 +56,8 @@ public struct ModeGameView: View {
   /// plays on goes through it: a game here, a shared pitch and a replay.
   public typealias Feel = @MainActor (PitchSession) -> Void
   private let feel: Feel?
+  /// NEW GAME was pressed over a kept game: the setup shows, and Play takes its place.
+  @State private var fresh = false
   /// RESIGN was pressed, and the question stands in the menu's place.
   @State private var resigning = false
   /// The foot of what stands at the top left, in the screen's points.
@@ -297,6 +299,7 @@ public struct ModeGameView: View {
     }
     else if shell.live { shell.paused ? shell.resume() : shell.pause() }
     else if shared { shared = false }
+    else if fresh { fresh = false }
     else { launch?.exit(false, false) }
   }
 
@@ -313,7 +316,7 @@ public struct ModeGameView: View {
 
   private func setup(_ game: HandGame) -> some View {
     let found = game.kept(mode), kept = found == .resumable && unread == mode ? .unread : found
-    let saved = kept == .resumable
+    let saved = kept == .resumable && !fresh
     let choices: [HandGame.Mode] = launch == nil ? [.kubb, .baseball, .practice] : mode.racing ? [.kingrace, .many] : []
     return HandCard {
       // Side by side only where the name keeps to whole words.
@@ -328,6 +331,7 @@ public struct ModeGameView: View {
         ForEach(choices, id: \.self) { choice in
           Button {
             mode = choice
+            fresh = false
           } label: {
             Text(choice == .practice ? gameText("Practice") : choice == .baseball ? "Baseball Kubb" : choice == .kingrace ? "King Race" : choice == .many ? "Kubb 99" : "Kubb")
           }
@@ -336,6 +340,10 @@ public struct ModeGameView: View {
           .accessibilityAddTraits(mode == choice ? .isSelected : [])
         }
       }
+      if saved {
+        Text(gameText("Your game is waiting")).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+        if let brief = game.brief(mode) { Text(brief).accessibilityIdentifier("hand.brief") }
+      } else {
       if mode == .kingrace { Text(gameText("Race the other player down your own pitch: five kubbs, then the king.")) }
       if mode == .many { Text(gameText("Face seven bots. Clear kubbs to send them to rivals. Three cracks knock you out.")) }
       if mode == .power {
@@ -345,6 +353,7 @@ public struct ModeGameView: View {
       if mode == .baseball {
         Text(gameText("Each baseline kubb scores a run. Field kubbs score no runs."))
           .font(.subheadline)
+      }
       }
       if kept == .changed || kept == .unread {
         Text(gameText("This game cannot go on")).font(.headline)
@@ -389,13 +398,18 @@ public struct ModeGameView: View {
             }
             let name: String = try launch?.playerName ?? game.board.names.roll(NameKind.player)?.text ?? Names.playerDefault(1)
             try game.begin(.init(mode: mode, name: name, level: mode.racing ? ThrowChoice.standard : level,
-                                 computer: bot, innings: innings), replacing: kept == .unread)
+                                 computer: bot, innings: innings), replacing: kept == .unread || fresh)
             unread = nil
+            fresh = false
           }
         }
       }
       .buttonStyle(HandButton(active: true, main: true))
       .accessibilityIdentifier(saved ? "hand.resume" : "hand.start")
+      if saved, launch?.canStart != false {
+        Button(gameText("NEW GAME")) { fresh = true }
+          .buttonStyle(HandButton()).accessibilityIdentifier("hand.fresh")
+      }
       }
       if mode != .many && mode.variant == shell.local?.variant && shell.local != nil {
         #if os(tvOS)
@@ -882,6 +896,14 @@ public struct ModeGameView: View {
       }
       if let power = game.power, !info.lesson, !info.over { meters(game, power) }
       #endif
+      if !info.ended, !info.lesson, !shell.calls.isEmpty {
+        GeometryReader { area in
+          ForEach(shell.calls) { call in
+            RaceCallWords(call: call, reduced: reduced)
+              .position(x: area.size.width / 2, y: call.mine ? area.size.height * 0.27 : 178)
+          }
+        }.allowsHitTesting(false)
+      }
       VStack(spacing: 4) {
         HStack(alignment: .top, spacing: 8) {
           HandHeader(info: info, short: shell.size.height < 640, room: shell.size.width - 96, clock: { game.clock.ms }, strip: strip)
@@ -1477,6 +1499,21 @@ private struct HandInfo: Equatable {
     strip.pillLine = line.uppercased()
     return strip
   }
+  /// King Race's words over the pitch now.
+  private(set) var calls: [RaceCalls.Call] = []
+  @ObservationIgnored private var hears = RaceCalls()
+  private func call(_ race: RaceScore, lane: String?, on game: HandGame) {
+    let still = game.board.reduceMotion // nothing moves, so the words stay longer
+    for call in hears.hear(race, me: lane, at: game.clock.ms) {
+      calls.append(call)
+      HandSpeech.post(.init(text: call.words.joined(separator: " "), now: false))
+      if call.mine, call.kind == .open { game.board.onFeedback?(PitchFeedback(haptic: .kingOpen)) }
+      Task { [weak self] in
+        try? await Task.sleep(for: .milliseconds(call.ms + (still ? 400 : 0)))
+        self?.calls.removeAll { $0.id == call.id }
+      }
+    }
+  }
   /// The race as it may be told: what your own baton did waits for its wood to do it.
   @ObservationIgnored private var told: RaceScore?
   private func telling(_ race: RaceScore?, lane: String?, at ms: Int) -> RaceScore? {
@@ -1743,8 +1780,15 @@ private struct HandInfo: Equatable {
     state.punish = game.placing
     if let race = game.race {
       state.lane = room == nil ? race.lane ?? "A" : room?.side
-      state.race = telling(game.clock.told(race), lane: state.lane, at: game.clock.ms)
-    } else { told = nil }
+      let race = game.clock.told(race) // the other lanes as their pitches show them
+      state.race = telling(race, lane: state.lane, at: game.clock.ms)
+      if game.replay == nil { call(race, lane: state.lane, on: game) }
+    } else {
+      told = nil
+      if !calls.isEmpty { calls = [] }
+      hears = RaceCalls()
+    }
+    game.keepBrief()
     state.score = game.score
     if game.score != nil || game.power != nil {
       for side in ["A", "B"] {

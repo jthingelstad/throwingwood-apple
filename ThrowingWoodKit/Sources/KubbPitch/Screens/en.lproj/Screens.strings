@@ -839,6 +839,7 @@
 "King Race or Kubb 99" = "King Race or Kubb 99";
 "King Shot" = "King Shot";
 "King down early and you are out. Later on, each kubb sends more." = "King down early and you are out. Later on, each kubb sends more.";
+"King down in {0}" = "King down in {0}";
 "King of the Woods" = "King of the Woods";
 "King on the rebound" = "King on the rebound";
 "King!" = "King!";
@@ -1232,8 +1233,10 @@
 "Out Twice" = "Out Twice";
 "Out at" = "Out at";
 "Out of step" = "Out of step";
+"Out, {0} of {1} in" = "Out, {0} of {1} in";
 "Outta Here" = "Outta Here";
 "Over" = "Over";
+"Over to {0}" = "Over to {0}";
 "Overload" = "Overload";
 "Owned" = "Owned";
 "PAUSE" = "PAUSE";
@@ -1371,6 +1374,7 @@
 "Popcorn Kubb" = "Popcorn Kubb";
 "Power" = "Power";
 "Power moves" = "Power moves";
+"Power {0} to {1}" = "Power {0} to {1}";
 "Practice" = "Practice";
 "Practice pitch. " = "Practice pitch. ";
 "Practice. {0}" = "Practice. {0}";
@@ -2064,6 +2068,7 @@
 "Throw-off" = "Throw-off";
 "Throw-off hit" = "Throw-off hit";
 "Throw-off, round {0} · {1}" = "Throw-off, round {0} · {1}";
+"Throw-off, {0}" = "Throw-off, {0}";
 "Thrower's" = "Thrower's";
 "Throwing Wood Support" = "Throwing Wood Support";
 "Throwing Wood player" = "Throwing Wood player";
@@ -2390,7 +2395,9 @@
 "baseball.Away" = "Away";
 "baseball.Home" = "Home";
 "baton" = "baton";
+"baton {0}" = "baton {0}";
 "batons" = "batons";
+"batons {0} to {1}" = "batons {0} to {1}";
 "beginner" = "beginner";
 "blocked" = "blocked";
 "bot" = "bot";
@@ -2533,6 +2540,7 @@
 "triple" = "triple";
 "triples" = "triples";
 "turn" = "turn";
+"turn {0}" = "turn {0}";
 "turns" = "turns";
 "two" = "two";
 "us" = "us";
@@ -2628,9 +2636,12 @@
 "{0} of 3 strikes" = "{0} of 3 strikes";
 "{0} of 8" = "{0} of 8";
 "{0} of the {1}" = "{0} of the {1}";
+"{0} of the {1}, {2}" = "{0} of the {1}, {2}";
 "{0} of {1}" = "{0} of {1}";
 "{0} of {1} badges started" = "{0} of {1} badges started";
 "{0} of {1} cracks" = "{0} of {1} cracks";
+"{0} of {1} cracks, {2} of {3} in" = "{0} of {1} cracks, {2} of {3} in";
+"{0} of {1} down" = "{0} of {1} down";
 "{0} of {1} favorites" = "{0} of {1} favorites";
 "{0} of {1} in" = "{0} of {1} in";
 "{0} of {1} kubbs standing" = "{0} of {1} kubbs standing";
@@ -2669,6 +2680,7 @@
 "{0} throws" = "{0} throws";
 "{0} throws first" = "{0} throws first";
 "{0} throws first · bot" = "{0} throws first · bot";
+"{0} throws {1}" = "{0} throws {1}";
 "{0} times" = "{0} times";
 "{0} to {1}" = "{0} to {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} took {1} field and {2} base kubbs.";
@@ -2712,6 +2724,7 @@
 "{0}'s bomb took the king" = "{0}'s bomb took the king";
 "{0}'s bomb took the king too soon" = "{0}'s bomb took the king too soon";
 "{0}'s games" = "{0}'s games";
+"{0}'s king is open" = "{0}'s king is open";
 "{0}'s level" = "{0}'s level";
 "{0}'s pitch" = "{0}'s pitch";
 "{0}'s time. {1}." = "{0}'s time. {1}.";
@@ -2727,6 +2740,7 @@
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} of 5 kubbs down, {2} baton{3}";
 "{0}: {1} plays" = "{0}: {1} plays";
 "{0}: {1}. Choose another" = "{0}: {1}. Choose another";
+"{0}{1}. Carry on where you left off, or start a new one." = "{0}{1}. Carry on where you left off, or start a new one.";
 "{0}’ turn" = "{0}’ turn";
 "{0}’s turn" = "{0}’s turn";
 "· CONNECTING" = "· CONNECTING";

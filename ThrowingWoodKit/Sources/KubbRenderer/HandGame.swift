@@ -221,6 +221,28 @@ struct BaseballScore: Decodable, Equatable {
     if replay == nil { board.holds = { [weak self] in self?.saying == true } }
   }
 
+  /// Where the kept game stands, in a few words (the web's `brief`), beside its save.
+  private func briefFile(_ mode: Mode) -> URL { directory.appending(path: mode.rawValue + ".brief") }
+  func brief(_ mode: Mode) -> String? {
+    guard let words = try? String(contentsOf: briefFile(mode), encoding: .utf8), !words.isEmpty else { return nil }
+    return words
+  }
+  private var briefed: String?
+  func keepBrief() {
+    guard online == nil, replay == nil, lesson == nil, let mode = current?.mode, mode != .practice else { return }
+    let words = briefNow ?? ""
+    guard words != briefed, (try? words.write(to: briefFile(mode), atomically: true, encoding: .utf8)) != nil else { return }
+    briefed = words
+  }
+  private var briefNow: String? {
+    if let score {
+      let words = BaseballWords(score: score) { _ in "" }.brief
+      return score.innings == 6 ? words : words + " · " + ScreenWords.shared.label("\(score.innings) innings")
+    }
+    if let power { return gameText("Power \(power.power["A"] ?? 0) to \(power.power["B"] ?? 0)") }
+    return race?.brief
+  }
+
   func save(_ mode: Mode) -> MatchSave {
     MatchSave(file: directory.appending(path: mode.rawValue + ".json"))
   }

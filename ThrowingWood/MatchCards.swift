@@ -170,7 +170,7 @@ struct MatchMenu: View {
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.screenGeometry) private var screen
   var body: some View {
-    if model.askingResign { ResignQuestion(model: model, pitch: pitch) } else { menu }
+    if model.askingResign { ResignQuestion(model: model) { try pitch.resign() } } else { menu }
   }
 
   private var menu: some View {
@@ -203,9 +203,9 @@ struct MatchMenu: View {
 }
 
 /// RESIGN asks first, in the menu's own place (the web's src/ui/menu.js `askResign`).
-private struct ResignQuestion: View {
+struct ResignQuestion: View {
   let model: GameModel
-  let pitch: PitchSession
+  let resign: () throws -> Void
   var body: some View {
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
@@ -223,7 +223,7 @@ private struct ResignQuestion: View {
           Spacer()
           QuietButton(gameText("RESIGN")) {
             model.perform {
-              try pitch.resign()
+              try resign()
               model.count(.matchResigned)
               model.screen = .match
             }
@@ -432,6 +432,8 @@ struct MatchScreen: View {
           watchBanner(banner.handoff)
         } else if let c = pitch.cue {
           handoffCue(c).accessibilitySortPriority(20)
+        } else if let c = pitch.passCue {
+          passCue(c).accessibilitySortPriority(20)
         }
         // emotes (3.0): each at its place over the pitch, and the
         // picker for a signed-in player, through their own aim and on the end card (over
@@ -491,7 +493,7 @@ struct MatchScreen: View {
   /// not under the turn's cue, which stands where they do (on the web the cue covers them).
   private func stepsShown(_ n: MatchNeed) -> Bool {
     pitch.showsSteps && pitch.canAim && pitch.acceptsInput && !playing && model.result == nil && pitch.held == nil
-      && !pitch.standHeld && pitch.cue == nil && trayShown(n)
+      && !pitch.standHeld && pitch.cue == nil && pitch.passCue == nil && trayShown(n)
   }
 
   /// The steps' column upright (MatchLook.tall), nil where it is too narrow to show.
@@ -1182,6 +1184,29 @@ struct MatchScreen: View {
     .task(id: "\(c.turn)-\(c.toName)") {
       guard UIAccessibility.isVoiceOverRunning else { return }
       AccessibilityNotification.Announcement("\(title). \(line)").post()
+    }
+  }
+
+  /// "Over to X" as the baton passes inside a team, in the hand-off cue's place and time.
+  private func passCue(_ c: MatchNeed.Pass) -> some View {
+    let words = HandoffWords.pass(c)
+    return VStack(alignment: .leading, spacing: 4) {
+      Text(c.team.uppercased()).labelStyle()
+      Text(words.title).cardTitle(28).lineLimit(1).minimumScaleFactor(0.6)
+      Text(words.line).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: 380, alignment: .leading)
+    .modifier(Plate(inset: 12))
+    .frame(width: cueRoom.width, alignment: .topLeading)
+    .offset(x: cueRoom.minX, y: cueRoom.minY)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .allowsHitTesting(false)
+    .transition(.opacity)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("pass")
+    .task(id: words.line) {
+      guard UIAccessibility.isVoiceOverRunning else { return }
+      AccessibilityNotification.Announcement("\(words.title). \(words.line)").post()
     }
   }
 

@@ -363,14 +363,18 @@ struct VersionNotice: View {
 }
 
 /// The pitch menu (the web's 3.1 menu, as the match menu): BACK TO THE PITCH as go, the
-/// plain rows, this match's Raising, HOME quiet (no RESIGN online), the version at the foot.
+/// plain rows, this match's Raising, RESIGN (a player's) and HOME quiet, the version at the foot.
 struct OnlineMenu: View {
   let model: GameModel, online: OnlinePitch
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.screenGeometry) private var screen
   var body: some View {
+    if model.askingResign, online.offersResign { ResignQuestion(model: model) { try online.resign() } } else { menu }
+  }
+
+  private var menu: some View {
     let footInRows = FootInRows.at(type, wide: screen.wide)
-    CardScreen(width: 400) {
+    return CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Menu")).cardTitle()
         MenuRows(model: model, feedback: !model.kidMatchShown) { model.screen = .match }
@@ -381,6 +385,11 @@ struct OnlineMenu: View {
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {
         HStack {
+          if online.offersResign {
+            QuietButton(online.resigning ? gameText("RESIGNING…") : gameText("RESIGN")) { model.askingResign = true }
+              .disabled(online.resigning)
+              .accessibilityIdentifier("resign")
+          }
           Spacer()
           QuietButton(gameText("HOME"), action: model.home)
         }

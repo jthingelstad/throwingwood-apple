@@ -839,6 +839,7 @@
 "King Race or Kubb 99" = "King Race of Kubb 99";
 "King Shot" = "Koningsworp";
 "King down early and you are out. Later on, each kubb sends more." = "Koning te vroeg om en je ligt eruit. Later stuur je met elke kubb meer kubbs.";
+"King down in {0}" = "Koning om in {0}";
 "King of the Woods" = "Koning van het bos";
 "King on the rebound" = "Koning via een stuiter";
 "King!" = "Koning!";
@@ -1232,8 +1233,10 @@
 "Out Twice" = "Twee keer uit";
 "Out at" = "Uit na";
 "Out of step" = "Loopt niet gelijk";
+"Out, {0} of {1} in" = "Uit, nog {0} van {1} over";
 "Outta Here" = "Weg ermee";
 "Over" = "Afgelopen";
+"Over to {0}" = "{0} is aan de beurt";
 "Overload" = "Overbelast";
 "Owned" = "In bezit";
 "PAUSE" = "PAUZE";
@@ -1371,6 +1374,7 @@
 "Popcorn Kubb" = "Popcornkubb";
 "Power" = "Kracht";
 "Power moves" = "Krachtacties";
+"Power {0} to {1}" = "Kracht {0} tegen {1}";
 "Practice" = "Oefenen";
 "Practice pitch. " = "Oefenveld. ";
 "Practice. {0}" = "Oefenen. {0}";
@@ -2064,6 +2068,7 @@
 "Throw-off" = "Beslissende worpen";
 "Throw-off hit" = "Raak in de beslissende worpen";
 "Throw-off, round {0} · {1}" = "Beslissende worpen, ronde {0} · {1}";
+"Throw-off, {0}" = "Beslissende worpen, {0}";
 "Thrower's" = "Vanaf de werper";
 "Throwing Wood Support" = "Hulp bij Throwing Wood";
 "Throwing Wood player" = "Throwing Wood-speler";
@@ -2390,7 +2395,9 @@
 "baseball.Away" = "Uit";
 "baseball.Home" = "Thuis";
 "baton" = "werpstok";
+"baton {0}" = "werpstok {0}";
 "batons" = "werpstokken";
+"batons {0} to {1}" = "werpstok {0} tot en met {1}";
 "beginner" = "beginner";
 "blocked" = "geblokkeerd";
 "bot" = "bot";
@@ -2533,6 +2540,7 @@
 "triple" = "triple";
 "triples" = "triples";
 "turn" = "beurt";
+"turn {0}" = "beurt {0}";
 "turns" = "beurten";
 "two" = "twee";
 "us" = "ons";
@@ -2628,9 +2636,12 @@
 "{0} of 3 strikes" = "{0} van 3 slag";
 "{0} of 8" = "{0} van 8";
 "{0} of the {1}" = "{0} van de {1} inning";
+"{0} of the {1}, {2}" = "{0} van de {1} inning, {2}";
 "{0} of {1}" = "{0} VAN {1}";
 "{0} of {1} badges started" = "{0} van {1} badges begonnen";
 "{0} of {1} cracks" = "{0} van {1} barsten";
+"{0} of {1} cracks, {2} of {3} in" = "{0} van {1} barsten, nog {2} van {3} over";
+"{0} of {1} down" = "{0} van {1} om";
 "{0} of {1} favorites" = "{0} van {1} favorieten";
 "{0} of {1} in" = "{0} van {1} over";
 "{0} of {1} kubbs standing" = "{0} van {1} kubbs staan nog";
@@ -2669,6 +2680,7 @@
 "{0} throws" = "{0} GOOIT";
 "{0} throws first" = "{0} gooit eerst";
 "{0} throws first · bot" = "{0} gooit eerst · bot";
+"{0} throws {1}" = "{0} gooit {1}";
 "{0} times" = "{0} keer";
 "{0} to {1}" = "{0} tegen {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} gooide {1} veldkubbs en {2} basiskubbs om.";
@@ -2712,6 +2724,7 @@
 "{0}'s bomb took the king" = "De bom van {0} gooide de koning om";
 "{0}'s bomb took the king too soon" = "De bom van {0} gooide de koning te vroeg om";
 "{0}'s games" = "Partijen van {0}";
+"{0}'s king is open" = "De koning van {0} is vrij";
 "{0}'s level" = "Niveau van {0}";
 "{0}'s pitch" = "Het veld van {0}";
 "{0}'s time. {1}." = "Tijd van {0}. {1}.";
@@ -2727,6 +2740,7 @@
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} van 5 kubbs om, werpstokken: {2}{3}";
 "{0}: {1} plays" = "{0}: {1} speelt";
 "{0}: {1}. Choose another" = "{0}: {1}. Kies een ander woord";
+"{0}{1}. Carry on where you left off, or start a new one." = "{0}{1}. Ga verder waar je was of begin een nieuwe.";
 "{0}’ turn" = "{0} is aan de beurt";
 "{0}’s turn" = "{0} is aan de beurt";
 "· CONNECTING" = "· VERBINDEN";

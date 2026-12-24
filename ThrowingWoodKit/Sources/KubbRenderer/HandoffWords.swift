@@ -29,6 +29,14 @@ public enum HandoffWords {
     return watcher ? gameText("They throw \(c.batons) batons.") : gameText("Throw \(c.batons) batons.")
   }
 
+  /// "Over to Bold Birch", "Bold Birch throws batons 3 to 4" (the web's cards.js `pass`).
+  public static func pass(_ c: MatchNeed.Pass) -> (title: String, line: String) {
+    let name = SeatWords.shown(c.name, level: c.level)
+    let what = c.kind == "kubbs" ? gameText("the kubbs in")
+      : c.from == c.to ? gameText("baton \(c.from ?? 1)") : gameText("batons \(c.from ?? 1) to \(c.to ?? 1)")
+    return (gameText("Over to \(name)"), gameText("\(name) throws \(what)"))
+  }
+
   /// The hand-off card's title: "Your turn" for this device's own turn, else the
   /// team's, the web's words (its handoff-words.js handoffTitle): "Lucky Larch’s
   /// turn", "Golden Kubblets’ turn", "Their turn" with no name. The match's "Computer"
