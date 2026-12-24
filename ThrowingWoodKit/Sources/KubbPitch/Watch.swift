@@ -112,6 +112,12 @@ public struct WatchCalls: Sendable {
   /// Before signing out: off the account, and given again at the next sign-in.
   public func takeOff(token: String, calls: WatchCalls) async {
     try? await calls.forget(token: token)
+    ended()
+  }
+
+  /// The session is over, here or by another device (SIGN OUT EVERYWHERE takes every token
+  /// off the account): the next sign-in gives the token again.
+  public func ended() {
     turn += 1
     sending = nil
     store.removeObject(forKey: Self.sentKey)

@@ -314,6 +314,7 @@ struct GameView: View {
     }
     .onReceive(NotificationCenter.default.publisher(for: NetworkPath.online).receive(on: RunLoop.main)) { _ in
       model.online?.pitch.retryNow()
+      Task { await model.retryRecordings() }
     }
     .onReceive(NotificationCenter.default.publisher(for: .AVAudioEngineConfigurationChange).receive(on: RunLoop.main)) { _ in
       model.feedback.prepare()

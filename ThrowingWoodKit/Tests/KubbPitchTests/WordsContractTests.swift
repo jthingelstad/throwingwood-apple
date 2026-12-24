@@ -101,6 +101,8 @@ import Testing
     "owner": "gap: the app's seat line has no owner tag yet (found by this contract, 2026-12-19)",
     "followDenied": "LobbyWords.followDenied(device:) names the iPhone's or iPad's Settings, not a browser's",
     "followNoPush": "a browser that cannot show notifications; every iPhone and iPad can",
+    "followOff": "gap: a refused FOLLOW says only that it did not work (found by this contract, 2026-12-24)",
+    "followPin": "gap: a refused FOLLOW says only that it did not work (found by this contract, 2026-12-24)",
     "shuffleName": "gap: the app's seat card has no NEW NAME yet (found by this contract, 2026-12-19)",
   ]
 

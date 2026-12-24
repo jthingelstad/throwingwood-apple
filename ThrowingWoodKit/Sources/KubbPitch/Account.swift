@@ -357,6 +357,10 @@ public enum AccountCookie {
   public var sessionCookie: String? { session.load().map { "\($0.name)=\($0.value)" } }
 
   func request(_ call: String, method: String = "GET", query: [URLQueryItem] = [], body: JS? = nil) -> URLRequest {
+    // a call through `WatchCalls.Send` carries its query in its path ("account/chips?variant=any")
+    let named = call.split(separator: "?", maxSplits: 1).map(String.init)
+    let call = named.first ?? call
+    let query = named.count > 1 ? (URLComponents(string: "?" + named[1])?.queryItems ?? []) + query : query
     var parts = URLComponents(url: base.appendingPathComponent(call), resolvingAgainstBaseURL: false)!
     if !query.isEmpty { parts.queryItems = query }
     var request = URLRequest(url: parts.url!)
@@ -469,6 +473,10 @@ public enum AccountCookie {
     }
     return try JSONNode.parse("{}")
   }
+
+  /// A game was checked, or a gift taken, with no write from here to say so: the kept chips
+  /// and badges are asked for again.
+  public func forgetKept() { kept.forget(keeping: [KeptAnswers.account]) }
 
   /// A request's call, as the api names it ("account/chips"): its path under `base`.
   func callName(_ request: URLRequest) -> String {

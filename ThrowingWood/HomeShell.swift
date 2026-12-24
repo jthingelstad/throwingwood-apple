@@ -62,9 +62,7 @@ extension GameModel {
   /// at once (Codex on #290).
   func noteChipsBalance(_ balance: Int) {
     guard let c = homeChips, c.balance != balance else { return }
-    homeChips = MyChips(
-      balance: balance, paid: c.paid, of: c.of, streak: c.streak, recent: c.recent, preview: c.preview,
-      until: c.until)
+    homeChips = c.with(balance: balance)
   }
 
   /// The api's chips for the bars and PLAY: nil signed out or while badges are off; a
@@ -85,12 +83,23 @@ extension GameModel {
       // the kept chips at once, asked again behind them (KeptAnswers)
       let got = try await ChipsCalls(
         send: account.api.keptSend { [weak self] in Task { await self?.loadHomeChips() } }
-      ).mine()
+      ).mine(every: true)
       guard account.account?.id == id else { return }
       homeChips = got
       if let got { noteEmotesPreview(got) }
     } catch {}
     prefetchTabs(id)
+  }
+
+  /// Home is back from a game mode: the chips asked for afresh, and again for the game that
+  /// ended just now, which the api checks some seconds after (nothing tells the app).
+  func modeClosed(waits: [Double] = [0, 8, 25]) async {
+    for wait in waits {
+      try? await Task.sleep(for: .seconds(wait))
+      guard !Task.isCancelled, modeLaunch == nil, account.signedIn else { return }
+      account.api.forgetKept()
+      await loadHomeChips()
+    }
   }
 
   /// The You and Badges tabs' answers, asked once the home has its chips, one after the
@@ -132,6 +141,8 @@ struct HomeShell: View {
   @Environment(\.scenePhase) private var phase
   /// The app left the front while the home was up.
   @State private var wasAway = false
+  /// A game mode was open over the home (its lesson aside).
+  @State private var playedMode = false
   /// The Locker's state, here so its card dims the bars too.
   @State private var locker = LockerModel()
 
@@ -184,6 +195,10 @@ struct HomeShell: View {
       // the gifts once the chips have answered, so the Locker's tab is known (the web's
       // bootHome)
       await model.loadGifts()
+    }
+    .task(id: model.modeLaunch == nil) {
+      if model.modeLaunch == nil, playedMode { await model.modeClosed() }
+      playedMode = model.modeLaunch?.lesson == false
     }
     // a home left open for days still hears of a gift (the web's visibilitychange)
     .onChange(of: phase) { _, now in
@@ -918,7 +933,7 @@ struct PlayTab: View {
     } else {
       HStack(spacing: 10) { friend; practice }
     }
-    let variants = ModeLaunch.choices(access: model.modes, player: model.account.account)
+    let variants = ModeLaunch.choices(access: model.modes, player: model.account.player)
     if !variants.isEmpty {
       VStack(spacing: 6) {
         ForEach(variants, id: \.self) { id in

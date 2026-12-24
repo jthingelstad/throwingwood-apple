@@ -59,8 +59,13 @@ public struct ChipsPayment: Equatable, Sendable {
   /// A pitch match's pitch code and match number, from its ledger key (API.md "Chips",
   /// web 3.2.23): what the end card asks for (`PitchChips`). Nil for a device match.
   public let pitch: String?, n: Int?
+  /// The game mode a match was of ("baseball"), nil for Kubb's.
+  public let variant: String?
 
-  public init(at: Double, amount: Int, kind: Kind, pitch: String? = nil, n: Int? = nil) {
+  public init(
+    at: Double, amount: Int, kind: Kind, pitch: String? = nil, n: Int? = nil, variant: String? = nil
+  ) {
+    self.variant = variant
     self.at = at
     self.amount = amount
     self.kind = kind
@@ -80,7 +85,7 @@ public struct ChipsPayment: Equatable, Sendable {
       return ChipsPayment(
         at: at, amount: amount,
         kind: .match(opponent: node["opponent"]?.string, won: node["won"]?.bool == true, parts: parts),
-        pitch: node["pitch"]?.string, n: node["n"]?.int)
+        pitch: node["pitch"]?.string, n: node["n"]?.int, variant: node["variant"]?.string)
     case "badge":
       return ChipsPayment(
         at: at, amount: amount,
@@ -93,6 +98,26 @@ public struct ChipsPayment: Equatable, Sendable {
     default:
       return nil
     }
+  }
+}
+
+/// A game mode's own day of chips (`modes` in `account/chips?variant=any`).
+public struct ModeChips: Equatable, Sendable, Identifiable {
+  public let id: String
+  public let paid, of: Int
+  public var left: Int { of - paid }
+
+  public init(id: String, paid: Int, of: Int) {
+    self.id = id
+    self.of = max(0, of)
+    self.paid = min(self.of, max(0, paid))
+  }
+
+  /// A mode with no limit, or one this app does not carry, is left out.
+  static func read(_ node: JSONNode) -> ModeChips? {
+    guard let id = node["variant"]?.string, ModeAccess.modes.contains(id), let of = node["today"]?["of"]?.int
+    else { return nil }
+    return ModeChips(id: id, paid: node["today"]?["paid"]?.int ?? 0, of: of)
   }
 }
 
@@ -112,12 +137,18 @@ public struct MyChips: Equatable, Sendable {
   public let preview: Bool
   /// When the player's day ends (ms; `today.until`), nil where the answer has none.
   public let until: Double?
+  /// The game modes' own days, and the newest payments of Kubb and the modes together
+  /// (`recent` is Kubb's alone); empty and nil from an answer that has none.
+  public let modes: [ModeChips]
+  public let payments: [ChipsPayment]?
 
   public init(
     balance: Int, paid: Int, of: Int = 5, streak: Int = 0, recent: [ChipsPayment] = [], preview: Bool = false,
-    until: Double? = nil
+    until: Double? = nil, modes: [ModeChips] = [], payments: [ChipsPayment]? = nil
   ) {
     self.balance = balance
+    self.modes = modes
+    self.payments = payments
     self.until = until
     self.of = of
     self.paid = min(of, max(0, paid))
@@ -134,8 +165,24 @@ public struct MyChips: Equatable, Sendable {
       balance: node["balance"]?.int ?? 0, paid: today?["paid"]?.int ?? 0, of: max(0, of),
       streak: node["streak"]?.int ?? 0,
       recent: (node["recent"]?.items ?? []).compactMap(ChipsPayment.read),
-      preview: node["preview"]?.bool == true, until: today?["until"]?.double)
+      preview: node["preview"]?.bool == true, until: today?["until"]?.double,
+      modes: (node["modes"]?.items ?? []).compactMap(ModeChips.read),
+      payments: node["payments"]?.items.compactMap(ChipsPayment.read))
   }
+
+  /// The same day with another balance (a purchase's answer).
+  public func with(balance: Int) -> MyChips {
+    MyChips(
+      balance: balance, paid: paid, of: of, streak: streak, recent: recent, preview: preview, until: until,
+      modes: modes, payments: payments)
+  }
+
+  /// The newest payments of every game this account plays.
+  public var newest: [ChipsPayment] { payments ?? recent }
+  /// Today's games of Kubb and every mode together: still earning, already paid, in all.
+  public var allLeft: Int { modes.reduce(left) { $0 + $1.left } }
+  public var allPaid: Int { modes.reduce(paid) { $0 + $1.paid } }
+  public var allOf: Int { modes.reduce(of) { $0 + $1.of } }
 
   /// Today's matches that still earn: the baseline kubbs still standing.
   public var left: Int { of - paid }
@@ -146,8 +193,6 @@ public struct MyChips: Equatable, Sendable {
 
   /// The payments the profile lists (the web's CHIPS_RECENT).
   public static let listed = 5
-
-
 }
 
 /// What a match on a shared pitch paid, for its end card's chips row (the web's
@@ -234,6 +279,8 @@ public enum PitchChips {
 /// The calls, through the account's door (`AccountAPI.send`).
 public struct ChipsCalls: Sendable {
   public typealias Send = WatchCalls.Send
+  /// The call for Kubb and every mode, with its query (`AccountAPI.request`).
+  public static let every = "account/chips?variant=any"
   private let send: Send
   public init(send: @escaping Send) { self.send = send }
 
@@ -245,9 +292,17 @@ public struct ChipsCalls: Sendable {
 
   /// `GET account/chips`; nil signed out, or while badges (and so chips) are off on the
   /// server.
-  public func mine() async throws -> MyChips? {
+  /// `every`: the game modes' days and payments with them (the Locker); an api from before
+  /// them (`bad-variant`) is asked for Kubb's.
+  public func mine(every: Bool = false) async throws -> MyChips? {
     do {
-      guard let mine = MyChips.read(try await send("account/chips", "GET", nil)) else {
+      let answer: JSONNode
+      do {
+        answer = try await send(every ? Self.every : "account/chips", "GET", nil)
+      } catch let error as PitchError where every && error.code == "bad-variant" {
+        answer = try await send("account/chips", "GET", nil)
+      }
+      guard let mine = MyChips.read(answer) else {
         throw PitchError("unexpected-reply")
       }
       return mine
@@ -319,6 +374,11 @@ public enum ChipsWords {
     return bits.joined(separator: " + ")
   }
 
+  /// A mode by name in the Locker (names, never translated); nil for one this app lacks.
+  public static func modeName(_ id: String) -> String? {
+    ["baseball": "Baseball Kubb", "speed": "Speed Kubb", "power": "Power Kubb"][id]
+  }
+
   /// A payment's name and its line: "Won against Club Bot" over "10 played + 10 win",
   /// "Matches badge, Club" or "Bought Wave". `badgeName` gives a badge's name from the
   /// badge list, `emoteName` an emote's from the catalog.
@@ -328,7 +388,9 @@ public enum ChipsWords {
     switch p.kind {
     case .match(let opponent, let won, let parts):
       let who = opponent.flatMap { opponents[$0] } ?? opponents["beginner"]!
-      return (won ? self.won(who) : lost(who), self.parts(parts))
+      // a game mode's says which
+      let line = [p.variant.flatMap(modeName), self.parts(parts)].compactMap { $0 }.filter { !$0.isEmpty }
+      return (won ? self.won(who) : lost(who), line.joined(separator: " · "))
     case .badge(let id, let level):
       return (badge(badgeName(id).map(ScreenWords.shared.label) ?? id, Badges.levelNames[level] ?? level), "")
     case .emote(let id):

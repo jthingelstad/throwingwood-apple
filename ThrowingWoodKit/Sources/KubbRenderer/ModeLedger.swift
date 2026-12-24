@@ -17,7 +17,9 @@ struct ModeEntry: Identifiable {
   let checked: Bool?
   let chips: Int?
   let yours: Bool
-  let badges: Int?
+  /// The badge levels it brought, nil until they are counted, a moment after the chips.
+  let badges: [Brought]?
+  struct Brought: Equatable { let id, level: String }
   let old: Bool
   let time: Int?
   /// A race too close to call: over, and nobody won it.
@@ -43,7 +45,12 @@ struct ModeEntry: Identifiable {
     old = record["old"]?.bool == true
     chips = record["chips"]?.int
     yours = record["turn"]?.string != nil && record["turn"]?.string == record["side"]?.string
-    badges = record["badges"]?.items.count
+    badges = record["badges"].flatMap { list in
+      list.kind != .array ? nil : list.items.compactMap { row in
+        guard let id = row["id"]?.string, let level = row["level"]?.string else { return nil }
+        return Brought(id: id, level: level)
+      }
+    }
     time = record["time"]?.int
     tooClose = over && record["how"]?.string == "too-close"
   }
@@ -55,13 +62,21 @@ struct ModeEntry: Identifiable {
     return GamesWords.played
   }
 
-  var payment: String? {
+  /// The line of a finished game; `named`: the badges by the account's own list, for the
+  /// end card, which says which they are.
+  var payment: String? { payment(named: [:]) }
+  func payment(named: [String: String]) -> String? {
     if !over { return nil }
     if old { return gameText("The rules changed after this game began, so it pays no chips.") }
     if checked == false { return gameText("This game could not be counted.") }
     guard let chips else { return gameText("Counting your chips…") }
     var line = chips > 0 ? ChipsWords.paid(chips) : gameText("No chips for this one.")
-    if let badges, badges > 0 { line += " · " + gameText("New badge levels") + " " + String(badges) }
+    let badges = badges ?? []
+    let said = badges.compactMap { b in
+      named[b.id].map { ChipsWords.badge(ScreenWords.shared.label($0), Badges.levelNames[b.level] ?? b.level) }
+    }
+    if !badges.isEmpty, said.count == badges.count { return ([line] + said).joined(separator: "\n") }
+    if !badges.isEmpty { line += " · " + gameText("New badge levels") + " " + String(badges.count) }
     return line
   }
 }
@@ -97,20 +112,62 @@ struct ModeEntry: Identifiable {
   }
 
   func reserve(_ game: HandGame) -> SoloRecordings.Game? {
-    guard signed, let owner, game.online == nil, let mode = game.current?.mode, mode.variant == launch.variant,
-      let match = game.save(mode).finishedMatch(), match.complete, let h = match.finalHash,
-      h == (try? game.board.engine.hash()), let snap = try? JSONNode.parse(match.start),
-      snap["opts"]?["variant"]?.string == launch.variant else { return nil }
+    guard signed, let owner, game.online == nil, let match = finished(game) else { return nil }
     return sent.begin(owner: owner, message: match.game(client: AppleDevice.current.wire).ascii)
   }
 
-  func receipt(solo: SoloRecordings.Game?, code: String?, n: Int?, showing: () -> Bool,
-               found: (ModeEntry) -> Void = { _ in }) async -> String? {
+  /// The strip a guest's end card shows in the chips' place, or nil for a signed-in player.
+  /// The game is kept here for today and goes to whoever signs in (`sendGuestGames`); one
+  /// too long to send, or on a shared pitch, promises only the next. An Apple TV keeps none.
+  func guest(_ game: HandGame, kept store: GuestBackyardGames = GuestBackyardGames()) -> String? {
+    #if os(tvOS)
+      return nil
+    #else
+      guard launch.player == nil, launch.store?.isOn == true else { return nil }
+      let next = gameText("Sign in and games like this earn badges.")
+      guard game.online == nil, let match = finished(game), let key = match.finalHash else { return next }
+      let message = match.game(client: AppleDevice.current.wire).ascii
+      guard message.utf8.count <= GuestBackyardGames.messageMost else { return next }
+      store.keep(GuestBackyardGame(
+        at: Int(Date().timeIntervalSince1970 * 1000), won: match.winner == "A", vs: [], with: [], scene: nil,
+        key: key, message: message, variant: launch.variant))
+      return gameText("Sign in to keep this game and earn badges.")
+    #endif
+  }
+
+  /// This mode's game on this device, over and whole.
+  private func finished(_ game: HandGame) -> FinishedSoloMatch? {
+    guard let mode = game.current?.mode, mode.variant == launch.variant,
+      let match = game.save(mode).finishedMatch(), match.complete, let h = match.finalHash,
+      h == (try? game.board.engine.hash()), let snap = try? JSONNode.parse(match.start),
+      snap["opts"]?["variant"]?.string == launch.variant else { return nil }
+    return match
+  }
+
+  /// The game's row once it is checked. The list is by when each began, so one begun long
+  /// ago can be some pages down.
+  private func row(_ mine: (ModeEntry) -> Bool) async -> ModeEntry? {
+    var next: String?
+    for _ in 0..<4 {
+      guard let (list, more) = try? await page(next) else { return nil }
+      if let found = list.first(where: mine) { return found }
+      guard let more else { return nil }
+      next = more
+    }
+    return nil
+  }
+
+  func receipt(
+    solo: SoloRecordings.Game?, code: String?, n: Int?, showing: () -> Bool,
+    found: (ModeEntry) -> Void = { _ in }, waits: [Double] = [4, 10, 20, 40, 75, 120], badgesAfter: Double = 2
+  ) async -> String? {
     guard signed, let api = launch.client else { return nil }
     var id: String?
     if let solo {
       do {
-        let answer = try await sent.attempt(solo, current: launch.player?.id, using: api.keptSend())
+        // a task of its own: HOME ends the wait for the chips, never the game's way there
+        let sent = sent, now = launch.player?.id
+        let answer = try await Task { try await sent.attempt(solo, current: now, using: api.keptSend()) }.value
         id = answer?["id"]?.string
         if id == nil { return gameText("This game could not be counted.") }
       } catch let error as PitchError where ["variant", "bad-message", "too-big", "bad-variant"].contains(error.code) {
@@ -120,20 +177,28 @@ struct ModeEntry: Identifiable {
       }
     }
     guard id != nil || (n != nil && code != nil) else { return nil }
-    var elapsed = 0
-    for wait in [4, 10, 20, 40, 75, 120] {
+    let mine: (ModeEntry) -> Bool = { id != nil ? $0.id == id : $0.code == code && $0.n == n }
+    var elapsed = 0.0
+    for wait in waits {
       guard signed && showing() else { return nil }
       try? await Task.sleep(for: .seconds(wait - elapsed))
       elapsed = wait
       guard signed && showing() && !Task.isCancelled else { return nil }
-      if let (list, _) = try? await page(), let row = list.first(where: {
-        id != nil ? $0.id == id : $0.code == code && $0.n == n
-      }), row.old || row.chips != nil || row.checked == false {
-        // the player may have left or begun another game while the answer was on its way
+      guard var row = await row(mine), row.old || row.chips != nil || row.checked == false else { continue }
+      // the player may have left or begun another game while the answer was on its way
+      guard signed && showing() && !Task.isCancelled else { return nil }
+      found(row)
+      // the balance and the badges kept from before this game are out of date
+      api.forgetKept()
+      if row.chips != nil, row.badges == nil {
+        try? await Task.sleep(for: .seconds(badgesAfter))
         guard signed && showing() && !Task.isCancelled else { return nil }
-        found(row)
-        return row.payment
+        row = await self.row(mine) ?? row
       }
+      guard row.badges?.isEmpty == false, let groups = try? await api.modeBadges() else { return row.payment }
+      guard signed && showing() else { return nil }
+      let names = groups.flatMap(\.badges).map { ($0.id, $0.name) }
+      return row.payment(named: Dictionary(names, uniquingKeysWith: { a, _ in a }))
     }
     return gameText("Not counted yet. Any chips it pays go on your account.")
   }

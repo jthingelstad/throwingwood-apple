@@ -1143,11 +1143,6 @@
       "de": ", König frei",
       "es": ", rey al descubierto"
     },
-    ". Your games, card and chips stay with this player.": {
-      "sv": ". Dina spel, ditt spelarkort och dina marker stannar hos den här spelaren.",
-      "de": ". Deine Spiele, deine Karte und deine Chips bleiben bei diesem Spieler.",
-      "es": ". Tus partidas, tu tarjeta y tus fichas se quedan con este jugador."
-    },
     "1 BADGE": {
       "sv": "1 MÄRKE",
       "de": "1 ABZEICHEN",
@@ -1267,16 +1262,6 @@
       "sv": "9 omgångar",
       "de": "9 Innings",
       "es": "9 entradas"
-    },
-    "? Apple will open this player on other devices.": {
-      "sv": "? Apple öppnar den här spelaren på andra enheter.",
-      "de": "? Apple öffnet diesen Spieler auf anderen Geräten.",
-      "es": "? Apple abrirá este perfil de jugador en otros dispositivos."
-    },
-    "? This signs out devices that use": {
-      "sv": "? Då loggas enheter ut som använder",
-      "de": "? Damit meldest du Geräte ab, die Folgendes verwenden",
-      "es": "? Se cerrará la sesión en los dispositivos que usen"
     },
     "A Minnesota kubb loses its grip on the ice, skids off and peeks back in under a snowdrift.": {
       "sv": "En kubb från Minnesota halkar iväg på isen och kikar fram under en snödriva.",
@@ -3084,9 +3069,9 @@
       "es": "DESCARGAR MIS DATOS"
     },
     "DRIVE": {
-      "sv": "LÅGT KAST",
-      "de": "FLACHWURF",
-      "es": "LANZAMIENTO RASO"
+      "sv": "LÅGT",
+      "de": "FLACH",
+      "es": "RASO"
     },
     "Dead Heat": {
       "sv": "Dött lopp",
@@ -4028,6 +4013,11 @@
       "de": "PER LINK EINLADEN",
       "es": "INVITAR POR ENLACE"
     },
+    "IS CHOOSING": {
+      "sv": "VÄLJER",
+      "de": "WÄHLT",
+      "es": "ELIGE"
+    },
     "If it helps, paint where it happened on the pitch.": {
       "sv": "Markera gärna på planen var det hände.",
       "de": "Wenn es hilft, markiere auf dem Spielfeld, wo es passiert ist.",
@@ -4107,6 +4097,11 @@
       "sv": "Det var nära.",
       "de": "Das war knapp.",
       "es": "Estuvo cerca."
+    },
+    "It was made on a newer version of the game, so it cannot go on in this one. It stays on this device until the newer version is open here again. You can play another match now.": {
+      "sv": "Den startades i en nyare version av spelet och kan inte fortsätta i den här. Den ligger kvar på enheten, och du kan fortsätta den när den nyare versionen öppnas här igen. Du kan spela en annan match nu.",
+      "de": "Sie wurde in einer neueren Version gestartet und kann in dieser nicht fortgesetzt werden. Sie bleibt auf diesem Gerät gespeichert. Sobald hier wieder die neuere Version geöffnet ist, kannst du sie fortsetzen. Du kannst jetzt eine andere Partie spielen.",
+      "es": "Se creó con una versión más reciente del juego y no se puede continuar en esta. Se queda guardada en este dispositivo y podrás continuarla cuando vuelvas a abrir aquí la versión más reciente. Ahora puedes jugar otra partida."
     },
     "Its eyes light up and the baton kicks from side to side to a shower of notes.": {
       "sv": "Ögonen lyser och pinnen sparkar åt sidorna i ett regn av noter.",
@@ -5084,9 +5079,9 @@
       "es": "Siguiente"
     },
     "Next throw: crack": {
-      "sv": "Nästa kast ger en spricka",
-      "de": "Nächster Wurf bringt einen Riss",
-      "es": "Próximo lanzamiento: una grieta"
+      "sv": "Snart: en spricka",
+      "de": "Gleich: ein Riss",
+      "es": "Luego: una grieta"
     },
     "Next up": {
       "sv": "På tur",
@@ -5628,6 +5623,11 @@
       "de": "Unter „Jetzt aktiv“. Alle können beitreten.",
       "es": "Aparece en «Jugando ahora». Cualquiera puede entrar."
     },
+    "+1 run · +1 king": {
+      "sv": "+1 poäng · +1 kung",
+      "de": "+1 Run · +1 König",
+      "es": "+1 carrera · +1 rey"
+    },
     "On the rebound · +1 run · +1 king": {
       "sv": "På studs · +1 poäng · +1 kung",
       "de": "Per Abpraller · +1 Run · +1 König",
@@ -5817,6 +5817,16 @@
       "sv": "Öppnar planen…",
       "de": "Spielfeld wird geöffnet…",
       "es": "Abriendo el campo…"
+    },
+    "Your opening throw is on another device": {
+      "sv": "Ditt öppningskast finns på en annan enhet",
+      "de": "Dein Eröffnungswurf ist auf einem anderen Gerät",
+      "es": "Tu lanzamiento inicial está en otro dispositivo"
+    },
+    "Open this game on the device you threw on. If you cannot, you can end the game. It will not count.": {
+      "sv": "Öppna spelet på enheten du kastade på. Om det inte går kan du avsluta spelet. Då räknas det inte.",
+      "de": "Öffne dieses Spiel auf dem Gerät, auf dem du geworfen hast. Geht das nicht, kannst du das Spiel beenden. Es zählt dann nicht.",
+      "es": "Abre esta partida en el dispositivo desde el que lanzaste. Si no puedes, puedes terminarla. No contará."
     },
     "Opening throw lost": {
       "sv": "Öppningskastet gick förlorat",
@@ -6127,6 +6137,11 @@
       "sv": "Välj spel",
       "de": "Spiel wählen",
       "es": "Elige un juego"
+    },
+    "Pick a king to save.": {
+      "sv": "Välj en kung för att spara.",
+      "de": "Wähle einen König, um zu speichern.",
+      "es": "Elige un rey para guardar."
     },
     "Pick a name for your side.": {
       "sv": "Välj ett namn för ditt lag.",
@@ -8233,10 +8248,10 @@
       "de": "Das Spiel erscheint hier, sobald es beginnt.",
       "es": "La partida aparecerá aquí cuando empiece."
     },
-    "The game starts when they open it. Leave any time: it waits in Games.": {
-      "sv": "Spelet börjar när de öppnar det. Du kan gå när du vill. Spelet väntar under Spel.",
-      "de": "Das Spiel beginnt, sobald sie es öffnen. Du kannst jederzeit gehen. Es wartet unter „Spiele“ auf dich.",
-      "es": "La partida empieza cuando abran el enlace. Puedes salir cuando quieras. La partida te espera en Partidas."
+    "The game starts when they open it and sign in. Leave any time: it waits in Games.": {
+      "sv": "Spelet börjar när de öppnar länken och loggar in. Du kan gå när du vill. Spelet väntar under Spel.",
+      "de": "Das Spiel beginnt, sobald sie den Link öffnen und sich anmelden. Du kannst jederzeit gehen. Es wartet unter „Spiele“ auf dich.",
+      "es": "La partida empieza cuando abran el enlace e inicien sesión. Puedes salir cuando quieras. La partida te espera en Partidas."
     },
     "The game stopped": {
       "sv": "Spelet stannade",
@@ -8262,6 +8277,11 @@
       "sv": "Värden tog bort dig från planen.",
       "de": "Der Gastgeber hat dich vom Spielfeld entfernt.",
       "es": "El anfitrión te sacó de este campo."
+    },
+    "The host took you off this pitch, so you can't follow it.": {
+      "sv": "Värden tog bort dig från planen, så du kan inte följa den.",
+      "de": "Der Gastgeber hat dich vom Spielfeld entfernt. Du kannst dem Spielfeld nicht folgen.",
+      "es": "El anfitrión te sacó de este campo, así que no puedes seguirlo."
     },
     "The kept game could not be resumed:": {
       "sv": "Det sparade spelet kunde inte återupptas:",
@@ -8310,8 +8330,8 @@
     },
     "The lag · closest to the king wins it": {
       "sv": "Öppningskastet · närmast kungen vinner",
-      "de": "Eröffnungswurf · wer dem König am nächsten kommt, gewinnt",
-      "es": "Lanzamiento inicial · Gana quien quede más cerca del rey"
+      "de": "Eröffnungswurf · näher am König gewinnt",
+      "es": "Lanzamiento inicial · gana el más cercano"
     },
     "The last inning never runs dry": {
       "sv": "Pinnarna tar aldrig slut i sista omgången",
@@ -8752,6 +8772,16 @@
       "sv": "Planen har en PIN-kod. Fråga värden.",
       "de": "Dieses Spielfeld hat eine PIN. Frag den Gastgeber.",
       "es": "Este campo tiene PIN. Pídeselo al anfitrión."
+    },
+    "This pitch has a PIN. Play here first, then follow it.": {
+      "sv": "Planen har en PIN-kod. Spela här först, sedan kan du följa den.",
+      "de": "Dieses Spielfeld hat eine PIN. Spiel zuerst hier, dann kannst du ihm folgen.",
+      "es": "Este campo tiene PIN. Juega aquí primero y luego podrás seguirlo."
+    },
+    "This pitch has a PIN. Play here to see who else does.": {
+      "sv": "Planen har en PIN-kod. Spela här för att se vilka andra som gör det.",
+      "de": "Dieses Spielfeld hat eine PIN. Spiel hier, um zu sehen, wer noch hier spielt.",
+      "es": "Este campo tiene PIN. Juega aquí para ver quién más juega."
     },
     "This pitch has a PIN. Only the device that set it can show it.": {
       "sv": "Planen har en PIN-kod. Bara enheten som ställde in den kan visa den.",
@@ -9788,10 +9818,20 @@
       "de": "DU SCHAUST DIESEM SPIEL ZU.",
       "es": "ESTÁS VIENDO ESTA PARTIDA."
     },
+    "YOU RESIGNED. THE GAME ENDS ON YOUR TURN.": {
+      "sv": "DU GAV UPP. SPELET SLUTAR NÄR DET ÄR DIN TUR.",
+      "de": "DU HAST AUFGEGEBEN. DAS SPIEL ENDET, WENN DU DRAN BIST.",
+      "es": "TE RENDISTE. LA PARTIDA TERMINA EN TU TURNO."
+    },
     "YOUR BASELINE": {
       "sv": "DIN BASLINJE",
       "de": "DEINE GRUNDLINIE",
       "es": "TU LÍNEA DE FONDO"
+    },
+    "YOUR CHOICE": {
+      "sv": "DITT VAL",
+      "de": "DEINE WAHL",
+      "es": "TÚ ELIGES"
     },
     "YOUR RAISE": {
       "sv": "RES DINA KUBBAR",
@@ -10062,6 +10102,11 @@
       "sv": "Din plats med ungefär 1 km noggrannhet",
       "de": "Dein Standort auf etwa 1 km genau",
       "es": "Tu ubicación con una precisión de aproximadamente 1 km"
+    },
+    "Your match is still kept": {
+      "sv": "Din match finns kvar",
+      "de": "Deine Partie bleibt gespeichert",
+      "es": "Tu partida sigue guardada"
     },
     "Your match is waiting": {
       "sv": "Din match väntar",
@@ -10353,6 +10398,16 @@
       "de": "Tonliste nicht verfügbar",
       "es": "índice de sonidos no disponible"
     },
+    "tap": {
+      "sv": "tryck",
+      "de": "Eingabe",
+      "es": "toque"
+    },
+    "taps": {
+      "sv": "tryck",
+      "de": "Eingaben",
+      "es": "toques"
+    },
     "the gentlest": {
       "sv": "lättast",
       "de": "am leichtesten",
@@ -10423,6 +10478,11 @@
       "de": "dein Spieler",
       "es": "tu jugador"
     },
+    "{0} RESIGNED. THE GAME ENDS ON THEIR TURN.": {
+      "sv": "{0} GAV UPP. SPELET SLUTAR NÄR DET ÄR DERAS TUR.",
+      "de": "{0} HAT AUFGEGEBEN. DAS SPIEL ENDET, WENN DIESE SEITE DRAN IST.",
+      "es": "{0} SE RINDIÓ. LA PARTIDA TERMINA EN SU TURNO."
+    },
     "{0} games with you": {
       "sv": "{0} spel med dig",
       "de": "{0} Spiele mit dir",
@@ -10447,6 +10507,11 @@
       "sv": "· ÅTERANSLUTER",
       "de": "· VERBINDE ERNEUT",
       "es": "· RECONECTANDO"
+    },
+    "You need a free account to play together.": {
+      "sv": "Du behöver ett gratiskonto för att spela tillsammans.",
+      "de": "Zum gemeinsamen Spielen brauchst du ein kostenloses Konto.",
+      "es": "Necesitas una cuenta gratuita para jugar con otras personas."
     }
   },
   "lobby": {
@@ -10476,7 +10541,9 @@
     "followDenied": "Following. Notifications are blocked for this site in your browser's settings.",
     "followFailed": "Couldn't do that. Try again.",
     "followNoPush": "Following. This browser can't show notifications.",
+    "followOff": "The host took you off this pitch, so you can't follow it.",
     "followOn": "Following. You'll get a notification when a player comes.",
+    "followPin": "This pitch has a PIN. Play here first, then follow it.",
     "followQuiet": "Following. Find it under Following on Pick a pitch.",
     "followTooMany": "You follow 50 pitches, the most there can be. Unfollow one first.",
     "following": "FOLLOWING",
@@ -11046,6 +11113,19 @@
       ]
     }
   },
+  "resigned": {
+    "other": {
+      "cases": [
+        {
+          "args": [
+            "{name}"
+          ],
+          "text": "{name} RESIGNED. THE GAME ENDS ON THEIR TURN."
+        }
+      ]
+    },
+    "you": "YOU RESIGNED. THE GAME ENDS ON YOUR TURN."
+  },
   "pin": {
     "back": "BACK",
     "boxes": "PIN, four numbers",
@@ -11303,6 +11383,8 @@
     "fixed": "Who can find it and the PIN were set when you made it. A pitch fades after 90 days without a game.",
     "follow": "FOLLOW",
     "followFailed": "Couldn't do that. Try again.",
+    "followOff": "The host took you off this pitch, so you can't follow it.",
+    "followPin": "This pitch has a PIN. Play here first, then follow it.",
     "followTooMany": "You follow 50 pitches, the most there can be. Unfollow one first.",
     "following": "Following",
     "followingNote": "Find it under Following.",
@@ -11415,6 +11497,7 @@
       ]
     },
     "playedHere": "Played here",
+    "playedHidden": "This pitch has a PIN. Play here to see who else does.",
     "playedNone": "Nobody signed in has played here yet.",
     "playedTitle": {
       "cases": [

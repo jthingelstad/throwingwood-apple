@@ -130,6 +130,11 @@ import Testing
           "invite": PitchCardWords.mode(.invite), "open": PitchCardWords.mode(.open),
           "nearby": PitchCardWords.mode(.nearby),
         ]
+      ],
+      notHere: [
+        "followOff": "gap: a refused FOLLOW says only that it did not work (found by this contract, 2026-12-24)",
+        "followPin": "gap: a refused FOLLOW says only that it did not work (found by this contract, 2026-12-24)",
+        "playedHidden": "gap: the card shows no reason for a hidden list yet (found by this contract, 2026-12-24)",
       ]),
     "you": Table(
       plain: [

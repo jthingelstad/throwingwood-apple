@@ -293,7 +293,7 @@ import SwiftUI
       connecting = false
       screen = .start
       syncIdle()
-      guard accountsOn, account.account != nil else {
+      guard accountsOn, account.player != nil else {
         notice = gameText("Sign in on this TV to watch this pitch.")
         return
       }
@@ -304,7 +304,7 @@ import SwiftUI
 
     func mode(_ variant: String, link: PitchLink? = nil, after: TVPlay.Kind? = nil) {
       remote()
-      let name = account.account?.card?.name ?? Names.playerDefault(1)
+      let name = account.player?.card?.name ?? Names.playerDefault(1)
       var launch = ModeLaunch(variant: variant, name: name, access: modes, account: nil, socket: server,
                               link: link, lag: TVLatency.stored ?? 0) { [weak self] learned, _ in
         self?.modeLaunch = nil
@@ -313,7 +313,7 @@ import SwiftUI
       launch.followingHost = link != nil
       launch.display(api: account.api, language: account.language) { [weak self] in
         guard let self, self.accountsOn else { return nil }
-        return self.account.account
+        return self.account.player
       }
       modeLaunch = launch
     }

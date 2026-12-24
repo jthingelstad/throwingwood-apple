@@ -538,7 +538,7 @@ public enum LockerWords {
   /// The chips card's line: "chips · 3 more chip games today" (no chips answer: "chips").
   public static func cardLine(_ balance: Int, _ chips: MyChips?) -> String {
     guard let chips else { return Self.chips(balance) }
-    return "\(Self.chips(balance)) · \(today(left: chips.of - chips.paid, of: chips.of, paid: chips.paid))"
+    return "\(Self.chips(balance)) · \(today(left: chips.allLeft, of: chips.allOf, paid: chips.allPaid))"
   }
   public static var yours: String { gameText("Your emotes") }
   public static func yoursNote(_ n: Int, of: Int) -> String { gameText("\(n) of \(of)") }

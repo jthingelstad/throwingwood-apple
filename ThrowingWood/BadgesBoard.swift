@@ -218,7 +218,7 @@ struct BadgeDetail: View {
           let got = b.level > i
           HStack(spacing: 10) {
             (Text(Badges.levelNames[name] ?? name).bold()
-              + Text((i < b.levels.count ? b.levels[i] : nil).map { " · \(BadgeWords.count(b.id, $0))" } ?? ""))
+              + Text((i < b.levels.count ? b.levels[i] : nil).map { " · \(b.target($0))" } ?? ""))
             Spacer(minLength: 8)
             Text(got ? BadgeWords.reachedOn(b.earned[name]) : BadgeWords.notYet)
           }

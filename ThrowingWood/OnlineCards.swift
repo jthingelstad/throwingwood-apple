@@ -207,6 +207,8 @@ struct OnlineCards: View {
       Text(TrustWords.update).fixedSize(horizontal: false, vertical: true)
         .onAppear { AppCounter.shared.count(.action(.updateRequiredShown)) }
       UpdateButton(model: model, accent: true)
+        // or a mode's pitch, opened as Kubb while the api was slow
+        .task { await model.openInItsMode() }
     case .noGame where model.waitingForGroup:
       Text(gameText("Waiting for the others")).cardTitle()
     case .noGame:

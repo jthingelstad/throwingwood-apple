@@ -23,9 +23,16 @@ public struct GuestBackyardGame: Codable, Hashable, Sendable {
   public let key: String?
   /// The `g` to send, as ASCII JSON text; nil when it was too big to keep.
   public let message: String?
+  /// A game mode's ("baseball"): sent like the others, never in Your games (the mode's own
+  /// list has it), and counted apart.
+  public let variant: String?
   fileprivate var owner: String?
 
-  public init(at: Int, won: Bool?, vs: [String], with: [String], scene: String?, key: String?, message: String?) {
+  public init(
+    at: Int, won: Bool?, vs: [String], with: [String], scene: String?, key: String?, message: String?,
+    variant: String? = nil
+  ) {
+    self.variant = variant
     (self.at, self.won, self.vs, self.with, self.scene, self.key) =
       (at, won, Self.names(vs), Self.names(with), scene, key)
     self.message = message.flatMap { $0.utf8.count > GuestBackyardGames.messageMost ? nil : $0 }
@@ -48,6 +55,8 @@ public struct GuestBackyardGame: Codable, Hashable, Sendable {
 
 public struct GuestBackyardGames {
   public static let mostKept = 8
+  /// And as many of the game modes' (the web's MODES_KEPT).
+  public static let modesKept = 4
   public static let messageMost = 300 * 1024
   static let key = "guestBackyardGames"
 
@@ -66,7 +75,7 @@ public struct GuestBackyardGames {
 
   /// Today's (this device's day), newest first.
   public func today(now: Date = Date()) -> [GuestBackyardGame] {
-    current(now).filter { $0.owner == nil }
+    current(now).filter { $0.owner == nil && $0.variant == nil }
   }
 
   private func current(_ now: Date) -> [GuestBackyardGame] {
@@ -86,7 +95,8 @@ public struct GuestBackyardGames {
     }
     let same = { (x: GuestBackyardGame) in game.key != nil ? x.key == game.key : x.at == game.at }
     let list = [game] + current(now).filter { !same($0) }
-    save(Array(list.prefix(Self.mostKept)))
+    save(Array(list.filter { $0.variant == nil }.prefix(Self.mostKept))
+      + list.filter { $0.variant != nil }.prefix(Self.modesKept))
   }
   static let seenKey = "guestBackyardSeen"
 
