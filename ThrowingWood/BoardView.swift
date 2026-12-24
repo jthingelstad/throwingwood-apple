@@ -784,7 +784,8 @@ import UIKit
       var press = false
       if pitch.dial.timing != nil {
         if pitch.canAim, let frame = input.hand?.frame(at: CACurrentMediaTime()) {
-          let box = HandOverlay.bounds(size: bounds.size, safe: insets, side: model.meter.side)
+          let box = HandOverlay.bounds(size: bounds.size, safe: insets, side: model.meter.side,
+                                       over: model.throwButton(size: bounds.size, safe: insets))
           HandOverlay.draw(in: ctx, bounds: box, frame: frame, piece: pitch.projectile == "kubb" ? .kubb : .baton,
                            words: .selected, reduceMotion: UIAccessibility.isReduceMotionEnabled)
         }
