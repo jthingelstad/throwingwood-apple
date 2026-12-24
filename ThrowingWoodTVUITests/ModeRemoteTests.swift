@@ -209,7 +209,7 @@ import XCTest
       XCTAssertTrue(eventually(150) { ready() || bat.exists || go.exists }, "\(when), baton \(baton)")
       if go.exists {
         // the card between halves starts on the button that goes on
-        XCTAssertTrue(eventually(3) { go.hasFocus }, "the halves card: \(focusName(app))")
+        XCTAssertTrue(eventually(3) { focused(go, in: app) }, "the halves card: \(focusName(app))")
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(eventually(60) { ready() || bat.exists }, "\(when), baton \(baton), after the card")
       }
