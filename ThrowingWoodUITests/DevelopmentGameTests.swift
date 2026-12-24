@@ -79,6 +79,7 @@ import XCTest
   func testBaseballsScoreAndEndInGerman() throws { try baseball("de", batting: "am Schlag", final: "Aufgabe") }
 
   func testBaseballsScoreAndEndInLargeText() throws {
+    try XCTSkipIf(ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] == nil, "pictures, on request")
     try baseball("en", batting: "at bat", final: "resigned", text: "UICTContentSizeCategoryAccessibilityXL")
   }
 

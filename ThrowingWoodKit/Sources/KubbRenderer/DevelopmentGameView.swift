@@ -2179,7 +2179,7 @@ extension Notification.Name {
         continue
       }
       if key.keyCode == .keyboardEscape {
-        if !shell.info.over { shell.backs += 1 }
+        if !shell.info.ended { shell.backs += 1 }
       } else if let way = arrow(press) {
         if !steer(way), game.canThrow {
           shell.run { try game.direction(way.dx + way.dy < 0 ? -1 : 1, at: press.timestamp, size: bounds.size) }
@@ -2286,7 +2286,7 @@ extension Notification.Name {
       control.pressedChangedHandler = { [weak self, weak device] _, _, down in
         MainActor.assumeIsolated {
           guard down, let self, let device, self.pad === device, self.input.accepts(generation), !self.blocked,
-            !self.shell.info.over else { return }
+            !self.shell.info.ended else { return }
           self.shell.backs += 1
         }
       }
