@@ -126,6 +126,23 @@ import Testing
     #expect(ModePaint.colors["mars.ground.line"] == ModePaint.beam)
   }
 
+  /// A TV from before 4.0 kept no games: having thrown on it is what says it is no new one.
+  @Test func aTVThatHasPlayedBeforeKeepsItsModes() throws {
+    let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
+                         session: MemoryAccountSession())
+    for (played, taught, returning) in [(false, false, false), (true, true, false), (true, false, true)] {
+      try temporary { defaults, _ in
+        let access = ModeAccess(api: api, defaults: defaults)
+        access.upgraded(played: played, taught: taught)
+        #expect(access.returning == returning)
+        // kept: the lesson taught since does not take it away
+        let later = ModeAccess(api: api, defaults: defaults)
+        later.upgraded(played: played, taught: true)
+        #expect(later.returning == returning)
+      }
+    }
+  }
+
   @Test func modeDiscoveryAndKillSwitch() throws {
     try temporary { defaults, _ in
       let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",

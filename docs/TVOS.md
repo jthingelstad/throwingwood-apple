@@ -132,6 +132,10 @@ open seat is dashed: the host's "Add a bot", else "Open seat" where a side has n
   answers with its START; docs/ONLINE.md "Play again, and a pitch's games"). A phone's PLAY AGAIN
   or NEXT GAME does the same. The lobby shows tonight's score; there is no games list or
   REPLAY on the TV, which has no browser.
+- **A mode's code** opens in its game, to watch: the TV asks the api what a code plays
+  (`PitchDoor`, the phone's too), and an api that does not answer opens Kubb. Only a
+  signed-in player with the mode may watch one (the pitch server's rule), so the TV says
+  what is missing. A TV that was thrown on before 4.0 lists the modes from the start.
 - **Enter a code.** Twelve boxes in three fours over a hidden field (the TV keyboard comes
   up underneath), "The twelve letters on a friend's pitch card.", and WATCH, which lights
   once the code reads (`JoinCode.read`). There is no PIN step; Menu closes it. WATCH, here
