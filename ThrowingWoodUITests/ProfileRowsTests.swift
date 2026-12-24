@@ -144,7 +144,7 @@ import XCTest
     XCTAssertTrue(needed.appears(within: 5), "it asks for an avatar")
     XCTAssertFalse(app.buttons["card-save"].isEnabled)
     save("new-profile")
-    let king = app.buttons["card-king-day"]
+    let king = app.buttons["card-king-day-king"]
     for _ in 0..<4 where !king.isHittable { app.swipeUp() }
     king.tap()
     XCTAssertTrue(app.buttons["card-save"].isEnabled, "picked, SAVE is on")
