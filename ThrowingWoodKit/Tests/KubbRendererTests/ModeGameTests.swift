@@ -266,6 +266,7 @@ import Testing
       try current.restore(snapshot, save: save)
       #expect(current.engine.minor == minor)
       #expect(!current.throwsHand)
+      #expect(current.showsSteps)
       try current.resign()
       try current.finishFlight()
       #expect(current.need?.kind == "over")
@@ -273,6 +274,7 @@ import Testing
       try current.practice()
       #expect(current.engine.minor == "4.1")
       #expect(current.throwsHand)
+      #expect(!current.showsSteps)
       #expect(current.dial.timing != nil)
     }
   }

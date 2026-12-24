@@ -172,6 +172,9 @@ public final class PitchSession {
   /// This pitch throws with the hand (4.1), not the older engines' ring: what is drawn while
   /// a throw flies and what VoiceOver says of the control follow it.
   public var throwsHand: Bool { engine.minor == "4.1" }
+  /// The chips 1 THROW, 2 POWER, 3 RELEASE stand by the older throw alone: the hand's own
+  /// marks say them (the web's hud.js, `!st.throwHand`).
+  public var showsSteps: Bool { !throwsHand }
   /// The newest engine's full version (its `engineVersion`), whatever this session runs now.
   public let newestVersion: String
   /// One Lua state per major.minor this session has run, made the first time.

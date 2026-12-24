@@ -337,7 +337,7 @@ struct PracticeLook: View {
     }
     ZStack(alignment: .topLeading) {
       Color.clear
-      if pitch.canAim, !model.playing, model.result == nil, let steps {
+      if pitch.showsSteps, pitch.canAim, !model.playing, model.result == nil, let steps {
         ThrowSteps(now: model.throwStep ?? "throw", row: row)
           .frame(width: row ? steps.width : nil, alignment: .topLeading)
           .offset(x: steps.minX, y: steps.minY)

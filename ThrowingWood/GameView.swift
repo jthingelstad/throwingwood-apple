@@ -237,6 +237,11 @@ struct GameView: View {
       guard on, UIAccessibility.isVoiceOverRunning else { return }
       AccessibilityNotification.Announcement(KingWords.inTheWay).post()
     }
+    // which tap comes next, with the hand: no chips say it (the button's label does too)
+    .onChange(of: model.throwStep) { _, step in
+      guard let step, model.pitch?.throwsHand == true, UIAccessibility.isVoiceOverRunning else { return }
+      AccessibilityNotification.Announcement(MeterWords.spokenStep(step)).post()
+    }
     // a watched raise is one line, not a line a kubb (AutoRaise.swift)
     .onChange(of: model.raiseNewsID) { _, _ in
       guard UIAccessibility.isVoiceOverRunning, !model.raiseNews.isEmpty else { return }
