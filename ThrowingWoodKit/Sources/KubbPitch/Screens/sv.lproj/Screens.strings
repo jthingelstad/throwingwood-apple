@@ -44,6 +44,7 @@
 "1 friend ready" = "1 vän redo";
 "1 game" = "1 spel";
 "1 game with you" = "1 spel med dig";
+"1 kubb" = "1 kubb";
 "1 more chip game today" = "1 spel med marker kvar i dag";
 "1 more match earns chips today." = "Du kan få marker för en match till i dag.";
 "1 number typed" = "1 siffra angiven";
@@ -345,6 +346,7 @@
 "Bot" = "Bot";
 "Bot level" = "Botnivå";
 "Bot throws" = "Boten kastar";
+"Bot {0}" = "Bot {0}";
 "Bot's speed" = "Botens hastighet";
 "Bottom" = "Andra halvan";
 "Bottom button" = "Nedre knappen";
@@ -850,6 +852,7 @@
 "Kubb in turns, with innings and runs: not baseball with a bat. Same wood, same throw." = "Kubb där ni turas om, med omgångar och poäng. Inget slagträ. Samma trä, samma kast.";
 "Kubb night" = "Kubbkväll";
 "Kubb with power" = "Kubb med kraft";
+"Kubb {0}" = "Kubb {0}";
 "Kubberwheel" = "Kubbhjul";
 "Kubbs" = "Kubbar";
 "Kubbs are coming to you. They land as you throw." = "Kubbar är på väg mot dig. De landar när du kastar.";
@@ -869,6 +872,7 @@
 "LOW AND HARD, NO FLIP." = "LÅGT OCH HÅRT, UTAN ROTATION.";
 "LOW AND HARD." = "LÅGT OCH HÅRT.";
 "Lag" = "Öppningskast";
+"Lane {0}" = "Bana {0}";
 "Last Baton" = "Sista pinnen";
 "Last crack coming" = "Sista sprickan närmar sig";
 "Last game" = "Senaste spelet";
@@ -965,6 +969,7 @@
 "More of yours" = "Fler av dina";
 "More ways to play" = "Fler sätt att spela";
 "Most games" = "Flest spel";
+"Most kubbs down at {0}" = "Flest fällda kubbar vid {0}";
 "Most used" = "Mest använda";
 "Most used here" = "Mest använda här";
 "Move to Team {0}" = "Byt till lag {0}";
@@ -1018,12 +1023,15 @@
 "New" = "Nytt";
 "New Match" = "Ny match";
 "New badge levels" = "Nya märkesnivåer";
+"New best, {0} faster" = "Nytt rekord, {0} snabbare";
 "New in the shop" = "Nytt i butiken";
 "New pitch" = "Ny plan";
 "New rules, new game" = "Nya regler, nytt spel";
 "Newsletter" = "Nyhetsbrev";
 "Next" = "Nästa";
 "Next throw: crack" = "Snart: en spricka";
+"Next throw: {0} land" = "Snart landar {0}";
+"Next throw: {0} lands" = "Snart landar {0}";
 "Next up" = "På tur";
 "Next: {0}" = "Nästa: {0}";
 "Next: {0} · {1}" = "Nästa: {0} · {1}";
@@ -1848,6 +1856,7 @@
 "The kept game could not be resumed:" = "Det sparade spelet kunde inte återupptas:";
 "The kept match could not be resumed:" = "Den sparade matchen kunde inte återupptas:";
 "The king" = "Kungen";
+"The king fell before your {0} kubbs" = "Kungen föll före dina {0} kubbar";
 "The king fell too soon" = "Kungen föll för tidigt";
 "The king fills the power meter and shorts out." = "Kungen fyller kraftmätaren och får kortslutning.";
 "The king is in the way" = "Kungen står i vägen";
@@ -2272,6 +2281,7 @@
 "You are signed out." = "Du är utloggad.";
 "You are the host now" = "Du är värd nu";
 "You are watching" = "Du tittar på";
+"You came {0} of {1}" = "Du kom {0} av {1}";
 "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned." = "Du kan vänta eller avsluta matchen nu. Det räknas som en vinst för dig, som om {0} hade gett upp.";
 "You can play" = "Du kan spela";
 "You can watch it, and play" = "Du kan titta och spela";
@@ -2280,6 +2290,7 @@
 "You follow every pitch you play on, but the house pitches, so you can find it again. UNFOLLOW takes one off." = "Du följer alla planer du spelar på, utom husets planer, så att du hittar dem igen. Tryck på SLUTA FÖLJA för att ta bort en.";
 "You follow every pitch you play on, but the house pitches. Your {0} tells you when one is playing; UNFOLLOW stops it." = "Du följer alla planer du spelar på utom husets. Din {0} säger till när en match börjar. Välj SLUTA FÖLJA för att avsluta.";
 "You get a note when it is your turn." = "Du får en notis när det är din tur.";
+"You had {0} of {1} kubbs down" = "Du fällde {0} av {1} kubbar";
 "You have an unfinished match" = "Du har en oavslutad match";
 "You have eight favorites. Take one off first." = "Du har åtta favoriter. Ta bort en först.";
 "You have every emote. Nice!" = "Du har alla reaktioner. Snyggt!";
@@ -2306,6 +2317,7 @@
 "Your account is deleted." = "Ditt konto har raderats.";
 "Your badges" = "Dina märken";
 "Your baton came to rest closest to the king." = "Din kastpinne stannade närmast kungen.";
+"Your best {0}" = "Ditt rekord {0}";
 "Your chips" = "Dina marker";
 "Your chips today" = "Dina marker i dag";
 "Your chips, {0}" = "Dina marker, {0}";
@@ -2444,6 +2456,7 @@
 "nobody yet" = "ingen än";
 "none" = "ingen";
 "not sent" = "inte skickat";
+"of {0}" = "av {0}";
 "off" = "av";
 "on" = "på";
 "one" = "en";
@@ -2457,6 +2470,7 @@
 "punishment kubb" = "straffkubb";
 "punishment kubbs" = "straffkubbar";
 "race again" = "kör igen";
+"race.level" = "lika";
 "raise auto" = "res automatiskt";
 "raise {0}" = "res {0}";
 "raises" = "reser";
@@ -2506,6 +2520,7 @@
 "with {0}" = "med {0}";
 "without a game" = "utan spel";
 "won" = "vunna";
+"x{0} in {1} s" = "x{0} om {1} s";
 "you" = "du";
 "you play here too" = "du spelar också här";
 "you played 1" = "du spelade 1";
@@ -2527,15 +2542,18 @@
 "{0} OUT: THROW AGAIN" = "{0} UTE: KASTA IGEN";
 "{0} PUNISHMENT KUBBS" = "{0} STRAFFKUBBAR";
 "{0} RESIGNED. THE GAME ENDS ON THEIR TURN." = "{0} GAV UPP. SPELET SLUTAR NÄR DET ÄR DERAS TUR.";
+"{0} ahead" = "{0} före";
 "{0} and {1} more playing" = "{0} och {1} till spelar";
 "{0} at {1}" = "{0} kl. {1}";
 "{0} badge, {1}" = "Märke {0}, {1}";
 "{0} batons left" = "{0} kastpinnar kvar";
+"{0} behind" = "{0} efter";
 "{0} beta bonus" = "{0} betabonus";
 "{0} bots" = "{0} bottar";
 "{0} chip games today" = "{0} matcher ger marker idag";
 "{0} chips" = "{0} marker";
 "{0} chips. Open the Locker" = "{0} marker. Öppna skåpet";
+"{0} coming" = "{0} på väg";
 "{0} days ago" = "för {0} dagar sedan";
 "{0} degrees" = "{0} grader";
 "{0} degrees down" = "{0} grader nedåt";
@@ -2549,6 +2567,9 @@
 "{0} has not thrown for a week" = "{0} har inte kastat på en vecka";
 "{0} hit the king" = "{0} träffade kungen";
 "{0} icon" = "{0}-ikon";
+"{0} in air" = "{0} i luften";
+"{0} in the air" = "{0} i luften";
+"{0} in the field" = "{0} på planen";
 "{0} innings" = "{0} omgångar";
 "{0} is away. It is their turn: it keeps for a week." = "{0} är borta. Turen väntar i en vecka.";
 "{0} is choosing to bat first or last." = "{0} väljer att slå först eller sist.";
@@ -2556,8 +2577,10 @@
 "{0} is off the team." = "{0} har lämnat laget.";
 "{0} joins {1} at {2}." = "{0} går med i {1} på nivå {2}.";
 "{0} km" = "{0} km";
+"{0} kubbs" = "{0} kubbar";
 "{0} kubbs stood up" = "{0} kubbar resta";
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} lämnar planen och kan inte komma tillbaka. Alla andra kan fortfarande gå med via länken.";
+"{0} left the race" = "{0} lämnade loppet";
 "{0} matches today earn chips." = "{0} matcher ger marker idag.";
 "{0} more chip games today" = "{0} spel med marker kvar i dag";
 "{0} more matches earn chips today." = "Ytterligare {0} matcher ger marker idag.";
@@ -2571,6 +2594,7 @@
 "{0} of 8" = "{0} av 8";
 "{0} of {1}" = "{0} av {1}";
 "{0} of {1} badges started" = "{0} av {1} märken påbörjade";
+"{0} of {1} cracks" = "{0} av {1} sprickor";
 "{0} of {1} favorites" = "{0} av {1} favoriter";
 "{0} of {1} kubbs standing" = "{0} av {1} kubbar står";
 "{0} of {1} levels" = "{0} av {1} nivåer";
@@ -2592,6 +2616,8 @@
 "{0} punishment kubbs placed" = "{0} straffkubbar placerade";
 "{0} regulars" = "{0} stamspelare";
 "{0} resigned in the {1}." = "{0} gav upp i {1} omgången.";
+"{0} s ahead" = "{0} s före";
+"{0} s behind" = "{0} s efter";
 "{0} seats free" = "{0} lediga platser";
 "{0} seats open: tap to fill" = "{0} lediga platser. Tryck för att fylla dem";
 "{0} sets these." = "{0} ställer in dessa.";
@@ -2608,9 +2634,11 @@
 "{0} times" = "{0} gånger";
 "{0} to {1}" = "{0} till {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} fällde {1} fältkubbar och {2} baskubbar.";
+"{0} toppled the king early" = "{0} fällde kungen för tidigt";
 "{0} turns" = "{0} omgångar";
 "{0} v {1} with bots" = "{0} mot {1} med bottar";
 "{0} vs {1}" = "{0} mot {1}";
+"{0} wait" = "{0} väntar";
 "{0} was not sent. {1}" = "{0} skickades inte. {1}";
 "{0} watching" = "{0} tittar";
 "{0} win" = "{0} för vinst";
@@ -2643,6 +2671,7 @@
 "{0}'s games" = "Matcher för {0}";
 "{0}'s level" = "Nivå för {0}";
 "{0}'s pitch" = "Plan för {0}";
+"{0}'s time. {1}." = "Tid för {0}. {1}.";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} av {3} i {4}";
 "{0}, game {1}" = "{0}, match {1}";
 "{0}, optional" = "{0}, valfritt";
@@ -2650,6 +2679,9 @@
 "{0}, {1} chips" = "{0}, {1} marker";
 "{0}, {1} of {2} in {3}" = "{0}, {1} av {2} i {3}";
 "{0}. Your profile" = "{0}. Din profil";
+"{0}: {1} of 5 kubbs down" = "{0}: {1} av 5 kubbar fällda";
+"{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} av 5 kubbar fällda, kastpinnar: {2}{3}";
+"{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} av 5 kubbar fällda, kastpinnar: {2}{3}";
 "{0}: {1} plays" = "{0}: {1} spelar";
 "{0}: {1}. Choose another" = "{0}: {1}. Välj ett annat";
 "{0}’ turn" = "Tur för {0}";

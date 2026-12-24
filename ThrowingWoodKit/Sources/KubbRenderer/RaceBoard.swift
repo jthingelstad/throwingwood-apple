@@ -1,0 +1,600 @@
+import Foundation
+import KubbPitch
+import SwiftUI
+
+/// The words and numbers of Speed Kubb's two races (the web's modes/speed/words.js,
+/// pages.js and many-view.js). The race is the engine's: nothing here decides it.
+enum RaceWords {
+  static let kubbs = 5
+
+  /// 42.3, 1:07.9: cut, never rounded up.
+  static func clock(_ ms: Int?, digits: Int = 1) -> String {
+    guard let ms else { return "–" }
+    let whole = max(0, ms), seconds = whole / 1000, minutes = seconds / 60
+    let left = minutes > 0 ? String(format: "%d:%02d", minutes, seconds % 60) : String(seconds)
+    guard digits > 0 else { return left }
+    return left + ScreenWords.shared.decimal("." + String(format: "%03d", whole % 1000).prefix(digits))
+  }
+  static func finish(_ ms: Int) -> String { clock(ms, digits: 2) }
+  /// Two times side by side: hundredths, or thousandths for both where those read the same.
+  static func finishes(_ a: Int?, _ b: Int?) -> (String, String) {
+    let same = a != nil && b != nil && clock(a, digits: 2) == clock(b, digits: 2)
+    return (clock(a, digits: same ? 3 : 2), clock(b, digits: same ? 3 : 2))
+  }
+
+  struct Standing: Equatable { let lead: Int, words: String }
+  /// Who is ahead, from `me`: more down, or level on kubbs the one who got there sooner.
+  static func standing(_ me: RaceScore.Lane, _ them: RaceScore.Lane) -> Standing {
+    let a = me.progress, b = them.progress
+    if a != b {
+      let n = abs(a - b), what = n == 1 ? gameText("1 kubb") : gameText("\(n) kubbs")
+      return a > b ? .init(lead: 1, words: gameText("\(what) ahead")) : .init(lead: -1, words: gameText("\(what) behind"))
+    }
+    let gap = a > 0 && me.times.count >= a && them.times.count >= a ? me.times[a - 1] - them.times[a - 1] : 0
+    guard abs(gap) >= 100 else { return .init(lead: 0, words: ScreenWords.shared.language == .en ? "level" : gameText("race.level")) }
+    let said = ScreenWords.shared.decimal(String(format: "%.1f", Double(abs(gap)) / 1000))
+    return gap < 0 ? .init(lead: 1, words: gameText("\(said) s ahead")) : .init(lead: -1, words: gameText("\(said) s behind"))
+  }
+
+  /// A King Race lane in words, for VoiceOver.
+  static func lane(_ name: String, _ lane: RaceScore.Lane) -> String {
+    let king = lane.time != nil ? gameText(", king down") : lane.out != nil ? ", " + gameText("Out").lowercased()
+      : lane.kingOpen ? gameText(", king open") : ""
+    let down = min(kubbs, lane.progress)
+    return lane.batons == 1 ? gameText("\(name): \(down) of 5 kubbs down, \(lane.batons) baton\(king)")
+      : gameText("\(name): \(down) of 5 kubbs down, \(lane.batons) batons\(king)")
+  }
+  /// A Kubb 99 lane in words, for VoiceOver.
+  static func manyLane(_ name: String, _ lane: RaceScore.Lane, cracksOut: Int) -> String {
+    if lane.out != nil { return name + ": " + gameText("Out").lowercased() }
+    let field = lane.field?.items.count ?? 0, coming = lane.incoming ?? 0
+    var parts = [gameText("\(name): \(lane.downNow) of 5 kubbs down")]
+    if field > 0 { parts.append(gameText("\(field) in the field")) }
+    parts.append(gameText("\(lane.cracks ?? 0) of \(cracksOut) cracks"))
+    if coming > 0 { parts.append(gameText("\(coming) coming")) }
+    return parts.joined(separator: ", ")
+  }
+
+  static func place(_ n: Int) -> String { BaseballWords.ordinal(n) }
+  /// German says "auf Platz 3", with no ordinal.
+  static func finishPlace(_ n: Int) -> String { ScreenWords.shared.language == .de ? String(n) : place(n) }
+}
+
+extension RaceScore.Lane {
+  var times: [Int] { splits?.items ?? [] }
+  /// One for each baseline kubb down, one more for the king.
+  var progress: Int { max(times.count, RaceWords.kubbs - left) }
+  /// The kubbs down on the pitch it plays now: a clear in Kubb 99 sets up a fresh one.
+  var downNow: Int { min(RaceWords.kubbs, max(0, RaceWords.kubbs - left)) }
+}
+
+extension RaceScore {
+  /// King Race's other lane.
+  func other(_ side: String) -> String { side == "B" ? "A" : "B" }
+
+  /// "Bot 4" as its tile says it, a person's own name, or "You".
+  func manyName(_ id: String, me: String?) -> String {
+    guard id != me, let lane = lanes[id] else { return gameText("You") }
+    return lane.cpu ? gameText("Bot \(tag(id))") : lane.name
+  }
+  /// A rival in a letter or two: a computer's number, a person's initials.
+  func tag(_ id: String) -> String {
+    guard let lane = lanes[id] else { return id }
+    if lane.cpu {
+      let digits = String(lane.name.reversed().prefix { $0.isNumber }.reversed())
+      return digits.isEmpty ? "1" : digits
+    }
+    let letters = lane.name.split(separator: " ").compactMap(\.first).prefix(2)
+    return letters.isEmpty ? id : String(letters).uppercased()
+  }
+
+  /// The rivals, the one in most trouble first; those out last, the latest first.
+  func byTrouble(_ me: String) -> [String] {
+    func load(_ lane: Lane) -> Int { (lane.field?.items.count ?? 0) + (lane.incoming ?? 0) }
+    return lanes.keys.filter { $0 != me }.sorted { x, y in
+      guard let a = lanes[x], let b = lanes[y] else { return x < y }
+      if a.done != b.done { return b.done }
+      if a.done { return (a.outAt ?? 0, y) > (b.outAt ?? 0, x) }
+      if a.cracks != b.cracks { return (a.cracks ?? 0) > (b.cracks ?? 0) }
+      return load(a) == load(b) ? x < y : load(a) > load(b)
+    }
+  }
+
+  struct Next: Equatable { var lands = 0, crack = false, wait = 0, air = 0 }
+  /// What a lane's next baton brings, at `t` ms since GO, if it blocks none of them.
+  func next(_ id: String, at t: Int) -> Next {
+    guard let lane = lanes[id], !lane.done, let many else { return Next() }
+    var due = 0, air = 0
+    for sent in lane.waiting?.items ?? [] { if sent.at > t { air += sent.n } else { due += sent.n } }
+    let n = min(due, many.landMax ?? 2)
+    let room = max(0, (many.fieldMax ?? 5) - (lane.field?.items.count ?? 0))
+    let crack = n > room && t >= (many.graceUntil ?? 0)
+    return Next(lands: crack ? n : min(n, room), crack: crack, wait: due - n, air: air)
+  }
+  /// That in words, beside the field: the line, and a small one for the rest.
+  func coming(_ id: String, at t: Int) -> (line: String, more: String) {
+    guard let lane = lanes[id] else { return ("", "") }
+    if lane.out != nil { return (gameText("Out"), "") }
+    let next = next(id, at: t), n = lane.field?.items.count ?? 0, most = many?.fieldMax ?? 5
+    let more = [next.wait > 0 ? gameText("\(next.wait) wait") : nil, next.air > 0 ? gameText("\(next.air) in air") : nil]
+      .compactMap { $0 }.joined(separator: ", ")
+    if next.crack { return (gameText("Next throw: crack"), more) }
+    if next.lands > 0 { return (next.lands == 1 ? gameText("Next throw: \(next.lands) lands") : gameText("Next throw: \(next.lands) land"), more) }
+    if next.air > 0 { return (gameText("\(next.air) in the air"), "") }
+    return (n >= most ? gameText("Full!") : gameText("\(n) of \(most)"), "")
+  }
+  /// 2 when what lands next would put the lane out, 1 with one crack left, else 0.
+  func danger(_ id: String, at t: Int) -> Int {
+    guard let lane = lanes[id], !lane.done, let many, many.cracksOut - (lane.cracks ?? 0) <= 1 else { return 0 }
+    return next(id, at: t).crack ? 2 : 1
+  }
+
+  /// The end card's first words: who won, and how. `me` is nil for somebody watching.
+  func headline(winner: String?, me: String?) -> (title: String, detail: String?) {
+    if let said = deadHeat(winner: winner) {
+      guard many != nil, let me, let place = place(me) else { return said }
+      return (said.title, gameText("You came \(RaceWords.finishPlace(place)) of \(lanes.count)"))
+    }
+    let winner = winner ?? ""
+    let title = winner == me ? gameText("You win") : gameText("\(many == nil ? name(winner, me: me) : manyName(winner, me: me)) wins")
+    if many != nil {
+      if winner == me { return (title, gameText("The last one in")) }
+      return (title, me.flatMap(place).map { gameText("You came \(RaceWords.finishPlace($0)) of \(lanes.count)") })
+    }
+    if how == "time" { return (title, gameText("Most kubbs down at \(RaceWords.clock(limit, digits: 0))")) }
+    let side = me ?? winner, mine = lanes[side]?.out, theirs = lanes[other(side)]?.out
+    if winner == side {
+      if theirs == "early" { return (title, gameText("\(name(other(side), me: me)) toppled the king early")) }
+      if theirs == "left" { return (title, gameText("\(name(other(side), me: me)) left the race")) }
+    } else {
+      if mine == "early" { return (gameText("Early king"), gameText("The king fell before your \(kubbs) kubbs")) }
+      if mine == "left" { return (title, gameText("You left the race")) }
+    }
+    return (title, nil)
+  }
+  func name(_ id: String, me: String?) -> String {
+    id == me ? gameText("You") : lanes[id]?.shownName ?? gameText("Lane \(id)")
+  }
+  func place(_ id: String) -> Int? {
+    lanes[id]?.place ?? order?.firstIndex(of: id).map { $0 + 1 }
+  }
+
+  /// The big time on King Race's end card, and the line under it.
+  func bigTime(me: String?) -> (time: String, under: String?) {
+    let side = me ?? winner ?? "A", other = other(side)
+    guard let mine = lanes[side] else { return ("–", nil) }
+    let theirs = lanes[other]?.time
+    if mine.time != nil { return (RaceWords.finishes(mine.time, theirs).0, nil) }
+    if mine.out != nil { return (gameText("Out"), nil) }
+    if how == "time" || theirs == nil { return (RaceWords.clock(limit, digits: 0), nil) }
+    guard me != nil else { return (RaceWords.finishes(theirs, nil).0, nil) }
+    let got = mine.progress >= kubbs ? gameText("Your king was open") : gameText("You had \(mine.progress) of \(kubbs) kubbs down")
+    return (RaceWords.finishes(theirs, nil).0, gameText("\(name(other, me: me))'s time. \(got)."))
+  }
+}
+
+/// This device's best King Race: a finished time, never a race lost to an early king.
+enum RaceBest {
+  static let key = "tw.speed.best.kingrace"
+  /// Keeps `ms` where it is the best, and says so.
+  static func keep(_ ms: Int?, in defaults: UserDefaults) -> String? {
+    let before = (defaults.object(forKey: key) as? Int).flatMap { $0 > 0 ? $0 : nil }
+    if let ms, ms > 0, before == nil || ms < before! {
+      defaults.set(ms, forKey: key)
+      return before.map { gameText("New best, \(RaceWords.finish($0 - ms)) faster") } ?? gameText("Your first King Race time")
+    }
+    return before.map { gameText("Your best \(RaceWords.finish($0))") }
+  }
+}
+
+// MARK: - The parts
+
+private func hex(_ n: Int) -> Color {
+  Color(red: Double(n >> 16 & 255) / 255, green: Double(n >> 8 & 255) / 255, blue: Double(n & 255) / 255)
+}
+private let raceInk = hex(0x16130f), racePaper = hex(0xfbf6ea), raceMe = hex(0xffd23f), raceThem = hex(0x3b82f6)
+private let raceAhead = hex(0x4fe08f), raceBehind = hex(0xff6f61), raceSlate = hex(0x232a35)
+/// The rivals' colours in lane order; each always stands with the rival's number.
+private let rivals = [0x3b82f6, 0xf08a24, 0x8b5cf6, 0x12a5a0, 0xe64f9c, 0x8a5a3c, 0x64748b].map(hex)
+
+private func raceFace(_ size: CGFloat) -> Font { .custom("LondrinaSolid-Black", fixedSize: size) }
+
+/// Words over the pitch with an ink edge and no plate.
+struct InkWord: View {
+  let text: String
+  let size: CGFloat
+  var color = racePaper
+  var edge: CGFloat = 2.5
+  var body: some View {
+    let face = Text(text).font(raceFace(size)).monospacedDigit().lineLimit(1)
+    ZStack {
+      ForEach(0..<12, id: \.self) { i in
+        let a = Double(i) * .pi / 6
+        face.foregroundStyle(raceInk).offset(x: cos(a) * edge, y: sin(a) * edge)
+      }
+      face.foregroundStyle(color)
+    }
+    .padding(edge)
+    .fixedSize()
+  }
+}
+
+private struct KubbPip: View {
+  let height: CGFloat
+  var down = false
+  var color = raceMe
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: height * 0.07)
+    shape.fill(down ? color : racePaper.opacity(0.42))
+      .overlay(alignment: .top) { Rectangle().fill(down ? raceInk : racePaper.opacity(0.42)).frame(height: height * 0.24) }
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(raceInk, lineWidth: max(1.2, height * 0.09)) }
+      .frame(width: height * 0.54, height: height)
+  }
+}
+
+private struct KingShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    var p = Path()
+    let points: [(CGFloat, CGFloat)] = [(5, 28), (5, 11), (2.5, 11), (4, 2.5), (8.2, 7.1), (11, 1.6), (13.8, 7.1), (18, 2.5),
+                                        (19.5, 11), (17, 11), (17, 28)]
+    p.addLines(points.map { CGPoint(x: rect.minX + $0.0 / 22 * rect.width, y: rect.minY + $0.1 / 30 * rect.height) })
+    p.closeSubpath()
+    return p
+  }
+}
+
+private struct KingPip: View {
+  let height: CGFloat
+  let color: Color
+  let strong: Bool
+  var body: some View {
+    KingShape().fill(color).overlay { KingShape().stroke(raceInk, style: .init(lineWidth: max(1.2, height * 0.08), lineJoin: .round)) }
+      .opacity(strong ? 1 : 0.6).frame(width: height * 0.73, height: height)
+  }
+}
+
+private struct BatonPip: View {
+  let height: CGFloat
+  var body: some View {
+    Capsule().fill(hex(0xecd09a)).overlay { Capsule().strokeBorder(raceInk, lineWidth: max(1, height * 0.08)) }
+      .frame(width: height * 0.4, height: height)
+  }
+}
+
+private struct Pips: View {
+  let lane: RaceScore.Lane, down: Int, height: CGFloat, color: Color
+  var body: some View {
+    HStack(spacing: 3) {
+      ForEach(0..<RaceWords.kubbs, id: \.self) { KubbPip(height: height, down: $0 < down, color: color) }
+      KingPip(height: height * 1.08,
+              color: lane.out != nil ? raceBehind : lane.time != nil || lane.kingOpen ? color : racePaper.opacity(0.42),
+              strong: lane.kingOpen || lane.time != nil || lane.out != nil).padding(.leading, 4)
+    }
+  }
+}
+
+private struct Cracks: View {
+  let n: Int, of: Int, size: CGFloat
+  var color = raceBehind
+  var body: some View {
+    HStack(spacing: size * 0.45) {
+      ForEach(0..<max(0, of), id: \.self) { i in
+        Circle().fill(i < n ? color : .clear).strokeBorder(i < n ? color : racePaper, lineWidth: max(1.2, size * 0.16))
+          .frame(width: size, height: size)
+      }
+    }
+  }
+}
+
+// MARK: - The header
+
+/// A race over the pitch (the web's speed/hud.js and many-hud.js): King Race's clock with
+/// both lanes under it, or Kubb 99's place, rivals and field.
+struct RaceHeader: View {
+  let race: RaceScore
+  /// Your lane; a watcher is shown the first without owning it.
+  let me: String?
+  var note: String?
+  var short = false
+  /// ms since GO, read as the clock is drawn.
+  let clock: @MainActor () -> Int
+
+  var body: some View {
+    Sized(race: race, me: me, note: note, short: short, clock: clock)
+      .dynamicTypeSize(.xSmall ... .accessibility1)
+  }
+
+  private struct Sized: View {
+    let race: RaceScore, me: String?, note: String?, short: Bool
+    let clock: @MainActor () -> Int
+    @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
+    private var scale: CGFloat { min(scaled, 1.3) * (short ? 0.82 : 1) }
+    private var side: String { me ?? race.lane ?? "A" }
+
+    var body: some View {
+      TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+        let now = max(0, clock())
+        VStack(alignment: race.many == nil ? .center : .leading, spacing: 4) {
+          if race.many == nil { king(now) } else { many(now) }
+          if let note {
+            Text(note).font(raceFace(15 * scale)).foregroundStyle(racePaper).lineLimit(2).minimumScaleFactor(0.8)
+              .padding(.horizontal, 12).padding(.vertical, 4).background(raceInk, in: RoundedRectangle(cornerRadius: 14))
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: race.many == nil ? .center : .leading)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(spoken)
+      .accessibilityAddTraits(.isStaticText)
+    }
+
+    private var spoken: String {
+      let ids = race.many == nil ? [side, race.other(side)] : [side] + race.byTrouble(side)
+      let lanes = ids.compactMap { id -> String? in
+        guard let lane = race.lanes[id] else { return nil }
+        return race.many.map { RaceWords.manyLane(race.manyName(id, me: me ?? side), lane, cracksOut: $0.cracksOut) }
+          ?? RaceWords.lane(race.name(id, me: me), lane)
+      }
+      return ([race.game == "many" ? "Kubb 99" : "King Race", note].compactMap { $0 } + lanes).joined(separator: ". ")
+    }
+
+    // King Race
+
+    @ViewBuilder private func king(_ now: Int) -> some View {
+      if let mine = race.lanes[side], let theirs = race.lanes[race.other(side)] {
+        InkWord(text: RaceWords.clock(mine.time ?? now), size: 54 * scale, color: mine.time == nil ? racePaper : raceMe, edge: 4)
+        let photo = race.phase == "photo"
+        if photo || race.phase == "race", photo || mine.progress + theirs.progress > 0 {
+          let gap = RaceWords.standing(mine, theirs)
+          InkWord(text: photo ? gameText("Photo finish") : gap.words, size: 19 * scale,
+                  color: photo ? raceMe : gap.lead > 0 ? raceAhead : gap.lead < 0 ? raceBehind : racePaper)
+        }
+        Grid(alignment: .leading, horizontalSpacing: 7, verticalSpacing: 3) {
+          row(side, mine, color: raceMe, big: true)
+          row(race.other(side), theirs, color: raceThem, big: false)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 5)
+        .background(raceInk.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
+      }
+    }
+
+    private func row(_ id: String, _ lane: RaceScore.Lane, color: Color, big: Bool) -> some View {
+      GridRow {
+        Text(race.name(id, me: me)).font(raceFace((big ? 16 : 14) * scale))
+          .foregroundStyle(lane.out == nil ? racePaper : raceBehind)
+          .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 112 * scale, alignment: .trailing)
+          .fixedSize(horizontal: true, vertical: false).gridColumnAlignment(.trailing)
+        Pips(lane: lane, down: lane.progress, height: (big ? 24 : 18) * scale, color: color)
+        HStack(spacing: 3) {
+          BatonPip(height: (big ? 19 : 15) * scale)
+          Text(String(lane.batons)).font(raceFace((big ? 16 : 14) * scale)).monospacedDigit()
+            .foregroundStyle(lane.out == nil ? racePaper : raceBehind)
+        }.fixedSize()
+      }
+    }
+
+    // Kubb 99
+
+    @ViewBuilder private func many(_ now: Int) -> some View {
+      if let mine = race.lanes[side], let rules = race.many {
+        let danger = race.danger(side, at: now)
+        HStack(spacing: 8) {
+          HStack(alignment: .lastTextBaseline, spacing: 2) {
+            if let place = race.place(side) {
+              InkWord(text: RaceWords.place(place), size: 42 * scale, color: danger > 0 ? raceBehind : raceMe, edge: 3.5)
+            }
+            InkWord(text: gameText("of \(race.lanes.count)"), size: 18 * scale)
+          }
+          VStack(alignment: .leading, spacing: 0) {
+            InkWord(text: RaceWords.clock(now), size: 22 * scale)
+            if danger > 0 {
+              Text(danger == 2 ? gameText("Last crack coming") : gameText("One crack left")).font(raceFace(16 * scale))
+                .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 7).padding(.vertical, 3)
+                .background(hex(0xc62f22), in: RoundedRectangle(cornerRadius: 4))
+            } else {
+              HStack(spacing: 2) {
+                InkWord(text: "x\(rules.pressure)", size: 17 * scale,
+                        color: rules.pressure > 2 ? raceBehind : rules.pressure == 2 ? raceMe : racePaper)
+                if let next = rules.pressureNext, next > now, next - now <= 10_000 {
+                  InkWord(text: gameText("x\(rules.pressure + 1) in \((next - now + 999) / 1000) s"), size: 17 * scale, edge: 2)
+                }
+              }
+            }
+          }
+        }
+        HStack(spacing: 3) { ForEach(race.byTrouble(side), id: \.self) { tile($0, now) } }
+        plate(mine, rules, now)
+      }
+    }
+
+    private func color(_ id: String) -> Color {
+      let others = race.lanes.keys.filter { $0 != side }.sorted()
+      return rivals[(others.firstIndex(of: id) ?? 0) % rivals.count]
+    }
+
+    private func tile(_ id: String, _ now: Int) -> some View {
+      let lane = race.lanes[id], out = lane?.done != false
+      let attacks = race.many?.attacks?.items ?? []
+      let atMe = !out && attacks.contains { $0.from == id && $0.to == side && $0.at > now }
+      let hit = !out && attacks.last { $0.from == side }?.to == id
+      return VStack(spacing: 0) {
+        Text(race.tag(id)).font(raceFace(15 * scale)).foregroundStyle(.white).shadow(color: raceInk, radius: 1)
+          .frame(maxWidth: .infinity).frame(height: 17 * scale).background(out ? hex(0x6b7280) : color(id))
+        Cracks(n: lane?.cracks ?? 0, of: race.many?.cracksOut ?? 3, size: 6 * scale, color: atMe ? raceInk : raceBehind).padding(.vertical, 3)
+      }
+      .frame(width: 33 * scale)
+      .background(atMe ? raceBehind : raceSlate)
+      .overlay {
+        if out { Rectangle().fill(.white).frame(height: 2).rotationEffect(.degrees(-40)) }
+      }
+      .clipShape(RoundedRectangle(cornerRadius: 4))
+      .overlay { if hit { RoundedRectangle(cornerRadius: 4).stroke(racePaper, lineWidth: 2) } }
+      .opacity(out ? 0.5 : 1)
+    }
+
+    private func plate(_ mine: RaceScore.Lane, _ rules: RaceScore.Many, _ now: Int) -> some View {
+      let next = race.next(side, at: now), said = race.coming(side, at: now)
+      let field = mine.field?.items.map(\.from) ?? []
+      let landing = (mine.waiting?.items ?? []).flatMap { Array(repeating: $0.from, count: $0.n) }.prefix(next.lands)
+      let slots = field.map { ($0, true) } + landing.map { (Optional($0), false) }
+      let most = rules.fieldMax ?? 5
+      let warn = next.crack || field.count >= most
+      return VStack(alignment: .leading, spacing: 4) {
+        HStack {
+          Pips(lane: mine, down: mine.downNow, height: 24 * scale, color: raceMe)
+          Spacer(minLength: 8)
+          Cracks(n: mine.cracks ?? 0, of: rules.cracksOut, size: 15 * scale)
+        }
+        HStack(spacing: 7) {
+          HStack(spacing: 2) {
+            ForEach(0..<most, id: \.self) { i in
+              let slot = slots.indices.contains(i) ? slots[i] : nil
+              let paint = slot.flatMap(\.0).map(color) ?? racePaper.opacity(0.14)
+              RoundedRectangle(cornerRadius: 2).fill(slot?.1 == false ? .clear : paint)
+                .strokeBorder(slot?.1 == false ? paint : .clear, lineWidth: 2)
+                .overlay {
+                  if let from = slot?.0 { Text(race.tag(from)).font(raceFace(13 * scale)).foregroundStyle(.white).minimumScaleFactor(0.6) }
+                }
+                .frame(width: 17 * scale, height: 19 * scale)
+            }
+          }
+          Spacer(minLength: 2)
+          VStack(alignment: .trailing, spacing: 0) {
+            Text(said.line).font(raceFace(16 * scale)).foregroundStyle(warn ? raceBehind : next.lands > 0 ? raceMe : racePaper)
+            if !said.more.isEmpty { Text(said.more).font(raceFace(12 * scale)).foregroundStyle(racePaper) }
+          }.lineLimit(1).minimumScaleFactor(0.6)
+        }.frame(height: 30 * scale)
+      }
+      .padding(.horizontal, 8).padding(.vertical, 4)
+      .frame(width: 249 * scale)
+      .background(raceSlate)
+      .overlay(alignment: .bottom) { Rectangle().fill(warn ? raceBehind : raceMe).frame(height: 3) }
+      .clipShape(RoundedRectangle(cornerRadius: 4))
+      .opacity(mine.out == nil ? 1 : 0.6)
+    }
+  }
+}
+
+/// The count to GO, big over the pitch: 3, 2, 1, then GO for a moment. VoiceOver hears it
+/// from HandSpeech.
+struct RaceCount: View {
+  let race: RaceScore
+  let clock: @MainActor () -> Int
+  /// ms since GO at which GO is gone.
+  static let stays = 900
+  static func word(_ ms: Int, countdown: Int) -> String? {
+    if ms >= stays { return nil }
+    return ms >= 0 ? gameText("GO") : String(min(3, max(1, (-ms * 3 + countdown - 1) / max(1, countdown))))
+  }
+  var body: some View {
+    TimelineView(.periodic(from: .now, by: 0.05)) { _ in
+      let ms = clock()
+      if race.phase != "over", race.phase != "photo", let word = Self.word(ms, countdown: race.countdown) {
+        InkWord(text: word, size: 120, color: ms >= 0 ? raceAhead : hex(0xf25c54), edge: 6)
+      }
+    }
+    .accessibilityHidden(true).allowsHitTesting(false)
+  }
+}
+
+// MARK: - The end
+
+/// A finished race on the end card: King Race's time and splits, Kubb 99's standings.
+struct RaceFinal: View {
+  let race: RaceScore
+  let me: String?
+  /// Your best, or that this was it.
+  var best: String?
+  /// While a close finish is looked at, and when it stays too close, no place is said.
+  var placed = true
+  private let ink = raceInk
+
+  var body: some View {
+    if race.many == nil { king } else { many }
+  }
+
+  private var side: String { me ?? race.winner ?? race.lane ?? "A" }
+
+  @ViewBuilder private var king: some View {
+    let big = race.bigTime(me: me), other = race.other(side)
+    VStack(spacing: 4) {
+      InkWord(text: big.time, size: 64, color: raceMe, edge: 4).accessibilityLabel(big.time).accessibilityIdentifier("hand.raceTime")
+      if let under = big.under { Text(under).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+      if let best { Text(best).font(.subheadline.bold()) }
+    }.frame(maxWidth: .infinity)
+    if let mine = race.lanes[side], let theirs = race.lanes[other] {
+      Grid(alignment: .trailing, horizontalSpacing: 3, verticalSpacing: 6) {
+        GridRow {
+          Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+          ForEach(0..<6, id: \.self) { i in
+            if i < 5 { KubbPip(height: 18, down: true, color: hex(0xecd09a)) } else { KingPip(height: 20, color: raceMe, strong: true) }
+          }
+          BatonPip(height: 18)
+        }
+        splits(side, mine, theirs)
+        Rectangle().fill(ink.opacity(0.25)).frame(height: 1).gridCellUnsizedAxes(.horizontal)
+        splits(other, theirs, mine)
+      }
+      .dynamicTypeSize(...DynamicTypeSize.large)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel([side, other].map(spoken).joined(separator: ". "))
+      .accessibilityIdentifier("hand.splits")
+    }
+  }
+
+  private func at(_ lane: RaceScore.Lane, _ i: Int) -> Int? { i == 5 ? lane.time : lane.times.indices.contains(i) ? lane.times[i] : nil }
+
+  private func splits(_ id: String, _ lane: RaceScore.Lane, _ rival: RaceScore.Lane) -> some View {
+    GridRow {
+      Text(race.name(id, me: me)).font(.system(size: 13, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
+        .frame(width: 62, alignment: .leading)
+      ForEach(0..<6, id: \.self) { i in
+        let t = at(lane, i), o = at(rival, i), faster = t != nil && (o == nil || t! < o!)
+        Text(RaceWords.finishes(t, o).0).font(.system(size: 12, weight: faster ? .bold : .medium)).monospacedDigit()
+          .foregroundStyle(faster ? hex(0x0c7a3e) : ink).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
+      }
+      Text(String(lane.batons)).font(.system(size: 12, weight: .medium)).monospacedDigit().frame(minWidth: 16, alignment: .trailing)
+    }
+  }
+
+  private func spoken(_ id: String) -> String {
+    guard let lane = race.lanes[id] else { return "" }
+    let times = (0..<6).compactMap { i in
+      at(lane, i).map { (i < 5 ? gameText("Kubb \(i + 1)") : gameText("King")) + " " + RaceWords.finish($0) }
+    }
+    return ([race.name(id, me: me)] + times + [gameText("Batons") + " \(lane.batons)"]).joined(separator: ", ")
+  }
+
+  private var many: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(gameText("Final standings")).font(.headline)
+      Grid(alignment: .trailing, horizontalSpacing: 6, verticalSpacing: 6) {
+        GridRow {
+          Text("").gridCellColumns(2)
+          ForEach([gameText("Cracks"), gameText("Sent"), gameText("Put out"), gameText("Out at")], id: \.self) {
+            Text($0).lineLimit(2).multilineTextAlignment(.trailing).minimumScaleFactor(0.6)
+          }
+        }.font(.system(size: 11, weight: .semibold))
+        ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
+          if let lane = race.lanes[id] {
+            GridRow {
+              Text(placed || i > 1 ? String(lane.place ?? i + 1) : "–").monospacedDigit()
+              Text(race.manyName(id, me: side)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading)
+              Text(lane.out == "early" ? gameText("Early king") : "\(lane.cracks ?? 0)/\(race.many?.cracksOut ?? 3)")
+                .lineLimit(1).minimumScaleFactor(0.6)
+              Text(String(lane.sent ?? 0)).monospacedDigit()
+              Text(String(lane.ko ?? 0)).monospacedDigit()
+              Text(lane.outAt.map { RaceWords.clock($0) } ?? "").monospacedDigit().lineLimit(1)
+            }
+            .font(.system(size: 14, weight: id == side ? .bold : .regular))
+            .padding(.vertical, 1)
+            .accessibilityElement(children: .combine)
+          }
+        }
+      }
+      .dynamicTypeSize(...DynamicTypeSize.large)
+    }
+    .accessibilityElement(children: .contain).accessibilityIdentifier("hand.standings")
+  }
+}

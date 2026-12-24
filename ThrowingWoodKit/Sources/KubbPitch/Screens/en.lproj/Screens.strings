@@ -44,6 +44,7 @@
 "1 friend ready" = "1 friend ready";
 "1 game" = "1 game";
 "1 game with you" = "1 game with you";
+"1 kubb" = "1 kubb";
 "1 more chip game today" = "1 more chip game today";
 "1 more match earns chips today." = "1 more match earns chips today.";
 "1 number typed" = "1 number typed";
@@ -345,6 +346,7 @@
 "Bot" = "Bot";
 "Bot level" = "Bot level";
 "Bot throws" = "Bot throws";
+"Bot {0}" = "Bot {0}";
 "Bot's speed" = "Bot's speed";
 "Bottom" = "Bottom";
 "Bottom button" = "Bottom button";
@@ -850,6 +852,7 @@
 "Kubb in turns, with innings and runs: not baseball with a bat. Same wood, same throw." = "Kubb in turns, with innings and runs: not baseball with a bat. Same wood, same throw.";
 "Kubb night" = "Kubb night";
 "Kubb with power" = "Kubb with power";
+"Kubb {0}" = "Kubb {0}";
 "Kubberwheel" = "Kubberwheel";
 "Kubbs" = "Kubbs";
 "Kubbs are coming to you. They land as you throw." = "Kubbs are coming to you. They land as you throw.";
@@ -869,6 +872,7 @@
 "LOW AND HARD, NO FLIP." = "LOW AND HARD, NO FLIP.";
 "LOW AND HARD." = "LOW AND HARD.";
 "Lag" = "Lag";
+"Lane {0}" = "Lane {0}";
 "Last Baton" = "Last Baton";
 "Last crack coming" = "Last crack coming";
 "Last game" = "Last game";
@@ -965,6 +969,7 @@
 "More of yours" = "More of yours";
 "More ways to play" = "More ways to play";
 "Most games" = "Most games";
+"Most kubbs down at {0}" = "Most kubbs down at {0}";
 "Most used" = "Most used";
 "Most used here" = "Most used here";
 "Move to Team {0}" = "Move to Team {0}";
@@ -1018,12 +1023,15 @@
 "New" = "New";
 "New Match" = "New Match";
 "New badge levels" = "New badge levels";
+"New best, {0} faster" = "New best, {0} faster";
 "New in the shop" = "New in the shop";
 "New pitch" = "New pitch";
 "New rules, new game" = "New rules, new game";
 "Newsletter" = "Newsletter";
 "Next" = "Next";
 "Next throw: crack" = "Next throw: crack";
+"Next throw: {0} land" = "Next throw: {0} land";
+"Next throw: {0} lands" = "Next throw: {0} lands";
 "Next up" = "Next up";
 "Next: {0}" = "Next: {0}";
 "Next: {0} · {1}" = "Next: {0} · {1}";
@@ -1848,6 +1856,7 @@
 "The kept game could not be resumed:" = "The kept game could not be resumed:";
 "The kept match could not be resumed:" = "The kept match could not be resumed:";
 "The king" = "The king";
+"The king fell before your {0} kubbs" = "The king fell before your {0} kubbs";
 "The king fell too soon" = "The king fell too soon";
 "The king fills the power meter and shorts out." = "The king fills the power meter and shorts out.";
 "The king is in the way" = "The king is in the way";
@@ -2272,6 +2281,7 @@
 "You are signed out." = "You are signed out.";
 "You are the host now" = "You are the host now";
 "You are watching" = "You are watching";
+"You came {0} of {1}" = "You came {0} of {1}";
 "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned." = "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned.";
 "You can play" = "You can play";
 "You can watch it, and play" = "You can watch it, and play";
@@ -2280,6 +2290,7 @@
 "You follow every pitch you play on, but the house pitches, so you can find it again. UNFOLLOW takes one off." = "You follow every pitch you play on, but the house pitches, so you can find it again. UNFOLLOW takes one off.";
 "You follow every pitch you play on, but the house pitches. Your {0} tells you when one is playing; UNFOLLOW stops it." = "You follow every pitch you play on, but the house pitches. Your {0} tells you when one is playing; UNFOLLOW stops it.";
 "You get a note when it is your turn." = "You get a note when it is your turn.";
+"You had {0} of {1} kubbs down" = "You had {0} of {1} kubbs down";
 "You have an unfinished match" = "You have an unfinished match";
 "You have eight favorites. Take one off first." = "You have eight favorites. Take one off first.";
 "You have every emote. Nice!" = "You have every emote. Nice!";
@@ -2306,6 +2317,7 @@
 "Your account is deleted." = "Your account is deleted.";
 "Your badges" = "Your badges";
 "Your baton came to rest closest to the king." = "Your baton came to rest closest to the king.";
+"Your best {0}" = "Your best {0}";
 "Your chips" = "Your chips";
 "Your chips today" = "Your chips today";
 "Your chips, {0}" = "Your chips, {0}";
@@ -2444,6 +2456,7 @@
 "nobody yet" = "nobody yet";
 "none" = "none";
 "not sent" = "not sent";
+"of {0}" = "of {0}";
 "off" = "off";
 "on" = "on";
 "one" = "one";
@@ -2457,6 +2470,7 @@
 "punishment kubb" = "punishment kubb";
 "punishment kubbs" = "punishment kubbs";
 "race again" = "race again";
+"race.level" = "race.level";
 "raise auto" = "raise auto";
 "raise {0}" = "raise {0}";
 "raises" = "raises";
@@ -2506,6 +2520,7 @@
 "with {0}" = "with {0}";
 "without a game" = "without a game";
 "won" = "won";
+"x{0} in {1} s" = "x{0} in {1} s";
 "you" = "you";
 "you play here too" = "you play here too";
 "you played 1" = "you played 1";
@@ -2527,15 +2542,18 @@
 "{0} OUT: THROW AGAIN" = "{0} OUT: THROW AGAIN";
 "{0} PUNISHMENT KUBBS" = "{0} PUNISHMENT KUBBS";
 "{0} RESIGNED. THE GAME ENDS ON THEIR TURN." = "{0} RESIGNED. THE GAME ENDS ON THEIR TURN.";
+"{0} ahead" = "{0} ahead";
 "{0} and {1} more playing" = "{0} and {1} more playing";
 "{0} at {1}" = "{0} at {1}";
 "{0} badge, {1}" = "{0} badge, {1}";
 "{0} batons left" = "{0} batons left";
+"{0} behind" = "{0} behind";
 "{0} beta bonus" = "{0} beta bonus";
 "{0} bots" = "{0} bots";
 "{0} chip games today" = "{0} chip games today";
 "{0} chips" = "{0} chips";
 "{0} chips. Open the Locker" = "{0} chips. Open the Locker";
+"{0} coming" = "{0} coming";
 "{0} days ago" = "{0} days ago";
 "{0} degrees" = "{0} degrees";
 "{0} degrees down" = "{0} degrees down";
@@ -2549,6 +2567,9 @@
 "{0} has not thrown for a week" = "{0} has not thrown for a week";
 "{0} hit the king" = "{0} hit the king";
 "{0} icon" = "{0} icon";
+"{0} in air" = "{0} in air";
+"{0} in the air" = "{0} in the air";
+"{0} in the field" = "{0} in the field";
 "{0} innings" = "{0} innings";
 "{0} is away. It is their turn: it keeps for a week." = "{0} is away. It is their turn: it keeps for a week.";
 "{0} is choosing to bat first or last." = "{0} is choosing to bat first or last.";
@@ -2556,8 +2577,10 @@
 "{0} is off the team." = "{0} is off the team.";
 "{0} joins {1} at {2}." = "{0} joins {1} at {2}.";
 "{0} km" = "{0} km";
+"{0} kubbs" = "{0} kubbs";
 "{0} kubbs stood up" = "{0} kubbs stood up";
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link.";
+"{0} left the race" = "{0} left the race";
 "{0} matches today earn chips." = "{0} matches today earn chips.";
 "{0} more chip games today" = "{0} more chip games today";
 "{0} more matches earn chips today." = "{0} more matches earn chips today.";
@@ -2571,6 +2594,7 @@
 "{0} of 8" = "{0} of 8";
 "{0} of {1}" = "{0} of {1}";
 "{0} of {1} badges started" = "{0} of {1} badges started";
+"{0} of {1} cracks" = "{0} of {1} cracks";
 "{0} of {1} favorites" = "{0} of {1} favorites";
 "{0} of {1} kubbs standing" = "{0} of {1} kubbs standing";
 "{0} of {1} levels" = "{0} of {1} levels";
@@ -2592,6 +2616,8 @@
 "{0} punishment kubbs placed" = "{0} punishment kubbs placed";
 "{0} regulars" = "{0} regulars";
 "{0} resigned in the {1}." = "{0} resigned in the {1}.";
+"{0} s ahead" = "{0} s ahead";
+"{0} s behind" = "{0} s behind";
 "{0} seats free" = "{0} seats free";
 "{0} seats open: tap to fill" = "{0} seats open: tap to fill";
 "{0} sets these." = "{0} sets these.";
@@ -2608,9 +2634,11 @@
 "{0} times" = "{0} times";
 "{0} to {1}" = "{0} to {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} took {1} field and {2} base kubbs.";
+"{0} toppled the king early" = "{0} toppled the king early";
 "{0} turns" = "{0} turns";
 "{0} v {1} with bots" = "{0} v {1} with bots";
 "{0} vs {1}" = "{0} vs {1}";
+"{0} wait" = "{0} wait";
 "{0} was not sent. {1}" = "{0} was not sent. {1}";
 "{0} watching" = "{0} watching";
 "{0} win" = "{0} win";
@@ -2643,6 +2671,7 @@
 "{0}'s games" = "{0}'s games";
 "{0}'s level" = "{0}'s level";
 "{0}'s pitch" = "{0}'s pitch";
+"{0}'s time. {1}." = "{0}'s time. {1}.";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} of {3} in {4}";
 "{0}, game {1}" = "{0}, game {1}";
 "{0}, optional" = "{0}, optional";
@@ -2650,6 +2679,9 @@
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} of {2} in {3}";
 "{0}. Your profile" = "{0}. Your profile";
+"{0}: {1} of 5 kubbs down" = "{0}: {1} of 5 kubbs down";
+"{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} of 5 kubbs down, {2} batons{3}";
+"{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} of 5 kubbs down, {2} baton{3}";
 "{0}: {1} plays" = "{0}: {1} plays";
 "{0}: {1}. Choose another" = "{0}: {1}. Choose another";
 "{0}’ turn" = "{0}’ turn";

@@ -44,6 +44,7 @@
 "1 friend ready" = "1 amigo listo";
 "1 game" = "1 partida";
 "1 game with you" = "1 partida contigo";
+"1 kubb" = "1 kubb";
 "1 more chip game today" = "1 partida más con fichas hoy";
 "1 more match earns chips today." = "Hoy puedes ganar fichas en 1 partida más.";
 "1 number typed" = "1 dígito ingresado";
@@ -345,6 +346,7 @@
 "Bot" = "Bot";
 "Bot level" = "Nivel del bot";
 "Bot throws" = "Lanza el bot";
+"Bot {0}" = "Bot {0}";
 "Bot's speed" = "Velocidad del bot";
 "Bottom" = "Parte baja";
 "Bottom button" = "Botón inferior";
@@ -850,6 +852,7 @@
 "Kubb in turns, with innings and runs: not baseball with a bat. Same wood, same throw." = "Kubb por turnos con entradas y carreras, sin bate de béisbol. La misma madera, el mismo lanzamiento.";
 "Kubb night" = "Noche de kubb";
 "Kubb with power" = "Kubb con potencia";
+"Kubb {0}" = "Kubb {0}";
 "Kubberwheel" = "Rueda de kubbs";
 "Kubbs" = "Kubbs";
 "Kubbs are coming to you. They land as you throw." = "Te llegan kubbs. Aterrizan mientras lanzas.";
@@ -869,6 +872,7 @@
 "LOW AND HARD, NO FLIP." = "RASO Y FUERTE, SIN GIRO.";
 "LOW AND HARD." = "RASO Y FUERTE.";
 "Lag" = "Lanzamiento inicial";
+"Lane {0}" = "Carril {0}";
 "Last Baton" = "Último palo";
 "Last crack coming" = "Se acerca la última grieta";
 "Last game" = "Última partida";
@@ -965,6 +969,7 @@
 "More of yours" = "Más de los tuyos";
 "More ways to play" = "Más formas de jugar";
 "Most games" = "Más partidas jugadas";
+"Most kubbs down at {0}" = "Más kubbs derribados en {0}";
 "Most used" = "Más usados";
 "Most used here" = "Más usados aquí";
 "Move to Team {0}" = "Pasar al equipo {0}";
@@ -1018,12 +1023,15 @@
 "New" = "Nuevo";
 "New Match" = "Nueva partida";
 "New badge levels" = "Nuevos niveles de insignias";
+"New best, {0} faster" = "Nuevo récord, {0} menos";
 "New in the shop" = "Novedades de la tienda";
 "New pitch" = "Nuevo campo";
 "New rules, new game" = "Nuevas reglas, nueva partida";
 "Newsletter" = "Boletín";
 "Next" = "Siguiente";
 "Next throw: crack" = "Luego: una grieta";
+"Next throw: {0} land" = "Luego caen {0}";
+"Next throw: {0} lands" = "Luego caen {0}";
 "Next up" = "A continuación";
 "Next: {0}" = "Siguiente: {0}";
 "Next: {0} · {1}" = "Siguiente: {0} · {1}";
@@ -1848,6 +1856,7 @@
 "The kept game could not be resumed:" = "No se pudo reanudar la partida guardada:";
 "The kept match could not be resumed:" = "No se pudo retomar la partida guardada:";
 "The king" = "El rey";
+"The king fell before your {0} kubbs" = "El rey cayó antes que tus {0} kubbs";
 "The king fell too soon" = "El rey cayó demasiado pronto";
 "The king fills the power meter and shorts out." = "El rey llena el medidor de potencia y sufre un cortocircuito.";
 "The king is in the way" = "El rey está en medio";
@@ -2272,6 +2281,7 @@
 "You are signed out." = "Cerraste sesión.";
 "You are the host now" = "Ahora eres el anfitrión";
 "You are watching" = "Estás viendo la partida";
+"You came {0} of {1}" = "Quedaste en el puesto {0} de {1}";
 "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned." = "Puedes seguir esperando o terminar la partida ahora. La victoria será tuya, como si {0} se hubiera rendido.";
 "You can play" = "Puedes jugar";
 "You can watch it, and play" = "Puedes verla y jugar";
@@ -2280,6 +2290,7 @@
 "You follow every pitch you play on, but the house pitches, so you can find it again. UNFOLLOW takes one off." = "Sigues todos los campos en los que juegas, salvo los campos de la casa, para que puedas volver a encontrarlos. Pulsa DEJAR DE SEGUIR para quitar uno de la lista.";
 "You follow every pitch you play on, but the house pitches. Your {0} tells you when one is playing; UNFOLLOW stops it." = "Sigues todos los campos en los que juegas, salvo los campos de la casa. Tu {0} te avisa cuando hay una partida en uno de ellos. Pulsa DEJAR DE SEGUIR para dejar de recibir avisos de ese campo.";
 "You get a note when it is your turn." = "Recibes un aviso cuando te toca jugar.";
+"You had {0} of {1} kubbs down" = "Derribaste {0} de {1} kubbs";
 "You have an unfinished match" = "Tienes una partida sin terminar";
 "You have eight favorites. Take one off first." = "Ya tienes ocho favoritos. Primero quita uno.";
 "You have every emote. Nice!" = "Ya tienes todos los gestos. ¡Genial!";
@@ -2306,6 +2317,7 @@
 "Your account is deleted." = "Se eliminó tu cuenta.";
 "Your badges" = "Tus insignias";
 "Your baton came to rest closest to the king." = "Tu palo quedó más cerca del rey.";
+"Your best {0}" = "Tu récord de {0}";
 "Your chips" = "Tus fichas";
 "Your chips today" = "Tus fichas de hoy";
 "Your chips, {0}" = "Tus fichas, {0}";
@@ -2444,6 +2456,7 @@
 "nobody yet" = "aún nadie";
 "none" = "ninguno";
 "not sent" = "sin enviar";
+"of {0}" = "de {0}";
 "off" = "desactivado";
 "on" = "activado";
 "one" = "un";
@@ -2457,6 +2470,7 @@
 "punishment kubb" = "kubb de castigo";
 "punishment kubbs" = "kubbs de castigo";
 "race again" = "volver a competir";
+"race.level" = "empate";
 "raise auto" = "poner de pie automáticamente";
 "raise {0}" = "poner de pie {0}";
 "raises" = "pone los kubbs de pie";
@@ -2506,6 +2520,7 @@
 "with {0}" = "con {0}";
 "without a game" = "sin partida";
 "won" = "ganadas";
+"x{0} in {1} s" = "x{0} en {1} s";
 "you" = "tú";
 "you play here too" = "también juegas aquí";
 "you played 1" = "jugaste 1";
@@ -2527,15 +2542,18 @@
 "{0} OUT: THROW AGAIN" = "{0} FUERA: VUELVE A LANZAR";
 "{0} PUNISHMENT KUBBS" = "{0} KUBBS DE CASTIGO";
 "{0} RESIGNED. THE GAME ENDS ON THEIR TURN." = "{0} SE RINDIÓ. LA PARTIDA TERMINA EN SU TURNO.";
+"{0} ahead" = "Ventaja de {0}";
 "{0} and {1} more playing" = "{0} y {1} más jugando";
 "{0} at {1}" = "{0} a las {1}";
 "{0} badge, {1}" = "Insignia {0}, {1}";
 "{0} batons left" = "Quedan {0} palos";
+"{0} behind" = "Desventaja de {0}";
 "{0} beta bonus" = "{0} por la beta";
 "{0} bots" = "{0} bots";
 "{0} chip games today" = "{0} partidas con fichas hoy";
 "{0} chips" = "{0} fichas";
 "{0} chips. Open the Locker" = "{0} fichas. Abrir el Casillero";
+"{0} coming" = "{0} en camino";
 "{0} days ago" = "Hace {0} días";
 "{0} degrees" = "{0} grados";
 "{0} degrees down" = "{0} grados hacia abajo";
@@ -2549,6 +2567,9 @@
 "{0} has not thrown for a week" = "{0} lleva una semana sin lanzar";
 "{0} hit the king" = "{0} golpeó al rey";
 "{0} icon" = "Icono de {0}";
+"{0} in air" = "{0} en el aire";
+"{0} in the air" = "{0} en el aire";
+"{0} in the field" = "{0} en el campo";
 "{0} innings" = "{0} entradas";
 "{0} is away. It is their turn: it keeps for a week." = "{0} está ausente. Tiene una semana para jugar su turno.";
 "{0} is choosing to bat first or last." = "{0} está eligiendo si batea primero o después.";
@@ -2556,8 +2577,10 @@
 "{0} is off the team." = "{0} ya no está en el equipo.";
 "{0} joins {1} at {2}." = "{0} se une a {1} en {2}.";
 "{0} km" = "{0} km";
+"{0} kubbs" = "{0} kubbs";
 "{0} kubbs stood up" = "{0} kubbs puestos de pie";
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} saldrá de este campo y no podrá volver a unirse. Los demás podrán seguir uniéndose con el enlace.";
+"{0} left the race" = "{0} abandonó la carrera";
 "{0} matches today earn chips." = "Hoy puedes ganar fichas en {0} partidas.";
 "{0} more chip games today" = "{0} partidas más con fichas hoy";
 "{0} more matches earn chips today." = "Hoy puedes ganar fichas en {0} partidas más.";
@@ -2571,6 +2594,7 @@
 "{0} of 8" = "{0} de 8";
 "{0} of {1}" = "{0} de {1}";
 "{0} of {1} badges started" = "{0} de {1} insignias en curso";
+"{0} of {1} cracks" = "{0} de {1} grietas";
 "{0} of {1} favorites" = "{0} de {1} favoritos";
 "{0} of {1} kubbs standing" = "{0} de {1} kubbs en pie";
 "{0} of {1} levels" = "{0} de {1} niveles";
@@ -2592,6 +2616,8 @@
 "{0} punishment kubbs placed" = "{0} kubbs de castigo colocados";
 "{0} regulars" = "{0} jugadores habituales";
 "{0} resigned in the {1}." = "{0} se rindió en la {1} entrada.";
+"{0} s ahead" = "Ventaja de {0} s";
+"{0} s behind" = "Desventaja de {0} s";
 "{0} seats free" = "{0} plazas libres";
 "{0} seats open: tap to fill" = "{0} plazas libres: toca para ocuparlas";
 "{0} sets these." = "{0} configura estas opciones.";
@@ -2608,9 +2634,11 @@
 "{0} times" = "{0} veces";
 "{0} to {1}" = "{0} a {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} derribó {1} kubbs de campo y {2} de base.";
+"{0} toppled the king early" = "{0} derribó al rey antes de tiempo";
 "{0} turns" = "{0} turnos";
 "{0} v {1} with bots" = "{0} contra {1} con bots";
 "{0} vs {1}" = "{0} contra {1}";
+"{0} wait" = "{0} esperan";
 "{0} was not sent. {1}" = "No se envió {0}. {1}";
 "{0} watching" = "{0} viendo la partida";
 "{0} win" = "{0} por ganar";
@@ -2643,6 +2671,7 @@
 "{0}'s games" = "Partidas de {0}";
 "{0}'s level" = "Nivel de {0}";
 "{0}'s pitch" = "Campo de {0}";
+"{0}'s time. {1}." = "Tiempo de {0}. {1}.";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} de {3} en {4}";
 "{0}, game {1}" = "{0}, partida {1}";
 "{0}, optional" = "{0}, opcional";
@@ -2650,6 +2679,9 @@
 "{0}, {1} chips" = "{0}, {1} fichas";
 "{0}, {1} of {2} in {3}" = "{0}, {1} de {2} en {3}";
 "{0}. Your profile" = "{0}. Tu perfil";
+"{0}: {1} of 5 kubbs down" = "{0} · {1} de 5 kubbs derribados";
+"{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0} · {1} de 5 kubbs derribados · Palos {2}{3}";
+"{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0} · {1} de 5 kubbs derribados · Palos {2}{3}";
 "{0}: {1} plays" = "{0}: juega {1}";
 "{0}: {1}. Choose another" = "{0}: {1}. Elige otra opción";
 "{0}’ turn" = "Turno de {0}";
