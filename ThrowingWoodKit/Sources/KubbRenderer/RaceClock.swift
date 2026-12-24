@@ -39,6 +39,34 @@ struct RaceScore: Decodable {
   let many: Many?
 }
 
+/// A race between people that the connection alone decided has no winner. The engine here still
+/// names one; only the game's row says otherwise, some seconds later (the web's
+/// src/modes/speed/verdict.js). Where it could be so, the end card holds its headline.
+enum RaceVerdict: Equatable {
+  case held, stands, close(paid: Bool)
+  /// The longest the headline is held.
+  static let hold = Duration.seconds(22)
+
+  static func mayBeClose(_ race: RaceScore) -> Bool {
+    let lanes = Array(race.lanes.values)
+    guard lanes.filter({ !$0.cpu }).count > 1 else { return false }
+    if race.many != nil || race.how == "out" { return lanes.allSatisfy { $0.out != nil } }
+    if race.how == "time" { return lanes.allSatisfy { $0.out == nil } }
+    return lanes.allSatisfy { $0.time != nil }
+  }
+
+  /// The card's words in place of the winner; nil where the engine's result stands.
+  var words: (title: String, detail: String)? {
+    switch self {
+    case .stands: return nil
+    case .held: return (gameText("Checking the finish"), gameText("It was close."))
+    case .close(let paid):
+      let why = gameText("Closer than the connection can tell apart, so nobody wins.")
+      return (gameText("Too close to call"), paid ? why + " " + gameText("You are both paid for playing.") : why)
+    }
+  }
+}
+
 /// Seconds on the local monotonic clock become integer milliseconds since
 /// GO. Shared games anchor GO to the server stamp; suspending one screen
 /// never stops the other player's clock. Home games resume at the last mark.

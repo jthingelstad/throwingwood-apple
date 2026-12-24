@@ -2490,6 +2490,30 @@ import KubbEngine
     if let match { try present?(.restore(match)) }
   }
 
+  /// Whether this member may give the match up now, whoever's turn it is.
+  package var mayResign: Bool {
+    guard !observing, !pending, !partWay, !awaitingState, state == .match, pitch.status == .open,
+      job == nil, heldEvents.isEmpty, playingSide != nil, let n = try? JSONNode.parse(need) else { return false }
+    return n["kind"]?.string != "over" && n["resignPending"]?.string == nil
+  }
+
+  /// A game mode's match ends where it stands (engine 4.0.15's `now`): before the throw to go
+  /// is decided, while kubbs are raised, on the other side's turn. In Kubb a resignation made
+  /// off the side's own turn waits for it, as the rules have it.
+  package func resign(at: JS?) throws {
+    guard mayResign, let side = playingSide else { throw PitchError("not-acting") }
+    var fields: [(String, JS)] = [("type", .string("resign")), ("side", .string(side))]
+    if pitch.variant != nil { fields.append(("now", .bool(true))) }
+    if let at { fields.append(("at", at)) }
+    let action = JS.object(fields).json
+    guard try call("applyFrom", checkedApply(action, from: pitch.you, check: false))["ok"]?.bool == true else {
+      try rollback()
+      throw PitchError("not-acting")
+    }
+    try commit(action)
+    if let match { try present?(.restore(match)) }
+  }
+
   /// One action this member made, already applied: kept outstanding and sent.
   private func commit(_ action: JSONText, forMember: String? = nil) throws {
     guard !observing, let n = matchNumber else { return }

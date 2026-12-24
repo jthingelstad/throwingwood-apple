@@ -236,12 +236,19 @@ import Observation
     try online.controller.recover(prompt, at: online.board.stamp())
   }
 
+  /// RESIGN is offered to a player for the whole match, not only on their own turn.
+  var offersResign: Bool { side != nil && online.stage == .match && online.board.need?.kind != "over" }
+  var mayResign: Bool {
+    guard ready, let side, online.board.need?.kind != "over" else { return false }
+    if let race = hand.race { return race.lanes[side]?.done == false }
+    return online.controller.mayResign
+  }
+
   func resign() throws {
-    guard ready, let side, online.board.acceptsInput, online.board.need?.kind != "over" else {
-      throw PitchError("not-acting")
-    }
+    guard mayResign, let side else { throw PitchError("not-acting") }
+    try hand.interrupt()
     if hand.race != nil { return try hand.clock.resign(game: hand, side: side) }
-    try online.act(JSONText(online.board.stamped(#"{"type":"resign","side":"\#(side)"}"#)))
+    try online.controller.resign(at: online.board.stamp())
   }
 
   func rematch(_ again: Bool = true) async throws {

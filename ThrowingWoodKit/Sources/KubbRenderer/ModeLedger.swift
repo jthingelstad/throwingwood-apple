@@ -20,6 +20,8 @@ struct ModeEntry: Identifiable {
   let badges: Int?
   let old: Bool
   let time: Int?
+  /// A race too close to call: over, and nobody won it.
+  let tooClose: Bool
 
   init?(_ record: JSONNode, variant: String) {
     guard record["variant"]?.string == variant, let stamp = record["at"]?.double, stamp > 0,
@@ -43,10 +45,12 @@ struct ModeEntry: Identifiable {
     yours = record["turn"]?.string != nil && record["turn"]?.string == record["side"]?.string
     badges = record["badges"]?.items.count
     time = record["time"]?.int
+    tooClose = over && record["how"]?.string == "too-close"
   }
 
   var result: String {
     if !over { return yours ? gameText("Your throw") : gameText("Waiting for the others") }
+    if tooClose { return gameText("Too close to call") }
     if let won { return won ? GamesWords.won : GamesWords.lost }
     return GamesWords.played
   }
@@ -100,7 +104,8 @@ struct ModeEntry: Identifiable {
     return sent.begin(owner: owner, message: match.game(client: AppleDevice.current.wire).ascii)
   }
 
-  func receipt(solo: SoloRecordings.Game?, code: String?, n: Int?, showing: () -> Bool) async -> String? {
+  func receipt(solo: SoloRecordings.Game?, code: String?, n: Int?, showing: () -> Bool,
+               found: (ModeEntry) -> Void = { _ in }) async -> String? {
     guard signed, let api = launch.client else { return nil }
     var id: String?
     if let solo {
@@ -123,7 +128,10 @@ struct ModeEntry: Identifiable {
       guard signed && showing() && !Task.isCancelled else { return nil }
       if let (list, _) = try? await page(), let row = list.first(where: {
         id != nil ? $0.id == id : $0.code == code && $0.n == n
-      }), row.old || row.chips != nil || row.checked == false { return row.payment }
+      }), row.old || row.chips != nil || row.checked == false {
+        found(row)
+        return row.payment
+      }
     }
     return gameText("Not counted yet. Any chips it pays go on your account.")
   }

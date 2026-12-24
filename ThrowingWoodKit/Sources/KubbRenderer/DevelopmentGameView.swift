@@ -638,7 +638,7 @@ public struct ModeGameView: View {
         shell.leave()
         launch?.exit(false, false)
       }.buttonStyle(HandButton()).accessibilityIdentifier("hand.close")
-      if game.board.need != nil && game.board.need?.kind != "over" && shell.room?.mayAct != false {
+      if game.board.need != nil && game.board.need?.kind != "over" && shell.room?.offersResign != false {
         Button(gameText("RESIGN")) {
           shell.run {
             if let room = shell.room { try room.resign() }
@@ -646,7 +646,7 @@ public struct ModeGameView: View {
             else { try game.board.resign() }
             shell.resume()
           }
-        }.buttonStyle(HandButton()).accessibilityIdentifier("hand.resign")
+        }.buttonStyle(HandButton()).disabled(!shell.info.resign).accessibilityIdentifier("hand.resign")
       }
     }
   }
@@ -984,6 +984,7 @@ private struct HandInfo: Equatable {
   var live = false, canThrow = false, swinging = false, lesson = false
   var bot = false, raising = false, punish = false, choose = false, over = false
   var speed = 1, misses = 0, rematch = false, canMove = false
+  var resign = false
 }
 
 @MainActor @Observable private final class HandShell {
@@ -995,6 +996,8 @@ private struct HandInfo: Equatable {
   var departure: ModeDeparture?
   private var recorded: String?
   private var finished = false
+  private var verdict = RaceVerdict.stands
+  private var holding: Task<Void, Never>?
   var room: BaseballPitch?
   let ledger: ModeLedger?
   private var replaying: HandGame?
@@ -1145,6 +1148,7 @@ private struct HandInfo: Equatable {
     state.live = game.active
     room?.checkWaiting()
     state.prompt = room?.recovery
+    state.resign = room?.mayResign ?? true
     state.canMove = room?.online.mayMove == true
     state.swinging = game.swinging
     state.canThrow = game.canThrow
@@ -1170,6 +1174,8 @@ private struct HandInfo: Equatable {
     if !state.live || !state.over {
       finished = false
       if payment != nil { payment = nil; receipt = nil }
+      verdict = .stands
+      holding?.cancel()
     }
     if game.replay == nil, (room == nil ? state.over : state.rematch && room?.side != nil), let launch, !finished {
       finished = true
@@ -1180,8 +1186,22 @@ private struct HandInfo: Equatable {
         let key = UUID(), code = room?.online.link.code, number = room?.online.controller.matchNumber
         receipt = key
         payment = gameText("Counting your chips…")
+        if room != nil, let race = game.race, RaceVerdict.mayBeClose(race) {
+          verdict = .held
+          holding = Task { [weak self] in
+            try? await Task.sleep(for: RaceVerdict.hold)
+            guard !Task.isCancelled, let self, self.verdict == .held else { return }
+            self.verdict = .stands
+            self.refresh()
+          }
+        }
         activeReceipt = Task { [weak self] in
-          let line = await ledger.receipt(solo: pending, code: code, n: number) { [weak self] in self?.receipt == key }
+          let line = await ledger.receipt(solo: pending, code: code, n: number, showing: { [weak self] in
+            self?.receipt == key
+          }, found: { [weak self] row in
+            self?.verdict = row.tooClose ? .close(paid: (row.chips ?? 0) > 0) : .stands
+            self?.refresh()
+          })
           guard ledger.signed, self?.receipt == key else { return }
           self?.payment = line
         }
@@ -1201,6 +1221,7 @@ private struct HandInfo: Equatable {
         state.title = gameText("\(room.online.sideName(winner)) wins")
       } else { state.title = board.need?.winner?.winner == "A" ? gameText("You won") : gameText("You lost") }
       if let score = game.score { state.detail = words.finalScore(a: score.line["A"]?.R ?? 0, b: score.line["B"]?.R ?? 0) }
+      if let said = verdict.words { (state.title, state.detail) = (said.title, said.detail) }
     } else if let race = game.race {
       let mine = race.lane ?? "A"
       let me = race.lanes[mine]
