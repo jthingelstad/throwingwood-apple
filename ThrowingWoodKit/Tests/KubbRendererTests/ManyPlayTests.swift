@@ -41,6 +41,12 @@ import Testing
     #expect(said(try Self.race(["B": #""out":"cracked""#]), two) == ["Only Bot 3 left", "Bot 2 is out"])
   }
 
+  @Test func theColoursAreTheWebs() throws {
+    let paint: ManyPaint = try Places.read("kubb99"), race = try Self.race()
+    #expect(paint.rivals.count == 7 && Set(paint.rivals.map(\.rgb)).count == 7)
+    #expect(race.tone("A", me: "A") == paint.mine.rgb && race.tone("C", me: "A") == paint.rivals[1].rgb)
+  }
+
   @Test func oneCalloutAtATime() {
     var calls = ManyCalls()
     func call(_ text: String, _ rank: Double) -> ManyCall { .init(text: text, kind: .good, rank: rank) }
