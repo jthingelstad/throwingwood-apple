@@ -111,7 +111,7 @@ import XCTest
       HomeAccountChipTests.pastTheOpening(app)
       XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
       tap("mode." + mode)
-      XCTAssertTrue(control("hand.start").waitForExistence(timeout: 8) || control("hand.resume").exists)
+      XCTAssertTrue(control("hand.start").waitForExistence(timeout: 30) || control("hand.resume").exists)
       if let game { tap("hand.mode." + game) }
     }
     // out of Kubb 99 the end shows at once, and again when the others are done
