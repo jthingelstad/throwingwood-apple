@@ -1263,11 +1263,15 @@ private struct HandLook: ButtonStyle {
 }
 
 /// A view of its own, inside the button: Apple TV tells it which button has the focus, and
-/// would not tell a style that another style calls.
+/// would not tell a style that another style calls. Elsewhere HandMarker draws the mark.
 private struct HandFace: View {
   let label: ButtonStyleConfiguration.Label
   let pressed, active: Bool
+  #if os(tvOS)
   @Environment(\.isFocused) private var focused
+  #else
+  private let focused = false
+  #endif
   var body: some View {
     label
       .font(.custom("LondrinaSolid-Black", size: 21 * HandScale.of, relativeTo: .headline))
