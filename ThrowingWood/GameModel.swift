@@ -140,6 +140,14 @@ import UIKit
       // A local API must never receive the signed build's cookie.
       return MemoryAccountSession()
     #else
+      #if targetEnvironment(simulator)
+        // REVIEW_SESSION=<id.token>: a device that holds a session, for a loopback api
+        if let kept = ProcessInfo.processInfo.environment["REVIEW_SESSION"], !kept.isEmpty {
+          let session = MemoryAccountSession()
+          session.save(name: "tw_session", value: kept)
+          return session
+        }
+      #endif
       return KeychainAccountSession.shared
     #endif
   }

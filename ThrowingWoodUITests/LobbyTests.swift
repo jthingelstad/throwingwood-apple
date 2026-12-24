@@ -65,10 +65,11 @@ import XCTest
     guard let code = env["REWARD_PITCH"], let api = env["REWARD_API_PORT"] else {
       throw XCTSkip("needs the local browser opponent")
     }
-    let app = try launch([
+    let review = [
       "PITCH_CODE": code, "API_DEV_PORT": api, "SOCIAL": "accounts,pitches,badges,chips",
       "ONLINE_REVIEW": "guest",
-    ], reviewSeats: false)
+    ]
+    var app = try launch(review, reviewSeats: false)
     continueAfterFailure = false
     let welcome = app.buttons["welcome-join"]
     XCTAssertTrue(welcome.waitForExistence(timeout: 15))
@@ -83,6 +84,15 @@ import XCTest
     XCTAssertTrue(winner.waitForExistence(timeout: 12), "the first win earns Beginner")
     XCTAssertFalse(any(app, "end-signin").exists)
     XCTAssertFalse(any(app, "end-chips").exists, "no solo payment on a pitch")
+    save("match-ended")
+    // opened again after it ended: the same card, with nothing earned a second time
+    app.terminate()
+    app = try launch(review, reviewSeats: false)
+    XCTAssertTrue(any(app, "winner").waitForExistence(timeout: 30), "the finished match is there")
+    XCTAssertFalse(app.buttons["end-badge"].firstMatch.waitForExistence(timeout: 8), "its badge was said already")
+    XCTAssertFalse(any(app, "end-chips").exists)
+    XCTAssertFalse(any(app, "end-signin").exists)
+    save("match-opened-again")
   }
 
   /// The head, the seats under Us and Them, the foot and PLAY.

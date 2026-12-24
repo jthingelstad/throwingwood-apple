@@ -47,6 +47,17 @@ import XCTest
     XCTAssertTrue(any(app, "pitch-card-games").appears(within: 5), "back to the card")
   }
 
+  /// A pitch with a PIN that has not let this player in: the card says to play there first.
+  func testAPinPitchSaysToPlayFirst() {
+    let app = launch(["PITCH_CARD_REVIEW": "pin"])
+    XCTAssertTrue(any(app, "pitch-card-games").appears(within: 15))
+    app.swipeUp()
+    XCTAssertTrue(app.staticTexts["This pitch has a PIN. Play here first, then follow it."].appears(within: 5))
+    XCTAssertTrue(app.staticTexts["This pitch has a PIN. Play here to see who else does."].exists)
+    XCTAssertFalse(app.buttons["pitch-card-follow"].exists)
+    save("card-pin")
+  }
+
   func testAGuestSeesNoFollow() {
     let app = launch(["PITCH_CARD_REVIEW": "theirs"], signedIn: false)
     XCTAssertTrue(any(app, "pitch-card-games").appears(within: 15))
