@@ -125,6 +125,64 @@ private func quick() -> PitchClient.Timing {
     #expect(online.board.canAim)
   }
 
+  /// The other player shows their dial and goes away: the host throws for them, on its own
+  /// dial. Engine 4.1.0 kept the last dial they showed, without the hand's marks, and THROW
+  /// did nothing (4.1.1; the web's stand-in-client test).
+  @Test func theHostsHandThrowsForAPlayerWhoWentAway() async throws {
+    let fake = FakePitch(), catalog = try EngineCatalog.development()
+    let host = try OnlinePitch(
+      url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: true,
+      name: "Brave Birch", appVersion: "0.0-test", store: FlightID("Host_Member"), timing: quick(),
+      defaults: UserDefaults(suiteName: "flight-\(UUID().uuidString)")!, factory: fake.factory, catalog: catalog)
+    let guest = try PitchController(
+      pitch: PitchClient(
+        url: URL(string: "ws://127.0.0.1:1")!, pitch: fake.code, appVersion: "0.0-test",
+        store: FlightID("Guest_Member"), timing: quick(), factory: fake.factory),
+      engines: EngineShelf(appVersion: "0.0-test", catalog: catalog))
+    defer {
+      guest.close()
+      host.close()
+    }
+    host.connect()
+    try await soon { host.stage == .lobby }
+    try await host.team("B")
+    guest.connect()
+    try await guest.pitch.ready()
+    try await guest.joinTeam("A")
+    try await soon { host.players("A").count == 1 && host.players("B").count == 1 }
+    let start = JSONText(#"{"year":2026,"month":12,"day":23,"hour":12,"min":0,"utcOffset":-360}"#)
+    #expect(try await host.controller.start(seed: 4242, at: start))
+    try await soon { host.stage == .match && guest.state == .match && guest.mayAct }
+    #expect(host.controller.engine.minor == "4.1" && !host.controller.mayAct)
+
+    // the guest winds up, and the host sees it
+    try guest.castAim(final: true)
+    for _ in 0..<600 where host.shownAims == 0 {
+      host.board.dismissHandoff()
+      try host.tick(1.0 / 60)
+      try await Task.sleep(for: .milliseconds(2))
+    }
+    try #require(host.shownAims > 0)
+    #expect(host.board.dial.timing == nil, "the guest's dial, not the host's")
+
+    guest.close()
+    for _ in 0..<2000 where !(host.board.acceptsInput && host.board.canAim) {
+      try host.tick(1.0 / 60)
+      try await Task.sleep(for: .milliseconds(2))
+    }
+    try #require(host.board.acceptsInput && host.board.canAim, "the host throws for them")
+    let marks = try #require(host.board.dial.timing, "the host's own dial, with the hand's marks")
+    let contact = try #require(host.board.beginMeterInput())
+    let before = host.controller.sequence
+    #expect(try host.applyHand(.init(back: marks.back, stop: marks.stop), contact: contact))
+    for _ in 0..<2000 where host.controller.sequence == before {
+      try host.tick(1.0 / 60)
+      try await Task.sleep(for: .milliseconds(2))
+    }
+    #expect(host.controller.sequence > before, "the throw is taken")
+    #expect(host.controller.outstanding.isEmpty)
+  }
+
   /// Another player's throw still being computed as the line drops: the drop waits for it
   /// (`heldEvents`), and its end leaves the screen on "Reconnecting", not on the match.
   @Test func aThrowComputedWhileReconnectingKeepsTheCard() async throws {
