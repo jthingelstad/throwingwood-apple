@@ -299,6 +299,7 @@ struct DisplayStart: View {
 
   private func sceneName(_ id: String) -> String { SceneWords.info[id] != nil ? SceneID.entry(id).name : id }
 
+  private static let rowLift: CGFloat = 16
   private var rows: some View {
     ScrollView(.vertical) {
       VStack(alignment: .leading, spacing: 14) {
@@ -322,8 +323,11 @@ struct DisplayStart: View {
         #endif
         if listOn { states }
       }
-      .padding(.horizontal, 18).padding(.vertical, 14)
+      // room for a focused row: it lifts to 1.03 with a thick frame and a hard shadow, and
+      // the scroll view cuts at its edge (given back outside, so the rows stay in place)
+      .padding(.horizontal, 18 + Self.rowLift).padding(.vertical, 14)
     }
+    .padding(.horizontal, -Self.rowLift)
     #if targetEnvironment(simulator)
       // the review picture's focus: on the first pitch after the Backyard (the board's)
       .onChange(of: list.rows.first?.code, initial: true) { _, first in
