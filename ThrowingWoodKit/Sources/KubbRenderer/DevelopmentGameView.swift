@@ -826,6 +826,12 @@ public struct ModeGameView: View {
             .frame(width: 56)
             .accessibilityLabel(gameText("Menu"))
             .accessibilityIdentifier("hand.menu")
+            #if os(tvOS)
+            // A disabled button keeps the focus, and the board cannot take it from there:
+            // Select would throw nothing. One that goes away gives it up, so this is another
+            // button once a throw is ready.
+            .id(info.canThrow)
+            #endif
         }
         Spacer()
         if !info.swinging {
