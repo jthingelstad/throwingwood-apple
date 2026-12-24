@@ -52,6 +52,36 @@ import Testing
     try game.close()
   }
 
+  /// A saved race's replay never runs the race clock: the boards take the time of its throws.
+  @Test func aReplaysBoardTakesItsThrowsTime() throws {
+    let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let suite = UUID().uuidString, defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: dir) }
+    defaults.set(true, forKey: HandGame.learned)
+    let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+    try game.begin(.init(mode: .kingrace, seed: 7))
+    try game.tick(dt: 0.016, at: 0)
+    try game.tick(dt: 0.016, at: 5)
+    let dial = try #require(game.board.dial.timing), p = 5 + dial.back / dial.descent
+    for t in [5, p, p + (dial.back + dial.stop) / dial.sweep] {
+      try game.down(.space, at: t)
+      game.up(.space)
+    }
+    for t in stride(from: 7.0, to: 20, by: 0.05) { try game.tick(dt: 0.05, at: t) }
+    try game.clock.resign(game: game, side: "A")
+    let match = try #require(game.save(.kingrace).finishedMatch())
+    let replay = try SoloReplay(match: match, appVersion: "test", catalog: .development())
+    let shown = try HandGame(appVersion: "test", defaults: defaults, directory: dir, replay: replay)
+    replay.setPlaying(false)
+    try replay.nextThrow()  // it plays the player's throw, then holds
+    for _ in 0..<200 where replay.board.playing || replay.info.i == 0 { try shown.tick(dt: 0.05, at: 0) }
+    let score = try #require(shown.race), board = try #require(shown.picture(selected: .kingrace, aiming: false).speedBoard)
+    #expect(score.phase == "race" && shown.clock.ms == 0)
+    #expect(board.now == score.lanes["A"]?.clock && board.now > 1500, "\(board.now)")
+    replay.close()
+    try game.close()
+  }
+
   /// The hall stands behind a race on every shape of screen, and only there.
   @Test func hallIsDrawnBehindARace() throws {
     let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
