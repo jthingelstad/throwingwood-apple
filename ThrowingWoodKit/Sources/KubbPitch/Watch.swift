@@ -81,6 +81,43 @@ public struct WatchCalls: Sendable {
   }
 }
 
+/// This device's token on the signed-in account, given once: iOS hands the token over each
+/// time it is asked, and more than one thing asks after a sign-in. A registration already
+/// given, or on its way, is not sent again; one that failed is, the next time.
+@MainActor public final class DeviceRegistration {
+  /// The registration last taken by the api (`PushToken.registration`).
+  static let sentKey = "push.sentTo"
+  private let store: UserDefaults
+  private var sending: String?
+  /// Counts attempts and sign-outs, so an answer from before a sign-out is not kept.
+  private var turn = 0
+
+  public init(store: UserDefaults = .standard) { self.store = store }
+
+  /// `current`: the same player and token still, when the answer comes.
+  public func give(
+    player: String, token: String, sandbox: Bool, calls: WatchCalls, current: @MainActor () -> Bool
+  ) async {
+    let key = PushToken.registration(player: player, token: token, sandbox: sandbox)
+    guard current(), sending != key, store.string(forKey: Self.sentKey) != key else { return }
+    turn += 1
+    let mine = turn
+    sending = key
+    let taken = (try? await calls.register(token: token, sandbox: sandbox)) != nil
+    guard mine == turn else { return }
+    sending = nil
+    if taken, current() { store.set(key, forKey: Self.sentKey) }
+  }
+
+  /// Before signing out: off the account, and given again at the next sign-in.
+  public func takeOff(token: String, calls: WatchCalls) async {
+    try? await calls.forget(token: token)
+    turn += 1
+    sending = nil
+    store.removeObject(forKey: Self.sentKey)
+  }
+}
+
 /// An APNs token as the api takes it: lower-case hex.
 public enum PushToken {
   /// The 3.x cache stored just player and token. Register again on upgrade
