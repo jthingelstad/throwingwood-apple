@@ -113,6 +113,9 @@ struct SpeedBoard: Equatable, Decodable, Sendable {
   var mine: Int?, theirs: Int?
   /// Kubb 99: how many are still in, of how many.
   var still: Int?, of: Int?
+  /// Kubb 99: a rival's own board over their pitch, by where the pitch stands.
+  struct Side: Equatable, Decodable, Sendable { let name: String, out: Bool, cracks, colour: Int }
+  var sides: [Int: Side] = [:]
 
   init(_ race: RaceScore, at now: Int) {
     let me = race.lane ?? "A"
@@ -157,7 +160,7 @@ extension Painter {
       stroke(line(V3(x, fy(-6), 0), V3(x, fy(S.wallY - 0.5), 0)), paint.floorLine, 2)
     }
     for n in S.lanes {
-      let x = fx(Double(n) * S.spacing), tone = paint.lane(n)
+      let x = fx(Double(n) * S.spacing), tone = board?.sides[n]?.colour ?? paint.lane(n)
       for i in 0..<5 {
         let x0 = x - half + Double(i) * half * 2 / 5
         strip(x0, 0, x0 + half * 2 / 5, field.length, i % 2 == 0 ? paint.turfStripe : paint.turf)
@@ -227,7 +230,10 @@ extension Painter {
     let face = upright(at, -half, foot, half, top, paint.board)
     _ = upright(at, -lights, top, lights, top + housing, paint.board)
     guard !face.isNull else { return }
-    if let board, face.height > 5 {
+    let side = board?.sides[n]
+    if let side, face.height > 5 {
+      digits(side.name, in: face, size: 0.6, side.out ? paint.bulb.red : paint.digits)
+    } else if let board, face.height > 5 {
       let done = n == 0 ? board.mine : n == 1 ? board.theirs : nil
       if let still = board.still, let of = board.of {
         if n == 0 { digits(gameText("\(still) of \(of) in"), in: face, size: 0.6, paint.digits) }
@@ -235,14 +241,16 @@ extension Painter {
         digits(RaceWords.clock(done ?? max(0, board.now)), in: face, size: 0.72, done == nil ? paint.digits : paint.lane(n))
       }
     }
-    _ = upright(at, -half, foot, half, foot + 0.06, paint.lane(n))
-    let lit = board?.lit ?? 0, r = housing * 0.36, z = top + housing / 2
+    _ = upright(at, -half, foot, half, foot + 0.06, side?.colour ?? paint.lane(n))
+    // once the race runs, a rival's lights count their cracks
+    let cracks = (board?.now ?? 0) > SpeedwayHall.lightsFor ? side?.cracks : nil
+    let lit = cracks ?? board?.lit ?? 0, r = housing * 0.36, z = top + housing / 2
     for i in 0..<3 {
       let x = (turned ? 1.0 : -1) * Double(i - 1) * housing * 0.95
       guard let c = projection.project(at + V3(x, 0, z)), let edge = projection.project(at + V3(x + r, 0, z)) else { continue }
       let radius = abs(edge.x - c.x)
       guard radius >= 1 else { continue }
-      let tone = lit == 4 ? paint.bulb.green : i < lit ? paint.bulb.red : paint.bulb.off
+      let tone = cracks == nil && lit == 4 ? paint.bulb.green : i < lit ? paint.bulb.red : paint.bulb.off
       ctx.setFillColor(color(tone))
       ctx.fillEllipse(in: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2))
     }

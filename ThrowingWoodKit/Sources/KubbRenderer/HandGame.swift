@@ -165,7 +165,7 @@ struct BaseballScore: Decodable, Equatable {
     return online.stage == .match && online.controller.state == .match && online.pitch.status == .open
       && !online.observing && board.need?.variant?.id == online.pitch.variant
   }
-  let clock = RaceClock()
+  let clock: RaceClock
   /// Baseball's words over the pitch and its card between halves: the game waits for them.
   let moments = BaseballMoments()
   private var saying: Bool {
@@ -190,8 +190,9 @@ struct BaseballScore: Decodable, Equatable {
     scene.cheered = moments.cheerAge
     scene.forge = mode == .power ? PitchScene.Furnace(status?.power) : nil
     scene.speedLane = mode.racing ? status?.race?.lane ?? "A" : nil
-    scene.speedBoard = mode.racing ? status?.race.map { SpeedBoard(clock.told($0), at: clock.raced($0, replaying: replay != nil)) } : nil
+    scene.speedBoard = mode.racing ? status?.race.map { clock.board($0, replaying: replay != nil) } : nil
     scene.sidePitches = mode.racing ? (status?.race == nil ? [:] : clock.beside) : nil
+    if mode == .many, let race = status?.race { clock.dress(&scene, race, reduced: board.reduceMotion) }
     if !aiming || !live || board.need?.kind == "over" {
       scene.arc = nil
       scene.marker = nil
@@ -224,6 +225,7 @@ struct BaseballScore: Decodable, Equatable {
     if let online { current = Setup(mode: online.pitch.variant == "speed" ? .kingrace : Mode(rawValue: online.pitch.variant ?? "kubb") ?? .kubb) }
     board.handoffCues = true
     board.cpuSpeed = CpuSpeed.load(defaults)
+    clock = RaceClock(defaults: defaults)
     self.defaults = defaults
     self.directory = directory
     self.lag = lag
@@ -425,6 +427,7 @@ struct BaseballScore: Decodable, Equatable {
       if let event = hand?.expire(through: now) { try handle(event, at: now) }
       if let online, online.stage != .match || online.pitch.status != .open { try interrupt(); return }
       try clock.advance(game: self, dt: dt, now: now)
+      clock.many.quiet = swinging
       clock.look(board, race: race, now: now)
       if swinging && !canThrow { try interrupt() }
       return

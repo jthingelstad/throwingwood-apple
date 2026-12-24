@@ -1191,6 +1191,7 @@
 "One crack left" = "Én revne tilbage";
 "One field kubb was left standing. It joins {0}’s baseline." = "En feltkubb blev stående. Den flyttes til baglinjen hos {0}.";
 "One game" = "Ét spil";
+"One kubb too many cracks your pitch. {0} cracks and you are out." = "En kubb for meget, og din bane revner. Ved {0} revner er du ude.";
 "One more baton this turn" = "En ekstra kastepind i denne tur";
 "One more baton this turn." = "En ekstra kastepind i denne tur.";
 "One more ends the half" = "En mere afslutter halvinningen";
@@ -1210,6 +1211,7 @@
 "Only the player who made this pitch can pull up stakes." = "Kun den spiller, der lavede banen, kan fjerne den.";
 "Only the player who made this pitch can set its place." = "Kun den spiller, der lavede banen, kan angive dens sted.";
 "Only you see it." = "Kun du kan se den.";
+"Only {0} left" = "Kun {0} tilbage";
 "Open" = "Åben";
 "Open games" = "Åbne spil";
 "Open pitch" = "Åben bane";
@@ -1572,6 +1574,7 @@
 "Send the link to a friend" = "Send linket til en ven";
 "Sending..." = "Sender...";
 "Sent" = "Sendt";
+"Sent {0} to {1}" = "Sendte {0} til {1}";
 "Sent, thank you." = "Sendt, tak.";
 "Set up your game" = "Indstil dit spil";
 "Set when the pitch was made" = "Valgt, da banen blev lavet";
@@ -2313,6 +2316,7 @@
 "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned." = "Du kan vente lidt endnu eller afslutte spillet nu. Så tæller det som en sejr til dig, som om {0} havde givet op.";
 "You can play" = "Du kan spille";
 "You can watch it, and play" = "Du kan se den og spille";
+"You cracked {0}" = "Du lavede en revne hos {0}";
 "You follow 50 pitches already. Unfollow one first." = "Du følger allerede 50 baner. Hold op med at følge en først.";
 "You follow 50 pitches, the most there can be. Unfollow one first." = "Du følger 50 baner, og flere kan du ikke følge. Hold op med at følge en først.";
 "You follow every pitch you play on, but the house pitches, so you can find it again. UNFOLLOW takes one off." = "Du følger alle baner, du spiller på, bortset fra husets baner, så du kan finde dem igen. Tryk på FØLG IKKE LÆNGERE for at fjerne en.";
@@ -2330,6 +2334,7 @@
 "You need a free account to play together." = "Du skal have en gratis konto for at spille sammen.";
 "You played {0}" = "Dine spil: {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "Du har fjernet banen. Dens spil bliver i hver spillers historik.";
+"You put {0} out" = "Du slog {0} ud";
 "You send these in a match. Tap one to take it off." = "Dem her kan du sende i en kamp. Tryk på en for at fjerne den.";
 "You were signed out because your account signed in on another device." = "Du blev logget ud, fordi din konto loggede ind på en anden enhed.";
 "You were signed out. Sign in again to make this pitch." = "Du blev logget ud. Log ind igen for at lave banen.";
@@ -2407,6 +2412,7 @@
 "batons {0} to {1}" = "kastepind {0} til {1}";
 "beginner" = "begynder";
 "blocked" = "blokeret";
+"blocked {0}" = "blokerede {0}";
 "bot" = "bot";
 "both king" = "begge ramte kongen";
 "build {0}" = "build {0}";
@@ -2572,6 +2578,7 @@
 "zero" = "nul";
 "{0} BADGES" = "{0} MÆRKER";
 "{0} BASE {1}" = "{0} {1} PÅ BAGLINJEN";
+"{0} Blocked {1}" = "{0} Blokerede {1}";
 "{0} Bot" = "{0}-bot";
 "{0} CM AWAY" = "{0} CM FRA MÅLET";
 "{0} DOWN" = "{0} VÆLTET";
@@ -2623,6 +2630,7 @@
 "{0} is choosing to bat first or last." = "{0} vælger, om de slår først eller sidst.";
 "{0} is now {1}." = "{0} er nu {1}.";
 "{0} is off the team." = "{0} er ikke længere på holdet.";
+"{0} is out" = "{0} er ude";
 "{0} joins {1} at {2}." = "{0} er nu på {1}, niveau {2}.";
 "{0} king" = "Konge ({0})";
 "{0} km" = "{0} km";
@@ -2661,6 +2669,7 @@
 "{0} of {1} · newest first" = "{0} af {1} · nyeste først";
 "{0} on kings" = "{0} på konger";
 "{0} on now" = "{0} online nu";
+"{0} out" = "{0} ude";
 "{0} pitches" = "{0} baner";
 "{0} pitches you follow." = "{0} baner, du følger.";
 "{0} pitches you made." = "{0} baner, du har lavet.";
@@ -2680,6 +2689,7 @@
 "{0} s behind" = "{0} s bagud";
 "{0} seats free" = "{0} ledige pladser";
 "{0} seats open: tap to fill" = "{0} ledige pladser: Tryk for at fylde dem";
+"{0} sent you {1}" = "{0} sendte dig {1}";
 "{0} sets these." = "{0} vælger disse.";
 "{0} spent {1}" = "{0} brugte {1}";
 "{0} standing" = "{0} for stående kubber";
@@ -2708,6 +2718,7 @@
 "{0} wins" = "{0} vinder";
 "{0} wins in a row" = "{0} sejre i træk";
 "{0} wins it in the last inning" = "{0} afgør det i sidste inning";
+"{0} with one baton!" = "{0} med én kastepind!";
 "{0} with {1}" = "{0} med {1}";
 "{0} won" = "{0} vandt";
 "{0} won the lag" = "{0} vandt startkastet";
@@ -2728,6 +2739,7 @@
 "{0} · {1} at bat" = "{0} · {1} slår";
 "{0} · {1} inkasts" = "{0} · {1} kaster ind";
 "{0} · {1} inkasts, {2} of {3}" = "{0} · {1} kaster ind, {2} af {3}";
+"{0} · {1} left" = "{0} · {1} tilbage";
 "{0} · {1} places a kubb" = "{0} · {1} placerer en kubb";
 "{0} · {1} raises" = "{0} · {1} rejser kubber";
 "{0} · {1}, at the king" = "{0} · {1}, mod kongen";
@@ -2745,6 +2757,7 @@
 "{0}, game {1}" = "{0}, spil {1}";
 "{0}, optional" = "{0}, valgfrit";
 "{0}, player" = "{0}, spiller";
+"{0}, then cracked" = "{0}, så revnet";
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} af {2} på {3}";
 "{0}. Show all modes" = "{0}. Vis alle spiltyper";

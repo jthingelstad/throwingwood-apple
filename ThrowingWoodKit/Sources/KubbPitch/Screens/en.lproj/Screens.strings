@@ -1191,6 +1191,7 @@
 "One crack left" = "One crack left";
 "One field kubb was left standing. It joins {0}’s baseline." = "One field kubb was left standing. It joins {0}’s baseline.";
 "One game" = "One game";
+"One kubb too many cracks your pitch. {0} cracks and you are out." = "One kubb too many cracks your pitch. {0} cracks and you are out.";
 "One more baton this turn" = "One more baton this turn";
 "One more baton this turn." = "One more baton this turn.";
 "One more ends the half" = "One more ends the half";
@@ -1210,6 +1211,7 @@
 "Only the player who made this pitch can pull up stakes." = "Only the player who made this pitch can pull up stakes.";
 "Only the player who made this pitch can set its place." = "Only the player who made this pitch can set its place.";
 "Only you see it." = "Only you see it.";
+"Only {0} left" = "Only {0} left";
 "Open" = "Open";
 "Open games" = "Open games";
 "Open pitch" = "Open pitch";
@@ -1572,6 +1574,7 @@
 "Send the link to a friend" = "Send the link to a friend";
 "Sending..." = "Sending...";
 "Sent" = "Sent";
+"Sent {0} to {1}" = "Sent {0} to {1}";
 "Sent, thank you." = "Sent, thank you.";
 "Set up your game" = "Set up your game";
 "Set when the pitch was made" = "Set when the pitch was made";
@@ -2313,6 +2316,7 @@
 "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned." = "You can keep waiting, or end the game now. It counts as a win for you, as if {0} had resigned.";
 "You can play" = "You can play";
 "You can watch it, and play" = "You can watch it, and play";
+"You cracked {0}" = "You cracked {0}";
 "You follow 50 pitches already. Unfollow one first." = "You follow 50 pitches already. Unfollow one first.";
 "You follow 50 pitches, the most there can be. Unfollow one first." = "You follow 50 pitches, the most there can be. Unfollow one first.";
 "You follow every pitch you play on, but the house pitches, so you can find it again. UNFOLLOW takes one off." = "You follow every pitch you play on, but the house pitches, so you can find it again. UNFOLLOW takes one off.";
@@ -2330,6 +2334,7 @@
 "You need a free account to play together." = "You need a free account to play together.";
 "You played {0}" = "You played {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "You pulled up stakes. Its games stay in each player's game log.";
+"You put {0} out" = "You put {0} out";
 "You send these in a match. Tap one to take it off." = "You send these in a match. Tap one to take it off.";
 "You were signed out because your account signed in on another device." = "You were signed out because your account signed in on another device.";
 "You were signed out. Sign in again to make this pitch." = "You were signed out. Sign in again to make this pitch.";
@@ -2407,6 +2412,7 @@
 "batons {0} to {1}" = "batons {0} to {1}";
 "beginner" = "beginner";
 "blocked" = "blocked";
+"blocked {0}" = "blocked {0}";
 "bot" = "bot";
 "both king" = "both king";
 "build {0}" = "build {0}";
@@ -2572,6 +2578,7 @@
 "zero" = "zero";
 "{0} BADGES" = "{0} BADGES";
 "{0} BASE {1}" = "{0} BASE {1}";
+"{0} Blocked {1}" = "{0} Blocked {1}";
 "{0} Bot" = "{0} Bot";
 "{0} CM AWAY" = "{0} CM AWAY";
 "{0} DOWN" = "{0} DOWN";
@@ -2623,6 +2630,7 @@
 "{0} is choosing to bat first or last." = "{0} is choosing to bat first or last.";
 "{0} is now {1}." = "{0} is now {1}.";
 "{0} is off the team." = "{0} is off the team.";
+"{0} is out" = "{0} is out";
 "{0} joins {1} at {2}." = "{0} joins {1} at {2}.";
 "{0} king" = "{0} king";
 "{0} km" = "{0} km";
@@ -2661,6 +2669,7 @@
 "{0} of {1} · newest first" = "{0} of {1} · newest first";
 "{0} on kings" = "{0} on kings";
 "{0} on now" = "{0} on now";
+"{0} out" = "{0} out";
 "{0} pitches" = "{0} pitches";
 "{0} pitches you follow." = "{0} pitches you follow.";
 "{0} pitches you made." = "{0} pitches you made.";
@@ -2680,6 +2689,7 @@
 "{0} s behind" = "{0} s behind";
 "{0} seats free" = "{0} seats free";
 "{0} seats open: tap to fill" = "{0} seats open: tap to fill";
+"{0} sent you {1}" = "{0} sent you {1}";
 "{0} sets these." = "{0} sets these.";
 "{0} spent {1}" = "{0} spent {1}";
 "{0} standing" = "{0} standing";
@@ -2708,6 +2718,7 @@
 "{0} wins" = "{0} wins";
 "{0} wins in a row" = "{0} wins in a row";
 "{0} wins it in the last inning" = "{0} wins it in the last inning";
+"{0} with one baton!" = "{0} with one baton!";
 "{0} with {1}" = "{0} with {1}";
 "{0} won" = "{0} won";
 "{0} won the lag" = "{0} won the lag";
@@ -2728,6 +2739,7 @@
 "{0} · {1} at bat" = "{0} · {1} at bat";
 "{0} · {1} inkasts" = "{0} · {1} inkasts";
 "{0} · {1} inkasts, {2} of {3}" = "{0} · {1} inkasts, {2} of {3}";
+"{0} · {1} left" = "{0} · {1} left";
 "{0} · {1} places a kubb" = "{0} · {1} places a kubb";
 "{0} · {1} raises" = "{0} · {1} raises";
 "{0} · {1}, at the king" = "{0} · {1}, at the king";
@@ -2745,6 +2757,7 @@
 "{0}, game {1}" = "{0}, game {1}";
 "{0}, optional" = "{0}, optional";
 "{0}, player" = "{0}, player";
+"{0}, then cracked" = "{0}, then cracked";
 "{0}, {1} chips" = "{0}, {1} chips";
 "{0}, {1} of {2} in {3}" = "{0}, {1} of {2} in {3}";
 "{0}. Show all modes" = "{0}. Show all modes";

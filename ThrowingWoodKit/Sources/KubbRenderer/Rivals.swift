@@ -189,8 +189,10 @@ extension RaceClock {
         try? JSONDecoder().decode(Rivals.Moment.self, from: Data($0.utf8))
       }
     }
-    // Kubb 99's pitches are not drawn from the race yet
-    let drawn = race.many == nil ? race.lanes.filter { $0.key != me } : [:]
+    // Kubb 99 draws the two who stand beside you
+    if race.many != nil { many.look(race, ms: raced(race, replaying: !flying), now: now, playing: flying && board.playing) }
+    let pair = many.pair.compactMap { $0 }
+    let drawn = race.lanes.filter { $0.key != me && (race.many == nil || pair.contains($0.key)) }
     if drawn.contains(where: { rivals.stale($0, $1, frame: frame) }),
       let text = try? engine.call("view"),
       let others = try? JSONDecoder().decode(Others.self, from: Data(text.utf8)) {
@@ -201,18 +203,36 @@ extension RaceClock {
     }
     if race.many != nil {
       beside = Dictionary(uniqueKeysWithValues: SpeedwayHall.lanes.map { ($0, []) })
+      for (n, id) in zip([-1, 1], many.pair) {
+        guard let id, let items = rivals.pieces(id, clock: ms, now: now) else { continue }
+        beside[n] = race.painted(items, on: id, me: me, turned: frame == "B", ms: ms, reduced: rivals.reduced)
+      }
     } else {
       beside = rivals.pieces(race.other(me), clock: ms, now: now).map { [1: $0] } ?? [:]
     }
   }
 
-  /// King Race as the screen tells it: a rival's throw in the air has done nothing yet.
+  /// The race as the screen tells it: a rival's throw in the air has done nothing yet.
   func told(_ race: RaceScore) -> RaceScore {
     guard race.many == nil, race.phase != "over" else { return race }
     var shown = race
     let id = race.other(race.lane ?? "A")
     if let lane = rivals.told(id, clock: ms) { shown.lanes[id] = lane }
     return shown
+  }
+}
+
+extension RaceClock {
+  func board(_ race: RaceScore, replaying: Bool) -> SpeedBoard {
+    var board = SpeedBoard(told(race), at: raced(race, replaying: replaying))
+    if race.many != nil { board.sides = many.sides(race) }
+    return board
+  }
+
+  /// Your own pitch in Kubb 99: the sent kubbs in their colours, and the ground under them.
+  func dress(_ scene: inout PitchScene, _ race: RaceScore, reduced: Bool) {
+    scene.items = many.dress(scene.items, race, turned: scene.neighboursTurned, reduced: reduced, ms: ms)
+    scene.speedField = many.field(race, reduced: reduced)
   }
 }
 

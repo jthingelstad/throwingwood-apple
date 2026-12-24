@@ -228,9 +228,20 @@ private func hex(_ n: Int) -> Color {
 private let raceInk = hex(0x16130f), racePaper = hex(0xfbf6ea), raceMe = hex(0xffd23f), raceThem = hex(0x3b82f6)
 private let raceAhead = hex(0x4fe08f), raceBehind = hex(0xff6f61), raceSlate = hex(0x232a35)
 /// The rivals' colours in lane order; each always stands with the rival's number.
-private let rivals = [0x3b82f6, 0xf08a24, 0x8b5cf6, 0x12a5a0, 0xe64f9c, 0x8a5a3c, 0x64748b].map(hex)
+private let rivals = RaceScore.tones.map(hex)
 
 private func raceFace(_ size: CGFloat) -> Font { .custom("LondrinaSolid-Black", fixedSize: size) }
+
+private extension ManyCall {
+  var color: Color {
+    switch kind {
+    case .good: raceAhead
+    case .bad: raceBehind
+    case .mine: raceMe
+    case .out: racePaper
+    }
+  }
+}
 
 /// Words over the pitch with an ink edge and no plate.
 struct InkWord: View {
@@ -371,16 +382,18 @@ struct RaceHeader: View {
   var short = false
   /// How wide it may stand, beside the menu.
   var room = CGFloat.infinity
+  /// Kubb 99's callouts and tips.
+  var play: ManyPlay?
   /// ms since GO, read as the clock is drawn.
   let clock: @MainActor () -> Int
 
   var body: some View {
-    Sized(race: race, me: me, note: note, short: short, room: room, clock: clock)
+    Sized(race: race, me: me, note: note, short: short, room: room, play: play, clock: clock)
       .dynamicTypeSize(.xSmall ... .accessibility1)
   }
 
   private struct Sized: View {
-    let race: RaceScore, me: String?, note: String?, short: Bool, room: CGFloat
+    let race: RaceScore, me: String?, note: String?, short: Bool, room: CGFloat, play: ManyPlay?
     let clock: @MainActor () -> Int
     @Environment(\.racePage) private var page
     @State private var mid: CGFloat?
@@ -498,6 +511,24 @@ struct RaceHeader: View {
         }
         HStack(spacing: 3 * px) { ForEach(race.byTrouble(side), id: \.self) { tile($0, now) } }
         plate(mine, rules, now)
+        said
+      }
+    }
+
+    /// One callout, else a tip; its line is kept, so nothing moves when it comes.
+    @ViewBuilder private var said: some View {
+      ZStack(alignment: .topLeading) {
+        Color.clear.frame(width: 1, height: 26 * scale)
+        if let call = play?.call {
+          InkWord(text: call.text, size: 19 * scale, color: call.color)
+            .transition(.opacity).id(call.text)
+        } else if let tip = play?.tip {
+          Text(tip).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(racePaper)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 11).padding(.vertical, 6)
+            .background(raceInk.opacity(0.88), in: RoundedRectangle(cornerRadius: 12))
+            .frame(maxWidth: 300 * scale, alignment: .leading)
+        }
       }
     }
 
