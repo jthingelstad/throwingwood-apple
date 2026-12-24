@@ -63,6 +63,7 @@ public struct ModeGameView: View {
   @State private var unread: HandGame.Mode?
   @Environment(\.scenePhase) private var phase
   @Environment(\.displayScale) private var scale
+  @Environment(\.dynamicTypeSize) private var type
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   #if DEBUG
@@ -208,7 +209,8 @@ public struct ModeGameView: View {
         room.background()
       } else if shell.live && shell.room == nil { shell.pause() }
     }
-    .onChange(of: shell.room != nil) { _, _ in shell.game?.board.reduceMotion = reduced }
+    // a playback and a pitch entered again bring boards of their own
+    .onChange(of: shell.game.map(ObjectIdentifier.init)) { _, _ in shell.game?.board.reduceMotion = reduced }
     .onChange(of: reduced, initial: true) { _, value in shell.game?.board.reduceMotion = value }
     .disabled(shell.busy)
     .overlay {
@@ -285,9 +287,12 @@ public struct ModeGameView: View {
     let saved = kept == .resumable
     let choices: [HandGame.Mode] = launch == nil ? [.kubb, .baseball, .practice] : mode.racing ? [.kingrace, .many] : []
     return HandCard {
-      HStack {
+      // Side by side only where the name keeps to whole words.
+      let row = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+      row {
         Text(launch?.title ?? "Throwing Wood").font(.custom("LondrinaSolid-Black", size: 36, relativeTo: .title))
-        Spacer()
+          .accessibilityAddTraits(.isHeader)
+        if !type.isAccessibilitySize { Spacer() }
         Text(game.board.versionLabel.text).font(.caption).foregroundStyle(.secondary)
       }
       HStack {
@@ -423,7 +428,7 @@ public struct ModeGameView: View {
 
   private func sharedSetup(_ local: BaseballPlayer, game: HandGame) -> some View {
     HandCard {
-      Text(title).font(.title.bold())
+      Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
       if launch?.needsProfile == true {
         // a shared pitch takes a player by their profile's name (the web's modes/door.js)
         Text(gameText("No profile yet. Make one so players see your name and king."))
@@ -576,7 +581,7 @@ public struct ModeGameView: View {
 
   private func changeGame(_ room: BaseballPitch) -> some View {
     HandCard {
-      Text(gameText("Play something else")).font(.title.bold())
+      Text(gameText("Play something else")).font(.title.bold()).accessibilityAddTraits(.isHeader)
       Text(gameText("Everyone here comes along."))
       ForEach(destinations, id: \.self) { id in
         Button(id == "kubb" ? "Kubb" : ModeLaunch.title(id)) {
@@ -601,7 +606,7 @@ public struct ModeGameView: View {
 
   private func lobby(_ room: BaseballPitch) -> some View {
     HandCard {
-      Text(title).font(.title.bold())
+      Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
       switch room.online.stage {
       case .connecting, .reconnecting:
         Text(gameText("Reconnecting…"))
@@ -676,13 +681,13 @@ public struct ModeGameView: View {
       switch prompt {
       case .overdue(_, _, let side):
         let name = room.online.sideName(side)
-        Text(gameText("\(name) has not thrown for a week")).font(.title.bold())
+        Text(gameText("\(name) has not thrown for a week")).font(.title.bold()).accessibilityAddTraits(.isHeader)
         Text(gameText("You can keep waiting, or end the game now. It counts as a win for you, as if \(name) had resigned."))
         Button(gameText("WAIT")) { waiting = prompt }.buttonStyle(HandButton())
         Button(gameText("END THE GAME")) { shell.run { try room.recover(prompt) } }
           .buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.claim")
       case .lost:
-        Text(gameText("Opening throw lost")).font(.title.bold())
+        Text(gameText("Opening throw lost")).font(.title.bold()).accessibilityAddTraits(.isHeader)
         Text(gameText("Return to the lobby and start a new game. This game won’t count."))
         Button(gameText("Back to lobby")) { shell.run { try room.recover(prompt) } }.buttonStyle(HandButton(active: true, main: true))
         Button(gameText("Home")) { shell.leave(); launch?.exit(false, false) }.buttonStyle(HandButton())
@@ -692,7 +697,7 @@ public struct ModeGameView: View {
 
   private func pause(_ game: HandGame) -> some View {
     HandCard {
-      Text(title).font(.title.bold())
+      Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
       Button(gameText("Continue")) { shell.resume() }.buttonStyle(HandButton(active: true, main: true))
       if shell.info.prompt != nil {
         Button(gameText("END THE GAME")) { waiting = nil; shell.resume() }.buttonStyle(HandButton())
@@ -732,7 +737,7 @@ public struct ModeGameView: View {
   private func shopCard(_ game: HandGame) -> some View {
     let side = shell.room?.side ?? "A"
     return HandCard {
-      Text(gameText("Power") + "  ⚡ \(game.power?.power[side] ?? 0)").font(.title.bold())
+      Text(gameText("Power") + "  ⚡ \(game.power?.power[side] ?? 0)").font(.title.bold()).accessibilityAddTraits(.isHeader)
       ForEach(game.power?.moves ?? []) { move in
         let label = ScreenWords.shared.label(move.name)
         Button {
@@ -784,6 +789,12 @@ public struct ModeGameView: View {
     ScreenWords.shared.decimal(String(format: "%.1f m · %.1f m", x, y))
   }
 
+  /// The buttons beside THROW: VoiceOver hears where the aim went.
+  private func stepAim(_ game: HandGame, _ delta: Int) {
+    shell.run { try game.step(delta, size: shell.size) }
+    if let aim = game.spokenAim { HandSpeech.post(.init(text: aim, now: false)) }
+  }
+
   private func purchase(_ game: HandGame, _ id: String, kubb: String? = nil, at point: CGPoint? = nil) {
     shop = false
     buyID = nil
@@ -808,7 +819,8 @@ public struct ModeGameView: View {
             Button("⚡ \(power.power[shell.room?.side ?? "A"] ?? 0)") {
               shell.pause()
               shop = true
-            }.accessibilityIdentifier("hand.shop").buttonStyle(HandButton(active: power.moves.contains { $0.ok }))
+            }.accessibilityLabel(gameText("Power") + " \(power.power[shell.room?.side ?? "A"] ?? 0)")
+              .accessibilityIdentifier("hand.shop").dynamicTypeSize(...DynamicTypeSize.accessibility1).buttonStyle(HandButton(active: power.moves.contains { $0.ok }))
               .frame(maxWidth: 105)
           }
           #endif
@@ -869,10 +881,10 @@ public struct ModeGameView: View {
             } else if info.punish {
               Button(gameText("PLACE")) { shell.run { try game.board.placePunishment() } }
             } else if info.canThrow {
-              Button { shell.run { try game.step(-1, size: shell.size) } } label: {
+              Button { stepAim(game, -1) } label: {
                 Image(systemName: "chevron.left")
               }.accessibilityLabel(gameText("Aim left"))
-              Button { shell.run { try game.step(1, size: shell.size) } } label: {
+              Button { stepAim(game, 1) } label: {
                 Image(systemName: "chevron.right")
               }.accessibilityLabel(gameText("Aim right"))
             }
@@ -925,7 +937,7 @@ public struct ModeGameView: View {
               Text(score.innings == 6 ? gameText("Final · Baseball Kubb") : gameText("Final · Baseball Kubb · \(score.innings) innings"))
                 .font(.footnote.bold())
             }
-            Text(info.title).font(.title.bold()).accessibilityIdentifier("hand.endTitle")
+            Text(info.title).font(.title.bold()).accessibilityAddTraits(.isHeader).accessibilityIdentifier("hand.endTitle")
             if let detail = info.detail { Text(detail).fixedSize(horizontal: false, vertical: true) }
             if let score = info.score {
               BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
@@ -997,7 +1009,7 @@ private struct ModeHistory: View {
   @State private var failed = false
   var body: some View {
     HandCard {
-      Text(ledger.launch.title + " · " + GamesWords.title).font(.title.bold())
+      Text(ledger.launch.title + " · " + GamesWords.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
       if let allowance { Text(allowance) }
       Button(gameText("Back"), action: close).buttonStyle(HandButton())
       ForEach(rows) { item in
@@ -1060,6 +1072,8 @@ private struct HandCard<Content: View>: View {
       }
       .defaultScrollAnchor(.center, for: .alignment)
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityAddTraits(.isModal)
   }
 }
 
@@ -1228,10 +1242,14 @@ private struct HandHeader: View {
       Text(info.title).font(.headline)
       if let detail = info.detail { Text(detail).font(.subheadline) }
     }
+    // It lies over the pitch: any larger and it covers the kubbs to aim at.
+    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     .foregroundStyle(.white)
     .padding(10)
     .background(.black.opacity(0.74), in: RoundedRectangle(cornerRadius: 8))
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(HandSpeech.plain(info.title) + (info.detail.map { " " + HandSpeech.plain($0) } ?? ""))
+    .accessibilityAddTraits(.isStaticText)
   }
 }
 
@@ -1301,6 +1319,7 @@ private struct HandInfo: Equatable {
   @ObservationIgnored let focus = HandFocus()
   /// Counts the times a key or a controller asked to go back.
   var backs = 0
+  @ObservationIgnored private var speech = HandSpeech()
 
   init(lag: TimeInterval, launch: ModeLaunch? = nil) {
     self.launch = launch
@@ -1595,6 +1614,9 @@ private struct HandInfo: Equatable {
       state.detail = [state.detail, away].compactMap { $0 }.joined(separator: "\n")
     }
     if state != info { info = state }
+    if game.replay == nil, state.live, !paused, !state.lesson {
+      if let line = speech.hear(game.moment(title: state.title, detail: state.over ? state.detail : baseball?.spoken ?? state.detail)) { HandSpeech.post(line) }
+    } else { speech = HandSpeech() }
   }
 }
 
@@ -1806,9 +1828,7 @@ extension Notification.Name {
                      words: words, reduceMotion: board.reduceMotion)
     let label = words.button(game.hand?.step ?? .throw)
     let hint = game.cue(at: now, words: words)
-    if UIAccessibility.isVoiceOverRunning, hint != voiceCue, let hint {
-      UIAccessibility.post(notification: .announcement, argument: hint)
-    }
+    if hint != voiceCue, let hint { HandSpeech.post(cue: hint, swinging: picture != nil) }
     voiceCue = hint
     let tip = picture == nil ? shell.lagWords ?? board.result?.headline ?? hint : hint
     if let tip {
