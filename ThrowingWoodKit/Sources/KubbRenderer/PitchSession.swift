@@ -844,7 +844,7 @@ public final class PitchSession {
     scene.farFrameY =
       (v.need.kind == "throw" || v.need.kind == "togo") ? (PitchProjection.farFrame(v.camera) ?? far) : far
     scene.frameSide = viewFrame(of: v.need)
-    scene.baseballAway = v.need.variant?.baseball?.away
+    scene.park = v.need.variant?.baseball.map { ParkBoard($0) }
     scene.speedLane = v.need.variant?.race?.lane ?? (v.need.variant?.id == "speed" ? "A" : nil)
     scene.forge = v.need.variant?.power.map(PitchScene.Furnace.init)
     if scene.forge == nil { blasts.clear() }

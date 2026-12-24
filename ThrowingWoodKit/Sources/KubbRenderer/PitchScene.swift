@@ -155,7 +155,10 @@ public struct PitchScene: Decodable, Sendable {
   /// every adopt (never in the engine's view). The live neighbours turn with the field
   /// while it is Team B's (Neighbours.swift).
   var frameSide: String? = nil
-  var baseballAway: String? = nil
+  /// Baseball Kubb's ballpark round the pitch, and how long ago its crowd had something to
+  /// cheer for (s).
+  var park: ParkBoard? = nil
+  var cheered: Double? = nil
   var speedLane: String?
   var speedBoard: SpeedBoard? = nil
   /// The pieces on the pitches beside yours in the race hall, by where each stands (1: to
