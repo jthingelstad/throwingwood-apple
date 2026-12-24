@@ -90,7 +90,9 @@ import XCTest
     app.buttons["home-settings"].tap()
     XCTAssertTrue(any("settings-title").appears(within: 5))
     let row = app.buttons["settings-about"]
-    for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+    // clear of the tab bar, which it scrolls under (and is called hittable there)
+    let bar = any("look-gamebar")
+    for _ in 0..<4 where !row.isHittable || (bar.exists && row.frame.maxY > bar.frame.minY) { app.swipeUp() }
     XCTAssertEqual(row.label, "About")
     row.tap()
     XCTAssertTrue(any("about-name").appears(within: 5), "About opens")
