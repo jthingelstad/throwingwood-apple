@@ -32,25 +32,26 @@ import XCTest
 
   private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
-  func testSetupAsksBeforeReplacingAnUnfinishedMatch() {
+  /// A match still to finish is asked about before the lobby: RESUME goes on with it, NEW
+  /// MATCH opens the lobby, and only PLAY there takes its place.
+  func testAnUnfinishedMatchIsAskedAboutFirst() {
     let app = launch()
-    let start = app.buttons["start"]
-    start.tap()
-    for choice in ["Cancel", "Resume", "New Match"] {
-      if choice != "Resume" {
-        let menu = app.buttons["Menu"]
-        XCTAssertTrue(menu.appears(within: 10))
-        menu.tap()
-        app.buttons["HOME"].tap()
-        let backyard = app.buttons["look-backyard-change"]
-        XCTAssertTrue(backyard.appears(within: 5))
-        backyard.tap()
-      }
-      start.tap()
-      let alert = app.alerts.firstMatch
-      XCTAssertTrue(alert.appears(within: 5))
-      save("backyard-resume")
-      alert.buttons[choice].tap()
+    app.buttons["start"].tap()
+    for choice in ["resume-go", "resume-new", "resume-go", "resume-new"] {
+      let menu = app.buttons["Menu"]
+      XCTAssertTrue(menu.appears(within: 10))
+      menu.tap()
+      app.buttons["HOME"].tap()
+      let backyard = app.buttons["look-backyard-change"]
+      XCTAssertTrue(backyard.appears(within: 5))
+      backyard.tap()
+      XCTAssertTrue(app.buttons[choice].appears(within: 5))
+      XCTAssertFalse(app.buttons["start"].exists, "the question comes before the lobby")
+      save("backyard-waiting")
+      app.buttons[choice].tap()
+      guard choice == "resume-new" else { continue }
+      XCTAssertTrue(app.buttons["start"].appears(within: 5), "NEW MATCH opens the lobby")
+      app.buttons["start"].tap()
     }
     XCTAssertTrue(app.buttons["Menu"].appears(within: 10))
   }

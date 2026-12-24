@@ -262,6 +262,8 @@ public final class PitchSession {
   public var handoffCues = false
   public internal(set) var cue: MatchNeed.Handoff?
   var cueAge = 0.0
+  /// "Over to X": the web's cue when the baton passes inside a team, up as long as `cue`.
+  public internal(set) var passCue: MatchNeed.Pass?
   public internal(set) var revision = 0
   public internal(set) var plan = false
   /// The loft (ARC's words) and the side: a baton's tilt in degrees or a kubb's spin
@@ -870,7 +872,10 @@ public final class PitchSession {
       if handoffCues, let card = handoff {
         // said, not asked: the cue shows it, nothing waits on it
         if !keep || cue == nil { cue = card; cueAge = 0 }
+        passCue = nil
         handoff = nil
+      } else if handoffCues, !keep, v.need.kind == "throw", let pass = v.need.card?.pass {
+        (passCue, cue, cueAge) = (pass, nil, 0)
       }
       if v.need.kind == "over", previous?.kind != "over",
         let winner = v.need.winner?.winner, winner == playerSide() {
@@ -917,8 +922,9 @@ public final class PitchSession {
 
   /// The hand-off's cue goes at once (the player's first press of the throw).
   public func cueAway() {
-    guard cue != nil else { return }
+    guard cue != nil || passCue != nil else { return }
     cue = nil
+    passCue = nil
     revision += 1
   }
 
@@ -945,6 +951,7 @@ public final class PitchSession {
     slow = false
     handoff = nil
     cue = nil
+    passCue = nil
     placement = nil
     cursor = nil
     revision += 1
@@ -1285,9 +1292,9 @@ public final class PitchSession {
     lookTime += dt
     knockAge += dt
     var eased = false
-    if cue != nil {
+    if cue != nil || passCue != nil {
       cueAge += dt
-      if cueAge >= Pacing.cueShown { cue = nil; revision += 1; eased = true }
+      if cueAge >= Pacing.cueShown { cue = nil; passCue = nil; revision += 1; eased = true }
     }
     if freeCamera.easing {
       let was = freeCamera.moved

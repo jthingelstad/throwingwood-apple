@@ -258,7 +258,12 @@ public struct MatchNeed: Decodable {
     /// The turn opens with a computer player (engine 0.17): its name and level.
     public let thrower: String?, throwerCpu: Bool?, throwerLevel: String?
   }
-  public struct Card: Decodable { public let handoff: Handoff? }
+  /// The baton passes inside a team of two or more: who throws now, and what (from the
+  /// `from`th baton to the `to`th, or the kubbs in).
+  public struct Pass: Decodable, Equatable {
+    public let name, team, kind: String, from, to: Int?, level: String?
+  }
+  public struct Card: Decodable { public let handoff: Handoff?, pass: Pass? }
   public struct Winner: Decodable {
     public let winner, winnerName: String, turns: Int, hits, thrown, minutes: Int?
   }

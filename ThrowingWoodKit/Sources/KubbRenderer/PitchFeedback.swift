@@ -71,6 +71,8 @@ public enum PitchHaptic: Equatable, Sendable {
   case king, win, handoff
   /// GO in a race.
   case go
+  /// King Race: every kubb of yours is down.
+  case kingOpen
 
   public var pulses: [Pulse] {
     switch self {
@@ -84,6 +86,7 @@ public enum PitchHaptic: Equatable, Sendable {
     case .win: [Pulse(0, 0.40, 0.45), Pulse(0.095, 0.72, 0.70)]
     case .handoff: [Pulse(0, 0.32, 0.4)]
     case .go: [Pulse(0, 0.70, 0.5)]
+    case .kingOpen: [Pulse(0, 0.60, 0.5), Pulse(0.07, 0.60, 0.5)]
     }
   }
 }

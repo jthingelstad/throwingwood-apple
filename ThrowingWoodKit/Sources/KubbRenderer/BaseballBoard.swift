@@ -30,6 +30,18 @@ struct BaseballWords {
     (score.half == "bottom" ? gameText("Bottom") : gameText("Top")) + " " + Self.inning(score.inning, half: true)
   }
 
+  /// The game in a few words, yours first: "Bottom of the 4th, 3 to 3".
+  var brief: String {
+    let runs = gameText("\(score.line["A"]?.R ?? 0) to \(score.line["B"]?.R ?? 0)")
+    switch score.phase {
+    case "lag", "choose": return gameText("The lag")
+    case "throwoff": return gameText("Throw-off, \(runs)")
+    default:
+      let half = score.half == "bottom" ? gameText("Bottom") : gameText("Top")
+      return gameText("\(half) of the \(Self.ordinal(score.inning)), \(runs)")
+    }
+  }
+
   /// The line under the score: the half and who does what.
   func status(_ need: MatchNeed?) -> String {
     switch score.phase {
