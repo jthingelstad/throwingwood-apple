@@ -43,7 +43,7 @@ import Testing
     let launch = ModeLaunch(
       variant: "power", name: "Mighty Maple", access: ModeAccess(api: account, defaults: defaults), account: store,
       socket: URL(string: "ws://127.0.0.1:1")!) { _, _ in }
-    return (ModeLedger(launch), defaults, name)
+    return (ModeLedger(launch, sent: SoloRecordings(defaults: defaults)), defaults, name)
   }
 
   private func row(_ n: Int, chips: String = "20", badges: String = "null") -> String {
