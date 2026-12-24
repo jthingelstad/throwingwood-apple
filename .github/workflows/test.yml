@@ -1,12 +1,13 @@
 name: test
 
-# The iOS job starts a simulator only for selected UI suites. The release upload runs and records the full suite.
+# Everything here runs without a simulator. The screen tests run on a Mac of ours before a
+# merge (scripts/ui-lane.sh changed), each night (nightly.yml) and in the release suite.
 on:
   pull_request:
   workflow_dispatch:
     inputs:
       broad:
-        description: Run all kit and phone suites and the TV smoke test
+        description: Run every kit suite and build every app
         type: boolean
         default: false
 
@@ -25,13 +26,7 @@ jobs:
       contents: read
     outputs:
       docs: ${{ steps.paths.outputs.docs }}
-      smoke: ${{ steps.paths.outputs.smoke }}
-      vendor: ${{ steps.paths.outputs.vendor }}
-      kit_filters: ${{ steps.paths.outputs.kit_filters }}
-      vendor_part: ${{ steps.paths.outputs.vendor_part }}
-      iphone: ${{ steps.paths.outputs.iphone }}
-      groups: ${{ steps.paths.outputs.groups }}
-      targets: ${{ steps.paths.outputs.other }}
+      mac: ${{ steps.paths.outputs.mac }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,10 +46,13 @@ jobs:
           else
             BROAD=${{ inputs.broad }} python3 -B scripts/ci.py HEAD HEAD
           fi
+          if grep -qx screens=true "$GITHUB_OUTPUT"; then
+            echo "::notice::This change needs its screen tests: run scripts/ui-lane.sh changed on a Mac before the merge."
+          fi
 
   # The vendored files and the version arithmetic need no Mac: a Linux runner
   # leaves the macOS runners (five at a time for the account) to the builds.
-  # The sync rollback test needs BSD sed and runs in the kit job.
+  # The sync rollback test needs BSD sed and runs on a kit runner.
   checks:
     needs: [changes]
     if: needs.changes.outputs.docs != 'true'
@@ -92,187 +90,80 @@ jobs:
       - name: Engine calls are the engine's
         run: python3 scripts/test_engine_calls.py && python3 scripts/engine_calls.py
 
-  swift:
+  # The kit's tests, and the apps' and their UI tests' builds. scripts/ci.py says what each runner
+  # does. A runner has three cores and the account five Mac runners, so each does as much
+  # as fits in its time (docs/AGENT-REFERENCE.md "Continuous integration").
+  mac:
     needs: changes
-    if: needs.changes.outputs.targets != '[]'
+    if: needs.changes.outputs.mac != '[]'
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(needs.changes.outputs.targets) }}
-    runs-on: macos-26
-    timeout-minutes: 35
-    permissions:
-      contents: read
-    steps:
-      - *checkout
-      - name: Identify Swift toolchain
-        if: startsWith(matrix.target, 'kit')
-        id: swift
-        run: echo "version=$(xcodebuild -version | shasum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      # Read only: the warm workflow saves the kit build on main, where every pull
-      # request can read it (a pull request's own cache is invisible to the others).
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        if: startsWith(matrix.target, 'kit')
-        with:
-          path: ThrowingWoodKit/.build
-          key: kit-${{ runner.arch }}-${{ steps.swift.outputs.version }}-${{ hashFiles('ThrowingWoodKit/Package.swift', 'ThrowingWoodKit/Sources/**', 'ThrowingWoodKit/Tests/**') }}
-          restore-keys: |
-            kit-${{ runner.arch }}-${{ steps.swift.outputs.version }}-
-      - name: Reuse the restored build for unchanged files
-        if: startsWith(matrix.target, 'kit')
-        run: scripts/kit-cache.sh pin
-      # A smoke test's simulator boots while the app builds (boot was about 45% of a
-      # UI run); the smoke step only waits for it.
-      - name: Start the smoke test's simulator
-        if: needs.changes.outputs.smoke == 'true' && matrix.target == 'tvOS'
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py "$TARGET")
-          echo "SMOKE_DEVICE=$device" >> "$GITHUB_ENV"
-          nohup xcrun simctl boot "$device" > "$RUNNER_TEMP/boot.log" 2>&1 &
-      - name: Compile and exercise the affected target
-        env:
-          TARGET: ${{ matrix.target }}
-          KIT_FILTERS: ${{ needs.changes.outputs.kit_filters }}
-          VENDOR_PART: ${{ needs.changes.outputs.vendor_part }}
-          VENDOR: ${{ needs.changes.outputs.vendor }}
-        run: |
-          set -euo pipefail
-          for part in ${TARGET//+/ }; do
-          case "$part" in
-            kit*)
-              # BSD sed: on macOS, and only when the sync script, the vendored
-              # engines or the golden corpus change (ci.py then selects the kit);
-              # on the one kit runner the planner packed it onto.
-              if [[ $VENDOR == true && $part == "$VENDOR_PART" ]]; then scripts/test-vendor-engine.sh; fi
-              find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
-              # Anchored: a bare "RendererTests" would also match SceneRendererTests,
-              # PitchRendererTests and the whole KubbRendererTests target (701 tests).
-              # One pass: nothing in the kit waits on the host's time (KitClock). A
-              # large selection is split across runners ("kit:1" and on, scripts/ci.py
-              # kit_shards), each its own disjoint list of suites.
-              SWIFT_FILTER=$(jq -r --arg part "$part" '.[$part]' <<< "$KIT_FILTERS")
-              [[ -n $SWIFT_FILTER && $SWIFT_FILTER != null ]]
-              swift test --package-path ThrowingWoodKit --filter "$SWIFT_FILTER"
-              ;;
-            macOS)
-              scripts/mac-build.sh --check
-              ;;
-            tvOS)
-              # Its own derived data: the smoke test runs this very build.
-              xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme ThrowingWoodTV \
-                -destination "generic/platform=$part Simulator" -derivedDataPath "$RUNNER_TEMP/$part" \
-                CODE_SIGNING_ALLOWED=NO build-for-testing
-              ;;
-          esac
-          done
-
-      - name: TV simulator smoke test
-        if: needs.changes.outputs.smoke == 'true' && matrix.target == 'tvOS'
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          scheme=ThrowingWoodTV
-          test=StartTests/testStartScreen
-          set -euo pipefail
-          trap 'xcrun simctl shutdown "$SMOKE_DEVICE" || true' EXIT
-          xcrun simctl bootstatus "$SMOKE_DEVICE" -b
-          runs=("$RUNNER_TEMP/$TARGET"/Build/Products/"$scheme"_*.xctestrun)
-          result="$RUNNER_TEMP/$TARGET.xcresult"
-          xcodebuild -quiet test-without-building -xctestrun "${runs[0]}" \
-            -destination "platform=$TARGET Simulator,id=$SMOKE_DEVICE" -resultBundlePath "$result" \
-            -parallel-testing-enabled NO -only-testing:"${scheme}UITests/$test"
-          xcrun xcresulttool get test-results summary --path "$result" | jq -e '.passedTests > 0 and .failedTests == 0'
-
-  # iOS is independent so the two UI runners can start as soon as the
-  # shared build is ready, even when the kit tests are still running.
-  iphone:
-    needs: changes
-    if: needs.changes.outputs.iphone != 'none'
-    runs-on: macos-26
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - *checkout
-      - name: Start the iPhone simulator
-        if: needs.changes.outputs.iphone == 'test'
-        run: |
-          device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py iOS)
-          echo "PHONE=$device" >> "$GITHUB_ENV"
-          nohup xcrun simctl boot "$device" > "$RUNNER_TEMP/boot.log" 2>&1 &
-      - name: Build for testing
-        env:
-          MODE: ${{ needs.changes.outputs.iphone }}
-        run: |
-          # Preserve the generic build when no tests are selected. A UI run
-          # needs only the host architecture of the macos-26 runners.
-          arch=()
-          if [[ "$MODE" != build ]]; then arch+=("ARCHS=$(uname -m)"); fi
-          xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/iphone" \
-            CODE_SIGNING_ALLOWED=NO "${arch[@]}" build-for-testing
-      - name: Run a small selection here
-        if: needs.changes.outputs.iphone == 'test'
-        env:
-          FLAGS: ${{ toJSON(fromJSON(needs.changes.outputs.groups)[0].flags) }}
-        run: bash scripts/iphone-ui.sh "$RUNNER_TEMP/iphone/Build/Products"
-      - name: Package the simulator apps and test manifest
-        if: needs.changes.outputs.iphone == 'split'
-        run: |
-          cd "$RUNNER_TEMP/iphone/Build/Products"
-          tar -czf "$RUNNER_TEMP/iphone.tar.gz" ./*.xctestrun Debug-iphonesimulator/*.app
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: needs.changes.outputs.iphone == 'split'
-        with:
-          name: iphone-ui
-          path: ${{ runner.temp }}/iphone.tar.gz
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 1
-
-  # The UI runners start beside the build, not after it, so their simulators boot
-  # while the shared build is made; each then waits for the build's artifact.
-  iphone-ui:
-    needs: changes
-    if: needs.changes.outputs.iphone == 'split'
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.changes.outputs.groups) }}
-    name: iPhone UI ${{ matrix.number }}
+        include: ${{ fromJSON(needs.changes.outputs.mac) }}
+    name: mac (${{ matrix.name }})
     runs-on: macos-26
     timeout-minutes: 30
     permissions:
-      actions: read
       contents: read
+    env:
+      APPS: ${{ matrix.apps }}
     steps:
       - *checkout
-      - name: Start the iPhone simulator
-        run: |
-          device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py iOS)
-          echo "PHONE=$device" >> "$GITHUB_ENV"
-          nohup xcrun simctl boot "$device" > "$RUNNER_TEMP/boot.log" 2>&1 &
-      - name: Wait for the shared build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.run_id }}
-        run: scripts/wait-for-job.sh "$GITHUB_REPOSITORY" "$RUN" iphone 1200
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - &xcode
+        name: Identify Xcode
+        id: xcode
+        run: echo "version=$(xcodebuild -version | shasum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      # Read only: the warm workflow saves these builds on the base branch, where every
+      # pull request can read them (one pull request's cache is invisible to the others).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: matrix.kit != null
         with:
-          name: iphone-ui
-          path: ${{ runner.temp }}/products
-      - name: Test the shared build
+          path: ThrowingWoodKit/.build
+          key: kit-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ github.sha }}
+          restore-keys: |
+            kit-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: contains(matrix.apps, 'iOS')
+        with:
+          path: ${{ runner.temp }}/iOS
+          key: iOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ github.sha }}
+          restore-keys: |
+            iOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: contains(matrix.apps, 'macOS')
+        with:
+          path: ${{ runner.temp }}/macOS
+          key: macOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ github.sha }}
+          restore-keys: |
+            macOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: contains(matrix.apps, 'tvOS')
+        with:
+          path: ${{ runner.temp }}/tvOS
+          key: tvOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ github.sha }}
+          restore-keys: |
+            tvOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
+      - name: Kit tests
+        if: matrix.kit != null
         env:
-          FLAGS: ${{ toJSON(matrix.flags) }}
+          LANES: ${{ toJSON(matrix.kit.lanes) }}
+          # Needs BSD sed, so macOS. Only when the sync script, the vendored engines or the
+          # golden corpus change, on the one kit runner the planner gave it to.
+          ROLLBACK: ${{ matrix.kit.vendor }}
         run: |
-          tar -xzf "$RUNNER_TEMP/products/iphone.tar.gz" -C "$RUNNER_TEMP/products"
-          bash scripts/iphone-ui.sh "$RUNNER_TEMP/products"
+          scripts/build-cache.sh pin ThrowingWoodKit/.build ThrowingWoodKit
+          scripts/kit-tests.sh
+      - name: Build the apps
+        if: matrix.apps != ''
+        run: |
+          for app in $APPS; do
+            scripts/build-cache.sh pin "$RUNNER_TEMP/$app"
+            scripts/ci-build.sh "$app" "$RUNNER_TEMP/$app"
+          done
 
   # The required check: every part passed, or the pull request is docs only.
   test:
-    needs: [changes, checks, swift, iphone, iphone-ui]
+    needs: [changes, checks, mac]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -282,20 +173,11 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           DOCS: ${{ needs.changes.outputs.docs }}
           CHECKS: ${{ needs.checks.result }}
-          TARGETS: ${{ needs.changes.outputs.targets }}
-          SWIFT: ${{ needs.swift.result }}
-          MODE: ${{ needs.changes.outputs.iphone }}
-          PHONE: ${{ needs.iphone.result }}
-          UI: ${{ needs.iphone-ui.result }}
+          RUNNERS: ${{ needs.changes.outputs.mac }}
+          MAC: ${{ needs.mac.result }}
         run: |
-          echo "changes=$CHANGES docs=$DOCS checks=$CHECKS targets=$TARGETS swift=$SWIFT"
-          [[ $CHANGES == success ]]
-          if [[ $DOCS == true ]]; then [[ $CHECKS == skipped ]]; else [[ $CHECKS == success ]]; fi
-          if [[ $TARGETS == '[]' ]]; then [[ $SWIFT == skipped ]]; else [[ $SWIFT == success ]]; fi
-          echo "mode=$MODE iphone=$PHONE ui=$UI"
-          case "$MODE" in
-            none)       [[ $PHONE == skipped && $UI == skipped ]] ;;
-            build|test) [[ $PHONE == success && $UI == skipped ]] ;;
-            split)      [[ $PHONE == success && $UI == success ]] ;;
-            *) exit 1 ;;
-          esac
+          echo "changes=$CHANGES docs=$DOCS checks=$CHECKS mac=$MAC"
+          # A part that was planned passed, and one that was not is skipped.
+          [[ $CHANGES == success && $DOCS =~ ^(true|false)$ && -n $RUNNERS ]]
+          [[ $CHECKS == "$([[ $DOCS == true ]] && echo skipped || echo success)" ]]
+          [[ $MAC == "$([[ $RUNNERS == '[]' ]] && echo skipped || echo success)" ]]

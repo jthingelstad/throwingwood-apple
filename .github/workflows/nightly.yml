@@ -1,0 +1,53 @@
+name: nightly
+
+# A slow net under the screen tests a Mac of ours runs before each merge: every iPhone UI
+# test and the TV's start screen on main, once a night and only when main has moved. It
+# blocks nothing. At night, because it holds one of the account's five Macs for most of an
+# hour, which on every push to main the pull requests would wait for.
+on:
+  schedule:
+    - cron: "23 8 * * *"  # 2:23 am in Minneapolis, 3:23 in summer
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  moved:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.last.outputs.run }}
+    steps:
+      # A night with nothing new succeeds without testing, for the same commit, so the last
+      # success names the last commit tested. After a red night the same commit runs again.
+      - id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""') || last=""
+          if [[ $GITHUB_EVENT_NAME == schedule && $last == "$GITHUB_SHA" ]]; then run=false; else run=true; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  screens:
+    needs: moved
+    if: needs.moved.outputs.run == 'true'
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: iPhone UI tests
+        run: scripts/ui-lane.sh iOS "$RUNNER_TEMP/iOS"
+      - name: Apple TV start screen
+        if: always()
+        run: scripts/ui-lane.sh tvOS "$RUNNER_TEMP/tvOS" -only-testing:ThrowingWoodTVUITests/StartTests

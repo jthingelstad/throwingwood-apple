@@ -1,29 +1,49 @@
 name: warm
 
-# Saves the kit's Debug build from main. A pull request can read caches saved on
-# its base branch but not another pull request's, so without this every pull
-# request built the kit, Lua and musl from nothing (170-270 s against about 25 s).
-# The test workflow only restores; scripts/kit-cache.sh decides what recompiles.
+# Saves what a pull request starts from: the kit's and the three apps' builds. A pull
+# request can read caches saved on its base branch and on main, but not another pull
+# request's, so every branch that pull requests merge into is listed here. Without its own
+# saved builds, integration/4 rebuilt the whole kit on each of its runners (120 to 180 s:
+# 301 files differed from main's). The test workflow only restores;
+# scripts/build-cache.sh decides what recompiles.
 on:
   push:
-    branches: [main]
+    branches: [main, "integration/**"]
     paths:
       - ThrowingWoodKit/**
-      - scripts/kit-cache.sh
+      - ThrowingWood/**
+      - ThrowingWoodTV/**
+      - ThrowingWoodUITests/**
+      - ThrowingWoodTVUITests/**
+      - PitchDisplay/**
+      - Config/**
+      - ThrowingWood.xcodeproj/**
+      - scripts/build-cache.sh
+      - scripts/ci-build.sh
+      - scripts/mac-build.sh
       - .github/workflows/warm.yml
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: warm
-  # Only the newest main needs saving.
-  cancel-in-progress: true
+  group: warm-${{ github.ref }}
+  # The build under way finishes, or a busy hour would save none; of those waiting only
+  # the newest runs.
+  cancel-in-progress: false
 
 jobs:
-  kit-cache:
+  save:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - builds: kit
+          - builds: iOS
+          - builds: macOS tvOS
+    name: ${{ matrix.builds }}
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -34,23 +54,53 @@ jobs:
           sparse-checkout: |
             /*
             !/docs/
-      - name: Identify Swift toolchain
-        id: swift
+      - name: Identify Xcode
+        id: xcode
         run: echo "version=$(xcodebuild -version | shasum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      # The same key the test workflow reads; restoring the last main's build first
-      # keeps this job short too.
+      # Restoring the last build first keeps this job short too.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: cache
+        if: contains(matrix.builds, 'kit')
         with:
           path: ThrowingWoodKit/.build
-          key: kit-${{ runner.arch }}-${{ steps.swift.outputs.version }}-${{ hashFiles('ThrowingWoodKit/Package.swift', 'ThrowingWoodKit/Sources/**', 'ThrowingWoodKit/Tests/**') }}
+          key: kit-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ github.sha }}
           restore-keys: |
-            kit-${{ runner.arch }}-${{ steps.swift.outputs.version }}-
-      - name: Build the kit and its tests
-        if: steps.cache.outputs.cache-hit != 'true'
+            kit-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: contains(matrix.builds, 'iOS')
+        with:
+          path: ${{ runner.temp }}/iOS
+          key: iOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ github.sha }}
+          restore-keys: |
+            iOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: contains(matrix.builds, 'macOS')
+        with:
+          path: ${{ runner.temp }}/macOS
+          key: macOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ github.sha }}
+          restore-keys: |
+            macOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: contains(matrix.builds, 'tvOS')
+        with:
+          path: ${{ runner.temp }}/tvOS
+          key: tvOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ github.sha }}
+          restore-keys: |
+            tvOS-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
+      - name: Build
+        env:
+          BUILDS: ${{ matrix.builds }}
         run: |
-          scripts/kit-cache.sh pin
-          find ThrowingWoodKit/.build -type d -name 'ThrowingWoodKit_*.bundle' -prune -exec rm -rf {} + 2>/dev/null || true
-          swift build --build-tests --package-path ThrowingWoodKit
-          scripts/kit-cache.sh mark
-          swift build --build-tests --package-path ThrowingWoodKit
+          set -euo pipefail
+          for name in $BUILDS; do
+            if [[ $name == kit ]]; then
+              folder=ThrowingWoodKit/.build source=ThrowingWoodKit
+              build() { swift build --build-tests --disable-index-store --package-path ThrowingWoodKit; }
+            else
+              folder=$RUNNER_TEMP/$name source=.
+              build() { scripts/ci-build.sh "$name" "$folder"; }
+            fi
+            scripts/build-cache.sh pin "$folder" "$source"
+            build
+            scripts/build-cache.sh mark "$folder" "$source"
+            build
+          done
