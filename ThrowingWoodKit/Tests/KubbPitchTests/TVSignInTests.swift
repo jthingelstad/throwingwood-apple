@@ -57,6 +57,26 @@ import Testing
     #expect(late.stage == .expired)
   }
 
+  /// One 500 or 503 between polls: the code is still good and the phone may be confirming it.
+  @Test(arguments: [500, 503]) func aServerErrorIsAMissedPoll(_ status: Int) async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["POST /api/account/tv"] = .init(status: 201, body: codeJSON)
+    fake.answers["POST /api/account/tv/poll"] = .init(status: status, body: "")
+    let api = AccountAPI(base: base, appVersion: "4.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
+    let polls = PollCount()
+    let model = TVSignInModel(api: api, now: { 0 }) { _ in
+      if polls.next() == 2 {
+        fake.answers["POST /api/account/tv/poll"] = .init(
+          body: cardedJSON, cookie: "tw_session=AAAAAAAAAAAAAAAA.tvsessiontvsession; Path=/; HttpOnly")
+      }
+    }
+    #expect(!model.waiting)
+    model.begin()
+    #expect(model.waiting, "the card is up for a phone")
+    for _ in 0..<200 where model.waiting { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(isSignedIn(model.stage), "\(model.stage)")
+  }
+
   private func isSignedIn(_ stage: TVSignInModel.Stage) -> Bool {
     if case .signedIn = stage { return true }
     return false

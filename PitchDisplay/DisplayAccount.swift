@@ -155,11 +155,11 @@ struct TVSignInCard: View {
           Text(TVSignInWords.title).font(bigDisplay(64)).foregroundStyle(Color.displayInk)
           content
           HStack(spacing: 24) {
-            if account.signIn?.stage == .expired {
+            if again {
               DisplayButton(title: TVSignInWords.newCode, go: true) { account.newCode() }
                 .accessibilityIdentifier("tv-signin-new")
             }
-            DisplayButton(title: TVSignInWords.close, go: account.signIn?.stage != .expired, action: close)
+            DisplayButton(title: TVSignInWords.close, go: !again, action: close)
               .focused($focused)
               .accessibilityIdentifier("tv-signin-close")
           }
@@ -170,6 +170,14 @@ struct TVSignInCard: View {
     .onAppear { focused = true }
     .onRemoteExit(close)
     .onChange(of: account.signIn?.stage) { _, _ in account.takeSignIn() }
+  }
+
+  /// The code ran out, or could not be had: a new one can be asked for.
+  private var again: Bool {
+    switch account.signIn?.stage {
+    case .expired?, .failed?: true
+    default: false
+    }
   }
 
   @ViewBuilder private var content: some View {

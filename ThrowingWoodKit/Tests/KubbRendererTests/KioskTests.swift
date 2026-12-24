@@ -21,6 +21,27 @@ struct KioskTests {
     #expect(idle.lastInput == 115)
   }
 
+  /// The sign-in card asks for a phone, and a mode covers the menu: neither is an idle menu,
+  /// and the wait starts again once each has gone.
+  @Test func theMenuWaitsForAPhoneAndBehindAMode() {
+    for front in [KioskFront.signIn, .mode] {
+      var idle = KioskIdle(now: 0)
+      do { let faded = idle.idle(600, behind: front); #expect(!faded) }
+      do { let faded = idle.idle(601, behind: .menu); #expect(!faded) }
+      do { let faded = idle.idle(619, behind: .menu); #expect(!faded) }
+      do { let faded = idle.idle(621, behind: .menu); #expect(faded) }
+    }
+    #expect(KioskFront.menu.keepsPitch && KioskFront.signIn.keepsPitch)
+    #expect(!KioskFront.mode.keepsPitch, "nobody can join a pitch the TV does not show")
+  }
+
+  /// A watched game keeps the TV awake whatever it is; the menu only as a kiosk.
+  @Test func aGameKeepsTheTVAwake() {
+    #expect(KioskFront.mode.awake(kiosk: false))
+    #expect(!KioskFront.menu.awake(kiosk: false) && KioskFront.menu.awake(kiosk: true))
+    #expect(KioskFront.signIn.awake(kiosk: false), "the code is read for up to ten minutes")
+  }
+
   /// The screensaver's words move a few points every three minutes and come round again.
   @Test func theWordsDrift() {
     #expect(KioskTune.driftAt(0) == (0, 0))
