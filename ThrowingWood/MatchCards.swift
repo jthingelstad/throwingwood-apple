@@ -507,7 +507,7 @@ struct MatchScreen: View {
         // Over them, upright, a watcher's view switch, as on the web (a wide screen has it in the
         // top right corner).
         let views = pitch.watching && bots == nil && model.replay == nil && !screen.wide
-        if let online, views || !online.awayLine.isEmpty || !online.matchWatchers.isEmpty,
+        if let online, views || !online.awayLine.isEmpty || (!online.matchWatchers.isEmpty && !screen.wide),
           n.winner == nil, pitch.handoff == nil, !model.emoteOpen
         {
           VStack(alignment: .leading, spacing: 6) {
@@ -516,17 +516,32 @@ struct MatchScreen: View {
               watcherEmote.padding(.leading, 4)
             }
             if !online.awayLine.isEmpty { AwayLine(text: online.awayLine).padding(.leading, 4) }
-            if !online.matchWatchers.isEmpty {
+            if !online.matchWatchers.isEmpty, !screen.wide {
               WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
             }
           }
             .cueClear()
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { underFoot = $0 }
             .onDisappear { underFoot = nil }
-            .padding(.leading, screen.safe.left + 8)
-            // upright, short of the minimap at the right
-            .padding(.trailing, screen.wide ? 8 : WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 24)
-            .padding(.top, (model.headerBottom ?? screen.safe.top + 66) + 6)
+            // on a wide screen right of the header, as the web's `.net`, and under the turn
+            // card's place; upright under the header, short of the minimap at the right
+            .frame(width: screen.wide ? cueRoom.box.width : nil)
+            .padding(.leading, screen.wide ? cueRoom.box.minX : screen.safe.left + 8)
+            .padding(.trailing, screen.wide ? 0 : WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 24)
+            .padding(.top, screen.wide ? wideLinesTop : (model.headerBottom ?? screen.safe.top + 66) + 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
+            .sheet(item: $watcherCard) { who in PlayerSheet(model: model, who: who) { watcherCard = nil } }
+            .accessibilitySortPriority(6)
+        }
+        // on a wide screen the watchers' faces hang under the header's pill, at its left, as
+        // on the web
+        if screen.wide, let online, !online.matchWatchers.isEmpty, n.winner == nil, pitch.handoff == nil, !model.emoteOpen {
+          let head = model.wideLook(size: screen.size, safe: screen.safe, watch: pitch.watching && model.replay == nil).header
+          WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
+            .cueClear()
+            .padding(.leading, head.minX)
+            .padding(.top, head.minY + (model.stripHeight ?? head.height) + 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
             .sheet(item: $watcherCard) { who in PlayerSheet(model: model, who: who) { watcherCard = nil } }
@@ -1242,6 +1257,13 @@ struct MatchScreen: View {
         size: size, safe: safe, headerBottom: model.headerBottom ?? (safe.top + 66), aimTop: nil), false)
     }
     return model.wideLook(size: size, safe: safe, watch: pitch.watching && model.replay == nil).verdict(size: size)
+  }
+
+  /// Where the away line starts on a wide screen: under the turn card, or at the top where
+  /// that card stands at the pitch's foot (a phone on its side).
+  private var wideLinesTop: CGFloat {
+    let room = cueRoom
+    return room.foot ? screen.safe.top + 12 : room.box.minY + 88
   }
 
   /// A cue of a title and one line, as the hand-off's: the throw to go's.

@@ -23,7 +23,7 @@ struct WatchersRow: View {
     let more = watchers.count - shown.count
     VStack(alignment: .leading, spacing: 3) {
       Text(LobbyWords.watching)
-        .font(bodyFont(14, .heavy)).tracking(14 * 0.06).textCase(.uppercase)
+        .font(bodyFont(11, .heavy)).tracking(11 * 0.06).textCase(.uppercase)
         .foregroundStyle(Color.woodInk)
         .padding(.horizontal, 6).padding(.vertical, 1)
         .background(RoundedRectangle(cornerRadius: 3).fill(EmotePlaying.crowdPaper))
