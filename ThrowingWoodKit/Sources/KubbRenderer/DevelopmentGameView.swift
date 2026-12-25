@@ -1932,6 +1932,7 @@ private struct HandFace: View {
       .offset(x: pressed ? 3 : 0, y: pressed ? 3 : 0)
       // the web's .btn:disabled. The pitch's own buttons, off for a throw at a time, keep
       // their look
+      .compositingGroup() // in one piece, or its shadow shows through
       .opacity(card && !enabled ? 0.55 : 1)
       // round the button, not over it: a row with two lines of words fills it to the edge
       .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.black, lineWidth: focused ? 5 : 0).padding(-4))
