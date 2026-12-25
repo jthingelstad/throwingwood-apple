@@ -216,13 +216,19 @@ public enum LobbyWords {
   /// "2 v 2 · 2-4-6 · wind off · throw for first · kubb stacking" (the box's foot and the
   /// menu's Options row); Kubb Stacking only when it is on. `wind` is the wind row's own
   /// word for its value; `sides` the lobby's Sides, which leads the line where there is one.
-  public static func gameLine(_ options: [String: String], wind: String?, sides: Int? = nil) -> String {
+  /// A side with more on it than the host's Sides is counted as it sits, the viewer's own
+  /// first (`seated`): "2 v 1".
+  public static func gameLine(
+    _ options: [String: String], wind: String?, sides: Int? = nil, seated: [Int] = []
+  ) -> String {
     let opening = ["2-4-6": "2-4-6", "six": gameText("6 batons")][options["opening"] ?? ""]
     let raising = options["raising"] == "auto" ? gameText("raise auto") : nil
     let windWord = options["wind"] != nil ? gameText("wind \((wind ?? options["wind"] ?? "").lowercased())") : nil
     let togo = options["togo"] == "on" ? gameText("throw for first") : nil
     let stacking = options["stacking"] == "on" ? gameText("kubb stacking") : nil
-    return [sides.map(sidesChoice), opening, raising, windWord, togo, stacking].compactMap { $0 }
+    let over = seated.count == 2 && (seated.max() ?? 0) > (sides ?? .max)
+    let size = over ? gameText("\(max(1, seated[0])) v \(max(1, seated[1]))") : sides.map(sidesChoice)
+    return [size, opening, raising, windWord, togo, stacking].compactMap { $0 }
       .joined(separator: " · ")
   }
 
