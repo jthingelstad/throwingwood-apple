@@ -107,10 +107,14 @@ assert "PrivacyManifestTests" in plan(["ThrowingWoodTV/X.swift"])["suites"].spli
 # Every test file that leaves its bundle and names an app folder is found, whatever its suites.
 for file in TESTS.rglob("*.swift"):
     text = file.read_text()
-    if "#filePath" in text and "../../../ThrowingWood" in text:
-        assert set(re.findall(r"\bstruct\s+(\w+Tests)\b", text)) <= app_readers()["ThrowingWood"], file
+    if "#filePath" in text and re.search(r"\.\./\.\./\.\./ThrowingWood[\"/\\]", text):
+        assert set(re.findall(r"\bstruct\s+(\w+Tests)\b", text)) <= app_readers()["ThrowingWood"].keys(), file
 for folder in APP_FOLDERS:
     assert Path(folder).is_dir(), folder
+# A test that names one file there is chosen by that file alone (OnlineReplayTests reads a UI
+# test's fixture; a changed UI test is no reason to run the kit).
+fixture = plan(["ThrowingWoodUITests/Fixtures/online-replay.json"])
+assert "kit" in fixture["targets"] and "OnlineReplayTests" in fixture["suites"].split("|")
 
 # A name no suite declares any more runs every kit suite and warns; it fails nothing.
 with patch("ci.readers_of", return_value={"Emotes": {"GoneTests"}}):

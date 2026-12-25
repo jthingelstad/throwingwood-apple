@@ -123,19 +123,30 @@ APP_FOLDERS = ("ThrowingWood", "ThrowingWoodTV", "PitchDisplay", "ThrowingWoodUI
 
 @lru_cache(maxsize=1)
 def app_readers():
-    """Each app folder and the kit suites that read its files. A kit test reaches a file outside
-    its bundle only from its own #filePath, and names the folder in a string."""
-    found = {folder: set() for folder in APP_FOLDERS}
+    """Each app folder, the kit suites that read its files and the paths they name there. A kit
+    test reaches a file outside its bundle only from its own #filePath, and names the folder in a
+    string: alone (any file there may be read) or with the path of the one it reads."""
+    found = {folder: {} for folder in APP_FOLDERS}
     for file in TESTS.rglob("*.swift"):
         text = file.read_text()
         if "#filePath" not in text:
             continue
         suites = set(re.findall(r"\b(?:class|struct|enum)\s+(\w+Tests)\b", text))
         for folder in APP_FOLDERS:
-            if re.search(rf'["/]{folder}["/]', text):
+            named = re.findall(rf'["/]({folder}(?:/[^"\\\n]*)?)["\\]', text)
+            if not named and re.search(rf'["/]{folder}["/]', text):
+                named = [folder]
+            if named:
                 # a helper with no suite of its own may serve any suite of its target
-                found[folder].update(suites or {file.relative_to(TESTS).parts[0]})
+                for suite in suites or {file.relative_to(TESTS).parts[0]}:
+                    found[folder].setdefault(suite, set()).update(named)
     return found
+
+
+def reading(path):
+    """The kit suites that may read this app file."""
+    return {suite for suite, named in app_readers().get(path.split("/")[0], {}).items()
+            if path.startswith(tuple(named))}
 
 
 # Scripts no build or test on a pull request's Macs runs. scripts/test-ci.py, on Linux,
@@ -218,9 +229,9 @@ def plan(paths, broad=False):
             continue
         docs = False
         stem = Path(path).stem
-        if reading := app_readers().get(path.split("/")[0]):
+        if readers_here := reading(path):
             targets.add("kit")
-            suites.update(reading)
+            suites.update(readers_here)
         if path in ("ThrowingWood/MacSmoke.swift", "Config/ThrowingWoodMac.entitlements",
                     "ThrowingWood.xcodeproj/xcshareddata/xcschemes/ThrowingWoodMac.xcscheme",
                     "scripts/mac-build.sh", "scripts/mac-smoke.py", "scripts/mac-menu-check.swift",
