@@ -2089,7 +2089,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     // one budget a frame for the throws in flight (engine 1.7.0): the pitch's engine first,
     // the board's the rest of it
     // a job of the pitch's engine that ends in this slice is shown by `jobEnded`
-    let spent = controller.pump()
+    let spent = controller.pump(budgetMs: arriving ? Engine.coveredBudgetMs : nil)
     try catchUp()
     let drew = try board.tick(dt, budgetMs: board.sliceBudgetMs - spent)
     // the queue drains whenever the board is free and the last frame left it busy or
