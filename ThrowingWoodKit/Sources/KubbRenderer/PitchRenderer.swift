@@ -162,10 +162,12 @@ public enum PitchRenderer {
       var scene = scene
       if reduced { scene.marks?.still() }
       p.finishMode(scene)
+      if scene.marks?.armed == "lowg" || scene.flight?.move == "lowg" { p.powerMotes(time: t, reduced: reduced) }
       if let marks = scene.marks {
         p.powerOver(marks, items: scene.items, turned: turned)
         p.powerMoments(marks, items: scene.items, turned: turned, reduced: reduced)
       }
+      if let flight = scene.flight { p.powerFlight(flight, items: scene.items, time: t) }
       p.fires(blasts, turned: turned, reduced: reduced)
       return
     }

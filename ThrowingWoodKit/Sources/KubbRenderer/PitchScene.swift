@@ -193,6 +193,8 @@ public struct PitchScene: Decodable, Sendable {
   var blasts: [PowerBlast]? = nil
   /// Power's moves on the pitch: a shield on its kubb, the boulder (PowerMarks.swift).
   var marks: PowerMarks? = nil
+  /// The powered baton in the air (PowerFlight.swift).
+  var flight: PowerFlight? = nil
   /// The neighbours are drawn turned half round: the board draws in Team B's frame. The
   /// watcher's wide view is the world frame (Team A's), except a raise or punishment
   /// scene (`stillZoom`, or the engine's held raise camera), which keeps its own camera on
