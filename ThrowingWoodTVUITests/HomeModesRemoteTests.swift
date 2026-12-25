@@ -1,6 +1,6 @@
 import XCTest
 
-/// The modes on the start screen with the remote: Left and Right change them round the end,
+/// PLAY ON THIS TV's modes with the remote: Left and Right change them round the end,
 /// Select plays the shown one or, on its picture, lists them all, and the arrows alone reach
 /// everything round them. Every service points at port 1.
 @MainActor final class HomeModesRemoteTests: XCTestCase {
@@ -14,8 +14,7 @@ import XCTest
     app.launchEnvironment["HOME_MODE"] = mode
     app.launchEnvironment.merge(env) { $1 }
     app.launch()
-    XCTAssertTrue(app.buttons["tv-modes-now"].waitForExistence(timeout: 30))
-    XCTAssertTrue(homeFocus(app), "the home has the focus")
+    XCTAssertTrue(homeFocus(app), "the page has the focus")
   }
   private func has(_ id: String, _ why: String, line: UInt = #line) {
     XCTAssertTrue(eventually(5) { focused(app.descendants(matching: .any)[id].firstMatch, in: app) }, "\(id): \(why)", line: line)
@@ -29,41 +28,6 @@ import XCTest
     shot.name = "home-tv-" + name
     shot.lifetime = .keepAlways
     add(shot)
-  }
-
-  /// Every service is out of reach here: the pitch is not made, Home is back and says so, and
-  /// the next thing pressed takes the words away.
-  func testAPitchThatCannotBeMadeSaysWhy() {
-    start()
-    newPitch(app)
-    XCTAssertTrue(app.buttons["scene-go"].firstMatch.waitForExistence(timeout: 20), "the scene picker")
-    remote.press(.select)
-    let notice = app.descendants(matching: .any)["tv-notice"].firstMatch
-    XCTAssertTrue(notice.waitForExistence(timeout: 40), "Home says why")
-    picture("notice")
-    XCTAssertTrue(homeFocus(app))
-    XCTAssertTrue(focus(app, on: app.buttons["tv-watch"]))
-    remote.press(.select)
-    XCTAssertTrue(app.buttons["screensaver"].waitForExistence(timeout: 10))
-    remote.press(.select)
-    XCTAssertTrue(homeFocus(app))
-    XCTAssertFalse(notice.exists, "the next press took it away")
-  }
-
-  /// The site's announcement stands on Home until its CLOSE, and is gone for good.
-  func testTheAnnouncementIsOnHome() {
-    let said = "The 4.0 cup starts on Saturday. Everyone can join. \(Int.random(in: 1000...9999))"
-    start(["ANNOUNCEMENT_REVIEW": said])
-    XCTAssertTrue(app.staticTexts[said].waitForExistence(timeout: 5))
-    picture("announcement")
-    XCTAssertTrue(focus(app, on: app.buttons["tv-watch"]), "past it to the tiles")
-    XCTAssertTrue(focus(app, on: app.buttons["close-announcement"]))
-    remote.press(.select)
-    XCTAssertTrue(app.staticTexts[said].waitForNonExistence(timeout: 5))
-    XCTAssertTrue(homeFocus(app), "back on PLAY")
-    app.terminate()
-    start(["ANNOUNCEMENT_REVIEW": said])
-    XCTAssertFalse(app.staticTexts[said].exists)
   }
 
   func testLeftAndRightChangeTheMode() {
@@ -118,15 +82,14 @@ import XCTest
     XCTAssertTrue(app.buttons["tv-rules-close"].waitForNonExistence(timeout: 5))
     has("tv-mode-play", "back on PLAY BALL")
     remote.press(.select)
-    let opened = app.buttons["hand.start"], resume = app.buttons["hand.resume"]
-    XCTAssertTrue(eventually(30) { opened.exists || resume.exists }, "PLAY BALL opens the mode")
+    // a game kept from before is asked about, one begun under older rules too
+    XCTAssertTrue(eventually(30) { ["hand.start", "hand.resume", "hand.fresh"].contains { app.buttons[$0].exists } }, "PLAY BALL opens the mode")
   }
 
   /// Up, Down, Left and Right alone come to every button, from the big one and the picture.
   func testTheArrowsReachEverything() {
     start()
-    let bar = ["tv-tab-pitches", "tv-tab-play", "display-settings"]
-    for id in bar + ["tv-change", "tv-friend", "tv-practice", "tv-watch", "tv-play-computer"] {
+    for id in ["tv-back", "tv-change", "tv-practice", "tv-watch", "tv-play-computer"] {
       for from in ["tv-play-computer", "tv-modes-now"] where from != id {
         XCTAssertTrue(focus(app, on: app.buttons[from]), "\(from) before \(id)")
         XCTAssertTrue(focus(app, on: app.buttons[id]), "\(id) from \(from)")
@@ -137,10 +100,6 @@ import XCTest
     remote.press(.down)
     has("tv-play-computer", "Down from the picture")
     XCTAssertTrue(focus(app, on: app.buttons["tv-modes-now"]))
-    remote.press(.up)
-    has("tv-tab-play", "Up from the picture")
-    remote.press(.down)
-    has("tv-modes-now", "Down from the bar")
     // the other modes' rules, each whole
     for name in ["Speed Kubb", "Power Kubb"] {
       XCTAssertTrue(focus(app, on: app.buttons["tv-modes-now"]))
@@ -166,20 +125,15 @@ import XCTest
     remote.press(.left)
     shows("Kubb")
     XCTAssertTrue(focus(app, on: app.buttons["tv-play-computer"]))
-    // Pitches: everything there, and the bar over it
-    openPitches(app)
-    for id in ["display-host", "tv-enter-code", "pick-filter-all", "tv-yard", "tv-tab-play", "display-settings"] {
-      XCTAssertTrue(focus(app, on: app.buttons[id].firstMatch), id)
-    }
-    picture("pitches")
     // Watch bots: the match alone, until a press
-    remote.press(.menu)
-    XCTAssertTrue(homeFocus(app))
     XCTAssertTrue(focus(app, on: app.buttons["tv-watch"]))
     remote.press(.select)
     XCTAssertTrue(app.buttons["screensaver"].waitForExistence(timeout: 5))
     remote.press(.select)
-    XCTAssertTrue(homeFocus(app), "a press brings Home back")
+    XCTAssertTrue(homeFocus(app), "a press brings the page back")
+    // and Menu goes back to the code
+    remote.press(.menu)
+    has("tv-play-here", "Menu goes back to the start")
   }
 
   /// A mode's rules with GOT IT focused, and no line of them under it: the arrows cannot scroll.
@@ -198,7 +152,6 @@ import XCTest
     app.terminate()
     app.launchArguments = app.launchArguments.dropLast() + ["(de)"]
     app.launch()
-    XCTAssertTrue(app.buttons["tv-modes-now"].waitForExistence(timeout: 30))
     _ = homeFocus(app)
     XCTAssertTrue(focus(app, on: app.buttons["tv-mode-play"]))
     picture("de")

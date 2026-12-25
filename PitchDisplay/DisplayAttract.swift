@@ -4,11 +4,12 @@ import SwiftUI
 import UIKit
 
 // Attract mode (docs/TVOS.md "Attract mode"): the start screen over a match of the computer
-// against the computer, the menu fading to a screensaver after a while with nobody at the
-// remote, and the screensaver's QR code for anyone in the room to scan and play.
+// against the computer. After a while with nobody at the remote its buttons go, and the QR
+// code stays for anyone in the room to scan and play.
 
 @MainActor enum KioskWords {
-  static var playNow: String { gameText("Play now") }
+  static var playHere: String { gameText("PLAY ON THIS TV") }
+  static var changeScene: String { gameText("CHANGE SCENE") }
   static var name: String { "Kubb: Throwing Wood" }
   static var stayOn: String { gameText("STAY ON AS A KIOSK") }
   static var stayOnLine: String { gameText("On: the \(DisplayDevice.word) never sleeps on this screen, and anyone can scan its code and play.") }
@@ -16,11 +17,6 @@ import UIKit
   static var on: String { gameText("ON") }
   static var off: String { gameText("OFF") }
   static var quiet: String { gameText("QUIET") }
-  static var pickTeam: String { gameText("Pick a team on your phone. The match starts by itself.") }
-  static var waitAway: String { gameText("Waiting for everyone on a team to come back.") }
-  static var starting: String { gameText("Starting the match…") }
-  static func startsIn(_ n: Int) -> String { gameText("The match starts in \(n)") }
-  static var startNow: String { gameText("Press START MATCH to start it now.") }
   /// "1:45", "0:09".
   static func clock(_ s: Int) -> String { String(format: "%d:%02d", s / 60, s % 60) }
   static func backIn(_ s: Int) -> String { gameText("Back to the screensaver in \(clock(s)).") }
@@ -45,11 +41,8 @@ struct DisplayAttract: View {
       // the menu's dim: the pitch stays the picture, the menu reads over it
       Color(SceneSkin.day.ink).opacity(model.menuShown ? 0.28 : 0).ignoresSafeArea()
         .allowsHitTesting(false)
-      DisplayScreensaver(model: model)
-        .displayScaled()
-        .opacity(model.menuShown ? 0 : 1)
-        .accessibilityHidden(model.menuShown)
-      DisplayStart(model: model)
+      if !model.menuShown { DisplayScreensaver(model: model).displayScaled().transition(.opacity) }
+      start
         .displayScaled()
         .opacity(model.menuShown && DisplayModel.review != "emotes" ? 1 : 0)
         .disabled(!model.menuShown)
@@ -71,12 +64,19 @@ struct DisplayAttract: View {
     .animation(reduced ? nil : .easeInOut(duration: KioskTune.fade), value: model.menuShown)
     .background(RemoteActivity(model: model))
   }
+
+  @ViewBuilder private var start: some View {
+    #if os(tvOS)
+      if model.playing { TVPlayPage(model: model) } else { DisplayStart(model: model) }
+    #else
+      DisplayStart(model: model)
+    #endif
+  }
 }
 
-/// The screensaver: the match, and in its lower left a QR code to play with "Play now"
-/// and the link under it, the game's name small in a corner, and nothing else. A replay
-/// says so in the corner. The words move a few points every few minutes, on paper rather
-/// than white, so a TV left on is spared.
+/// The screensaver: the match, in its lower left the join card, smaller, and the game's name
+/// small in a corner. A replay says so in the corner. The words move a few points every few
+/// minutes, so a TV left on is spared.
 struct DisplayScreensaver: View {
   let model: DisplayModel
   var body: some View {
@@ -94,7 +94,7 @@ struct DisplayScreensaver: View {
         }
         Spacer()
         HStack(alignment: .bottom) {
-          if let code = model.kioskCode { playNow(code) }
+          if let code = model.kioskCode { DisplayJoinCard(code: code, quiet: true) }
           Spacer()
         }
       }
@@ -103,21 +103,6 @@ struct DisplayScreensaver: View {
     }
   }
 
-  private func playNow(_ code: String) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(KioskWords.playNow).font(bigDisplay(48)).foregroundStyle(Color.displayInk)
-      QRCode(text: PitchLink(code)?.url.absoluteString ?? PitchEndpoints.link(code).absoluteString, ground: Color.displayPaper)
-        .frame(width: 210, height: 210)
-        .accessibilityLabel(gameText("Join code for pitch \(code)"))
-        .accessibilityIdentifier("attract-qr")
-      Text(PitchEndpoints.shownLink(code)).font(bigText(22, .semibold)).foregroundStyle(Color.displayInk)
-        .accessibilityIdentifier("attract-code").accessibilityLabel(code)
-    }
-    .padding(18)
-    .background(RoundedRectangle(cornerRadius: 12).fill(Color.displayPaper))
-    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.displayInk, lineWidth: 4))
-    .opacity(0.94)
-  }
 }
 
 /// The screensaver's cover: the one thing with the focus while the menu is away, so the

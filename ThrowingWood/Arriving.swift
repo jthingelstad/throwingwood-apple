@@ -78,10 +78,61 @@ struct WelcomeCard: View {
     WelcomeWords.line(scene: online.lobbySceneName, pin: online.pinOn, people: people, host: host)
   }
   var body: some View {
-    let mine = model.profileName
     ArrivingHead(
       model: model, scene: online.lobbyScene, name: online.pitchTitle ?? online.pitchName ?? "",
       line: line, back: model.home)
+    WelcomeRows(
+      model: model, pitch: online.pitchName, signing: signing, join: { model.welcomeCode = nil },
+      signIn: {
+        signing = true
+        Task {
+          // back here, signed in: the pitch hears the card at once, once the card is in
+          // hand (a join before it would go as a guest, and nothing joins again when it
+          // lands: Codex on #262)
+          if await model.signIn() {
+            _ = await model.account.cards.ensure()
+            online.joinSignedIn()
+          }
+          signing = false
+        }
+      },
+      watch: {
+        model.welcomeCode = nil
+        model.enter(online.link.observing(true), create: false)
+      }, howTo: model.openHowTo)
+  }
+}
+
+/// The welcome on a game mode's pitch, over that mode's place (ModeGameView's `welcome`).
+/// SIGN IN leaves the mode and comes back to this pitch.
+struct ModeWelcomeCard: View {
+  let model: GameModel, welcome: ModeWelcome
+  @State private var lesson: ModeLaunch?
+  var body: some View {
+    CardScreen(width: 400) {
+      VStack(alignment: .leading, spacing: 12) {
+        ArrivingHead(
+          model: model, scene: "", name: welcome.mode.name, line: welcome.line, mode: welcome.mode.id, back: welcome.home)
+        WelcomeRows(
+          model: model, pitch: nil, join: welcome.join, signIn: welcome.signIn, watch: welcome.watch,
+          howTo: { lesson = model.lesson { lesson = nil } })
+      }
+    } buttons: {}
+    .environment(\.colorScheme, .light)
+    .handCard()
+    .modeLesson($lesson, model: model, over: welcome.board)
+  }
+}
+
+/// The welcome under the pitch's head: who comes on it, and the ways.
+private struct WelcomeRows: View {
+  let model: GameModel
+  /// A pitch that can be followed, by name.
+  let pitch: String?
+  var signing = false
+  let join: () -> Void, signIn: () -> Void, watch: () -> Void, howTo: () -> Void
+  var body: some View {
+    let mine = model.profileName
     Text(mine == nil ? WelcomeWords.title : WelcomeWords.titleSignedIn).cardTitle()
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityAddTraits(.isHeader)
@@ -96,39 +147,24 @@ struct WelcomeCard: View {
       .accessibilityElement(children: .combine)
     }
     .accessibilityIdentifier("welcome-you")
-    Button { model.welcomeCode = nil } label: {
+    Button(action: join) {
       Text(mine == nil ? WelcomeWords.join : WelcomeWords.joinSignedIn).frame(maxWidth: .infinity)
     }
     .buttonStyle(WoodButton(accent: true))
     .accessibilityIdentifier("welcome-join")
     if mine == nil, model.account.isOn {
-      Button {
-        signing = true
-        Task {
-          // back here, signed in: the pitch hears the card at once, once the card is in
-          // hand (a join before it would go as a guest, and nothing joins again when it
-          // lands: Codex on #262)
-          if await model.signIn() {
-            _ = await model.account.cards.ensure()
-            online.joinSignedIn()
-          }
-          signing = false
-        }
-      } label: {
+      Button(action: signIn) {
         Text(WelcomeWords.signIn).frame(maxWidth: .infinity)
       }
       .buttonStyle(WoodButton())
       .disabled(signing)
       .accessibilityIdentifier("welcome-signin")
-      Text(WelcomeWords.why(online.pitchName)).font(bodyFont(15)).foregroundStyle(Color.woodMuted)
+      Text(WelcomeWords.why(pitch)).font(bodyFont(15)).foregroundStyle(Color.woodMuted)
         .fixedSize(horizontal: false, vertical: true)
     }
     HStack(spacing: 16) {
-      QuietButton(WelcomeWords.watch) {
-        model.welcomeCode = nil
-        model.enter(online.link.observing(true), create: false)
-      }
-      QuietButton(WelcomeWords.howto, action: model.openHowTo)
+      QuietButton(WelcomeWords.watch, action: watch)
+      QuietButton(WelcomeWords.howto, action: howTo)
     }
   }
 }

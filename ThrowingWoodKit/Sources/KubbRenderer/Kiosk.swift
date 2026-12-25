@@ -6,30 +6,23 @@ import Foundation
 // by a test with a clock of its own: every function here takes `now`, seconds on any
 // monotonic clock (the app's is the system's uptime).
 //
-// - `KioskIdle`: the start menu fades after a while with no press on the remote.
-// - `KioskPitchKeeper`: one invite-only pitch kept open behind the screensaver's QR code,
-//   made again when it dies, never in a tight loop.
-// - `KioskCountdown`: someone scanned and took a side, nobody holds the remote: the match
-//   starts by itself.
-// - `KioskWatch`: a kiosk pitch that everyone has left, or whose winner card nobody acts
-//   on, goes back to the screensaver.
+// - `KioskIdle`: the start screen's buttons fade after a while with no press on the remote.
+// - `KioskPitchKeeper`: one pitch kept open behind the code on the start screen, made again
+//   when it dies, never in a tight loop.
+// - `KioskWatch`: a pitch everyone has left goes back to the start screen.
 
 /// Every kiosk number in one place.
 public enum KioskTune {
-  /// s with no press on the remote before the start menu fades to the screensaver.
-  public static let idle = 20.0
+  /// s with no press on the remote before the start screen's buttons fade: long enough to
+  /// find a phone and scan the big code.
+  public static let idle = 60.0
   /// s the menu takes to fade out or in (none under Reduce Motion).
   public static let fade = 0.8
-  /// s from someone taking a side to the match starting by itself.
-  public static let countdown = 20.0
-  /// ... on a pitch that has played a match here already (back in its lobby).
-  public static let rematchCountdown = 30.0
-  /// s on the winner card with nobody pressing anything before the screensaver.
-  public static let winnerWait = 60.0
-  /// s with no person connected before the screensaver: mid-match (people come back from
-  /// a phone call or a lock screen), and anywhere else (the lobby, the winner card).
-  public static let emptyMatch = 120.0, emptyLobby = 15.0
-  /// s the TV's own connection may be lost in a kiosk session before it gives up.
+  /// s with no player connected before the start screen. A locked phone is off its pitch, so
+  /// a game waits a good while, and its winner card less; a lobby's code goes back on the
+  /// start screen, so it need not wait.
+  public static let emptyMatch = 900.0, emptyOver = 300.0, emptyLobby = 15.0
+  /// s this display's own connection to a pitch may be lost before it gives up.
   public static let lostFor = 120.0
   /// The screensaver's words move this many points every `driftEvery` s, so nothing stands
   /// on one spot of the panel for hours.
@@ -54,13 +47,11 @@ public enum KioskTune {
 /// What stands in front on the start screen.
 public enum KioskFront: Equatable, Sendable {
   case menu
-  /// The sign-in card, while its code waits for a phone.
-  case signIn
   /// A mode's own screen (Baseball, Speed or Power), or the lesson.
   case mode
 
-  /// The screensaver's pitch stays joined. Not behind a mode: someone who scanned its code
-  /// would start a match this TV does not show.
+  /// The waiting pitch stays joined. Not behind a mode: someone who scanned its code would
+  /// start a match this TV does not show.
   public var keepsPitch: Bool { self != .mode }
   /// The TV may not sleep. `kiosk`: "Stay on as a kiosk".
   public func awake(kiosk: Bool) -> Bool { self != .menu || kiosk }
@@ -82,7 +73,7 @@ public struct KioskIdle: Equatable, Sendable {
   }
 }
 
-/// Keeps one invite-only pitch for the screensaver's QR code. Tell it what the pitch is
+/// Keeps one pitch for the code on the start screen. Tell it what the pitch is
 /// doing now (`Health`) each tick; it answers what to do. It never asks for a new pitch
 /// sooner than `KioskTune.minGap` s after the last, and after a pitch that died it backs
 /// off (`KioskTune.backoff`), so a server that refuses or is gone is asked at most every
@@ -93,9 +84,9 @@ public struct KioskPitchKeeper: Equatable, Sendable {
     case none
     /// Joining it for the first time.
     case starting
-    /// In its lobby, this TV its host: its code may be shown.
+    /// Joined: its code may be shown.
     case live
-    /// It was live and its connection is being made again (or its host is away).
+    /// It was live and its connection is being made again .
     case waiting
     /// Gone for good (not found, taken over, refused): another is needed.
     case dead
@@ -104,7 +95,7 @@ public struct KioskPitchKeeper: Equatable, Sendable {
   }
   public enum Action: Equatable, Sendable {
     case none
-    /// Make a fresh pitch and join it as its host.
+    /// Make a fresh pitch and join it.
     case make
     /// Let the pitch go (leave it); a new one follows when it is due.
     case drop
@@ -168,94 +159,41 @@ public struct KioskPitchKeeper: Equatable, Sendable {
   }
 }
 
-/// The kiosk lobby's countdown: from the first person on a side, `length` s, begun again
-/// whenever the lineup changes (someone joins, changes side, leaves, a computer player is
-/// added), held while anyone on a side is away, and gone while nobody is on a side. It
-/// fires once the time is up and START would be taken.
-public struct KioskCountdown: Equatable, Sendable {
-  /// Who would play: each side's people (their member ids, connected) and computer seats,
-  /// and how many people on a side are away.
-  public struct Lineup: Equatable, Sendable {
-    public var people: [String: [String]]
-    public var seats: [String: [String]]
-    public var away: Int
-    public init(people: [String: [String]], seats: [String: [String]] = [:], away: Int = 0) {
-      self.people = people.mapValues { $0.sorted() }
-      self.seats = seats
-      self.away = away
-    }
-    public var anyone: Bool { people.values.contains { !$0.isEmpty } }
-  }
-
-  public private(set) var deadline: Double?
-  private var lineup: Lineup?
-  private var fired = false
-
-  public init() {}
-
-  /// The countdown on for `lineup` now. True once, when the match should start.
-  public mutating func update(_ now: Double, lineup next: Lineup?, startable: Bool, length: Double) -> Bool {
-    guard let next, next.anyone, next.away == 0 else {
-      deadline = nil
-      lineup = next
-      fired = false
-      return false
-    }
-    if next != lineup || deadline == nil && !fired {
-      lineup = next
-      deadline = now + length
-      fired = false
-    }
-    guard let d = deadline, now >= d, startable, !fired else { return false }
-    fired = true
-    deadline = nil
-    return true
-  }
-
-  /// Whole seconds left (rounded up), or nil with no countdown on; 0 while a finished
-  /// countdown waits for START to be taken.
-  public func left(_ now: Double) -> Int? {
-    guard let d = deadline else { return nil }
-    return max(0, Int((d - now).rounded(.up)))
-  }
-}
-
-/// A pitch the screensaver let someone into: when it goes back to the screensaver.
+/// A pitch on screen: when it goes back to the start.
 public struct KioskWatch: Equatable, Sendable {
   public enum Stage: Equatable, Sendable {
     case lobby, match
     /// The winner card.
     case over
-    /// This TV's connection is being made again.
+    /// This display's connection is being made again.
     case lost
-    /// The pitch has ended for this TV (not found, taken off, refused).
+    /// The pitch has ended for this display (not found, refused).
     case gone
+
+    var empty: Double {
+      switch self {
+      case .match: KioskTune.emptyMatch
+      case .over: KioskTune.emptyOver
+      default: KioskTune.emptyLobby
+      }
+    }
   }
   private var emptySince: Double?
-  private var overSince: Double?
   private var lostSince: Double?
 
   public init() {}
 
-  /// A press on the remote: someone is at the TV, so the winner card and an empty room
-  /// wait again from now.
+  /// A press on the remote: someone is here, so an empty pitch waits again from now.
   public mutating func input(_ now: Double) {
-    if overSince != nil { overSince = now }
     if emptySince != nil { emptySince = now }
   }
 
-  /// Seconds left before the screensaver comes back, when it is counting (for the line
-  /// that says so); nil while it is not.
+  /// Seconds left before the start screen, while nobody is on the pitch.
   public func left(_ now: Double, stage: Stage) -> Int? {
-    var ends: [Double] = []
-    if let e = emptySince { ends.append(e + (stage == .match ? KioskTune.emptyMatch : KioskTune.emptyLobby)) }
-    if let o = overSince { ends.append(o + KioskTune.winnerWait) }
-    guard let end = ends.min() else { return nil }
-    return max(0, Int((end - now).rounded(.up)))
+    emptySince.map { max(0, Int(($0 + stage.empty - now).rounded(.up))) }
   }
 
-  /// True when the TV should go back to the screensaver now. `people`: the persons
-  /// connected to the pitch other than this TV (watchers not counted).
+  /// True when the display should go back to the start now. `people`: the players connected.
   public mutating func update(_ now: Double, stage: Stage, people: Int) -> Bool {
     if stage == .gone { return true }
     if stage == .lost {
@@ -264,21 +202,9 @@ public struct KioskWatch: Equatable, Sendable {
       return now - since >= KioskTune.lostFor
     }
     lostSince = nil
-    if people == 0 {
-      let since = emptySince ?? now
-      emptySince = since
-      let wait = stage == .match ? KioskTune.emptyMatch : KioskTune.emptyLobby
-      if now - since >= wait { return true }
-    } else {
-      emptySince = nil
-    }
-    if stage == .over {
-      let since = overSince ?? now
-      overSince = since
-      if now - since >= KioskTune.winnerWait { return true }
-    } else {
-      overSince = nil
-    }
-    return false
+    guard people == 0 else { emptySince = nil; return false }
+    let since = emptySince ?? now
+    emptySince = since
+    return now - since >= stage.empty
   }
 }

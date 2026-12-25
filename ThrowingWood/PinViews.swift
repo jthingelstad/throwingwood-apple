@@ -14,19 +14,33 @@ struct ArrivingHead: View {
   let scene: String
   let name: String
   let line: String
+  /// A game mode's pitch: the mode's own picture, not a scene's.
+  var mode: String?
   let back: () -> Void
+  @Environment(\.displayScale) private var scale
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       QuietButton(PinWords.back, action: back)
         .padding(.leading, -8)
         .accessibilityIdentifier("arriving-back")
       HStack(spacing: 12) {
-        if let scenery = model.pitch?.scene.scenery {
-          ScenePostcard(scenery: scenery, id: scene)
+        Group {
+          if let mode {
+            ZStack {
+              if let place = HomeArt.mode(scenery: mode, points: 88, scale: scale) {
+                Image(decorative: place, scale: scale).resizable().scaledToFill()
+              }
+              if let art = HomeArt.mode(mode, pixels: Int(88 * scale)) {
+                Image(decorative: art, scale: scale).resizable().scaledToFit()
+              }
+            }
             .frame(width: 88, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
+          } else if let scenery = model.pitch?.scene.scenery {
+            ScenePostcard(scenery: scenery, id: scene).frame(width: 88, height: 56)
+          }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
         VStack(alignment: .leading, spacing: 0) {
           Text(name).cardTitle().lineLimit(2).minimumScaleFactor(0.7)
             .accessibilityAddTraits(.isHeader)

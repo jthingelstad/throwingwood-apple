@@ -235,6 +235,7 @@
 "All five down. More at midnight." = "Alle fem er væltet. Der kommer flere ved midnat.";
 "All nine scenes" = "Alle ni kulisser";
 "All square. One baton each again" = "Helt lige. En kastepind hver igen";
+"All the places are taken" = "Alle pladser er taget";
 "All three levels" = "Alle tre niveauer";
 "All three levels." = "Alle tre niveauer.";
 "All-rounder" = "Allrounder";
@@ -324,6 +325,7 @@
 "Beat the Pro bot in different modes." = "Slå Pro-botten i forskellige spiltyper.";
 "Beginner" = "Begynder";
 "Beginner Bot" = "Begynder-bot";
+"Beginner computers" = "Computere: begynder";
 "Belgium Flag Bearer" = "Belgisk flagbærer";
 "Best move: " = "Bedste træk: ";
 "Best of 3" = "Bedst af 3";
@@ -389,7 +391,7 @@
 "Cancel" = "Annuller";
 "Cancel request" = "Annuller anmodning";
 "Cancelled" = "Annulleret";
-"Cannot come along: {0}. That takes the newest version of the game and being signed in." = "Kan ikke komme med: {0}. Det kræver den nyeste version af spillet, og at man er logget ind.";
+"Cannot come along: {0}. That takes the newest version of the game." = "Kan ikke komme med: {0}. Det kræver den nyeste version af spillet.";
 "Cannot continue this match" = "Kampen kan ikke fortsættes";
 "Cannot reach the pitch. Reconnecting…" = "Banen kan ikke nås. Forbinder igen…";
 "Cannot reach the server" = "Serveren kan ikke nås";
@@ -464,6 +466,7 @@
 "Closes it." = "Lukker den.";
 "Club" = "Klub";
 "Club Bot" = "Klub-bot";
+"Club computers" = "Computere: klub";
 "Cold Snap" = "Kuldechok";
 "Collection" = "Samling";
 "Come throw some wood on {0}." = "Kom og kast med træ på {0}.";
@@ -472,6 +475,8 @@
 "Computer" = "Computer";
 "Computer level" = "Computerens niveau";
 "Computer's speed" = "Computerens tempo";
+"Computers" = "Computere";
+"Computers take the empty places." = "Computere tager de tomme pladser.";
 "Connecting" = "Forbinder";
 "Connecting again…" = "Forbinder igen…";
 "Connecting to the pitch…" = "Forbinder til banen…";
@@ -744,7 +749,6 @@
 "HIGHER DROPS STEEPER. LOWER DRIVES HARDER." = "HØJERE FALDER STEJLERE. LAVERE RAMMER HÅRDERE.";
 "HIGHER DROPS STEEPER. LOWER SKIDS IN." = "HØJERE FALDER STEJLERE. LAVERE GLIDER IND.";
 "HOME" = "HJEM";
-"HOST" = "VÆRT";
 "HOUSE · {0}" = "HUSET · {0}";
 "HOW TO THROW" = "SÅDAN KASTER DU";
 "Hang On" = "Vent lidt";
@@ -1062,6 +1066,7 @@
 "No answer from the pitch." = "Intet svar fra banen.";
 "No answer from the server." = "Intet svar fra serveren.";
 "No answer." = "Intet svar.";
+"No app or account needed." = "Ingen app eller konto nødvendig.";
 "No badge levels:" = "Ingen mærkeniveauer:";
 "No badge moment:" = "Ingen nye mærker:";
 "No badges yet" = "Ingen mærker endnu";
@@ -1279,6 +1284,7 @@
 "PLAY AS GUEST" = "SPIL SOM GÆST";
 "PLAY BALL" = "KOM I GANG";
 "PLAY HERE AGAIN" = "SPIL HER IGEN";
+"PLAY ON THIS TV" = "SPIL PÅ DETTE TV";
 "PLAY SOMETHING ELSE" = "SPIL NOGET ANDET";
 "PLAY THE COMPUTER" = "SPIL MOD COMPUTEREN";
 "PLAY {0}" = "SPIL {0}";
@@ -1382,6 +1388,7 @@
 "Playing" = "I gang";
 "Playing now" = "I gang nu";
 "Playing on another device" = "Spiller på en anden enhed";
+"Playing online is closed for now. Try again later." = "Onlinespil er lukket lige nu. Prøv igen senere.";
 "Plays like a beginner" = "Spiller som en begynder";
 "Plays like a club player" = "Spiller som en klubspiller";
 "Plays like a pro" = "Spiller som en pro";
@@ -1406,6 +1413,7 @@
 "Privacy policy" = "Privatlivspolitik";
 "Pro" = "Pro";
 "Pro Bot" = "Pro-bot";
+"Pro computers" = "Computere: pro";
 "Profile" = "Profil";
 "Pull up stakes at {0}?" = "Vil du fjerne {0}?";
 "Punishment kubb" = "Strafkubb";
@@ -1533,7 +1541,6 @@
 "SOMETHING ELSE" = "NOGET ANDET";
 "SPIN" = "SKRU";
 "STAND" = "POSITION";
-"START" = "START";
 "START A PITCH" = "LAV EN BANE";
 "START A QUICK PITCH" = "START EN LYNBANE";
 "START ON {0}" = "START PÅ {0}";
@@ -1635,7 +1642,6 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Log ind for at beholde dette spil, optjene mærker og følge {0}.";
 "Sign in to keep your games." = "Log ind for at beholde dine spil.";
 "Sign in to make a pitch that lasts." = "Log ind for at lave en bane, der bliver stående.";
-"Sign in to play with a friend." = "Log ind for at spille med en ven.";
 "Sign in to put this pitch in Pitches near me." = "Log ind for at få banen med i Baner nær mig.";
 "Sign in to see where you played." = "Log ind for at se, hvor du har spillet.";
 "Sign in to set this pitch's place." = "Log ind for at angive banens sted.";
@@ -1712,6 +1718,7 @@
 "Start / right button" = "Start / højre knap";
 "Start 10 games." = "Start 10 spil.";
 "Start again" = "Start forfra";
+"Start when everyone is here" = "Start, når alle er her";
 "Starting a new match will replace your saved game." = "En ny kamp erstatter dit gemte spil.";
 "Starting the match…" = "Starter kampen…";
 "Steam code" = "Steam-kode";
@@ -1751,6 +1758,7 @@
 "TAPPED TOO SOON" = "TRYKKEDE FOR TIDLIGT";
 "TEAM A {0} · TEAM B {1}" = "HOLD A {0} · HOLD B {1}";
 "THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE." = "KAMPEN ER I GANG, OG DU SER MED. VÆLG HOLD TIL DEN NÆSTE.";
+"THE RACE IS ON: YOU ARE WATCHING. YOU ARE IN THE NEXT ONE." = "LØBET ER I GANG, OG DU SER MED. DU ER MED I DET NÆSTE.";
 "THIS MATCH IS OUT OF STEP." = "KAMPEN ER IKKE SYNKRONISERET.";
 "THIS PITCH'S GAMES" = "SPIL PÅ DENNE BANE";
 "THROW" = "KAST";
@@ -1876,7 +1884,8 @@
 "The game file" = "Spilfilen";
 "The game is about to start." = "Spillet begynder om lidt.";
 "The game shows here when it starts." = "Spillet vises her, når det begynder.";
-"The game starts when they open it and sign in. Leave any time: it waits in Games." = "Spillet begynder, når din ven åbner linket og logger ind. Du kan gå, når du vil. Spillet venter under Dine spil.";
+"The game starts when they open it. Leave any time: it waits in Games." = "Spillet begynder, når din ven åbner linket. Du kan gå, når du vil. Spillet venter under Dine spil.";
+"The game starts when they open it. The link ends a day after everyone leaves." = "Spillet begynder, når din ven åbner linket. Linket slutter en dag efter, at alle er gået.";
 "The game stopped" = "Spillet gik i stå";
 "The game you had going could not be read on this device. Start a new one." = "Dit igangværende spil kunne ikke læses på denne enhed. Start et nyt.";
 "The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device." = "De spil, du har spillet på en bane på denne enhed, nyeste først. Hvert spil har sit eget link, så du kan se det igen eller dele det. Listen bliver på enheden.";
@@ -2228,6 +2237,7 @@
 "Waiting for the host to start the next match." = "Venter på, at værten starter næste kamp.";
 "Waiting for the others" = "Venter på de andre";
 "Waiting for {0}" = "Venter på {0}";
+"Waiting for {0} to start" = "Venter på, at {0} starter";
 "Waiting for {0} to start the match." = "Venter på, at {0} starter kampen.";
 "Walk-Off" = "Afgørende point";
 "Walk-off" = "Afgørende point";
@@ -2245,7 +2255,6 @@
 "Watching " = "Ser med: ";
 "Watching  " = "Ser med  ";
 "Watching · {0}" = "Ser med · {0}";
-"We could not look up your account just now. Check your connection and try again." = "Vi kunne ikke slå din konto op lige nu. Tjek forbindelsen, og prøv igen.";
 "We could not see who you are" = "Vi kunne ikke se, hvem du er";
 "We couldn’t verify approval. Check the game." = "Vi kunne ikke bekræfte godkendelsen. Tjek spillet.";
 "We send a six-digit code to your email. No player ever sees your email." = "Vi sender en sekscifret kode til din mail. Ingen spiller ser nogensinde din mailadresse.";
@@ -2309,7 +2318,6 @@
 "YOUR CHIPS" = "DINE CHIPS";
 "YOUR CHOICE" = "DIT VALG";
 "YOUR ONLINE GAMES" = "DINE ONLINESPIL";
-"YOUR PITCHES" = "DINE BANER";
 "YOUR RAISE" = "REJS KUBBERNE";
 "YOUR THROW" = "DIT KAST";
 "YOUR THROW TO GO" = "DIT STARTKAST";
@@ -2343,13 +2351,13 @@
 "You left the race" = "Du forlod løbet";
 "You lost" = "Du tabte";
 "You made this pitch" = "Du har lavet banen";
-"You need a free account to play together." = "Du skal have en gratis konto for at spille sammen.";
 "You played {0}" = "Dine spil: {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "Du har fjernet banen. Dens spil bliver i hver spillers historik.";
 "You put {0} out" = "Du slog {0} ud";
 "You send these in a match. Tap one to take it off." = "Dem her kan du sende i en kamp. Tryk på en for at fjerne den.";
 "You vs {0}" = "Du mod {0}";
 "You vs {0} {1}s" = "Du mod {0} {1}ter";
+"You watch this one." = "Denne gang ser du med.";
 "You were signed out because your account signed in on another device." = "Du blev logget ud, fordi din konto loggede ind på en anden enhed.";
 "You were signed out. Sign in again to make this pitch." = "Du blev logget ud. Log ind igen for at lave banen.";
 "You win" = "Du vinder";
@@ -2600,6 +2608,7 @@
 "{0}  PUNISHMENT KUBB {1} OF {2}" = "{0}  STRAFKUBB {1} AF {2}";
 "{0}  RAISE {1} OF {2}" = "{0}  REJS {1} AF {2}";
 "{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBER SKAL PLACERES";
+"{0} (away)" = "{0} (væk)";
 "{0} BADGES" = "{0} MÆRKER";
 "{0} BASE {1}" = "{0} {1} PÅ BAGLINJEN";
 "{0} Blocked {1}" = "{0} Blokerede {1}";
@@ -2623,11 +2632,13 @@
 "{0} behind" = "{0} bagud";
 "{0} beta bonus" = "{0} i betabonus";
 "{0} bots" = "{0} botter";
+"{0} can start the next one" = "{0} kan starte det næste";
 "{0} can win it with a hit" = "{0} kan vinde med en træffer";
 "{0} chip games today" = "{0} spil med chips i dag";
 "{0} chips" = "{0} chips";
 "{0} chips. Open the Locker" = "{0} chips. Åbn skabet";
 "{0} coming" = "{0} på vej";
+"{0} cracked {1}" = "{0} lavede en revne hos {1}";
 "{0} days ago" = "for {0} dage siden";
 "{0} degrees" = "{0} grader";
 "{0} degrees down" = "{0} grader nedad";

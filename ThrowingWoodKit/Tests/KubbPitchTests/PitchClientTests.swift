@@ -118,12 +118,12 @@ func fastTiming() -> PitchClient.Timing {
       guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
       t?.push(#"{"t":"ok","re":"move","id":"\#(id)","moved":2,"stayed":1}"#)
     }
-    try await pitch.moveEveryone(code: "k7mpq2rstwxy", variant: "baseball")
+    try await pitch.moveEveryone(code: "k7mpq2rstwxy", plays: PitchGame("baseball")!)
     #expect(t.sent.last?["variant"]?.string == "baseball")
     t.push(#"{"t":"host","host":"Another_Player","s":6}"#)
     try await eventually { pitch.host == "Another_Player" }
     await #expect(throws: PitchError("not-host")) {
-      try await pitch.moveEveryone(code: "k7mpq2rstwxy", variant: "speed")
+      try await pitch.moveEveryone(code: "k7mpq2rstwxy", plays: PitchGame("speed")!)
     }
   }
 
@@ -142,14 +142,14 @@ func fastTiming() -> PitchClient.Timing {
       guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
       t?.push(#"{"t":"ok","re":"move","id":"\#(id)","who":["Another_Player"]}"#)
     }
-    #expect(try await pitch.whoStays(variant: "power") == ["Another_Player"])
+    #expect(try await pitch.whoStays(plays: PitchGame("power")!) == ["Another_Player"])
     #expect(t.sent.last?["ask"]?.bool == true && t.sent.last?["to"] == nil && t.sent.last?["variant"]?.string == "power")
     // an older pitch server refuses the question, and the pitch goes on
     t.onSend = { [weak t] msg in
       guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
       t?.push(#"{"t":"error","re":"move","id":"\#(id)","code":"bad-pitch","message":"no"}"#)
     }
-    await #expect(throws: PitchError.self) { _ = try await pitch.whoStays(variant: nil) }
+    await #expect(throws: PitchError.self) { _ = try await pitch.whoStays(plays: .kubb) }
     #expect(t.sent.last?["variant"]?.isNull == true && pitch.status == .open)
   }
 

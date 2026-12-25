@@ -50,6 +50,15 @@ public struct TimedThrowInput: Equatable, Sendable {
   @MainActor public static var tested: Bool { HandGame.tested }
   /// The throw button presses itself this often (HandGame.plays).
   @MainActor public static var plays: Double? { HandGame.plays }
+  /// When it presses next on engine 3's stroke, whose ring waits for nobody: a full
+  /// backswing, then the middle of the release. Nil when none runs.
+  public func nextPlay(at time: TimeInterval, dial: DialState) -> Double? {
+    guard let s = stroke else { return nil }
+    if s.phase == .descent { return max(0, s.t0 + 90 / s.descent - time) }
+    guard let from = s.swingAt else { return nil }
+    let lo = dial.releaseLo ?? 40, hi = dial.releaseHi ?? 60, middle = (lo + hi) / 2
+    return max(0, from + (s.back + middle) / s.sweep - time)
+  }
 
   public var running: Bool { stroke != nil || hand?.aimLocked == true }
   /// The step for the emotes to dim (the web's look-swing): "power" while the ring drops,

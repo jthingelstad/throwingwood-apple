@@ -104,7 +104,7 @@ if [[ $target != tvOS ]]; then
 fi
 
 # tvOS: the suites that need the browser helper run apart, each with a fresh one.
-crossplay=(CrossplayTests KioskTests RemoteTests LobbyComputersTests ScenePickerTests)
+crossplay=(KioskTests)
 skips=()
 for suite in "${crossplay[@]}"; do skips+=(-skip-testing:"$bundle/$suite"); done
 pass solo "${skips[@]}"

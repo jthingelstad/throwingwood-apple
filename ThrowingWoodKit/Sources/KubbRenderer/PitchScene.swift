@@ -195,6 +195,9 @@ public struct PitchScene: Decodable, Sendable {
   var marks: PowerMarks? = nil
   /// The powered baton in the air (PowerFlight.swift).
   var flight: PowerFlight? = nil
+  /// King Race from the side: the pitch the other racer plays on is beyond yours, where the
+  /// picture has it. It stands to your right, which that camera has below its picture.
+  var rivalAcross: Bool { wide && speedBoard.map { $0.still == nil } == true }
   /// The neighbours are drawn turned half round: the board draws in Team B's frame. The
   /// watcher's wide view is the world frame (Team A's), except a raise or punishment
   /// scene (`stillZoom`, or the engine's held raise camera), which keeps its own camera on

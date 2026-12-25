@@ -38,6 +38,11 @@ docs/UNIVERSAL-LINKS.md), and the web game in a browser where it is not.
   observer) and HOW TO THROW. The host who made the pitch, an observer and a device that
   has thrown go straight to the lobby; arriving mid-match, the match takes the screen. A
   simulator review shows it with `FIRST_VISIT=1`.
+  A game mode's pitch has it too (`ModeWelcomeCard`, given to `ModeGameView`): the mode's
+  picture, name and place at its head, and no side is taken until PLAY
+  (`BaseballPitch.welcoming`). SIGN IN leaves the mode and comes back to the same pitch.
+  Whoever a host brings along with PLAY SOMETHING ELSE is not welcomed again, in Kubb or
+  a mode.
 - **Sharing** (`SharePitchSheet`, `SharePitch`; the Join board, "The owner shares"; the
   web's src/ui/share-pitch.js): SHARE in the lobby opens a short sheet, "Share Kelp Cove"
   ("Share this pitch" for a Quick Pitch or one with no name), the message as it goes
@@ -729,8 +734,8 @@ reactions.
 
 The owner, 2026-12-04: "I do also want to bring the kiosk option to iPad so friends could
 use a spare iPad as the pitch display while they are playing." An iPad shows a pitch the way
-the Apple TV does (docs/TVOS.md): the iPad hosts it, the players join with their phones and
-throw there, and the iPad shows the match broadcast-style. It is the TV's own code, not a
+the Apple TV does (docs/TVOS.md): the iPad makes it, the players scan its code and throw on
+their phones, and the iPad shows the match broadcast-style. It is the TV's own code, not a
 copy: the TV app's screens and model are in `PitchDisplay/` at the top of the repository,
 a folder built into both the TV app and the iPhone and iPad app (`DisplayModel`, the views,
 the attract match's board), and `DisplayPlatform.swift` holds what differs.
@@ -741,12 +746,11 @@ the attract match's board), and `DisplayPlatform.swift` holds what differs.
   `GameView`). HOME on the display's start screen closes it (`DisplayModel.close`: every
   pitch and the kiosk pitch left, the attract match let go) and Pick a pitch is back. A
   pitch link opened while it shows closes it first.
-- **What it shows.** Everything the TV's does, in the TV's words with "iPad" for "TV": the
-  start menu over the computer's attract match, START A PITCH FOR THIS IPAD and WATCH AN
-  OPEN GAME, the screensaver after 20 s with the kiosk pitch's QR code, the kiosk's
-  countdown that starts a match by itself once a phone takes a side, ADD COMPUTER and the
-  seats, the broadcast, the instant replay and the winner card, and its two settings,
-  Stay on as a kiosk (the iPad never sleeps on the start screen) and Screensaver sound.
+- **What it shows.** Everything the TV's does: the start with its pitch's QR code over the
+  computer's attract match, CHANGE SCENE, the screensaver after a minute, the lobby the phones
+  run, the broadcast, the instant replay and the winner card, and its two settings, Stay on as
+  a kiosk (the iPad never sleeps on the start screen) and Screensaver sound. HOME stands where
+  the TV has PLAY ON THIS TV.
 - **A finger for the remote.** Every button is pressed where it is. A tap on the
   screensaver brings the menu back and presses nothing. A tap on the match shows two
   controls at the top for 5 s: WIDE VIEW (or THROWER’S VIEW), the TV's Play/Pause, and

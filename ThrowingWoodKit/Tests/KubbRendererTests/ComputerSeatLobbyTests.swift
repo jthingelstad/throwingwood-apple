@@ -232,10 +232,6 @@ private func quick() -> PitchClient.Timing {
     #expect(tv.players("A").count == 6 && tv.note == "Team A is full.")
     // computers alone: the engine's own sentence before START, and START refuses it too
     #expect(tv.lineupRefusal == "A match needs at least one person.")
-    #expect(
-      TVLobbyWords.startLine(
-        a: .init(seats: 6), b: .init(), refusal: tv.lineupRefusal, emptyLevel: "Club", kid: false)
-        == "A match needs at least one person. Join a team on your phone.")
     let start = JSONText(#"{"year":2026,"month":12,"day":2,"hour":12,"min":0,"utcOffset":-360}"#)
     #expect(try await tv.start(seed: 7, at: start) == false)
     #expect(tv.note == "A match needs at least one person." && tv.stage == .lobby)
@@ -257,34 +253,7 @@ private func quick() -> PitchClient.Timing {
     #expect(tv.players("A").count == 6)
   }
 
-  /// The words under the TV's START MATCH.
-  @Test func theTVsStartLineSaysWhatWillHappen() {
-    typealias S = TVLobbyWords.Side
-    func line(_ a: S, _ b: S, level: String? = "Club", kid: Bool = false, refusal: String? = nil) -> String {
-      TVLobbyWords.startLine(a: a, b: b, refusal: refusal, emptyLevel: level, kid: kid)
-    }
-    #expect(line(S(), S()) == TVLobbyWords.waiting)
-    #expect(line(S(people: 1), S()) == "A bot plays Team B at Club.")
-    #expect(line(S(), S(people: 1), level: "Pro") == "A bot plays Team A at Pro.")
-    #expect(line(S(people: 1), S(), level: "Kid", kid: true) == "A Kid bot plays Team B.")
-    #expect(line(S(people: 1, seats: 1), S()) == "A bot plays Team B at Club. The TV throws for every bot.")
-    #expect(line(S(people: 1), S(seats: 2)) == "The TV throws for the bots. Everyone else throws from their phone.")
-    #expect(
-      line(S(people: 1), S(seats: 1), kid: true)
-        == "The TV throws for the bots. Everyone else throws from their phone. Kid match: every bot plays as Kid.")
-    #expect(line(S(people: 1), S(people: 2)) == "Everyone throws from their phone.")
-    // an iPad as the pitch display says so
-    #expect(
-      TVLobbyWords.startLine(a: S(people: 1), b: S(seats: 2), refusal: nil, emptyLevel: "Club", kid: false, screen: "iPad")
-        == "The iPad throws for the bots. Everyone else throws from their phone.")
-    #expect(line(S(seats: 2), S(seats: 1), refusal: "A match needs at least one person.")
-      == "A match needs at least one person. Join a team on your phone.")
-    #expect(TVLobbyWords.levelChoice("club", current: true) == "Play at Club (now)")
-    #expect(TVLobbyWords.levelChoice("pro", current: false) == "Play at Pro")
-    #expect(TVLobbyWords.moveTo("B") == "Move to Team B")
-  }
-
-  /// A host with no side (the Apple TV) runs computer players on both sides beside one
+  /// A host with no side runs computer players on both sides beside one
   /// person: every computer throw is the host's, the phone throws its own, and the two
   /// boards agree hash for hash; back in the lobby the seats are still there.
   @Test func aSidelessHostRunsComputersOnBothSides() async throws {

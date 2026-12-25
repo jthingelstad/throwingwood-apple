@@ -150,6 +150,7 @@ struct BaseballHalfCard: View {
   let half: BaseballHalf
   let size: CGSize
   let reading, kept: Bool
+  var watched = false
   let box: () -> Void
   let go: () -> Void
   @State private var full = false
@@ -174,7 +175,7 @@ struct BaseballHalfCard: View {
         }
       }
       .padding(.top, short ? 8 : 12).padding(.bottom, short ? 12 : 16)
-      HStack(spacing: 12) {
+      if !watched { HStack(spacing: 12) {
         // as wide as its words: the way on has the rest
         Button(action: box) { Text(gameText("Box score")).padding(.horizontal, 8).frame(maxHeight: .infinity) }.buttonStyle(HandButton())
           .fixedSize(horizontal: true, vertical: false)
@@ -194,7 +195,7 @@ struct BaseballHalfCard: View {
         .accessibilityIdentifier("hand.half.go")
       }
       .fixedSize(horizontal: false, vertical: true)
-      .textCase(.uppercase)
+      .textCase(.uppercase) }
     }
     .defaultFocus($going, true)
     .onChange(of: reading) { if !reading { going = true } }
@@ -331,6 +332,8 @@ struct BaseballOverlay: View {
   let need: MatchNeed?
   let names: [String: String]
   let board: PitchSession
+  /// A room's display: nobody there presses anything, and the card goes by itself.
+  var watched = false
 
   /// A wide screen draws the pitch off its own middle: the words stand over the king (the
   /// web's flashEl).
@@ -358,7 +361,7 @@ struct BaseballOverlay: View {
           }
         case .half(let event):
           if let half = words(shown).halfCard(event, need: need) {
-            BaseballHalfCard(half: half, size: size, reading: moments.reading, kept: moments.kept, box: { moments.read(true) }, go: { moments.skip() })
+            BaseballHalfCard(half: half, size: size, reading: moments.reading, kept: moments.kept, watched: watched, box: { moments.read(true) }, go: { moments.skip() })
               .id(shown.id)
               // the keys and a controller go to the page over it
               .disabled(moments.reading)

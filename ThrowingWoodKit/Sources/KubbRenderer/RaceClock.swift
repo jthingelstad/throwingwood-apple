@@ -52,7 +52,7 @@ struct RaceScore: Decodable, Equatable {
     var full: List<Sent>?, by: String?
   }
   struct Lane: Decodable, Equatable {
-    let name: String
+    var name: String
     let left, batons, clock, known: Int
     let cpu, kingOpen: Bool
     let out: String?
@@ -101,13 +101,21 @@ enum RaceVerdict: Equatable {
   }
 
   /// The card's words in place of the winner; nil where the engine's result stands.
-  var words: (title: String, detail: String)? {
+  /// `race` and `me` (your lane) for a race of more than two.
+  func words(_ race: RaceScore? = nil, me: String? = nil) -> (title: String, detail: String)? {
     switch self {
     case .stands: return nil
     case .held: return (gameText("Checking the finish"), gameText("It was close."))
     case .close(let paid):
       let why = gameText("Closer than the connection can tell apart, so nobody wins.")
-      return (gameText("Too close to call"), paid ? why + " " + gameText("You are both paid for playing.") : why)
+      guard let race, race.many != nil else {
+        return (gameText("Too close to call"), paid ? why + " " + gameText("You are both paid for playing.") : why)
+      }
+      let place = me.flatMap(race.place).flatMap { $0 > 2 ? $0 : nil }
+      return (gameText("Too close to call"), [
+        why, place.map { gameText("You came \(RaceWords.finishPlace($0)) of \(race.lanes.count)") + "." },
+        paid ? gameText("Everyone is paid for playing.") : nil,
+      ].compactMap { $0 }.joined(separator: " "))
     }
   }
 }
@@ -141,12 +149,14 @@ extension RaceScore {
   let many: ManyPlay
   init(defaults: UserDefaults) { many = ManyPlay(defaults: defaults) }
   var beside: [Int: [Piece]] = [:]
+  /// The pieces on the screen's own pitch while it is somebody else's lane; nil on your own.
+  var watched: [Piece]?
   /// The race after the last frame, which the board takes only once your baton has landed.
   private(set) var latest: RaceScore?
 
   func reset() {
     anchor = nil; saved = nil; previous = nil; ms = 0; step = nil; counted = false
-    rivals.reset(); many.reset(); beside = [:]; latest = nil
+    rivals.reset(); many.reset(); beside = [:]; watched = nil; latest = nil
   }
 
   /// What the count to GO gives now, once a step: 3, 2 and 1, then GO.

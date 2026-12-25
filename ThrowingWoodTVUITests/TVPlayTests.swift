@@ -12,14 +12,13 @@ final class TVPlayTests: XCTestCase {
     app.launchArguments += ["-pitch.handTaught", "YES"]
     app.launch()
     let play = app.buttons["tv-play-computer"].firstMatch
-    XCTAssertTrue(play.waitForExistence(timeout: 30))
     XCTAssertTrue(homeFocus(app), "PLAY has the focus")
     XCUIRemote.shared.press(.select) // at once, as last time
 
     let meter = app.otherElements["tv-meter"].firstMatch
     XCTAssertTrue(meter.waitForExistence(timeout: 20), "the throw's meter waits for the click")
     XCTAssertTrue(meter.label.contains("THROW"), meter.label)
-    XCTAssertTrue(app.staticTexts["Turn 1 · baton 1 of 1"].exists)
+    XCTAssertTrue(firstBaton(app).exists)
     // the set-up list: AIM chosen; down chooses ARC, right raises it, Play/Pause goes on
     let aim = app.descendants(matching: .any)["tv-setup-aim"].firstMatch
     XCTAssertTrue(aim.waitForExistence(timeout: 5))

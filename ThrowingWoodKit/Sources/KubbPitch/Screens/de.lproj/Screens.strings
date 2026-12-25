@@ -235,6 +235,7 @@
 "All five down. More at midnight." = "Alle fünf gefallen. Mehr um Mitternacht.";
 "All nine scenes" = "Alle neun Kulissen";
 "All square. One baton each again" = "Gleichstand. Wieder ein Wurfholz pro Seite";
+"All the places are taken" = "Alle Plätze sind vergeben";
 "All three levels" = "Alle drei Stufen";
 "All three levels." = "Alle drei Stufen.";
 "All-rounder" = "Alleskönner";
@@ -324,6 +325,7 @@
 "Beat the Pro bot in different modes." = "Besiege den Profibot in verschiedenen Modi.";
 "Beginner" = "Anfänger";
 "Beginner Bot" = "Anfängerbot";
+"Beginner computers" = "Computer: Anfänger";
 "Belgium Flag Bearer" = "Belgischer Fahnenträger";
 "Best move: " = "Bester Kraftzug: ";
 "Best of 3" = "Best of 3";
@@ -389,7 +391,7 @@
 "Cancel" = "Abbrechen";
 "Cancel request" = "Anfrage abbrechen";
 "Cancelled" = "Abgebrochen";
-"Cannot come along: {0}. That takes the newest version of the game and being signed in." = "Nicht dabei: {0}. Dafür braucht man die neueste Version des Spiels und muss angemeldet sein.";
+"Cannot come along: {0}. That takes the newest version of the game." = "Nicht dabei: {0}. Dafür braucht man die neueste Version des Spiels.";
 "Cannot continue this match" = "Spiel kann nicht fortgesetzt werden";
 "Cannot reach the pitch. Reconnecting…" = "Spielfeld nicht erreichbar. Neuer Verbindungsversuch…";
 "Cannot reach the server" = "Server nicht erreichbar";
@@ -464,6 +466,7 @@
 "Closes it." = "Schließt die Ansicht.";
 "Club" = "Verein";
 "Club Bot" = "Vereinsbot";
+"Club computers" = "Computer: Verein";
 "Cold Snap" = "Kälteeinbruch";
 "Collection" = "Sammlung";
 "Come throw some wood on {0}." = "Wirf ein paar Hölzer mit mir auf {0}.";
@@ -472,6 +475,8 @@
 "Computer" = "Computer";
 "Computer level" = "Computerstufe";
 "Computer's speed" = "Computertempo";
+"Computers" = "Computer";
+"Computers take the empty places." = "Computer übernehmen die freien Plätze.";
 "Connecting" = "Verbindung wird hergestellt";
 "Connecting again…" = "Verbinde erneut…";
 "Connecting to the pitch…" = "Verbindung zum Spielfeld wird hergestellt…";
@@ -744,7 +749,6 @@
 "HIGHER DROPS STEEPER. LOWER DRIVES HARDER." = "HÖHER FÄLLT STEILER. TIEFER TRIFFT HÄRTER.";
 "HIGHER DROPS STEEPER. LOWER SKIDS IN." = "HÖHER FÄLLT STEILER. TIEFER GLEITET ÜBER DEN BODEN.";
 "HOME" = "STARTSEITE";
-"HOST" = "GASTGEBER";
 "HOUSE · {0}" = "HAUS · {0}";
 "HOW TO THROW" = "SO WIRFST DU";
 "Hang On" = "Moment mal";
@@ -1062,6 +1066,7 @@
 "No answer from the pitch." = "Keine Antwort vom Spielfeld.";
 "No answer from the server." = "Keine Antwort vom Server.";
 "No answer." = "Keine Antwort.";
+"No app or account needed." = "Keine App und kein Konto nötig.";
 "No badge levels:" = "Keine Abzeichenstufen:";
 "No badge moment:" = "Keine neuen Abzeichen:";
 "No badges yet" = "Noch keine Abzeichen";
@@ -1279,6 +1284,7 @@
 "PLAY AS GUEST" = "ALS GAST SPIELEN";
 "PLAY BALL" = "SPIEL STARTEN";
 "PLAY HERE AGAIN" = "HIER ERNEUT SPIELEN";
+"PLAY ON THIS TV" = "AUF DIESEM TV SPIELEN";
 "PLAY SOMETHING ELSE" = "ETWAS ANDERES SPIELEN";
 "PLAY THE COMPUTER" = "GEGEN DEN COMPUTER SPIELEN";
 "PLAY {0}" = "{0} SPIELEN";
@@ -1382,6 +1388,7 @@
 "Playing" = "Läuft";
 "Playing now" = "Jetzt aktiv";
 "Playing on another device" = "Spielt auf einem anderen Gerät";
+"Playing online is closed for now. Try again later." = "Online spielen ist gerade geschlossen. Versuch es später noch einmal.";
 "Plays like a beginner" = "Spielt wie ein Anfänger";
 "Plays like a club player" = "Spielt wie ein Vereinsspieler";
 "Plays like a pro" = "Spielt wie ein Profi";
@@ -1406,6 +1413,7 @@
 "Privacy policy" = "Datenschutzerklärung";
 "Pro" = "Profi";
 "Pro Bot" = "Profibot";
+"Pro computers" = "Computer: Profi";
 "Profile" = "Profil";
 "Pull up stakes at {0}?" = "Spielfeld {0} abbauen?";
 "Punishment kubb" = "Strafkubb";
@@ -1533,7 +1541,6 @@
 "SOMETHING ELSE" = "ETWAS ANDERES";
 "SPIN" = "DRALL";
 "STAND" = "STANDORT";
-"START" = "START";
 "START A PITCH" = "SPIELFELD ERSTELLEN";
 "START A QUICK PITCH" = "SCHNELLSPIELFELD ERSTELLEN";
 "START ON {0}" = "AUF {0} STARTEN";
@@ -1635,7 +1642,6 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Melde dich an, um dieses Spiel zu speichern, Abzeichen zu verdienen und {0} zu folgen.";
 "Sign in to keep your games." = "Melde dich an, um deine Spiele zu speichern.";
 "Sign in to make a pitch that lasts." = "Melde dich für ein dauerhaftes Spielfeld an.";
-"Sign in to play with a friend." = "Melde dich an, um mit jemandem zu spielen.";
 "Sign in to put this pitch in Pitches near me." = "Melde dich an, um das Feld unter „Spielfelder in meiner Nähe“ zu zeigen.";
 "Sign in to see where you played." = "Melde dich an, um zu sehen, wo du gespielt hast.";
 "Sign in to set this pitch's place." = "Melde dich an, um den Ort dieses Feldes festzulegen.";
@@ -1712,6 +1718,7 @@
 "Start / right button" = "Start / rechte Taste";
 "Start 10 games." = "Starte 10 Spiele.";
 "Start again" = "Neu starten";
+"Start when everyone is here" = "Starte, wenn alle da sind";
 "Starting a new match will replace your saved game." = "Ein neues Spiel ersetzt dein gespeichertes Spiel.";
 "Starting the match…" = "Spiel wird gestartet…";
 "Steam code" = "Steam-Code";
@@ -1751,6 +1758,7 @@
 "TAPPED TOO SOON" = "ZU FRÜH GETIPPT";
 "TEAM A {0} · TEAM B {1}" = "TEAM A {0} · TEAM B {1}";
 "THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE." = "DAS SPIEL LÄUFT. DU SCHAUST ZU. WÄHLE EIN TEAM FÜR DAS NÄCHSTE SPIEL.";
+"THE RACE IS ON: YOU ARE WATCHING. YOU ARE IN THE NEXT ONE." = "DAS RENNEN LÄUFT. DU SCHAUST ZU. BEIM NÄCHSTEN BIST DU DABEI.";
 "THIS MATCH IS OUT OF STEP." = "DAS SPIEL IST NICHT SYNCHRON.";
 "THIS PITCH'S GAMES" = "SPIELE AUF DIESEM FELD";
 "THROW" = "WERFEN";
@@ -1876,7 +1884,8 @@
 "The game file" = "Die Spieldatei";
 "The game is about to start." = "Das Spiel beginnt gleich.";
 "The game shows here when it starts." = "Das Spiel erscheint hier, sobald es beginnt.";
-"The game starts when they open it and sign in. Leave any time: it waits in Games." = "Das Spiel beginnt, sobald dein Freund den Link öffnet und sich anmeldet. Du kannst jederzeit gehen. Es wartet unter „Spiele“ auf dich.";
+"The game starts when they open it. Leave any time: it waits in Games." = "Das Spiel beginnt, sobald dein Freund den Link öffnet. Du kannst jederzeit gehen. Es wartet unter „Spiele“ auf dich.";
+"The game starts when they open it. The link ends a day after everyone leaves." = "Das Spiel beginnt, sobald dein Freund den Link öffnet. Der Link endet einen Tag, nachdem alle gegangen sind.";
 "The game stopped" = "Das Spiel wurde unterbrochen";
 "The game you had going could not be read on this device. Start a new one." = "Dein laufendes Spiel konnte auf diesem Gerät nicht gelesen werden. Starte ein neues.";
 "The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device." = "Spiele auf einem Spielfeld mit diesem Gerät, neueste zuerst. Jedes Spiel hat einen Link zum erneuten Ansehen oder Teilen. Die Liste bleibt auf diesem Gerät.";
@@ -2228,6 +2237,7 @@
 "Waiting for the host to start the next match." = "Warte, bis der Gastgeber das nächste Spiel startet.";
 "Waiting for the others" = "Warte auf die anderen";
 "Waiting for {0}" = "Warte auf {0}";
+"Waiting for {0} to start" = "Warte, bis {0} startet";
 "Waiting for {0} to start the match." = "Warte, bis {0} das Spiel startet.";
 "Walk-Off" = "Siegpunkt";
 "Walk-off" = "Siegpunkt";
@@ -2245,7 +2255,6 @@
 "Watching " = "Schaut zu ";
 "Watching  " = "Zuschauen  ";
 "Watching · {0}" = "Schaut zu · {0}";
-"We could not look up your account just now. Check your connection and try again." = "Dein Konto konnte gerade nicht abgerufen werden. Prüfe die Verbindung und versuche es erneut.";
 "We could not see who you are" = "Wir konnten dich nicht erkennen";
 "We couldn’t verify approval. Check the game." = "Die Zustimmung konnte nicht bestätigt werden. Prüfe das Spiel.";
 "We send a six-digit code to your email. No player ever sees your email." = "Wir senden einen sechsstelligen Code an deine E-Mail-Adresse. Kein Spieler sieht deine Adresse.";
@@ -2309,7 +2318,6 @@
 "YOUR CHIPS" = "DEINE CHIPS";
 "YOUR CHOICE" = "DEINE WAHL";
 "YOUR ONLINE GAMES" = "DEINE ONLINE-SPIELE";
-"YOUR PITCHES" = "DEINE SPIELFELDER";
 "YOUR RAISE" = "DEINE KUBBS AUFSTELLEN";
 "YOUR THROW" = "DEIN WURF";
 "YOUR THROW TO GO" = "DEIN ERÖFFNUNGSWURF";
@@ -2343,13 +2351,13 @@
 "You left the race" = "Du hast das Rennen verlassen";
 "You lost" = "Du hast verloren";
 "You made this pitch" = "Du hast dieses Feld erstellt";
-"You need a free account to play together." = "Zum gemeinsamen Spielen brauchst du ein kostenloses Konto.";
 "You played {0}" = "Deine Spiele: {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "Du hast das Feld abgebaut. Die Spiele bleiben im Spielverlauf aller Beteiligten.";
 "You put {0} out" = "Du hast {0} ausgeschaltet";
 "You send these in a match. Tap one to take it off." = "Diese schickst du im Spiel. Tippe auf ein Emote, um es zu entfernen.";
 "You vs {0}" = "Du gegen {0}";
 "You vs {0} {1}s" = "Du gegen {0} {1}s";
+"You watch this one." = "Diesmal schaust du zu.";
 "You were signed out because your account signed in on another device." = "Du wurdest abgemeldet, weil sich dein Konto auf einem anderen Gerät angemeldet hat.";
 "You were signed out. Sign in again to make this pitch." = "Du wurdest abgemeldet. Melde dich erneut an, um dieses Feld zu erstellen.";
 "You win" = "Du gewinnst";
@@ -2600,6 +2608,7 @@
 "{0}  PUNISHMENT KUBB {1} OF {2}" = "{0}  STRAFKUBB {1} VON {2}";
 "{0}  RAISE {1} OF {2}" = "{0}  AUFSTELLEN {1} VON {2}";
 "{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBS ZU PLATZIEREN";
+"{0} (away)" = "{0} (abwesend)";
 "{0} BADGES" = "{0} ABZEICHEN";
 "{0} BASE {1}" = "{0} BASIS {1}";
 "{0} Blocked {1}" = "{0} Abgewehrt: {1}";
@@ -2623,11 +2632,13 @@
 "{0} behind" = "{0} zurück";
 "{0} beta bonus" = "{0} Betabonus";
 "{0} bots" = "{0} Bots";
+"{0} can start the next one" = "{0} kann das nächste starten";
 "{0} can win it with a hit" = "{0} kann mit einem Treffer gewinnen";
 "{0} chip games today" = "{0} Spiele mit Chips heute";
 "{0} chips" = "{0} Chips";
 "{0} chips. Open the Locker" = "{0} Chips. Spind öffnen";
 "{0} coming" = "{0} unterwegs";
+"{0} cracked {1}" = "Riss bei {1}, von {0}";
 "{0} days ago" = "vor {0} Tagen";
 "{0} degrees" = "{0} Grad";
 "{0} degrees down" = "{0} Grad nach unten";

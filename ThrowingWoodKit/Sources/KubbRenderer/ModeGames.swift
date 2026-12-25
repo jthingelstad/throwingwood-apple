@@ -46,6 +46,12 @@ public enum ModeGamesWords {
   public static var turnOff: String { gameText("TURN OFF") }
 
   static func versus(_ name: String) -> String { gameText("You vs \(name)") }
+  /// "You vs Kai and 2 more" (the web's online-games.js): the people in it, or the
+  /// computers when nobody else was there.
+  static func versus(_ names: [String]) -> String {
+    let line = versus(names.first ?? gameText("somebody"))
+    return names.count > 1 ? line + " " + LobbyWords.more(names.count - 1) : line
+  }
   static func bots(level: String?, rivals: Int?) -> String {
     let bot = SeatWords.botName(level)
     if let rivals, rivals > 1 { return gameText("You vs \(rivals) \(bot)s") }
@@ -203,32 +209,83 @@ struct OnlineModeGames {
         guard let innings = g["options"]?["innings"]?.int else { return line }
         return line + " · " + ScreenWords.shared.label("\(innings) innings")
       }
-      let other = g["vs"]?.items.first
+      let vs = g["vs"]?.items ?? [], other = vs.first
+      // everybody else in it who is a person, else its computers
+      let people = vs.filter { $0["bot"]?.string == nil }.compactMap { $0["name"]?.string }
+      let against = !people.isEmpty ? people : vs.compactMap { $0["bot"]?.string.map { SeatWords.botName($0) } }
       guard let c = code(g["pitch"]) else {
         guard let id = g["id"]?.string, over, !listed.contains(id) else { return nil }
         return ModeGameRow(
           id: id, at: date(at), open: false, yours: false,
           name: ModeGamesWords.versus(SeatWords.botName(other?["bot"]?.string)), line: said(line), go: "", place: nil)
       }
-      let n = g["n"]?.int, name = other?["name"]?.string ?? gameText("somebody")
+      let n = g["n"]?.int, name = people.first ?? gameText("somebody")
       let here = g["pitch"]?["faded"]?.bool != true && n != nil && newest[c] == n
       let turn = g["turn"]?.string, yours = !over && turn != nil && turn == g["side"]?.string
       if !over { line = yours ? gameText("Your turn") : turn != nil ? gameText("\(name)'s turn") : gameText("Under way") }
       let again = over && (n ?? 0) > 0
       return ModeGameRow(
         id: c + ":" + String(n ?? 0), at: date(at), open: !over && here, yours: yours,
-        name: ModeGamesWords.versus(name), line: said(line),
+        name: ModeGamesWords.versus(against), line: said(line),
         go: again ? GamesWords.replay : yours ? gameText("PLAY") : gameText("OPEN"),
         place: again ? .game(c, n ?? 0) : here ? .pitch(c) : nil)
     }
     for p in pitches {
       guard let c = code(p), p["faded"]?.double == nil, p["faded"]?.bool != true, newest[c] == nil,
         (p["games"]?.int ?? 0) == 0 else { continue }
-      rows.append(ModeGameRow(
-        id: c, at: date(p["made"]?.double ?? 0), open: true, yours: false, name: gameText("Waiting for a friend"),
-        line: gameText("Send the link again, or play when they come."), go: gameText("OPEN"), place: .pitch(c)))
+      rows.append(.waiting(c, at: date(p["made"]?.double ?? 0)))
     }
     return rows.sorted { $0.at > $1.at }
+  }
+}
+
+/// A guest's games with other people, which are on no account's list: this device's own
+/// (`OnlineGames`), and the pitch nobody else has come to yet.
+struct GuestModeGames {
+  var games: [OnlineGame] = []
+  var waiting: String?
+
+  @MainActor static func here(_ variant: String, player: Account?, defaults: UserDefaults) -> GuestModeGames {
+    let games = OnlineGames.list(defaults).filter { $0.variant == variant && $0.guest == true }
+    // once a player has a profile their own list has theirs, and here stay those to finish
+    guard player?.card == nil else { return GuestModeGames(games: games.filter { $0.end == nil }) }
+    let recent = player == nil ? BaseballPlayer.recent(variant, owner: nil, defaults: defaults)?.code : nil
+    return GuestModeGames(games: games, waiting: games.contains { $0.code == recent } ? nil : recent)
+  }
+
+  /// The pitches there may be something to go back to on, newest first.
+  var open: [String] {
+    var seen = Set<String>()
+    return (waiting.map { [$0] } ?? []) + games.filter { seen.insert($0.code).inserted && $0.end == nil }.map(\.code)
+  }
+
+  /// As `OnlineModeGames.rows` says the account's. `gone`: pitches that are there no more.
+  @MainActor func rows(gone: Set<String>, names: Names?) -> [ModeGameRow] {
+    let open = Set(open).subtracting(gone)
+    func date(_ ms: Int) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
+    var rows: [ModeGameRow] = games.compactMap { g in
+      // everybody else in it who is a person: one, or in Kubb 99 up to seven, or none
+      let others = g.names.filter { $0.key != (g.side ?? "B") }.sorted { $0.key < $1.key }
+        .map { names?.teamPasses($0.value, players: 1) == true ? $0.value : gameText("somebody") }
+      let against = !others.isEmpty || g.names.isEmpty ? others : [gameText("Computers")]
+      let over = g.end != nil, here = !over && open.contains(g.code) && g.n == games.first { $0.code == g.code }?.n
+      guard over || here else { return nil }
+      let line = !over ? gameText("Under way")
+        : g.winner == nil || g.side == nil ? ModeGamesWords.done : g.winner == g.side ? GamesWords.youWon : GamesWords.youLost
+      return ModeGameRow(
+        id: g.code + ":" + String(g.n), at: date(g.end ?? g.at), open: here, yours: false, name: ModeGamesWords.versus(against),
+        line: line, go: over ? GamesWords.replay : gameText("OPEN"), place: over ? .game(g.code, g.n) : .pitch(g.code))
+    }
+    if let waiting, open.contains(waiting) { rows.append(.waiting(waiting, at: Date())) }
+    return rows
+  }
+}
+
+extension ModeGameRow {
+  /// A pitch of this player's nobody else has come to yet.
+  static func waiting(_ code: String, at: Date) -> ModeGameRow {
+    ModeGameRow(id: code, at: at, open: true, yours: false, name: gameText("Waiting for a friend"),
+                line: gameText("Send the link again, or play when they come."), go: gameText("OPEN"), place: .pitch(code))
   }
 }
 
@@ -238,8 +295,14 @@ struct OnlineModeGames {
   private var owner: String?
   private var online: [String: OnlineModeGames] = [:]
   private var here: [String: (kept: [ModeGameRow], finished: [FinishedModeGame], replays: [String: String])] = [:]
+  private var guest: [String: GuestModeGames] = [:]
+  /// A guest's pitches the api says are there no more.
+  private var gone: Set<String> = []
+  @ObservationIgnored private var names: Names?
+  @ObservationIgnored private let defaults: UserDefaults
 
-  public init() {
+  public init(defaults: UserDefaults = .standard) {
+    self.defaults = defaults
     SoloRecordings.shared.taken = { ModeGamesStore.sent(owner: $0, message: $1, id: $2) }
   }
 
@@ -253,14 +316,16 @@ struct OnlineModeGames {
         go: replay == nil ? "" : GamesWords.replay, place: replay.map { .replay($0) })
     }
     let others = online[variant]?.rows(listed: Set(finished.compactMap(\.sent))) ?? []
-    return (kept + done + others).sorted { $0.at > $1.at }
+    let theirs = Set(others.map(\.id)), mine = guest[variant]?.rows(gone: gone, names: names) ?? []
+    return (kept + done + others + mine.filter { !theirs.contains($0.id) }).sorted { $0.at > $1.at }
   }
 
   /// The tab's count: those that wait for this player.
   public func toFinish(_ variant: String) -> Int { rows(variant).count { $0.open && $0.yours } }
 
   /// This device's games of these modes again, and nothing of another player's.
-  public func refresh(_ variants: [String], player: Account?) {
+  public func refresh(_ variants: [String], player: Account?, names: Names? = nil) {
+    self.names = names
     if owner != player?.id {
       owner = player?.id
       online = [:]
@@ -270,10 +335,12 @@ struct OnlineModeGames {
     for id in variants {
       let (games, replays) = ModeGamesStore.done(id, in: directory)
       here[id] = (ModeGamesStore.kept(id, in: directory), games, replays)
+      guest[id] = .here(id, player: player, defaults: defaults)
     }
   }
 
-  /// The account's games of a mode. What was there stays when the api does not answer.
+  /// The account's games of a mode, and which of a guest's pitches are still there. What
+  /// was there stays when the api does not answer.
   public func load(_ variant: String, api: AccountAPI, player: Account?) async {
     #if DEBUG
       if let made = Self.review?[variant] {
@@ -281,6 +348,16 @@ struct OnlineModeGames {
         return
       }
     #endif
+    for code in guest[variant]?.open.prefix(5) ?? [] where !gone.contains(code) {
+      do {
+        let answer = try await api.send("pitch/\(code)", query: [.init(name: "variant", value: "any")])
+        guard PitchRecord.read(answer["pitch"])?.faded != nil else { continue }
+      } catch {
+        guard (error as? PitchError)?.code == "no-pitch" else { continue }
+      }
+      gone.insert(code)
+      BaseballPlayer.forget(code, variant, owner: nil, defaults: defaults)
+    }
     guard let id = player?.id, id == owner, let got = try? await OnlineModeGames.load(variant, api: api), id == owner
     else { return }
     online[variant] = got

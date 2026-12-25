@@ -7,33 +7,6 @@ import Testing
 /// The timed throw from the sofa (CouchThrow.swift): the TV's lag measured and taken off,
 /// and the remote's left and right stepping between targets.
 @MainActor struct CouchThrowTests {
-  @Test func couchRecordingBelongsToTheStartingAccountAndOnlyOneMatch() throws {
-    let session = try PitchSession(appVersion: "test")
-    for current in ["second", "first"] {
-      let trail = CouchRecording(owner: "first")
-      try session.startCouchSolo(name: "Mighty Maple", scene: "day", level: "club", throw: nil, save: trail.save)
-      // Play through the throw for first. A resignation can only be accepted on a regular turn.
-      try playToOwnTurn(session)
-      session.dismissHandoff()
-      try session.resign()
-      for _ in 0..<100_000 where session.inFlight { try session.tick(1.0 / 60) }
-      try #require(session.need?.kind == "over")
-      try #require(trail.save.finishedMatch()?.complete == true)
-      let message = trail.finish(current: current)
-      if current == "first" {
-        let text = try #require(message)
-        let game = try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
-        #expect(game["client"] as? String == "tvos")
-        #expect(game["mode"] as? String == "solo")
-      } else { #expect(message == nil) }
-      #expect(trail.finish(current: "first") == nil)
-      #expect(!FileManager.default.fileExists(atPath: trail.save.file.path))
-    }
-    let abandoned = CouchRecording(owner: "first")
-    try session.startCouchSolo(name: "Mighty Maple", scene: "day", level: "club", throw: nil, save: abandoned.save)
-    #expect(abandoned.finish(current: "first") == nil)
-  }
-
   private func clicked(_ offsets: [Double]) -> LatencyCheck {
     var c = LatencyCheck(start: 100)
     for (i, o) in offsets.enumerated() { c.click(at: c.markTime(i) + o) }

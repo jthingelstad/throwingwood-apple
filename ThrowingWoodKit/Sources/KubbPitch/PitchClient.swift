@@ -45,6 +45,11 @@ import Foundation
   /// Revision 3, PROTOCOL.md §4e. The server returns a seat to its
   /// account on a different device and can assign a different member ID.
   public let variant: String?
+  /// What this pitch plays: Kubb 99 only once its document says so.
+  public var plays: PitchGame {
+    (try? JSONNode.parse(document)).flatMap { PitchGame(of: $0) }.flatMap { $0.variant == variant ? $0 : nil }
+      ?? PitchGame(variant) ?? .kubb
+  }
   public nonisolated static let modeScenes = ["baseball": "ballpark", "power": "forge", "speed": "speedway"]
   /// The signed-in player's card token for the next join (`CardKeeper.current`), or nil
   /// to join as a guest. Read on every join, never waited on.
@@ -260,7 +265,7 @@ import Foundation
     self.timing = timing
     self.clock = clock
     self.observing = observing
-    self.create = create && !observing
+    self.create = create
     self.variant = variant ?? (baseball ? "baseball" : nil)
     self.me = me
     self.identities = identities
@@ -318,8 +323,8 @@ import Foundation
     /// There is no card to have (signed out).
     case none
   }
-  /// Asked when a mode's pitch refuses a join for its card (PROTOCOL.md section 4e), then
-  /// joined again (the web's `renew`). Without it such a refusal is final.
+  /// Asked when a mode's pitch refuses a join for its card, as a pitch server before 71 does
+  /// (PROTOCOL.md section 4e), then joined again. Without it such a refusal is final.
   public var renewCard: (@MainActor () async -> CardRenewed)?
   /// New cards refused since the last join taken, and how many are tried (the web's CARD_ASKS).
   private var cardAsks = 0
@@ -562,7 +567,7 @@ import Foundation
   /// join. A reset to an ordinary lobby must never turn into a game here.
   private func acceptsDocument(_ text: JSONText) -> Bool {
     guard let variant else { return true }
-    guard let doc = try? JSONNode.parse(text), doc["variant"]?.string == variant, let scene = Self.modeScenes[variant],
+    guard let doc = try? JSONNode.parse(text), PitchGame(of: doc)?.variant == variant, let scene = Self.modeScenes[variant],
       doc["settings"]?["scene"]?.string == scene,
       doc["started"]?.bool != true || doc["match"]?["engine"]?.string == "4.1"
     else { close(as: .closed, error: PitchError("variant")); return false }
@@ -649,8 +654,7 @@ import Foundation
           return
         }
         if variant != nil {
-          guard msg["rev"]?.int == Self.revisionCards, msg["card"]?["taken"]?.bool == true,
-            let member = msg["you"]?.string, Self.validMember(member)
+          guard msg["rev"]?.int == Self.revisionCards, let member = msg["you"]?.string, Self.validMember(member)
           else { close(as: .closed, error: PitchError("variant")); return }
           you = member
         }
@@ -903,21 +907,21 @@ import Foundation
   }
 
   /// No retry after a drop. The server may already have moved the others.
-  public func moveEveryone(code to: String, variant next: String?) async throws {
+  public func moveEveryone(code to: String, plays next: PitchGame) async throws {
     guard OpenGames.isCode(to), to != code else { throw PitchError("bad-pitch") }
     guard moves, speaksCards, joined, joinedRevision >= Self.revisionCards, !observing, isHost,
-          variant != next, next == nil || Self.modeScenes[next ?? ""] != nil, moving.isEmpty
+          plays != next, moving.isEmpty
     else { throw PitchError("not-host") }
     let id = nextID("mv")
     let _: Bool = try await withCheckedThrowingContinuation { answer in
       moving[id] = Wait(base: 0, doc: .null, answer: answer, timer: deadline(id))
-      send("move", fields: [("id", .string(id)), ("to", .string(to)), ("variant", next.map(JS.string) ?? .null)])
+      send("move", fields: [("id", .string(id)), ("to", .string(to))] + next.moved)
     }
   }
 
-  /// The members here who could not follow to a pitch in mode `next` (nil: Kubb; PROTOCOL.md
+  /// The members here who could not follow to a pitch that plays `next` (PROTOCOL.md
   /// "Ask first"). Nobody is told and nobody moves. An older pitch server refuses it.
-  public func whoStays(variant next: String?) async throws -> [String] {
+  public func whoStays(plays next: PitchGame) async throws -> [String] {
     guard moves, speaksCards, joined, joinedRevision >= Self.revisionCards, !observing, isHost, moving.isEmpty
     else { throw PitchError("not-host") }
     let id = nextID("mv")
@@ -930,9 +934,16 @@ import Foundation
         self.finish(&self.moving, id, .failure(PitchError("timeout")))
       }
       moving[id] = Wait(base: 0, doc: .null, answer: answer, timer: timer)
-      send("move", fields: [("id", .string(id)), ("variant", next.map(JS.string) ?? .null), ("ask", .bool(true))])
+      send("move", fields: [("id", .string(id))] + next.moved + [("ask", .bool(true))])
     }
     return staying[id] ?? []
+  }
+
+  /// A race's racers by their lanes, in order: two in a King Race, up to eight in Kubb 99.
+  package static func lanes(of players: JSONNode?) -> [(lane: String, racer: JSONNode)] {
+    ["A", "B", "C", "D", "E", "F", "G", "H"].compactMap { lane in
+      players?[lane]?.items.first.map { (lane, $0) }
+    }
   }
 
   /// START (host only): the lobby write that starts match `n`, with its first hash and
@@ -949,7 +960,10 @@ import Foundation
       starts[id] = Wait(base: base, doc: doc, answer: answer, timer: deadline(id))
       var extra: [(String, JS)] = []
       if variant == "speed", let players = (try? JSONNode.parse(meta))?["players"] {
-        extra = [("lanes", .object(["A", "B"].map { ($0, .raw(players[$0]?.items.first?["id"]?.raw ?? .null)) }))]
+        // a computer's lane is nobody's: the host throws in it
+        extra = [("lanes", .object(Self.lanes(of: players).map { lane, racer in
+          (lane, .raw(racer["cpu"]?.bool == true ? .null : racer["id"]?.raw ?? .null))
+        }))]
       }
       enqueue(
         .object([

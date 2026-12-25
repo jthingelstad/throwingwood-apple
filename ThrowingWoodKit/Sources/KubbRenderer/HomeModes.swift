@@ -28,6 +28,7 @@ public struct HomeMode: Identifiable, Equatable, Sendable {
     case "baseball": "Baseball Kubb"
     case "power": "Power Kubb"
     case "speed": "Speed Kubb"
+    case PitchGame.many: "Kubb 99"
     default: "Kubb"
     }
   }
@@ -36,6 +37,7 @@ public struct HomeMode: Identifiable, Equatable, Sendable {
     case "baseball": gameText("Innings and runs")
     case "power": gameText("Earn power, spend it")
     case "speed": gameText("Race to the king")
+    case PitchGame.many: gameText("Last one standing of eight")
     default: gameText("The standard game")
     }
   }

@@ -10,7 +10,15 @@ import KubbEngine
   private var players = JSONText.null
   private var hosts = Set<String>()
   private var counts: [String: Int] = [:]
-  private var pending: [String: (k: Int, action: JSONText)] = [:]
+  /// What this device sent and has no answer to yet, in the order it was made.
+  private struct Sent { let order: Int, lane: String, k: Int, action: JSONText }
+  private var pending: [String: Sent] = [:]
+  private var made = 0
+  /// What it made of a computer's lane, by lane and count: another host may have made the
+  /// same one, and theirs is held to it as it comes.
+  private var computed: [String: JSONText] = [:]
+  /// The lanes nobody plays: the host's to throw for.
+  private var computers = Set<String>()
   private var sentEnd: String?
   private var close: JSONText?
   private var started = 0
@@ -38,6 +46,8 @@ import KubbEngine
     counts = [:]
     hosts = []
     pending = [:]
+    computed = [:]
+    computers = []
     pitch.dropActs()
   }
 
@@ -45,11 +55,17 @@ import KubbEngine
     .object([("host", .array(hosts.map(JS.string))), ("players", .raw(players))])
   }
 
+  /// The host throws for the computers: one with a lane of their own, or in Kubb 99 one who
+  /// only watches (the race began before they came, and the host before them has gone).
+  private var throwsForComputers: Bool {
+    pitch.isHost && !pitch.observing && (side != nil || pitch.plays.isMany)
+  }
+
   func control() throws {
     if let host = pitch.host { hosts.insert(host) }
     let args = JS.object([
       ("sides", .array(side.map { [.string($0)] } ?? [])), ("me", .string(pitch.you)),
-      ("cpu", .bool(pitch.isHost && side != nil)),
+      ("cpu", .bool(throwsForComputers)),
     ])
     _ = try engine.call("setControl", json: args.ascii)
   }
@@ -62,39 +78,52 @@ import KubbEngine
   /// Reapply only our not-yet-counted lane actions after a lost connection.
   func open(n: Int, snap: String, h: String, meta: JSONNode, log: PitchClient.MatchLog?) throws {
     guard meta["engine"]?.string == "4.1", let table = meta["players"], let stamp = pitch.raceStart,
-      ["A", "B"].allSatisfy({ table[$0]?.items.first?["id"]?.string != nil })
+      case let racers = PitchClient.lanes(of: table), racers.count >= 2,
+      racers.allSatisfy({ $0.racer["id"]?.string != nil })
     else { throw PitchError("race-start") }
     if self.n != n { reset() }
     started = stamp
     self.n = n
-    side = pitch.observing ? nil : ["A", "B"].first { table[$0]?.items.first?["id"]?.string == pitch.you }
+    side = pitch.observing ? nil : racers.first { $0.racer["id"]?.string == pitch.you }?.lane
     players = table.raw
+    computers = Set(racers.filter { $0.racer["cpu"]?.bool == true }.map(\.lane))
     hosts.formUnion(log?.hosts ?? [])
     if let host = pitch.host { hosts.insert(host) }
-    var entries: [JS] = []
+    var entries: [(lane: String?, value: JS)] = []
     counts = [:]
     for a in log?.acts ?? [] {
       guard entries.count + 1 == a.seq else { throw PitchError("race-log") }
-      if let lane = try Self.lane(JSONNode.parse(a.a)) { counts[lane, default: 0] += 1 }
-      entries.append(.object([("a", .raw(a.a)), ("from", .string(a.m))]))
+      let lane = try Self.lane(JSONNode.parse(a.a))
+      if let lane { counts[lane, default: 0] += 1 }
+      entries.append((lane, .object([("a", .raw(a.a)), ("from", .string(a.m))])))
     }
     sequence = entries.count
-    let confirmed = counts[side ?? ""] ?? 0
-    let answered = Set(pending.compactMap { $0.value.k <= confirmed ? $0.key : nil })
+    var answered = Set<String>()
+    for (id, item) in pending.sorted(by: { $0.value.order < $1.value.order }) {
+      let next = (counts[item.lane] ?? 0) + 1
+      // in the log already; or a computer's, whose lane another host has gone on with
+      guard item.k >= next, item.k == next || item.lane == side else { answered.insert(id); continue }
+      guard item.k == next else { throw PitchError("race-log") }
+      counts[item.lane] = item.k
+      entries.append((item.lane, .object([("a", .raw(item.action)), ("from", .string(pitch.you))])))
+    }
     pitch.dropActs(answered)
     for key in answered { pending[key] = nil }
-    for item in pending.values.sorted(by: { $0.k < $1.k }) {
-      guard let side, item.k == (counts[side] ?? 0) + 1 else { throw PitchError("race-log") }
-      counts[side] = item.k
-      entries.append(.object([("a", .raw(item.action)), ("from", .string(pitch.you))]))
-    }
-    let args = JS.object([
-      ("start", .string(snap)), ("h0", .string(h)), ("log", .array(entries)),
-      ("ctx", context), ("check", .bool(true)), ("use", .bool(true)),
-    ])
-    let result = try JSONNode.parse(engine.call("rebuild", json: args.ascii))
+    computed = [:]
+    var result: JSONNode
+    repeat {
+      let args = JS.object([
+        ("start", .string(snap)), ("h0", .string(h)), ("log", .array(entries.map(\.value))),
+        ("ctx", context), ("check", .bool(true)), ("use", .bool(true)),
+      ])
+      result = try JSONNode.parse(engine.call("rebuild", json: args.ascii))
+      // one the engine refuses is passed over, as it was by every device that had it live
+      guard result["ok"]?.bool != true, result["h0ok"]?.bool != false, let at = result["refusedAt"]?.int,
+        entries.indices.contains(at), entries[at].lane != nil else { break }
+      entries.remove(at: at)
+    } while true
     guard result["ok"]?.bool == true, result["h0ok"]?.bool != false,
-      try JSONNode.parse(engine.call("need"))["variant"]?["game"]?.string == "kingrace"
+      try JSONNode.parse(engine.call("need"))["variant"]?["game"]?.string == pitch.plays.game ?? PitchGame.first
     else { throw PitchError("race-rebuild", result["why"]?.string ?? "") }
     try control()
     sentEnd = nil
@@ -107,17 +136,53 @@ import KubbEngine
   }
 
   package func commit(_ action: JSONText) throws {
-    guard let n, let side, !ended else { throw PitchError("not-acting") }
+    guard n != nil, side != nil || throwsForComputers, !ended else { throw PitchError("not-acting") }
     guard let lane = try Self.lane(JSONNode.parse(action)) else { close = action; return }
-    guard lane == side else { throw PitchError("lane") }
+    let computer = computers.contains(lane)
+    guard lane == side || computer && throwsForComputers else { throw PitchError("lane") }
+    send(action, lane: lane)
+    if computer { computed["\(lane):\(counts[lane] ?? 0)"] = action }
+  }
+
+  private func send(_ action: JSONText, lane: String) {
+    guard let n else { return }
     let k = (counts[lane] ?? 0) + 1
     counts[lane] = k
-    let id = pitch.laneAct(n: n, lane: lane, k: k, action: action)
-    pending[id] = (k, action)
+    made += 1
+    pending[pitch.laneAct(n: n, lane: lane, k: k, action: action)] = Sent(order: made, lane: lane, k: k, action: action)
+  }
+
+  /// Kubb 99's host puts out somebody who has been away too long, as of when they last
+  /// threw. The pitch judges how long that is (`not-away`). False where the engine does not
+  /// take it: they are out, or were the last one in.
+  package func putOut(_ lane: String) throws -> Bool {
+    guard n != nil, !ended, pitch.isHost, pitch.plays.isMany, lane != side, !computers.contains(lane),
+      let was = try JSONNode.parse(engine.call("need"))["variant"]?["lanes"]?[lane],
+      was["out"]?.string == nil, was["time"]?.int == nil else { return false }
+    let action = JS.object([
+      ("type", .string("variant")), ("act", .string("leave")), ("lane", .string(lane)), ("t", .int(max(0, was["clock"]?.int ?? 0))),
+    ]).json
+    guard try apply(action, from: pitch.you)["ok"]?.bool == true else { return false }
+    send(action, lane: lane)
+    return true
+  }
+
+  private func apply(_ action: JSONText, from sender: String) throws -> JSONNode {
+    let args = JS.object([("a", .raw(action)), ("from", .string(sender)), ("ctx", context), ("check", .bool(true))])
+    return try JSONNode.parse(engine.call("applyFrom", json: args.ascii))
+  }
+
+  /// Two actions, one of which has been through the wire: its keys and numbers may be
+  /// written another way.
+  static func same(_ a: JSONText, _ b: JSONText) -> Bool {
+    func value(_ text: JSONText) -> NSObject? {
+      (try? JSONSerialization.jsonObject(with: Data(text.text.utf8), options: .fragmentsAllowed)) as? NSObject
+    }
+    return a == b || value(a).map { $0 == value(b) } == true
   }
 
   package func finishIfSettled() throws {
-    guard let n, side != nil, !ended, settled, pitch.status == .open else { return }
+    guard let n, side != nil || close != nil, !ended, settled, pitch.status == .open else { return }
     let (snap, hash) = try engine.snapshotWithHash()
     let id = "e" + UUID().uuidString.prefix(12)
     sentEnd = id
@@ -138,15 +203,22 @@ import KubbEngine
       guard let a = msg["a"], let sender = msg["from"]?.string ?? msg["m"]?.string,
         let seq = msg["seq"]?.int, seq > sequence else { return }
       guard seq == sequence + 1 else { pitch.resync(); return }
-      if let lane = Self.lane(a) {
+      let lane = Self.lane(a)
+      if let lane, let k = msg["k"]?.int, let own = computed["\(lane):\(k)"], k <= counts[lane] ?? 0 {
+        // a computer's, which this device also threw while the host changed
+        guard Self.same(own, a.raw) else { pitch.resync(); return }
+        sequence = seq
+        return
+      }
+      if let lane {
         guard msg["k"]?.int == (counts[lane] ?? 0) + 1 else { pitch.resync(); return }
         counts[lane, default: 0] += 1
       }
-      let args = JS.object([("a", .raw(a.raw)), ("from", .string(sender)), ("ctx", context), ("check", .bool(true))])
-      let result = try JSONNode.parse(engine.call("applyFrom", json: args.ascii))
-      guard result["ok"]?.bool == true else { throw PitchError("race-action", result["why"]?.string ?? "") }
+      let result = try apply(a.raw, from: sender)
+      // one lane's own: every device passes over the same ones, and the race goes on
+      guard result["ok"]?.bool == true || lane != nil else { throw PitchError("race-action", result["why"]?.string ?? "") }
       sequence = seq
-      if Self.lane(a) == nil { ended = true }
+      if lane == nil { ended = true }
     case "ok":
       if let id, pending.removeValue(forKey: id) != nil { sequence = msg["seq"]?.int ?? sequence + 1 }
       if let id, id == sentEnd {
@@ -160,7 +232,9 @@ import KubbEngine
       ended = true
     case "refused", "error":
       guard let id, id == sentEnd || pending[id] != nil else { return }
-      pending[id] = nil
+      let item = pending.removeValue(forKey: id)
+      // a computer's, which another host sent first: theirs is held to ours as it comes
+      if let item, computers.contains(item.lane), msg["why"]?.string == "lane" { return }
       sentEnd = nil
       pitch.resync()
     default: break

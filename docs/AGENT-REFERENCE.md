@@ -133,7 +133,7 @@ review steps.
   answer, keep-alive and log waits), OnlinePitch (its `now`, the card wait, the
   unreachable timeout, the throw hold and the games look), PitchController (its presence
   tick and aim stamps, through its client's clock), PinGate, PickList, PitchEmotes (bots
-  and the sweep), CardKeeper and `previewSound`. Chips, Badges and TVSignIn keep their own
+  and the sweep), CardKeeper and `previewSound`. Chips and Badges keep their own
   injected waits. A test's remaining real-time sleeps wait for a message that must not
   arrive or stand in for a fake's latency; none waits on a kit timer.
 - For a control expected to appear, `appears(within:)` checks the current screen first and
@@ -147,9 +147,9 @@ review steps.
   optimized build and tests, the phone and iPad, and the TV lane run side by side, each UI lane one
   simulator at a time by UDID through `scripts/ui-lane.sh`, shut down when it ends;
   `LOCAL_CHECK_DISPLAYS=after` runs the TV after the phone instead). The TV's
-  cross-play, kiosk, remote, lobby-computer and scene-picker suites each start `tools/tv-crossplay.mjs` from a
+  kiosk suite starts `tools/tv-crossplay.mjs` from a
   built throwingwood-web checkout beside this one (`WEB_CHECKOUT`), read only; without one
-  the run lists them as skipped. The TV lane is advisory: its failures are
+  the run lists it as skipped. The TV lane is advisory: its failures are
   printed as ADVISORY and do not stop the release, because the TV's focus tests failed when
   first run here (2026-12-21); `LOCAL_CHECK_DISPLAYS=required` makes them count. The run keeps the
   log under `build/testflight/` and posts `release-tests` on the SHA. A failed phase stops
