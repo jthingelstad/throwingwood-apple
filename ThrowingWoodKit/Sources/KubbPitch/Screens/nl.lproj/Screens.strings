@@ -269,7 +269,7 @@
 "Approved on this device." = "Goedgekeurd op dit apparaat.";
 "Approved on this device. Finish by {0}." = "Goedgekeurd op dit apparaat. Rond het af vóór {0}.";
 "Arc" = "Boog";
-"Arc " = "BOOG ";
+"Arc " = "Boog ";
 "Arc, " = "Boog, ";
 "Ask the host for it." = "Vraag het aan de host.";
 "Ask {0} for it." = "Vraag het aan {0}.";
@@ -421,7 +421,7 @@
 "Checking sign-in methods…" = "Inlogmethoden controleren…";
 "Checking the finish" = "De finish wordt gecontroleerd";
 "Checking the link..." = "Link wordt gecontroleerd...";
-"Checking the match" = "PARTIJ CONTROLEREN";
+"Checking the match" = "Partij controleren";
 "Checking..." = "Controleren...";
 "Checking…" = "Controleren…";
 "Cheese Grin" = "Brede grijns";
@@ -439,7 +439,7 @@
 "City" = "Stad";
 "Classic" = "Klassiek";
 "Clean turn" = "Foutloze beurt";
-"Clear" = "WISSEN";
+"Clear" = "Wissen";
 "Clear it all, king too, to mend a crack and send more." = "Gooi alles om, ook de koning. Dat herstelt een barst en je stuurt meer kubbs.";
 "Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first." = "Gooi eerst de veldkubbs om. Een op de basislijn is rood en telt niet als punt. Valt er een basiskubb samen met de laatste, dan telt die alleen als de werpstok eerst de veldkubb raakte.";
 "Clear the field kubbs first. The base stands again" = "Gooi eerst de veldkubbs om. De basiskubb staat weer";
@@ -699,7 +699,7 @@
 "GO WITHOUT THEM" = "TOCH GAAN";
 "GOOD THROW" = "GOEDE WORP";
 "GOT IT" = "BEGREPEN";
-"Game" = "PARTIJ";
+"Game" = "Partij";
 "Game Menu" = "Spelmenu";
 "Game Two" = "Tweede spel";
 "Game mode: {0}. Use the arrow keys to change it" = "Spelvorm: {0}. Wissel met de pijltjestoetsen";
@@ -774,7 +774,7 @@
 "How Baseball Kubb plays" = "Zo werkt Baseball Kubb";
 "How Power Kubb plays" = "Zo werkt Power Kubb";
 "How it plays" = "Zo werkt het";
-"How to Throw" = "ZO GOOI JE";
+"How to Throw" = "Zo gooi je";
 "How to read it" = "Zo lees je het";
 "How to throw" = "Zo gooi je";
 "I have a player" = "Ik heb al een speler";
@@ -961,7 +961,7 @@
 "Manage {0}" = "{0} beheren";
 "Map of the pitch" = "Kaart van het veld";
 "Mars" = "Mars";
-"Match" = "partij";
+"Match" = "Partij";
 "Match in progress" = "Partij bezig";
 "Match over" = "Partij afgelopen";
 "Matches" = "Partijen";
@@ -1038,7 +1038,7 @@
 "Needs every player on version {0}." = "Alle spelers hebben versie {0} nodig.";
 "Neon" = "Neon";
 "New" = "Nieuw";
-"New Match" = "NIEUWE PARTIJ";
+"New Match" = "Nieuwe partij";
 "New badge levels" = "Nieuwe badgeniveaus";
 "New best, {0} faster" = "Nieuw record, {0} sneller";
 "New in the shop" = "Nieuw in de winkel";
@@ -1305,7 +1305,7 @@
 "Page {0} of {1}" = "Pagina {0} van {1}";
 "Park" = "Park";
 "Paste this into a page to show the match's replay there. It plays when it scrolls into view, without sound, and nobody watching it can throw." = "Plak dit in een pagina om daar de herhaling van de partij te tonen. Die speelt zonder geluid zodra hij in beeld komt, en wie kijkt, kan niet gooien.";
-"Pause" = "PAUZE";
+"Pause" = "Pauze";
 "Paused" = "Gepauzeerd";
 "Personal Forecast" = "Persoonlijk weerbericht";
 "Phew" = "Pfff";
@@ -1333,7 +1333,7 @@
 "Pitch maker" = "Veldenmaker";
 "Pitch menu" = "Veldmenu";
 "Pitch unavailable" = "Veld niet beschikbaar";
-"Pitch {0}" = "VELD {0}";
+"Pitch {0}" = "Veld {0}";
 "Pitches" = "Velden";
 "Pitches near me" = "Velden in de buurt";
 "Pitches their makers listed, nearest first. Anyone can open one." = "Velden die de maker in deze lijst heeft gezet, dichtstbijzijnde eerst. Iedereen kan ze openen.";
@@ -1344,7 +1344,7 @@
 "Pitches you play on are followed for you. Your {0} tells you when this one is playing; tap FOLLOWING to unfollow." = "Velden waarop je speelt, volg je vanzelf. Je {0} laat je weten wanneer hier wordt gespeeld. Tik op GEVOLGD om te ontvolgen.";
 "Pitches you play on most" = "Velden waarop je het meest speelt";
 "Pixel Meltdown" = "Pixelcrash";
-"Place your kubb" = "PLAATS JE KUBB";
+"Place your kubb" = "Plaats je kubb";
 "Place {0}." = "Plaats {0}.";
 "Placing the punishment kubb" = "Strafkubb wordt geplaatst";
 "Play" = "Spelen";
@@ -1408,7 +1408,7 @@
 "Pro Bot" = "Probot";
 "Profile" = "Profiel";
 "Pull up stakes at {0}?" = "Veld {0} opruimen?";
-"Punishment kubb" = "strafkubb";
+"Punishment kubb" = "Strafkubb";
 "Put ' - . & between letters." = "Zet ' - . & tussen letters.";
 "Put out" = "Uitgeschakeld";
 "Put rivals out with the kubbs you send." = "Schakel tegenstanders uit met de kubbs die je stuurt.";
@@ -1443,7 +1443,7 @@
 "Race the other player down your own pitch: five kubbs, then the king." = "Race tegen de andere speler, ieder op een eigen veld: vijf kubbs en dan de koning.";
 "Race to the king" = "Race naar de koning";
 "Racing" = "In de race";
-"Raise" = "RECHTZETTEN";
+"Raise" = "Rechtzetten";
 "Raise every kubb automatically for the rest of this match" = "Zet de rest van deze partij elke kubb automatisch recht";
 "Raise kubbs" = "Kubbs rechtzetten";
 "Raise them in any order: tap a kubb to pick it, drag it to the end to stand it on." = "Zet ze recht in elke volgorde: tik op een kubb om die te kiezen en sleep hem naar de kant waarop hij moet staan.";
@@ -1459,7 +1459,7 @@
 "Rarely misses. Drops tight groups. Bring your best." = "Mist zelden. Legt strakke groepen neer. Haal alles uit de kast.";
 "Reached" = "Behaald";
 "Ready" = "Klaar";
-"Reconnecting" = "OPNIEUW VERBINDEN";
+"Reconnecting" = "Opnieuw verbinden";
 "Reconnecting…" = "Opnieuw verbinden…";
 "Recovery email" = "Hersteladres";
 "Recovery email verified." = "Hersteladres bevestigd.";
@@ -1560,7 +1560,7 @@
 "Scene" = "Decor";
 "Scene: {0}" = "Decor: {0}";
 "Scenes, wind and stacking." = "Decors, wind en stapelen.";
-"Score Sheet" = "SCOREBLAD";
+"Score Sheet" = "Scoreblad";
 "Score five runs or more in one inning." = "Scoor vijf punten of meer in één inning.";
 "Score not shown" = "Stand niet getoond";
 "Score sheet" = "Scoreblad";
@@ -1806,7 +1806,7 @@
 "Team B" = "Team B";
 "Team word" = "Teamwoord";
 "Team {0}" = "Team {0}";
-"Team {0}  " = "TEAM {0}  ";
+"Team {0}  " = "Team {0}  ";
 "Team {0} is full." = "Team {0} is vol.";
 "Team {0} won" = "Team {0} heeft gewonnen";
 "Team {0}'s name" = "Naam van Team {0}";
@@ -2401,7 +2401,7 @@
 "Your real name or a nickname. We check every name is kind." = "Je echte naam of een bijnaam. We controleren of elke naam vriendelijk is.";
 "Your side is shown by this name. The other side is the bot. Nothing else about you is sent." = "Jouw team is te zien onder deze naam. Het andere team is de bot. Verder wordt er niets over jou verstuurd.";
 "Your throw" = "Jouw worp";
-"Your throw to go" = "JOUW OPENINGSWORP";
+"Your throw to go" = "Jouw openingsworp";
 "Your throw to go: at the king" = "Jouw openingsworp: op de koning";
 "Your turn" = "Jouw beurt";
 "Your {0} {1}." = "Je {0} {1}.";
@@ -2416,7 +2416,7 @@
 "an emote" = "een emote";
 "and {0} more" = "en nog {0}";
 "are" = "staan";
-"at the king" = "OP DE KONING";
+"at the king" = "op de koning";
 "away" = "afwezig";
 "baseball.Away" = "Uit";
 "baseball.Home" = "Thuis";
@@ -2447,7 +2447,7 @@
 "earned {0}, spent {1}" = "{0} verdiend, {1} gebruikt";
 "eight" = "acht";
 "end {0}{1}{2}" = "kant {0}{1}{2}";
-"fades in {0} days" = "Verdwijnt over {0} dagen";
+"fades in {0} days" = "verdwijnt over {0} dagen";
 "fades tomorrow" = "verdwijnt morgen";
 "fair" = "eerlijk";
 "field kubb" = "veldkubb";
@@ -2476,7 +2476,7 @@
 "king down on turn {0}" = "koning om in beurt {0}";
 "king down too soon on turn {0}" = "koning te vroeg om in beurt {0}";
 "kings" = "koningen";
-"kubb" = "KUBB";
+"kubb" = "kubb";
 "kubb stacking" = "kubbs stapelen";
 "kubbs" = "kubbs";
 "last" = "als laatste";
@@ -2505,7 +2505,7 @@
 "need" = "moeten";
 "needs" = "moet";
 "needs {0} more" = "nog {0} nodig";
-"next kubb" = "VOLGENDE KUBB";
+"next kubb" = "volgende kubb";
 "night" = "avond";
 "nights" = "avonden";
 "nine" = "negen";
@@ -2523,7 +2523,7 @@
 "open" = "open";
 "open until {0}" = "open tot {0}";
 "pitches" = "velden";
-"places a kubb" = "PLAATST EEN KUBB";
+"places a kubb" = "plaatst een kubb";
 "play again" = "nog een keer";
 "plays if nobody joins" = "speelt als niemand meedoet";
 "pro" = "pro";
@@ -2556,14 +2556,14 @@
 "ten" = "tien";
 "the gentlest" = "de mildste";
 "the hardest" = "de moeilijkste";
-"the king" = "De koning";
+"the king" = "de koning";
 "the kubb to the left" = "de kubb links";
 "the kubb to the right" = "de kubb rechts";
 "the kubbs in" = "de kubbs terug";
 "the match's log did not come" = "het verslag van de partij kwam niet aan";
 "the ring" = "de ring";
 "there to finish." = "om af te ronden.";
-"this pitch" = "Dit veld";
+"this pitch" = "dit veld";
 "three" = "drie";
 "throw for first" = "openingsworp";
 "throws" = "gooit";
@@ -2583,7 +2583,7 @@
 "win" = "zege";
 "wind {0}" = "wind: {0}";
 "wins" = "zeges";
-"with {0}" = "Met {0}";
+"with {0}" = "met {0}";
 "without a game" = "zonder partij";
 "won" = "gewonnen";
 "x{0} in {1} s" = "x{0} over {1} s";
@@ -2592,8 +2592,8 @@
 "you play here too" = "jij speelt hier ook";
 "you played 1" = "je speelde er 1";
 "you played here" = "je hebt hier gespeeld";
-"you played {0}" = "Jouw partijen: {0}";
-"you vs {0}" = "Jij tegen {0}";
+"you played {0}" = "jouw partijen: {0}";
+"you vs {0}" = "jij tegen {0}";
 "your player" = "je speler";
 "zero" = "nul";
 "{0}  ONE KUBB TO PLACE" = "{0}  EEN KUBB TE PLAATSEN";
@@ -2679,7 +2679,7 @@
 "{0} of 8" = "{0} van 8";
 "{0} of the {1}" = "{0} van de {1} inning";
 "{0} of the {1}, {2}" = "{0} van de {1} inning, {2}";
-"{0} of {1}" = "{0} VAN {1}";
+"{0} of {1}" = "{0} van {1}";
 "{0} of {1} badges started" = "{0} van {1} badges begonnen";
 "{0} of {1} cracks" = "{0} van {1} barsten";
 "{0} of {1} cracks, {2} of {3} in" = "{0} van {1} barsten, nog {2} van {3} over";
@@ -2723,7 +2723,7 @@
 "{0} taps" = "{0} tikken";
 "{0} the throw-off" = "{0} de beslissende worpen";
 "{0} throw" = "Worp: {0}";
-"{0} throws" = "{0} GOOIT";
+"{0} throws" = "{0} gooit";
 "{0} throws first" = "{0} gooit eerst";
 "{0} throws first · bot" = "{0} gooit eerst · bot";
 "{0} throws {1}" = "{0} gooit {1}";

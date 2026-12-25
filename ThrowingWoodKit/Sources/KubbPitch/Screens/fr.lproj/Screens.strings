@@ -269,7 +269,7 @@
 "Approved on this device." = "Approuvé sur cet appareil.";
 "Approved on this device. Finish by {0}." = "Approuvé sur cet appareil. Termine avant {0}.";
 "Arc" = "Arc";
-"Arc " = "ARC ";
+"Arc " = "Arc ";
 "Arc, " = "Arc, ";
 "Ask the host for it." = "Demande-le à l’hôte.";
 "Ask {0} for it." = "Demande-le à {0}.";
@@ -421,7 +421,7 @@
 "Checking sign-in methods…" = "Vérification des moyens de connexion…";
 "Checking the finish" = "Vérification de l’arrivée";
 "Checking the link..." = "Vérification du lien...";
-"Checking the match" = "VÉRIFICATION DE LA PARTIE";
+"Checking the match" = "Vérification de la partie";
 "Checking..." = "Vérification...";
 "Checking…" = "Vérification…";
 "Cheese Grin" = "Sourire éclatant";
@@ -439,7 +439,7 @@
 "City" = "Ville";
 "Classic" = "Classique";
 "Clean turn" = "Tour parfait";
-"Clear" = "EFFACER";
+"Clear" = "Effacer";
 "Clear it all, king too, to mend a crack and send more." = "Renverse tout, roi compris, pour réparer une fissure et envoyer plus de kubbs.";
 "Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first." = "Renverse d’abord les kubbs de champ. Un kubb de champ sur la ligne de fond est rouge et ne rapporte pas de point. Un kubb de base qui tombe avec le dernier ne compte que si le bâton a touché le kubb de champ en premier.";
 "Clear the field kubbs first. The base stands again" = "Les kubbs de champ d’abord. Le kubb de base est remis debout";
@@ -699,7 +699,7 @@
 "GO WITHOUT THEM" = "Y ALLER QUAND MÊME";
 "GOOD THROW" = "BON LANCER";
 "GOT IT" = "COMPRIS";
-"Game" = "PARTIE";
+"Game" = "Partie";
 "Game Menu" = "Menu de la partie";
 "Game Two" = "Deuxième jeu";
 "Game mode: {0}. Use the arrow keys to change it" = "Mode de jeu : {0}. Utilise les flèches pour le changer";
@@ -774,7 +774,7 @@
 "How Baseball Kubb plays" = "Comment jouer à Baseball Kubb";
 "How Power Kubb plays" = "Comment jouer à Power Kubb";
 "How it plays" = "Comment on joue";
-"How to Throw" = "COMMENT LANCER";
+"How to Throw" = "Comment lancer";
 "How to read it" = "Comment la lire";
 "How to throw" = "Comment lancer";
 "I have a player" = "J’ai déjà un joueur";
@@ -961,7 +961,7 @@
 "Manage {0}" = "Gérer {0}";
 "Map of the pitch" = "Plan du terrain";
 "Mars" = "Mars";
-"Match" = "partie";
+"Match" = "Partie";
 "Match in progress" = "Partie en cours";
 "Match over" = "Partie terminée";
 "Matches" = "Parties";
@@ -1038,7 +1038,7 @@
 "Needs every player on version {0}." = "Il faut la version {0} chez tous les joueurs.";
 "Neon" = "Néon";
 "New" = "Nouveau";
-"New Match" = "NOUVELLE PARTIE";
+"New Match" = "Nouvelle partie";
 "New badge levels" = "Nouveaux niveaux de badge";
 "New best, {0} faster" = "Nouveau record, {0} de mieux";
 "New in the shop" = "Nouveau dans la boutique";
@@ -1305,7 +1305,7 @@
 "Page {0} of {1}" = "Page {0} sur {1}";
 "Park" = "Parc";
 "Paste this into a page to show the match's replay there. It plays when it scrolls into view, without sound, and nobody watching it can throw." = "Colle ce code dans une page pour y montrer le replay de la partie. Il démarre sans le son dès qu’il apparaît à l’écran, et les spectateurs ne peuvent pas lancer.";
-"Pause" = "PAUSE";
+"Pause" = "Pause";
 "Paused" = "En pause";
 "Personal Forecast" = "Météo personnelle";
 "Phew" = "Ouf";
@@ -1333,7 +1333,7 @@
 "Pitch maker" = "Bâtisseur";
 "Pitch menu" = "Menu du terrain";
 "Pitch unavailable" = "Terrain indisponible";
-"Pitch {0}" = "TERRAIN {0}";
+"Pitch {0}" = "Terrain {0}";
 "Pitches" = "Terrains";
 "Pitches near me" = "Terrains près de moi";
 "Pitches their makers listed, nearest first. Anyone can open one." = "Des terrains rendus publics, du plus proche au plus lointain. Tout le monde peut y entrer.";
@@ -1344,7 +1344,7 @@
 "Pitches you play on are followed for you. Your {0} tells you when this one is playing; tap FOLLOWING to unfollow." = "Les terrains où tu joues sont suivis automatiquement. Cet appareil ({0}) te prévient quand on joue sur celui-ci. Touche SUIVI pour ne plus suivre.";
 "Pitches you play on most" = "Terrains où tu joues le plus";
 "Pixel Meltdown" = "Bug de pixels";
-"Place your kubb" = "PLACE TON KUBB";
+"Place your kubb" = "Place ton kubb";
 "Place {0}." = "Place {0}.";
 "Placing the punishment kubb" = "Placement du kubb de pénalité";
 "Play" = "Jouer";
@@ -1408,7 +1408,7 @@
 "Pro Bot" = "Bot Pro";
 "Profile" = "Profil";
 "Pull up stakes at {0}?" = "Démonter {0} ?";
-"Punishment kubb" = "kubb de pénalité";
+"Punishment kubb" = "Kubb de pénalité";
 "Put ' - . & between letters." = "Mets ' - . & entre des lettres.";
 "Put out" = "Éliminations";
 "Put rivals out with the kubbs you send." = "Élimine des adversaires avec les kubbs que tu envoies.";
@@ -1443,7 +1443,7 @@
 "Race the other player down your own pitch: five kubbs, then the king." = "Fais la course contre l’autre joueur, chacun sur son terrain : cinq kubbs, puis le roi.";
 "Race to the king" = "La course au roi";
 "Racing" = "En course";
-"Raise" = "REDRESSER";
+"Raise" = "Redresser";
 "Raise every kubb automatically for the rest of this match" = "Redresser tous les kubbs automatiquement jusqu’à la fin de cette partie";
 "Raise kubbs" = "Redresser les kubbs";
 "Raise them in any order: tap a kubb to pick it, drag it to the end to stand it on." = "Redresse-les dans l’ordre que tu veux : touche un kubb pour le choisir, puis fais-le glisser vers le bout sur lequel le poser.";
@@ -1459,7 +1459,7 @@
 "Rarely misses. Drops tight groups. Bring your best." = "Rate rarement. Relance en groupes serrés. Donne tout.";
 "Reached" = "Atteint";
 "Ready" = "Prêt";
-"Reconnecting" = "RECONNEXION";
+"Reconnecting" = "Reconnexion";
 "Reconnecting…" = "Reconnexion…";
 "Recovery email" = "E-mail de secours";
 "Recovery email verified." = "E-mail de secours vérifié.";
@@ -1560,7 +1560,7 @@
 "Scene" = "Décor";
 "Scene: {0}" = "Décor : {0}";
 "Scenes, wind and stacking." = "Décors, vent et kubbs empilés.";
-"Score Sheet" = "FEUILLE DE MATCH";
+"Score Sheet" = "Feuille de match";
 "Score five runs or more in one inning." = "Marque cinq points ou plus dans une manche.";
 "Score not shown" = "Score masqué";
 "Score sheet" = "Feuille de match";
@@ -1806,7 +1806,7 @@
 "Team B" = "Équipe B";
 "Team word" = "Mot d’équipe";
 "Team {0}" = "Équipe {0}";
-"Team {0}  " = "ÉQUIPE {0}  ";
+"Team {0}  " = "Équipe {0}  ";
 "Team {0} is full." = "L’équipe {0} est complète.";
 "Team {0} won" = "L’équipe {0} a gagné";
 "Team {0}'s name" = "Nom de l’équipe {0}";
@@ -2401,7 +2401,7 @@
 "Your real name or a nickname. We check every name is kind." = "Ton vrai nom ou un surnom. On vérifie que chaque nom est respectueux.";
 "Your side is shown by this name. The other side is the bot. Nothing else about you is sent." = "Ton équipe apparaît sous ce nom. L’autre équipe, c’est le bot. Rien d’autre sur toi n’est envoyé.";
 "Your throw" = "À toi de lancer";
-"Your throw to go" = "TON LANCER D’OUVERTURE";
+"Your throw to go" = "Ton lancer d’ouverture";
 "Your throw to go: at the king" = "Ton lancer d’ouverture : vers le roi";
 "Your turn" = "À toi de jouer";
 "Your {0} {1}." = "Au compteur : {1} n° {0}.";
@@ -2416,7 +2416,7 @@
 "an emote" = "une émote";
 "and {0} more" = "et encore {0}";
 "are" = "sont";
-"at the king" = "AU ROI";
+"at the king" = "au roi";
 "away" = "pas là";
 "baseball.Away" = "Visiteurs";
 "baseball.Home" = "Locaux";
@@ -2447,7 +2447,7 @@
 "earned {0}, spent {1}" = "gagné : {0}, dépensé : {1}";
 "eight" = "huit";
 "end {0}{1}{2}" = "bout {0}{1}{2}";
-"fades in {0} days" = "Disparaît dans {0} jours";
+"fades in {0} days" = "disparaît dans {0} jours";
 "fades tomorrow" = "disparaît demain";
 "fair" = "équitable";
 "field kubb" = "kubb de champ";
@@ -2476,7 +2476,7 @@
 "king down on turn {0}" = "roi à terre au tour {0}";
 "king down too soon on turn {0}" = "roi à terre trop tôt au tour {0}";
 "kings" = "rois";
-"kubb" = "KUBB";
+"kubb" = "kubb";
 "kubb stacking" = "empilage des kubbs";
 "kubbs" = "kubbs";
 "last" = "en second";
@@ -2505,7 +2505,7 @@
 "need" = "doivent";
 "needs" = "doit";
 "needs {0} more" = "encore {0} à trouver";
-"next kubb" = "KUBB SUIVANT";
+"next kubb" = "kubb suivant";
 "night" = "soirée";
 "nights" = "soirées";
 "nine" = "neuf";
@@ -2523,7 +2523,7 @@
 "open" = "ouvert";
 "open until {0}" = "ouvert jusqu’au {0}";
 "pitches" = "terrains";
-"places a kubb" = "PLACE UN KUBB";
+"places a kubb" = "place un kubb";
 "play again" = "rejouer";
 "plays if nobody joins" = "joue si personne ne vient";
 "pro" = "pro";
@@ -2556,14 +2556,14 @@
 "ten" = "dix";
 "the gentlest" = "le plus doux";
 "the hardest" = "le plus difficile";
-"the king" = "Le roi";
+"the king" = "le roi";
 "the kubb to the left" = "le kubb à gauche";
 "the kubb to the right" = "le kubb à droite";
 "the kubbs in" = "les kubbs à relancer";
 "the match's log did not come" = "le journal de la partie n’est pas arrivé";
 "the ring" = "l’anneau";
 "there to finish." = "là-bas pour terminer.";
-"this pitch" = "Ce terrain";
+"this pitch" = "ce terrain";
 "three" = "trois";
 "throw for first" = "lancer d’ouverture";
 "throws" = "lance";
@@ -2583,7 +2583,7 @@
 "win" = "victoire";
 "wind {0}" = "vent : {0}";
 "wins" = "victoires";
-"with {0}" = "Avec {0}";
+"with {0}" = "avec {0}";
 "without a game" = "sans partie";
 "won" = "gagnées";
 "x{0} in {1} s" = "x{0} dans {1} s";
@@ -2592,8 +2592,8 @@
 "you play here too" = "tu joues ici aussi";
 "you played 1" = "tes parties : 1";
 "you played here" = "tu as joué ici";
-"you played {0}" = "Tes parties : {0}";
-"you vs {0}" = "Toi contre {0}";
+"you played {0}" = "tes parties : {0}";
+"you vs {0}" = "toi contre {0}";
 "your player" = "ton joueur";
 "zero" = "zéro";
 "{0}  ONE KUBB TO PLACE" = "{0}  UN KUBB À PLACER";
@@ -2679,7 +2679,7 @@
 "{0} of 8" = "{0} sur 8";
 "{0} of the {1}" = "{0} de la {1}";
 "{0} of the {1}, {2}" = "{0} de la {1}, {2}";
-"{0} of {1}" = "{0} SUR {1}";
+"{0} of {1}" = "{0} sur {1}";
 "{0} of {1} badges started" = "Badges commencés : {0} sur {1}";
 "{0} of {1} cracks" = "fissures : {0} sur {1}";
 "{0} of {1} cracks, {2} of {3} in" = "Fissures : {0} sur {1}, encore {2} sur {3} en jeu";
@@ -2723,7 +2723,7 @@
 "{0} taps" = "Appuis : {0}";
 "{0} the throw-off" = "{0} au départage";
 "{0} throw" = "Lancer {0}";
-"{0} throws" = "{0} LANCE";
+"{0} throws" = "{0} lance";
 "{0} throws first" = "{0} lance en premier";
 "{0} throws first · bot" = "{0} lance en premier · bot";
 "{0} throws {1}" = "{0} lance : {1}";

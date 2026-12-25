@@ -269,7 +269,7 @@
 "Approved on this device." = "Godkendt på denne enhed.";
 "Approved on this device. Finish by {0}." = "Godkendt på denne enhed. Gør det færdigt inden {0}.";
 "Arc" = "Bue";
-"Arc " = "BUE ";
+"Arc " = "Bue ";
 "Arc, " = "Bue, ";
 "Ask the host for it." = "Spørg værten om den.";
 "Ask {0} for it." = "Spørg {0} om den.";
@@ -421,7 +421,7 @@
 "Checking sign-in methods…" = "Tjekker loginmetoder…";
 "Checking the finish" = "Tjekker målfotoet";
 "Checking the link..." = "Tjekker linket...";
-"Checking the match" = "TJEKKER KAMPEN";
+"Checking the match" = "Tjekker kampen";
 "Checking..." = "Tjekker...";
 "Checking…" = "Tjekker…";
 "Cheese Grin" = "Stort smil";
@@ -439,7 +439,7 @@
 "City" = "By";
 "Classic" = "Klassisk";
 "Clean turn" = "Ren tur";
-"Clear" = "RYD";
+"Clear" = "Ryd";
 "Clear it all, king too, to mend a crack and send more." = "Vælt det hele, også kongen, for at reparere en revne og sende flere.";
 "Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first." = "Vælt feltkubberne først. En på baglinjen er rød og giver ikke point. Vælter en basekubb i samme kast som den sidste, tæller den kun, hvis pinden ramte feltkubben først.";
 "Clear the field kubbs first. The base stands again" = "Vælt feltkubberne først. Basekubben rejses igen";
@@ -699,7 +699,7 @@
 "GO WITHOUT THEM" = "FORTSÆT ALLIGEVEL";
 "GOOD THROW" = "GODT KAST";
 "GOT IT" = "FORSTÅET";
-"Game" = "SPIL";
+"Game" = "Spil";
 "Game Menu" = "Spilmenu";
 "Game Two" = "Spil to";
 "Game mode: {0}. Use the arrow keys to change it" = "Spiltype: {0}. Skift med piletasterne";
@@ -774,7 +774,7 @@
 "How Baseball Kubb plays" = "Sådan spiller du Baseball Kubb";
 "How Power Kubb plays" = "Sådan spiller du Power Kubb";
 "How it plays" = "Sådan spilles det";
-"How to Throw" = "SÅDAN KASTER DU";
+"How to Throw" = "Sådan kaster du";
 "How to read it" = "Sådan læser du det";
 "How to throw" = "Sådan kaster du";
 "I have a player" = "Jeg har en spiller";
@@ -961,7 +961,7 @@
 "Manage {0}" = "Administrer {0}";
 "Map of the pitch" = "Kort over banen";
 "Mars" = "Mars";
-"Match" = "kamp";
+"Match" = "Kamp";
 "Match in progress" = "Kamp i gang";
 "Match over" = "Kampen er slut";
 "Matches" = "Kampe";
@@ -1038,7 +1038,7 @@
 "Needs every player on version {0}." = "Kræver, at alle spillere har version {0}.";
 "Neon" = "Neon";
 "New" = "Nye";
-"New Match" = "NY KAMP";
+"New Match" = "Ny kamp";
 "New badge levels" = "Nye mærkeniveauer";
 "New best, {0} faster" = "Ny rekord, {0} hurtigere";
 "New in the shop" = "Nyt i butikken";
@@ -1305,7 +1305,7 @@
 "Page {0} of {1}" = "Side {0} af {1}";
 "Park" = "Park";
 "Paste this into a page to show the match's replay there. It plays when it scrolls into view, without sound, and nobody watching it can throw." = "Sæt dette ind på en side for at vise kampens reprise der. Den starter uden lyd, når den kommer til syne på skærmen, og ingen, der ser den, kan kaste.";
-"Pause" = "PAUSE";
+"Pause" = "Pause";
 "Paused" = "På pause";
 "Personal Forecast" = "Personlig vejrudsigt";
 "Phew" = "Pyha";
@@ -1333,7 +1333,7 @@
 "Pitch maker" = "Banebygger";
 "Pitch menu" = "Banemenu";
 "Pitch unavailable" = "Banen er ikke tilgængelig";
-"Pitch {0}" = "BANE {0}";
+"Pitch {0}" = "Bane {0}";
 "Pitches" = "Baner";
 "Pitches near me" = "Baner nær mig";
 "Pitches their makers listed, nearest first. Anyone can open one." = "Baner, som deres ejere har sat på listen, nærmeste først. Alle kan åbne en.";
@@ -1344,7 +1344,7 @@
 "Pitches you play on are followed for you. Your {0} tells you when this one is playing; tap FOLLOWING to unfollow." = "Du følger automatisk de baner, du spiller på. Din {0} giver besked, når der spilles på denne. Tryk på FØLGER for at holde op med at følge.";
 "Pitches you play on most" = "Baner, du spiller mest på";
 "Pixel Meltdown" = "Pixelkaos";
-"Place your kubb" = "PLACER DIN KUBB";
+"Place your kubb" = "Placer din kubb";
 "Place {0}." = "Placer {0}.";
 "Placing the punishment kubb" = "Placerer strafkubben";
 "Play" = "Spil";
@@ -1408,7 +1408,7 @@
 "Pro Bot" = "Pro-bot";
 "Profile" = "Profil";
 "Pull up stakes at {0}?" = "Vil du fjerne {0}?";
-"Punishment kubb" = "strafkubb";
+"Punishment kubb" = "Strafkubb";
 "Put ' - . & between letters." = "Sæt ' - . & mellem bogstaver.";
 "Put out" = "Slået ud";
 "Put rivals out with the kubbs you send." = "Slå modstandere ud med de kubber, du sender.";
@@ -1443,7 +1443,7 @@
 "Race the other player down your own pitch: five kubbs, then the king." = "Kast om kap med den anden spiller på hver jeres bane: fem kubber og så kongen.";
 "Race to the king" = "Først til kongen";
 "Racing" = "I løb";
-"Raise" = "REJS";
+"Raise" = "Rejs";
 "Raise every kubb automatically for the rest of this match" = "Rejs alle kubber automatisk i resten af kampen";
 "Raise kubbs" = "Rejs kubber";
 "Raise them in any order: tap a kubb to pick it, drag it to the end to stand it on." = "Rejs dem i den rækkefølge, du vil: Tryk på en kubb for at vælge den, og træk den mod den ende, den skal stå på.";
@@ -1459,7 +1459,7 @@
 "Rarely misses. Drops tight groups. Bring your best." = "Rammer sjældent forbi. Lægger tætte grupper. Giv den alt, hvad du har.";
 "Reached" = "Nået";
 "Ready" = "Klar";
-"Reconnecting" = "FORBINDER IGEN";
+"Reconnecting" = "Forbinder igen";
 "Reconnecting…" = "Forbinder igen…";
 "Recovery email" = "Gendannelsesmail";
 "Recovery email verified." = "Gendannelsesmailen er bekræftet.";
@@ -1560,7 +1560,7 @@
 "Scene" = "Kulisse";
 "Scene: {0}" = "Kulisse: {0}";
 "Scenes, wind and stacking." = "Kulisser, vind og stabling.";
-"Score Sheet" = "SCOREKORT";
+"Score Sheet" = "Scorekort";
 "Score five runs or more in one inning." = "Få fem point eller mere i en inning.";
 "Score not shown" = "Stillingen vises ikke";
 "Score sheet" = "Scorekort";
@@ -1806,7 +1806,7 @@
 "Team B" = "Hold B";
 "Team word" = "Holdord";
 "Team {0}" = "Hold {0}";
-"Team {0}  " = "HOLD {0}  ";
+"Team {0}  " = "Hold {0}  ";
 "Team {0} is full." = "Hold {0} er fuldt.";
 "Team {0} won" = "Hold {0} vandt";
 "Team {0}'s name" = "Navn for hold {0}";
@@ -2401,7 +2401,7 @@
 "Your real name or a nickname. We check every name is kind." = "Dit rigtige navn eller et kaldenavn. Vi tjekker, at alle navne er pæne.";
 "Your side is shown by this name. The other side is the bot. Nothing else about you is sent." = "Dit hold vises med dette navn. Det andet hold er botten. Der sendes ikke andet om dig.";
 "Your throw" = "Dit kast";
-"Your throw to go" = "DIT STARTKAST";
+"Your throw to go" = "Dit startkast";
 "Your throw to go: at the king" = "Dit startkast: mod kongen";
 "Your turn" = "Din tur";
 "Your {0} {1}." = "For {0} gang: {1}.";
@@ -2416,7 +2416,7 @@
 "an emote" = "en reaktion";
 "and {0} more" = "og {0} mere";
 "are" = "er";
-"at the king" = "MOD KONGEN";
+"at the king" = "mod kongen";
 "away" = "væk";
 "baseball.Away" = "Ude";
 "baseball.Home" = "Hjemme";
@@ -2447,7 +2447,7 @@
 "earned {0}, spent {1}" = "tjente {0}, brugte {1}";
 "eight" = "otte";
 "end {0}{1}{2}" = "ende {0}{1}{2}";
-"fades in {0} days" = "Forsvinder om {0} dage";
+"fades in {0} days" = "forsvinder om {0} dage";
 "fades tomorrow" = "forsvinder i morgen";
 "fair" = "fair";
 "field kubb" = "feltkubb";
@@ -2476,7 +2476,7 @@
 "king down on turn {0}" = "kongen væltet i tur {0}";
 "king down too soon on turn {0}" = "kongen væltet for tidligt i tur {0}";
 "kings" = "konger";
-"kubb" = "KUBB";
+"kubb" = "kubb";
 "kubb stacking" = "stabl kubber";
 "kubbs" = "kubber";
 "last" = "sidst";
@@ -2505,7 +2505,7 @@
 "need" = "skal";
 "needs" = "skal";
 "needs {0} more" = "mangler {0} til";
-"next kubb" = "NÆSTE KUBB";
+"next kubb" = "næste kubb";
 "night" = "aften";
 "nights" = "aftener";
 "nine" = "ni";
@@ -2523,7 +2523,7 @@
 "open" = "åben";
 "open until {0}" = "åbent til {0}";
 "pitches" = "baner";
-"places a kubb" = "PLACERER EN KUBB";
+"places a kubb" = "placerer en kubb";
 "play again" = "spil igen";
 "plays if nobody joins" = "spiller, hvis ingen kommer med";
 "pro" = "pro";
@@ -2556,14 +2556,14 @@
 "ten" = "ti";
 "the gentlest" = "den blideste";
 "the hardest" = "den sværeste";
-"the king" = "Kongen";
+"the king" = "kongen";
 "the kubb to the left" = "kubben til venstre";
 "the kubb to the right" = "kubben til højre";
 "the kubbs in" = "kubberne ud";
 "the match's log did not come" = "kampens log kom ikke frem";
 "the ring" = "ringen";
 "there to finish." = "der for at gøre det færdigt.";
-"this pitch" = "Denne bane";
+"this pitch" = "denne bane";
 "three" = "tre";
 "throw for first" = "startkast";
 "throws" = "kaster";
@@ -2583,7 +2583,7 @@
 "win" = "sejr";
 "wind {0}" = "vind {0}";
 "wins" = "sejre";
-"with {0}" = "Med {0}";
+"with {0}" = "med {0}";
 "without a game" = "uden spil";
 "won" = "vundet";
 "x{0} in {1} s" = "x{0} om {1} s";
@@ -2592,8 +2592,8 @@
 "you play here too" = "du spiller også her";
 "you played 1" = "du har spillet 1";
 "you played here" = "du har spillet her";
-"you played {0}" = "Dine spil: {0}";
-"you vs {0}" = "Du mod {0}";
+"you played {0}" = "dine spil: {0}";
+"you vs {0}" = "du mod {0}";
 "your player" = "din spiller";
 "zero" = "nul";
 "{0}  ONE KUBB TO PLACE" = "{0}  ÉN KUBB SKAL PLACERES";
@@ -2679,7 +2679,7 @@
 "{0} of 8" = "{0} af 8";
 "{0} of the {1}" = "{0} af {1} inning";
 "{0} of the {1}, {2}" = "{0} af {1} inning, {2}";
-"{0} of {1}" = "{0} AF {1}";
+"{0} of {1}" = "{0} af {1}";
 "{0} of {1} badges started" = "{0} af {1} mærker påbegyndt";
 "{0} of {1} cracks" = "{0} af {1} revner";
 "{0} of {1} cracks, {2} of {3} in" = "{0} af {1} revner, {2} af {3} tilbage";
@@ -2723,7 +2723,7 @@
 "{0} taps" = "{0} tryk";
 "{0} the throw-off" = "{0} kastedysten";
 "{0} throw" = "Kast: {0}";
-"{0} throws" = "{0} KASTER";
+"{0} throws" = "{0} kaster";
 "{0} throws first" = "{0} kaster først";
 "{0} throws first · bot" = "{0} kaster først · bot";
 "{0} throws {1}" = "{0} kaster {1}";
