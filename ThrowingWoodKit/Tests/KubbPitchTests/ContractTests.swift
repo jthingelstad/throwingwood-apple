@@ -21,8 +21,6 @@ enum Contract {
 @Suite(.tags(.everyChange)) struct AnalyticsContractTests {
   /// Contract names the apps do not count, each with why.
   static let notCounted: [String: String] = [
-    "/watch": "Watch the computer is the web's alone",
-    "watch_started": "Watch the computer is the web's alone",
     "match_started_kid": "a Kid match counts nothing in the apps since 2.1 (docs/ANALYTICS.md)",
     "match_finished_kid": "a Kid match counts nothing in the apps since 2.1 (docs/ANALYTICS.md)",
   ]
