@@ -380,6 +380,7 @@ extension Painter {
     let c = projection.c
     let bounds = CGRect(origin: .zero, size: projection.size)
     let grass = surface == .grass
+    let tuftMin = c.kind == WholePitch.kind ? WholePitch.tuftMin : 1.2
     // Short batches of straight-sided ink marks avoid Quartz constructing a
     // rounded stroke outline for every blade on every display tick.
     ctx.saveGState()
@@ -401,7 +402,7 @@ extension Painter {
       if grass {
         let h = (0.035 + m.z * 0.03) * unit
         let w = h * 0.45
-        guard h >= 1.2 else { continue }
+        guard h >= tuftMin else { continue }
         ctx.move(to: CGPoint(x: x - w - 0.45, y: y - h * 0.8))
         ctx.addLine(to: CGPoint(x: x - 0.45, y: y + 0.4))
         ctx.addLine(to: CGPoint(x: x + 0.45, y: y + 0.4))

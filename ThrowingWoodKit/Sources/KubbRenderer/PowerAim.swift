@@ -147,8 +147,10 @@ struct PowerSpots {
 
   /// The whole pitch on a screen of `size`, as the web shows it while a move is aimed.
   func widen(_ game: HandGame, size: CGSize, safe: ScreenInsets) {
-    camera = WholePitch.camera(size: size, safe: safe, scene: game.board.scene)
-    game.board.whole = camera
+    let board = game.board
+    // a Mac and an iPad show it already, fitted by the board's own size: the picture stays still
+    camera = board.fittedWhole == nil ? WholePitch.camera(size: size, safe: safe, scene: board.scene) : nil
+    board.whole = camera
   }
 
   /// A placed move is seen where it went for a moment, or until the player does anything;

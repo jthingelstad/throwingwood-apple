@@ -92,7 +92,7 @@ extension PitchSession {
 
   /// Where the ground point (x, y) is drawn on a screen of `size` (review tools).
   public func groundPoint(x: Double, y: Double, in size: CGSize) -> CGPoint? {
-    let p = scene.projection(size, camera)
+    let p = scene.projection(size, shownCamera)
     return p.project(V3(x, y, p.height(x, y)))
   }
 

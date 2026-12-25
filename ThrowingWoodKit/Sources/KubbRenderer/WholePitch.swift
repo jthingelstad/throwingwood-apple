@@ -1,11 +1,16 @@
 import CoreGraphics
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// The whole pitch in the thrower's view (the web's game/pitch-view.js `pitchCamera`): a
 /// level camera behind the middle of the thrower's baseline, its lens and principal point
 /// fitted so the whole pitch, the far kubbs' tops and a band of land and sky beyond fall
 /// inside the screen. Drawing only: the engine is never told, and a touch is un-projected
-/// through the same camera as the picture. Power aims a move through it (PowerAim.swift).
+/// through the same camera as the picture. A Mac and an iPad show the thrower's own aim and
+/// throw through it (`PitchSession.wholePitch`); on every screen Power aims a move through it
+/// (PowerAim.swift).
 enum WholePitch {
   /// The web's `tune`.
   static let backMin = 2.0, backMax = 10.0, backStep = 0.25
@@ -17,6 +22,44 @@ enum WholePitch {
   static let top = 96.0, bottom = 24.0, side = 12.0
   static let fMax = 2400.0
   static let kind = "pitch"
+  /// pt: the smallest grass tuft drawn through it (the web's `tuftMin`; 1.2 through the
+  /// engine's cameras). The land to the horizon holds thousands more, a point or two tall.
+  static let tuftMin = 3.0
+  /// pt: a screen whose short side is under this keeps the engine's close camera, as a phone
+  /// does on the web.
+  static let phoneUnder = 500.0
+  /// s the swing out to ARC's and TILT's side view takes, and back (the web's `planSwing`).
+  static let swing = 0.4
+
+  /// Whether the thrower's own aim and throw show the whole pitch in a view of `size`: on a
+  /// Mac and an iPad, upright and in a narrow window too, since the web reads the screen and
+  /// not the window. An Apple TV keeps the engine's camera.
+  @MainActor static func shows(on size: CGSize) -> Bool {
+    #if os(tvOS)
+    return false
+    #else
+    #if targetEnvironment(macCatalyst)
+    return true
+    #elseif os(iOS)
+    if UIDevice.current.userInterfaceIdiom == .pad { return true }
+    #endif
+    return min(size.width, size.height) >= phoneUnder
+    #endif
+  }
+
+  /// The camera `s` (0 to 1, before its ease) of the way from the whole pitch to the engine's
+  /// side view (the web's `blendCams`): the lens by ratio, the rest straight.
+  static func blend(_ a: Camera, _ b: Camera, _ s: Double) -> Camera {
+    let s = max(0, min(1, s)), e = s * s * (3 - 2 * s)
+    func m(_ p: Double, _ q: Double) -> Double { p + (q - p) * e }
+    func at(_ c: Camera) -> V3 { V3(c.lx ?? c.px + c.fx, c.ly ?? c.py + c.fy, c.lz ?? c.pz + c.fz) }
+    let p = at(a), q = at(b)
+    var c = FreeCam.lookAt(
+      px: m(a.px, b.px), py: m(a.py, b.py), pz: m(a.pz, b.pz), tx: m(p.x, q.x), ty: m(p.y, q.y), tz: m(p.z, q.z),
+      f: a.f * pow(b.f / a.f, e), cx: m(a.cx, b.cx), cy: m(a.cy, b.cy))
+    c.kind = kind
+    return c
+  }
 
   /// The part of the 400 x 240 frame the pitch is fitted in.
   struct Box: Equatable { var left, right, top, skyTop, bottom: Double }
@@ -83,11 +126,64 @@ enum WholePitch {
     let p = scene.projection(size, probe)
     guard p.k > 0 else { return nil }
     let k = p.k, w = Double(size.width), h = Double(size.height)
+    // beside the rail, whose width has its side's safe area in it (the web's roomW)
+    let room = scene.railRoom ?? 0...w
+    let x0 = room.lowerBound > 0 ? room.lowerBound : Double(safe.left)
+    let x1 = room.upperBound < w ? room.upperBound : w - Double(safe.right)
     return camera(Box(
-      left: (-p.origin.x + side + Double(safe.left)) / k,
-      right: (w - p.origin.x - side - Double(safe.right)) / k,
+      left: (x0 + side - p.origin.x) / k,
+      right: (x1 - side - p.origin.x) / k,
       top: (-p.origin.y + min(top, h * 0.3) + Double(safe.top)) / k,
       skyTop: -p.origin.y / k,
       bottom: (h - p.origin.y - bottom - Double(safe.bottom)) / k))
+  }
+}
+
+extension PitchSession {
+  /// The board's view as laid out, `rail` where the page has the web's rail beside the pitch
+  /// but does not set `railRoom` itself. On a Mac and an iPad the thrower's own aim and throw
+  /// are then drawn, and touched, through the whole pitch's camera.
+  public func wholePitch(size: CGSize, safe: ScreenInsets, rail: Bool = false) {
+    let shows = WholePitch.shows(on: size)
+    if rail {
+      let room = shows && WideLayout.isWide(size) ? MatchLook.fitRoom(size: size, safe: safe, side: .right) : nil
+      if railRoom != room { railRoom = room }
+    }
+    guard size != wholeScreen?.size || safe != wholeScreen?.safe else { return }
+    wholeScreen = (size, safe)
+    fitWhole()
+  }
+
+  /// The camera for the screen and the room beside the rail; both change with a window.
+  func fitWhole() {
+    let was = fittedWhole != nil
+    // the canvas alone decides it, whatever stands on the pitch or is watched now
+    var plain = PitchScene(surface: scene.surface, set: scene.set, items: [])
+    plain.railRoom = railRoom
+    fittedWhole = wholeScreen.flatMap { s in
+      WholePitch.shows(on: s.size) ? WholePitch.camera(size: s.size, safe: s.safe, scene: plain) : nil
+    }
+    if was || fittedWhole != nil { revision += 1 }
+  }
+
+  /// The whole pitch in place of `camera`, where that is the thrower's own (the aim, the
+  /// flight and the impact carry no kind); never a raise's or a punishment kubb's close look,
+  /// the other side's throw from this end, or the watcher's wide view.
+  var standingIn: Camera? {
+    guard let whole = fittedWhole ?? whole, camera.kind == nil, !scene.wide, scene.stillZoom == nil,
+      need?.kind != "raise", need?.kind != "punish"
+    else { return nil }
+    return sideSwing > 0 ? WholePitch.blend(whole, camera, sideSwing) : whole
+  }
+
+  /// The swing has further to go.
+  var swinging: Bool { fittedWhole != nil && sideSwing != (showsSide ? 1 : 0) }
+
+  /// A tick of the swing toward ARC's and TILT's side view: true while it moves.
+  func swingSide(_ dt: Double) -> Bool {
+    guard fittedWhole != nil else { sideSwing = 0; return false }
+    let was = sideSwing, step = dt / WholePitch.swing
+    sideSwing = showsSide ? min(1, was + step) : max(0, was - step)
+    return sideSwing != was
   }
 }

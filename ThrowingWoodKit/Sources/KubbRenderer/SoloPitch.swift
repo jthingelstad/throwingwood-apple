@@ -315,12 +315,12 @@ extension PitchSession {
   }
 
   public func stancePoint(in size: CGSize) -> CGPoint? {
-    let p = scene.projection(size, camera)
+    let p = scene.projection(size, shownCamera)
     return scene.thrower.flatMap { p.project(p.surfacePoint($0.point)) }
   }
 
   public func stance(at point: CGPoint, size: CGSize) throws {
-    guard canAim, let g = scene.projection(size, camera).ground(point) else { return }
+    guard canAim, let g = scene.projection(size, shownCamera).ground(point) else { return }
     try replan("setStance", #"{"x":\#(g.x),"y":\#(g.y)}"#)
   }
 

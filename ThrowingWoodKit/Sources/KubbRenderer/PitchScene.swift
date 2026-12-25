@@ -24,7 +24,7 @@ public enum Surface: String, Codable, CaseIterable, Sendable {
   }
 }
 
-public struct Camera: Decodable, Sendable {
+public struct Camera: Decodable, Sendable, Equatable {
   let px, py, pz, fx, fy, fz, rx, ry, rz, ux, uy, uz, f, cx, cy: Double
   /// The point looked at (core/camera's lookAt keeps it; the free camera turns about it).
   var lx, ly, lz: Double?
