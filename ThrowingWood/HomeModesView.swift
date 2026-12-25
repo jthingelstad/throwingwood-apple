@@ -336,21 +336,7 @@ struct HomeOverLayer: View {
           close()
         }
       case .rules(let id):
-        GeometryReader { g in
-          ModeRules(id: id, card: g.size.width >= 700 && g.size.height >= 600) {
-            Button(action: close) {
-              Text(ModeRules<EmptyView>.gotIt).font(displayFont(26, relativeTo: .title2)).foregroundStyle(Color.woodOnGold)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Color.woodGold, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-                .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-                .background(RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodInk).offset(x: 3, y: 3))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.gamePlain)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("mode-rules-close")
-          }
-        }
+        ModeRulesPage(id: id, close: close)
       }
     }
     #if targetEnvironment(macCatalyst)
@@ -505,5 +491,28 @@ private struct LevelCard: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("mode-levels")
+  }
+}
+
+/// How a mode plays: from Home's tile, and from the menu of its game.
+struct ModeRulesPage: View {
+  let id: String
+  let close: () -> Void
+  var body: some View {
+    GeometryReader { g in
+      ModeRules(id: id, card: g.size.width >= 700 && g.size.height >= 600) {
+        Button(action: close) {
+          Text(ModeRules<EmptyView>.gotIt).font(displayFont(26, relativeTo: .title2)).foregroundStyle(Color.woodOnGold)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(Color.woodGold, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+            .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+            .background(RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodInk).offset(x: 3, y: 3))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.gamePlain)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier("mode-rules-close")
+      }
+    }
   }
 }

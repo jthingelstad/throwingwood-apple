@@ -81,6 +81,12 @@ const colors = {
   shield: color(js(fx, /const SHIELD = "([^"]+)"/, "SHIELD")[1]),
   rock: color(js(fx, /const ROCK = "([^"]+)"/, "ROCK")[1]),
   smoke: color(js(fx, /const SMOKE = "([^"]+)"/, "SMOKE")[1]),
+  // a bomb's scorch on the floor, and the stones it throws out
+  scorch: color(js(fx, /LIFE\.scorch;[\s\S]*?ctx\.fillStyle = "([^"]+)";\s*ctx\.beginPath\(\);\s*groundCircle/, "the scorch")[1]),
+  stone: color(js(fx, /\/\/ stones thrown out[\s\S]*?ctx\.fillStyle = "([^"]+)"/, "the stones")[1]),
+  // where a boulder will come down, and a shield's glass
+  ghost: color(js(fx, /if \(color === INK\) \{\s*ctx\.fillStyle = "([^"]+)"/, "the boulder's place")[1]),
+  shieldGlass: color(js(fx, /path\(1\);\s*ctx\.fillStyle = "([^"]+)"/, "the shield's glass")[1]),
 };
 const shade = all(prop(".pw-shade", "background"));
 if (shade.length !== 3) fail("the shade's three stops");
@@ -92,5 +98,100 @@ const block = js(hud, /export const tune = \{([\s\S]*?)\n\};/, "tune")[1];
 for (const m of block.matchAll(/^\s*(\w+): ([\d.]+),/gm)) tune[m[1]] = Number(m[2]);
 for (const k of ["stagger", "rise", "fly", "ease", "got", "call", "look", "pick"]) if (!(k in tune)) fail(`tune.${k}`);
 
-const look = { web: ref, size: SIZE, icons, colors, shade, fire, tune };
+// an amount's type by how much it is
+const sizes = {};
+for (const m of js(block, /size: \{([^}]+)\}/, "tune.size")[1].matchAll(/(\d+): ([\d.]+)/g)) sizes[m[1]] = Number(m[2]);
+if (!Object.keys(sizes).length) fail("tune.size");
+
+// how long each moment on the pitch lasts
+const life = {};
+for (const m of js(fx, /export const LIFE = \{([\s\S]*?)\n\};/, "LIFE")[1].matchAll(/^\s*(\w+): ([\d.]+),/gm)) life[m[1]] = Number(m[2]);
+for (const k of ["blast", "broke", "stood", "landed", "fall", "scorch"]) if (!(k in life)) fail(`LIFE.${k}`);
+
+// ---------- the Forge ----------
+// forge.js's PAINT and tune as they are written, the ink of the place, the furnace's empty
+// window, and the two sides' colours (render/palette.js TEAM) on its crown and banners.
+// Every colour is a list, in the web's order.
+const forgeJs = fs.readFileSync(path.join(tmp, "forge.js"), "utf8");
+const palette = fs.readFileSync(path.join(tmp, "palette.js"), "utf8");
+const literal = (source, name) =>
+  new Function(`return (${js(source, new RegExp(`export const ${name} = (\\{[\\s\\S]*?\\n\\});`), name)[1]})`)();
+const P = literal(forgeJs, "PAINT");
+const list = (v, what) => {
+  const all = [].concat(v ?? fail(what));
+  if (!all.length || all.some((c) => typeof c !== "string")) fail(what);
+  return all.map(color);
+};
+const teams = js(palette, /export const TEAM = \{([\s\S]*?)\n\};/, "TEAM")[1];
+const team = (s) => {
+  const m = teams.match(new RegExp(`${s}: \\{ fill: "([^"]+)", deep: "([^"]+)"`)) ?? fail(`TEAM.${s}`);
+  return [color(m[1]), color(m[2])];
+};
+function forged() {
+  const block = (name) => js(forgeJs, new RegExp(`const ${name} = (\\{[\\s\\S]*?\\n\\});`), name)[1];
+  const IRON = new Function(`return (${block("IRON")})`)();
+  const known = Object.keys(IRON).sort().join();
+  if (known !== "bands,detailPaint,kingMark,kingWood,name,wood") fail(`IRON has ${known}`);
+  const line = js(forgeJs, /const LINE = "([^"]+)"/, "LINE")[1];
+  const lit = (name) => new Function("LINE", `return (${js(forgeJs, new RegExp(`const ${name} = (\\{[^}]*\\});`), name)[1]})`)(line);
+  const EDGE = lit("EDGE"), POST = lit("POST");
+  const [, bandB, deepB] = js(forgeJs, /B: \{ \.\.\.EDGE, band: "([^"]+)", bandDeep: "([^"]+)" \}/, "SIDE.B");
+  js(forgeJs, /A: \{ \.\.\.EDGE, band: TEAM\.A\.fill, bandDeep: TEAM\.A\.deep \}/, "SIDE.A");
+  const paint = block("FORGE_PAINT");
+  const stake = new Function(`return (${js(paint, /stake: (\{[^}]*\})/, "FORGE_PAINT.stake")[1]})`)();
+  const tones = (t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, color(v)]));
+  return {
+    wood: tones(IRON.wood),
+    king: tones(IRON.kingWood),
+    stake: tones(stake),
+    colors: {
+      kingMark: color(IRON.kingMark),
+      ink: color(js(paint, /\n  ink: "([^"]+)"/, "FORGE_PAINT.ink")[1]),
+      edge: color(EDGE.ink),
+      bevel: color(EDGE.bevel),
+      post: color(POST.ink),
+      postBevel: color(POST.bevel),
+      shadow: color(js(forgeJs, /shadowFill: "([^"]+)"/, "shadowFill")[1]),
+      bandA: team("A")[0],
+      bandDeepA: team("A")[1],
+      bandB: color(bandB),
+      bandDeepB: color(deepB),
+    },
+    bands: IRON.bands.map((b) => ({ from: b.from, to: b.to, color: color(b.paint) })),
+  };
+}
+const forge = {
+  colors: {
+    pitch: list(P.ground?.pitch, "ground.pitch"),
+    rough: list(P.ground?.rough, "ground.rough"),
+    speck: list(P.ground?.speck, "ground.speck"),
+    haze: list(P.ground?.haze, "ground.haze"),
+    back: list(P.ground?.sky, "ground.sky"),
+    line: list(P.ground?.line, "ground.line"),
+    sky: list([P.sky?.top, P.sky?.low], "sky"),
+    cloud: list(P.cloud, "cloud"),
+    lava: list(P.lava, "lava"),
+    basalt: list(P.basalt, "basalt"),
+    glow: list(P.glow, "glow"),
+    crater: list(P.crater, "crater"),
+    iron: list(P.iron, "iron"),
+    ember: list(P.ember, "ember"),
+    fireA: list(P.fire?.A, "fire.A"),
+    fireB: list(P.fire?.B, "fire.B"),
+    ink: list(js(forgeJs, /const LINE = "([^"]+)"/, "LINE")[1], "LINE"),
+    window: list(js(forgeJs, /inked\(ctx, arch, "([^"]+)", null, 0\)/, "the furnace's window")[1], "window"),
+    teamA: team("A"),
+    teamB: team("B"),
+  },
+  tune: literal(forgeJs, "tune"),
+  // the forged iron: IRON (the kubbs, the king, the seam where the fire shows) and FORGE_PAINT
+  // (the stakes, the outlines), with each side's own band
+  iron: forged(),
+};
+for (const k of ["floor", "rim", "wall", "points", "embers", "furnace"])
+  if (typeof forge.tune[k] !== "number") fail(`forge tune.${k}`);
+for (const [k, n] of [["sky", 2], ["cloud", 2], ["lava", 3], ["basalt", 3], ["glow", 2], ["crater", 2], ["iron", 3], ["fireA", 3], ["fireB", 3]])
+  if (forge.colors[k].length !== n) fail(`the Forge's ${k}`);
+
+const look = { web: ref, size: SIZE, icons, colors, shade, fire, tune, sizes, life, forge };
 fs.writeFileSync(path.join(dest, "look.json"), JSON.stringify(look, null, 1) + "\n");

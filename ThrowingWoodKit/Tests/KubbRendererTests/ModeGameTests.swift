@@ -510,6 +510,34 @@ import Testing
     }
   }
 
+  /// While a race counts to GO the aim and ARC may be set, as on the web, and nothing is
+  /// thrown; what was set is there at GO.
+  @Test(arguments: [HandGame.Mode.kingrace, .many])
+  func aimsBeforeGo(_ mode: HandGame.Mode) throws {
+    try temporary { defaults, dir in
+      let g = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
+      try g.begin(.init(mode: mode, seed: 7))
+      try g.tick(dt: 0.016, at: 0)
+      #expect(g.race?.phase == "countdown")
+      #expect(g.mayAim && !g.canThrow)
+      let arc = try #require(g.board.arcDegrees), kubb = g.board.scene.marker?.x
+      try g.board.tapPlate(.arc)
+      #expect(g.board.openPlate == .arc)
+      try g.board.adjustPlan(arc: true, step: 3)
+      try g.board.tapPlate(nil)
+      try g.step(-1, size: CGSize(width: 390, height: 844))
+      try g.down(.space, at: 1)
+      #expect(!g.swinging)
+      let set = try #require(g.board.arcDegrees), next = g.board.scene.marker?.x
+      #expect(set != arc)
+      #expect(next != kubb)
+      try g.tick(dt: 0.016, at: 5)
+      #expect(g.canThrow && g.race?.lanes["A"]?.batons == 0)
+      #expect(g.board.arcDegrees == set && g.board.scene.marker?.x == next)
+      try g.close()
+    }
+  }
+
   /// Feedback from a mode names it, and which of its games; Kubb's names neither.
   @Test(arguments: [HandGame.Mode.kubb, .baseball, .power, .kingrace, .many])
   func feedbackNamesTheMode(_ mode: HandGame.Mode) throws {

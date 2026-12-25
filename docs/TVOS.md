@@ -144,7 +144,8 @@ open seat is dashed: the host's "Add a bot", else "Open seat" where a side has n
   people on the same teams at once (`backToLobby` with `again`, which the TV, the host,
   answers with its START; docs/ONLINE.md "Play again, and a pitch's games"). A phone's PLAY AGAIN
   or NEXT GAME does the same. The lobby shows tonight's score; there is no games list or
-  REPLAY on the TV, which has no browser.
+  REPLAY of a Kubb pitch on the TV. A mode's history plays its finished games again there,
+  under the TV's own plain buttons.
 - **A mode's code** opens in its game, to watch: the TV asks the api what a code plays
   (`PitchDoor`, the phone's too), and an api that does not answer opens Kubb. Only a
   signed-in player with the mode may watch one (the pitch server's rule), so the TV says

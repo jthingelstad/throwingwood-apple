@@ -144,3 +144,17 @@ import XCTest
   XCTAssertTrue(app.buttons["scene-go"].firstMatch.waitForExistence(timeout: 20), "the scene picker", file: file, line: line)
   XCUIRemote.shared.press(.select)
 }
+
+/// One throw in a mode with Select: THROW, POWER, RELEASE, until the engine has taken a
+/// baton (`hand.thrown`, under `TW_TEST_THROW`, where the swing waits at each mark). False
+/// when none left the hand: a test that throws must say so, never count its own presses.
+@MainActor func throwBaton(_ app: XCUIApplication, within seconds: TimeInterval = 20) -> Bool {
+  let count = app.descendants(matching: .any)["hand.thrown"].firstMatch
+  let board = app.descendants(matching: .any)["hand.board"].firstMatch
+  let before = Int(count.label) ?? 0, end = Date().addingTimeInterval(seconds)
+  while Date() < end {
+    if board.exists { XCUIRemote.shared.press(.select) }
+    if eventually(0.6, { (Int(count.label) ?? 0) > before }) { return true }
+  }
+  return false
+}

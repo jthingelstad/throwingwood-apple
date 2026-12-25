@@ -380,7 +380,8 @@ struct OnlineMenu: View {
         MenuRows(model: model, feedback: !model.kidMatchShown) { model.screen = .match }
         // this match's own (the menu's Raising); the device's are in Settings
         RaisingSetting(model: model)
-        if footInRows { VersionFooter(label: online.board.versionLabel) }
+        if online.board.watching { WatchViewSetting(model: model) }
+        if footInRows { VersionFooter(label: online.board.versionLabel, brief: true) }
       }
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {
@@ -393,7 +394,7 @@ struct OnlineMenu: View {
           Spacer()
           QuietButton(gameText("HOME"), action: model.home)
         }
-        if !footInRows { VersionFooter(label: online.board.versionLabel) }
+        if !footInRows { VersionFooter(label: online.board.versionLabel, brief: true) }
       }
     }
   }
@@ -402,7 +403,7 @@ struct OnlineMenu: View {
 /// The card an observer sees between matches, in place of the lobby (the web's
 /// src/ui/watching.js, its words): who is on each team, who is watching, and the ways
 /// on. No name, no team buttons, no options, no START: it watches. Tonight's score and
-/// THIS PITCH'S GAMES (2.1.2), whose REPLAY is the web's replay in a Safari sheet.
+/// THIS PITCH'S GAMES (2.1.2), whose REPLAY plays in the app.
 struct WatchCard: View {
   let model: GameModel, online: OnlinePitch
   var body: some View {
@@ -468,7 +469,7 @@ struct WatchCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .hairlineRow()
     }
-    PitchGamesButton(online: online)
+    PitchGamesButton(model: model, online: online)
     if let reason = online.engineLine, reason != online.note { Text(reason).font(.callout.bold()) }
     if !online.note.isEmpty { Text(online.note).font(.callout.bold()) }
     Button(gameText("JOIN THIS PITCH")) { model.enter(online.link.observing(false), create: false) }

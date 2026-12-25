@@ -9,6 +9,10 @@ import KubbPitch
 public enum EndWords {
   public static var youWin: String { gameText("You win!") }
   public static func wins(_ name: String) -> String { gameText("\(name) wins") }
+  /// Over a replay's winner: how it ended in the engine's words ("KING DOWN"), as the web's.
+  public static func kicker(_ need: MatchNeed) -> String {
+    need.short.flatMap { $0.isEmpty ? nil : ScreenWords.shared.label($0) } ?? gameText("GAME")
+  }
   public static var vs: String { gameText("vs") }
   public static var quick: String { gameText("Quick Pitch · today only") }
   public static var backyard: String { gameText("Backyard") }
@@ -56,6 +60,22 @@ public enum EndWords {
       text += " " + Self.left(who(lose), left)
     }
     return text
+  }
+
+  /// How it ended with the names as the engine says them (the web's `resultWords`).
+  public static func how(_ said: String) -> String {
+    guard let end = Self.how.first(where: { said.hasSuffix($0.0) })?.0 else { return said }
+    return said.dropLast(end.count) + ScreenWords.shared.label(end)
+  }
+
+  /// "12 turns  ·  7 min  ·  baton hits 38%": a length that cannot be true says nothing.
+  public static func stats(_ w: MatchNeed.Winner) -> String {
+    var out = ["\(w.turns) \(w.turns == 1 ? gameText("turn") : gameText("turns"))"]
+    if let m = w.minutes, (1...1440).contains(m) { out.append("\(m) min") }
+    if let thrown = w.thrown, thrown > 0 {
+      out.append(gameText("baton hits \(Int((Double(100 * (w.hits ?? 0)) / Double(thrown)).rounded()))%"))
+    }
+    return out.joined(separator: "  ·  ")
   }
 
   /// The headline (the web's `endTitle`): "You win!" for this device's side, else the

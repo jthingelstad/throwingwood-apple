@@ -36,6 +36,7 @@ struct BaseballWords {
     switch score.phase {
     case "lag", "choose": return gameText("The lag")
     case "throwoff": return gameText("Throw-off, \(runs)")
+    case "over": return gameText("Final, \(score.line["A"]?.R ?? 0) to \(score.line["B"]?.R ?? 0)")
     default:
       let half = score.half == "bottom" ? gameText("Bottom") : gameText("Top")
       return gameText("\(half) of the \(Self.ordinal(score.inning)), \(runs)")
@@ -149,6 +150,12 @@ let boardInk = Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
 let boardPaper = Color(red: 0xfb / 255, green: 0xf6 / 255, blue: 0xea / 255)
 private let boardHead = Color(red: 0xd9 / 255, green: 0xcb / 255, blue: 0xa8 / 255)
 let boardGold = Color(red: 0xf2 / 255, green: 0xb7 / 255, blue: 0x05 / 255)
+let cardBrown = Color(red: 0x5b / 255, green: 0x4a / 255, blue: 0x2c / 255)
+/// Team B's ring round a face.
+private let boardThem: Color = {
+  let p = SceneSkin.day.teamB
+  return Color(.sRGB, red: p.r, green: p.g, blue: p.b, opacity: p.a)
+}()
 private let boardViolet = Color(red: 0xb0 / 255, green: 0x6f / 255, blue: 0xce / 255)
 
 /// A table's row: each cell its share of the width.
@@ -242,15 +249,19 @@ struct BaseballHeader: View {
   let names: [String: String]
   /// A short screen: a phone on its side, and a small one.
   var short = false
+  /// The gold tab under the pill (`PitchSession.statusTab`).
+  var tab: TurnTab?
+  /// The board's own width at the usual text size; the menu stands beside it.
+  static let width: CGFloat = 330
 
   var body: some View {
-    Sized(score: score, status: status, note: note, first: first, names: names, short: short)
+    Sized(score: score, status: status, note: note, first: first, names: names, short: short, tab: tab)
       .dynamicTypeSize(.xSmall ... .accessibility1)
   }
 
   // Inside the text size's limit, so the metric reads the size as limited.
   private struct Sized: View {
-    let score: BaseballScore, status: String, note, first: String?, names: [String: String], short: Bool
+    let score: BaseballScore, status: String, note, first: String?, names: [String: String], short: Bool, tab: TurnTab?
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     private func name(_ side: String) -> String { names[side] ?? "" }
 
@@ -266,9 +277,11 @@ struct BaseballHeader: View {
         .padding(.horizontal, 7).padding(.top, 3).padding(.bottom, 5)
         .background(boardInk, in: RoundedRectangle(cornerRadius: 8))
         .background(RoundedRectangle(cornerRadius: 8).fill(boardInk.opacity(0.35)).offset(x: 3, y: 3))
-        .frame(maxWidth: 330 * max(1, scale))
+        .frame(maxWidth: BaseballHeader.width)
+        .padding(.trailing, 54) // the menu
         pill(status)
         if let first { pill(first, firstFill) }
+        if let tab { StatusTab(tab) }
         if let note { pill(note) }
       }
       .accessibilityElement(children: .ignore)
@@ -353,11 +366,16 @@ struct BaseballHeader: View {
   }
 }
 
+/// Each side's face, for a table that names them.
+extension EnvironmentValues { @Entry var sideFaces: [String: PitchFace] = [:] }
+
 /// The final's two tables and the letters' key (the web's baseball/end.js `scores`).
 struct BaseballFinal: View {
   let score: BaseballScore
   let names: [String: String]
   let winner: String?
+  @Environment(\.sideFaces) private var faces
+  @Environment(\.displayScale) private var scale
   private static let columns = ["B", "H", "R", "K", "SO", "LS"]
   private func name(_ side: String) -> String { names[side] ?? "" }
 
@@ -365,16 +383,28 @@ struct BaseballFinal: View {
     BaseballLine(score: score, name: name, winner: winner, row: 29, head: 20, type: 20, label: 17)
       .padding(.horizontal, 8).padding(.vertical, 7)
       .background(boardInk, in: RoundedRectangle(cornerRadius: 8))
+      .background(RoundedRectangle(cornerRadius: 8).fill(boardInk.opacity(0.35)).offset(x: 3, y: 3))
       .accessibilityIdentifier("hand.lineScore")
     box
       .padding(.horizontal, 12).padding(.vertical, 2)
       .background(.white, in: RoundedRectangle(cornerRadius: 8))
       .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(boardInk, lineWidth: 3))
+      .background(RoundedRectangle(cornerRadius: 8).fill(boardInk).offset(x: 5, y: 5))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(spoken)
       .accessibilityIdentifier("hand.boxScore")
     Text(gameText("B batons thrown · H batons that toppled wood · R runs · K kings · SO halves ended by three strikes · LS field kubbs left standing"))
-      .font(.footnote).fixedSize(horizontal: false, vertical: true)
+      .font(.setup(14)).lineSpacing(3).foregroundStyle(cardBrown).fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// `.bb-face`: ringed in the side's colour.
+  @ViewBuilder private func face(_ side: String) -> some View {
+    if let face = faces[side], let image = Art.face(face, points: 30, scale: scale) {
+      Image(decorative: image, scale: 1).resizable().interpolation(.high)
+        .grayscale(face == .guest ? 1 : 0).opacity(face == .guest ? 0.55 : 1)
+        .frame(width: 24, height: 24).clipShape(Circle()).padding(3)
+        .overlay(Circle().strokeBorder(side == "B" ? boardThem : boardGold, lineWidth: 3))
+    }
   }
 
   private var shares: [CGFloat] { [0.47] + Array(repeating: 0.53 / 6, count: 6) }
@@ -385,18 +415,18 @@ struct BaseballFinal: View {
         Text(gameText("Player")).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         ForEach(Self.columns, id: \.self) { Text(verbatim: $0).frame(maxWidth: .infinity, maxHeight: .infinity) }
       }
-      .font(.system(size: 14, weight: .bold))
+      .font(.plate(14, .bold))
       ForEach(score.sides, id: \.self) { side in
         Rectangle().fill(boardInk).frame(height: 2)
-        ShareRow(shares: shares, height: 38) {
-          Text(name(side)).bold().padding(.trailing, 8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        ShareRow(shares: shares, height: 46) {
+          HStack(spacing: 8) { face(side); Text(name(side)).bold() }.padding(.trailing, 8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
           ForEach(Array(values(side).enumerated()), id: \.offset) { i, value in
             Text(String(value)).monospacedDigit().bold(i == 2 || (i == 3 && decided == side))
               .underline(i == 3 && decided == side, color: boardGold)
               .frame(maxWidth: .infinity, maxHeight: .infinity)
           }
         }
-        .font(.system(size: 16))
+        .font(.plate(16))
       }
     }
     .lineLimit(1).minimumScaleFactor(0.6)

@@ -463,6 +463,8 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// This member was ever joined on this pitch (a later `open` is a reconnect).
   private var everOpen = false
   public private(set) var turnLabel = ""
+  /// The turn words are this device's own.
+  private(set) var turnMine = false
   /// The line under the header when the member whose turn it is has gone (the web's
   /// `awayLine`, under its status pill; `PitchController.awayLine`): empty otherwise, and
   /// while the match is not the current one (reconnecting, out of step).
@@ -596,6 +598,12 @@ public enum LobbyEntry: Identifiable, Equatable {
     guard mayMove else { throw PitchError("not-host") }
     try await pitch.moveEveryone(code: code, variant: variant)
     return move
+  }
+  /// The names of those who could not come along to `variant` (the web's `whoStays`); nobody
+  /// where the pitch does not say.
+  public func stayers(to variant: String?) async -> [String] {
+    guard mayMove, !moving, let ids = try? await pitch.whoStays(variant: variant) else { return [] }
+    return ids.compactMap { id in members.first { $0.id == id }?.name }
   }
   /// (3.0) The signed card's name, when it is a typed one, goes on the pitch in place of
   /// the device's (`PitchController.cardName`); a generated card name is the device's.
@@ -1034,7 +1042,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       }
       // the card, or (WAIT) the match on its last good state under the status line
       stage = outOfStepWaiting ? .match : .outOfStep
-      if outOfStepWaiting { turnLabel = TrustWords.status }
+      if outOfStepWaiting { (turnLabel, turnMine) = (TrustWords.status, false) }
       board.acceptsInput = false
       board.runsComputer = false
       return
@@ -1566,6 +1574,12 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// engine's names, never the "Club Bot" shown on screen, which history's name check
   /// would refuse.
   public func sideName(_ side: String) -> String { matchSideName(side, shown: false) }
+  /// The face beside a side's name: its first player's, or the bot's.
+  func sideFace(_ side: String) -> PitchFace? {
+    let m = controller.match
+    if let id = m?["players"]?[side]?.items.first?["id"]?.string { return faceOf(id) }
+    return m?["cpu"]?.string == side ? .bot(level: options["computer"] ?? "club") : nil
+  }
   /// The wall clock in ms, for callers with no pitch at hand; a pitch reads its own `clock`.
   public static func now() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
   /// The time it reads and waits on: the system's, or a test's (`KitClock`).
@@ -1595,7 +1609,11 @@ public enum LobbyEntry: Identifiable, Equatable {
           }
         }
       }
-      if let banner = watchHandoff, now >= banner.until { watchHandoff = nil }
+      if let banner = watchHandoff {
+        // it stands where the verdict does: it waits for that to go, as a cue does
+        if board.playing || now >= banner.until { watchHandoff = nil }
+        else if board.result != nil { watchHandoff = HandoffBanner(handoff: banner.handoff, until: now + HandoffBanner.ms) }
+      }
       watchersFrame()
       emotes.frame(now: now)
     } catch { fail(error) }
@@ -1805,7 +1823,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     let gone = current ? resignLine : ""
     awayLine = gone.isEmpty && current ? controller.awayLine : gone
     if current {
-      turnLabel = controller.actorDescription
+      (turnLabel, turnMine) = (controller.actorDescription, controller.mayAct)
       // (3.0, web #403) the face of whoever the turn line names, and the throw owner's
       turnFace = actorFace()
       ownerFace = actorFace(owner: true)

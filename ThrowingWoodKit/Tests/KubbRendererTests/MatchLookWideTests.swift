@@ -87,7 +87,7 @@ struct MatchLookWideTests {
     #expect(Self.near(w.corner, [609, 34, 232, 46]))
     #expect(!w.cornerUnder)
     let skip = w.skip(safe: safe)
-    #expect(skip.under && skip.top == 88)
+    #expect(skip.under && skip.top == 108) // under the strip, clear of the corner's row
     #expect(Self.near(w.verdict(size: size).box, [216.5, 638, 420, 74]))
   }
 
@@ -106,7 +106,20 @@ struct MatchLookWideTests {
     #expect(!w.skip(safe: safe).under)
     let v = w.verdict(size: size)
     #expect(!v.foot)
-    #expect(Self.near(v.box, [796.96, 34, 567.04, 66]))
+    #expect(Self.near(v.box, [796.96, 34, 419.04, 66])) // short of the bot's buttons
+  }
+
+  /// An iPad on its side: the strip's row holds the verdict or SKIP, not both (the words
+  /// "1 DOWN" lay under the bot's buttons, 2026-12-24).
+  @Test func theVerdictKeepsClearOfSkip() {
+    for width in stride(from: CGFloat(1000), through: 1500, by: 10) {
+      let size = CGSize(width: width, height: 834), safe = ScreenInsets(top: 24, left: 0, bottom: 20, right: 0)
+      let w = MatchLook.wide(size: size, safe: safe, side: .right, stripHeight: 66), t = MatchLook.tune
+      let v = w.verdict(size: size), skip = w.skip(safe: safe, width: t.skipRowW)
+      guard !v.foot else { continue }
+      let row = CGRect(x: w.pitchX1 - t.plateEdge - t.skipRowW, y: skip.top, width: t.skipRowW, height: 46)
+      #expect(!row.intersects(v.box) && v.box.width >= t.verdictCompactW, "\(width)")
+    }
   }
 
   /// The frame is fitted in the room beside the rail (the web's railFit).

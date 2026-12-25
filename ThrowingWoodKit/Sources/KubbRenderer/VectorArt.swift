@@ -72,6 +72,9 @@ public final class VectorArt: @unchecked Sendable {  // never changed once read
     return CGColor(srgbRed: part(24), green: part(16), blue: part(8), alpha: part(0))
   }
 
+  /// An outline as an SVG path writes it.
+  static func path(_ d: String) -> CGPath? { Reader.path(d) }
+
   private final class Reader: NSObject, XMLParserDelegate {
     struct Style {
       var place = CGAffineTransform.identity

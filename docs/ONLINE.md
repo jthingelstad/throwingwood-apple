@@ -232,8 +232,8 @@ none on a Quick Pitch), each `games` line's and `share`'s.
   tag and JOIN only for an Open pitch that has not faded (the answer carries its code then
   alone), and a game as who won (`TagGameWords`, bots by their level), "Game 3 · 14 turns ·
   8 Dec 2026", PLAYERS with their tags, PLAYED ON (the pitch opens its own tag here) or "A
-  shared match, on no pitch", and WATCH while the replay is kept: the app has no replay
-  viewer, so WATCH opens the web's `/t/<TAG>` in a Safari sheet. Nothing found offers Find
+  shared match, on no pitch", and WATCH while the replay is kept, which plays it in the
+  app (`GameModel.openKept`). Nothing found offers Find
   by tag again.
 - `TagsTests`, `TagLookupTests`; `MATCH_REVIEW=account` (with `SOCIAL=accounts` and
   `REVIEW_ACCOUNT`) shows the profile, `TAG_REVIEW=game|nothing` (with `ONLINE_REVIEW=entry`)
@@ -379,13 +379,21 @@ n's replay on that link; the api's `GET replay?pitch=&n=`).
   `sendGuestGames` takes the list, forgets it, and sends each `g` once with the session
   (`POST game`), one sending at a time, and only while that account stays signed in, with the pitch games' claims above; a game that fails is
   dropped, as on the web.
-- **WATCH** (the owner, 2026-12-04: the web's replay in the app until the app has a
-  replay viewer): the game's replay alone, the web's embed `/e/<code>#<n>` on
-  `PitchEndpoints.game` (play.throwingwood.com; this machine's preview on a simulator)
-  (`PitchLink.replayURL`), in an SFSafariViewController sheet (`WebReplaySheet`). The
-  embed never joins the pitch.
+- **REPLAY** (Jamie, 2026-12-24, as on the web; until 4.0 it was the web's page in a Safari
+  sheet): the game plays again in the app, on the match's own screen under the bar of
+  docs/MATCH.md "REPLAY". `GameModel.openGame` asks `GET replay?pitch=&n=`, `ReplayAnswer`
+  reads it and `OnlineReplay` sets it out on the engine it was played on, its names checked
+  by the engine. It never joins the pitch, and a pitch joined already stays so under it:
+  its news waits until BACK TO THE PITCH, which goes back to where the replay was opened. A
+  game that cannot play says why in the web's words (`ReplayRefusal`): an engine this build
+  does not carry, a name the game did not make, a replay the pitch no longer keeps or never
+  kept. Tests: `OnlineReplayTests`, `ReplayCallTests`.
+- **A mode's games** ask the same call with `&variant=<mode>`, and an answer for another mode
+  is none (`OnlineReplay.open(pitch:n:mode:...)`). They play in the mode's own screen under
+  the same bar, from the Games tab (every finished game with other people) and from
+  the mode's history, and go back there.
 - **A game's link opened on the phone** (`/p/<code>#<n>`, from Messages or a universal
-  link): that game's replay in the same sheet, never a join (`GameModel.join`). A pitch
+  link): that game's replay in the same way, never a join (`GameModel.join`). A pitch
   link without `#<n>` joins as before.
 
 ## Watch a pitch and badges (2.1)
@@ -655,9 +663,9 @@ reactions.
   practice have the same button, picker and favorites for a signed-in player while emotes
   are shown (`GameModel.localEmotes`, a `PitchEmotes` with no pitch and a `local` place).
   A send plays here only, at your place (near), with its sound by the same rules; it is
-  sent nowhere, not counted in Most used, and the bots do not answer. The phone has no
-  match replays, so none is kept. A shared match opened by its code (`sealed`) has no
-  emotes. The phone has no watch-the-computer mode; the crowd place a watcher would use is
+  sent nowhere, not counted in Most used, and the bots do not answer. None is kept
+  with the match, so its replay shows none. A shared match opened by its code (`sealed`)
+  plays the emotes its replay kept. The phone has no watch-the-computer mode; the crowd place a watcher would use is
   in `PitchEmotes.local` for when it does. A guest still has no button.
 - **The Locker** (`LockerTab`, the Locker tab, and the page Emotes on your profile pushes;
   iPhone and iPad; the web's 3.1 Locker): the chips card (the balance, "chips · N more chip

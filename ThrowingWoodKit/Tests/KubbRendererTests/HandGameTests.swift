@@ -157,6 +157,25 @@ import Testing
     }
   }
 
+  /// A game says why a swing was let down, and nothing while it waits: "Pick a target" is
+  /// Practice's, and Power's SPEND stands where it was.
+  @Test func aGameSaysNothingUntilASwingIsLetDown() throws {
+    try temporary { defaults, dir in
+      let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      try g.begin(.init(mode: .baseball, seed: 7))
+      try g.finishLesson()
+      let words = HandWords(languages: ["en"])
+      try #require(g.canThrow)
+      #expect(g.cue(at: 1, words: words) == nil)
+      try stroke(g, [2])
+      #expect(g.cue(at: 2.2, words: words) == words.message("timedHand.white"))
+      try g.tick(dt: 1 / 60, at: 20)
+      #expect(g.cue(at: 20.5, words: words) == words.message("timedHand.missedPower"))
+      #expect(g.cue(at: 24, words: words) == nil)
+      try g.close()
+    }
+  }
+
   /// The two opening throws the Apple TV's tests ask for by name (ModeRemoteTests).
   @Test(arguments: ["won", "lost"])
   func aNamedOpeningThrowIsWonOrLost(_ name: String) throws {

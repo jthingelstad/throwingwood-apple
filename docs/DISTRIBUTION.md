@@ -867,7 +867,7 @@ headset's only data that leaves it. The TV and Vision Pro manifests came with th
 (RELEASE-1.8.0.md, M3). `PrivacyManifestTests` holds the three manifests to this, and scans
 each app and the kit for a required-reason API category its manifest does not declare.
 
-Each manifest declares two required-reason categories. `CA92.1` covers the app's own UserDefaults for settings and its random member key in GameModel, GameFeedback and DeviceMemberIDStore. `35F9.1` covers elapsed time within the app. PitchAudio compares systemUptime to each sound voice's busy-until time; the TV's kiosk clock (TVModel.now) and the headset's charge of a held throw read it too. That clock stays on device. The report's wall-clock timestamp comes from Date. The core, Lua and musl supply game logic and math. [Apple's required reasons](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype)
+Each manifest declares three required-reason categories. `CA92.1` covers the app's own UserDefaults for settings and its random member key in GameModel, GameFeedback and DeviceMemberIDStore. `35F9.1` covers elapsed time within the app. PitchAudio compares systemUptime to each sound voice's busy-until time; the TV's kiosk clock (TVModel.now) and the headset's charge of a held throw read it too. That clock stays on device. `C617.1` covers when a kept game's own file was last written, which its row in the Games tab says (ModeGames). The report's wall-clock timestamp comes from Date. The core, Lua and musl supply game logic and math. [Apple's required reasons](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype)
 
 ## Error reports
 

@@ -107,6 +107,17 @@ public struct PitchAPI: Sendable {
     let reply = try await call(request("replay", query: [URLQueryItem(name: "pitch", value: pitch)]))
     return try KeptReplay.read(reply, pitch: pitch)
   }
+  /// One game of a pitch to play again (`n`). `variant`: the mode of a mode's pitch, whose
+  /// games the api gives only to a client that names it.
+  public func replay(pitch: String, n: Int, variant: String? = nil) async throws -> ReplayAnswer {
+    try Self.checkCode(pitch)
+    let reply = try await call(request("replay", query: Self.replayQuery(pitch: pitch, n: n, variant: variant)))
+    return try ReplayAnswer.read(reply, pitch: pitch, n: n, variant: variant)
+  }
+  public static func replayQuery(pitch: String, n: Int, variant: String?) -> [URLQueryItem] {
+    [URLQueryItem(name: "pitch", value: pitch), URLQueryItem(name: "n", value: String(n))]
+      + (variant.map { [URLQueryItem(name: "variant", value: $0)] } ?? [])
+  }
   /// The pitch's finished games (`games` on the replay answer, API.md "replay"; 2.1.2,
   /// No Games setting), each line checked (`PitchGames.lines`); none when it keeps none.
   public func games(pitch: String, passes: (String) -> Bool = { _ in true }) async throws -> [GameLine] {

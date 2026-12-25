@@ -31,6 +31,10 @@ enum WholePitch {
   /// s the swing out to ARC's and TILT's side view takes, and back (the web's `planSwing`).
   static let swing = 0.4
 
+  /// The player's own choice with V (the web's `game.pitchView`): nil for the screen's own,
+  /// kept until the app is opened again.
+  @MainActor static var chosen: Bool?
+
   /// Whether the thrower's own aim and throw show the whole pitch in a view of `size`: on a
   /// Mac and an iPad, upright and in a narrow window too, since the web reads the screen and
   /// not the window. An Apple TV keeps the engine's camera.
@@ -38,6 +42,7 @@ enum WholePitch {
     #if os(tvOS)
     return false
     #else
+    if let chosen { return chosen }
     #if targetEnvironment(macCatalyst)
     return true
     #elseif os(iOS)
@@ -151,6 +156,14 @@ extension PitchSession {
     }
     guard size != wholeScreen?.size || safe != wholeScreen?.safe else { return }
     wholeScreen = (size, safe)
+    fitWhole()
+  }
+
+  /// V on your own turn (the web's `setPitchView`): the whole pitch, or the engine's camera
+  /// behind the thrower.
+  public func flipWhole() {
+    guard let wholeScreen else { return }
+    WholePitch.chosen = !WholePitch.shows(on: wholeScreen.size)
     fitWhole()
   }
 

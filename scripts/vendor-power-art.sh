@@ -2,9 +2,11 @@
 # Power Kubb's look, from the web at one commit: the moves' icons and the bolt
 # (src/modes/power/moves.js draws them as SVG; here each is that SVG as a PNG), and the
 # colours of the meter's tray, the aiming of a move and the moves on the pitch
-# (src/modes/power/style.css, fx.js and hud.js). Nothing here is drawn or typed by hand.
+# (src/modes/power/style.css, fx.js and hud.js), and the Forge's colours and sizes
+# (src/modes/power/forge.js PAINT and tune, src/render/palette.js TEAM). Nothing here is
+# drawn or typed by hand.
 #
-#   scripts/vendor-power-art.sh sync    read the three files at REF from the web checkout
+#   scripts/vendor-power-art.sh sync    read the web's files at REF from the web checkout
 #                                       beside this one (or $WEB_SOURCE, with its packages
 #                                       installed: the SVG is drawn by its resvg) and write
 #                                       ThrowingWoodKit/Sources/KubbRenderer/PowerArt
@@ -52,9 +54,10 @@ case "${1:-}" in
     }
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
-    for f in moves.js style.css fx.js hud.js; do
+    for f in moves.js style.css fx.js hud.js forge.js; do
       git -C "$source_dir" show "$REF:src/modes/power/$f" > "$tmp/$f"
     done
+    git -C "$source_dir" show "$REF:src/render/palette.js" > "$tmp/palette.js"
     # the icons need none of the game's words: its translate module is stood in for
     cat > "$tmp/translate.mjs" <<'JS'
 export const phrase = (s) => s;

@@ -15,8 +15,6 @@ struct ModeSetupCard: View {
   }
   let mode: HomeMode
   @Binding var innings: Int
-  /// Ways to what the app has no page for yet, at the left of the foot.
-  var links: [(id: String, name: String, open: () -> Void)] = []
   let start: (HandGame.Mode, _ computer: String) -> Void
   let home: () -> Void
   /// Drawn again when a level is picked.
@@ -36,7 +34,7 @@ struct ModeSetupCard: View {
     BeforeCard(mode: mode, title: games.isEmpty ? gameText("Set up your game") : gameText("Pick a game")) {
       if games.isEmpty {
         if mode.beta { Text(gameText("Moves and balance may change.")).font(.setup(15)) }
-        if mode.id == "baseball" { inningsRow.padding(.vertical, 12) }
+        if mode.id == "baseball" { InningsRow(innings: innings) { innings = $0 }.padding(.vertical, 12) }
         Button(mode.go) { start(HandGame.Mode(rawValue: mode.id) ?? .kubb, level(mode.id)) }
           .buttonStyle(SetupButton(go: true, big: true))
           .accessibilityIdentifier("hand.start")
@@ -56,42 +54,9 @@ struct ModeSetupCard: View {
         }
       }
     } foot: {
-      ForEach(links, id: \.id) { link in
-        Button(link.name.uppercased(), action: link.open).buttonStyle(SetupLink())
-          .accessibilityIdentifier(link.id)
-      }
       Spacer(minLength: 0)
       Button(gameText("HOME"), action: home).buttonStyle(SetupLink()).accessibilityIdentifier("hand.exit")
     }
-  }
-
-  private var inningsRow: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 10) {
-        inningsName.fixedSize()
-        inningsChoices.frame(minWidth: 172 * HandScale.of)
-      }
-      VStack(alignment: .leading, spacing: 6) { inningsName; inningsChoices }
-    }
-    .setupSection()
-  }
-  private var inningsName: some View { Text(gameText("Innings")).font(.setup(16, .bold)).accessibilityHidden(true) }
-  private var inningsChoices: some View {
-    HStack(spacing: 0) {
-      ForEach(6...9, id: \.self) { count in
-        if count > 6 { Rectangle().fill(Color.setupInk).frame(width: 2) }
-        Button { innings = count } label: { Text(String(count)).frame(maxWidth: .infinity) }
-          .buttonStyle(SetupChoice(on: innings == count, shape: .segment))
-          .accessibilityLabel(ScreenWords.shared.label("\(count) innings"))
-          .accessibilityAddTraits(innings == count ? .isSelected : [])
-          .accessibilityIdentifier("hand.innings.\(count)")
-      }
-    }
-    .fixedSize(horizontal: false, vertical: true)
-    .clipShape(RoundedRectangle(cornerRadius: 10))
-    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.setupInk, lineWidth: 2))
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(gameText("Innings"))
   }
 
   private func levelRow(_ game: Game) -> some View {
@@ -130,7 +95,78 @@ struct ModeSetupCard: View {
   }
 }
 
+/// Baseball's innings, on the card before a game and on a pitch while its host waits (the
+/// web's src/modes/options.js).
+struct InningsRow: View {
+  let innings: Int
+  let pick: (Int) -> Void
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 10) {
+        inningsName.fixedSize()
+        inningsChoices.frame(minWidth: 172 * HandScale.of)
+      }
+      VStack(alignment: .leading, spacing: 6) { inningsName; inningsChoices }
+    }
+    .setupSection()
+  }
+  private var inningsName: some View { Text(gameText("Innings")).font(.setup(16, .bold)).accessibilityHidden(true) }
+  private var inningsChoices: some View {
+    HStack(spacing: 0) {
+      ForEach(6...9, id: \.self) { count in
+        if count > 6 { Rectangle().fill(Color.setupInk).frame(width: 2) }
+        Button { pick(count) } label: { Text(String(count)).frame(maxWidth: .infinity) }
+          .buttonStyle(SetupChoice(on: innings == count, shape: .segment))
+          .accessibilityLabel(ScreenWords.shared.label("\(count) innings"))
+          .accessibilityAddTraits(innings == count ? .isSelected : [])
+          .accessibilityIdentifier("hand.innings.\(count)")
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .clipShape(RoundedRectangle(cornerRadius: 10))
+    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.setupInk, lineWidth: 2))
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(gameText("Innings"))
+  }
+}
+
 /// A card before a game, in the mode's name, over its picture (the web's `beforeCard`).
+/// The card over the mode's scenery when a game is kept (the web's solo.js `cards.notice`):
+/// it is waiting, or it cannot go on and why. `resume` is nil for one that cannot, and
+/// `fresh` while the mode takes no new game.
+struct ModeKeptCard: View {
+  let mode: HomeMode
+  let title: String
+  let text: String
+  let resume: (() -> Void)?
+  let fresh: (() -> Void)?
+  let home: () -> Void
+
+  var body: some View {
+    BeforeCard(mode: HomeMode(id: mode.id), title: title) {
+      if !text.isEmpty {
+        Text(text).font(.setup(16)).fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier("hand.brief")
+      }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 14) { buttons }.fixedSize(horizontal: true, vertical: false)
+        VStack(alignment: .leading, spacing: 10) { buttons }
+      }
+      .setupSection().padding(.top, 8)
+    } foot: {}
+  }
+  @ViewBuilder private var buttons: some View {
+    if let resume {
+      Button(gameText("RESUME"), action: resume).buttonStyle(SetupButton(go: true)).accessibilityIdentifier("hand.resume")
+    }
+    if let fresh {
+      Button(gameText("NEW GAME"), action: fresh).buttonStyle(SetupButton(go: resume == nil)).accessibilityIdentifier("hand.fresh")
+    }
+    Button(gameText("HOME"), action: home).buttonStyle(SetupLink()).accessibilityIdentifier("hand.exit")
+  }
+}
+
 struct BeforeCard<Content: View, Foot: View>: View {
   let mode: HomeMode
   let title: String
@@ -153,12 +189,13 @@ struct BeforeCard<Content: View, Foot: View>: View {
         .environment(\.handCard, true)
         .foregroundStyle(Color.setupInk)
         .environment(\.colorScheme, .light)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 14)
         .background(Color.setupPaper, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.setupInk, lineWidth: 3))
         .background(RoundedRectangle(cornerRadius: 14).fill(Color.setupInk).offset(x: 6, y: 6))
         .frame(maxWidth: 420 * HandScale.of)
-        .padding(.horizontal, 24).padding(.vertical, 14)
+        .padding(.horizontal, 12).padding(.vertical, 14)
         .frame(maxWidth: .infinity)
       }
       .scrollBounceBehavior(.basedOnSize)
@@ -190,14 +227,7 @@ extension Color {
   static let setupInk = paint(SceneSkin.day.ink)
   static let setupPaper = paint(SceneSkin.day.paper)
   static let setupGo = paint(SceneSkin.day.accent)
-}
-extension Font {
-  @MainActor static func setup(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-    .custom("Inter", size: size * HandScale.of, relativeTo: .body).weight(weight)
-  }
-  @MainActor static func setupDisplay(_ size: CGFloat) -> Font {
-    .custom("LondrinaSolid-Black", size: size * HandScale.of, relativeTo: .title)
-  }
+  static let setupMuted = paint(SceneSkin.day.muted)
 }
 extension View {
   /// The remote's Up and Down reach a row from anywhere under or over it.
@@ -214,11 +244,14 @@ extension View {
 // remote has chosen.
 #if os(tvOS)
 struct SetupButton: ButtonStyle {
-  var go = false, big = false
-  func makeBody(configuration: Configuration) -> some View { SetupFace(configuration: configuration, look: .button(go: go, big: big)) }
+  var go = false, big = false, high: CGFloat = 44
+  func makeBody(configuration: Configuration) -> some View { SetupFace(configuration: configuration, look: .button(go: go, big: big, high: high)) }
 }
 struct SetupLink: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View { SetupFace(configuration: configuration, look: .link) }
+}
+struct SetupRow: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View { SetupFace(configuration: configuration, look: .row) }
 }
 struct SetupChoice: ButtonStyle {
   let on: Bool
@@ -227,13 +260,16 @@ struct SetupChoice: ButtonStyle {
 }
 #else
 struct SetupButton: PrimitiveButtonStyle {
-  var go = false, big = false
+  var go = false, big = false, high: CGFloat = 44
   func makeBody(configuration: Configuration) -> some View {
-    SetupPress(configuration: configuration, look: .button(go: go, big: big), main: go)
+    SetupPress(configuration: configuration, look: .button(go: go, big: big, high: high), main: go)
   }
 }
 struct SetupLink: PrimitiveButtonStyle {
   func makeBody(configuration: Configuration) -> some View { SetupPress(configuration: configuration, look: .link) }
+}
+struct SetupRow: PrimitiveButtonStyle {
+  func makeBody(configuration: Configuration) -> some View { SetupPress(configuration: configuration, look: .row) }
 }
 struct SetupChoice: PrimitiveButtonStyle {
   let on: Bool
@@ -257,7 +293,7 @@ private struct SetupPress: View {
 
 enum SetupLook {
   enum Shape { case pill, segment }
-  case button(go: Bool, big: Bool), link, choice(on: Bool, Shape)
+  case button(go: Bool, big: Bool, high: CGFloat), link, row, choice(on: Bool, Shape)
 }
 
 private struct SetupFace: View {
@@ -268,16 +304,17 @@ private struct SetupFace: View {
   #else
   private let focused = false
   #endif
+  @Environment(\.isEnabled) private var enabled
   private var scale: CGFloat { HandScale.of }
 
   var body: some View {
     let pressed = configuration.isPressed
     Group {
       switch look {
-      case .button(let go, let big):
+      case .button(let go, let big, let high):
         configuration.label.font(.setupDisplay(big ? 26 : 20)).multilineTextAlignment(.center)
           .padding(.horizontal, 16).padding(.vertical, 6)
-          .frame(maxWidth: .infinity, minHeight: (big ? 56 : 44) * scale)
+          .frame(maxWidth: .infinity, minHeight: (big ? 56 : high) * scale)
           .background(go ? Color.setupGo : Color.setupPaper, in: RoundedRectangle(cornerRadius: 6))
           .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.setupInk, lineWidth: 3))
           .offset(x: pressed ? 3 : 0, y: pressed ? 3 : 0)
@@ -289,6 +326,12 @@ private struct SetupFace: View {
           .padding(.horizontal, 8)
           .frame(minHeight: 44 * scale)
           .opacity(pressed ? 0.6 : 1)
+      case .row:
+        configuration.label
+          .padding(.horizontal, 12).padding(.vertical, 6)
+          .frame(maxWidth: .infinity, minHeight: 72 * scale, alignment: .leading)
+          .background(Color.setupInk.opacity(pressed ? 0.12 : 0.06), in: RoundedRectangle(cornerRadius: 12))
+          .opacity(enabled ? 1 : 0.5)
       case .choice(let on, .pill):
         configuration.label.font(.setup(14, .semibold))
           .foregroundStyle(on ? Color.setupPaper : Color.setupInk)

@@ -38,107 +38,159 @@ extension PitchScene {
   }()
 
   /// The minimap's plate: the same as a tray plate's (the 1.0 design, "Minimap: one
-  /// home"): a 3 pt ink line, radius 6 and a 3 pt hard shadow.
+  /// home"): a 3 pt ink line, radius 6 and a 3 pt hard shadow. `mapPad` of the pitch's
+  /// width is rough ground round it.
   public static let mapLine: CGFloat = 3, mapRadius: CGFloat = 6, mapShadow: CGFloat = 3
+  static let mapPad: CGFloat = 0.06
 
-  /// From the same thrower-frame poses as the pitch, with the far baseline at the top.
-  /// `look`: the scene the map is skinned for (the web's skin hud.mapGround). Teams are
+  /// The pitch's box in `rect` and its points a metre (minimap.js `minimapGeometry`): the
+  /// plate hangs from the top of `rect` and is only as tall as the pitch.
+  static func mapField(_ rect: CGRect) -> (field: CGRect, s: CGFloat) {
+    let around = 2 * mapLine + mapShadow
+    let s = min((rect.width - around) / (5 * (1 + 2 * mapPad)), (rect.height - around) / (8 + 10 * mapPad))
+    return (CGRect(x: rect.minX + (rect.width - mapShadow - 5 * s) / 2, y: rect.minY + mapLine + 5 * s * mapPad,
+                   width: 5 * s, height: 8 * s), s)
+  }
+
+  /// From the same thrower-frame poses as the pitch, with the far baseline at the top: the
+  /// web's minimap.js, part for part. `look`: the scene the map is skinned for. Teams are
   /// told apart by shape as well as colour (the 1.0 design): Team A circles, Team B
-  /// squares, the king a triangle. `rect` is the plate, its shadow outside it.
+  /// squares, the king a larger square with a crown.
   public func drawMap(in ctx: CGContext, rect: CGRect, look: String? = nil) {
     ctx.saveGState()
     defer { ctx.restoreGState() }
     let m = MapPaint.of(speedLane == nil ? forge == nil ? SceneID.shown(look ?? self.look) : "forge" : "speedway", surface)
-    let ink = m.ink, white = m.line
-    let r = Self.mapRadius
+    let ink = color(m.ink), line = Self.mapLine
+    let (field, s) = Self.mapField(rect), pad = 5 * s * Self.mapPad, lw = max(1, s * 0.12)
+    ctx.setLineJoin(.round)
+    ctx.setLineCap(.round)
+    func round(_ r: CGRect, _ radius: CGFloat) -> CGPath {
+      CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil)
+    }
+    let plate = field.insetBy(dx: -(pad + line), dy: -(pad + line)), inside = plate.insetBy(dx: line, dy: line)
     ctx.setFillColor(color(m.drop.rgb, m.drop.a))
-    ctx.addPath(CGPath(roundedRect: rect.offsetBy(dx: Self.mapShadow, dy: Self.mapShadow), cornerWidth: r, cornerHeight: r, transform: nil))
+    ctx.addPath(round(plate.offsetBy(dx: Self.mapShadow, dy: Self.mapShadow), Self.mapRadius))
     ctx.fillPath()
-    let inner = rect.insetBy(dx: Self.mapLine / 2, dy: Self.mapLine / 2)
-    ctx.setFillColor(color(m.paper))
-    ctx.addPath(CGPath(roundedRect: inner, cornerWidth: r - Self.mapLine / 2, cornerHeight: r - Self.mapLine / 2, transform: nil))
+    ctx.setFillColor(ink)
+    ctx.addPath(round(plate, Self.mapRadius))
     ctx.fillPath()
-    ctx.setStrokeColor(color(ink))
-    ctx.setLineWidth(Self.mapLine)
-    ctx.addPath(CGPath(roundedRect: inner, cornerWidth: r - Self.mapLine / 2, cornerHeight: r - Self.mapLine / 2, transform: nil))
-    ctx.strokePath()
-    let s = min((rect.width - 10) / 5, (rect.height - 10) / 8)
-    let field = CGRect(x: rect.midX - 2.5 * s, y: rect.midY - 4 * s, width: 5 * s, height: 8 * s)
+    ctx.setFillColor(color(m.rough))
+    ctx.addPath(round(inside, max(1, Self.mapRadius - line)))
+    ctx.fillPath()
     ctx.setFillColor(color(m.ground))
     ctx.fill(field)
-    ctx.setLineWidth(1)
-    ctx.stroke(field)
     func point(_ x: Double, _ y: Double) -> CGPoint {
-      CGPoint(x: field.midX + x * s, y: field.maxY - y * s)
+      CGPoint(x: field.minX + (x + 2.5) * s, y: field.minY + (8 - y) * s)
     }
+    ctx.saveGState()
+    ctx.clip(to: field)
     for box in terrain?.obstacles ?? [] {
-      let p = fixtureCenter(box)
       // The plate crops at the sidelines. The Court boards are outside it.
-      let corner = point(p.x - box.hx, p.y + box.hy)
-      let footprint = CGRect(origin: corner, size: CGSize(width: box.hx * 2 * s, height: box.hy * 2 * s))
+      let c = point(fixtureCenter(box).x, fixtureCenter(box).y), hw = max(0.5, box.hx * s), hh = max(0.5, box.hy * s)
       ctx.setFillColor(color(0x793d33))
-      if footprint.intersects(field) { ctx.fill(field.intersection(footprint)) }
+      ctx.fill(CGRect(x: c.x - hw, y: c.y - hh, width: 2 * hw, height: 2 * hh))
     }
-    func segment(_ a: CGPoint, _ b: CGPoint, _ rgb: Int) {
-      ctx.setStrokeColor(color(rgb))
-      ctx.beginPath()
-      ctx.move(to: a)
-      ctx.addLine(to: b)
+    ctx.restoreGState()
+    func across(_ y: Double, dash: [CGFloat]) {
+      ctx.setLineDash(phase: 0, lengths: dash)
+      ctx.move(to: point(-2.5, y))
+      ctx.addLine(to: point(2.5, y))
       ctx.strokePath()
     }
-    ctx.setLineDash(phase: 0, lengths: [3, 2])
-    segment(point(-2.5, 4), point(2.5, 4), white)
-    if let y = advantageY { segment(point(-2.5, y), point(2.5, y), ink) }
-    // the Kid line: dots (a Kid match), told apart from the advantage line's dashes
-    if let y = shownKidY {
-      ctx.setLineDash(phase: 0, lengths: [1, 2])
-      segment(point(-2.5, y), point(2.5, y), ink)
-    }
+    ctx.setStrokeColor(color(m.line))
+    ctx.setLineWidth(lw)
+    ctx.stroke(field)
+    across(4, dash: [s * 0.24, s * 0.16])
+    if let advantageY { across(advantageY, dash: [s * 0.1, s * 0.1]) }
     ctx.setLineDash(phase: 0, lengths: [])
-    if let t = thrower, let m = marker, m.shown != false {
-      segment(point(t.x, t.y), point(m.x, m.y), white)
+    // the Kid line (a Kid match): dots and a cone at each end, as on the pitch
+    if let y = shownKidY, y != advantageY {
+      ctx.setFillColor(color(m.line))
+      let r = max(0.8, s * 0.045), c = max(3, s * 0.22)
+      for i in 0...9 {
+        let p = point(-2.5 + 5 * Double(i) / 9, y)
+        ctx.fillEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
+      }
+      for x in [field.minX - 1, field.maxX + 1] {
+        let ky = point(0, y).y
+        ctx.addLines(between: [CGPoint(x: x - c * 0.5, y: ky + c * 0.5), CGPoint(x: x, y: ky - c * 0.7), CGPoint(x: x + c * 0.5, y: ky + c * 0.5)])
+        ctx.closePath()
+        ctx.setFillColor(color(m.mono ? 0xffffff : 0xff7a1f))
+        ctx.setStrokeColor(ink)
+        ctx.setLineWidth(max(1, lw * 0.6))
+        ctx.drawPath(using: .fillStroke)
+      }
     }
+    let aimed = marker?.shown != false ? marker : nil
+    if let aimed {
+      // a drill's landing spot in its own warm colour (PitchRenderer.landingSpot)
+      let p = point(aimed.x, aimed.y), r = max(3, (aimed.r ?? 0) * s)
+      ctx.setFillColor(landing == true ? color(Painter.land) : color(0xfff6c8, 0.35))
+      ctx.setStrokeColor(ink)
+      ctx.setLineWidth(lw)
+      ctx.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
+      ctx.drawPath(using: .fillStroke)
+    }
+    marks?.map(in: ctx, items: items, turned: neighboursTurned, scale: s, point: point)
+    // standing pieces solid, fallen ones hollow, a lying baton a short stroke
     for piece in items where piece.kind != "stake" {
-      let p = point(piece.x, piece.y)
-      guard rect.contains(p) else { continue }
-      let shape = Self.mapShape(piece)
+      let p = point(min(2.6, max(-2.6, piece.x)), min(7.85, max(0.15, piece.y))), shape = Self.mapShape(piece)
       if shape == .baton {
-        // a baton lying on the pitch: a short ink bar, as the web's minimap draws it
-        ctx.setFillColor(color(ink))
-        ctx.fill(CGRect(x: p.x - 2.6, y: p.y - 0.7, width: 5.2, height: 1.4))
+        ctx.setFillColor(ink)
+        ctx.fill(CGRect(x: p.x - s * 0.15, y: p.y - s * 0.04, width: s * 0.3, height: max(1, s * 0.08)))
         continue
       }
-      let paint = shape == .square ? m.teamB : (shape == .circle ? m.teamA : m.king)
-      let path = CGMutablePath()
-      switch shape {
-      case .baton: break
-      case .circle: path.addEllipse(in: CGRect(x: p.x - 2.6, y: p.y - 2.6, width: 5.2, height: 5.2))
-      case .square: path.addRect(CGRect(x: p.x - 2.2, y: p.y - 2.2, width: 4.4, height: 4.4))
-      case .crown:
-        // a square with a crown's three points on top
-        path.addLines(between: [
-          CGPoint(x: p.x - 2.6, y: p.y + 2.6), CGPoint(x: p.x - 2.6, y: p.y - 3.4), CGPoint(x: p.x - 1.3, y: p.y - 1.6),
-          CGPoint(x: p.x, y: p.y - 3.6), CGPoint(x: p.x + 1.3, y: p.y - 1.6), CGPoint(x: p.x + 2.6, y: p.y - 3.4),
-          CGPoint(x: p.x + 2.6, y: p.y + 2.6),
-        ])
-        path.closeSubpath()
+      let king = shape == .crown, r = max(king ? 3 : 2.2, s * (king ? 0.17 : 0.12))
+      let paint = king ? m.king : piece.sent?.colour ?? (shape == .circle ? m.teamA : m.teamB)
+      ctx.setLineWidth(max(1, min(lw, r * 0.4)))
+      ctx.setStrokeColor(ink)
+      if piece.toppled == true {
+        ctx.setFillColor(color(0x16130f, 0.25))
+        ctx.addRect(CGRect(x: p.x - r * 1.4, y: p.y - r * 0.7, width: r * 2.8, height: r * 1.4))
+        ctx.drawPath(using: .fillStroke)
+        continue
       }
       ctx.setFillColor(color(paint))
-      ctx.addPath(path)
-      ctx.fillPath()
-      ctx.setStrokeColor(color(ink))
-      ctx.addPath(path)
-      ctx.strokePath()
-    }
-    if let m = marker, m.shown != false {
-      let p = point(m.x, m.y)
-      if landing == true {
-        // a drill's landing spot in its own warm colour (PitchRenderer.landingSpot)
-        ctx.setFillColor(color(Painter.land))
-        ctx.fillEllipse(in: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8))
+      if shape == .circle {
+        // as large as Team B's square reads
+        ctx.addEllipse(in: CGRect(x: p.x - r * 1.12, y: p.y - r * 1.12, width: r * 2.24, height: r * 2.24))
+      } else {
+        ctx.addRect(CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
       }
-      ctx.setStrokeColor(color(ink))
-      ctx.strokeEllipse(in: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8))
+      ctx.drawPath(using: .fillStroke)
+      if king {
+        ctx.setFillColor(ink)
+        ctx.addLines(between: [
+          CGPoint(x: p.x - r, y: p.y - r), CGPoint(x: p.x - r, y: p.y - r * 1.9), CGPoint(x: p.x - r * 0.5, y: p.y - r * 1.35),
+          CGPoint(x: p.x, y: p.y - r * 1.9), CGPoint(x: p.x + r * 0.5, y: p.y - r * 1.35),
+          CGPoint(x: p.x + r, y: p.y - r * 1.9), CGPoint(x: p.x + r, y: p.y - r),
+        ])
+        ctx.closePath()
+        ctx.fillPath()
+      }
+    }
+    // the aim's line, pale on ink inside the plate, and the thrower's arrow head
+    if let t = thrower {
+      let from = point(t.x, t.y)
+      if let marker {
+        ctx.saveGState()
+        ctx.clip(to: inside)
+        for (paint, width) in [(ink, lw * 2.4), (color(m.mono ? 0xffffff : 0xfff6c8), lw)] {
+          ctx.setStrokeColor(paint)
+          ctx.setLineWidth(width)
+          ctx.move(to: from)
+          ctx.addLine(to: point(marker.x, marker.y))
+          ctx.strokePath()
+        }
+        ctx.restoreGState()
+      }
+      let a = s * 0.22, y = min(from.y, inside.maxY - a * 1.6)
+      ctx.setFillColor(color(0xffffff))
+      ctx.setStrokeColor(ink)
+      ctx.setLineWidth(lw)
+      ctx.addLines(between: [CGPoint(x: from.x, y: y - a), CGPoint(x: from.x + a, y: y + a * 0.9), CGPoint(x: from.x - a, y: y + a * 0.9)])
+      ctx.closePath()
+      ctx.drawPath(using: .fillStroke)
     }
   }
 }
@@ -159,56 +211,41 @@ extension PitchScene {
 /// The minimap's colours in a scene (palette.js NIGHT.skin and NEON.skin
 /// hud.mapGround, and the pieces in their scene's light).
 struct MapPaint {
-  let ink, paper, ground, line, teamA, teamB, king: Int
+  /// `rough`: the ground round the pitch, inside the plate's line; `king` the king's face.
+  let ink, rough, ground, line, teamA, teamB, king: Int
   let drop: (rgb: Int, a: Double)
+  var mono = false
   static func of(_ look: String, _ surface: Surface) -> MapPaint {
+    func dark(_ g: [(rough: Int, pitch: Int, line: Int)]) -> (rough: Int, pitch: Int, line: Int) {
+      switch surface {
+      case .grass, .grid, .foam, .regolith: g[0]
+      case .sand: g[1]
+      case .snow: g[2]
+      }
+    }
+    func day(_ g: GroundColors) -> MapPaint {
+      MapPaint(ink: dayInk, rough: g.rough, ground: g.pitch, line: g.line, teamA: 0xf2b705, teamB: 0x8e44ad, king: dayPaper, drop: (dayInk, 1))
+    }
     switch look {
     case "forge":
-      return MapPaint(ink: ModePaint.line, paper: ModePaint.dark, ground: ModePaint.ash,
-                      line: ModePaint.line, teamA: ModePaint.amber, teamB: ModePaint.violet, king: ModePaint.red,
-                      drop: (ModePaint.dark, 0.45))
+      // the page's controls keep the day's ink; the little map takes the floor's colours
+      return MapPaint(ink: dayInk, rough: Forge.paint("rough"), ground: Forge.paint("pitch"), line: Forge.paint("line"),
+                      teamA: 0xf2b705, teamB: 0x8e44ad, king: dayPaper, drop: (dayInk, 1))
     case "night":
-      let g: (Int, Int) =
-        switch surface {
-        case .grass, .grid, .foam: (0x284a3b, 0xe6f8ff)
-        case .sand, .regolith: (0x6e6452, 0xfff3dc)
-        case .snow: (0x9fb4d3, 0x1f5fd0)
-        }
-      return MapPaint(
-        ink: 0xdbe9ff, paper: 0x0d1424, ground: g.0, line: g.1, teamA: 0xf2b705, teamB: 0xb07ad0,
-        king: 0xf4cf6a, drop: (0x000000, 0.55))
+      let g = dark([(0x1a3329, 0x284a3b, 0xe6f8ff), (0x554c3e, 0x6e6452, 0xfff3dc), (0x61779c, 0x9fb4d3, 0x1f5fd0)])
+      return MapPaint(ink: 0xdbe9ff, rough: g.rough, ground: g.pitch, line: g.line, teamA: 0xf2b705, teamB: 0x6c3483,
+                      king: 0x0d1424, drop: (0xdbe9ff, 1))
     case "neon":
-      let g: (Int, Int) =
-        switch surface {
-        case .grass, .grid, .foam: (0x0a2a33, 0xc8fdff)
-        case .sand, .regolith: (0x30200a, 0xfff0c8)
-        case .snow: (0x1c2a48, 0xffffff)
-        }
-      return MapPaint(
-        ink: 0x5ff0ff, paper: 0x02050a, ground: g.0, line: g.1, teamA: 0xffc94a, teamB: 0xcf8bff,
-        king: 0xff5c9d, drop: (0x2be4ff, 0.35))
+      let g = dark([(0x02070b, 0x0a2a33, 0xc8fdff), (0x070502, 0x30200a, 0xfff0c8), (0x03060d, 0x1c2a48, 0xffffff)])
+      return MapPaint(ink: 0xc8fdff, rough: g.rough, ground: g.pitch, line: g.line, teamA: 0xf2b705, teamB: 0x6c3483,
+                      king: 0x02050a, drop: (0xc8fdff, 1))
     case "bw":
-      // the Playdate's map: 1-bit, Team A white circles, Team B black squares
-      return MapPaint(
-        ink: 0x000000, paper: 0xffffff, ground: 0xffffff, line: 0x000000, teamA: 0xffffff, teamB: 0x000000,
-        king: 0x000000, drop: (0x000000, 1))
-    case _ where Daylit.looks.contains(look):
-      let g = Daylit.ground(look, surface)
-      return MapPaint(
-        ink: dayInk, paper: dayPaper, ground: g.pitch, line: g.line, teamA: 0xf2b705, teamB: 0x8e44ad, king: dayInk,
-        drop: (dayInk, 1))
-    default:
-      let ground: Int = switch surface {
-      case .foam, .regolith: GroundColors(surface).pitch
-      case .grass: 0x6bb146
-      case .sand: 0xe8cf98
-      case .grid, .snow: 0xd3dfec
-      }
-      return MapPaint(
-        ink: dayInk, paper: dayPaper, ground: ground,
-        line: dayWhite, teamA: 0xf2b705, teamB: 0x8e44ad, king: dayInk,
-        drop: (dayInk, 1))
+      // 1-bit: Team A white circles, Team B black squares
+      return MapPaint(ink: 0x000000, rough: 0xffffff, ground: 0xffffff, line: 0x000000, teamA: 0xffffff, teamB: 0x000000,
+                      king: 0xffffff, drop: (0x000000, 1), mono: true)
+    case _ where Daylit.looks.contains(look): return day(Daylit.ground(look, surface))
+    default: return day(GroundColors(surface))
     }
   }
 }
-private let dayInk = ink, dayPaper = paper, dayWhite = white
+private let dayInk = ink, dayPaper = paper

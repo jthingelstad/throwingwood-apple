@@ -79,11 +79,50 @@ import Testing
         frames += 1
       }
       #expect(replay.ended && replay.info.done && !replay.info.differs, "\(replay.info) after \(frames)")
+      // the header's clock tells the race's time, though a replay runs none
+      #expect(!mode.racing || shown.raceMs > 0)
       // the throw to go is played too, and is no "throw" of the log
       let togo = match.actions.contains { (try? JSONNode.parse($0.text))?["type"]?.string == "togo" } ? 1 : 0
       #expect(replay.board.landings == match.throwCount + togo, "\(replay.board.landings) of \(match.throwCount)")
       #expect(try replay.board.engine.hash() == match.hashes.last)
       replay.close()
+    }
+  }
+
+  /// A game with other people comes from the api instead, by its mode's name (REPLAY in a
+  /// mode's games).
+  @Test(arguments: [HandGame.Mode.kingrace, .baseball, .power])
+  func aGameWithOthersPlaysFromWhatTheApiKeeps(_ mode: HandGame.Mode) async throws {
+    var body = ""
+    try temporary { defaults, dir in
+      let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      let match = try played(game, mode, throwing: true, throwsMade: 6)
+      let log = zip(match.actions, match.hashes).map { JS.object([("a", .raw($0)), ("h", .string($1))]) }
+      body = JS.object([
+        ("pitch", .string("abcdefgh23")), ("v", .int(3)), ("variant", .string(mode.variant ?? "")),
+        ("replay", .object([
+          ("v", .int(1)), ("n", .int(1)), ("start", .string(match.start)), ("log", .array(log)),
+          ("engine", .string(match.engine)), ("snap", .string(match.final ?? "")),
+        ])),
+      ]).ascii
+    }
+    // the screen test's answer (OnlineReplayTests says how it is made)
+    if mode == .power, let folder = ProcessInfo.processInfo.environment["REPLAY_FIXTURES"] {
+      try body.write(toFile: folder + "/mode-replay.json", atomically: true, encoding: .utf8)
+    }
+    let answer = try JSONNode.parse(body)
+    let replay = try await OnlineReplay.open(pitch: "abcdefgh23", n: 1, appVersion: "test", catalog: .development()) {
+      try ReplayAnswer.read(answer, pitch: "abcdefgh23", n: 1, variant: mode.variant)
+    }
+    replay.setSpeed(4)
+    for _ in 0..<40_000 where !replay.ended { try replay.tick(0.05) }
+    #expect(replay.ended && replay.info.done && !replay.info.differs && replay.board.need?.kind == "over")
+    replay.close()
+    // another mode's name gets nothing
+    await #expect(throws: ReplayRefusal.missing(1)) {
+      try await OnlineReplay.open(pitch: "abcdefgh23", n: 1, appVersion: "test", catalog: .development()) {
+        try ReplayAnswer.read(answer, pitch: "abcdefgh23", n: 1, variant: "other")
+      }
     }
   }
 }

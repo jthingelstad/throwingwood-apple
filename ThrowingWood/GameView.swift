@@ -43,8 +43,12 @@ struct WoodButton: GameButtonStyle {
   var accent = false
   /// pt each side of the words (a button that must keep to a frame takes less)
   var side: CGFloat = 14
+  /// White, on a tab's page (the web's `.lk-big`); a card's are paper.
+  var page = false
+  /// A card's one go button across it (the web's `.card .btn.go.wide`: 26 at 56 tall).
+  var big = false
   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
-    Face(configuration: configuration, accent: accent, side: side)
+    Face(configuration: configuration, accent: accent, side: side, page: page, big: big)
   }
   /// A style cannot read the environment itself, and a button that will not act
   /// must not look as if it will (the web's .btn:disabled).
@@ -52,14 +56,16 @@ struct WoodButton: GameButtonStyle {
     let configuration: ButtonStyleConfiguration
     let accent: Bool
     let side: CGFloat
+    let page: Bool
+    let big: Bool
     @Environment(\.isEnabled) private var enabled
     var body: some View {
-      configuration.label.font(.custom("LondrinaSolid-Black", size: 20, relativeTo: .headline))
+      configuration.label.font(.custom("LondrinaSolid-Black", size: big ? 26 : 20, relativeTo: .headline))
         // one line, shrinking where the larger text sizes would not fit it: never a word
         // broken across lines (START as STAR / T at AX3, the 2026-11-22 review pictures)
         .lineLimit(1).minimumScaleFactor(0.5)
-        .frame(minHeight: TW.touch - 8).padding(.horizontal, side)
-        .modifier(Plate(accent: accent, inset: 4))
+        .frame(minHeight: big ? TW.touch : TW.touch - 8).padding(.horizontal, side)
+        .modifier(Plate(fill: page ? .white : nil, accent: accent, inset: 4))
         .offset(y: configuration.isPressed && enabled ? 2 : 0)
         .opacity(enabled ? 1 : 0.55)
     }
@@ -91,7 +97,7 @@ struct GameView: View {
     GeometryReader { geometry in
       ZStack {
         if let pitch = model.pitch {
-          let playing = model.screen == .practice || model.screen == .match || model.screen == .replay
+          let playing = model.screen == .practice || model.screen == .match
           #if targetEnvironment(macCatalyst)
           let live = playing && !model.mac.showControls
           #else
@@ -142,13 +148,13 @@ struct GameView: View {
             case .howTo: HowToCard(model: model)
             case .practiceMenu: PracticeMenu(model: model)
             case .practice: practice(wide: WideLayout.isWide(screen(geometry).size), room: meterRoom(geometry))
-            case .replay:
-              if let replay = model.replay { SoloReplayBar(model: model, replay: replay) }
             case .match:
               MatchScreen(
                 model: model, pitch: pitch, revision: model.revision, playing: model.playing)
+                .throwCue(model)
+                .id(ObjectIdentifier(pitch))
             case .menu:
-              if let online = model.online {
+              if let online = model.online, model.replay == nil {
                 OnlineMenu(model: model, online: online)
               } else {
                 MatchMenu(model: model, pitch: pitch)
@@ -206,7 +212,7 @@ struct GameView: View {
     }
     .throwingWoodOpening(
       onHome: model.screen == .home && model.homePath.isEmpty && model.error == nil
-        && model.notice == nil && model.update != .updateToKeepPlaying && model.webReplay == nil)
+        && model.notice == nil && model.update != .updateToKeepPlaying && model.replayRefusal == nil && !model.replayLoading)
     // clear of an iPad window's controls (WindowControls.swift)
     .background(WindowControlsRoom().ignoresSafeArea())
     #if targetEnvironment(macCatalyst)
@@ -258,7 +264,26 @@ struct GameView: View {
           model?.receiveMove(target)
         }, feedback: { [model = self.model] report, done in
           AnyView(ModeFeedback(model: model, report: report, done: done))
-        }, strip: { AnyView(ScoreStrip($0)) }, feel: { [weak model = self.model] in model?.feedback.attach($0) })
+        }, strip: { AnyView(ScoreStrip($0)) }, feel: { [weak model = self.model] in model?.feedback.attach($0) },
+          tray: { AnyView(TrayView(perform: $2, pitch: $0, revision: $0.revision, tray: $1, grouped: false)) },
+          said: { AnyView(ModeSaid(pitch: $0, own: $1, bare: $2, revision: $0.revision)) },
+          menu: { [model = self.model] in AnyView(ModeMenuCard(model: model, menu: $0)) },
+        replay: { replay, run, close in
+          AnyView(GeometryReader { g in
+            ReplayBar(replay: replay, view: nil, sheet: false, run: run, close: close)
+              .environment(\.screenGeometry, screen(g))
+          })
+        }, paid: { AnyView(ModePaidView(paid: $0, signIn: $1)) },
+          controls: { pitch, wanted in
+            switch wanted {
+            case .bot(let speed, let skip): AnyView(BotButtons(pitch: pitch, speed: speed, skip: skip))
+            case .skip(let skip):
+              AnyView(Button(action: skip) { Text(gameText("SKIP")) }
+                .buttonStyle(WoodButton()).accessibilityLabel(gameText("Skip playback")))
+            case .placing(let need, let bar, let run): AnyView(PlacingPanel(pitch: pitch, n: need, bar: bar, perform: run))
+            case .placingOne(let team, let left, let bar, let place): AnyView(PlaceOnePanel(team: team, left: left, bar: bar, place: place))
+            }
+          })
         .id(route.id)
         .interactiveDismissDisabled()
       }
@@ -282,7 +307,6 @@ struct GameView: View {
       // answer counts); signing out forgets the emotes' preview
       model.emotesAccountChanged(signedIn: id != nil)
     }
-    .sheet(item: $model.webReplay) { WebReplaySheet(url: $0.url).ignoresSafeArea() }
     .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
       if let url = activity.webpageURL { model.join(url.absoluteString) }
     }
@@ -357,6 +381,7 @@ struct GameView: View {
     ) {
       Button("OK") { model.notice = nil }
     }
+    .modifier(ReplayNotice(model: model, shows: !model.gamesOpen))
   }
 
   /// The feedback card's kind in the simulator's "report" and "feedback" reviews (else the
@@ -404,7 +429,72 @@ struct GameView: View {
         .overlay {
           MeterReader(model: model, pitch: pitch, need: nil, playing: pitch.playing, revision: model.revision)
         }
+        .throwCue(model)
     }
+  }
+}
+
+/// What a mode's board says as Kubb's does: the last throw's verdict, or the turn's card.
+private struct ModeSaid: View {
+  let pitch: PitchSession, own: Bool, bare: Bool
+  /// The pitch is no observed object: without this a result stayed up after it had gone.
+  let revision: Int
+  @Environment(\.racePage) private var page
+  var body: some View {
+    let _ = revision
+    VStack(spacing: 8) {
+      if pitch.kingWarning {
+        Text(KingWords.inTheWay).font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5))
+          .accessibilityIdentifier("kingWarning")
+      }
+      if let line = pitch.advantageLine { AdvantageChip(text: line) }
+      words
+    }
+  }
+  @ViewBuilder private var words: some View {
+    if let result = pitch.result, bare {
+      Verdict(result: result, row: page.width > page.height).chips
+    } else if let result = pitch.result {
+      Verdict(result: result, row: page.width > page.height)
+    } else if pitch.cueShows {
+      if pitch.togoCue {
+        card(HandoffWords.title(name: "", own: true), TogoWords.line(pitch.need))
+      } else if let c = pitch.cue {
+        card(HandoffWords.title(c, own: own), HandoffWords.line(c, at: pitch.railAt),
+             SeatWords.handoffFirst(thrower: c.thrower, cpu: c.throwerCpu, level: c.throwerLevel))
+      } else if let c = pitch.passCue {
+        card(HandoffWords.pass(c).title, HandoffWords.pass(c).line)
+      } else if let c = pitch.settleCue {
+        card(HandoffWords.title(name: c.toName, own: own), HandoffWords.line(c, kind: pitch.need?.kind ?? "raise"))
+      }
+    }
+  }
+
+  private func card(_ title: String, _ line: String, _ first: String? = nil) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(title).cardTitle(28).lineLimit(1).minimumScaleFactor(0.6)
+      Text(line).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+      if let first {
+        Text(first).font(bodyFont(16, relativeTo: .callout)).foregroundStyle(Color.woodMuted)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .frame(maxWidth: 380, alignment: .leading)
+    .modifier(Plate(inset: 12))
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("hand.turn")
+  }
+}
+
+/// The advantage line while a throw is aimed (the web's `.adv`): paper with a thin ink edge.
+struct AdvantageChip: View {
+  let text: String
+  var body: some View {
+    Text(text).font(bodyFont(14, .heavy, relativeTo: .footnote)).tracking(0.7).lineLimit(1)
+      .foregroundStyle(Color.woodInk).padding(.horizontal, 10).padding(.vertical, 2)
+      .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 4))
+      .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: 2))
+      .accessibilityIdentifier("advantage-line")
   }
 }
 
@@ -412,7 +502,8 @@ struct GameView: View {
 /// engine's flag, then each off word first, inverted, 18 pt, with an arrow for its
 /// direction (VerdictWords.arrow: down for SHORT and LOW, up for LONG and HIGH, left and
 /// right for PULLED, a wavy line for SHAKY, a clock hand for SLOW), then the on-target
-/// words as small chips after it, then the rest. Told by inversion and arrow, never by
+/// words as small chips after it, then the rest, each on its own plate over the pitch (the
+/// web's `.flag`, `.verdicts` and `.rest`). Told by inversion and arrow, never by
 /// colour alone. VoiceOver reads it as one element, the off words first; it is
 /// announced once when it comes (GameView).
 struct Verdict: View {
@@ -424,61 +515,92 @@ struct Verdict: View {
   var cut = Cut.full
   /// The flag beside the words and the rest, for a wide, short room.
   var row = false
+  @Environment(\.reportViewport) private var viewport
+  @Environment(\.racePage) private var page
   var body: some View {
     Group {
       if row {
-        HStack(spacing: 8) {
+        VerdictRow {
           flag
-          VStack(alignment: .leading, spacing: 6) { words; rest }
+          rowWords
+          rest
         }
       } else {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(spacing: 6) {
           flag
           if cut != .flag || result.headline == nil { words }
           if cut == .full { rest }
         }
       }
     }
-    .padding(.horizontal, 10).padding(.vertical, 8)
-    .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-    .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-    .background(
-      RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodDrop)
-        .offset(x: TW.controlShadow, y: TW.controlShadow))
     .allowsHitTesting(false)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(VerdictWords.spoken(flag: result.headline, words: result.words, rest: result.shownRest))
   }
-  // the caption strip online beside a linear meter on its side is as narrow
-  // as 112.6 pt (the SE): a long flag (HELICOPTER) shrinks, never truncates
+  /// The words and the line under them (the web's Baseball, which hides `.flag`).
+  var chips: some View {
+    Group {
+      if row { VerdictRow { rowWords; rest } } else { VStack(spacing: 6) { words; rest } }
+    }
+      .frame(maxWidth: .infinity)
+      .allowsHitTesting(false)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(VerdictWords.spoken(flag: result.headline, words: result.words, rest: result.shownRest))
+  }
+  /// The web's `.flag`: 28 px on a phone, 30 on its side, a twentieth of a wide page, 46 at most.
+  private var flagSize: CGFloat {
+    let w = max(viewport.width, page.width), h = max(viewport.height, page.height)
+    return w > h && h <= 460 ? 30 : min(46, max(28, w * 0.05))
+  }
   @ViewBuilder private var flag: some View {
     if let flag = result.headline {
-      Text(flag).font(displayFont(29, relativeTo: .title)).foregroundStyle(Color.woodInk)
+      Text(flag).font(displayFont(flagSize, relativeTo: .title))
+        .foregroundStyle(Color.woodPaper)
+        // a long flag (HELICOPTER) in a narrow place shrinks, never truncates
         .lineLimit(1).minimumScaleFactor(0.6)
+        .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 6)
+        .background(Color.woodInk, in: RoundedRectangle(cornerRadius: 6))
+        .background(RoundedRectangle(cornerRadius: 6).fill(Color.woodInk.opacity(0.45)).offset(x: 4, y: 4))
     }
   }
-  private var words: some View {
-    FlowRow(spacing: 6) {
-      ForEach(Array(result.words.enumerated()), id: \.offset) { _, word in
-        if word.offTarget {
-          HStack(spacing: 6) {
-            if let a = VerdictWords.arrow(word.text) { VerdictArrow(arrow: a).frame(width: 14, height: 14) }
-            Text(word.displayed).font(bodyFont(18, .black, relativeTo: .body)).tracking(18 * 0.04)
-              .lineLimit(1).minimumScaleFactor(0.7)
-          }
-          .foregroundStyle(Color.woodPaper)
-          .padding(.horizontal, 10).padding(.vertical, 5)
-          .background(Color.woodInk, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-        } else {
-          Text(word.displayed).modifier(Chip())
+  @ViewBuilder private var words: some View {
+    if !result.words.isEmpty { FlowRow(spacing: 6, centred: true) { wordChips } }
+  }
+  @ViewBuilder private var rowWords: some View {
+    if !result.words.isEmpty { FlowRow(spacing: 6) { wordChips }.layoutValue(key: VerdictRow.Words.self, value: true) }
+  }
+  private var wordChips: some View {
+    ForEach(Array(result.words.enumerated()), id: \.offset) { _, word in
+      if word.offTarget {
+        HStack(spacing: 6) {
+          if let a = VerdictWords.arrow(word.text) { VerdictArrow(arrow: a).frame(width: 14, height: 14) }
+          Text(word.displayed).font(bodyFont(18, .black, relativeTo: .body)).tracking(18 * 0.05)
+            .lineLimit(1).minimumScaleFactor(0.7)
         }
+        .foregroundStyle(Color.woodPaper)
+        .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 5)
+        .background(Color.woodInk, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+        .background(RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodInk.opacity(0.45)).offset(x: 3, y: 3))
+      } else {
+        Text(word.displayed).tracking(14 * 0.04).modifier(Small(fill: .woodPaper, inset: 9))
       }
     }
   }
   @ViewBuilder private var rest: some View {
-    if let rest = result.shownRest, !rest.isEmpty {
-      Text(VerdictWords.restDrawn(rest)).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
-        .fixedSize(horizontal: false, vertical: true)
+    if let line = result.shownRest, !line.isEmpty {
+      Text(VerdictWords.restDrawn(line)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        .modifier(Small(fill: HomeLook.wood, inset: 10))
+    }
+  }
+
+  /// The web's `.chip` and `.rest`.
+  private struct Small: ViewModifier {
+    let fill: Color, inset: CGFloat
+    func body(content: Content) -> some View {
+      content.font(bodyFont(14, .heavy, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
+        .padding(.horizontal, inset).padding(.vertical, 2)
+        .background(fill, in: RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: 2))
     }
   }
 }
@@ -523,10 +645,62 @@ struct VerdictArrow: View {
   }
 }
 
-/// Views in a row, wrapping onto the next line where the width runs out.
+/// The verdict in a row (the web's `.verdict-row .center`): the flag whole, the words in
+/// what is left of its line, the rest on the next line where it has no room.
+private struct VerdictRow: Layout {
+  struct Words: LayoutValueKey { static let defaultValue = false }
+  private let gap: CGFloat = 6
+
+  private func frames(_ subviews: Subviews, width: CGFloat) -> (size: CGSize, frames: [CGRect]) {
+    let least = subviews.map { s -> CGFloat in
+      s[Words.self] && width.isFinite ? s.sizeThatFits(.zero).width : min(width, s.sizeThatFits(.unspecified).width)
+    }
+    var lines: [[Int]] = [], used: CGFloat = 0
+    for i in subviews.indices {
+      if !lines.isEmpty, used + gap + least[i] <= width { lines[lines.count - 1].append(i); used += gap + least[i] }
+      else { lines.append([i]); used = least[i] }
+    }
+    var out = [CGRect](repeating: .zero, count: subviews.count), y: CGFloat = 0, wide: CGFloat = 0
+    var rows: [(ClosedRange<Int>, CGFloat)] = []
+    for line in lines {
+      let own = line.reduce(-gap) { $0 + least[$1] + gap }
+      var x: CGFloat = 0, high: CGFloat = 0
+      for i in line {
+        let room = subviews[i][Words.self] && width.isFinite ? least[i] + width - own : least[i]
+        let size = subviews[i].sizeThatFits(.init(width: room, height: nil))
+        out[i] = CGRect(x: x, y: y, width: size.width, height: size.height)
+        x += size.width + gap
+        high = max(high, size.height)
+      }
+      for i in line { out[i].origin.y += (high - out[i].height) / 2 }
+      rows.append((line[0]...line[line.count - 1], x - gap))
+      wide = max(wide, x - gap)
+      y += high + gap
+    }
+    for (line, w) in rows { for i in line { out[i].origin.x += (wide - w) / 2 } }
+    return (CGSize(width: wide, height: max(0, y - gap)), out)
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    frames(subviews, width: proposal.width ?? .infinity).size
+  }
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for (s, f) in zip(subviews, frames(subviews, width: proposal.width ?? .infinity).frames) {
+      s.place(at: CGPoint(x: bounds.minX + f.minX, y: bounds.minY + f.minY), proposal: .init(f.size))
+    }
+  }
+}
+
+/// Views in a row, wrapping onto the next line where the width runs out. Asked for no width
+/// at all, it is as wide as its widest view.
 struct FlowRow: Layout {
   var spacing: CGFloat = 6
+  /// Each line in the middle.
+  var centred = false
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    if proposal.width == 0 {
+      return CGSize(width: subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0, height: 0)
+    }
     let width = proposal.width ?? .infinity
     var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
     for s in subviews {
@@ -543,18 +717,24 @@ struct FlowRow: Layout {
     return CGSize(width: min(widest, width), height: y + line)
   }
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    var x = bounds.minX, y = bounds.minY, line: CGFloat = 0
+    var y = bounds.minY, row: [(LayoutSubview, CGSize)] = []
+    func place() {
+      let wide = row.reduce(-spacing) { $0 + $1.1.width + spacing }
+      var x = bounds.minX + (centred ? max(0, (bounds.width - wide) / 2) : 0)
+      for (s, d) in row {
+        s.place(at: CGPoint(x: x, y: y), proposal: .init(width: min(d.width, bounds.width), height: d.height))
+        x += d.width + spacing
+      }
+      y += (row.map(\.1.height).max() ?? 0) + spacing
+      row = []
+    }
     for s in subviews {
       let d = s.sizeThatFits(.init(width: bounds.width, height: nil))
-      if x > bounds.minX && x + d.width > bounds.maxX {
-        y += line + spacing
-        x = bounds.minX
-        line = 0
-      }
-      s.place(at: CGPoint(x: x, y: y), proposal: .init(width: min(d.width, bounds.width), height: d.height))
-      x += d.width + spacing
-      line = max(line, d.height)
+      let taken = row.reduce(0) { $0 + $1.1.width + spacing }
+      if !row.isEmpty && taken + d.width > bounds.width { place() }
+      row.append((s, d))
     }
+    place()
   }
 }
 

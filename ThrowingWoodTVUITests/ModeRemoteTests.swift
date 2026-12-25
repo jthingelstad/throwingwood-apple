@@ -131,10 +131,7 @@ import XCTest
     Thread.sleep(forTimeInterval: 0.5)
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(eventually(3) { board.exists && ["POWER", "RELEASE"].contains(board.label) }, "Select throws: \(focusName(app))")
-    Thread.sleep(forTimeInterval: 0.6)
-    XCUIRemote.shared.press(.select)
-    Thread.sleep(forTimeInterval: 0.4)
-    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(throwBaton(app), "a baton left the hand")
   }
 
   /// The app in a saved game of this bundle's, every throw short, or the one that fells the king.
@@ -197,7 +194,7 @@ import XCTest
   private func play(_ row: String, _ mode: String, opening: String? = nil) throws {
     continueAfterFailure = false
     let app = tvApp()
-    app.launchEnvironment["TW_TEST_THROW"] = opening
+    app.launchEnvironment["TW_TEST_THROW"] = opening ?? "short"
     try fresh(app, mode)
     open(app, row, mode, "start")
     throwsOnSelect(app, "a new game", asked: opening.map { $0 == "won" } ?? false)
@@ -302,10 +299,7 @@ import XCTest
         swinging = eventually(2) { board.exists && ["POWER", "RELEASE"].contains(board.label) }
       }
       XCTAssertTrue(swinging, "Select throws: \(when), baton \(baton)")
-      Thread.sleep(forTimeInterval: 0.6)
-      XCUIRemote.shared.press(.select)
-      Thread.sleep(forTimeInterval: 0.4)
-      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(throwBaton(app), "a baton left the hand: \(when), baton \(baton)")
     }
   }
 }

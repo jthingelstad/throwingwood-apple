@@ -30,8 +30,9 @@ extension GameModel {
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let reviewEmotes { return reviewEmotes }
     #endif
+    if let replay { return replay.emotes }
     if let online { return online.emotes }
-    return sealed == nil ? localEmotes : nil
+    return sealed == nil && bots == nil ? localEmotes : nil
   }
 
   /// The Emotes button may show (the web's `mayEmote`; the review pictures' always).
@@ -41,14 +42,14 @@ extension GameModel {
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewEmotes != nil { return true }
     #endif
-    return emotes?.may == true
+    return replay == nil && emotes?.may == true
   }
 
   /// Where this device's own emotes play with no pitch: the near place while a solo
   /// match, a Backyard game or a practice is open (its menu and cards over it included);
   /// none on a pitch, a shared match or away from a match, so what plays goes.
   func syncLocalEmotes() {
-    let mine = online == nil && sealed == nil && inMatch
+    let mine = replay == nil && online == nil && sealed == nil && bots == nil && inMatch
     let place: EmotePlace? = mine ? .near : nil
     if localEmotes.local != place { localEmotes.local = place }
     if !mine, localEmotes.on, online == nil { emoteOpen = false }
@@ -61,6 +62,17 @@ extension GameModel {
     configurePlayerEmotes(emotes)
     wireBotEmotes(emotes)
     emotes.turn(emotesShown)
+  }
+
+  /// Where a replay's own emotes play again: seen and heard, never sent. The crowd's
+  /// place holds it open, and the match's places are the replay's to give.
+  func replayEmotes() -> PitchEmotes {
+    let emotes = PitchEmotes()
+    emotes.soundOn = { [weak self] in self?.feedback.emoteSound == true }
+    emotes.soundOut = { [weak self] cue in self?.feedback.emote(cue) }
+    emotes.local = .crowd
+    emotes.turn(emotesShown)
+    return emotes
   }
 
   private func configurePlayerEmotes(_ emotes: PitchEmotes) {
@@ -118,6 +130,7 @@ extension GameModel {
     let on = emotesShown
     online?.emotes.turn(on)
     localEmotes.turn(on)
+    replay?.emotes?.turn(on)
     if emotes?.on != true { emoteOpen = false }
   }
 
@@ -204,7 +217,8 @@ struct EmoteLayer: View {
   var body: some View {
     EmotePlacesView(
       emotes: emotes,
-      spots: .phone(size: screen.size, safe: screen.safe, upright: !screen.wide, headerBottom: model.headerBottom)
+      spots: .phone(size: screen.size, safe: screen.safe, upright: !screen.wide,
+                    headerBottom: screen.wide ? model.headerBottom : model.cueBottom ?? model.headerBottom)
     )
     .accessibilitySortPriority(4)
     if open, model.emoteOpen, model.emoteMay {
@@ -220,9 +234,9 @@ extension GameModel {
   var modeEmotes: ModeEmoteDisplay {
     ModeEmoteDisplay(enabled: { [weak self] in self?.emotesShown == true }, configure: { [weak self] emotes in
       self?.configurePlayerEmotes(emotes)
-    }, layer: { [weak self] emotes, swinging, foot in
+    }, layer: { [weak self] emotes, swinging, place in
       guard let self else { return AnyView(EmptyView()) }
-      return AnyView(ModeReactions(model: self, emotes: emotes, swinging: swinging, foot: foot))
+      return AnyView(ModeReactions(model: self, emotes: emotes, swinging: swinging, place: place))
     })
   }
 }
@@ -231,11 +245,11 @@ private struct ModeReactions: View {
   let model: GameModel
   let emotes: PitchEmotes
   let swinging: Bool
-  /// How far down the screen the score reaches: the button stands under it.
-  let foot: CGFloat
+  /// The button's frame in the screen's points (ModeFoot).
+  let place: CGRect
   var body: some View {
     GeometryReader { geometry in
-      let under = foot - geometry.frame(in: .global).minY + 6
+      let origin = geometry.frame(in: .global).origin
       let screen = ScreenGeometry(size: geometry.size)
       ZStack(alignment: .topLeading) {
         EmotePlacesView(emotes: emotes,
@@ -243,7 +257,8 @@ private struct ModeReactions: View {
         if emotes.buttonShown {
           EmoteButton(model: model, emotes: emotes, round: true)
             .opacity(swinging ? EmoteTune.swingDim : 1)
-            .padding(.leading, 10).padding(.top, max(screen.wide ? 74 : 105, under))
+            .frame(width: place.width, height: place.height)
+            .offset(x: place.minX - origin.x, y: place.minY - origin.y)
           if model.emoteOpen {
             EmotePicker(model: model, emotes: emotes)
               .environment(\.screenGeometry, screen)
@@ -287,15 +302,14 @@ struct EmoteButton: View {
           .opacity(resting ? 0.45 : 1)
           .contentShape(Circle())
       } else {
-        art.frame(width: 40, height: 36)
-          .frame(width: 52, height: TW.touch)
-          .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-          .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-          .background(
-            RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.black.opacity(0.25)).offset(y: 2))
-          .overlay { if resting { EmoteRestRing(until: emotes.restUntil) } }
+        // the end card's head: a 48 ring of ink (the web's .end-head .emote-btn)
+        art.frame(width: 32, height: 29)
+          .frame(width: TW.touch, height: TW.touch)
+          .background(Circle().fill(Color.woodPaper))
+          .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: TW.line))
+          .overlay { if resting { EmoteRestRing(until: emotes.restUntil, round: true) } }
           .opacity(resting ? 0.45 : 1)
-          .contentShape(Rectangle())
+          .contentShape(Circle())
       }
     }
     .buttonStyle(.gamePlain)
@@ -529,7 +543,7 @@ struct EmotePicker: View {
           .background(EmoteLook.grass)
           .clipShape(RoundedRectangle(cornerRadius: 14))
           .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.woodInk, lineWidth: TW.line))
-          .background(RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.25)).offset(y: 3))
+          .background(RoundedRectangle(cornerRadius: 14).fill(Color.woodDrop).offset(x: TW.controlShadow, y: TW.controlShadow))
           .offset(x: at.x, y: at.y)
           .accessibilityElement(children: .contain)
           .accessibilityLabel(EmoteWords.title)

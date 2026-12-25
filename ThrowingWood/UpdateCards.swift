@@ -8,8 +8,8 @@ import UIKit
 // /versions.json says (UpdateCheck, KubbPitch), taught on the surface where it matters, in
 // three calm states (docs/ONLINE.md "Telling a player to update"):
 //
-// - an update is available: a quiet line at the head of home's play card, with UPDATE;
-//   it never stands in the way of play;
+// - an update is available: a quiet line on Home and on Pitches, with UPDATE; it never
+//   stands in the way of play;
 // - update to play online: PLAY ONLINE opens one card that says why, with UPDATE and HOME;
 //   the computer and practice play on;
 // - update to keep playing (only if the owner sets it, off by default): one card on
@@ -25,6 +25,7 @@ extension GameModel {
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = Self.reviewUpdate {
         update = review
+        settings = updates.settings
         return
       }
     #endif
@@ -73,8 +74,28 @@ struct UpdateButton: View {
   }
 }
 
-/// Pick a pitch's quiet line under its head: the words in the muted body type, UPDATE
-/// plain beside them.
+/// PLAY's notices, the first screen's: a newer version in the App Store and the site's
+/// announcement, on one card above the shown mode's (a phone) or under the hello (wide).
+/// Nothing to say, nothing there.
+struct HomeNotices: View {
+  let model: GameModel
+  let wide: Bool
+  var body: some View {
+    let update = model.update == .available
+    if update || model.announcement != nil {
+      VStack(alignment: .leading, spacing: 6) {
+        if update { HomeUpdateLine(model: model) }
+        if let text = model.announcement { HomeAnnouncementLine(model: model, text: text) }
+      }
+      .modifier(HomeCard(wide: wide))
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("home-notices")
+    }
+  }
+}
+
+/// A quiet line on Home and under Pick a pitch's head: the words in the muted body type,
+/// UPDATE plain beside them.
 struct HomeUpdateLine: View {
   let model: GameModel
   var body: some View {
@@ -118,6 +139,7 @@ struct HomeAnnouncementLine: View {
       }
       .buttonStyle(.gamePlain).foregroundStyle(Color.woodMuted)
       .accessibilityLabel(UpdateWords.closeAnnouncement)
+      .accessibilityIdentifier("close-announcement")
     }
     .accessibilityElement(children: .contain)
   }

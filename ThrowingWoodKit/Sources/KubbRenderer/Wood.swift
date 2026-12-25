@@ -21,8 +21,8 @@ private let pitchStakes = [0.0, 4, 8].flatMap { y in
 struct Paint {
   typealias Band = (lo: Double, hi: Double, rgb: Int)
   let bands: [Band]
-  /// The king's painted head (the web's crown).
-  let head: Int
+  /// The king's painted head (the web's crown); nil: the head is the body's own.
+  let head: Int?
   /// What a kubb's head band carries ("stars", "cross", "wave", "cheese") and in what.
   let detail: String, detailRgb: Int
   /// The king's mark ("star", "northstar", "cross", "cheese") and its colour.
@@ -32,6 +32,12 @@ struct Paint {
   init?(_ set: String) {
     guard let p = Self.sets[set] else { return nil }
     self = p
+  }
+
+  /// A mode's own set (the Forge's iron): bands on the kubbs and nothing painted on the king.
+  init(bands: [Band]) {
+    self.bands = bands
+    (head, detail, detailRgb, emblem, emblemRgb) = (nil, "", 0, "", 0)
   }
 
   private init(_ w: Wire.Set) {
@@ -242,6 +248,13 @@ extension Painter {
                        qw: 1, qx: 0, qy: 0, qz: 0)
       solids.append(Solid(item, projection.c, halfSize: V3(box.hx, box.hy, box.hz)))
     }
+    // Power's boulder, standing (PowerMarks.swift): a piece like the rest, hiding and hidden
+    for rock in scene.marks?.rocks ?? [] where rock.up && marker == nil {
+      let p = PowerMarks.turn(rock.x, rock.y, scene.neighboursTurned)
+      let item = Piece(id: "boulder\(rock.id)", kind: "rock", team: nil, x: p.x, y: p.y,
+                       z: projection.height(p.x, p.y) + rock.hz + rock.lift(reduced: false), qw: 1, qx: 0, qy: 0, qz: 0)
+      solids.append(Solid(item, projection.c, halfSize: V3(rock.half, rock.half, rock.hz)))
+    }
     if let fire {
       let item = Piece(id: "campfire", kind: "campfire", team: nil, x: fire.x, y: 4,
                        z: projection.height(fire.x, 4) + 0.45, qw: 1, qx: 0, qy: 0, qz: 0)
@@ -334,7 +347,7 @@ extension Painter {
     let notch = s.notch ?? kingNotch
     let stake = item.kind == "stake"
     // a scene paints the whole body (the night's glowing set, the neon's solids)
-    let paint = pp.isDay ? Paint(set) : nil
+    let paint = pp.own ?? (pp.isDay ? Paint(set) : nil)
     let lit = pp.litOf?(item)
     let edge = lit?.ink ?? pp.outline
     let tones = item.sent.map { .painted($0.colour) } ?? (item.first == true ? ParkPaint.read?.first.tones : nil) ?? (stake ? pp.stake : (king ? pp.kingWood : pp.wood))
@@ -443,7 +456,7 @@ extension Painter {
             }
           }
           if king {
-            if let paint { fill(teeth(0.66), pigment(paint.head)) }
+            if let head = paint?.head { fill(teeth(0.66), pigment(head)) }
             band(0.66, 0.73, pp.kingMark)
             if tall >= 40 && !dark {
               stroke(path([at(0, 0.6), at(1, 0.6)], closed: false), pp.kingMark, width * 0.7)
@@ -461,7 +474,7 @@ extension Painter {
             }
             for b in paint?.bands ?? [] { band(b.lo, b.hi, pigment(b.rgb)) }
           }
-          if !narrow, let paint, tall >= (king ? 40 : 34), !king || !dark {
+          if !narrow, let paint, !(king ? paint.emblem : paint.detail).isEmpty, tall >= (king ? 40 : 34), !king || !dark {
             let b = paint.bands[0]
             let lo = king ? 0.73 : b.lo
             let hi = king ? notch : b.hi
@@ -529,7 +542,7 @@ extension Painter {
   // with no bands (Jamie, 2026-11-20: "Batons are always plain and never
   // changed for the set."); the end cap shows its turn in flight.
   private func baton(_ s: Solid, width: Double, paint pp: PiecePaint) {
-    let tones = pp.wood
+    let tones = pp.batonWood ?? pp.wood
     let c = s.piece.center
     let axis = s.axes[2]
     func section(_ t: Double, radius: Double) -> [CGPoint] {

@@ -252,7 +252,7 @@ struct MakePitchCard: View {
         }.buttonStyle(WoodButton(side: 10))
       }
     } else {
-      TextField(PlaceWords.townPrompt, text: $search)
+      TextField(PlaceWords.townPrompt, text: $search, prompt: fieldPrompt(PlaceWords.townPrompt))
         .textFieldStyle(.roundedBorder).font(bodyFont(17, relativeTo: .body))
         .textContentType(.addressCity).autocorrectionDisabled()
         .onChange(of: search) { _, text in look(text) }

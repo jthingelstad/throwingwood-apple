@@ -206,9 +206,52 @@ final class GroundMaterial {
 }
 
 extension Painter {
-  func terrainPatches() {
-    guard let ground = projection.terrain, !ground.flat, !mono else { return }
-    paintTerrainContours(GroundMaterial.drawing(ground))
+  /// The ground's own tones, or nil where it is the same everywhere (the Beach, the Court,
+  /// Techno, the speedway) and in black and white.
+  private var patchedGround: PitchGround? {
+    guard let ground = projection.terrain, ground.patched, !mono else { return nil }
+    return ground
+  }
+
+  /// The pitch, on the ground round it (`rough`): where the ground has patches they cover
+  /// everything out to the end of the engine's samples, and a pitch's stripes are drawn only
+  /// where there are none, or on the Tournament's grass (the web's terrain.js and world.js).
+  func patchedPitch(pitch: Int, rough: Int, stripe: Int?, always: Bool, alpha: Double = 1) {
+    let ground = patchedGround
+    if let g = ground {
+      let far = V2(g.x0 + Double(g.nx - 1) * g.step, g.y0 + Double(g.ny - 1) * g.step)
+      fill(quad(g.x0, g.y0, far.x, far.y), rough)
+    }
+    fill(quad(-2.5, 0, 2.5, 8), pitch, alpha: alpha)
+    if let stripe, always || ground == nil {
+      for x in [-2.5, -0.5, 1.5] { fill(quad(x, 0, x + 1, 8), stripe) }
+    }
+    guard let g = ground else { return }
+    paintTerrainContours(GroundMaterial.drawing(g))
+    if g.scene == "mars" { dust(g) }
+  }
+
+  /// Mars's short streaks of dust, two in every sample's square.
+  private func dust(_ g: PitchGround) {
+    let marks = CGMutablePath(), side = projection.turned ? -1.0 : 1.0
+    func at(_ x: Double, _ y: Double) -> V3 { side < 0 ? V3(-x, 8 - y, 0) : V3(x, y, 0) }
+    for j in 0..<(g.ny - 1) {
+      for i in 0..<(g.nx - 1) {
+        for n in 0..<2 {
+          let seed = (g.seed ?? 0) + 103 * (j * g.nx + i) + n * 13
+          func roll(_ k: Int) -> Double { woodHash(UInt32(truncatingIfNeeded: seed + k)) }
+          let x = g.x0 + (Double(i) + 0.5 + roll(0) - 0.5) * g.step
+          let y = g.y0 + (Double(j) + 0.5 + roll(1) - 0.5) * g.step
+          let w = 0.017 + 0.027 * roll(2)
+          guard let a = projection.project(at(x, y)), let b = projection.project(at(x + w, y + w * 0.2)),
+            a.x >= 0, a.x <= projection.size.width, a.y >= 0, a.y <= projection.size.height
+          else { continue }
+          marks.move(to: a)
+          marks.addLine(to: b)
+        }
+      }
+    }
+    stroke(marks, 0x693e30, 0.48 * projection.k, alpha: 0.42)
   }
 
   func paintTerrainContours(_ material: GroundMaterial) {
@@ -216,7 +259,10 @@ extension Painter {
     ctx.saveGState()
     ctx.setShouldAntialias(false)
     for (i, band) in paths.enumerated() where !band.isEmpty {
-      fill(band, i > material.levels ? white : ink, alpha: 0.018 * Double(abs(i - material.levels)))
+      // each tone is three levels of every channel lighter or darker, whatever is under it
+      let tone = i - material.levels, step = abs(tone) * 3
+      ctx.setBlendMode(tone > 0 ? .plusLighter : .difference)
+      fill(band, step << 16 | step << 8 | step)
     }
     ctx.restoreGState()
   }

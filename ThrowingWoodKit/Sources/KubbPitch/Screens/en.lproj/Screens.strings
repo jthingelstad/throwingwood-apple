@@ -198,6 +198,7 @@
 "ACTION" = "ACTION";
 "ADD A PIN" = "ADD A PIN";
 "ADD BOT" = "ADD BOT";
+"ADVANTAGE LINE {0} M" = "ADVANTAGE LINE {0} M";
 "AIM" = "AIM";
 "ALL" = "ALL";
 "ALL BADGES" = "ALL BADGES";
@@ -646,6 +647,7 @@
 "Final · Baseball Kubb · {0} innings" = "Final · Baseball Kubb · {0} innings";
 "Final, on kings" = "Final, on kings";
 "Final, throw-off" = "Final, throw-off";
+"Final, {0} to {1}" = "Final, {0} to {1}";
 "Find by tag" = "Find by tag";
 "Find it under Following on Pick a pitch." = "Find it under Following on Pick a pitch.";
 "Find it under Following." = "Find it under Following.";
@@ -705,9 +707,11 @@
 "Game over" = "Game over";
 "Game {0}" = "Game {0}";
 "Game {0} of best of {1}" = "Game {0} of best of {1}";
+"Game {0}: {1}" = "Game {0}: {1}";
 "Games" = "Games";
 "Games and replays" = "Games and replays";
 "Games you play or watch show here, with who was in them and where." = "Games you play or watch show here, with who was in them and where.";
+"Games: {0} to finish" = "Games: {0} to finish";
 "Germany Flag Bearer" = "Germany Flag Bearer";
 "Get a note when it is your turn." = "Get a note when it is your turn.";
 "Get a note when it is your turn. This setting applies to all your devices." = "Get a note when it is your turn. This setting applies to all your devices.";
@@ -1071,6 +1075,7 @@
 "No game here. Nobody is playing on this pitch now." = "No game here. Nobody is playing on this pitch now.";
 "No games here for 90 days, so its stakes came up." = "No games here for 90 days, so its stakes came up.";
 "No games here for 90 days. Its games are kept, but no new game starts here. Start a pitch of your own." = "No games here for 90 days. Its games are kept, but no new game starts here. Start a pitch of your own.";
+"No games of {0} yet." = "No games of {0} yet.";
 "No games yet" = "No games yet";
 "No house pitches right now." = "No house pitches right now.";
 "No match here" = "No match here";
@@ -1105,6 +1110,7 @@
 "No profile yet." = "No profile yet.";
 "No profile yet. Make one so players see your name and king." = "No profile yet. Make one so players see your name and king.";
 "No regulars yet." = "No regulars yet.";
+"No replay of game {0}" = "No replay of game {0}";
 "No run" = "No run";
 "No runs for {0} this half." = "No runs for {0} this half.";
 "No score sheet:" = "No score sheet:";
@@ -1316,7 +1322,6 @@
 "Pick another name. That one isn't kind." = "Pick another name. That one isn't kind.";
 "Pick any kubb. Touch it or drag it to the end to stand it on." = "Pick any kubb. Touch it or drag it to the end to stand it on.";
 "Pick one of the kings." = "Pick one of the kings.";
-"Pick one to save your profile." = "Pick one to save your profile.";
 "Pick these once. They stay with the pitch. The game's options are in the lobby." = "Pick these once. They stay with the pitch. The game's options are in the lobby.";
 "Pick {0}" = "Pick {0}";
 "Pitch" = "Pitch";
@@ -1338,6 +1343,7 @@
 "Pitches you play on most" = "Pitches you play on most";
 "Pixel Meltdown" = "Pixel Meltdown";
 "Place your kubb" = "Place your kubb";
+"Place {0}." = "Place {0}.";
 "Placing the punishment kubb" = "Placing the punishment kubb";
 "Play" = "Play";
 "Play 10 games on one pitch." = "Play 10 games on one pitch.";
@@ -1905,6 +1911,7 @@
 "The match starts in {0}" = "The match starts in {0}";
 "The match was not recorded:" = "The match was not recorded:";
 "The modes' badges did not load:" = "The modes' badges did not load:";
+"The next match starts in {0} seconds." = "The next match starts in {0} seconds.";
 "The open games could not be loaded just now." = "The open games could not be loaded just now.";
 "The other pitches come back when you are online." = "The other pitches come back when you are online.";
 "The other side" = "The other side";
@@ -2339,6 +2346,8 @@
 "You pulled up stakes. Its games stay in each player's game log." = "You pulled up stakes. Its games stay in each player's game log.";
 "You put {0} out" = "You put {0} out";
 "You send these in a match. Tap one to take it off." = "You send these in a match. Tap one to take it off.";
+"You vs {0}" = "You vs {0}";
+"You vs {0} {1}s" = "You vs {0} {1}s";
 "You were signed out because your account signed in on another device." = "You were signed out because your account signed in on another device.";
 "You were signed out. Sign in again to make this pitch." = "You were signed out. Sign in again to make this pitch.";
 "You win" = "You win";
@@ -2410,6 +2419,7 @@
 "baseball.Away" = "Away";
 "baseball.Home" = "Home";
 "baton" = "baton";
+"baton hits {0}%" = "baton hits {0}%";
 "baton {0}" = "baton {0}";
 "batons" = "batons";
 "batons {0} to {1}" = "batons {0} to {1}";
@@ -2533,6 +2543,7 @@
 "selected, " = "selected, ";
 "seven" = "seven";
 "six" = "six";
+"somebody" = "somebody";
 "sound index unavailable" = "sound index unavailable";
 "surface" = "surface";
 "surfaces" = "surfaces";
@@ -2580,6 +2591,8 @@
 "your player" = "your player";
 "zero" = "zero";
 "{0}  ONE KUBB TO PLACE" = "{0}  ONE KUBB TO PLACE";
+"{0}  PUNISHMENT KUBB {1} OF {2}" = "{0}  PUNISHMENT KUBB {1} OF {2}";
+"{0}  RAISE {1} OF {2}" = "{0}  RAISE {1} OF {2}";
 "{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBS TO PLACE";
 "{0} BADGES" = "{0} BADGES";
 "{0} BASE {1}" = "{0} BASE {1}";
@@ -2709,6 +2722,7 @@
 "{0} throws first · bot" = "{0} throws first · bot";
 "{0} throws {1}" = "{0} throws {1}";
 "{0} times" = "{0} times";
+"{0} to pick from, swipe for more." = "{0} to pick from, swipe for more.";
 "{0} to {1}" = "{0} to {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} took {1} field and {2} base kubbs.";
 "{0} toppled the king early" = "{0} toppled the king early";
@@ -2737,6 +2751,7 @@
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} to update Throwing Wood before this pitch can start.";
 "{0} {1} to {2}" = "{0} {1} to {2}";
 "{0} {1}S FOR THEM." = "{0} {1}S FOR THEM.";
+"{0} · Old rules, no chips" = "{0} · Old rules, no chips";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · newest first";
 "{0} · played here" = "{0} · played here";
@@ -2758,6 +2773,7 @@
 "{0}'s level" = "{0}'s level";
 "{0}'s pitch" = "{0}'s pitch";
 "{0}'s time. {1}." = "{0}'s time. {1}.";
+"{0}'s turn" = "{0}'s turn";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} of {3} in {4}";
 "{0}, game {1}" = "{0}, game {1}";
 "{0}, optional" = "{0}, optional";
@@ -2768,10 +2784,12 @@
 "{0}. Show all modes" = "{0}. Show all modes";
 "{0}. Try again" = "{0}. Try again";
 "{0}. Your profile" = "{0}. Your profile";
+"{0}. {1} to pick from, swipe for more." = "{0}. {1} to pick from, swipe for more.";
 "{0}: how well the computer plays" = "{0}: how well the computer plays";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} of 5 kubbs down";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} of 5 kubbs down, {2} batons{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} of 5 kubbs down, {2} baton{3}";
+"{0}: {1} of {2} batons" = "{0}: {1} of {2} batons";
 "{0}: {1} plays" = "{0}: {1} plays";
 "{0}: {1}. Choose another" = "{0}: {1}. Choose another";
 "{0}{1}. Carry on where you left off, or start a new one." = "{0}{1}. Carry on where you left off, or start a new one.";

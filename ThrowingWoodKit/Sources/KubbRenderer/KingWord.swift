@@ -60,7 +60,7 @@ import UIKit
 }
 
 extension UIColor {
-  fileprivate convenience init(paint p: SkinPaint) { self.init(red: p.r, green: p.g, blue: p.b, alpha: p.a) }
+  convenience init(paint p: SkinPaint) { self.init(red: p.r, green: p.g, blue: p.b, alpha: p.a) }
 }
 
 extension KingMoment.Clock {

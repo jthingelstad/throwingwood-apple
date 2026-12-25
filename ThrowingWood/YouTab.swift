@@ -150,13 +150,18 @@ struct YouTab: View {
 
   var body: some View {
     let account = model.account.account
-    TabPage(title: YouTabWords.title, wide: wide, titleID: "you-title", back: back, head: head(account).map { AnyView($0) }) {
+    // wide, the face and the name head the left column (the web's .lk-you grid)
+    let inside = wide && account != nil
+    TabPage(
+      title: YouTabWords.title, wide: wide, titleID: "you-title", back: back,
+      head: inside ? nil : head(account).map { AnyView($0) }, bare: inside
+    ) {
       EmptyView()
     } content: {
       ScrollView {
         paper(account)
-          .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 24)
-          .frame(maxWidth: wide ? 1100 : PickLayout.width, alignment: .leading)
+          .padding(.horizontal, wide ? 26 : 16).padding(.top, inside ? 22 : 14).padding(.bottom, wide ? 32 : 24)
+          .frame(maxWidth: wide ? .infinity : PickLayout.width, alignment: .leading)
           .frame(maxWidth: .infinity)
       }
     }
@@ -206,13 +211,16 @@ struct YouTab: View {
         VStack(alignment: .leading, spacing: 2) {
           PopTitle(text: card?.name ?? YouTabWords.title, size: 36)
             .accessibilityIdentifier(card == nil ? "you-title" : "profile-name")
-          if let tag = account.tag, Tags.read(tag) != nil { TagCopy(tag: tag, id: "account-tag") }
-          if let card {
-            let line = YouWords.kingLine(avatar: Art.avatarName(card.king), city: card.city?.text)
-            if !line.isEmpty {
-              Text(line).font(bodyFont(15, .bold, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("profile-line")
+          // the tag, COPY and the king's line on one line, wrapping (the web's .lk-you-tagline)
+          FlowRow(spacing: 10) {
+            if let tag = account.tag, Tags.read(tag) != nil { TagCopy(tag: tag, id: "account-tag", small: true) }
+            if let card {
+              let line = YouWords.kingLine(avatar: Art.avatarName(card.king), city: card.city?.text)
+              if !line.isEmpty {
+                Text(line).font(bodyFont(15, .bold, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
+                  .fixedSize(horizontal: false, vertical: true)
+                  .accessibilityIdentifier("profile-line")
+              }
             }
           }
         }
@@ -227,6 +235,7 @@ struct YouTab: View {
       if wide {
         HStack(alignment: .top, spacing: 32) {
           VStack(alignment: .leading, spacing: 16) {
+            head(account)
             if account.card == nil { make }
             if let numbers { stats(numbers) }
             if account.card != nil { acts(account) }
@@ -338,13 +347,13 @@ struct YouTab: View {
       } label: {
         Text(YouTabWords.edit).frame(maxWidth: .infinity)
       }
-      .buttonStyle(WoodButton())
+      .buttonStyle(WoodButton(page: true))
       .accessibilityIdentifier("account-card-edit")
       if let tag = account.tag, let link = Tags.link(tag) {
         ShareLink(item: link) {
           Text(YouTabWords.share).frame(maxWidth: .infinity)
         }
-        .buttonStyle(WoodButton())
+        .buttonStyle(WoodButton(page: true))
         .accessibilityIdentifier("profile-share")
       }
     }
@@ -423,8 +432,8 @@ struct BadgesTab: View {
             Text(EmoteWords.loading).helperText()
           }
         }
-        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 24)
-        .frame(maxWidth: wide ? 1100 : PickLayout.width, alignment: .leading)
+        .padding(.horizontal, wide ? 26 : 16).padding(.top, wide ? 2 : 14).padding(.bottom, wide ? 32 : 24)
+        .frame(maxWidth: wide ? .infinity : PickLayout.width, alignment: .leading)
         .frame(maxWidth: .infinity)
       }
     }
@@ -479,7 +488,7 @@ struct BadgesTab: View {
       shown = b.modeBadge ? "mode." + b.id : b.id
     } label: {
       VStack(spacing: 4) {
-        BadgeCoin(badge: b.id, level: b.level, size: wide ? 72 : 84, steps: b.steps, faded: true, modeBadge: b.modeBadge)
+        BadgeCoin(badge: b.id, level: b.level, size: 84, steps: b.steps, faded: true, modeBadge: b.modeBadge)
           .padding(.bottom, 2)
         Text(b.displayName).font(displayFont(17, relativeTo: .headline)).multilineTextAlignment(.center)
           .lineLimit(2).minimumScaleFactor(0.8)

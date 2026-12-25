@@ -8,16 +8,11 @@ import XCTest
   func testAWatchedThrowShowsNoMeter() throws {
     // a file of the test's own: no other test, and no later run, opens into this match
     let own = UUID()
-    let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "watched-throw", withExtension: "json"))
-    let folder = try appFolder().appending(path: "tmp")
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    try FileManager.default.copyItem(at: fixture, to: folder.appending(path: "review-kept-\(own).json"))
+    let folder = try Self.keep(own)
     let app = XCUIApplication()
     defer {
       app.terminate()
-      for end in [".json", "-trail.jsonl"] {
-        try? FileManager.default.removeItem(at: folder.appending(path: "review-kept-\(own)\(end)"))
-      }
+      Self.forget(own, in: folder)
     }
 
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
@@ -65,8 +60,22 @@ import XCTest
     return nil
   }
 
+  /// The match in the app's folder, for `KEPT_MATCH_REVIEW` to open; `forget` takes it away.
+  static func keep(_ own: UUID) throws -> URL {
+    let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "watched-throw", withExtension: "json"))
+    let folder = try appFolder().appending(path: "tmp")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.copyItem(at: fixture, to: folder.appending(path: "review-kept-\(own).json"))
+    return folder
+  }
+  static func forget(_ own: UUID, in folder: URL) {
+    for end in [".json", "-trail.jsonl"] {
+      try? FileManager.default.removeItem(at: folder.appending(path: "review-kept-\(own)\(end)"))
+    }
+  }
+
   /// The app's own folder. In the simulator it is beside this runner's.
-  private func appFolder() throws -> URL {
+  private static func appFolder() throws -> URL {
     var here = URL(filePath: NSHomeDirectory())
     while here.lastPathComponent != "Application", here.path != "/" { here.deleteLastPathComponent() }
     for folder in try FileManager.default.contentsOfDirectory(at: here, includingPropertiesForKeys: nil) {

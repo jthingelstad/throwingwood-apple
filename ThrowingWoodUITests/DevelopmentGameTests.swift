@@ -98,6 +98,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchArguments = ["-TW4", "-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
     if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
+    app.launchEnvironment["TW_TEST_THROW"] = "best"
     app.launchEnvironment["TW4_TEST_GAME"] = UUID().uuidString
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)["hand." + id].firstMatch }
@@ -119,21 +120,16 @@ import XCTest
     XCTAssertTrue(element("board").waitForExistence(timeout: 12))
     picture("lag")
     XCTAssertTrue(element("status").waitForExistence(timeout: 12))
-    // Batting needs a throw's three presses on time, which a hosted runner cannot promise:
-    // one waited half a minute there. On request, with the pictures.
+    XCTAssertTrue(app.throwBaton(), "a baton left the hand")
+    // Until this side bats takes a minute: on request, with the pictures.
     if ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] != nil {
       // Throw and pass over the computer's throws until this side bats.
       let end = Date().addingTimeInterval(120)
       while Date() < end, !(element("board").exists && element("status").label.contains(batting)) {
         if element("batFirst").exists { picture("choose"); tap("batFirst") }
         else if element("skipBot").exists { element("skipBot").tap() }
-        else if element("board").exists {
-          element("board").tap()
-          Thread.sleep(forTimeInterval: 2.1)
-          if element("board").exists { element("board").tap() }
-          Thread.sleep(forTimeInterval: 0.8)
-          if element("board").exists { element("board").tap() }
-        } else { Thread.sleep(forTimeInterval: 0.5) }
+        else if element("board").exists { XCTAssertTrue(app.throwBaton(), "a baton left the hand") }
+        else { Thread.sleep(forTimeInterval: 0.5) }
       }
       XCTAssertTrue(element("status").label.contains(batting), element("status").label)
       picture("bat")
@@ -198,10 +194,18 @@ import XCTest
       if !element.isHittable { app.swipeUp() }
       element.tap()
     }
+    if ProcessInfo.processInfo.environment["TW_MODE_TURNED"] != nil { XCUIDevice.shared.orientation = .landscapeLeft }
+    defer { XCUIDevice.shared.orientation = .portrait }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
     HomeModesTests.open(app, "speed")
     tap(control("hand.resume").waitForExistence(timeout: 3) ? "hand.resume" : "hand.game.kingrace")
+    XCTAssertTrue(control("emote-button").waitForExistence(timeout: 10))
+    Thread.sleep(forTimeInterval: 5)  // past GO, with the whole foot up
+    let foot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    foot.name = "mode-foot-emotes"
+    foot.lifetime = .keepAlways
+    add(foot)
     tap("emote-button")
     XCTAssertTrue(control("emote-picker").waitForExistence(timeout: 6))
     if port != nil {

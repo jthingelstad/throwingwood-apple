@@ -107,6 +107,19 @@ import Testing
     }
   }
 
+  /// V on your own turn: the engine's camera behind the thrower, and the whole pitch again.
+  @Test func vChangesTheView() throws {
+    defer { WholePitch.chosen = nil }
+    let p = Self.large[0], app = try session()
+    app.sideView(size: p.size, safe: p.safe)
+    guard WholePitch.shows(on: p.size) else { return }
+    #expect(app.shownCamera.kind == WholePitch.kind)
+    app.flipWhole()
+    #expect(app.shownCamera == app.camera)
+    app.flipWhole()
+    #expect(app.shownCamera.kind == WholePitch.kind)
+  }
+
   /// The raise, a punishment kubb and the other side's throw keep the engine's cameras.
   @Test func theOtherScenesKeepTheirOwnCamera() throws {
     let p = Self.large[0]
@@ -204,7 +217,7 @@ import Testing
   /// The web's sizes for a race's header on a computer's page (speed/style.css).
   @Test func theRaceHeaderIsTheWebsSizeOnAComputer() {
     let phone = RaceHeader.Sizes.of(CGSize(width: 393, height: 852)), mac = RaceHeader.Sizes.of(CGSize(width: 1440, height: 900))
-    #expect(phone == .init() && RaceHeader.Sizes.of(.zero) == phone && !phone.middle)
+    #expect(abs(phone.clock - 58.95) < 0.01 && RaceHeader.Sizes.of(.zero) == .init() && !phone.middle)
     #expect(mac.clock == 84 && mac.minePip == 33 && mac.theirPip == 25 && mac.mine == 20 && mac.middle)
     #expect(mac.place == 72 && mac.tile == 60 && mac.plate == 456)
     let less = RaceHeader.Sizes.of(CGSize(width: 1180, height: 820))

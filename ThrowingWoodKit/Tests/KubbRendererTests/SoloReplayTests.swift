@@ -173,6 +173,26 @@ import Testing
     #expect(replay.board.playbackProgress == at, "a paused throw does not move")
   }
 
+  /// Paused while the engine still computes a throw, NEXT THROW goes on all the same.
+  @Test func nextThrowWhileAThrowIsComputed() throws {
+    let replay = try SoloReplay(match: try finished(), appVersion: "test")
+    replay.board.sliceBudgetMs = 0.5  // keep it in the engine even on a fast host
+    var n = 0
+    while !replay.stepping, n < 100_000 {
+      try replay.tick(1.0 / 30)
+      n += 1
+    }
+    try #require(replay.stepping)
+    replay.setPlaying(false)
+    let at = replay.info.thrown
+    try replay.nextThrow()
+    for _ in 0..<20_000 where replay.stepping || replay.board.playing || replay.info.thrown < at + 2 { try replay.tick(1.0 / 30) }
+    let held = replay.info
+    #expect(held.thrown == at + 2 && !replay.playing, "that throw and the next")
+    for _ in 0..<120 { try replay.tick(1.0 / 30) }
+    #expect(replay.info == held, "and it holds there")
+  }
+
   @Test func nextThrowDuringARaiseEndsItAndKeepsTheMatch() throws {
     let match = try finished()
     let replay = try SoloReplay(match: match, appVersion: "test")

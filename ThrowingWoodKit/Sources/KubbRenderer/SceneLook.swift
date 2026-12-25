@@ -117,6 +117,10 @@ struct PiecePaint {
   var teamBands = true
   /// A plain baton's shaded side (Black & White's `batonShade`); the outline when nil.
   var batonShade: Int? = nil
+  /// A mode's own set, painted instead of the match's (the Forge's iron).
+  var own: Paint? = nil
+  /// The batons' wood where it is not the kubbs' (the Forge: plain wood beside iron).
+  var batonWood: Tones? = nil
 
   static let dayWood = Tones(
     top: 0xf6e4bf, light: 0xecd2a0, shade: 0xb88a4f, end: 0xe2bf86, endShade: 0xa87a42,

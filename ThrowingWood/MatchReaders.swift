@@ -38,6 +38,10 @@ struct MeterReader: View {
         element(frames.meter)
           .accessibilityLabel(MeterWords.spokenMeter(watching: watching, hand: pitch.throwsHand))
           .accessibilitySortPriority(1)
+        if TimedThrowInput.tested {
+          Color.clear.frame(width: 2, height: 2).accessibilityElement()
+            .accessibilityLabel(String(model.batonsThrown)).accessibilityIdentifier("hand.thrown")
+        }
         if !watching {
           // the THROW button BoardView draws (web 3.1.15): THROW, then POWER, then RELEASE
           let b = model.throwButton(

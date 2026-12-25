@@ -15,9 +15,12 @@ import SwiftUI
 /// Tilt. STAND has no plate since the timed throw (two fingers walk the stance), so its
 /// element has no picture.
 struct TrayView: View {
-  let model: GameModel, pitch: PitchSession, revision: Int
+  /// Runs a change, with its fault said where this board says them.
+  let perform: @MainActor (() throws -> Void) -> Void
+  let pitch: PitchSession, revision: Int
   /// The tray on this screen (TrayFrames), in whole-screen points.
   let tray: TrayFrames
+  var grouped = true
   var wide: Bool { tray.wide }
   /// A press on a closed ARC or TILT plate (the web's tray.js bindSlide, web 3.1): past
   /// `slideSlop` along the control's way the plate opens and its control follows the
@@ -65,7 +68,7 @@ struct TrayView: View {
           .accessibilityAdjustableAction { direction in
             let s = direction == .increment ? 1 : (direction == .decrement ? -1 : 0)
             guard s != 0 else { return }
-            model.perform { try pitch.standStep(dx: Double(s) * StandPad.keyStep, dy: 0) }
+            perform { try pitch.standStep(dx: Double(s) * StandPad.keyStep, dy: 0) }
           }
           .accessibilitySortPriority(0.5)
       }
@@ -79,11 +82,23 @@ struct TrayView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(gameText("Throw set-up"))
+    .modifier(TrayGroup(on: grouped))
   }
 
-  private func tap(_ p: TrayPlate?) { model.perform { try pitch.tapPlate(p) } }
+  /// VoiceOver's "Throw set-up" round the plates. It is as large as the screen, and what lies
+  /// under it cannot be reached by VoiceOver or a test: a mode has buttons there and goes without.
+  private struct TrayGroup: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+      if on {
+        content.accessibilityElement(children: .contain).accessibilityLabel(gameText("Throw set-up"))
+      } else {
+        content
+      }
+    }
+  }
+
+  private func tap(_ p: TrayPlate?) { perform { try pitch.tapPlate(p) } }
 
   /// The closed plate's press: a tap opens it (or closes it, open), a slide along its way
   /// moves its control from where it is with no jump (the slop not counted) by the open
@@ -109,19 +124,19 @@ struct TrayView: View {
           s.span = slideSpan(p)
           s.on = true
           s.at = s.f0
-          model.perform { pitch.slide(p == .arc ? .arc : .side, to: s.f0, phase: .down) }
+          perform { pitch.slide(p == .arc ? .arc : .side, to: s.f0, phase: .down) }
         }
         s.at = PlanScale.slideTo(from: s.f0, along: Double(along - s.skip), span: Double(s.span))
         press = s
         let at = s.at
-        model.perform { pitch.slide(p == .arc ? .arc : .side, to: at, phase: .move) }
+        perform { pitch.slide(p == .arc ? .arc : .side, to: at, phase: .move) }
       }
       .onEnded { _ in
         let s = press
         press = nil
         guard let s, s.plate == p else { return tap(pitch.openPlate == p ? nil : p) }
         if s.on {
-          model.perform { pitch.slide(p == .arc ? .arc : .side, to: s.at, phase: .up) }
+          perform { pitch.slide(p == .arc ? .arc : .side, to: s.at, phase: .up) }
           if s.opened, pitch.openPlate == p { tap(nil) }
         } else if !s.slid {
           tap(pitch.openPlate == p ? nil : p)
@@ -204,7 +219,7 @@ struct TrayView: View {
     .accessibilityAdjustableAction { direction in
       let s = direction == .increment ? 1 : (direction == .decrement ? -1 : 0)
       guard s != 0 else { return }
-      model.perform {
+      perform {
         switch p {
         case .arc: try pitch.stepPlan(.arc, by: s)
         case .tilt: try pitch.stepPlan(.side, by: s)
@@ -329,29 +344,32 @@ struct TrayView: View {
         hint: PlanScale.arcHint(kubb: pitch.throwsKubb), drive: pitch.driveFraction,
         marks: pitch.arcMarks(run:),
         enabled: enabled,
-        slide: { fr, phase in model.perform { pitch.slide(.arc, to: fr, phase: phase) } },
-        step: { s in model.perform { try pitch.stepPlan(.arc, by: s) } },
+        slide: { fr, phase in perform { pitch.slide(.arc, to: fr, phase: phase) } },
+        step: { s in perform { try pitch.stepPlan(.arc, by: s) } },
         width: f.width, height: body, close: close)
     case .tilt:
       SideSlider(
         value: pitch.sideStep ?? 0, place: pitch.sidePlace, kubb: pitch.throwsKubb,
         held: pitch.held == .side ? pitch.heldFraction : nil, hint: pitch.sideHint, marks: pitch.sideMarks(run:),
         enabled: enabled,
-        slide: { fr, phase in model.perform { pitch.slide(.side, to: fr, phase: phase) } },
-        step: { s in model.perform { try pitch.stepPlan(.side, by: s) } },
+        slide: { fr, phase in perform { pitch.slide(.side, to: fr, phase: phase) } },
+        step: { s in perform { try pitch.stepPlan(.side, by: s) } },
         width: f.width, height: body, close: close)
     case .stand:
       StandPlate(
         span: pitch.standSpan, thrower: pitch.standPoint, held: pitch.standHeld, enabled: enabled,
         valueText: pitch.standValueText,
-        stand: { fx, fy, phase in model.perform { pitch.stand(fx: fx, fy: fy, phase: phase) } },
-        step: { dx, dy in model.perform { try pitch.standStep(dx: dx, dy: dy) } },
+        stand: { fx, fy, phase in perform { pitch.stand(fx: fx, fy: fy, phase: phase) } },
+        step: { dx, dy in perform { try pitch.standStep(dx: dx, dy: dy) } },
         width: f.width, height: body, close: close)
     }
   }
 }
 
 extension TrayView {
+  init(model: GameModel, pitch: PitchSession, revision: Int, tray: TrayFrames) {
+    self.init(perform: { model.perform($0) }, pitch: pitch, revision: revision, tray: tray)
+  }
   /// The tray on this screen, in whole-screen points (TrayLayout.swift, MatchLook).
   @MainActor static func frames(
     size: CGSize, safe: ScreenInsets, side: MeterSide, headerBottom: CGFloat?, stripHeight: CGFloat?

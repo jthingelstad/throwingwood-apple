@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The colours of the modes' places that the engine does not have (Baseball's ballpark): the
+# The colours the engine does not have (Baseball's ballpark, the throw with the hand): the
 # web's own, read from its source at one commit and written as data, a section per place.
 # None is typed by hand here or in Swift. scripts/vendor-places.mjs says where each is read.
 #

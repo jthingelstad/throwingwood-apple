@@ -20,6 +20,16 @@ extension Optional where Wrapped == ModeLaunch {
   public var followingHost = false
   /// Home's "Play a friend": the mode opens on its shared pitch.
   public var friend = false
+  /// GAMES on a shared pitch: Home's Games tab. Nil where there is none (a TV).
+  public var games: (@MainActor () -> Void)?
+  /// RESUME in Games: straight into this kept game (a `HandGame.Mode`).
+  public var resume: String?
+  var kept: HandGame.Mode? { resume.flatMap(HandGame.Mode.init) }
+  /// REPLAY in Games: the last game finished here (a `HandGame.Mode`), and back to Games.
+  public var replay: String?
+  var replayed: HandGame.Mode? { replay.flatMap(HandGame.Mode.init) }
+  /// REPLAY of a game played with other people: its pitch and number there, and back to Games.
+  public var again: (code: String, n: Int)?
   public let variant: String
   let playerName: String
   let access: ModeAccess
@@ -78,7 +88,13 @@ extension Optional where Wrapped == ModeLaunch {
     #if DEBUG
       // a UI test's own folder: a game another test left would open a new player's mode
       if let own = ProcessInfo.processInfo.environment["MODE_SAVES_REVIEW"], UUID(uuidString: own) != nil {
-        return URL.temporaryDirectory.appending(path: "review-modes-\(own)")
+        let folder = URL.temporaryDirectory.appending(path: "review-modes-\(own)")
+        // a kept game that cannot be read, by its game ("power")
+        if let game = ProcessInfo.processInfo.environment["MODE_SAVES_BROKEN"].flatMap(HandGame.Mode.init),
+          !FileManager.default.fileExists(atPath: folder.path) {
+          try? MatchSave(file: folder.appending(path: game.rawValue + ".json")).write("{")
+        }
+        return folder
       }
     #endif
     #if os(tvOS)
@@ -88,9 +104,10 @@ extension Optional where Wrapped == ModeLaunch {
     #endif
   }
   // A save or replay never changes hands with a sign-in or sign-out.
-  static func directory(player: Account?) -> URL {
-    guard let player else { return root }
-    return root.appending(path: "seat-" + player.id.utf8.map { String(format: "%02x", $0) }.joined())
+  static func directory(player: Account?) -> URL { directory(owner: player?.id) }
+  static func directory(owner: String?) -> URL {
+    guard let owner else { return root }
+    return root.appending(path: "seat-" + owner.utf8.map { String(format: "%02x", $0) }.joined())
   }
   public static func hasSave(_ id: String, player: Account? = nil) -> Bool {
     HandGame.Mode.allCases.contains { mode in

@@ -31,6 +31,18 @@ import Testing
     ])
   }
 
+  /// One game waits in a mode, the newest, as on the web: Speed's two share the place.
+  @Test func aNewRaceTakesThePlaceOfTheOtherOne() throws {
+    let race = try game()
+    try race.begin(.init(mode: .kingrace, level: "standard", seed: 7))
+    #expect(race.kept(.kingrace) == .resumable)
+    // the same folder, opened again
+    let next = try HandGame(appVersion: "test", defaults: race.defaults, directory: race.save(.kingrace).file.deletingLastPathComponent())
+    #expect(next.kept(.kingrace) == .resumable)
+    try next.begin(.init(mode: .many, level: "standard", seed: 7), replacing: true)
+    #expect(next.kept(.many) == .resumable && next.kept(.kingrace) == .none)
+  }
+
   @Test func someoneWhoComesInLaterHearsNoCount() throws {
     let game = try game()
     try game.begin(.init(mode: .kingrace, level: "standard", seed: 7))

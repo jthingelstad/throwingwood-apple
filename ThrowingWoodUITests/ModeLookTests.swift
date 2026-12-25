@@ -4,7 +4,8 @@ import XCTest
 /// Speed and Power as they are played: the score over the pitch, the throw, and the end
 /// card with its way back in. Every service points at port 1, so nothing leaves the
 /// simulator. German and large text are for looking at, minutes long, and run only on
-/// request: `TEST_RUNNER_TW_MODE_PICTURES=1` in xcodebuild's environment.
+/// request: `TEST_RUNNER_TW_MODE_PICTURES=1` in xcodebuild's environment, and on its side
+/// (an iPad's wide layout) with `TEST_RUNNER_TW_MODE_TURNED=1`.
 @MainActor final class ModeLookTests: XCTestCase {
   func testKingRace() { play("speed", shot: "race", parts: ["hand.raceTime"]) }
   func testKingRaceInGerman() throws { try onRequest(); play("speed", shot: "race", "de", parts: ["hand.raceTime"]) }
@@ -21,6 +22,9 @@ import XCTest
     play("power", shot: "power", text: "UICTContentSizeCategoryAccessibilityXL", parts: ["hand.power"])
   }
 
+  /// Baseball's foot from Home: the lag, and an inning.
+  func testBaseball() throws { try onRequest(); play("baseball", shot: "baseball", parts: ["hand.lineScore"]) }
+
   /// A finished game played again, both sides' throws.
   func testKingRaceReplay() throws { try onRequest(); replay("speed") }
   func testKubb99Replay() throws { try onRequest(); replay("speed", game: "many") }
@@ -30,6 +34,7 @@ import XCTest
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
+    app.launchEnvironment["TW_TEST_THROW"] = "best"
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
     func tap(_ id: String) {
@@ -60,10 +65,9 @@ import XCTest
     tap(mode == "speed" ? "hand.game." + (game ?? "kingrace") : "hand.start")
     XCTAssertTrue(control("hand.status").waitForExistence(timeout: 12))
     Thread.sleep(forTimeInterval: 4)
-    for wait in [2.1, 0.8, 9] {
-      if control("hand.board").exists { control("hand.board").tap() }
-      Thread.sleep(forTimeInterval: wait)
-    }
+    XCTAssertTrue(control("hand.board").waitForExistence(timeout: 20))
+    XCTAssertTrue(app.throwBaton(), "a baton left the hand")
+    Thread.sleep(forTimeInterval: 9)
     leave()
     app.terminate()
     open()
@@ -90,6 +94,7 @@ import XCTest
     if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
     app.launchEnvironment["SOCIAL"] = "accounts"
     app.launchEnvironment["MODE_SAVES_REVIEW"] = UUID().uuidString
+    app.launchEnvironment["TW_TEST_THROW"] = "best"
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
     func tap(_ id: String) {
@@ -106,12 +111,19 @@ import XCTest
       shotPicture.lifetime = .keepAlways
       add(shotPicture)
     }
+    if ProcessInfo.processInfo.environment["TW_MODE_TURNED"] != nil { XCUIDevice.shared.orientation = .landscapeLeft }
+    defer { XCUIDevice.shared.orientation = .portrait }
+    let looking = ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] != nil
+    // on request the hand is pictured too: the test's swing waits at each mark
     func swing() {
-      control("hand.board").tap()
-      Thread.sleep(forTimeInterval: 2.1)
-      if control("hand.board").exists { control("hand.board").tap() }
-      Thread.sleep(forTimeInterval: 0.8)
-      if control("hand.board").exists { control("hand.board").tap() }
+      if looking {
+        control("hand.board").tap()
+        picture("hand-power")
+        Thread.sleep(forTimeInterval: 1.4)
+        control("hand.board").tap()
+        picture("hand-release")
+      }
+      XCTAssertTrue(app.throwBaton(), "a baton left the hand")
     }
     func open() {
       app.launch()
@@ -149,12 +161,14 @@ import XCTest
     var thrown = 0
     while Date() < end, thrown < 3 {
       if control("hand.skipBot").exists { control("hand.skipBot").tap() }
+      else if control("hand.batFirst").exists { control("hand.batFirst").tap() }
       else if control("hand.board").exists { swing(); thrown += 1; Thread.sleep(forTimeInterval: 1); picture("throw\(thrown)") }
       else { Thread.sleep(forTimeInterval: 0.5) }
     }
     XCTAssertGreaterThan(thrown, 0)
     while Date() < end, !control("hand.board").exists {
       if control("hand.skipBot").exists { control("hand.skipBot").tap() }
+      else if control("hand.batFirst").exists { control("hand.batFirst").tap() }
       Thread.sleep(forTimeInterval: 0.4)
     }
     picture("play")
@@ -169,6 +183,20 @@ import XCTest
       tap("hand.shop")
       XCTAssertTrue(control("hand.tray").waitForNonExistence(timeout: 5))
       XCTAssertTrue(control("hand.board").waitForExistence(timeout: 5))
+    }
+    // Kubb's own foot: a plate opens large, and a tap outside closes it and throws nothing
+    if control("hand.board").exists {
+      for plate in ["Arc", "Tilt"] where language == "en" {
+        // a kubb thrown back is spun, not tilted
+        let closed = app.buttons.matching(NSPredicate(format: "label IN %@", plate == "Tilt" ? ["Tilt", "Spin"] : [plate])).firstMatch
+        XCTAssertTrue(closed.waitForExistence(timeout: 5), plate)
+        closed.tap()
+        Thread.sleep(forTimeInterval: 0.6)
+        picture(plate.lowercased())
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.45)).tap()
+        XCTAssertTrue(control("hand.board").waitForExistence(timeout: 5), "no throw was made")
+        XCTAssertTrue(control("hand.menu").isHittable, "the pause button is over the plates")
+      }
     }
     resign {
       XCTAssertTrue(control("hand.standings").exists)
@@ -199,6 +227,7 @@ import XCTest
     app.launchEnvironment["SOCIAL"] = "accounts"
     app.launchEnvironment["MODE_SAVES_REVIEW"] = UUID().uuidString
     app.launchEnvironment["HOME_MODE"] = "kubb"
+    app.launchEnvironment["TW_TEST_THROW"] = "best"
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)

@@ -8,9 +8,12 @@ public struct ModeStrip: Equatable {
   public struct Side: Equatable {
     public var name: String, face: PitchFace, team: String, pips: Int?
   }
-  public var us, them: Side
+  /// Nobody but you in a lesson.
+  public var us: Side, them: Side?
   public var pillFace: PitchFace?
   public var pillName = "", pillLine = "", counts: String?
+  /// The gold tab before the pill (`PitchSession.statusTab`).
+  public var tab: TurnTab?
 }
 
 /// Power's words (the web's modes/power/pages.js), from the engine's totals and lines.
@@ -42,6 +45,18 @@ private var powerPaper: Color { PowerLook.paper }
 private var powerGold: Color { PowerLook.color("spend") }
 private func powerFace(_ size: CGFloat) -> Font { .custom("LondrinaSolid-Black", fixedSize: size) }
 
+/// A move's icon on a paper disc in ink (the web's `.pw-disc`), 34 pt across.
+struct PowerDisc: View {
+  let id: String
+  var size: CGFloat = 34
+  var body: some View {
+    PowerIcon(id: id, size: size - 13)
+      .frame(width: size, height: size)
+      .background(powerPaper, in: Circle())
+      .overlay(Circle().strokeBorder(powerInk, lineWidth: 2.5))
+  }
+}
+
 /// Both sides' power on one scale, yours wide and theirs thin, ten cells each (the web's
 /// power/hud.js dock), with SPEND under it when a move can be bought.
 struct PowerMeters: View {
@@ -51,13 +66,30 @@ struct PowerMeters: View {
   let ready: Bool
   /// The tray is out: the pill closes it.
   var open = false
+  /// Kubbs are raised or placed: nothing is bought, and the disc would stand on them.
+  var quiet = false
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   var body: some View {
+    // the next move to save for, at its price beside the tubes (hud.js `nextUp`); not
+    // while the tray is out or a move rides the baton
+    let next = open || power.armed != nil ? nil : PowerPay.next(power.moves, have: power.power[me] ?? 0)
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .bottom, spacing: 7) {
         tube(me, width: 34, number: 30, column: 46)
         tube(me == "A" ? "B" : "A", width: 16, number: 19, column: 32)
+      }
+      .overlay(alignment: .bottomTrailing) {
+        if let next, !quiet {
+          HStack(spacing: -7) {
+            powerPaper.frame(width: 12, height: 3).overlay(Rectangle().strokeBorder(powerInk, lineWidth: 1.5).padding(-1.5))
+            PowerDisc(id: next.id)
+          }
+          .opacity(0.94)
+          .offset(x: 34 - 8 - 1, y: 17 - tall * CGFloat(next.cost) / CGFloat(max(1, power.cap)))
+          .animation(reduced ? nil : .easeOut(duration: 0.25), value: next.cost)
+          .accessibilityHidden(true)
+        }
       }
       Text((open ? gameText("Close") : gameText("Spend")).uppercased()).font(powerFace(20)).foregroundStyle(powerInk)
         .lineLimit(1).minimumScaleFactor(0.6)
@@ -102,16 +134,19 @@ struct PowerFinal: View {
   var body: some View {
     let order = me == "B" ? ["B", "A"] : ["A", "B"]
     let most = max(1, order.compactMap { power.totals?[$0]?.earned }.max() ?? 1)
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: 14) {
       ForEach(order, id: \.self) { side in
         if let t = power.totals?[side] { line(side, earned: t.earned, spent: t.spent, most: most) }
       }
       if let words = PowerWords.best(power.totals?.best, me: me, name: name) {
-        VStack(alignment: .leading, spacing: 2) {
-          if let move = power.moves.first(where: { $0.id == power.totals?.best?.move }) {
-            Text(ScreenWords.shared.label(move.name)).font(.headline)
+        HStack(spacing: 12) {
+          if let id = power.totals?.best?.move { PowerIcon(id: id, size: 60 * HandScale.of) }
+          VStack(alignment: .leading, spacing: 2) {
+            if let move = power.moves.first(where: { $0.id == power.totals?.best?.move }) {
+              Text(ScreenWords.shared.label(move.name)).font(.setupDisplay(26))
+            }
+            Text(words).font(.setup(16)).fixedSize(horizontal: false, vertical: true)
           }
-          Text(words).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
       }
@@ -132,17 +167,17 @@ struct PowerFinal: View {
           team(side).frame(width: wide)
           let used = wide * min(1, Double(spent) / Double(max(1, earned)))
           powerPaper.opacity(0.62).frame(width: max(0, wide - used)).offset(x: used)
-          powerInk.frame(width: 3).offset(x: max(0, wide - 3)).opacity(earned > 0 ? 1 : 0)
+          powerInk.frame(width: 3).offset(x: max(3, wide - 3))
         }
       }
-      .frame(height: 24)
+      .frame(height: 26)
       .clipShape(RoundedRectangle(cornerRadius: 8))
       .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(powerInk, lineWidth: 3))
     }
     .accessibilityElement(children: .combine)
   }
-  private func said(_ side: String) -> some View { Text(name(side)).bold().lineLimit(1) }
+  private func said(_ side: String) -> some View { Text(name(side)).font(.setup(16, .bold)).lineLimit(1) }
   private func numbers(_ earned: Int, _ spent: Int) -> some View {
-    Text(gameText("earned \(earned), spent \(spent)")).monospacedDigit()
+    Text(gameText("earned \(earned), spent \(spent)")).font(.setup(16)).monospacedDigit()
   }
 }

@@ -127,6 +127,32 @@ func fastTiming() -> PitchClient.Timing {
     }
   }
 
+  /// PROTOCOL.md "Ask first": who could not come along, with nobody moved.
+  @Test func whoWouldStayIsAskedBeforeAMove() async throws {
+    let t = MockTransport()
+    let pitch = try makeClient({ _ in t }, store: MemoryID("Native_Member"))
+    defer { pitch.close() }
+    pitch.speaksCards = true
+    pitch.moves = true
+    pitch.connect()
+    try await eventually { !t.sent.isEmpty }
+    t.push(#"{"t":"joined","pitch":"abcdefghjk","you":"Native_Member","role":"player","host":"Native_Member","s":5,"ts":1,"members":[],"v":0,"by":null,"doc":null,"match":null,"rev":3,"key":"KeyOfNativeMemberKeyOfNativeMembe"}"#)
+    try await pitch.ready()
+    t.onSend = { [weak t] msg in
+      guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
+      t?.push(#"{"t":"ok","re":"move","id":"\#(id)","who":["Another_Player"]}"#)
+    }
+    #expect(try await pitch.whoStays(variant: "power") == ["Another_Player"])
+    #expect(t.sent.last?["ask"]?.bool == true && t.sent.last?["to"] == nil && t.sent.last?["variant"]?.string == "power")
+    // an older pitch server refuses the question, and the pitch goes on
+    t.onSend = { [weak t] msg in
+      guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
+      t?.push(#"{"t":"error","re":"move","id":"\#(id)","code":"bad-pitch","message":"no"}"#)
+    }
+    await #expect(throws: PitchError.self) { _ = try await pitch.whoStays(variant: nil) }
+    #expect(t.sent.last?["variant"]?.isNull == true && pitch.status == .open)
+  }
+
   @Test func aCodeThatIsNotAPitchCodeIsRefusedBeforeAnySocket() {
     #expect(throws: PitchError("bad-pitch")) { _ = try makeClient({ _ in MockTransport() }, code: "ABC") }
   }

@@ -25,8 +25,6 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   public var id: String { "\(code)#\(n)" }
   /// The game's own link (the web's `gameLink`): its replay on the game's host.
   public var url: URL { PitchLink.gameURL(code: code, n: n) }
-  /// Its replay alone, as WATCH shows it.
-  public var replayURL: URL { PitchLink.replayURL(code: code, n: n) }
 
   public init(
     code: String, n: Int, at: Int, side: String?, names: [String: String], of: Int = 1,
@@ -121,14 +119,6 @@ extension PitchLink {
   public static func gameURL(code: String, n: Int) -> URL {
     PitchEndpoints.link(code, game: n)
   }
-  /// One game's replay alone (the web's embed, `/e/<code>#<n>`): read only, never
-  /// joining the pitch, which is what WATCH opens in the app (the owner, 2026-12-04:
-  /// the web's replay in the app until the app has a replay viewer of its own). On the
-  /// game's host as `PitchEndpoints.game` gives it: this machine's on a simulator, never
-  /// production while testing.
-  public static func replayURL(code: String, n: Int, on origin: URL = PitchEndpoints.game) -> URL {
-    URL(string: "\(origin.absoluteString.trimmingSuffix("/"))/e/\(code)#\(n)")!
-  }
   /// The game a link names by its fragment (`#2`), or nil.
   public static func game(in input: String) -> Int? {
     guard let frag = URLComponents(string: input.trimmingCharacters(in: .whitespacesAndNewlines))?
@@ -166,11 +156,5 @@ public enum OnlineGameWords {
     parts.append(
       g.end == nil ? gameText("Not finished") : g.winner == nil ? gameText("Over") : g.winner == g.side ? gameText("You won") : gameText("You lost"))
     return parts.joined(separator: " · ")
-  }
-}
-
-extension String {
-  fileprivate func trimmingSuffix(_ suffix: String) -> String {
-    hasSuffix(suffix) ? String(dropLast(suffix.count)) : self
   }
 }

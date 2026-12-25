@@ -52,7 +52,12 @@ public enum HeaderWords {
     {
       line += tail
     }
-    return line
+    return line + level(thrower?.throw)
+  }
+
+  /// A person's throw level other than Standard, after the line: " · easy throw".
+  public static func level(_ level: String?) -> String {
+    level == "easy" || level == "hard" ? " · " + LobbyWords.throwLine(level).lowercased() : ""
   }
 
   /// The header's line as the header shows it: a long line on a phone breaks only
@@ -127,11 +132,13 @@ public enum CountWords {
 /// tab beside WIND BACK or DRAW BACK (the 1.0 design's "Meter marks and distance"), to
 /// the nearest metre, and what VoiceOver says for the prompt and the meter.
 public enum MeterWords {
-  /// The tab: "8 M" (the engine's plan `dist`, m from the stance to the target, never
-  /// under 1), the web's distanceWords; nil where there is no distance.
+  /// The tab: "8 M", and to the tenth under 5 m ("2.6 M"; the engine's plan `dist`, m from
+  /// the stance to the target), the web's metresWords; nil where there is no distance.
   public static func distance(_ metres: Double?) -> String? {
     guard let m = metres, m.isFinite, m > 0 else { return nil }
-    return "\(max(1, Int(m.rounded()))) M"
+    let tenth = max(0.1, (m * 10).rounded() / 10)
+    guard tenth < 5 else { return "\(Int(m.rounded())) M" }
+    return ScreenWords.shared.decimal(String(format: "%.1f", tenth)) + " M"
   }
   /// Spoken: "8 metres", "1 metre".
   public static func spokenDistance(_ metres: Double?) -> String? {
@@ -284,8 +291,16 @@ public enum TogoWords {
   /// Under it while this device's baton is in and another team's is not (the web's
   /// "WAITING FOR <TEAM>", its teams joined by "and").
   public static func waiting(for teams: [String]) -> String { gameText("Waiting for ") + teams.joined(separator: gameText(" and ")) }
-  /// The coach's line on the first round: what a baton to go is for.
-  public static var hint: String { gameText("CLOSEST TO THE KING THROWS FIRST") }
+  /// The turn card's line before this device's baton (the web's HANDOFF_LINES togo, and
+  /// Baseball's own in its mode's `togo`).
+  public static func line(_ n: MatchNeed?) -> String {
+    let again = n?.again != nil
+    if n?.variant?.baseball != nil {
+      return again ? gameText("Throw again. Closest to the king bats first or last, their choice.")
+        : gameText("One baton each. Closest to the king bats first or last, their choice.")
+    }
+    return again ? gameText("Throw again. Closest to the king goes first.") : gameText("Throw to go. Closest to the king goes first.")
+  }
 
   static func name(_ r: ThrowResult, _ side: String?) -> String {
     guard let side else { return "" }

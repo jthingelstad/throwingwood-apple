@@ -115,12 +115,19 @@ extension YouPitchRow {
 struct TagCopy: View {
   let tag: String
   var id = "tag"
+  /// In a line of words (the web's .tag-text and .tag-copy), not a plate and a link.
+  var small = false
   @State private var copied = false
   @State private var timer: Task<Void, Never>?
   var body: some View {
     if let shown = Tags.read(tag) {
       HStack(spacing: 8) {
-        TagChip(tag: shown).textSelection(.enabled).accessibilityIdentifier(id)
+        if small {
+          Text(shown).font(bodyFont(14, .bold, relativeTo: .footnote).monospacedDigit()).tracking(0.5)
+            .foregroundStyle(Color.woodMuted).textSelection(.enabled).fixedSize().accessibilityIdentifier(id)
+        } else {
+          TagChip(tag: shown).textSelection(.enabled).accessibilityIdentifier(id)
+        }
         Button {
           UIPasteboard.general.string = shown
           copied = true
@@ -130,9 +137,18 @@ struct TagCopy: View {
             if !Task.isCancelled { copied = false }
           }
         } label: {
-          Text(copied ? Tags.copied : Tags.copy).font(displayFont(16, relativeTo: .callout)).underline()
-            .foregroundStyle(Color.woodInk).lineLimit(1).fixedSize()
-            .frame(minWidth: TW.touch, minHeight: TW.touch).contentShape(Rectangle())
+          if small {
+            Text(copied ? Tags.copied : Tags.copy).font(bodyFont(11, .bold, relativeTo: .caption2)).tracking(0.66)
+              .foregroundStyle(copied ? Color.woodInk : Color.woodMuted).lineLimit(1).fixedSize()
+              .padding(.horizontal, 8).padding(.vertical, 3)
+              .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(copied ? Color.woodInk : Color.woodHairline, lineWidth: 2))
+              // the plate is the web's; the touch reaches past it
+              .contentShape(Rectangle().inset(by: -12))
+          } else {
+            Text(copied ? Tags.copied : Tags.copy).font(displayFont(16, relativeTo: .callout)).underline()
+              .foregroundStyle(Color.woodInk).lineLimit(1).fixedSize()
+              .frame(minWidth: TW.touch, minHeight: TW.touch).contentShape(Rectangle())
+          }
         }
         .buttonStyle(.gamePlain)
         .accessibilityLabel(copied ? Tags.copied : Tags.copyLabel(shown))

@@ -24,7 +24,7 @@ struct JoinCodeRows: View {
       QuietButton(JoinWords.cancel) { model.screen = model.joinReturn }
     }
     Text(JoinWords.lead).fixedSize(horizontal: false, vertical: true)
-    TextField(JoinWords.label, text: $model.joinInput)
+    TextField(JoinWords.label, text: $model.joinInput, prompt: fieldPrompt(JoinWords.label))
       .font(.system(size: 18, design: .monospaced)).tracking(1.4)
       .textFieldStyle(.roundedBorder).textInputAutocapitalization(.never)
       .autocorrectionDisabled().submitLabel(.go)
