@@ -1910,6 +1910,8 @@ private struct HandLook: ButtonStyle {
 private struct HandFace: View {
   let label: ButtonStyleConfiguration.Label
   let pressed, active: Bool
+  @Environment(\.isEnabled) private var enabled
+  @Environment(\.handCard) private var card
   #if os(tvOS)
   @Environment(\.isFocused) private var focused
   #else
@@ -1928,6 +1930,9 @@ private struct HandFace: View {
       .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.setupInk, lineWidth: 3))
       .background(RoundedRectangle(cornerRadius: 6).fill(Color.setupInk).offset(x: pressed ? 0 : 3, y: pressed ? 0 : 3))
       .offset(x: pressed ? 3 : 0, y: pressed ? 3 : 0)
+      // the web's .btn:disabled. The pitch's own buttons, off for a throw at a time, keep
+      // their look
+      .opacity(card && !enabled ? 0.55 : 1)
       // round the button, not over it: a row with two lines of words fills it to the edge
       .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.black, lineWidth: focused ? 5 : 0).padding(-4))
       .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.white, lineWidth: focused ? 3 : 0).padding(-7))
