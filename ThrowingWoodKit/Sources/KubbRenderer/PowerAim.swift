@@ -340,15 +340,18 @@ struct PowerAim: View {
 
   private func ask(_ move: PowerScore.Move) -> some View {
     let k = HandScale.of
+    let words = Text(pick.words ?? PowerMoves.aim(move))
+      .font(.plate(15 * k, .semibold)).foregroundStyle(PowerLook.color("tipWords"))
     return HStack(spacing: 10) {
       PowerIcon(id: move.id, size: 50 * k)
-      Text(pick.words ?? PowerMoves.aim(move))
-        .font(.plate(15 * k, .semibold)).foregroundStyle(PowerLook.color("tipWords"))
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 13).padding(.vertical, 9)
-        .background(PowerLook.color("tip"), in: RoundedRectangle(cornerRadius: 14))
-        .frame(maxWidth: 330 * k)
-        .accessibilityIdentifier("hand.pick.words")
+      // as wide as its words, so the icon and CANCEL stand by them; longer words wrap
+      ViewThatFits(in: .horizontal) {
+        words.fixedSize()
+        words.fixedSize(horizontal: false, vertical: true).frame(maxWidth: 330 * k)
+      }
+      .padding(.horizontal, 13).padding(.vertical, 9)
+      .background(PowerLook.color("tip"), in: RoundedRectangle(cornerRadius: 14))
+      .accessibilityIdentifier("hand.pick.words")
       Button { pick.end(game, tray: true) } label: {
         Text(gameText("Cancel").uppercased()).font(powerWord(20)).foregroundStyle(PowerLook.ink)
           .lineLimit(1).padding(.horizontal, 16).frame(minHeight: 48 * k)
