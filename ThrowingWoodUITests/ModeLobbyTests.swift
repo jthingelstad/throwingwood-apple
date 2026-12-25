@@ -1,6 +1,6 @@
 import Network
 import XCTest
-// ci-screens: ModeLobby, DevelopmentGameView, KubbRenderer
+// ci-screens: ModeLobby, DevelopmentGameView
 
 /// A mode's shared pitch between games (the web's src/modes/lobby.js): the host's page and
 /// each of its buttons, the friend who comes, the friend's own side of it, and a pitch that

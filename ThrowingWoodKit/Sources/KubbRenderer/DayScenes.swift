@@ -29,14 +29,14 @@ struct DayPaint: Sendable {
     guard let sky = scene["sky"] as? [String: Any], let top = sky["top"] as? NSNumber, let low = sky["low"] as? NSNumber
     else { return nil }
     var numbers: [String: Double] = [:], lists: [String: [Int]] = [:]
-    func read(_ entry: [String: Any], _ under: String) {
+    func gather(_ entry: [String: Any], _ under: String) {
       for (k, v) in entry {
         if let n = v as? NSNumber { numbers[under + k] = n.doubleValue }
         if let list = v as? [NSNumber] { lists[under + k] = list.map(\.intValue) }
-        if let more = v as? [String: Any] { read(more, under + k + ".") }
+        if let more = v as? [String: Any] { gather(more, under + k + ".") }
       }
     }
-    read(scene["scenery"] as? [String: Any] ?? [:], "")
+    gather(scene["scenery"] as? [String: Any] ?? [:], "")
     (self.top, self.low, self.numbers, self.lists) = (top.intValue, low.intValue, numbers, lists)
   }
 
