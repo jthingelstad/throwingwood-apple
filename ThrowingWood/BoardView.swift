@@ -672,7 +672,9 @@ import UIKit
     let now = CACurrentMediaTime()
     king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
       PitchRenderer.draw(
-        in: ctx, size: bounds.size, camera: backdrop ? pitch.camera : shownCamera,
+        in: ctx, size: bounds.size,
+        // the set-up card after a game keeps the picture its end card stood over
+        camera: backdrop && !(model.screen == .options && pitch.need?.winner != nil) ? pitch.camera : shownCamera,
         // behind the options card the pitch is dressed as a match in the chosen scene
         // would be (its ground and set)
         scene: backdrop

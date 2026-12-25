@@ -47,8 +47,10 @@ struct WoodButton: GameButtonStyle {
   var page = false
   /// A card's one go button across it (the web's `.card .btn.go.wide`: 26 at 56 tall).
   var big = false
+  /// The words' size, where the web gives the button its own.
+  var size: CGFloat?
   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
-    Face(configuration: configuration, accent: accent, side: side, page: page, big: big)
+    Face(configuration: configuration, accent: accent, side: side, page: page, big: big, size: size ?? (big ? 26 : 20))
   }
   /// A style cannot read the environment itself, and a button that will not act
   /// must not look as if it will (the web's .btn:disabled).
@@ -58,9 +60,10 @@ struct WoodButton: GameButtonStyle {
     let side: CGFloat
     let page: Bool
     let big: Bool
+    let size: CGFloat
     @Environment(\.isEnabled) private var enabled
     var body: some View {
-      configuration.label.font(.custom("LondrinaSolid-Black", size: big ? 26 : 20, relativeTo: .headline))
+      configuration.label.font(.custom("LondrinaSolid-Black", size: size, relativeTo: .headline))
         // one line, shrinking where the larger text sizes would not fit it: never a word
         // broken across lines (START as STAR / T at AX3, the 2026-11-22 review pictures)
         .lineLimit(1).minimumScaleFactor(0.5)
