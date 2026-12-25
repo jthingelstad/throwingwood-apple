@@ -86,7 +86,7 @@ struct ModeEnd<Content: View, Paid: View>: View {
       heading.font(.setupDisplay(44)).fixedSize(horizontal: false, vertical: true)
       if let detail { Text(detail).font(.setup(16)).fixedSize(horizontal: false, vertical: true) }
       content
-      paid
+      paid.frame(maxWidth: .infinity) // in the middle, as the web's .paid-chips
       others
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -98,7 +98,7 @@ struct ModeEnd<Content: View, Paid: View>: View {
   private var baseball: some View {
     BaseballPage(eyebrow: eyebrow, title: title, titleID: "hand.endTitle", status: detail, size: size) {
       content
-      paid
+      paid.frame(maxWidth: .infinity) // in the middle, as the web's .paid-chips
       others
     } foot: { row }
   }
