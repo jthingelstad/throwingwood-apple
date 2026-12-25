@@ -42,9 +42,12 @@ public enum YouTabWords {
     return Numbers(games: count(games), won: pct, pitches: pitches.map { count($0.count) })
   }
 
-  /// The Your pitches row's line: the two pitches played on most, else "None yet".
+  /// The Your pitches row's line: the two pitches played on most, one with no name by its
+  /// tag (the web's `pitchTitle`), else "None yet".
   public static func pitchesLine(_ list: [PitchRecord]) -> String {
-    let named = YouWords.playedMost(list, rowPitches).compactMap(\.name).filter { !$0.isEmpty }
+    let named = YouWords.playedMost(list, rowPitches).map { p in
+      [p.name, p.tag].compactMap { $0 }.first { !$0.isEmpty } ?? PickWords.aPitch
+    }
     return named.isEmpty ? noPitches : named.joined(separator: ", ")
   }
 

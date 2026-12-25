@@ -23,7 +23,7 @@ struct YourPitchesPage: View {
         VStack(alignment: .leading, spacing: 6) {
           Text(YouWords.yourTitle).cardTitle(30).accessibilityAddTraits(.isHeader)
           if loaded {
-            Text(YouWords.yourLead(pitches.count)).font(bodyFont(16)).foregroundStyle(Color.woodInk)
+            Text(YouWords.yourLead(pitches.count)).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
               .accessibilityIdentifier("your-pitches-lead")
           }
         }
@@ -69,7 +69,7 @@ struct YourPitchesPage: View {
             .accessibilityIdentifier("your-pitches-more-\(which.rawValue)")
         }
       } header: {
-        SectionHead(label, right: String(list.count))
+        SectionHead(label, right: String(list.count), ink: true)
           .padding(.vertical, 8)
           .background(Color.woodPaper)
           .accessibilityIdentifier("your-pitches-group-\(which.rawValue)")

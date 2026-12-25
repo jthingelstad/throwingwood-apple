@@ -558,6 +558,7 @@ struct PlayerCardEditor: View {
   @State private var none = false
   @State private var said = ""
   @State private var busy = false
+  @FocusState private var cityFocused: Bool
 
   var body: some View {
     CardScreen(width: 440) {
@@ -585,7 +586,7 @@ struct PlayerCardEditor: View {
           if first { model.closeAccountSheet() } else { model.backToProfile() }
         }
       } trailing: {
-        Button(action: save) { Text(AccountText.save).frame(minWidth: 96) }
+        Button(action: save) { Text(AccountText.save) }
           // the go button once there is a name too; plain, it says what the name wants
           .buttonStyle(WoodButton(accent: king != nil && name != nil))
           .disabled(busy || king == nil || (typed == nil && row == nil))
@@ -651,23 +652,15 @@ struct PlayerCardEditor: View {
     .accessibilityIdentifier("card-kings")
   }
 
-  /// City and its field: side by side where both fit, else the field under its label.
+  /// City, and its field under it.
   private var cityRow: some View {
-    let label = HStack(alignment: .firstTextBaseline, spacing: 5) {
-      Text(AccountText.city).labelStyle()
-      Text(AccountText.cityOptional).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
-    }
-    .accessibilityElement(children: .combine)
-    return ViewThatFits(in: .horizontal) {
-      HStack(alignment: .top, spacing: 12) {
-        label.fixedSize().frame(minHeight: TW.touch)
-        Spacer(minLength: 0)
-        cityPicker.frame(width: 212)
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(alignment: .firstTextBaseline, spacing: 5) {
+        Text(AccountText.city).labelStyle()
+        Text(AccountText.cityOptional).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
       }
-      VStack(alignment: .leading, spacing: 8) {
-        label
-        cityPicker
-      }
+      .accessibilityElement(children: .combine)
+      cityPicker
     }
   }
 
@@ -693,6 +686,15 @@ struct PlayerCardEditor: View {
             guard !places.isEmpty else { return }
             withAnimation { proxy.scrollTo("city-results", anchor: .bottom) }
           }
+          .onChange(of: none) { _, none in
+            guard none else { return }
+            withAnimation { proxy.scrollTo("city-results", anchor: .bottom) }
+          }
+          // the whole field over the keyboard, once that has taken its room
+          .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+            guard cityFocused else { return }
+            withAnimation { proxy.scrollTo("city-results", anchor: .bottom) }
+          }
       }
     }
   }
@@ -705,6 +707,7 @@ struct PlayerCardEditor: View {
         .padding(.horizontal, 12).frame(minHeight: TW.touch)
         .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
         .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+        .focused($cityFocused)
         .accessibilityIdentifier("card-city")
         .onChange(of: search) { _, text in look(text) }
       if none { Text(AccountText.cityNone).helperText() }

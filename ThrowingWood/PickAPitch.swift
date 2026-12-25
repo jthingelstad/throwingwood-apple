@@ -802,9 +802,10 @@ struct PitchListRow: View {
 struct TagChip: View {
   let tag: String
   var body: some View {
-    Text(tag).font(.system(size: 15, weight: .bold, design: .monospaced)).foregroundStyle(Color.woodInk)
-      .padding(.horizontal, 7).padding(.vertical, 2)
-      .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.woodInk, lineWidth: 2))
+    Text(tag).font(.system(size: 14, weight: .bold, design: .monospaced)).foregroundStyle(Color.woodInk)
+      .padding(.horizontal, 9).padding(.vertical, 5)
+      .background(Color.woodField, in: RoundedRectangle(cornerRadius: 6))
+      .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.woodInk, lineWidth: 2))
   }
 }
 
