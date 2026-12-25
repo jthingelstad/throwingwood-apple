@@ -183,4 +183,11 @@ public struct ViewKey: View {
     }
   }
 }
+#elseif os(tvOS)
+import SwiftUI
+extension View {
+  // The Siri Remote has no key to name.
+  func backMark() -> some View { self }
+  func viewMark(_ shown: Bool) -> some View { self }
+}
 #endif
