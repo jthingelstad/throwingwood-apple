@@ -1094,6 +1094,12 @@ public final class PitchSession {
     }
     try replan("setTarget", #"{"x":\#(g.x),"y":\#(g.y),"snap":\#(snap)}"#)
   }
+  /// Practice opens on the end kubb, not the middle one behind the King (the web's
+  /// startPractice under the 4.0 hand).
+  public func aimAtEnd() throws {
+    guard canAim else { return }
+    try replan("setTarget", #"{"x":2,"y":8,"snap":true}"#)
+  }
   public func sample(_ point: CGPoint?) { if canAim && !showsSide { input.sample(point) } }
 
   func resetContact() {

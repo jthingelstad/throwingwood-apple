@@ -545,6 +545,7 @@ import UIKit
       {
         try offline.practice(scene: practiceScene, surface: practiceSurface, throw: throwLevel)
       }
+      try offline?.aimAtEnd()
       screen = .practice
       count(.practiceStarted)
       count(.scene(practiceScene))
