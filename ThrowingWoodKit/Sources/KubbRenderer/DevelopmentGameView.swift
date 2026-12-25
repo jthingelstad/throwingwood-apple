@@ -2271,7 +2271,7 @@ private struct HandInfo: Equatable {
       else if let r = board.engineRaising { HeaderWords.engineRaise(turn: need.turn ?? 1, k: r.k, of: r.of, placed: r.placed) }
       else if let raise = HeaderWords.handRaise(need) { raise.line }
       else {
-        HeaderWords.line(turn: need.turn ?? 1, n: need.setup?.n, of: need.setup?.of, projectile: need.setup?.projectile, at: need.kind == "throw" ? board.railAt : nil,
+        HeaderWords.line(turn: need.turn ?? 1, n: need.setup?.n, of: need.setup?.of, projectile: need.setup?.projectile, rethrow: need.setup?.rethrow, at: need.kind == "throw" ? board.railAt : nil,
                          thrower: need.kind == "throw" ? need.setup?.thrower : nil)
       }
     strip.pillLine = line.uppercased()
