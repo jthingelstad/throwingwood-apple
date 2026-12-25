@@ -19,7 +19,9 @@ struct MeterReader: View {
   @Environment(\.screenGeometry) private var screen
 
   var body: some View {
-    let shown = !playing && !pitch.raiseShowing && need?.aims != false && pitch.handoff == nil && !pitch.wideOn && need?.winner == nil
+    // read, so that this runs again when only that turns
+    let aims = model.aims
+    let shown = (!playing || aims) && !pitch.playing && !pitch.raiseShowing && need?.aims != false && pitch.handoff == nil && !pitch.wideOn && need?.winner == nil
     ZStack(alignment: .topLeading) {
       Color.clear
       // a UI test's count of the batons thrown here: there through a throw too, so that a

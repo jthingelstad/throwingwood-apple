@@ -111,7 +111,9 @@ import XCTest
     control("replay-sheet-toggle").tap()
     XCTAssertNotEqual(control("replay-sheet").waitForExistence(timeout: 2), sheet, "SHEET opens or closes it")
     save("kubb-sheet")
-    for _ in 0..<40 where !control("replay-end").exists { control("replay-next").tap() }
+    // the last throw may end the replay between a look and a press: pressed by its place
+    let next = control("replay-next").frame, place = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: next.midX, dy: next.midY))
+    for _ in 0..<40 where !control("replay-end").exists { place.tap() }
     XCTAssertTrue(control("replay-end").waitForExistence(timeout: 30))
     XCTAssertTrue(control("replay-title").label.contains("wins"), control("replay-title").label)
     XCTAssertTrue(control("replay-again").isHittable)

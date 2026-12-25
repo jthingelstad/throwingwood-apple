@@ -448,6 +448,9 @@ import UIKit
   var raiseNewsID = 0
   var raiseNews = ""
   var playing = false
+  /// A throw can be aimed now (`PitchSession.canAim`). What VoiceOver throws with follows it
+  /// (MeterReader): it can turn with neither `playing` nor `revision` turning.
+  private(set) var aims = false
   var slow = false
   /// "The king is in the way" shows (PitchSession.kingWarning, engine 1.13.0): read on
   /// every refresh, so the words come and go with the aim, and VoiceOver says them once
@@ -996,6 +999,7 @@ import UIKit
   func refresh() {
     guard let pitch else { return }
     if playing != pitch.playing { playing = pitch.playing }
+    if aims != pitch.canAim { aims = pitch.canAim }
     if result != pitch.result { result = pitch.result }
     if let news = pitch.raiseNews, news.id != raiseNewsID {
       raiseNews = news.text
