@@ -99,6 +99,8 @@ struct PowerSpots {
   var at: CGPoint?
   /// Why the engine refused the last spot.
   var words: String?
+  /// The sentences said so far in this game.
+  var tips = PowerTips()
   /// The whole pitch stays up a moment to show where a move went.
   private(set) var looking = false
   /// The camera the pitch is drawn through meanwhile (WholePitch), which the rings and a
@@ -341,7 +343,7 @@ struct PowerAim: View {
     return HStack(spacing: 10) {
       PowerIcon(id: move.id, size: 50 * k)
       Text(pick.words ?? PowerMoves.aim(move))
-        .font(.system(size: 15 * k, weight: .semibold)).foregroundStyle(PowerLook.color("tipWords"))
+        .font(.plate(15 * k, .semibold)).foregroundStyle(PowerLook.color("tipWords"))
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 13).padding(.vertical, 9)
         .background(PowerLook.color("tip"), in: RoundedRectangle(cornerRadius: 14))

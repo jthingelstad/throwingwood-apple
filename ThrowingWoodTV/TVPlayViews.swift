@@ -132,11 +132,19 @@ struct TVPlayHud: View {
   static let box = CGRect(x: 0, y: 0, width: LinearMeter.tune.widthMax, height: LinearMeter.tune.heightMax)
   static let bar = LinearMeter(box: box, side: .right)
   static let scale: CGFloat = 1.5
+  /// The hand's own growth from picture to picture.
+  @MainActor private final class Grown { var hand = HandGrowth() }
+  @State private var grown = Grown()
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  /// The hand with its marks inside 400 points.
+  private static let place = HandOverlay.Place(x: 200, y: 200, k: 1.1)
   var body: some View {
     let _ = play.revision
     TimelineView(.animation) { context in
       let _ = context.date
-      if let shown = play.hud(at: TVPlay.now()) {
+      let now = TVPlay.now(), pose = play.pose(at: now)
+      let place = Self.place.grown(grown.hand.scale(shown: pose != nil, at: now, reduceMotion: reduced))
+      if let shown = play.hud(at: now) {
         HStack(alignment: .center, spacing: 24) {
           VStack(alignment: .trailing, spacing: 8) {
             ForEach(shown.words, id: \.self) { line in
@@ -146,20 +154,24 @@ struct TVPlayHud: View {
           }
           .opacity(shown.alpha)
           if shown.dial.timing == nil { TVMeter(dial: shown.dial, alpha: shown.alpha) }
-          else if let frame = play.hand?.frame(at: TVPlay.now()) {
-            Canvas { context, size in
-              context.withCGContext { cg in
-                HandOverlay.draw(in: cg, bounds: CGRect(origin: .zero, size: size), frame: frame,
-                                 piece: play.session?.projectile == "kubb" ? .kubb : .baton, words: .selected)
-              }
-            }.frame(width: 400, height: 400)
-          }
+          else if let pose { hand(pose, place) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(shown.words.joined(separator: ", "))
         .accessibilityIdentifier("tv-meter")
+      } else if let pose {
+        hand(pose, place).accessibilityHidden(true)
       }
     }
+  }
+
+  private func hand(_ pose: HandPose, _ place: HandOverlay.Place) -> some View {
+    Canvas { context, _ in
+      context.withCGContext { cg in
+        HandOverlay.draw(in: cg, at: place, pose: pose, piece: play.session?.projectile == "kubb" ? .kubb : .baton,
+                         words: .selected, mono: play.session.map { SceneSkin.of($0.scene.look).mono } ?? false)
+      }
+    }.frame(width: 400, height: 400)
   }
 }
 
@@ -297,8 +309,14 @@ struct TVPlayBoard: UIViewRepresentable {
   }
 
   override func draw(_ rect: CGRect) {
-    guard let ctx = UIGraphicsGetCurrentContext(), let board = play.session
-    else { return }
+    guard let ctx = UIGraphicsGetCurrentContext() else { return }
+    guard let board = play.session, play.check == nil else {
+      // the check, on its own or before the first throw, whose match has no picture yet: a
+      // plain field, the lesson's grass, behind its white words
+      ctx.setFillColor(HowToThrow.green)
+      ctx.fill(bounds)
+      return
+    }
     let reduced = UIAccessibility.isReduceMotionEnabled
     let look = board.scene.look ?? "day"
     let filter: CALayerContentsFilter = SceneID.shown(look) == "bw" ? .nearest : .linear

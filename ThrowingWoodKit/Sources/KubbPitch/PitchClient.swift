@@ -233,6 +233,8 @@ import Foundation
   private var sets: [String: Wait] = [:]
   private var starts: [String: Wait] = [:]
   private var moving: [String: Wait] = [:]
+  /// Who `whoStays` was told of, by its id.
+  private var staying: [String: [String]] = [:]
   /// Actions sent and not yet answered, in order, by id. Each is sent again, as it was,
   /// after a reconnect: the pitch answers one it already has `ok` with `dup: true`.
   public private(set) var outbox: [(id: String, frame: JS)] = []
@@ -615,6 +617,7 @@ import Foundation
     // A group move changes no game state. Its acknowledgement has no
     // sequence number, so only the waiting move may consume it.
     if t == "ok", msg["re"]?.string == "move", let id = msg["id"]?.string, moving[id] != nil {
+      staying[id] = msg["who"]?.items.compactMap(\.string)
       finish(&moving, id, .success(true))
       return
     }
@@ -910,6 +913,26 @@ import Foundation
       moving[id] = Wait(base: 0, doc: .null, answer: answer, timer: deadline(id))
       send("move", fields: [("id", .string(id)), ("to", .string(to)), ("variant", next.map(JS.string) ?? .null)])
     }
+  }
+
+  /// The members here who could not follow to a pitch in mode `next` (nil: Kubb; PROTOCOL.md
+  /// "Ask first"). Nobody is told and nobody moves. An older pitch server refuses it.
+  public func whoStays(variant next: String?) async throws -> [String] {
+    guard moves, speaksCards, joined, joinedRevision >= Self.revisionCards, !observing, isHost, moving.isEmpty
+    else { throw PitchError("not-host") }
+    let id = nextID("mv")
+    defer { staying[id] = nil }
+    let _: Bool = try await withCheckedThrowingContinuation { answer in
+      // no answer is no reason to drop the pitch, as it is for a move
+      let timer = Task { [weak self, timing, clock] in
+        do { try await clock.sleep(for: timing.answer) } catch { return }
+        guard let self else { return }
+        self.finish(&self.moving, id, .failure(PitchError("timeout")))
+      }
+      moving[id] = Wait(base: 0, doc: .null, answer: answer, timer: timer)
+      send("move", fields: [("id", .string(id)), ("variant", next.map(JS.string) ?? .null), ("ask", .bool(true))])
+    }
+    return staying[id] ?? []
   }
 
   /// START (host only): the lobby write that starts match `n`, with its first hash and

@@ -37,6 +37,14 @@ public enum HandoffWords {
     return (gameText("Over to \(name)"), gameText("\(name) throws \(what)"))
   }
 
+  /// "Stand your kubbs up." or "Place two punishment kubbs." before a raise or a punishment
+  /// kubb by hand.
+  public static func line(_ c: MatchNeed.Settle, kind: String) -> String {
+    guard kind == "punish" else { return line(batons: 0, kubbs: 0, at: nil, raise: true) }
+    let n = max(1, c.punish ?? 1)
+    return gameText("Place \(CountWords.count(n, gameText("punishment kubb"), gameText("punishment kubbs"))).")
+  }
+
   /// The hand-off card's title: "Your turn" for this device's own turn, else the
   /// team's, the web's words (its handoff-words.js handoffTitle): "Lucky Larch’s
   /// turn", "Golden Kubblets’ turn", "Their turn" with no name. The match's "Computer"

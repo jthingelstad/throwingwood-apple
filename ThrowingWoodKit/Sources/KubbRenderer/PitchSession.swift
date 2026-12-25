@@ -220,7 +220,7 @@ public final class PitchSession {
   /// tests and the frame-time measure.
   public private(set) var lastFlight: FlightFigures?
   public internal(set) var scene: PitchScene, camera: Camera, dial: DialState
-  public private(set) var result: ThrowResult?, bursts: [HitBurst] = []
+  public internal(set) var result: ThrowResult?, bursts: [HitBurst] = []
   /// Throws that came to rest on this board, each counted once as it landed (or was
   /// skipped to its end).
   public private(set) var landings = 0
@@ -264,6 +264,15 @@ public final class PitchSession {
   var cueAge = 0.0
   /// "Over to X": the web's cue when the baton passes inside a team, up as long as `cue`.
   public internal(set) var passCue: MatchNeed.Pass?
+  /// The same cue before a raise or a punishment kubb by hand, between two people.
+  public internal(set) var settleCue: MatchNeed.Settle?
+  /// One of the three is up. A cue stands where the verdict does, so while the last throw's
+  /// verdict is up it waits for that to go (the web's showCard), and its time does not run.
+  public var cueShows: Bool { result == nil && (cue != nil || passCue != nil || settleCue != nil || togoCue) }
+  /// The throw to go's own cue (the web's togoCard; the engine has no card for it): before
+  /// this device's baton at the king, once a round a side.
+  public internal(set) var togoCue = false
+  private var togoSaid: String?
   public internal(set) var revision = 0
   public internal(set) var plan = false
   /// The loft (ARC's words) and the side: a baton's tilt in degrees or a kubb's spin
@@ -427,6 +436,14 @@ public final class PitchSession {
   /// king, and the throw is this device's own to aim (a person's, not the computer's, a
   /// watched remote one's or one in flight).
   public var kingWarning: Bool { kingInLine && canAim && need?.kind == "throw" }
+  /// The advantage line's chip ("ADVANTAGE LINE 3.2 M") while a throw is aimed, this
+  /// device's or one it watches from behind the thrower (the web's hud.js `adv`).
+  public var advantageLine: String? {
+    guard need?.kind == "throw", !playing, !wideOn, !raiseShowing, let raw = advantageText else { return nil }
+    let at = raw.split(separator: " ")
+    guard at.count == 4, at[0] == "ADVANTAGE", at[3] == "M" else { return raw }
+    return gameText("ADVANTAGE LINE \(ScreenWords.shared.decimal(String(at[2]))) M")
+  }
   /// What the thrower aims at, the engine's rail (`rail.r1`: "FIELD 2", "BASE 5", "KING").
   public private(set) var railAt: String?
   /// Which of the turn's batons (or kubbs) is in hand, 1 the first (the engine's `rail.n`,
@@ -822,7 +839,7 @@ public final class PitchSession {
       // thrower's (the web's wide view leaves them out)
       scene.marker = nil
       scene.arc = nil
-      scene.thrower = nil
+      if !watching || need?.variant != nil { scene.thrower = nil }  // a watched thrower keeps its ring, as on the web
       scene.focusX = nil
     }
   }
@@ -880,6 +897,9 @@ public final class PitchSession {
     scene.forge = v.need.variant?.power.map(PitchScene.Furnace.init)
     if scene.forge == nil { blasts.clear() }
     scene.blasts = blasts.list.isEmpty ? nil : blasts.list
+    marks = PowerMarks(v.need.variant?.power, turn: v.need.turn, was: marks, first: !marked)
+    marked = scene.forge != nil
+    scene.marks = marks
     dial = v.dial
     adoptAim(v)
     if need != nil {
@@ -901,10 +921,17 @@ public final class PitchSession {
       if handoffCues, let card = handoff {
         // said, not asked: the cue shows it, nothing waits on it
         if !keep || cue == nil { cue = card; cueAge = 0 }
-        passCue = nil
+        (passCue, settleCue) = (nil, nil)
         handoff = nil
       } else if handoffCues, !keep, v.need.kind == "throw", let pass = v.need.card?.pass {
-        (passCue, cue, cueAge) = (pass, nil, 0)
+        (passCue, settleCue, cue, cueAge) = (pass, nil, nil, 0)
+      } else if handoffCues, !keep, v.need.kind == "raise" || v.need.kind == "punish", let settle = v.need.card?.settle {
+        (settleCue, passCue, cue, cueAge) = (settle, nil, nil, 0)
+      }
+      if v.need.kind != "togo" { (togoCue, togoSaid) = (false, nil) }
+      else if handoffCues, togoToThrow, let side = v.need.side {
+        let now = "\(v.need.round ?? 1)-\(side)"
+        if now != togoSaid { (togoSaid, togoCue, cueAge) = (now, true, 0) }
       }
       if v.need.kind == "over", previous?.kind != "over",
         let winner = v.need.winner?.winner, winner == playerSide() {
@@ -945,17 +972,18 @@ public final class PitchSession {
   /// throw (the owner, 2026-11-22: "the display stays on the screen for a while keeping the
   /// player from being able to aim at times"). VoiceOver has said it once already.
   public func verdictAway() {
-    cueAway()
-    guard result != nil, !playing else { return }
+    guard result != nil, !playing else { return cueAway() }
+    // the turn's cue waited for it, and is said now
     result = nil
     revision += 1
   }
 
   /// The hand-off's cue goes at once (the player's first press of the throw).
   public func cueAway() {
-    guard cue != nil || passCue != nil else { return }
+    guard cue != nil || passCue != nil || settleCue != nil || togoCue else { return }
     cue = nil
-    passCue = nil
+    togoCue = false
+    (passCue, settleCue) = (nil, nil)
     revision += 1
   }
 
@@ -982,7 +1010,8 @@ public final class PitchSession {
     slow = false
     handoff = nil
     cue = nil
-    passCue = nil
+    (togoCue, togoSaid) = (false, nil)
+    (passCue, settleCue) = (nil, nil)
     placement = nil
     cursor = nil
     revision += 1
@@ -1308,7 +1337,10 @@ public final class PitchSession {
   private func disarmInput() throws {
     meterNeedsDisarm = false
     // The session's plan-held frame disarms even a forward swing. Ease immediately back to aim.
-    let _: AimOutput = try read("frame", stamped(#"{"plan":true,"dt":0.001}"#))
+    // Before a race's GO the engine answers without an aim: no swing to let down.
+    struct Held: Decodable { let aim: Aim? }
+    let held: Held = try read("frame", stamped(#"{"plan":true,"dt":0.001}"#))
+    guard held.aim != nil else { return }
     let a: AimOutput = try read("frame", stamped(#"{"dt":0.016666666666666666}"#))
     aim(a.aim, camera: a.camera)
     if let d = a.dial { dial = d }
@@ -1323,9 +1355,9 @@ public final class PitchSession {
     lookTime += dt
     knockAge += dt
     var eased = false
-    if cue != nil || passCue != nil {
+    if cueShows {
       cueAge += dt
-      if cueAge >= Pacing.cueShown { cue = nil; passCue = nil; revision += 1; eased = true }
+      if cueAge >= Pacing.cueShown { cue = nil; passCue = nil; settleCue = nil; togoCue = false; revision += 1; eased = true }
     }
     if freeCamera.easing {
       let was = freeCamera.moved
@@ -1361,12 +1393,28 @@ public final class PitchSession {
   private func burn(_ dt: Double) -> Bool {
     let burning = blasts.tick(dt)
     scene.blasts = blasts.list.isEmpty ? nil : blasts.list
-    return burning
+    let falling = marks?.tick(dt) == true
+    if falling { scene.marks = marks }
+    return burning || falling
+  }
+  /// Power's shields and boulder; `marked`: a Power view has been seen, so a boulder that
+  /// appears now comes down.
+  private var marks: PowerMarks?
+  private var marked = false
+
+  private func ageResult(_ dt: Double) -> Bool {
+    guard result != nil else { return false }
+    resultAge += dt
+    guard resultAge >= Pacing.verdictShown else { return false }
+    result = nil
+    return true
   }
 
   private func tickAim(_ dt: Double) throws -> Bool {
-    if saying { return false }
-    var changed = try applySlide()
+    // the verdict's time runs on behind a mode's own words, as on the web
+    let aged = ageResult(dt)
+    if saying { return aged }
+    var changed = try applySlide() || aged
     if swingSide(dt) { changed = true }
     if try applyStand() { changed = true }
     if held == nil && peekLeft > 0 { peekLeft = max(0, peekLeft - dt) }
@@ -1381,13 +1429,6 @@ public final class PitchSession {
     // a watched raise: nothing else moves until it ends
     if try raiseShowTick(dt) || stoodShowTick(stoodFast ? dt * Double(fastFactor) : dt) { return true }
     if try autoRaiseTick(dt) { return true }
-    if result != nil {
-      resultAge += dt
-      if resultAge >= Pacing.verdictShown {
-        result = nil
-        changed = true
-      }
-    }
     guard acceptsInput || (need?.cpu == true && (runsComputer || swingsReplay)) else { return changed }
     guard handoff == nil, need == nil || need?.kind == "throw" || togoToThrow else { return changed }
     // Touch callbacks own this contact. Even a camera-easing frame without an arm
@@ -1543,6 +1584,8 @@ public final class PitchSession {
 
   private func land(_ recording: Recording) {
     result = shownResult(recording.result)
+    result?.thrownHere = playbackLocal
+    result?.contact = recording.timeline.firstContact.map { CGPoint(x: $0.x, y: $0.y) }
     resultAge = 0
     noteOwnResult()
     if let trackingHand, playbackLocal { handCounts?.landed(trackingHand, result: recording.result) }
@@ -1579,6 +1622,8 @@ public final class PitchSession {
 
   private func play(_ dt: Double) throws {
     guard var p = playback else { return }
+    // your own throw in a race: no slow motion and no rest (Pacing.raceRate)
+    let race = playbackLocal && replayLane == nil && need?.variant?.race != nil
     // a throw is never watched from the side view
     sideSwing = 0
     if !p.finished {
@@ -1594,7 +1639,7 @@ public final class PitchSession {
       p.lastShown = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
       effects?.observe(scene.items, t)
       blasts.observe(scene.items, t, turned: scene.neighboursTurned)
-      slow = shown.speed < 0.99
+      slow = !race && shown.speed < 0.99
       // the other side's throw from the player's end (engine 1.4.1) follows the projectile;
       // Reduce Motion holds its first frame's camera, which frames the whole throw
       if reduceMotion, shown.camera.kind == "end" {
@@ -1619,7 +1664,8 @@ public final class PitchSession {
         p.finished = true
         land(p.recording)
       }
-      p.nextTime = min(p.recording.duration, t + dt * shown.speed)
+      let rate = race ? Pacing.raceRate(t, contact: p.recording.timeline.firstContact?.t) : shown.speed
+      p.nextTime = min(p.recording.duration, t + dt * rate)
     } else {
       p.rest += dt
       // the verdict's time runs from the throw coming to rest (Pacing.verdictShown)
@@ -1639,7 +1685,7 @@ public final class PitchSession {
     }
     p.realTime += dt
     _ = burn(dt)
-    if p.rest >= Pacing.restAfterThrow && bursts.isEmpty {
+    if race ? p.finished : p.rest >= Pacing.restAfterThrow && bursts.isEmpty {
       playback = nil
       playedOut()
       // kubbs the engine stood up and placed after this throw (the computer's raises, a

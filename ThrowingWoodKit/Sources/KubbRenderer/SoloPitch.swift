@@ -250,7 +250,7 @@ extension PitchSession {
   public func dismissHandoff() {
     handoff = nil
     cue = nil
-    passCue = nil
+    (passCue, settleCue) = (nil, nil)
     revision += 1
   }
   public func sheet() throws -> ScoreSheet { try read("sheet") }

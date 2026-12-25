@@ -86,6 +86,8 @@ public struct GroundMark: Decodable, Sendable {
     let x, y, z: Double
   }
   var blocker: Blocker? = nil
+  /// The piece it stands on.
+  var on: String? = nil
   let x, y: Double
   let r, angle: Double?
   let chosen, allowed, shown: Bool?
@@ -176,19 +178,21 @@ public struct PitchScene: Decodable, Sendable {
   struct Furnace: Decodable {
     let opponent: String
     let heat: Double
+    /// How full each side's meter is, 0 to 1: its furnace burns that high.
+    let levels: [String: Double]
 
     init(_ power: PowerScore?) {
       opponent = power?.frame == "B" ? "A" : "B"
-      if let power {
-        heat = Double(power.power[opponent] ?? 0) / Double(max(power.cap, 1))
-      } else {
-        heat = 0
-      }
+      let cap = Double(max(power?.cap ?? 1, 1))
+      levels = (power?.power ?? [:]).mapValues { max(0, min(1, Double($0) / cap)) }
+      heat = levels[opponent] ?? 0
     }
   }
   var forge: Furnace?
   /// Bomb Batons gone off, and their scorches.
   var blasts: [PowerBlast]? = nil
+  /// Power's moves on the pitch: a shield on its kubb, the boulder (PowerMarks.swift).
+  var marks: PowerMarks? = nil
   /// The neighbours are drawn turned half round: the board draws in Team B's frame. The
   /// watcher's wide view is the world frame (Team A's), except a raise or punishment
   /// scene (`stillZoom`, or the engine's held raise camera), which keeps its own camera on

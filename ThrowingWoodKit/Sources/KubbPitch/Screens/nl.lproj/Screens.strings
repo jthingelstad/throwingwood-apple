@@ -198,6 +198,7 @@
 "ACTION" = "ACTIE";
 "ADD A PIN" = "PIN TOEVOEGEN";
 "ADD BOT" = "BOT TOEVOEGEN";
+"ADVANTAGE LINE {0} M" = "VOORSTE WERPLIJN {0} M";
 "AIM" = "MIKKEN";
 "ALL" = "ALLES";
 "ALL BADGES" = "ALLE BADGES";
@@ -646,6 +647,7 @@
 "Final · Baseball Kubb · {0} innings" = "Eindstand · Baseball Kubb · {0} innings";
 "Final, on kings" = "Eindstand, op koningen";
 "Final, throw-off" = "Eindstand, beslissende worpen";
+"Final, {0} to {1}" = "Eindstand, {0} tegen {1}";
 "Find by tag" = "Zoeken op tag";
 "Find it under Following on Pick a pitch." = "Je vindt het onder Gevolgd bij Kies een veld.";
 "Find it under Following." = "Je vindt het onder Gevolgd.";
@@ -705,9 +707,11 @@
 "Game over" = "Partij afgelopen";
 "Game {0}" = "Partij {0}";
 "Game {0} of best of {1}" = "Partij {0} in best of {1}";
+"Game {0}: {1}" = "Partij {0}: {1}";
 "Games" = "Partijen";
 "Games and replays" = "Partijen en herhalingen";
 "Games you play or watch show here, with who was in them and where." = "Partijen die je speelt of bekijkt, zie je hier, met wie er meedeed en waar.";
+"Games: {0} to finish" = "Partijen: nog {0} bezig";
 "Germany Flag Bearer" = "Vlaggendrager Duitsland";
 "Get a note when it is your turn." = "Krijg een melding als je aan de beurt bent.";
 "Get a note when it is your turn. This setting applies to all your devices." = "Krijg een melding als je aan de beurt bent. Deze instelling geldt voor al je apparaten.";
@@ -1071,6 +1075,7 @@
 "No game here. Nobody is playing on this pitch now." = "Geen partij hier. Op dit veld speelt nu niemand.";
 "No games here for 90 days, so its stakes came up." = "Er is hier 90 dagen geen partij geweest, dus de paaltjes zijn opgeruimd.";
 "No games here for 90 days. Its games are kept, but no new game starts here. Start a pitch of your own." = "Hier is 90 dagen niet gespeeld. De partijen blijven bewaard, maar er begint hier geen nieuwe meer. Maak zelf een veld.";
+"No games of {0} yet." = "Nog geen partijen {0}.";
 "No games yet" = "Nog geen partijen";
 "No house pitches right now." = "Nu geen velden van het huis.";
 "No match here" = "Geen partij hier";
@@ -1105,6 +1110,7 @@
 "No profile yet." = "Nog geen profiel.";
 "No profile yet. Make one so players see your name and king." = "Nog geen profiel. Maak er een, zodat spelers je naam en koning zien.";
 "No regulars yet." = "Nog geen vaste spelers.";
+"No replay of game {0}" = "Geen herhaling van partij {0}";
 "No run" = "Geen punt";
 "No runs for {0} this half." = "Geen punten voor {0} in deze halve inning.";
 "No score sheet:" = "Geen scoreblad:";
@@ -1316,7 +1322,6 @@
 "Pick another name. That one isn't kind." = "Kies een andere naam. Deze is niet vriendelijk.";
 "Pick any kubb. Touch it or drag it to the end to stand it on." = "Kies een kubb. Tik op de kant waarop hij moet staan of sleep hem daarheen.";
 "Pick one of the kings." = "Kies een van de koningen.";
-"Pick one to save your profile." = "Kies er een om je profiel op te slaan.";
 "Pick these once. They stay with the pitch. The game's options are in the lobby." = "Dit kies je één keer. Het blijft bij het veld horen. De spelopties staan in de lobby.";
 "Pick {0}" = "{0} kiezen";
 "Pitch" = "Veld";
@@ -1338,6 +1343,7 @@
 "Pitches you play on most" = "Velden waarop je het meest speelt";
 "Pixel Meltdown" = "Pixelcrash";
 "Place your kubb" = "PLAATS JE KUBB";
+"Place {0}." = "Plaats {0}.";
 "Placing the punishment kubb" = "Strafkubb wordt geplaatst";
 "Play" = "Spelen";
 "Play 10 games on one pitch." = "Speel 10 partijen op één veld.";
@@ -1905,6 +1911,7 @@
 "The match starts in {0}" = "De partij begint over {0}";
 "The match was not recorded:" = "De partij is niet vastgelegd:";
 "The modes' badges did not load:" = "De badges van de spelvormen zijn niet geladen:";
+"The next match starts in {0} seconds." = "De volgende partij begint over {0} seconden.";
 "The open games could not be loaded just now." = "De open partijen konden nu niet worden geladen.";
 "The other pitches come back when you are online." = "De andere velden komen terug als je online bent.";
 "The other side" = "Het andere team";
@@ -2339,6 +2346,8 @@
 "You pulled up stakes. Its games stay in each player's game log." = "Je hebt het veld opgeruimd. De partijen blijven in het logboek van elke speler staan.";
 "You put {0} out" = "Jij schakelde {0} uit";
 "You send these in a match. Tap one to take it off." = "Deze stuur je tijdens een partij. Tik er een aan om die weg te halen.";
+"You vs {0}" = "Jij tegen {0}";
+"You vs {0} {1}s" = "Jij tegen {0} {1}s";
 "You were signed out because your account signed in on another device." = "Je bent uitgelogd omdat je account op een ander apparaat is ingelogd.";
 "You were signed out. Sign in again to make this pitch." = "Je bent uitgelogd. Log opnieuw in om dit veld te maken.";
 "You win" = "Jij wint";
@@ -2410,6 +2419,7 @@
 "baseball.Away" = "Uit";
 "baseball.Home" = "Thuis";
 "baton" = "werpstok";
+"baton hits {0}%" = "{0}% raak met de werpstok";
 "baton {0}" = "werpstok {0}";
 "batons" = "werpstokken";
 "batons {0} to {1}" = "werpstok {0} tot en met {1}";
@@ -2533,6 +2543,7 @@
 "selected, " = "geselecteerd, ";
 "seven" = "zeven";
 "six" = "zes";
+"somebody" = "iemand";
 "sound index unavailable" = "geluidenlijst niet beschikbaar";
 "surface" = "ondergrond";
 "surfaces" = "ondergronden";
@@ -2580,6 +2591,8 @@
 "your player" = "je speler";
 "zero" = "nul";
 "{0}  ONE KUBB TO PLACE" = "{0}  EEN KUBB TE PLAATSEN";
+"{0}  PUNISHMENT KUBB {1} OF {2}" = "{0}  STRAFKUBB {1} VAN {2}";
+"{0}  RAISE {1} OF {2}" = "{0}  RECHTZETTEN {1} VAN {2}";
 "{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBS TE PLAATSEN";
 "{0} BADGES" = "{0} BADGES";
 "{0} BASE {1}" = "{0} {1} OP DE BASISLIJN";
@@ -2709,6 +2722,7 @@
 "{0} throws first · bot" = "{0} gooit eerst · bot";
 "{0} throws {1}" = "{0} gooit {1}";
 "{0} times" = "{0} keer";
+"{0} to pick from, swipe for more." = "Keuze uit {0}, veeg voor meer.";
 "{0} to {1}" = "{0} tegen {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} gooide {1} veldkubbs en {2} basiskubbs om.";
 "{0} toppled the king early" = "{0} gooide de koning te vroeg om";
@@ -2737,6 +2751,7 @@
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} Throwing Wood bijwerken voordat jullie op dit veld kunnen beginnen.";
 "{0} {1} to {2}" = "{0} met {1} tegen {2}";
 "{0} {1}S FOR THEM." = "{0} VALT IN: {1}.";
+"{0} · Old rules, no chips" = "{0} · Oude regels, geen chips";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · nieuwste eerst";
 "{0} · played here" = "{0} · speelden hier";
@@ -2758,6 +2773,7 @@
 "{0}'s level" = "Niveau van {0}";
 "{0}'s pitch" = "Het veld van {0}";
 "{0}'s time. {1}." = "Tijd van {0}. {1}.";
+"{0}'s turn" = "{0} is aan de beurt";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} van {3} in {4}";
 "{0}, game {1}" = "{0}, partij {1}";
 "{0}, optional" = "{0}, niet verplicht";
@@ -2768,10 +2784,12 @@
 "{0}. Show all modes" = "{0}. Toon alle spelvormen";
 "{0}. Try again" = "{0}. Probeer opnieuw";
 "{0}. Your profile" = "{0}. Je profiel";
+"{0}. {1} to pick from, swipe for more." = "{0}. Keuze uit {1}, veeg voor meer.";
 "{0}: how well the computer plays" = "{0}: hoe goed de computer speelt";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} van 5 kubbs om";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} van 5 kubbs om, werpstokken: {2}{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} van 5 kubbs om, werpstokken: {2}{3}";
+"{0}: {1} of {2} batons" = "{0}: {1} van {2} werpstokken";
 "{0}: {1} plays" = "{0}: {1} speelt";
 "{0}: {1}. Choose another" = "{0}: {1}. Kies een ander woord";
 "{0}{1}. Carry on where you left off, or start a new one." = "{0}{1}. Ga verder waar je was of begin een nieuwe.";

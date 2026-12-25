@@ -198,6 +198,7 @@
 "ACTION" = "AKTION";
 "ADD A PIN" = "PIN HINZUFÜGEN";
 "ADD BOT" = "BOT HINZUFÜGEN";
+"ADVANTAGE LINE {0} M" = "VORDERLINIE {0} M";
 "AIM" = "ZIELEN";
 "ALL" = "ALLE";
 "ALL BADGES" = "ALLE ABZEICHEN";
@@ -646,6 +647,7 @@
 "Final · Baseball Kubb · {0} innings" = "Endstand · Baseball Kubb · {0} Innings";
 "Final, on kings" = "Endstand nach Königen";
 "Final, throw-off" = "Endstand nach Stechen";
+"Final, {0} to {1}" = "Endstand, {0} zu {1}";
 "Find by tag" = "Nach Tag suchen";
 "Find it under Following on Pick a pitch." = "Du findest es unter „Gefolgt“ in der Spielfeldauswahl.";
 "Find it under Following." = "Du findest es unter „Gefolgt“.";
@@ -705,9 +707,11 @@
 "Game over" = "Spiel vorbei";
 "Game {0}" = "Spiel {0}";
 "Game {0} of best of {1}" = "Spiel {0} aus Best of {1}";
+"Game {0}: {1}" = "Spiel {0}: {1}";
 "Games" = "Spiele";
 "Games and replays" = "Spiele und Wiederholungen";
 "Games you play or watch show here, with who was in them and where." = "Hier siehst du Spiele, bei denen du mitgespielt oder zugeschaut hast, mit Teilnehmern und Ort.";
+"Games: {0} to finish" = "Spiele: {0} offen";
 "Germany Flag Bearer" = "Deutscher Fahnenträger";
 "Get a note when it is your turn." = "Lass dich benachrichtigen, wenn du dran bist.";
 "Get a note when it is your turn. This setting applies to all your devices." = "Du wirst benachrichtigt, wenn du dran bist. Diese Einstellung gilt für alle deine Geräte.";
@@ -1071,6 +1075,7 @@
 "No game here. Nobody is playing on this pitch now." = "Hier läuft gerade kein Spiel. Das Spielfeld ist leer.";
 "No games here for 90 days, so its stakes came up." = "Seit 90 Tagen kein Spiel. Das Spielfeld wurde abgebaut.";
 "No games here for 90 days. Its games are kept, but no new game starts here. Start a pitch of your own." = "Seit 90 Tagen kein Spiel. Die Spiele bleiben gespeichert. Neue Spiele können hier nicht beginnen. Erstelle dein eigenes Spielfeld.";
+"No games of {0} yet." = "Noch keine Spiele in {0}.";
 "No games yet" = "Noch keine Spiele";
 "No house pitches right now." = "Zurzeit keine Spielfelder des Hauses.";
 "No match here" = "Kein Spiel hier";
@@ -1105,6 +1110,7 @@
 "No profile yet." = "Noch kein Profil.";
 "No profile yet. Make one so players see your name and king." = "Noch kein Profil. Erstelle eins, damit andere deinen Namen und deinen König sehen.";
 "No regulars yet." = "Noch keine Stammspieler.";
+"No replay of game {0}" = "Keine Wiederholung von Spiel {0}";
 "No run" = "Kein Run";
 "No runs for {0} this half." = "Keine Runs für {0} in dieser Hälfte.";
 "No score sheet:" = "Kein Spielbericht:";
@@ -1316,7 +1322,6 @@
 "Pick another name. That one isn't kind." = "Wähle einen anderen Namen. Dieser ist nicht freundlich.";
 "Pick any kubb. Touch it or drag it to the end to stand it on." = "Wähle einen Kubb. Tippe auf das Ende, auf dem er stehen soll, oder ziehe ihn dorthin.";
 "Pick one of the kings." = "Wähle einen der Könige.";
-"Pick one to save your profile." = "Wähle einen aus, um dein Profil zu speichern.";
 "Pick these once. They stay with the pitch. The game's options are in the lobby." = "Diese Auswahl gilt für das gesamte Spielfeld. Spieloptionen findest du in der Lobby.";
 "Pick {0}" = "{0} auswählen";
 "Pitch" = "Spielfeld";
@@ -1338,6 +1343,7 @@
 "Pitches you play on most" = "Deine meistbespielten Felder";
 "Pixel Meltdown" = "Pixelschmelze";
 "Place your kubb" = "Deinen Kubb platzieren";
+"Place {0}." = "Platziere {0}.";
 "Placing the punishment kubb" = "Strafkubb wird platziert";
 "Play" = "Spielen";
 "Play 10 games on one pitch." = "Spiele 10 Spiele auf demselben Feld.";
@@ -1905,6 +1911,7 @@
 "The match starts in {0}" = "Spielstart in {0}";
 "The match was not recorded:" = "Spiel nicht aufgezeichnet:";
 "The modes' badges did not load:" = "Abzeichen der Spielmodi nicht geladen:";
+"The next match starts in {0} seconds." = "Das nächste Spiel beginnt in {0} Sekunden.";
 "The open games could not be loaded just now." = "Offene Spiele konnten gerade nicht geladen werden.";
 "The other pitches come back when you are online." = "Die anderen Spielfelder erscheinen wieder, wenn du online bist.";
 "The other side" = "Das andere Team";
@@ -2339,6 +2346,8 @@
 "You pulled up stakes. Its games stay in each player's game log." = "Du hast das Feld abgebaut. Die Spiele bleiben im Spielverlauf aller Beteiligten.";
 "You put {0} out" = "Du hast {0} ausgeschaltet";
 "You send these in a match. Tap one to take it off." = "Diese schickst du im Spiel. Tippe auf ein Emote, um es zu entfernen.";
+"You vs {0}" = "Du gegen {0}";
+"You vs {0} {1}s" = "Du gegen {0} {1}s";
 "You were signed out because your account signed in on another device." = "Du wurdest abgemeldet, weil sich dein Konto auf einem anderen Gerät angemeldet hat.";
 "You were signed out. Sign in again to make this pitch." = "Du wurdest abgemeldet. Melde dich erneut an, um dieses Feld zu erstellen.";
 "You win" = "Du gewinnst";
@@ -2410,6 +2419,7 @@
 "baseball.Away" = "Gast";
 "baseball.Home" = "Heim";
 "baton" = "Wurfholz";
+"baton hits {0}%" = "Treffer mit Wurfholz {0} %";
 "baton {0}" = "Wurfholz {0}";
 "batons" = "Wurfhölzer";
 "batons {0} to {1}" = "Wurfhölzer {0} bis {1}";
@@ -2533,6 +2543,7 @@
 "selected, " = "ausgewählt, ";
 "seven" = "sieben";
 "six" = "sechs";
+"somebody" = "jemand";
 "sound index unavailable" = "Tonliste nicht verfügbar";
 "surface" = "Untergrund";
 "surfaces" = "Untergründe";
@@ -2580,6 +2591,8 @@
 "your player" = "dein Spieler";
 "zero" = "null";
 "{0}  ONE KUBB TO PLACE" = "{0}  EIN KUBB ZU PLATZIEREN";
+"{0}  PUNISHMENT KUBB {1} OF {2}" = "{0}  STRAFKUBB {1} VON {2}";
+"{0}  RAISE {1} OF {2}" = "{0}  AUFSTELLEN {1} VON {2}";
 "{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBS ZU PLATZIEREN";
 "{0} BADGES" = "{0} ABZEICHEN";
 "{0} BASE {1}" = "{0} BASIS {1}";
@@ -2709,6 +2722,7 @@
 "{0} throws first · bot" = "{0} wirft zuerst · Bot";
 "{0} throws {1}" = "{0} wirft {1}";
 "{0} times" = "{0} Mal";
+"{0} to pick from, swipe for more." = "{0} zur Auswahl, wische für mehr.";
 "{0} to {1}" = "{0} zu {1}";
 "{0} took {1} field and {2} base kubbs." = "{0} hat {1} Feldkubbs und {2} Basiskubbs umgeworfen.";
 "{0} toppled the king early" = "{0} hat den König zu früh umgeworfen";
@@ -2737,6 +2751,7 @@
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} Throwing Wood aktualisieren, bevor es losgehen kann.";
 "{0} {1} to {2}" = "{0} {1} zu {2}";
 "{0} {1}S FOR THEM." = "{0} ÜBERNIMMT: {1}.";
+"{0} · Old rules, no chips" = "{0} · Alte Regeln, keine Chips";
 "{0} · bot · {1}" = "{0} · Bot · {1}";
 "{0} · newest first" = "{0} · neueste zuerst";
 "{0} · played here" = "{0} · hier gespielt";
@@ -2758,6 +2773,7 @@
 "{0}'s level" = "Stufe von {0}";
 "{0}'s pitch" = "Spielfeld von {0}";
 "{0}'s time. {1}." = "Zeit von {0}. {1}.";
+"{0}'s turn" = "Am Zug: {0}";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, Bot, {1}, {2} von {3} in {4}";
 "{0}, game {1}" = "{0}, Spiel {1}";
 "{0}, optional" = "{0}, optional";
@@ -2768,10 +2784,12 @@
 "{0}. Show all modes" = "{0}. Alle Modi anzeigen";
 "{0}. Try again" = "{0}. Versuch es erneut";
 "{0}. Your profile" = "{0}. Dein Profil";
+"{0}. {1} to pick from, swipe for more." = "{0}. {1} zur Auswahl, wische für mehr.";
 "{0}: how well the computer plays" = "{0}: So gut spielt der Computer";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} von 5 Kubbs gefallen";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} von 5 Kubbs gefallen, Wurfhölzer: {2}{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} von 5 Kubbs gefallen, Wurfhölzer: {2}{3}";
+"{0}: {1} of {2} batons" = "{0}: {1} von {2} Wurfhölzern";
 "{0}: {1} plays" = "{0}: {1} spielt";
 "{0}: {1}. Choose another" = "{0}: {1}. Ein anderes wählen";
 "{0}{1}. Carry on where you left off, or start a new one." = "{0}{1}. Spiele weiter oder starte ein neues Spiel.";

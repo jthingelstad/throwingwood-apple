@@ -87,7 +87,7 @@ extension GameModel {
   /// card, a page, a sheet, a game mode), and the gifts are the signed-in account's.
   func giftsShowable(opening: Bool, lockerCard: Bool) -> Bool {
     gifts != nil && giftsFor != nil && giftsFor == account.account?.id && !opening && !lockerCard && screen == .home && modeLaunch == nil && homePath.isEmpty && accountSheet == nil && !settingsOver
-      && error == nil && notice == nil && update != .updateToKeepPlaying && webReplay == nil
+      && error == nil && notice == nil && update != .updateToKeepPlaying && replayRefusal == nil && !replayLoading
       && homeWho.signedIn
   }
 }
@@ -257,7 +257,7 @@ struct GiftCard: View {
     Text(GiftWords.several).cardTitle().accessibilityIdentifier("gift-title")
     VStack(spacing: 0) {
       ForEach(Array(view.items.enumerated()), id: \.element.id) { i, g in
-        if i > 0 { Rectangle().fill(Color.woodHairline).frame(height: TW.hairline) }
+        if i > 0 { Rectangle().fill(Color.woodLine).frame(height: TW.hairline) }
         row(g)
       }
     }
@@ -343,8 +343,7 @@ struct GiftCard: View {
     return layout {
       QuietButton(GiftWords.later) { choose(.later) }
         .accessibilityIdentifier("gift-later")
-      if !type.isAccessibilitySize { Spacer(minLength: 0) }
-      Button(GiftWords.go(view.go)) { choose(.go) }
+      Button { choose(.go) } label: { Text(GiftWords.go(view.go)).frame(maxWidth: .infinity) }
         .buttonStyle(WoodButton(accent: true))
         .accessibilityIdentifier("gift-go")
     }

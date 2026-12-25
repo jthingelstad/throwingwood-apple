@@ -27,18 +27,26 @@ struct ScoreStrip: View {
   var pillLine: String = ""
   /// The counts spoken ("Kubbs standing: Mighty Maple 5, Club Bot 5").
   var counts: String? = nil
-  /// Nil: no menu button (a mode has its own).
+  /// The pill before that one: WATCH, SLOW MOTION, whose turn it is (`TurnTab`).
+  var tab: TurnTab? = nil
+  /// Nil: a mode's own menu button stands in its place.
   let menu: (() -> Void)?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 6) {
         plate.frame(maxWidth: 312)
-        if let menu { menuButton(menu) }
+        if let menu { menuButton(menu) } else { Color.clear.frame(width: 48, height: 1) }
         Spacer(minLength: 0)
       }
       if !pillName.isEmpty || !pillLine.isEmpty {
-        pill
+        if let tab {
+          // over the pill where the two are wider than the screen
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { StatusTab(tab, skin: skin); pill }
+            VStack(alignment: .leading, spacing: 8) { StatusTab(tab, skin: skin); pill }
+          }
+        } else { pill }
       }
     }
     .dynamicTypeSize(.xSmall ... .accessibility1)
@@ -141,8 +149,8 @@ extension ScoreStrip {
   /// A mode's score, scored as Kubb is.
   init(_ s: ModeStrip) {
     func side(_ x: ModeStrip.Side) -> StripSide { StripSide(name: x.name, face: x.face, team: x.team, pips: x.pips) }
-    self.init(us: side(s.us), them: side(s.them), pillFace: s.pillFace, pillName: s.pillName, pillLine: s.pillLine,
-              counts: s.counts, menu: nil)
+    self.init(us: side(s.us), them: s.them.map(side), pillFace: s.pillFace, pillName: s.pillName, pillLine: s.pillLine,
+              counts: s.counts, tab: s.tab, menu: nil)
   }
 }
 
@@ -278,6 +286,7 @@ struct PracticeLook: View {
       pillName: gameText("Practice"), pillLine: Self.line(railAt: pitch.railAt, drill: pitch.drilling),
       counts: line.map { gameText("Practice. \($0)") }
     ) { model.screen = .practiceMenu }
+    .cueClear()
   }
 
   private var tall: some View {
@@ -299,6 +308,7 @@ struct PracticeLook: View {
         Color.clear.frame(height: t.cornerH)
         if let result = model.result {
           Verdict(result: result)
+            .cueClear()
             .frame(maxWidth: .infinity)
             .padding(.trailing, look.minimap.width + 8)
         }
@@ -330,6 +340,7 @@ struct PracticeLook: View {
         .offset(x: look.header.minX, y: look.header.minY)
       if let result = model.result {
         Verdict(result: result, row: verdict.box.width >= 300)
+          .cueClear()
           .frame(width: verdict.box.width, height: verdict.box.height, alignment: verdict.foot ? .bottom : .top)
           .offset(x: verdict.box.minX, y: verdict.box.minY)
       }
@@ -347,7 +358,7 @@ struct PracticeLook: View {
   @ViewBuilder private func parts(
     plates: TrayFrames, steps: CGRect?, emote: CGRect, row: Bool, corner: CGRect?
   ) -> some View {
-    if pitch.canAim, !model.playing {
+    if pitch.canAim, !model.playing, !model.handMoves {
       TrayView(model: model, pitch: pitch, revision: revision, tray: plates).ignoresSafeArea()
     }
     ZStack(alignment: .topLeading) {
@@ -362,10 +373,12 @@ struct PracticeLook: View {
           .frame(width: emote.width, height: emote.height)
           .offset(x: emote.minX, y: emote.minY)
       }
-      if let corner {
+      // it gives its place to the words while the hand moves (the web's .look-swing .hand-tray)
+      if let corner, !model.handMoves {
         // the drawn row at `corner`, its 48 pt targets reaching 2 past it
         let r = corner.insetBy(dx: -CornerPlate.reach, dy: -CornerPlate.reach)
         CornerRow(model: model, pitch: pitch, revision: revision)
+          .cueClear()
           .frame(width: r.width, height: r.height, alignment: .topLeading)
           .offset(x: r.minX, y: r.minY)
       }

@@ -172,6 +172,13 @@ extension RaceScore {
     return !me.done && score.phase == "race" && ms >= max(0, me.known) && ms < score.limit
   }
 
+  /// Your aim may be set while the race counts to GO, as on the web: only the throw waits.
+  func canAim(_ score: RaceScore?) -> Bool {
+    guard let score, score.phase == "countdown" else { return canThrow(score) }
+    guard let lane = score.lane, let me = score.lanes[lane] else { return false }
+    return !me.done
+  }
+
   static func options(for setup: HandGame.Setup, engine: Engine) throws -> JS {
     var fields: [(String, JS)] = [("game", .string(setup.mode.rawValue))]
     if setup.mode == .many {
@@ -223,7 +230,8 @@ extension RaceScore {
       if score.computersOnly == true { ms = max(ms, (previous ?? ms) + 300) }
     }
     if let beat = beat(score) { board.onFeedback?(beat) }
-    if board.playing { _ = try board.tick(dt) }
+    // ARC and TILT: the race's own frame moves the aim, so only the slide is sent here
+    if board.playing { _ = try board.tick(dt) } else { _ = try board.applySlide() }
     guard hand != nil || previous == nil || abs(ms - (previous ?? ms)) >= 16 || score.phase == "over" else { return }
     if score.phase == "over" {
       try lanes?.finishIfSettled()

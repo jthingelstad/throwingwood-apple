@@ -125,7 +125,10 @@ struct PitchCardSheet: View {
         PitchPicture(model: model, scene: p.scene ?? "day", size: CGSize(width: 96, height: 66))
         VStack(alignment: .leading, spacing: 2) {
           if p.name == nil, let tag = p.tag {
-            TagChip(tag: tag).accessibilityIdentifier("pitch-card-name")
+            Text(tag).font(displayFont(30, relativeTo: .title)).foregroundStyle(Color.woodInk)
+              .lineLimit(1).minimumScaleFactor(0.6)
+              .accessibilityAddTraits(.isHeader)
+              .accessibilityIdentifier("pitch-card-name")
           } else {
             Text(name(p)).font(displayFont(30, relativeTo: .title)).foregroundStyle(Color.woodInk)
               .lineLimit(2).minimumScaleFactor(0.6)
@@ -206,7 +209,7 @@ struct PitchCardSheet: View {
     VStack(alignment: .leading, spacing: 4) { content() }
       .padding(.vertical, 12)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .overlay(alignment: .top) { Rectangle().fill(Color.woodHairline).frame(height: 2) }
+      .overlay(alignment: .top) { Rectangle().fill(Color.woodLine).frame(height: 2) }
   }
 
   /// A player's row: opens their page when they have a tag (never your own).

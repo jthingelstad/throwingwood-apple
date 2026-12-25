@@ -327,6 +327,13 @@ public struct EmoteShowing: Equatable, Sendable {
     show(place, id, tag: tag, side: CrowdSide.of(from), now: now)
   }
 
+  /// An emote sent during a match that plays again, while the catalog knows it.
+  func replayed(_ e: KeptEmote, near: String) {
+    guard store.catalog?.knows(e.id) == true else { return }
+    show(EmotePlace.of(e.by, near: near), e.id, tag: nil, now: clock.ms)
+    sweepLater()
+  }
+
   /// An emote takes a place: a player's place's sound fades (12 ms) as the newer one
   /// replaces it; its own sound is fetched with its animation (the view's), the first time.
   func show(_ place: EmotePlace, _ id: String, tag: String?, side: CrowdSide = .right, now: Int) {

@@ -55,6 +55,13 @@ struct RaceCalls: Equatable {
 struct RaceCallWords: View {
   let call: RaceCalls.Call
   let reduced: Bool
+  /// A phone on its side.
+  var low = false
+  /// Its middle: under the two lanes on a wide screen (the web's --sp-big-top and .sp-small).
+  static func middle(mine: Bool, low: Bool, page: CGSize, room: CGFloat) -> CGFloat {
+    if page.width >= 900, page.height >= 560, !low { return mine ? max(room * 0.21, 232) + 29 : 218 }
+    return mine ? room * 0.27 + (low ? 10 : 0) : low ? 90 : 178
+  }
   @State private var shown = false
   private var color: Color {
     // the web's --sp-them, --sp-behind and --sp-me
@@ -64,7 +71,7 @@ struct RaceCallWords: View {
   var body: some View {
     VStack(spacing: 4) {
       ForEach(Array(call.words.enumerated()), id: \.offset) { i, word in
-        InkWord(text: word, size: call.mine ? i == 0 ? 58 : 41 : 18, color: color, edge: call.mine ? 4.5 : 2.5)
+        InkWord(text: word, size: call.mine ? (i == 0 ? 58 : 41) * (low ? 0.76 : 1) : 18, color: color, edge: call.mine ? 4.5 : 2.5)
       }
     }
     .scaleEffect(shown || reduced || !call.mine ? 1 : 0.5)

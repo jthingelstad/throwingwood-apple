@@ -5,7 +5,6 @@ import SwiftUI
 // What Baseball Kubb lays over the pitch (the web's modes/baseball/style.css, in points): the
 // big word, the card between halves with the box score, and the choice after the lag.
 
-private let cardBrown = Color(red: 0x5b / 255, green: 0x4a / 255, blue: 0x2c / 255)
 private let cardWood = Color(red: 0xec / 255, green: 0xd0 / 255, blue: 0x9a / 255)
 private let cardGreen = Color(red: 0xcf / 255, green: 0xe6 / 255, blue: 0xb8 / 255)
 private let cardPage = Color(red: 0xf7 / 255, green: 0xf0 / 255, blue: 0xde / 255)
@@ -92,30 +91,39 @@ struct BaseballWord: View {
 /// A paper card at the foot of the pitch, at the right on a phone on its side: `.bb-card`.
 private struct BaseballCard<Content: View>: View {
   let size: CGSize
+  /// A phone on its side: the card is at the right and smaller (the web's `max-height: 480px`).
+  static func short(_ size: CGSize) -> Bool { size.height <= 480 && size.width > size.height }
   @ViewBuilder let content: Content
   @Environment(\.accessibilityReduceMotion) private var reduced
   @State private var up = false
   var body: some View {
-    let short = size.height <= 480 && size.width > size.height
+    let short = Self.short(size)
+    GeometryReader { area in
+      // 12 pt off the edge, or the safe area where that is more
+      let edge = area.safeAreaInsets
+      placed(short).padding(.leading, max(0, 12 - edge.leading)).padding(.trailing, max(0, 12 - edge.trailing))
+    }
+  }
+  private func placed(_ short: Bool) -> some View {
     ViewThatFits(in: .vertical) {
-      card
-      ScrollView { card }
+      card(short)
+      ScrollView { card(short) }
     }
     .frame(maxWidth: (short ? 380 : 420) * HandScale.of)
     .offset(y: up || reduced ? 0 : 24).opacity(up || reduced ? 1 : 0)
     .onAppear { withAnimation(.easeOut(duration: 0.22)) { up = true } }
-    .padding(.horizontal, 12).padding(.vertical, short ? 8 : 16)
+    .padding(.vertical, short ? 8 : 16)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: short ? .trailing : .bottom)
     .environment(\.handCard, true)
     .environment(\.colorScheme, .light)
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
   }
-  private var card: some View {
+  private func card(_ short: Bool) -> some View {
     VStack(alignment: .leading, spacing: 0) { content }
       .foregroundStyle(boardInk)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(16 * HandScale.of)
+      .padding(.vertical, (short ? 12 : 16) * HandScale.of).padding(.horizontal, (short ? 14 : 16) * HandScale.of)
       .background(boardPaper, in: RoundedRectangle(cornerRadius: 10))
       .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(boardInk, lineWidth: 3))
       .background(RoundedRectangle(cornerRadius: 10).fill(boardInk).offset(x: 5, y: 5))
@@ -127,7 +135,7 @@ private struct Eyebrow: View {
   let text: String
   var body: some View {
     Text(text.uppercased(with: ScreenWords.shared.locale(english: "en")))
-      .font(.system(size: 14 * HandScale.of, weight: .bold)).kerning(0.8).foregroundStyle(cardBrown)
+      .font(.setup(14, .bold)).kerning(0.8).foregroundStyle(cardBrown)
   }
 }
 
@@ -143,25 +151,28 @@ struct BaseballHalfCard: View {
   @FocusState private var going: Bool
 
   var body: some View {
-    BaseballCard(size: size) {
+    let short = BaseballCard<EmptyView>.short(size)
+    return BaseballCard(size: size) {
       if let eyebrow = half.eyebrow { Eyebrow(text: eyebrow) }
-      Text(half.title).font(display(32 * HandScale.of)).padding(.top, 2).padding(.bottom, 6)
+      Text(half.title).font(display((short ? 27 : 32) * HandScale.of)).padding(.top, 2).padding(.bottom, 6)
         .accessibilityAddTraits(.isHeader).accessibilityIdentifier("hand.half")
-      VStack(alignment: .leading, spacing: 10) {
+      VStack(alignment: .leading, spacing: short ? 6 : 10) {
         ForEach(Array(half.rows.enumerated()), id: \.offset) { _, row in
           HStack(spacing: 12) {
-            Text(row.mark).font(display(20 * HandScale.of)).foregroundStyle(row.tone == .note ? boardPaper : boardInk)
-              .frame(width: 36 * HandScale.of, height: 36 * HandScale.of)
+            Text(row.mark).font(display((short ? 17 : 20) * HandScale.of)).foregroundStyle(row.tone == .note ? boardPaper : boardInk)
+              .frame(width: (short ? 30 : 36) * HandScale.of, height: (short ? 30 : 36) * HandScale.of)
               .background(fill(row.tone), in: RoundedRectangle(cornerRadius: 6))
               .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(boardInk, lineWidth: 3))
               .accessibilityHidden(true)
-            Text(row.text).font(.system(size: 16 * HandScale.of)).fixedSize(horizontal: false, vertical: true)
+            Text(row.text).font(.setup(16)).fixedSize(horizontal: false, vertical: true)
           }
         }
       }
-      .padding(.top, 12).padding(.bottom, 16)
+      .padding(.top, short ? 8 : 12).padding(.bottom, short ? 12 : 16)
       HStack(spacing: 12) {
-        Button(gameText("Box score"), action: box).buttonStyle(HandButton())
+        // as wide as its words: the way on has the rest
+        Button(action: box) { Text(gameText("Box score")).padding(.horizontal, 8) }.buttonStyle(HandButton())
+          .fixedSize(horizontal: true, vertical: false)
           .accessibilityIdentifier("hand.half.box")
         Button(action: go) {
           Text(half.go).frame(maxWidth: .infinity, minHeight: 48 * HandScale.of)
@@ -203,32 +214,50 @@ struct BaseballBoxPage: View {
   let close: () -> Void
 
   var body: some View {
+    BaseballPage(eyebrow: "Baseball Kubb", title: gameText("Box score"), titleID: "hand.box.title", status: status, size: size) {
+      BaseballFinal(score: score, names: names, winner: nil)
+    } foot: {
+      Button(gameText("Back to the game"), action: close)
+        .buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.half.back")
+        .textCase(.uppercase)
+    }
+  }
+}
+
+/// Baseball's page, over the whole of a phone and a card on a wide screen (`.bb-page`).
+struct BaseballPage<Content: View, Foot: View>: View {
+  let eyebrow, title, titleID: String
+  let status: String?
+  let size: CGSize
+  @ViewBuilder let content: Content
+  @ViewBuilder let foot: Foot
+
+  var body: some View {
     let wide = size.width >= 700 && size.height >= 600
     ZStack {
       boardInk.opacity(0.45).ignoresSafeArea()
       VStack(spacing: 0) {
         VStack(alignment: .leading, spacing: 5) {
-          Eyebrow(text: "Baseball Kubb")
-          Text(gameText("Box score")).font(display(38 * HandScale.of)).accessibilityAddTraits(.isHeader)
-          Text(status).font(.system(size: 16 * HandScale.of))
+          Eyebrow(text: eyebrow)
+          Text(title).font(display(38 * HandScale.of)).fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader).accessibilityIdentifier(titleID)
+          if let status { Text(status).font(.setup(16)).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(16)
         .background { cardWood.ignoresSafeArea(edges: wide ? [] : [.top, .horizontal]) }
         Rectangle().fill(boardInk).frame(height: 3)
         ViewThatFits(in: .vertical) {
-          tables
-          ScrollView { tables }
+          middle
+          ScrollView { middle }
         }
         .frame(maxHeight: wide ? nil : .infinity, alignment: .top)
-        Button(gameText("Back to the game"), action: close)
-          .buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.half.back")
-          .textCase(.uppercase)
-          .padding(.horizontal, 16).padding(.vertical, 12)
+        foot.padding(.horizontal, 16).padding(.vertical, 12)
       }
       .foregroundStyle(boardInk)
       .background { cardPage.ignoresSafeArea(edges: wide ? [] : .all) }
       .overlay { if wide { RoundedRectangle(cornerRadius: 10).strokeBorder(boardInk, lineWidth: 3) } }
       .clipShape(RoundedRectangle(cornerRadius: wide ? 10 : 0).inset(by: wide ? 0 : -200))
+      .background { if wide { RoundedRectangle(cornerRadius: 10).fill(boardInk).offset(x: 6, y: 6) } }
       .frame(maxWidth: wide ? 600 * HandScale.of : .infinity)
       .padding(wide ? 24 : 0)
     }
@@ -237,9 +266,7 @@ struct BaseballBoxPage: View {
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
   }
-  private var tables: some View {
-    VStack(alignment: .leading, spacing: 16) { BaseballFinal(score: score, names: names, winner: nil) }.padding(16)
-  }
+  private var middle: some View { VStack(alignment: .leading, spacing: 16) { content }.padding(16) }
 }
 
 /// The whole screen's size as it is now: a phone can be turned while a card is up.
@@ -259,29 +286,30 @@ struct BaseballChoice: View {
   let bat: (_ first: Bool) -> Void
   var body: some View { WholeScreen { card($0) } }
   private func card(_ size: CGSize) -> some View {
-    BaseballCard(size: size) {
+    let short = BaseballCard<EmptyView>.short(size)
+    return BaseballCard(size: size) {
       Eyebrow(text: gameText("The lag"))
-      Text(gameText("You won the lag")).font(display(32 * HandScale.of)).padding(.top, 2).padding(.bottom, 6)
+      Text(gameText("You won the lag")).font(display((short ? 27 : 32) * HandScale.of)).padding(.top, 2).padding(.bottom, 6)
         .accessibilityAddTraits(.isHeader)
-      Text(gameText("Your baton came to rest closest to the king.")).font(.system(size: 16 * HandScale.of))
+      Text(gameText("Your baton came to rest closest to the king.")).font(.setup(16))
         .fixedSize(horizontal: false, vertical: true)
       HStack(spacing: 12) {
-        side(gameText("Away", sense: "baseball"), gameText("Bat first"), first: true)
-        side(gameText("Home", sense: "baseball"), gameText("Bat last"), first: false)
+        side(gameText("Away", sense: "baseball"), gameText("Bat first"), first: true, short: short)
+        side(gameText("Home", sense: "baseball"), gameText("Bat last"), first: false, short: short)
       }
       .fixedSize(horizontal: false, vertical: true)
-      .padding(.top, 14).padding(.bottom, 12)
+      .padding(.top, short ? 10 : 14).padding(.bottom, short ? 8 : 12)
       Text(gameText("Home bats in the bottom of each inning, so home has the last word."))
-        .font(.system(size: 14 * HandScale.of)).foregroundStyle(cardBrown).fixedSize(horizontal: false, vertical: true)
+        .font(.setup(14)).foregroundStyle(cardBrown).fixedSize(horizontal: false, vertical: true)
     }
   }
-  private func side(_ title: String, _ line: String, first: Bool) -> some View {
+  private func side(_ title: String, _ line: String, first: Bool, short: Bool) -> some View {
     Button { bat(first) } label: {
       VStack(spacing: 4) {
         Text(title.uppercased(with: ScreenWords.shared.locale(english: "en"))).font(display(26 * HandScale.of))
-        Text(line).font(.system(size: 15 * HandScale.of, weight: .bold))
+        Text(line).font(.setup(15, .bold)).textCase(nil)
       }
-      .frame(minHeight: 72 * HandScale.of)
+      .frame(minHeight: (short ? 60 : 72) * HandScale.of)
     }
     .buttonStyle(HandButton(active: !first, main: !first))
     .accessibilityLabel(title + ": " + line)

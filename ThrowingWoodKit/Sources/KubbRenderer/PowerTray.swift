@@ -94,13 +94,16 @@ struct PowerDock: View {
   let toggle: () -> Void
   let buy: (PowerScore.Move) -> Void
   var mark: PowerMark?
+  var quiet = false
+  /// A sentence beside the meters, low on the screen (PowerTips).
+  var tip: String?
 
   var body: some View {
     let mine = power.power[me] ?? 0, theirs = power.power[me == "A" ? "B" : "A"] ?? 0
     let ready = can && power.moves.contains { $0.ok }
     HStack(alignment: .bottom, spacing: 6) {
       Button(action: toggle) {
-        PowerMeters(power: power, me: me, tall: tall, ready: ready || open, open: open)
+        PowerMeters(power: power, me: me, tall: tall, ready: ready || open, open: open, quiet: quiet)
       }
       .buttonStyle(PowerPress())
       .disabled(!can && !open)
@@ -115,8 +118,38 @@ struct PowerDock: View {
           .frame(maxHeight: max(120, room.height), alignment: .bottom)
           .padding(.bottom, 4)
           .transition(.opacity)
+      } else if let tip {
+        Text(tip).font(.setup(15, .semibold)).foregroundStyle(PowerLook.paper)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, 13).padding(.vertical, 9)
+          .background(PowerLook.ink.opacity(0.84), in: RoundedRectangle(cornerRadius: 14))
+          .frame(maxWidth: 220 * HandScale.of, alignment: .leading)
+          .padding(.leading, 4).padding(.bottom, 4)
+          .allowsHitTesting(false)
+          .transition(.opacity)
+          .accessibilityIdentifier("hand.tip")
       }
     }
+  }
+}
+
+/// Two sentences, each once a game: what fills the meter, and that it can be spent (the
+/// web's power/hud.js `teach`).
+struct PowerTips: Equatable {
+  var earn = false, spend = false
+
+  /// What to say now; nil: nothing. `ready`: a move can be bought on this throw.
+  mutating func say(power: Int, earned: Int, can: Bool, ready: Bool, armed: Bool) -> String? {
+    if earned > 0 { earn = true }
+    if !earn, can, power == 0 {
+      earn = true
+      return gameText("Every baton earns power. Kubbs earn more.")
+    }
+    if !spend, ready, power > 0, !armed {
+      (earn, spend) = (true, true)
+      return gameText("You have power. Spend it before you throw.")
+    }
+    return nil
   }
 }
 
@@ -131,41 +164,78 @@ struct PowerLayer: View {
   /// The foot of the score, on the screen.
   let foot: CGFloat
   let game: HandGame
+  /// The raising panel has the foot: the meters stand over it, and nothing is bought.
+  var panelled = false
   /// The meter was pressed while the tray is away.
   let open: () -> Void
   /// A move that needs no aim was chosen.
   let bought: (String) -> Void
   var mark: PowerMark?
+  @State private var tip: String?
+  @State private var saying = 0
   @Environment(\.accessibilityReduceMotion) private var reduced
+
+  private var ready: Bool { can && power.moves.contains { $0.ok } }
 
   var body: some View {
     GeometryReader { area in
-      let box = area.frame(in: .global), wide = box.width > box.height, shape = PowerShape(box.size)
-      // under the score and, upright, the emote button; over the bottom row
-      let top = max(0, foot - box.minY) + (wide ? 4 : 62)
-      let room = box.height - 70 - top - 36 - 44
-      let lead: CGFloat = wide ? 74 : 10
+      let box = area.frame(in: .global), shape = PowerShape(box.size)
+      let (lead, tall, low) = Self.place(box: box, foot: foot, shape: shape, panelled: panelled)
       ZStack(alignment: .bottomLeading) {
         if pick.open { PowerShade { pick.close(game) } }
         PowerDock(
-          power: power, me: me, tall: min(shape.tube(box.height), max(64, room)), can: can, open: pick.open, shape: shape,
-          room: CGSize(width: box.width - lead, height: box.height - 70 - max(0, foot - box.minY) - 8),
+          power: power, me: me, tall: tall, can: can, open: pick.open, shape: shape,
+          room: CGSize(width: box.width - lead, height: box.height - low - max(0, foot - box.minY) - 8),
           toggle: { if pick.open { pick.close(game) } else { open() } },
           buy: { move in
             if move.targets != nil { pick.begin(move, in: game) } else {
               pick.close(game)
               bought(move.id)
             }
-          }, mark: mark
+          }, mark: mark, quiet: panelled && shape != .wide, tip: tip
         )
-        .padding(.leading, lead).padding(.bottom, 70)
+        .padding(.leading, lead).padding(.bottom, low)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
       .animation(reduced ? nil : .easeOut(duration: 0.16), value: pick.open)
+      .animation(reduced ? nil : .easeOut(duration: 0.2), value: tip)
+    }
+    .onChange(of: [can, ready, pick.open, (power.power[me] ?? 0) > 0], initial: true) {
+      if !can { tip = nil }
+      guard !pick.open, !pick.aiming else { return }
+      if let words = pick.tips.say(
+        power: power.power[me] ?? 0, earned: power.totals?[me]?.earned ?? 0, can: can, ready: ready, armed: power.armed != nil)
+      {
+        tip = words
+        saying += 1
+      }
+    }
+    .task(id: saying) {
+      guard tip != nil, (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+      tip = nil
     }
     // the turn went while the tray was out
     .onChange(of: can) { _, now in if !now, pick.open { pick.close(game) } }
     .onDisappear { if pick.open { pick.close(game) } }
+  }
+
+  /// Where the meters stand in `box` (the screen's): how far from its leading edge, how tall
+  /// a tube is, and how far over the foot the pill under them is (the web's `.pw-dock`: over
+  /// the bottom row upright, at the foot of a low screen, under the map on a wide one).
+  /// `panelled`: the raising panel has the foot.
+  static func place(box: CGRect, foot: CGFloat, shape: PowerShape, panelled: Bool = false)
+    -> (lead: CGFloat, tall: CGFloat, low: CGFloat)
+  {
+    let top = max(0, foot - box.minY) + 4
+    let pill: CGFloat = 36, number: CGFloat = 44
+    let low: CGFloat = switch shape {
+    case .tall: 70 + (panelled ? 136 : 0)
+    case .low: 6 + (panelled ? 74 : 0)
+    case .wide: 0
+    }
+    let tall = min(shape.tube(box.height), max(64, box.height - low - top - pill - number))
+    guard shape == .wide else { return (shape == .low ? 8 : 10, tall, low) }
+    return (14, tall, max(70, box.height - max(186, top) - number - tall - pill))
   }
 }
 
@@ -280,14 +350,14 @@ private struct PowerRowFace: View {
       VStack(alignment: .leading, spacing: 1) {
         Text(ScreenWords.shared.label(move.name)).font(powerWord(21)).foregroundStyle(words)
           .lineLimit(1).minimumScaleFactor(0.7)
-        Text(ScreenWords.shared.label(move.words)).font(.system(size: 13 * k).weight(.medium)).foregroundStyle(small)
+        Text(ScreenWords.shared.label(move.words)).font(.plate(13 * k, .medium)).foregroundStyle(small)
           .fixedSize(horizontal: false, vertical: true)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       VStack(alignment: .trailing, spacing: 1) {
         Text(String(move.cost)).font(powerWord(23)).monospacedDigit()
           .foregroundStyle(held ? words : PowerLook.color(ok ? "price" : "priceOff"))
-        Text(note).font(.system(size: 13 * k).weight(.medium)).foregroundStyle(small)
+        Text(note).font(.plate(13 * k, .medium)).foregroundStyle(small)
           .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("hand.why." + move.id)
       }

@@ -58,14 +58,5 @@ import Testing
     #expect(PitchLink.game(in: "https://play.throwingwood.com/p/mapkubb2abcd#0") == nil)
     #expect(PitchLink.game(in: "https://play.throwingwood.com/p/mapkubb2abcd#x") == nil)
     #expect(PitchLink("https://play.throwingwood.com/p/mapkubb2abcd#2")?.code == "mapkubb2abcd")
-    // WATCH's replay is on the game's host as the build is set up: never production on
-    // a simulator (AGENTS.md)
-    let local = URL(string: "http://127.0.0.1:4322/")!
-    #expect(
-      PitchLink.replayURL(code: "mapkubb2abcd", n: 2, on: local).absoluteString
-        == "http://127.0.0.1:4322/e/mapkubb2abcd#2")
-    #if targetEnvironment(simulator)
-      #expect(PitchLink.replayURL(code: "mapkubb2abcd", n: 2).host == "127.0.0.1")
-    #endif
   }
 }

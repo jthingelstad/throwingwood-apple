@@ -44,6 +44,9 @@ enum TW {
   /// The line between rows of a group (2.1.2 "Fewer boxes", the web's `--hairline`): ink
   /// at 20%. Outlines are for what you press; a group is rows with hairlines between them.
   static var woodHairline: Color { woodInk.opacity(0.2) }
+  /// The wood line between the rows of a page or a card (the web's 2 px #ecd09a); the
+  /// hairline where a scene has its own colours (1-bit, night).
+  static var woodLine: Color { skin.isDay ? HomeLook.wood : woodHairline }
 }
 
 // MARK: - Type
@@ -235,7 +238,7 @@ struct FormRow<Control: View>: View {
 
 /// The hairline between a card's groups of rows (2.1.2 "Fewer boxes": ink at 20%).
 struct Rule: View {
-  var body: some View { Rectangle().fill(Color.woodHairline).frame(height: TW.hairline).accessibilityHidden(true) }
+  var body: some View { Rectangle().fill(Color.woodLine).frame(height: TW.hairline).accessibilityHidden(true) }
 }
 
 extension View {
@@ -281,12 +284,13 @@ struct CardScreen<Rows: View, Buttons: View>: View {
   var body: some View {
     let upright = !screen.wide
     let phone = UIDevice.current.userInterfaceIdiom == .phone
-    let top = upright ? TW.cardTop : WideLayout.edge
+    // the web's `.scrim`: a card stands in the middle; one that fills keeps the cards' top edge
+    let top = !upright ? WideLayout.edge : fill ? TW.cardTop : TW.cardSide
     let pinned =
       fill
       || FitHeightRule.pinsButtons(
         room: Double(room - top - TW.cardSide - 2 * TW.cardPadding), buttons: Double(buttonsHeight))
-    ZStack(alignment: .top) {
+    ZStack(alignment: fill ? .top : .center) {
       if dim { SkinDim().ignoresSafeArea().accessibilityHidden(true) }
       VStack(alignment: .leading, spacing: 14) {
         if fill {
@@ -303,12 +307,14 @@ struct CardScreen<Rows: View, Buttons: View>: View {
                   .environment(\.cardShort, !pinned)
                 if !pinned { buttonRow(upright: upright) }
               }
-              .padding(.trailing, barRoom)
+              // room for a wide button's hard shadow, which the scroll view would cut
+              .padding(.trailing, barRoom + TW.controlShadow).padding(.bottom, TW.controlShadow)
             }
-            .padding(.trailing, -barRoom)
             .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(Self.anchor)
             // no fade where the rows are short: it would fall on the line being typed
+            // (inside the room for the shadow, which its mask would cut)
             .modifier(MoreBelow(fades: pinned))
+            .padding(.trailing, -barRoom - TW.controlShadow).padding(.bottom, -TW.controlShadow)
           }
           // the rows are offered all the height the button row leaves (a VStack
           // would offer them a share), so a card that fits is shown whole
@@ -324,7 +330,7 @@ struct CardScreen<Rows: View, Buttons: View>: View {
       .padding(.bottom, TW.cardSide)
       .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .top)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: fill ? .top : .center)
     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
   }
 
@@ -562,3 +568,7 @@ struct Chip: ViewModifier {
       .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
   }
 }
+
+/// What an empty field says, dark enough to read on white (the system's grey is not; the
+/// web's is the browser's #757575).
+func fieldPrompt(_ words: String) -> Text { Text(words).foregroundStyle(Color(white: 0x75 / 255)) }

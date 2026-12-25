@@ -198,6 +198,7 @@
 "ACTION" = "HANDLING";
 "ADD A PIN" = "TILFØJ PINKODE";
 "ADD BOT" = "TILFØJ BOT";
+"ADVANTAGE LINE {0} M" = "FREMRYKNINGSLINJE {0} M";
 "AIM" = "SIGT";
 "ALL" = "ALLE";
 "ALL BADGES" = "ALLE MÆRKER";
@@ -646,6 +647,7 @@
 "Final · Baseball Kubb · {0} innings" = "Slut · Baseball Kubb · {0} innings";
 "Final, on kings" = "Slutresultat, afgjort på konger";
 "Final, throw-off" = "Slutresultat, kastedyst";
+"Final, {0} to {1}" = "Slutresultat {0}-{1}";
 "Find by tag" = "Find med tag";
 "Find it under Following on Pick a pitch." = "Find den under Følger på Vælg en bane.";
 "Find it under Following." = "Find den under Følger.";
@@ -705,9 +707,11 @@
 "Game over" = "Spillet er slut";
 "Game {0}" = "Spil {0}";
 "Game {0} of best of {1}" = "Spil {0} i bedst af {1}";
+"Game {0}: {1}" = "Spil {0}: {1}";
 "Games" = "Dine spil";
 "Games and replays" = "Spil og repriser";
 "Games you play or watch show here, with who was in them and where." = "Her vises spil, du har spillet eller set, hvem der var med, og hvor det var.";
+"Games: {0} to finish" = "Dine spil: {0} i gang";
 "Germany Flag Bearer" = "Tysk flagbærer";
 "Get a note when it is your turn." = "Få besked, når det er din tur.";
 "Get a note when it is your turn. This setting applies to all your devices." = "Få besked, når det er din tur. Indstillingen gælder alle dine enheder.";
@@ -1071,6 +1075,7 @@
 "No game here. Nobody is playing on this pitch now." = "Intet spil her. Ingen spiller på banen lige nu.";
 "No games here for 90 days, so its stakes came up." = "Ingen spil her i 90 dage, så hjørnepindene er trukket op.";
 "No games here for 90 days. Its games are kept, but no new game starts here. Start a pitch of your own." = "Ingen spil her i 90 dage. Spillene er gemt, men der kan ikke startes nye her. Lav din egen bane.";
+"No games of {0} yet." = "Ingen spil i {0} endnu.";
 "No games yet" = "Ingen spil endnu";
 "No house pitches right now." = "Ingen husbaner lige nu.";
 "No match here" = "Ingen kamp her";
@@ -1105,6 +1110,7 @@
 "No profile yet." = "Ingen profil endnu.";
 "No profile yet. Make one so players see your name and king." = "Ingen profil endnu. Lav en, så andre kan se dit navn og din konge.";
 "No regulars yet." = "Ingen stamspillere endnu.";
+"No replay of game {0}" = "Ingen reprise af spil {0}";
 "No run" = "Intet point";
 "No runs for {0} this half." = "Ingen point til {0} i denne halvinning.";
 "No score sheet:" = "Intet scorekort:";
@@ -1316,7 +1322,6 @@
 "Pick another name. That one isn't kind." = "Vælg et andet navn. Det navn er ikke pænt.";
 "Pick any kubb. Touch it or drag it to the end to stand it on." = "Vælg en kubb. Tryk på den, eller træk den mod den ende, den skal stå på.";
 "Pick one of the kings." = "Vælg en af kongerne.";
-"Pick one to save your profile." = "Vælg en for at gemme din profil.";
 "Pick these once. They stay with the pitch. The game's options are in the lobby." = "Vælg dem én gang. De følger banen. Spillets muligheder findes i lobbyen.";
 "Pick {0}" = "Vælg {0}";
 "Pitch" = "Bane";
@@ -1338,6 +1343,7 @@
 "Pitches you play on most" = "Baner, du spiller mest på";
 "Pixel Meltdown" = "Pixelkaos";
 "Place your kubb" = "PLACER DIN KUBB";
+"Place {0}." = "Placer {0}.";
 "Placing the punishment kubb" = "Placerer strafkubben";
 "Play" = "Spil";
 "Play 10 games on one pitch." = "Spil 10 spil på samme bane.";
@@ -1905,6 +1911,7 @@
 "The match starts in {0}" = "Kampen begynder om {0}";
 "The match was not recorded:" = "Kampen blev ikke optaget:";
 "The modes' badges did not load:" = "Spiltypernes mærker kunne ikke indlæses:";
+"The next match starts in {0} seconds." = "Næste kamp begynder om {0} sekunder.";
 "The open games could not be loaded just now." = "De åbne spil kunne ikke indlæses lige nu.";
 "The other pitches come back when you are online." = "De andre baner kommer igen, når du er online.";
 "The other side" = "Det andet hold";
@@ -2339,6 +2346,8 @@
 "You pulled up stakes. Its games stay in each player's game log." = "Du har fjernet banen. Dens spil bliver i hver spillers historik.";
 "You put {0} out" = "Du slog {0} ud";
 "You send these in a match. Tap one to take it off." = "Dem her kan du sende i en kamp. Tryk på en for at fjerne den.";
+"You vs {0}" = "Du mod {0}";
+"You vs {0} {1}s" = "Du mod {0} {1}ter";
 "You were signed out because your account signed in on another device." = "Du blev logget ud, fordi din konto loggede ind på en anden enhed.";
 "You were signed out. Sign in again to make this pitch." = "Du blev logget ud. Log ind igen for at lave banen.";
 "You win" = "Du vinder";
@@ -2410,6 +2419,7 @@
 "baseball.Away" = "Ude";
 "baseball.Home" = "Hjemme";
 "baton" = "kastepind";
+"baton hits {0}%" = "{0} % af pindene ramte";
 "baton {0}" = "kastepind {0}";
 "batons" = "kastepinde";
 "batons {0} to {1}" = "kastepind {0} til {1}";
@@ -2533,6 +2543,7 @@
 "selected, " = "valgt, ";
 "seven" = "syv";
 "six" = "seks";
+"somebody" = "nogen";
 "sound index unavailable" = "lydlisten er ikke tilgængelig";
 "surface" = "underlag";
 "surfaces" = "underlag";
@@ -2580,6 +2591,8 @@
 "your player" = "din spiller";
 "zero" = "nul";
 "{0}  ONE KUBB TO PLACE" = "{0}  ÉN KUBB SKAL PLACERES";
+"{0}  PUNISHMENT KUBB {1} OF {2}" = "{0}  STRAFKUBB {1} AF {2}";
+"{0}  RAISE {1} OF {2}" = "{0}  REJS {1} AF {2}";
 "{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBER SKAL PLACERES";
 "{0} BADGES" = "{0} MÆRKER";
 "{0} BASE {1}" = "{0} {1} PÅ BAGLINJEN";
@@ -2709,6 +2722,7 @@
 "{0} throws first · bot" = "{0} kaster først · bot";
 "{0} throws {1}" = "{0} kaster {1}";
 "{0} times" = "{0} gange";
+"{0} to pick from, swipe for more." = "{0} at vælge imellem, stryg for flere.";
 "{0} to {1}" = "{0}-{1}";
 "{0} took {1} field and {2} base kubbs." = "{0} væltede {1} feltkubber og {2} basekubber.";
 "{0} toppled the king early" = "{0} væltede kongen for tidligt";
@@ -2737,6 +2751,7 @@
 "{0} {1} to update Throwing Wood before this pitch can start." = "{0} {1} opdatere Throwing Wood, før I kan begynde.";
 "{0} {1} to {2}" = "{0} {1}-{2}";
 "{0} {1}S FOR THEM." = "{0} TAGER OVER: {1}.";
+"{0} · Old rules, no chips" = "{0} · Gamle regler, ingen chips";
 "{0} · bot · {1}" = "{0} · bot · {1}";
 "{0} · newest first" = "{0} · nyeste først";
 "{0} · played here" = "{0} · har spillet her";
@@ -2758,6 +2773,7 @@
 "{0}'s level" = "Niveau for {0}";
 "{0}'s pitch" = "Banen hos {0}";
 "{0}'s time. {1}." = "Tid for {0}. {1}.";
+"{0}'s turn" = "{0} har turen";
 "{0}, bot, {1}, {2} of {3} in {4}" = "{0}, bot, {1}, {2} af {3} på {4}";
 "{0}, game {1}" = "{0}, spil {1}";
 "{0}, optional" = "{0}, valgfrit";
@@ -2768,10 +2784,12 @@
 "{0}. Show all modes" = "{0}. Vis alle spiltyper";
 "{0}. Try again" = "{0}. Prøv igen";
 "{0}. Your profile" = "{0}. Din profil";
+"{0}. {1} to pick from, swipe for more." = "{0}. {1} at vælge imellem, stryg for flere.";
 "{0}: how well the computer plays" = "{0}: hvor godt computeren spiller";
 "{0}: {1} of 5 kubbs down" = "{0}: {1} af 5 kubber væltet";
 "{0}: {1} of 5 kubbs down, {2} batons{3}" = "{0}: {1} af 5 kubber væltet, kastepinde: {2}{3}";
 "{0}: {1} of 5 kubbs down, {2} baton{3}" = "{0}: {1} af 5 kubber væltet, kastepinde: {2}{3}";
+"{0}: {1} of {2} batons" = "{0}: {1} af {2} kastepinde";
 "{0}: {1} plays" = "{0}: {1} spiller";
 "{0}: {1}. Choose another" = "{0}: {1}. Vælg et andet";
 "{0}{1}. Carry on where you left off, or start a new one." = "{0}{1}. Fortsæt, hvor du slap, eller start en ny.";

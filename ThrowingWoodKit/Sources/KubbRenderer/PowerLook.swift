@@ -15,6 +15,25 @@ enum PowerLook {
     let colors: [String: [Double]]
     let shade, fire: [[Double]]
     let tune: [String: Double]
+    /// An amount's type by how much it is (hud.js `tune.size`).
+    let sizes: [String: Double]?
+    /// How long each moment on the pitch lasts, s (fx.js `LIFE`).
+    let life: [String: Double]?
+    /// The Forge's colours, each a list in the web's order, and its sizes (forge.js `PAINT`
+    /// and `tune`).
+    struct Forge: Decodable {
+      let colors: [String: [[Double]]]
+      let tune: [String: Double]
+      /// The forged iron: the tones of the kubbs, the king and the stakes, the outlines and
+      /// each side's band, and the seam where the fire shows (`IRON` and `FORGE_PAINT`).
+      struct Iron: Decodable {
+        struct Band: Decodable { let from, to: Double, color: [Double] }
+        let wood, king, stake, colors: [String: [Double]]
+        let bands: [Band]
+      }
+      let iron: Iron?
+    }
+    let forge: Forge?
   }
 
   static let folder = "PowerArt"

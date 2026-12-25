@@ -28,12 +28,7 @@ import XCTest
       shot.lifetime = .keepAlways
       add(shot)
     }
-    func swing() {
-      for wait in [2.1, 0.8, 0] where control("hand.board").exists {
-        control("hand.board").tap()
-        Thread.sleep(forTimeInterval: wait)
-      }
-    }
+    func swing() { XCTAssertTrue(app.throwBaton(), "a baton left the hand") }
     func until(_ seconds: TimeInterval, _ step: () -> Bool) -> Bool {
       let end = Date().addingTimeInterval(seconds)
       while Date() < end { if step() { return true }; Thread.sleep(forTimeInterval: 0.1) }
@@ -48,7 +43,7 @@ import XCTest
     let fresh = !control("hand.resume").exists
     control(fresh ? "hand.start" : "hand.resume").tap()
     if turned { XCUIDevice.shared.orientation = .landscapeLeft }
-    // a slow machine can run a swing out: throw until the lag is decided
+    // throw until the lag is decided
     XCTAssertTrue(until(90) {
       if control("hand.batFirst").exists || !fresh { return true }
       if control("hand.board").exists { swing() }

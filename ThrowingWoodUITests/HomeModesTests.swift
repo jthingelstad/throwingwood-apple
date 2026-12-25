@@ -1,5 +1,5 @@
 import XCTest
-// ci-screens: HomeShell, HomeModesView
+// ci-screens: HomeShell, HomeModesView, UpdateCards
 
 /// The modes on Home as the web has them: the picture and its arrows, a swipe, the list of
 /// them all, a mode's card and levels, and a brand-new player's locks. Every service points
@@ -114,6 +114,32 @@ import XCTest
     control("modes-close").tap()
     XCTAssertTrue(control("modes-all").waitForNonExistence(timeout: 5))
     shows("Power Kubb")
+  }
+
+  /// The first screen says that a newer version is out, and the site's announcement until its
+  /// close; both beside a PLAY that still opens the game.
+  func testTheNoticesAreOnHome() {
+    let said = "The 4.0 cup starts on Saturday. Everyone can join. \(Int.random(in: 1000...9999))"
+    app.launchEnvironment["UPDATE_REVIEW"] = "available"
+    app.launchEnvironment["ANNOUNCEMENT_REVIEW"] = said
+    start()
+    let notices = control("home-notices")
+    XCTAssertTrue(notices.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["UPDATE"].firstMatch.isHittable)
+    XCTAssertTrue(app.staticTexts[said].isHittable)
+    for id in ["modes-now", "modes-prev", "modes-next", "look-backyard-play"] {
+      XCTAssertFalse(notices.frame.intersects(control(id).frame.insetBy(dx: 2, dy: 2)), id)
+    }
+    picture("notices")
+    control("close-announcement").tap()
+    XCTAssertTrue(app.staticTexts[said].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["UPDATE"].firstMatch.exists, "a newer version is still out")
+    app.terminate()
+    app.launchEnvironment["UPDATE_REVIEW"] = nil
+    app.launch()
+    HomeAccountChipTests.pastTheOpening(app)
+    XCTAssertTrue(control("modes-now").waitForExistence(timeout: 16))
+    XCTAssertFalse(notices.exists, "closed for good")
   }
 
   /// A brand-new player looks at every mode and opens none; the next visit is Kubb's.

@@ -153,10 +153,19 @@ public enum PitchRenderer {
       return
     }
     if let power = scene.forge {
-      p.forge(power)
+      let t = reduced ? 0 : time
+      p.forgeGround(scene, time: t)
+      p.forgeScenery(power.levels, near: power.opponent == "A" ? "B" : "A", time: t)
       let blasts = scene.blasts ?? [], turned = scene.neighboursTurned
       p.scorches(blasts, turned: turned)
+      if let marks = scene.marks { p.powerUnder(marks, items: scene.items, turned: turned) }
+      var scene = scene
+      if reduced { scene.marks?.still() }
       p.finishMode(scene)
+      if let marks = scene.marks {
+        p.powerOver(marks, items: scene.items, turned: turned)
+        p.powerMoments(marks, items: scene.items, turned: turned, reduced: reduced)
+      }
       p.fires(blasts, turned: turned, reduced: reduced)
       return
     }
@@ -347,13 +356,9 @@ extension Painter {
     if scene.surface != .foam, !bare {
       specks(scene.surface, g.speck, inside: specksBetween.map { (-400, 400, $0.lowerBound, $0.upperBound) })
     }
-    fill(quad(-2.5, 0, 2.5, 8), g.pitch)
-    if scene.surface == .foam {
-      courtPaint(g)
-    } else if striped || (scene.look == "tournament" && scene.surface == .grass) {
-      for x in [-2.5, -0.5, 1.5] { fill(quad(x, 0, x + 1, 8), g.stripe) }
-    }
-    terrainPatches()
+    let mown = scene.look == "tournament" && scene.surface == .grass
+    patchedPitch(pitch: g.pitch, rough: g.rough, stripe: striped || mown ? g.stripe : nil, always: mown)
+    if scene.surface == .foam { courtPaint(g) }
     pitchLines(scene, paint: g.line)
   }
 

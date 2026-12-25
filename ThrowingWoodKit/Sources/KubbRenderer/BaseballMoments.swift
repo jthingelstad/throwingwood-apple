@@ -234,6 +234,8 @@ extension BaseballScore {
 
   var holding: Bool { shown != nil }
   /// The card between halves is up.
+  var half: Bool { if case .half = shown?.step { true } else { false } }
+  /// The card between halves is up.
   var card: Bool { if case .half = shown?.step { true } else { false } }
 
   func reset() {

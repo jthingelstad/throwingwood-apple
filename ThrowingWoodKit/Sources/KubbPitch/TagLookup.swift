@@ -72,8 +72,9 @@ public struct TagGame: Equatable, Sendable {
   public let players: [Seat]
   /// The pitch it was played on, nil for a shared match.
   public let pitch: (tag: String?, name: String?)?
-  /// The kept replay is still served.
-  public let replay: Bool
+  /// The kept replay, while it is still served.
+  public let kept: KeptReplay?
+  public var replay: Bool { kept != nil }
   public let expired: Bool
   /// How it ended (`result.how`: "king", "king toppled early", "king toppled by a thrown
   /// kubb", "resigned"), when the result says.
@@ -83,7 +84,7 @@ public struct TagGame: Equatable, Sendable {
     l.tag == r.tag && l.n == r.n && l.at == r.at && l.winner == r.winner && l.turn == r.turn
       && l.botLevel == r.botLevel && l.teams == r.teams && l.players == r.players
       && l.pitch?.tag == r.pitch?.tag && l.pitch?.name == r.pitch?.name && (l.pitch == nil) == (r.pitch == nil)
-      && l.replay == r.replay && l.expired == r.expired && l.how == r.how
+      && l.kept == r.kept && l.expired == r.expired && l.how == r.how
   }
 
   static func read(_ a: JSONNode) -> TagGame? {
@@ -111,12 +112,13 @@ public struct TagGame: Equatable, Sendable {
     if let p = g["pitch"], p.kind == .object {
       pitch = (Tags.read(p["tag"]?.string), p["name"]?.string.flatMap { $0.isEmpty || $0.count > 80 ? nil : $0 })
     }
-    let replay = a["replay"].map { $0.kind == .object } ?? false
+    let tag = Tags.read(g["tag"]?.string ?? a["tag"]?.string)
+    let kept = a["replay"].flatMap { $0.kind == .object ? KeptReplay(replay: $0, v: $0["v"]?.int ?? 0, beside: a, tag: tag) : nil }
     var game = TagGame(
-      tag: Tags.read(g["tag"]?.string ?? a["tag"]?.string), n: whole(g["n"], 10_000),
+      tag: tag, n: whole(g["n"], 10_000),
       at: whole(g["at"], 9_007_199_254_740_992), winner: w == "A" || w == "B" ? w : nil,
       turn: whole(r?["turn"], 100_000), botLevel: r?["computer"]?["level"]?.string, teams: teams,
-      players: Array(seats), pitch: pitch, replay: replay, expired: !replay)
+      players: Array(seats), pitch: pitch, kept: kept, expired: kept == nil)
     game.how = r?["how"]?.string.flatMap { $0.isEmpty || $0.count > 40 ? nil : $0 }
     return game
   }

@@ -241,6 +241,23 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   `PowerTrayTests` checks them): never type one in Swift. Apple TV and VoiceOver keep
   the card of buttons (`shopCard`): the remote has no pointer, and the card is the list
   VoiceOver reads. Pictures for a look: `PowerTrayLookTests` (on request).
+- **Power Kubb's moves on the pitch and the meter's moments** are the web's
+  `src/modes/power/fx.js` and `hud.js`. `PowerMarks.swift` reads the Power view's
+  `effects` and `events` (`PitchSession.adopt`, `scene.marks`): a boulder's place until
+  its turn, then the rock coming down and standing (a fixture in `Wood.swift`); a shield
+  under and before its kubb; a shield flying apart, a healed kubb standing; the same on
+  the small map. `PowerMoments.swift` (`PowerCalls`) is over the pitch: a throw's amounts
+  from what paid them to the meter, DOUBLE and TRIPLE, a purchase called out, the move
+  on the baton beside the hand, and the moves an earning brought within reach. A
+  picture only: what a shield stops is the engine's. A throw's events are shown when its
+  playback ends. Colours, sizes and timings come from `PowerArt/look.json`.
+- **The Forge** (`ForgeScene.swift`) is the web's `src/modes/power/forge.js`: floor,
+  rim, lava, crater wall, storm sky, embers, banners, and a furnace at each end whose
+  window fills with its side's fire as its meter does (`PitchScene.Furnace.levels`).
+  Its colours and sizes are `PowerArt/look.json`'s `forge` (forge.js `PAINT` and `tune`,
+  palette.js `TEAM`); the file holds the shapes only. `ForgeSceneTests` keeps its
+  pictures with `TW_FORGE_SHOTS=<folder>`. The pieces there are still the match's set,
+  not the web's iron one.
 - **The 1.0 design** (`ThrowingWood/Design.swift`, the day's `SceneSkin`): ink `#16130f`,
   paper, marigold the one go colour per screen, violet Team B; 3 pt ink lines, radius 6
   on controls and 8 on cards; Londrina Solid for titles, buttons and flags, Inter for the
@@ -272,7 +289,8 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
 - The share card and the link card keep the web's docs/CHECKS.md words; the share `g`
   matches the web byte for byte but for `client: "ios"`. Nothing is sent before GET THE
   LINK. There are no highlight reels (Jamie, 2026-12-14: "remove reels entirely and just
-  focus on replay on the web"): a shared match gets a link to its replay on the web.
+  focus on replay on the web"): a shared match gets a link to its
+  replay on the web, and the app plays a finished match itself (docs/MATCH.md "REPLAY").
 - The app reads the site's `/versions.json` to tell a player to update (`UpdateCheck`);
   every version must keep it, and tests stub every fetch. From 2.1 it reads the whole file
   (`RemoteSettings`, the web's docs/VERSIONS.md "What the Apple apps mirror"): each

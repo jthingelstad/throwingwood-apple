@@ -41,10 +41,11 @@ extension GameModel {
   }
 
   /// The tabs there are (the web's `tabsNow`): Badges with its switch; the Locker with
-  /// badges, the chips shown and emotes (or the account's preview).
+  /// badges, the chips shown and emotes (or the account's preview); Games for Pitches in a
+  /// mode.
   var homeTabs: [HomeTab] {
     let locker = shownChips.map { socialOn(.emotes) || $0.preview } ?? false
-    return HomeTabs.tabs(homeWho, badges: badgesShown, locker: locker)
+    return HomeTabs.tabs(homeWho, badges: badgesShown, locker: locker, games: gamesMode != nil)
   }
 
   /// The tab on the screen: the one asked for while it is there, else PLAY.
@@ -147,9 +148,12 @@ struct HomeShell: View {
   @State private var locker = LockerModel()
   /// Every mode, or a mode's levels, over the home (HomeModesView.swift).
   @State private var over: HomeOver?
+  /// The keyboard is up.
+  @State private var typing = false
 
   var body: some View {
     let modes = HomeModes.list(access: model.modes, player: model.account.player)
+    let now = model.homeMode.shown(in: modes), picked = now.isKubb || now.locked ? nil : now.id
     GeometryReader { g in
       let i = g.safeAreaInsets
       #if targetEnvironment(macCatalyst)
@@ -175,7 +179,8 @@ struct HomeShell: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        if !wide { GameBar(model: model, tab: tab, paperBehind: tab != .play || model.settingsOver) }
+        // under the keyboard, as in a browser, never lifted on top of it
+        if !wide, !typing { GameBar(model: model, tab: tab, paperBehind: (tab != .play && tab != .games) || model.settingsOver) }
       }
       .background { backdrop(tab, modes: modes, wide: wide, sky: model.settingsOver) }
       .accessibilityHidden(
@@ -195,12 +200,18 @@ struct HomeShell: View {
       }
       .animation(.easeOut(duration: 0.2), value: model.giftsShowable(opening: showingOpening, lockerCard: tab == .locker && locker.open != nil))
     }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
     // another tab: the Locker opens as the Locker next time, no card
     .onChange(of: model.shownTab) { _, now in
       if now != .locker { locker.leave() }
       over = nil
     }
     .onChange(of: modes, initial: true) { _, now in model.homeMode.opened(now) }
+    .onChange(of: picked, initial: true) { _, now in model.gamesMode = now }
+    .task(id: GamesKey(player: model.account.player?.id, home: model.modeLaunch == nil, modes: modes)) {
+      if model.modeLaunch == nil { await model.loadModeGames(modes) }
+    }
     .accessibilityElement(children: .contain)
     .task(id: ChipsKey(model)) {
       await model.loadHomeChips()
@@ -228,6 +239,13 @@ struct HomeShell: View {
       #endif
     }
     .accessibilityIdentifier("home")
+  }
+
+  /// When the modes' games are asked for: another player or modes, and Home again.
+  private struct GamesKey: Equatable {
+    let player: String?
+    let home: Bool
+    let modes: [HomeMode]
   }
 
   /// What the chips' load depends on: the account and whether badges are on.
@@ -267,14 +285,17 @@ struct HomeShell: View {
         Button {
           model.startPitch()
         } label: {
-          Text(PickWords.newPitch.uppercased()).font(displayFont(18, relativeTo: .callout))
+          Text(PickWords.newPitch.uppercased()).font(displayFont(wide ? 22 : 18, relativeTo: .callout))
         }
-        .buttonStyle(WoodButton(side: 10))
+        // marigold and bigger on a wide page, as on the web
+        .buttonStyle(wide ? WoodButton(accent: true, big: true) : WoodButton(side: 10, page: true))
         .fixedSize()
         .accessibilityIdentifier("pick-new")
       } content: {
         PickAPitch(model: model, wide: wide)
       }
+    case .games:
+      ModeGamesTab(model: model, mode: model.homeMode.shown(in: modes))
     case .locker:
       LockerTab(model: model, locker: locker, wide: wide)
     case .badges:
@@ -324,6 +345,8 @@ struct TabPage<Action: View, Content: View>: View {
   var back: TabBack? = nil
   /// A head of its own in place of the title (You's face, name and tag).
   var head: AnyView? = nil
+  /// A wide page whose content carries its own head (You's, in its left column).
+  var bare = false
   @ViewBuilder let action: () -> Action
   @ViewBuilder let content: () -> Content
   @Environment(\.dynamicTypeSize) private var type
@@ -332,10 +355,7 @@ struct TabPage<Action: View, Content: View>: View {
     let shape = UnevenRoundedRectangle(topLeadingRadius: HomeLook.paperRadius, topTrailingRadius: HomeLook.paperRadius)
     if wide {
       VStack(alignment: .leading, spacing: 0) {
-        top.padding(.horizontal, 26).padding(.top, 22).padding(.bottom, 12)
-          // a head of its own (You) stands over the page's centred column
-          .frame(maxWidth: head == nil ? .infinity : 1100 + 20)
-          .frame(maxWidth: .infinity)
+        if !bare { top.padding(.horizontal, 26).padding(.top, 22).padding(.bottom, 12) }
         content().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .background(Color.woodPaper)
@@ -381,9 +401,13 @@ struct TabPage<Action: View, Content: View>: View {
           Image(systemName: "chevron.left").font(.system(size: 20, weight: .heavy)).foregroundStyle(Color.woodInk)
             .frame(width: 44, height: 44)
             .modifier(InkPlate(shape: Circle()))
+            // the picture alone: a press on the button as it bumped was lost
+            .modifier(Bump(count: back.landed))
             .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { back.onFrame?($0) }
+        .onDisappear { back.onFrame?(nil) }
         .accessibilityLabel(back.label)
         .accessibilityIdentifier(back.id)
       }
@@ -402,6 +426,10 @@ struct TabPage<Action: View, Content: View>: View {
 struct TabBack {
   let label: String
   let id: String
+  /// How many pictures have flown to it: it bumps as each lands (the Shop's).
+  var landed = 0
+  /// Told where it stands on the screen, nil once it is gone.
+  var onFrame: ((CGRect?) -> Void)? = nil
   let action: () -> Void
 }
 
@@ -454,16 +482,11 @@ struct ChipPicture: View {
   }
 }
 
-/// The chip on its wooden coin.
+/// The chip in the bars and beside a count, with no disc under it, as the web's.
 struct ChipArt: View {
   var size: CGFloat = 34
   var body: some View {
-    ZStack {
-      Circle().fill(HomeLook.wood).overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 2))
-      ChipPicture(size: size)
-    }
-    .frame(width: size, height: size)
-    .accessibilityHidden(true)
+    ChipPicture(size: size)
     // the emotes' catalog, asked as the home shows: the gift card and the Locker wait for it
     .task { await EmoteStore.shared.load() }
   }
@@ -581,6 +604,7 @@ private struct TopBar: View {
 
 @MainActor private func tabLabel(_ tab: HomeTab, _ model: GameModel) -> String {
   let words = tabWords(tab, model)
+  if tab == .games { return ModeGamesWords.label(model.gamesToFinish) }
   return tab == .you && model.homeWho == .signedIn ? BarWords.youLabel(words) : words
 }
 
@@ -596,6 +620,8 @@ private struct TabArt: View {
       AvatarPicture(king: "day-king", size: px).clipShape(Circle())
     case .pitches:
       PitchArt(height: px)
+    case .games:
+      GamesArt(height: px)
     case .locker:
       ChipArt(size: px)
     case .badges:
@@ -642,7 +668,7 @@ private struct GameBar: View {
         .background(alignment: .top) {
           if paperBehind { Color.woodPaper.frame(height: 18) }
         }
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: [.bottom, .horizontal])
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(BarWords.main)
@@ -673,6 +699,9 @@ private struct GameBar: View {
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.woodPaper, lineWidth: 3))
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.black).offset(y: 4))
         }
+      }
+      .overlay(alignment: .top) {
+        if t == .games { GamesCount(n: model.gamesToFinish).frame(width: 0, alignment: .leading).offset(x: 6, y: -8) }
       }
       .padding(.bottom, on ? 4 : 0)
     }
@@ -718,6 +747,7 @@ private struct WideBar: View {
             TabArt(tab: t, model: model, px: t == .play ? 44 : 36)
             Text(tabWords(t, model)).font(displayFont(19, relativeTo: .headline)).lineLimit(1)
               .frame(maxWidth: 160)
+            if t == .games { GamesCount(n: model.gamesToFinish) }
           }
           .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
           .padding(.leading, t == .play ? 4 : 8).padding(.trailing, t == .play ? 18 : 16)
@@ -843,8 +873,11 @@ struct PlayTab: View {
       let art = WideArt(room: g.size, screen: screen)
       if wide, art.fits, !type.isAccessibilitySize {
         ZStack(alignment: .topLeading) {
-          PopTitle(text: hello(mode), size: 44).padding(.top, 28).padding(.leading, 40).padding(.trailing, 40)
-            .accessibilityIdentifier("look-hello")
+          VStack(alignment: .leading, spacing: 18) {
+            PopTitle(text: hello(mode), size: 44).accessibilityIdentifier("look-hello")
+            HomeNotices(model: model, wide: true).frame(maxWidth: 380, alignment: .leading)
+          }
+          .padding(.top, 28).padding(.horizontal, 40)
           if !modes.isEmpty {
             carousel(mode, art: art.width, wide: true).frame(width: 560)
               .position(x: g.size.width / 2, y: art.middle)
@@ -906,6 +939,7 @@ struct PlayTab: View {
 
   private func foot(_ mode: HomeMode) -> some View {
     VStack(spacing: 14) {
+      HomeNotices(model: model, wide: false)
       card(mode, wide: false)
       tiles(mode, wide: false)
     }
@@ -920,8 +954,7 @@ struct PlayTab: View {
   }
 
   /// Play a friend (a pitch of your own: signed in it is made, signed out a Quick Pitch,
-  /// as NEW PITCH; a mode's is its own) and Practice. The web's third, Watch bots, comes with
-  /// the app's watch of the bots; a mode's second is its rules.
+  /// as NEW PITCH; a mode's is its own), Practice and Watch bots; a mode's second is its rules.
   @ViewBuilder private func tiles(_ mode: HomeMode, wide: Bool) -> some View {
     if mode.isKubb {
       let friend = PlayTile(
@@ -930,10 +963,12 @@ struct PlayTab: View {
       let practice = PlayTile(
         icon: "target", word: PlayWords.practice, line: PlayWords.practiceLine, wide: wide, action: model.openPractice)
         .accessibilityIdentifier("look-practice")
+      let watch = PlayTile(icon: "eye", word: PlayWords.watch, line: PlayWords.watchLine, wide: wide, action: model.watchBots)
+        .accessibilityIdentifier("look-watch")
       if wide {
-        VStack(spacing: 10) { friend; practice }
+        VStack(spacing: 10) { friend; practice; watch }
       } else {
-        HStack(spacing: 10) { friend; practice }
+        HStack(spacing: 10) { friend; practice; watch }
       }
     } else if !mode.locked && !mode.resumeOnly {
       let friend = PlayTile(icon: "person.2", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide) { model.playFriend(mode.id) }

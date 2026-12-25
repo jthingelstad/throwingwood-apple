@@ -21,6 +21,8 @@ import SwiftUI
   var board: PitchSession?
   /// The kept match, which its link card is for.
   var match: FinishedMatch?
+  /// What the api kept, for its REPLAY.
+  var kept: KeptReplay?
   init(code: String) { self.code = code }
 }
 
@@ -105,6 +107,7 @@ extension GameModel {
   func openSealed(_ link: PitchLink) {
     leaveOnline()
     let pitch = SealedPitch(code: link.code)
+    closeBots()
     sealed = pitch
     screen = .sealed
     loadSealed(pitch)
@@ -133,6 +136,7 @@ extension GameModel {
       guard board.need?.kind == "over" else { throw PitchError("not-over") }
       pitch.board = board
       pitch.match = kept.n.map { FinishedMatch(n: $0, hash: kept.hash) }
+      pitch.kept = kept
       pitch.phase = .shown
       screen = .match
       refresh()

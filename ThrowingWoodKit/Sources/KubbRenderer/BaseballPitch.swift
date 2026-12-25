@@ -107,6 +107,8 @@ import Observation
       catalog: catalog, variant: variant,
       cards: PitchCards(current: { keeper.current() }, renew: { await keeper.renew() },
                         elsewhere: { keeper.elsewhere }, none: { keeper.none }))
+    // everyone on a mode's pitch has an account, and so a face
+    game.facesOn = true
     let room = try BaseballPitch(online: game, accountID: accountID, lag: lag, defaults: defaults)
     do {
       configure?(game)
@@ -180,7 +182,8 @@ import Observation
     guard (6...9).contains(n), online.stage == .lobby, online.isHost, !online.observing else {
       throw PitchError("options")
     }
-    let options: JS = .object([("variantOptions", .object([("innings", .int(n))]))])
+    // six is what a game has that says nothing, so it is left out (the web's pickedOptions)
+    let options: JS = .object([("variantOptions", .object(n == 6 ? [] : [("innings", .int(n))]))])
     _ = try await online.controller.reduce("setOptions", fields: [("options", options)])
     guard innings == n else { throw PitchError("options") }
   }

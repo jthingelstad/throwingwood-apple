@@ -99,6 +99,21 @@ import XCTest
     }
   }
 
+  /// Kubb's own throw: THROW, POWER and RELEASE send a baton, and the pitch takes it.
+  func testAThrowSendsABaton() {
+    let app = XCUIApplication()
+    app.launchEnvironment["TW_TEST_THROW"] = "best"
+    app.launchEnvironment["SOCIAL"] = "accounts"
+    for port in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[port] = "1" }
+    app.launchArguments = ["-home.mode", "kubb", "-pitch.handTaught", "YES", "-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"]
+    app.launch()
+    XCTAssertTrue(app.buttons["look-practice"].appears(within: 15))
+    app.buttons["look-practice"].tap()
+    XCTAssertTrue(app.buttons["throw-button"].appears(within: 15))
+    for baton in 1...2 { XCTAssertTrue(app.throwBaton(within: 40), "baton \(baton) left the hand") }
+    save("backyard-thrown")
+  }
+
   /// The largest text: SIDES one over another, each choice the bar's whole width, and your
   /// own row's act under your name, so no words are cut short.
   func testTheLargestTextKeepsItsWords() {

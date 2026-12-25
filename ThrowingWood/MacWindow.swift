@@ -197,6 +197,7 @@ private struct MacFeedback: ViewModifier {
   @State private var hovered = false
   func body(content: Content) -> some View {
     content
+      .handReach(trigger)
       .overlay {
         if enabled && hovered {
           RoundedRectangle(cornerRadius: 8)

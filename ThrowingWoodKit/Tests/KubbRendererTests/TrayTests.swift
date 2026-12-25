@@ -237,8 +237,8 @@ import Testing
   @Test func theDistanceTabIsTheThrowsDistanceToTheMetre() throws {
     #expect(MeterWords.distance(7.6) == "8 M")
     #expect(MeterWords.distance(8.49) == "8 M")
-    #expect(MeterWords.distance(4.5) == "5 M")
-    #expect(MeterWords.distance(0.3) == "1 M")
+    #expect(MeterWords.distance(4.5) == "4.5 M")
+    #expect(MeterWords.distance(0.3) == "0.3 M")
     #expect(MeterWords.distance(nil) == nil && MeterWords.distance(0) == nil && MeterWords.distance(.nan) == nil)
     for p in ["WIND BACK", "DRAW BACK", "FLICK!", "FLING!", TimedThrow.idlePrompt] { #expect(MeterWords.showsDistance(p)) }
     #expect(!MeterWords.showsDistance("CRANK DOWN") && !MeterWords.showsDistance(nil))

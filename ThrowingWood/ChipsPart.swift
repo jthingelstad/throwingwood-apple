@@ -208,7 +208,7 @@ struct ChipsRow: View {
 #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
   /// The review pictures' chips (simulator only, CHIPS_REVIEW, with REVIEW_ACCOUNT and
   /// SOCIAL=accounts,badges,chips to show them): `1` a day part way (two of five paid, a
-  /// run of 3), `locker` the same with the Locker review's 1,340, `down` all five paid,
+  /// run of 3, one of three in each game mode), `locker` the same with the Locker review's 1,340, `down` all five paid,
   /// `empty` none yet, `preview` the first with the api's
   /// `preview` (shown with the switch off). Invented payments only.
   @MainActor enum ChipsReview {
@@ -224,7 +224,10 @@ struct ChipsRow: View {
       case "preview": return MyChips(balance: 96, paid: 2, streak: 3, recent: [match, lost, badge], preview: true)
       case "locker": return MyChips(balance: 1_340, paid: 2, streak: 3, recent: [match, lost, badge])
       case "down": return MyChips(balance: 1_240, paid: 5, streak: 0, recent: [lost, match, badge, match, lost, match])
-      default: return MyChips(balance: 96, paid: 2, streak: 3, recent: [match, lost, badge])
+      default:
+        return MyChips(
+          balance: 96, paid: 2, streak: 3, recent: [match, lost, badge],
+          modes: ["baseball", "power", "speed"].map { ModeChips(id: $0, paid: 1, of: 3) })
       }
     }
   }

@@ -104,12 +104,20 @@ Use one value per aim and pass the TV's measured lag in seconds at creation.
   Use the THROW hit test for the first touch. Send every up edge to `lift`.
   While `aimLocked`, the entire touch surface and the entire remote pad count.
   A pause, focus loss, second finger or turn change calls `interrupt`.
-- Read `frame(at:)` for the display and use `HandOverlay.draw` over the pitch.
+- Read `frame(at:)` for the display, make a `HandPose` of it (or of the last release: the
+  empty hand shows a quarter of a second more) and draw it with `HandOverlay.draw` at
+  `HandOverlay.place`, grown by a `HandGrowth` the view keeps. The drawing is the web's
+  `throw-hand.js`. Its colours, outlines and fingers are data: `Places.json` "hand", which
+  `scripts/vendor-places.sh sync` writes from the web, with the faces of THROW and POWER.
   Pass `HandWords.button` and `cue` to the button and its spoken hint. The
   lesson waits at both marks. The display clock never advances the input.
 - Once queued presses through a time have been delivered, `expire(through:)`
   lets down a missed swing. A let-down keeps the baton. Only a `release`
   event carries the measured `hand` for the engine. Send it once.
+- In Kubb and its Practice `ThrowTeacher` says over the pitch what the web's hand.js
+  does: what to press, why a throw was let down, and after a miss what to change, with a
+  dot where it first touched, until the piece, the target or the place changes. Hard
+  hears only why a throw was let down. `CuePlace` has the web's places for the words.
 
 The native tests also use the [4.1 checkpoints](https://github.com/jthingelstad/throwingwood-web/pull/798).
 `HandGameTests` plays the measured inputs through the development engine,
@@ -422,14 +430,21 @@ From 3.1 the home is the web's tabs (`HomeShell.swift`, the words and rules in K
   top corners, the tabs Pitches, Locker, PLAY, Badges and You signed in (Badges with its
   switch, the Locker with badges, the chips shown and emotes or the preview), Pitches and
   PLAY signed out. PLAY is the King's 76 pt medallion standing out of the bar; the chosen
-  tab is a wood plate. You carries your face and name.
+  tab is a wood plate. You carries your face and name. With a game mode picked, Pitches is
+  **Games** (`ModeGamesTab`, the kit's `ModeGames.swift`): the mode's games to finish, their
+  count on the tab, the finished ones (REPLAY for those kept on this device) and the turn
+  notices.
 - **PLAY** (`PlayTab`), the first tab: the Park at rest (`ParkStill`, the opening's camera
   at 2.94 s, lifted by a quarter of the height on a phone), the hello in a bubble ("Hej!
   Want a game?", "Back for more, <name>?"), the Backyard card (the bot's face, the line,
-  CHANGE, PLAY, the day's chip line or "Sign in to earn chips and badges") and two tiles,
-  Play a friend (NEW PITCH's action) and Practice. The web's third tile, Watch bots, waits
-  for the app's watch of the bots. Wide: the hello as a pop title at the top left, the card
+  CHANGE, PLAY, the day's chip line or "Sign in to earn chips and badges") and three tiles,
+  Play a friend (NEW PITCH's action), Practice and Watch bots (`WatchBots.swift`, the kit's
+  `BotsMatch.swift`: North against South, the next match by itself after 20 s). Wide: the hello as a pop title at the top left, the card
   at the bottom left, the tiles with their lines at the bottom right.
+- **A mode's shared pitch between games** (the kit's `ModeLobby.swift`, the web's
+  `src/modes/lobby.js`): Play a friend makes the pitch at once and shows the two places,
+  the innings its host picks, SHARE THE LINK, GAMES, PLAY SOMETHING ELSE and HOME. A
+  friend's or a watcher's link opens the same page. `ModeLobbyState` says every word of it.
 - **Pages** (`TabPage`): the title as a pop title on the sky with the paper under it and
   only the paper scrolling; wide, one panel. Pitches is Pick a pitch below; Locker, Badges
   and You show the emotes' page, the badges board's list and your profile until their own
@@ -447,7 +462,9 @@ at the foot).
   one field ("Name, code or #tag"); the magnifier shows only while the field is 200 pt
   wide or more.
 - **Under it**: the App Store's newer version (`HomeUpdateLine`), then the file's
-  announcement (`HomeAnnouncementLine`), as quiet lines. Then the field's row, the filter chips, the 3x3 scene tiles under By scene, and a 3 pt ink rule.
+  announcement (`HomeAnnouncementLine`), as quiet lines, as on PLAY (`HomeNotices`: above the
+  shown mode's card, or under the hello on a wide screen). Then the field's row, the filter
+  chips, the 3x3 scene tiles under By scene, and a 3 pt ink rule.
 - **The rows** (`PitchListRow`): the scene's picture (86 by 50, framed in ink), the name
   (Londrina 22, one line, or the tag as a mono chip), and the line under it (Inter 14:
   the scene, the lock and PIN, then why the row is here). On the right is JOIN, WATCH or
@@ -486,6 +503,10 @@ area), and draws everything in the world frame through the plain letterbox
 (`PitchProjection(letterbox:)`). Where the smallest base kubb would be under 2 pt
 (`observeMinPx`) it keeps the thrower's view. No minimap and no meter in it. Players
 keep the thrower's view; a raise or punishment scene keeps its own close look.
+
+A watcher picks the view (`GameModel.watchWide`, kept on the device as the web's
+"watchView"; `WatchBots.swift`): WIDE VIEW or THROWER'S VIEW on the pitch, MENU's View and
+the V key. It is the same for the bots and for a match on a pitch.
 
 The free camera (`FreeCamera.swift`, the web's freecam.js) starts at the engine's
 wide camera, untouched, and orbits a point on the pitch: yaw, pitch 4 to 86 degrees,

@@ -438,9 +438,9 @@ struct OneGamePage: View {
         if canReplay {
           Button {
             if let code = game.pitch?.code, let n = g.n {
-              model.openGame(code: code, n: n)
-            } else if let url = Tags.page(g.tag) {
-              model.webReplay = WebReplay(url: url)
+              model.openGame(code: code, n: n, tag: g.tag)
+            } else if let kept = g.kept {
+              model.openKept(kept, link: Tags.link(g.tag))
             }
           } label: {
             Text(GamesWords.replay).frame(maxWidth: .infinity)

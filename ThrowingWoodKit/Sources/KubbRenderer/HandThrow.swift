@@ -35,6 +35,8 @@ public struct HandThrow: Sendable, Equatable {
     public let timing: HandTiming
     public let step: Step
     public let arm: Double
+    /// The backswing POWER set, 0 before it.
+    public let back: Double
     public let guided: Bool
     public let atMark: Bool
   }
@@ -140,7 +142,7 @@ public struct HandThrow: Sendable, Equatable {
   /// Display sampling is read-only. The guide waits at white and gold.
   public func frame(at time: TimeInterval) -> Frame? {
     guard let step, aimLocked else { return nil }
-    return Frame(timing: timing, step: step, arm: arm(at: time), guided: guided, atMark: time >= markTime)
+    return Frame(timing: timing, step: step, arm: arm(at: time), back: step == .release ? back : 0, guided: guided, atMark: time >= markTime)
   }
 }
 

@@ -142,7 +142,7 @@ import XCTest
     XCTAssertTrue(said.label.contains("Full charge badge, Club"), said.label)
     XCTAssertFalse(any(app, "hand.guestSignIn").exists)
     save("mode-end-paid")
-    app.buttons["Home"].firstMatch.tap()
+    app.buttons.matching(NSPredicate(format: "label ==[c] 'home'")).firstMatch.tap()
     let now = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '120'"), object: pill)
     XCTAssertEqual(XCTWaiter.wait(for: [now], timeout: 6), .completed, "the new balance on Home")
     save("mode-home-chips")

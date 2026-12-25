@@ -23,12 +23,15 @@ import SwiftUI
   /// What the field says with nothing typed, in place of the usual hint (the web's
   /// `hint`: Make a pitch says what an empty name means).
   let hint: String?
+  /// The caller's own words for some of the reasons (the web's `why`: the profile's).
+  let why: [String: String]
 
-  init(names: Names, kind: TypedKind, text: String = "", hint: String? = nil) {
+  init(names: Names, kind: TypedKind, text: String = "", hint: String? = nil, why: [String: String] = [:]) {
     self.names = names
     self.kind = kind
     self.text = text
     self.hint = hint
+    self.why = why
     live()
   }
 
@@ -38,7 +41,12 @@ import SwiftUI
   }
   private func live() {
     suggestions = []
-    said = shape == nil ? (hint ?? TypedWords.hint) : TypedWords.live(shape)
+    said = shape == nil ? (hint ?? TypedWords.hint) : own(shape) ?? TypedWords.live(shape)
+  }
+  /// The caller's words for a refused shape, when it has any for it.
+  private func own(_ check: TypedCheck?) -> String? {
+    guard let check, !check.ok else { return nil }
+    return why[check.why ?? "never"]
   }
   /// The clean text, or nil when it does not pass the shape.
   var clean: String? {
@@ -48,13 +56,13 @@ import SwiftUI
   /// True when the shape passes; else says why.
   func check() -> Bool {
     if let r = shape, r.ok { return true }
-    said = shape.map { TypedWords.why[$0.why ?? ""] ?? TypedWords.never } ?? (TypedWords.why["short"] ?? "")
+    said = own(shape) ?? shape.map { TypedWords.why[$0.why ?? ""] ?? TypedWords.never } ?? (TypedWords.why["short"] ?? "")
     return false
   }
   /// The api's refusal, said here with its suggestions; true when it sends the player
   /// back to the picker.
-  func refused(_ r: NameRefusal) -> Bool {
-    said = r.words
+  @discardableResult func refused(_ r: NameRefusal) -> Bool {
+    said = why[r.why] ?? r.words
     suggestions = r.suggestions
     return r.picker
   }
@@ -76,7 +84,8 @@ struct TypedNameField: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      TextField(placeholder ?? TypedWords.placeholder(model.kind), text: $model.text)
+      TextField(placeholder ?? TypedWords.placeholder(model.kind), text: $model.text,
+        prompt: fieldPrompt(placeholder ?? TypedWords.placeholder(model.kind)))
         .font(bodyFont(18, relativeTo: .body))
         .textInputAutocapitalization(.words)
         .autocorrectionDisabled()
@@ -117,15 +126,5 @@ private struct FlowChips<Content: View>: View {
       HStack(spacing: 8) { ForEach(items, id: \.self, content: content) }
       VStack(alignment: .leading, spacing: 8) { ForEach(items, id: \.self, content: content) }
     }
-  }
-}
-
-/// The swap under a name: TYPE A NAME while the picker shows, PICK WITH WORDS while typing.
-struct TypedSwap: View {
-  @Binding var typing: Bool
-  var id = "typed-swap"
-  var body: some View {
-    QuietButton(typing ? TypedWords.pick : TypedWords.type) { typing.toggle() }
-      .accessibilityIdentifier(id)
   }
 }

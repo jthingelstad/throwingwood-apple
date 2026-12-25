@@ -11,14 +11,20 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
   public let flag, restText: String?
   var down: Int? = nil
   var legal: Bool? = nil
-  /// The piece the throw struck first, only whether there was one.
-  struct Hit: Decodable, Equatable, Sendable { init(from decoder: Decoder) throws {} }
+  /// The piece the throw struck first.
+  struct Hit: Decodable, Equatable, Sendable {
+    let id: String?
+    init(from decoder: Decoder) throws { id = try? decoder.singleValueContainer().decode(String.self) }
+  }
   var hit: Hit? = nil
   struct Words: Decodable, Equatable {
     let power, release, steady, side: String?
     var powerV: Double? = nil, releaseV: Double? = nil, sideV: Double? = nil
   }
   let verdicts: Words?
+  /// Where the thrown piece first touched anything (its recording's `firstContact`, which
+  /// the session puts here as it lands).
+  var contact: CGPoint? = nil
   /// The match's ruling on the throw (the session's `ruling`, on a match's recording): its
   /// short words and codes.
   struct Ruling: Decodable, Equatable, Sendable {
@@ -47,6 +53,10 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
   /// engine's).
   public internal(set) var togoTeams: [String: String]? = nil
   public internal(set) var togoViewer: String? = nil
+  /// Thrown on this device, set by the session as it lands: how a throw was made (LONG,
+  /// EARLY, STRAIGHT) is told to the one who made it, as on the web; anyone else's has its
+  /// flag and its distance.
+  public internal(set) var thrownHere: Bool? = nil
   /// The flag over the pitch: a throw to go's verdict (TogoWords), else `shownFlag`.
   public var headline: String? {
     togo == true ? TogoWords.flag(self) : shownFlag.map(Self.display)
@@ -97,7 +107,7 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
   public var words: [Verdict] {
     // a throw to go's: the viewer's own baton's
     let own = togo == true ? (togoViewer == "A" ? A : togoViewer == "B" ? B : nil)?.verdicts : nil
-    guard let v = togo == true ? own : verdicts else { return [] }
+    guard let v = togo == true ? own : thrownHere != false ? verdicts : nil else { return [] }
     var off = [Verdict]()
     var on = [Verdict]()
     for (word, good, label) in [
@@ -142,6 +152,8 @@ struct Recording: Decodable {
   struct Timeline: Decodable {
     let bursts: [Burst], touches: [Touch]?, contacts: [Contact]?, batonLanding: Landing?
     let impacts: [Impact]?
+    struct Spot: Decodable { let x, y: Double; var t: Double? = nil }
+    var firstContact: Spot? = nil
   }
   let projectile: Projectile
   var projectiles: [String: Projectile]? = nil

@@ -136,7 +136,7 @@ struct PickAPitch: View {
       }
       .accessibilityHidden(showingOpening)
       .padding(.horizontal, wide ? PickLayout.wideSide : PickLayout.side)
-      .padding(.top, 12).padding(.bottom, 16)
+      .padding(.top, wide ? 2 : 12).padding(.bottom, 16)
       .frame(maxWidth: wide ? .infinity : PickLayout.width)
       .frame(maxWidth: .infinity)
     }
@@ -205,7 +205,7 @@ struct PickAPitch: View {
       if fieldWidth >= 200 || type.isAccessibilitySize {
         Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .bold)).accessibilityHidden(true)
       }
-      TextField(PickWords.field, text: $field)
+      TextField(PickWords.field, text: $field, prompt: fieldPrompt(PickWords.field))
         .font(bodyFont(17, relativeTo: .body))
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .submitLabel(.go)
@@ -357,7 +357,7 @@ struct PickAPitch: View {
         let e = PickEmpty.of(list.filter, q: list.q, scene: list.scene, sceneName: sceneName)
         PickState(title: e.title, text: e.text, id: "pick-empty") {
           if e.make {
-            Button(PickWords.newPitch.uppercased()) { model.startPitch() }.buttonStyle(WoodButton())
+            Button(PickWords.newPitch.uppercased()) { model.startPitch() }.buttonStyle(WoodButton(page: true))
           }
         }
       }
@@ -371,7 +371,6 @@ struct PickAPitch: View {
             PitchGridCard(model: model, row: r, filter: list.filter, sceneName: sceneName)
           }
         }
-        .padding(.top, 14)
       }
       if ready, !list.rows.isEmpty {
         if list.next != nil {
@@ -443,7 +442,7 @@ struct PickAPitch: View {
       let e = PickEmpty.of(list.filter, q: list.q, scene: list.scene, sceneName: sceneName)
       PickState(title: e.title, text: e.text, id: "pick-empty") {
         if e.make {
-          Button(PickWords.newPitch.uppercased()) { model.startPitch() }.buttonStyle(WoodButton())
+          Button(PickWords.newPitch.uppercased()) { model.startPitch() }.buttonStyle(WoodButton(page: true))
         }
       }
       ForEach(list.fallback) { r in
@@ -530,7 +529,7 @@ enum PickRowLayout {
 enum PickLayout {
   static let side: CGFloat = 18
   /// A wide window's page side and its cards' narrowest width (the web's 260).
-  static let wideSide: CGFloat = 8
+  static let wideSide: CGFloat = 26
   static let card: CGFloat = 260
   /// The list's width at most (an iPad, a phone on its side): the board's phone column.
   static let width: CGFloat = 640

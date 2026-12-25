@@ -169,7 +169,7 @@ struct BackyardLobby: View {
 
   private var addRow: some View {
     VStack(spacing: 0) {
-      Rectangle().fill(Color.woodHairline).frame(height: TW.hairline)
+      Rectangle().fill(Color.woodLine).frame(height: TW.hairline)
       Button { sheet = .add } label: {
         HStack(spacing: 10) {
           Circle().strokeBorder(Color.woodInk, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
@@ -371,7 +371,7 @@ struct BackyardSeat<Act: View>: View {
   @Environment(\.dynamicTypeSize) private var type
   var body: some View {
     VStack(spacing: 0) {
-      if !first { Rectangle().fill(Color.woodHairline).frame(height: TW.hairline) }
+      if !first { Rectangle().fill(Color.woodLine).frame(height: TW.hairline) }
       // at the largest text sizes the name keeps the line and the rest goes under it
       if type.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 0) {
