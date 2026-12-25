@@ -241,7 +241,9 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
       why = [on ? W.playingCount(players) : W.needs(max(1, free ?? 1))]
       if house == nil, let mode { why.append(Self.modeWord(mode)) }
     case .busy:
-      why = watchers > 0 ? [W.watching(watchers)] : playing ? [W.playingCount(players)] : []
+      // who plays, then who watches: "1 watching" alone read as nobody playing
+      why = [playing ? W.playingCount(players) : nil, watchers > 0 ? W.watching(watchers) : nil]
+        .compactMap { $0 }
     case .played:
       why = [W.playedHere] + (playedAt.map { [PickDates.ago(ms: $0, now: now, calendar: calendar)] } ?? [])
     case .yours, .following:
