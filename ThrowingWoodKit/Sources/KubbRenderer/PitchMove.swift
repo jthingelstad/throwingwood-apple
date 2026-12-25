@@ -6,6 +6,8 @@ import KubbPitch
 public struct PitchMove: Equatable, Sendable {
   public let link: PitchLink
   public let plays: PitchGame
+  /// The host's own, who had no place where they were: they sit once the players had time to.
+  public internal(set) var late = false
   public var variant: String? { plays.variant }
   init?(code: String, plays: PitchGame, from source: PitchLink, current: PitchGame) {
     guard code != source.code, let link = PitchLink(code), link.code == code, current != plays

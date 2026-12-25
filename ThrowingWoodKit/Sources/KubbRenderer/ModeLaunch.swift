@@ -23,6 +23,8 @@ extension Optional where Wrapped == ModeLaunch {
 @MainActor public struct ModeLaunch: Identifiable {
   public nonisolated let id = UUID()
   public var followingHost = false
+  /// `PitchMove.late`: this host lets the players of the pitch they came from sit first.
+  public var late = false
   /// A room's display watches it (an Apple TV): its lobby shows the pitch's code, and
   /// nobody's name stands for the display.
   public var screen = false

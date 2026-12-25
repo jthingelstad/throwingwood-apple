@@ -319,6 +319,7 @@ import UIKit
       screen = .home
       showMode(variant, link: target.link)
       modeLaunch?.followingHost = true
+      modeLaunch?.late = target.late
       modeLaunch?.welcomes = false
     } else {
       modeLaunch = nil

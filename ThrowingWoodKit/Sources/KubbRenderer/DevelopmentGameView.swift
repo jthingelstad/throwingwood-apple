@@ -847,7 +847,8 @@ public struct ModeGameView: View {
         let supportsMoves = move != nil
         // a new pitch is for the one of Speed's games picked here
         let plays = role == .host && mode == .many ? PitchGame.many : nil
-        return try await local.open(role, link: link, plays: plays, welcomes: welcome != nil && launch?.welcomes == true, innings: innings, level: level, lag: shell.lag) { [weak shell] pitch in
+        let late = launch?.late == true && role == .join && link?.code == launch?.link?.code
+        return try await local.open(role, link: link, plays: plays, welcomes: welcome != nil && launch?.welcomes == true, late: late, innings: innings, level: level, lag: shell.lag) { [weak shell] pitch in
           emotes?.prepare(pitch.emotes)
           if launch?.screen == true { pitch.isScreen() }
           if supportsMoves {
