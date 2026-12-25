@@ -107,6 +107,10 @@ final class KioskTests: XCTestCase {
     shot("02-lobby")
     _ = try await post("join", ["code": code, "side": "B", "slot": "2"])
 
+    XCTAssertTrue(app.descendants(matching: .any)["match-code"].firstMatch.waitForExistence(timeout: 60), "the match keeps a code")
+    XCTAssertTrue(eventually(10) { qrOnScreen() == ["https://play.throwingwood.com/p/\(code)"] }, "somebody late scans it from the match")
+    shot("03-match")
+
     // 3. every action at the browsers' hash, across the TV asleep for a moment
     let before = try await matchHashes(app, code: code, n: 5, minutes: 4)
     XCTAssertGreaterThanOrEqual(before.count, 5, "actions at the browser's hash: \(before.sorted())")

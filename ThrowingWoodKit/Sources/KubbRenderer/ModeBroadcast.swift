@@ -15,6 +15,8 @@ struct ModeBroadcast: View {
     return min(size.width / page.width, size.height / page.height)
   }
 
+  /// The code at the left: in a race, and on its end card so that it stays where it was.
+  var left = false
   var strip: ModeStrip?
   var power: PowerScore?
   /// The side whose turn it is.
@@ -55,7 +57,7 @@ struct ModeBroadcast: View {
         plate(strip)
       }
       if let power {
-        PowerMeters(power: power, me: "A", tall: 250, ready: false, quiet: true)
+        PowerMeters(power: power, me: "A", tall: 250, ready: false, quiet: true, even: true)
           .padding(.top, 104)
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(gameText("Power") + " \(power.power["A"] ?? 0) – \(power.power["B"] ?? 0)")
@@ -73,10 +75,12 @@ struct ModeBroadcast: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .accessibilityIdentifier("flag")
       }
-      HStack(alignment: .bottom) {
+      HStack(alignment: .bottom, spacing: 12) {
         if let strip, !strip.pillName.isEmpty || !strip.pillLine.isEmpty { lowerThird(strip) }
-        Spacer()
+        // a race's kubbs fall at the bottom right: there the code is at the left, clear of the near kubb
+        if left || race != nil { RoomCode(link: link, scale: 0.82) } else { Spacer() }
         InkWord(text: PitchEndpoints.shownLink(link.code), size: 19, edge: 2)
+        if left || race != nil { Spacer() } else { RoomCode(link: link) }
       }
       .frame(maxHeight: .infinity, alignment: .bottom)
     }
@@ -123,6 +127,28 @@ struct ModeBroadcast: View {
     .overlay(plateShape.stroke(Color.setupInk, lineWidth: 3))
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("lower-third")
+  }
+}
+
+/// The pitch's code while a room's display shows a match or its end, for whoever comes late:
+/// out of the play's way in a corner, and still read by a phone's camera from the couch. The
+/// code is another one after each move to another game, so the display always shows it.
+public struct RoomCode: View {
+  /// Of a page 1280 wide.
+  public static let side: CGFloat = 152
+  private let link: PitchLink, scale: CGFloat
+  public init(link: PitchLink, scale: CGFloat = 1) { (self.link, self.scale) = (link, scale) }
+  public var body: some View {
+    let plate = RoundedRectangle(cornerRadius: 7 * scale)
+    // white all round: the quiet zone a camera needs, whatever the scene behind it
+    QRCode(text: link.observing(false).url.absoluteString, small: true)
+      .padding(10 * scale)
+      .frame(width: Self.side * scale, height: Self.side * scale)
+      .background(plate.fill(.white))
+      .overlay(plate.strokeBorder(Color.setupInk, lineWidth: 3 * scale))
+      .accessibilityElement()
+      .accessibilityLabel(gameText("Join code for pitch \(link.code)"))
+      .accessibilityIdentifier("match-code")
   }
 }
 #endif

@@ -1312,7 +1312,11 @@ public struct ModeGameView: View {
       if info.score != nil {
         BaseballOverlay(moments: game.moments, need: board.need, names: info.names, board: board, watched: true)
       }
-      if info.ended { final(game, info) }
+      if info.ended {
+        final(game, info)
+        // between two games is when somebody new joins
+        if let room = shell.room { ModeBroadcast(left: game.race != nil, link: room.online.link, clock: { game.clock.ms }) }
+      }
       emoteLayer(game, info)
     }
   }
@@ -1332,17 +1336,7 @@ public struct ModeGameView: View {
         PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names)
       }
       if let race = game.race {
-        Text(gameText("Final standings")).font(.setup(17, .bold))
-        ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
-          if let lane = race.lanes[id] {
-            HStack {
-              Text("\(i + 1). " + (race.many == nil ? lane.shownName : race.manyName(id, me: race.lane))).bold(id == race.lane)
-              Spacer()
-              if let cracks = lane.cracks { Text(gameText("Cracks") + " \(cracks)") }
-              else { Text(lane.time.map { RaceClock.shown($0) } ?? "\(race.kubbs - lane.left)/\(race.kubbs)") }
-            }
-          }
-        }
+        RaceFinal(race: race, me: race.lane, part: race.many == nil ? .table : .all, wide: true, card: true)
       }
       if let payment = shell.payment { Text(payment.said).font(.setup(15, .bold)) }
       if let guest = shell.guest {
