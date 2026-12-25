@@ -326,6 +326,8 @@ private struct TVCarousel: View {
         .accessibilityLabel(HomeModeWords.all(mode.name))
         .accessibilityValue(mode.locked ? mode.line + ". " + ModeLaunch.lockedLine : mode.line)
         .focused(focus, equals: .picture)
+        // a card with two lines of words stands up beside the picture: nothing is under it then
+        .onMoveCommand { if $0 == .down, !mode.locked { focus.wrappedValue = .play } }
         .accessibilityIdentifier("tv-modes-now")
         .keyframeAnimator(initialValue: 0.0, trigger: turn) { view, x in
           view.offset(x: x)
