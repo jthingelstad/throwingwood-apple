@@ -71,6 +71,11 @@ def dump(rows):
     return "".join(f"{string(key)} = {string(rows[key])};\n" for key in sorted(rows))
 
 
+def shouts(text):
+    letters = [c for c in re.sub(r"\{\w+\}", "", text) if c.isalpha()]
+    return bool(letters) and all(c.isupper() for c in letters)
+
+
 def check(rows):
     missing = screen_keys() - rows.keys()
     if missing:
@@ -85,6 +90,10 @@ def check(rows):
                 raise ValueError(f"Bad translation for {source!r} ({tag}): {text!r}")
             if re.findall(edges, text) != re.findall(edges, source):
                 raise ValueError(f"Changed outer whitespace for {source!r} ({tag}): {text!r}")
+            # A view sets its own capitals, so a line in capitals stands for one in capitals
+            # (Danish, French and Dutch shouted 28 lines the others did not).
+            if shouts(text) and len(re.findall(r"[^\W\d_]", re.sub(tokens, "", text))) > 4 and not shouts(source):
+                raise ValueError(f"Capitals the English does not have for {source!r} ({tag}): {text!r}")
 
 
 def native():
