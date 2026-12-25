@@ -2,6 +2,12 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
+extension UIDevice {
+  /// An iPad, or a Mac, which draws the iPad's layout at the Mac's own scale (device family
+  /// 6): a point is a point on the screen there, as a pixel of the web's page is.
+  var largeScreen: Bool { userInterfaceIdiom == .pad || userInterfaceIdiom == .mac }
+}
+
 // The Throwing Wood 1.0 system on the iPhone and iPad (kubb-sources design: the build
 // list's "Shared by every client" and "iPhone and iPad", design/system/tokens.json).
 // Ink outlines and hard ink shadows on flat paper; Londrina Solid Black for titles

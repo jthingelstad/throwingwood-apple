@@ -91,7 +91,7 @@ struct SheetCard: View {
   @State private var pitchsideFile: PitchsideScoreFile?
   var body: some View {
     // an iPad's: the web's .sheet, min(640px, 100%); a phone keeps its whole width
-    CardScreen(width: UIDevice.current.userInterfaceIdiom == .pad ? 640 : 760, fill: true) {
+    CardScreen(width: UIDevice.current.largeScreen ? 640 : 760, fill: true) {
      VStack(alignment: .leading, spacing: 12) {
       Text(gameText("Score sheet")).cardTitle()
       HStack(spacing: 4) {
@@ -655,11 +655,11 @@ struct MatchScreen: View {
       }
       if trayShown(n), let emotes = model.emotes, model.emoteMay {
         EmoteButton(model: model, emotes: emotes, round: true)
-          .frame(width: parts.emote.width, height: parts.emote.height)
-          .offset(x: parts.emote.minX, y: parts.emote.minY)
           .simultaneousGesture(TapGesture().onEnded {
             if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } }
           })
+          .frame(width: parts.emote.width, height: parts.emote.height)
+          .offset(x: parts.emote.minX, y: parts.emote.minY)
       } else if !screen.wide, (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput, model.replay == nil,
         let emotes = model.emotes, model.emoteMay {
         // the raising panel has the foot: under the strip, as on the web

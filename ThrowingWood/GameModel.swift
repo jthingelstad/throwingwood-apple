@@ -1312,7 +1312,7 @@ import UIKit
   private(set) var display: DisplayModel?
   /// Play online offers it on an iPad only (the owner, 2026-12-04: "bring the kiosk option
   /// to iPad so friends could use a spare iPad as the pitch display while they are playing").
-  var offersDisplay: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+  var offersDisplay: Bool { UIDevice.current.largeScreen }
 
   func openDisplay() {
     guard display == nil, offersDisplay else { return }
