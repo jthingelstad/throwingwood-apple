@@ -186,4 +186,30 @@ import Testing
     #expect(!said.isEmpty && !tips.isEmpty && stages == [0, 1], "\(said)")
     try game.close()
   }
+
+  /// A throw's words go in their time while the race runs on, for whoever throws no more
+  /// (they stood over the rivals' lanes until the next throw).
+  @Test func aThrowsWordsGoInTheirTime() throws {
+    let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let suite = UUID().uuidString, defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: dir) }
+    defaults.set(true, forKey: HandGame.learned)
+    let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+    try game.begin(.init(mode: .many, computer: "beginner", seed: 7))
+    var presses: [Double]?, shown = 0.0
+    for t in stride(from: 0.0, to: 20, by: 1.0 / 60) {
+      try game.tick(dt: 1.0 / 60, at: t)
+      if let at = presses?.first {
+        if t >= at { try game.down(.space, at: t); game.up(.space); presses?.removeFirst() }
+      } else if presses == nil, game.canThrow, let dial = game.board.dial.timing {
+        let p = t + 0.3 + dial.back / dial.descent
+        presses = [t + 0.3, p, p + (dial.back + dial.stop * 0.4) / dial.sweep]
+      }
+      if game.board.result != nil, !game.board.playing { shown += 1.0 / 60 }
+    }
+    #expect(game.thrown == 1 && game.race?.phase == "race")
+    #expect(shown > 1 && shown <= Pacing.verdictShown + 0.1, "\(shown)")
+    #expect(game.board.result == nil)
+    try game.close()
+  }
 }

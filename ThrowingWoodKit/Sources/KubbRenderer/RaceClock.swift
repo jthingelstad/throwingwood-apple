@@ -242,8 +242,7 @@ extension RaceScore {
       if score.computersOnly == true { ms = max(ms, (previous ?? ms) + 300) }
     }
     if let beat = beat(score) { board.onFeedback?(beat) }
-    // ARC and TILT: the race's own frame moves the aim, so only the slide is sent here
-    if board.playing { _ = try board.tick(dt) } else { _ = try board.applySlide() }
+    if board.playing { _ = try board.tick(dt) } else { try board.tickRace(dt) }
     guard hand != nil || previous == nil || abs(ms - (previous ?? ms)) >= 16 || score.phase == "over" else { return }
     if score.phase == "over" {
       try lanes?.finishIfSettled()
