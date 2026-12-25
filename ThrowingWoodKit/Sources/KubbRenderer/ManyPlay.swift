@@ -52,14 +52,15 @@ import simd
   }
 
   /// Once a frame. `ms`: since GO. `now`: seconds of any steady clock. `playing`: your own
-  /// throw is still on the screen.
-  func look(_ race: RaceScore, ms: Int, now: TimeInterval, playing: Bool = false) {
+  /// throw is still on the screen. A replay's race is the board's, which has it only once the
+  /// throw has landed, and its clock stops at a release: nothing is held back by `known` there.
+  func look(_ race: RaceScore, ms: Int, now: TimeInterval, playing: Bool = false, replaying: Bool = false) {
     let me = race.lane ?? "A"
     self.now = now
     guard race.many != nil, let mine = race.lanes[me] else { return }
     for k in mine.field?.items ?? [] { if let id = k.id, let from = k.from { senders[id] = from } }
     let old = seen?.lanes[me]
-    let held = old != nil && race.phase != "over" && mine.out == nil && mine.batons > old!.batons && (playing || mine.known > ms)
+    let held = old != nil && race.phase != "over" && mine.out == nil && mine.batons > old!.batons && (playing || !replaying && mine.known > ms)
     if !held, race != seen {
       if let was = seen {
         if let last = mine.last, last.t != old?.last?.t, last.cracked ?? 0 > 0, mine.out == nil, let full = last.full?.items {
