@@ -546,7 +546,7 @@ import UIKit
   /// The backing the board is drawn at (BoardBacking): on a Mac or an iPad, kept to the
   /// pixel budget for the display's rate and rasterized off the main thread, so a large
   /// window at 120 Hz plays a throw without missed frames; the phone at 2x as before.
-  /// Black & White takes whole pixels (its one bit is scaled up pixel for pixel).
+  /// Black & White takes whole pixels, and on a phone the screen's own (its dots are pixels).
   private func fitBacking() {
     guard let window else { return }
     let large = traitCollection.userInterfaceIdiom != .phone

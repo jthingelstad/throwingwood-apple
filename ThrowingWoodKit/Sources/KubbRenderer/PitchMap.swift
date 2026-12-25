@@ -10,6 +10,13 @@ extension PitchScene {
     return background
   }
 
+  /// The pitch with nothing on it but its stakes: a scene's picture.
+  public var bare: PitchScene {
+    var s = scenery
+    s.items = items.filter { $0.kind == "stake" }
+    return s
+  }
+
   /// This scene's pieces and pitch dressed for scene `id`: its ground and set where it
   /// decides them (a tile or the pitch behind an options card shows the scene as a match
   /// in it would be: Beach on sand, Minnesota on snow with its set). A surface the scene
@@ -79,6 +86,11 @@ extension PitchScene {
     ctx.fillPath()
     ctx.setFillColor(color(m.ground))
     ctx.fill(field)
+    if let half = m.otherHalf {
+      // the Court's blue half: Team B's end, whichever way round the map is
+      ctx.setFillColor(color(half))
+      ctx.fill(CGRect(x: field.minX, y: neighboursTurned ? field.midY : field.minY, width: field.width, height: field.height / 2))
+    }
     func point(_ x: Double, _ y: Double) -> CGPoint {
       CGPoint(x: field.minX + (x + 2.5) * s, y: field.minY + (8 - y) * s)
     }
@@ -87,7 +99,7 @@ extension PitchScene {
     for box in terrain?.obstacles ?? [] {
       // The plate crops at the sidelines. The Court boards are outside it.
       let c = point(fixtureCenter(box).x, fixtureCenter(box).y), hw = max(0.5, box.hx * s), hh = max(0.5, box.hy * s)
-      ctx.setFillColor(color(0x793d33))
+      ctx.setFillColor(color(m.fixture))
       ctx.fill(CGRect(x: c.x - hw, y: c.y - hh, width: 2 * hw, height: 2 * hh))
     }
     ctx.restoreGState()
@@ -100,7 +112,7 @@ extension PitchScene {
     ctx.setStrokeColor(color(m.line))
     ctx.setLineWidth(lw)
     ctx.stroke(field)
-    across(4, dash: [s * 0.24, s * 0.16])
+    across(4, dash: m.otherHalf == nil ? [s * 0.24, s * 0.16] : [])
     if let advantageY { across(advantageY, dash: [s * 0.1, s * 0.1]) }
     ctx.setLineDash(phase: 0, lengths: [])
     // the Kid line (a Kid match): dots and a cone at each end, as on the pitch
@@ -243,6 +255,9 @@ struct MapPaint {
   let ink, rough, ground, line, teamA, teamB, king: Int
   let drop: (rgb: Int, a: Double)
   var mono = false
+  /// The Court's far half, and what stands on the pitch (Mars's rocks).
+  var otherHalf: Int? = nil
+  var fixture = 0x654337
   static func of(_ look: String, _ surface: Surface) -> MapPaint {
     func dark(_ g: [(rough: Int, pitch: Int, line: Int)]) -> (rough: Int, pitch: Int, line: Int) {
       switch surface {
@@ -272,7 +287,10 @@ struct MapPaint {
       return MapPaint(ink: 0x000000, rough: 0xffffff, ground: 0xffffff, line: 0x000000, teamA: 0xffffff, teamB: 0x000000,
                       king: 0xffffff, drop: (0x000000, 1), mono: true)
     case _ where Daylit.looks.contains(look): return day(Daylit.ground(look, surface))
-    default: return day(GroundColors(surface))
+    default:
+      var m = day(GroundColors(surface))
+      if surface == .foam { (m.otherHalf, m.fixture) = (Court.blue, 0x718484) }
+      return m
     }
   }
 }

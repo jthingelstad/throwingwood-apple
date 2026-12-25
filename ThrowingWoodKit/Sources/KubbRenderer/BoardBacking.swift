@@ -20,7 +20,9 @@ public enum BoardBacking {
   /// 1. `integral` (Black & White's one bit, scaled up pixel for pixel) takes whole
   /// pixels only.
   public static func scale(screen: Double, size: CGSize, fps: Int, budgeted: Bool, integral: Bool = false) -> Double {
-    var s = min(screen, 2)
+    // Black & White's dots on a phone are the screen's own pixels: 2x on a 3x screen would
+    // smear every other row (its drawing is the lightest of the scenes)
+    var s = integral && !budgeted ? screen : min(screen, 2)
     let area = Double(size.width * size.height)
     if budgeted, area > 0 {
       let fit = (pixelsPerSecond / Double(max(fps, 1)) / area).squareRoot()
