@@ -346,6 +346,8 @@ struct RaceHeader: View {
     var plate: Double? = 249
     var pip = 24.0, crack = 15.0, slot = CGSize(width: 17, height: 19), slotTag = 13.0, slotGap = 2.0
     var coming = 16.0, more = 12.0, line = 30.0, across = 8.0, down = 4.0, rows = 4.0
+    /// The callout and its line, and a tip's words and width.
+    var call = 19.0, callLine = 26.0, tip = 14.0, tipWidth = 300.0
     /// How large a Mac shows a point of an app laid out as an iPad's is: a window 1440 wide
     /// on the screen is 1870 points. The page is measured, and the header drawn, by the
     /// screen's size, which is the web's.
@@ -366,12 +368,14 @@ struct RaceHeader: View {
       (s.place, s.of, s.time, s.press, s.warn) = (64, 26, 32, 22, 21)
       (s.tile, s.tag, s.tagLine, s.tileCrack) = (44, 19, 22, 8)
       (s.plate, s.crack, s.slot, s.coming) = (nil, 11, CGSize(width: 15, height: 17), 17)
+      (s.call, s.callLine, s.tip, s.tipWidth) = (26, 28, 16, 420)
       s.middle = true
       guard page.width >= 1280, page.height >= 780 else { return s }
       (s.place, s.of, s.time, s.press, s.next) = (72, 30, 38, 24, 24)
       (s.tile, s.tag, s.tagLine, s.tileCrack) = (60, 26, 29, 10)
       (s.plate, s.pip, s.crack, s.slot, s.slotTag) = (456, 34, 22, CGSize(width: 32, height: 34), 25)
       (s.slotGap, s.coming, s.more, s.line, s.across, s.down, s.rows) = (4, 24, 16, 40, 12, 8, 8)
+      (s.call, s.callLine) = (32, 34)
       return s
     }
   }
@@ -517,17 +521,17 @@ struct RaceHeader: View {
 
     /// One callout, else a tip; its line is kept, so nothing moves when it comes.
     @ViewBuilder private var said: some View {
-      ZStack(alignment: .topLeading) {
-        Color.clear.frame(width: 1, height: 26 * scale)
+      ZStack(alignment: centred ? .top : .topLeading) {
+        Color.clear.frame(width: 1, height: s.callLine * scale)
         if let call = play?.call {
-          InkWord(text: call.text, size: 19 * scale, color: call.color)
+          InkWord(text: call.text, size: s.call * scale, color: call.color)
             .transition(.opacity).id(call.text)
         } else if let tip = play?.tip {
-          Text(tip).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(racePaper)
+          Text(tip).font(.system(size: s.tip * scale, weight: .semibold)).foregroundStyle(racePaper)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 11).padding(.vertical, 6)
-            .background(raceInk.opacity(0.88), in: RoundedRectangle(cornerRadius: 12))
-            .frame(maxWidth: 300 * scale, alignment: .leading)
+            .padding(.horizontal, 11 * px).padding(.vertical, 6 * px)
+            .background(raceInk.opacity(0.88), in: RoundedRectangle(cornerRadius: 12 * px))
+            .frame(maxWidth: s.tipWidth * scale, alignment: centred ? .center : .leading)
         }
       }
     }
