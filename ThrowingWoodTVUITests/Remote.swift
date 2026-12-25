@@ -151,10 +151,16 @@ import XCTest
 @MainActor func throwBaton(_ app: XCUIApplication, within seconds: TimeInterval = 20) -> Bool {
   let count = app.descendants(matching: .any)["hand.thrown"].firstMatch
   let board = app.descendants(matching: .any)["hand.board"].firstMatch
-  let before = Int(count.label) ?? 0, end = Date().addingTimeInterval(seconds)
+  let end = Date().addingTimeInterval(seconds)
+  // a count that is missing is a fault of its own, never none
+  func thrown() -> Int? { count.exists ? Int(count.label) : nil }
+  guard eventually(seconds, { thrown() != nil }), let before = thrown() else {
+    XCTFail("the app counts no batons: is TW_TEST_THROW set?")
+    return false
+  }
   while Date() < end {
     if board.exists { XCUIRemote.shared.press(.select) }
-    if eventually(0.6, { (Int(count.label) ?? 0) > before }) { return true }
+    if eventually(0.6, { (thrown() ?? before) > before }) { return true }
   }
   return false
 }

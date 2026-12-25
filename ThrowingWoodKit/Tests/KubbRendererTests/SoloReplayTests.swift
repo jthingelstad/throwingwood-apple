@@ -215,4 +215,17 @@ import Testing
     let old = try #require(FinishedSoloMatch(json: text))
     #expect(throws: OldMatch.self) { try SoloReplay(match: old, appVersion: "test") }
   }
+
+  /// A side of several: the end card says each player's batons (Codex on #502: they were never read).
+  @Test func theWinnersCardHasEachPlayersBatons() throws {
+    func winner(_ players: String) throws -> MatchNeed.Winner {
+      try JSONDecoder().decode(MatchNeed.Winner.self, from: Data("""
+        {"winner":"A","winnerName":"Team A","turns":5,"hits":7,"thrown":20,"minutes":6\(players)}
+        """.utf8))
+    }
+    let two = try winner(#","players":[{"name":"Birch","hits":4,"thrown":10},{"name":"Moss","hits":3,"thrown":10}]"#)
+    #expect(two.players?.map(\.name) == ["Birch", "Moss"] && two.players?.map(\.hits) == [4, 3])
+    #expect(try winner(#","players":{}"#).players == nil, "an empty Lua table")
+    #expect(try winner("").players == nil, "an older engine")
+  }
 }

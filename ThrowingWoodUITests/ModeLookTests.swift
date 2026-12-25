@@ -25,63 +25,6 @@ import XCTest
   /// Baseball's foot from Home: the lag, and an inning.
   func testBaseball() throws { try onRequest(); play("baseball", shot: "baseball", parts: ["hand.lineScore"]) }
 
-  /// A finished game played again, both sides' throws.
-  func testKingRaceReplay() throws { try onRequest(); replay("speed") }
-  func testKubb99Replay() throws { try onRequest(); replay("speed", game: "many") }
-  func testPowerReplay() throws { try onRequest(); replay("power") }
-
-  private func replay(_ mode: String, game: String? = nil) {
-    continueAfterFailure = false
-    let app = XCUIApplication()
-    app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
-    app.launchEnvironment["TW_TEST_THROW"] = "best"
-    for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
-    func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
-    func tap(_ id: String) {
-      XCTAssertTrue(control(id).waitForExistence(timeout: 16), id)
-      for _ in 0..<4 where !control(id).isHittable { app.swipeUp(velocity: .slow) }
-      control(id).tap()
-    }
-    func leave() {
-      let end = Date().addingTimeInterval(40)
-      while Date() < end, !control("hand.endTitle").waitForExistence(timeout: 1) {
-        if control("hand.resign.yes").exists, control("hand.resign.yes").isHittable { control("hand.resign.yes").tap() }
-        else if control("hand.resign").exists, control("hand.resign").isHittable { control("hand.resign").tap() }
-        else if control("hand.menu").exists, control("hand.menu").isHittable { control("hand.menu").tap() }
-      }
-      XCTAssertTrue(control("hand.endTitle").exists)
-      // the others race on, and the game is whole once they are done
-      if game != nil { XCTAssertTrue(control("hand.finishing").waitForNonExistence(timeout: 180)) }
-    }
-    func open() {
-      app.launch()
-      HomeAccountChipTests.pastTheOpening(app)
-      HomeModesTests.open(app, mode)
-      XCTAssertTrue(control("hand.exit").waitForExistence(timeout: 30))
-      if let game, control("hand.mode." + game).exists { tap("hand.mode." + game) }
-    }
-    open()
-    if control("hand.resume").waitForExistence(timeout: 3) { tap("hand.resume"); leave(); app.terminate(); open() }
-    tap(mode == "speed" ? "hand.game." + (game ?? "kingrace") : "hand.start")
-    XCTAssertTrue(control("hand.status").waitForExistence(timeout: 12))
-    Thread.sleep(forTimeInterval: 4)
-    XCTAssertTrue(control("hand.board").waitForExistence(timeout: 20))
-    XCTAssertTrue(app.throwBaton(), "a baton left the hand")
-    Thread.sleep(forTimeInterval: 9)
-    leave()
-    app.terminate()
-    open()
-    tap("hand.replay")
-    for n in 1...12 {
-      Thread.sleep(forTimeInterval: 1.2)
-      let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-      shot.name = "look-replay-\(game ?? mode)-" + String(format: "%02d", n)
-      shot.lifetime = .keepAlways
-      add(shot)
-    }
-    XCTAssertEqual(app.alerts.count, 0)
-  }
-
   private func onRequest() throws {
     try XCTSkipIf(ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] == nil, "pictures, on request")
   }

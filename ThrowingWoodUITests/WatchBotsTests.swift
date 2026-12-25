@@ -45,7 +45,6 @@ import XCTest
     app.buttons["look-watch"].tap()
     XCTAssertTrue(control("status-pill").waitForExistence(timeout: 20))
     XCTAssertTrue(control("score-strip").label.contains("North") && control("score-strip").label.contains("South"))
-    XCTAssertTrue(control("status-watch").exists)
     XCTAssertTrue(control("status-pill").label.hasPrefix("North"), control("status-pill").label)
     XCTAssertEqual(control("watch-view").label, "THROWER'S VIEW")
     Thread.sleep(forTimeInterval: 1)

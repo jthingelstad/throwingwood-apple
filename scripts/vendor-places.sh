@@ -9,7 +9,7 @@
 # To change a colour change the web's, then move REF.
 set -euo pipefail
 
-REF=5f3a432e58e5823c96f1dcb3137e35b7b571b920
+REF=64334e67558e16fbd4423de8d7059b740f334f96
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 dest=$root/ThrowingWoodKit/Sources/KubbRenderer/Places.json
