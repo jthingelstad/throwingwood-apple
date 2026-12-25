@@ -18,10 +18,11 @@ enum Forge {
   /// A side's own colour, and its deep one.
   static func team(_ side: String, deep: Bool = false) -> Int { paint(side == "B" ? "teamB" : "teamA", deep ? 1 : 0) }
   static var ink: Int { paint("ink") }
-  /// The ground under the crater: all of it is the land beyond until the crater is drawn.
+  /// The battle floor and the pitch on it; `forgeCrater` fills the land beyond first. The
+  /// pitch's ragged edge is in `rough`, so it is the floor's own (the web's PAINT.ground).
   static var ground: GroundColors {
     GroundColors(
-      pitch: paint("pitch"), stripe: paint("pitch"), rough: paint("crater", 1), speck: paint("speck"),
+      pitch: paint("pitch"), stripe: paint("pitch"), rough: paint("rough"), speck: paint("speck"),
       sky: paint("back"), haze: paint("crater", 1), line: paint("line"))
   }
 
@@ -210,6 +211,7 @@ extension Painter {
   private func forgeCrater(_ t: Double) {
     let nearest = middleDepth, shape = Forge.shape, wall = shape.wall
     guard wall.count > 2 else { return }
+    fill(quad(-400, -400, 400, 400), Forge.paint("crater", 1))  // the land beyond
     fill(poly(wall.map { V3($0.at.x, $0.at.y, 0) }), Forge.paint("lava", 1))
     var lit: [CGPath] = [], dark: [CGPath] = [], mid: [CGPath] = [], hot: [CGPath] = []
     let crest = CGMutablePath()

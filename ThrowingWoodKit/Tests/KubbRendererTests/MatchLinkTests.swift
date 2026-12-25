@@ -10,6 +10,8 @@ import Testing
   @Test func aTaggedMatchGoesByItsTagAndAnyOtherByItsPitch() {
     #expect(MatchLink(code: "abcdefgh23", tag: "#K7QM3RXT").link.absoluteString == "https://play.throwingwood.com/t/K7QM3RXT")
     #expect(MatchLink(code: "abcdefgh23").link.absoluteString == "https://play.throwingwood.com/p/abcdefgh23")
+    // a pitch's match opens itself, not the pitch's latest (the web's linkFor)
+    #expect(MatchLink(code: "abcdefgh23", match: FinishedMatch(n: 2, hash: nil)).link.absoluteString == "https://play.throwingwood.com/p/abcdefgh23#2")
     #expect(MatchLink(code: "abcdefgh23", tag: "nope").link == PitchEndpoints.link("abcdefgh23"))
   }
 
