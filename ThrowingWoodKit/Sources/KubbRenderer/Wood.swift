@@ -244,15 +244,18 @@ extension Painter {
     var solids = all.map { Solid($0, in: scene, projection: projection) }
     for box in scene.terrain?.obstacles ?? [] where marker == nil {
       let p = scene.fixtureCenter(box)
+      // the two opposite views see opposite faces of the same rock
+      let turned = projection.turned && box.kind == "rock"
       let item = Piece(id: box.id, kind: box.kind, team: nil, x: p.x, y: p.y, z: p.z,
-                       qw: 1, qx: 0, qy: 0, qz: 0)
+                       qw: turned ? 0 : 1, qx: 0, qy: 0, qz: turned ? 1 : 0)
       solids.append(Solid(item, projection.c, halfSize: V3(box.hx, box.hy, box.hz)))
     }
     // Power's boulder, standing (PowerMarks.swift): a piece like the rest, hiding and hidden
     for rock in scene.marks?.rocks ?? [] where rock.up && marker == nil {
       let p = PowerMarks.turn(rock.x, rock.y, scene.neighboursTurned)
       let item = Piece(id: "boulder\(rock.id)", kind: "rock", team: nil, x: p.x, y: p.y,
-                       z: projection.height(p.x, p.y) + rock.hz + rock.lift(reduced: false), qw: 1, qx: 0, qy: 0, qz: 0)
+                       z: projection.height(p.x, p.y) + rock.hz + rock.lift(reduced: false),
+                       qw: scene.neighboursTurned ? 0 : 1, qx: 0, qy: 0, qz: scene.neighboursTurned ? 1 : 0)
       solids.append(Solid(item, projection.c, halfSize: V3(rock.half, rock.half, rock.hz)))
     }
     if let fire {
@@ -304,27 +307,42 @@ extension Painter {
     }
   }
 
+  /// A broken cap, a bedding seam and a shadowed fracture, in the plane of the real face, so
+  /// what a baton meets stays legible (the web's world.js `rockFace`, whose paints these are).
+  private func rockFace(_ p: [V3], top: Bool, seed: Double) {
+    func patch(_ uv: [(Double, Double)], _ rgb: Int) {
+      let u = p[1] - p[0], v = p[3] - p[0]
+      fill(poly(uv.map { p[0] + $0.0 * u + $0.1 * v }), rgb)
+    }
+    let cut = 0.24 + 0.22 * seed
+    if top {
+      patch([(0, 0), (1, 0), (1, 0.22), (0.54, 0.6), (cut, 0.43), (0, 0.77)], 0xe6bc93)
+      patch([(1, 0.22), (1, 1), (0.68, 1), (0.54, 0.6)], 0xa5755a)
+      return
+    }
+    patch([(0, 0), (cut, 0.34), (cut + 0.15, 0.76), (0, 1)], 0x714f41)
+    patch([(0.5, 0), (1, 0), (1, 0.72), (0.82, 0.54)], 0x805d50)
+    patch(
+      [(0, 0.76), (cut, 0.48), (0.62, 0.5), (0.88, 0.24), (1, 0.26), (1, 0.36), (0.88, 0.35), (0.66, 0.62), (cut, 0.6), (0, 0.89)],
+      0xcda582)
+  }
+
   private func wood(
     _ projected: Projected, set: String, paint pp: PiecePaint, baton sceneBaton: ((Solid, Double) -> Void)?
   ) {
     let s = projected.solid
     if s.fixture {
       let board = s.piece.kind == "board"
+      // the web's hash of the piece's id; both sides' boulders are one rock
+      let seed = woodHash((s.piece.id.hasPrefix("boulder") ? "boulder" : s.piece.id).utf16.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 })
       for (i, face) in faces.enumerated() {
         let axis = i / 2
         let normal = s.axes[axis] * (i.isMultiple(of: 2) ? -1 : 1)
         guard dot(projection.c.eye - s.piece.center, normal) > s.extents[axis] else { continue }
         let path = poly(face.map { s.corners[$0] })
-        let rgb = board ? (axis == 2 ? 0xf7eedb : (axis == 0 ? 0xa8bbbe : 0xc2d0cc))
-                        : (axis == 2 ? 0xd18b63 : (axis == 0 ? 0x793d33 : 0x9e5842))
-        fill(path, rgb)
-        if !board && axis == 2 {
-          // Cleavage on the upper face turns with the rock and stays inside its box.
-          let j = projection.turned ? 2 : 0
-          let p = face.map { s.corners[$0] }
-          fill(poly([p[j], p[(j + 1) % 4], (p[0] + p[2]) / 2]), 0xe2a77c)
-        }
-        stroke(path, board ? 0x33484b : 0x482d28, 0.65 * projection.k)
+        fill(path, (board ? [0xa8bbbe, 0xc2d0cc, 0xf7eedb] : [0x765044, 0x9b6e53, 0xce9f80])[axis])
+        if !board { rockFace(face.map { s.corners[$0] }, top: axis == 2, seed: seed) }
+        stroke(path, board ? 0x33484b : 0x573e34, board ? 1.1 : 0.9)
       }
       return
     }
