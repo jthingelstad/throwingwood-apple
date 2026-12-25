@@ -17,16 +17,16 @@ import Testing
 @Suite(.tags(.everyChange)) @MainActor struct ManyPitchTests {
   private let defaults = UserDefaults(suiteName: UUID().uuidString)!
 
-  private func open(_ fake: FakePitch, _ name: String, _ role: BaseballPitch.Role = .join) async throws -> BaseballPitch {
+  private func open(_ fake: FakePitch, _ name: String, _ role: BaseballPitch.Role = .join, variant: String = "speed") async throws -> BaseballPitch {
     let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0", session: MemoryAccountSession()) { [code = fake.code] request in
-      (Data(#"{"pitch":{"code":"\#(code)","mode":"invite","quick":true,"scene":"\#(PitchClient.modeScenes["speed"]!)","variant":"speed","game":"many"}}"#.utf8),
+      (Data(#"{"pitch":{"code":"\#(code)","mode":"invite","quick":true,"scene":"\#(PitchClient.modeScenes[variant]!)","variant":"\#(variant)"\#(variant == "speed" ? #","game":"many""# : "")}}"#.utf8),
        HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!)
     }
     var timing = PitchClient.Timing()
     timing.answer = .seconds(300)
     return try await BaseballPitch.open(
       socket: URL(string: "ws://127.0.0.1:1")!, api: api, version: "0.0-test", player: .guest(name: name), role: role,
-      link: role == .host ? nil : PitchLink(fake.code), innings: 6, variant: role == .host ? "many" : "speed", level: "easy", lag: 0,
+      link: role == .host ? nil : PitchLink(fake.code), innings: 6, variant: role == .host && variant == "speed" ? "many" : variant, level: "easy", lag: 0,
       defaults: defaults, identities: Seats(), reveals: MemoryPitchReveals(), factory: fake.factory, timing: timing, joinWait: .seconds(300))
   }
 
@@ -58,6 +58,33 @@ import Testing
     try await a.start(seed: 7)
     try await play([]) { a.online.stage == .match && a.hand.race?.lanes.count == 8 }
     #expect(a.hand.race?.lanes.filter { !$0.value.cpu }.keys.sorted() == ["A"])
+  }
+
+  /// Somebody who came by the link once the game was on watches it, is told so, and may ask
+  /// for the next one. Somebody who came to WATCH may not.
+  @Test func whoCameLateMayAskForTheNext() async throws {
+    let fake = FakePitch(code: "abcdefghjk")
+    fake.doc = JSONText(#"{"variant":"power","settings":{"scene":"\#(PitchClient.modeScenes["power"]!)"}}"#)
+    fake.v = 1
+    let a = try await open(fake, "Lucky Larch", .host, variant: "power"), b = try await open(fake, "Noble Oak", variant: "power")
+    var rooms = [a, b]
+    defer { rooms.forEach { $0.close() } }
+    if a.online.stage == .lobby {
+      try await play([]) { rooms.allSatisfy { $0.online.members.count == 2 } }
+      try await a.start(seed: 7)
+    }
+    try await play([]) { rooms.allSatisfy { $0.online.stage == .match } }
+    let late = try await open(fake, "Merry Maple", variant: "power"), watching = try await open(fake, "Quiet Quince", .watch, variant: "power")
+    rooms += [late, watching]
+    try await play([]) { rooms.allSatisfy { $0.online.stage == .match && $0.ready } }
+    #expect(late.side == nil && late.online.watchLine() == "THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE.")
+    #expect(watching.side == nil && watching.online.watchLine() == "YOU ARE WATCHING THIS MATCH." && b.online.watchLine() == "")
+    try a.resign()
+    try await play(rooms) { rooms.allSatisfy { $0.online.board.need?.kind == "over" } }
+    #expect(late.online.watchLine() == "")
+    await #expect(throws: PitchError.self) { try await watching.rematch() }
+    try await late.rematch()
+    try await play([]) { rooms.allSatisfy { $0.online.stage == .lobby || $0.online.controller.matchNumber == 2 } }
   }
 
   /// Two people with one name are the same "II" in the lobby and in the race, by lane.

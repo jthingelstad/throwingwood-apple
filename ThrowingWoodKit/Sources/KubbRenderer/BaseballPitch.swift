@@ -399,7 +399,8 @@ import Observation
   }
 
   func rematch(_ again: Bool = true) async throws {
-    guard ready, side != nil, online.board.need?.kind == "over" else { throw PitchError("not-over") }
+    // whoever came by the link may ask, played or not, as on the web: only WATCH may not
+    guard ready, !online.observing, online.board.need?.kind == "over" else { throw PitchError("not-over") }
     // a race of eight goes back to its lobby, where others may come in: its host starts it
     guard !many || online.isHost else { throw PitchError("not-host") }
     try await online.playAgain(again && !many)

@@ -1230,9 +1230,9 @@ public struct ModeGameView: View {
     let room = shell.room, offered = launch?.canStart != false
     var ways = ModeEndWays(
       home: .init(id: "hand.home", off: shell.waiting) { shell.once { shell.leave(); launch?.exit(false, false) } })
-    if let room, room.many, room.side == nil || !room.online.isHost {
+    if let room, room.many, !room.online.isHost {
       // its host goes back to the lobby with everybody
-    } else if let room, room.side != nil, offered {
+    } else if let room, !room.online.observing, offered {
       ways.again = .init(id: "hand.rematch", off: !info.rematch) { shell.request { try await room.rematch() } }
     } else if room == nil, game.replay == nil, offered {
       ways.again = .init(id: "hand.again", off: shell.waiting) { shell.once { shell.playAgain() } }
@@ -1425,6 +1425,7 @@ public struct ModeGameView: View {
         }
         .ignoresSafeArea().allowsHitTesting(false)
       }
+      if info.watcher, !info.ended, !info.card { WatcherControls(shell: shell, game: game) }
       #endif
       VStack(spacing: 4) {
         HStack(alignment: .top, spacing: 8) {
@@ -1936,6 +1937,72 @@ private struct HandFace: View {
   }
 }
 
+#if !os(tvOS)
+/// For somebody watching a mode, what a Kubb pitch gives them (the web's watch-view.js):
+/// THROWER'S VIEW or WIDE VIEW under the score, or at the foot of a game in lanes, whose
+/// tiles have that place; how to look round, until they do; and RESET VIEW once they have.
+private struct WatcherControls: View {
+  let shell: HandShell, game: HandGame
+  @State private var told = false
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  private var hint: String {
+    #if targetEnvironment(macCatalyst)
+    gameText("Drag to look around. Scroll to zoom.")
+    #else
+    gameText("Drag to look around. Pinch to zoom.")
+    #endif
+  }
+  var body: some View {
+    let info = shell.info, lanes = info.race?.many != nil
+    ZStack {
+      if !lanes {
+        turn(info).padding(.top, shell.header.maxY + 10)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      }
+      VStack(alignment: .leading, spacing: 8) {
+        if lanes, let line = info.away {
+          Text(line).font(.setup(14, .bold)).foregroundStyle(Color.setupInk).multilineTextAlignment(.leading)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(Color.setupPaper, in: RoundedRectangle(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.setupInk, lineWidth: 2))
+            .allowsHitTesting(false)
+        }
+        if info.looked {
+          Button(gameText("RESET VIEW")) { game.board.resetView(reduced: reduced); shell.refresh() }
+            .buttonStyle(HandButton()).fixedSize()
+            .accessibilityHint(gameText("Back to the view of the whole pitch"))
+        } else if info.wide, !told, !game.board.freeCamera.touched {
+          Text(hint).font(.setup(14, .bold)).foregroundStyle(Color.setupInk)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(Color.setupPaper, in: RoundedRectangle(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.setupInk, lineWidth: 2))
+            .allowsHitTesting(false)
+        }
+        if lanes { turn(info) }
+      }
+      .padding(.bottom, shell.safe.bottom + 12)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    }
+    .padding(.leading, shell.safe.left + 12).padding(.trailing, shell.safe.right + 12)
+    .ignoresSafeArea()
+    .task {
+      do { try await Task.sleep(for: .seconds(FreeCam.hintTime)) } catch { return }
+      told = true
+    }
+  }
+  /// None where the screen has no room for the wide view.
+  @ViewBuilder private func turn(_ info: HandInfo) -> some View {
+    if info.wide || !shell.watchWide {
+      Button(info.wide ? gameText("THROWER'S VIEW") : gameText("WIDE VIEW")) {
+        shell.watchWide.toggle()
+        shell.refresh()
+      }
+      .buttonStyle(HandButton()).fixedSize().accessibilityIdentifier("hand.view")
+    }
+  }
+}
+#endif
+
 /// What stands at the top of the pitch: a mode's own score, else the words.
 #if !os(tvOS)
 /// The lesson's Skip (the web's .hand-lesson button).
@@ -2005,7 +2072,7 @@ private struct HandHeader: View {
     if let score = info.score, !info.lesson {
       BaseballHeader(score: score, status: info.title, note: info.detail, first: info.first, names: info.names, short: short, tab: info.tab)
     } else if let race = info.race, !info.lesson {
-      RaceHeader(race: race, me: info.lane, note: info.away, short: short, room: room, play: play, away: awayLanes, clock: clock)
+      RaceHeader(race: race, me: info.lane, note: info.linesLow ? nil : info.away, short: short, room: room, play: play, away: awayLanes, clock: clock)
     } else { plain }
     #else
     plain
@@ -2051,6 +2118,10 @@ private struct HandInfo: Equatable {
   var race: RaceScore?
   var lane: String?
   var away: String?
+  /// Somebody with no place in the game: they see the whole pitch, from wherever they like.
+  var watcher = false, wide = false, looked = false
+  /// Kubb 99's line stands at the foot for them: under the tiles it would cover the far kubbs.
+  var linesLow: Bool { watcher && race?.many != nil }
   /// A mode's own header stands over the pitch.
   var drawn: Bool {
     #if os(tvOS)
@@ -2231,6 +2302,11 @@ private struct HandInfo: Equatable {
   /// A room's display shows the whole pitch from the side. A race opens so, with both lanes in
   /// it, as the web's does for a watcher; a turn opens behind the thrower, as Kubb's.
   @ObservationIgnored lazy var wide = launch?.variant == "speed"
+  /// The view somebody watching has, Kubb's own setting (the web's "watchView" pref).
+  var watchWide: Bool {
+    get { UserDefaults.standard.string(forKey: "watchView") != "thrower" }
+    set { UserDefaults.standard.set(newValue ? "wide" : "thrower", forKey: "watchView") }
+  }
   /// The words the remote's own overlay says, in a line or two; everywhere else the mode's
   /// own header says them.
   private var brief: Bool {
@@ -2608,6 +2684,12 @@ private struct HandInfo: Equatable {
         state.detail = ScreenWords.shared.label(move.name)
       }
     }
+    // who is gone, or for its first seconds here that this device watches
+    let away = room?.awayLine ?? room.flatMap { room in
+      guard launch?.screen != true, !room.many || room.online.observing else { return nil }
+      let line = room.online.watchLine()
+      return line.isEmpty ? nil : line
+    }
     if let power = game.power, !state.lesson {
       if state.over {
         let winner = board.need?.winner?.winner
@@ -2623,9 +2705,12 @@ private struct HandInfo: Equatable {
       }
       state.strip = strip(game, names: state.names)
       // (the move a baton carries is on the baton, PowerCalls)
-      state.note = state.over ? nil : room?.awayLine
+      state.note = state.over ? nil : away
     }
-    if !state.over, let away = room?.awayLine {
+    state.watcher = room != nil && room?.side == nil && room?.online.stage == .match && launch?.screen != true
+    state.wide = board.wideOn
+    state.looked = board.wideOn && board.freeCamera.moved
+    if !state.over, let away {
       state.detail = [state.detail, away].compactMap { $0 }.joined(separator: "\n")
       state.away = away
     } else if !state.over, state.race?.computersOnly == true { state.away = gameText("Finishing the race…")
@@ -2696,6 +2781,10 @@ extension Notification.Name {
   /// A direction held while a punishment kubb is placed, and the last one a card had.
   private var steer = CGVector.zero, crossing: [Bool: CGVector] = [:]
   private var throwing: UITouch?
+  /// The fingers on the free camera, and where each was last.
+  private var looking: [(touch: UITouch, at: CGPoint)] = []
+  private var looks: Bool { shell.info.watcher && !shell.info.over && board.freeOn && running && !shell.paused }
+  private var scrollAt = 0.0
   private var pad: GCController?
   private var voiceCue: String?
   /// Toppling the king (KingMoment): the picture shakes, KING! over it.
@@ -2721,6 +2810,13 @@ extension Notification.Name {
     super.init(frame: .zero)
     #if !os(tvOS)
     isMultipleTouchEnabled = true
+    // a watcher's wheel, and a trackpad's pinch, go closer or farther
+    let wheel = UIPanGestureRecognizer(target: self, action: #selector(scrolled(_:)))
+    wheel.allowedScrollTypesMask = .all
+    wheel.allowedTouchTypes = []
+    let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:)))
+    pinch.allowedTouchTypes = []
+    [wheel, pinch].forEach(addGestureRecognizer)
     #endif
     backgroundColor = .black
     isAccessibilityElement = false
@@ -2863,7 +2959,14 @@ extension Notification.Name {
     if screened, shell.wide {
       if !board.playing { _ = try? board.watchWide(size: bounds.size, safe: ScreenInsets(top: 60, left: 80, bottom: 60, right: 80)) }
     } else {
-      if screened, board.wideOn, !board.playing { try? board.endWide() }
+      var whole = false
+      #if !os(tvOS)
+      if shell.info.watcher, shell.watchWide {
+        whole = board.wideOn
+        if !board.playing { whole = (try? board.watchWide(size: bounds.size, safe: safe)) == true }
+      }
+      #endif
+      if !whole, board.wideOn, !board.playing { try? board.endWide() }
       board.sideView(size: bounds.size, safe: safe)
     }
     shell.run {
@@ -2929,7 +3032,7 @@ extension Notification.Name {
       let y = safe.top + 74, right = safe.right + 14 // under the menu
       #endif
       if !board.wideOn { scene.drawMap(in: c, rect: CGRect(x: bounds.width - right - w, y: y, width: w, height: w * 1.6)) }
-    } else if mapped {
+    } else if mapped, !board.wideOn {
       let w = min(78, bounds.width * 0.16, bounds.height * 0.145)
       let x = bounds.width - safe.right - w - 14
       // under the menu, and under the score where that reaches over to it
@@ -2946,7 +3049,7 @@ extension Notification.Name {
     }
     #if !os(tvOS)
     // somebody else's throw: the button says WATCH, and is no button (a room's display has none)
-    if !screened, !game.canThrow, board.watchesThrow, shell.info.race == nil, game.replay == nil {
+    if !screened, !game.canThrow, board.watchesThrow, !board.wideOn, shell.info.race == nil, game.replay == nil {
       LookHint.draw(in: c, button, words: ThrowHud.watchWords, gold: false, wide: WideLayout.isWide(bounds.size),
                     skin: SceneSkin.of(board.scene.look))
     }
@@ -3047,6 +3150,10 @@ extension Notification.Name {
     #if !os(tvOS)
     claim()
     shell.focus.clear()
+    if looks {
+      for touch in touches where looking.count < 2 { looking.append((touch, touch.location(in: self))) }
+      return
+    }
     guard running, !shell.paused, touches.count == 1, throwing == nil, aiming == nil,
       let touch = touches.first else { cancel(); return }
     let p = touch.location(in: self)
@@ -3066,7 +3173,41 @@ extension Notification.Name {
     #endif
   }
 
+  #if !os(tvOS)
+  /// One finger turns round the pitch and raises or lowers the eye; two pinch, twist and
+  /// slide, as on a Kubb pitch (BoardView.swift).
+  private func look(_ touches: Set<UITouch>) {
+    guard looks else { looking = []; return }
+    for i in looking.indices where touches.contains(looking[i].touch) {
+      let from = looking[i].at, to = looking[i].touch.location(in: self)
+      if looking.count == 1 {
+        board.moveFree { $0.oneFinger(dx: Double(to.x - from.x), dy: Double(to.y - from.y)) }
+      } else {
+        let other = looking[1 - i].at
+        board.moveFree { $0.twoFingers(from: from, to: to, other: other) }
+      }
+      looking[i].at = to
+    }
+  }
+  @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
+    guard pinch.state == .changed, looks, pinch.scale > 0 else { return }
+    let factor = 1 / Double(pinch.scale)
+    board.moveFree { $0.zoomBy(factor) }
+    pinch.scale = 1
+  }
+  @objc private func scrolled(_ wheel: UIPanGestureRecognizer) {
+    guard wheel.state == .began || wheel.state == .changed else { return }
+    if wheel.state == .began { scrollAt = 0 }
+    let y = wheel.translation(in: self).y, dy = y - scrollAt
+    scrollAt = y
+    if looks, dy != 0 { board.moveFree { $0.zoomBy(FreeCam.wheel(dy)) } }
+  }
+  #endif
+
   override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+    #if !os(tvOS)
+    if !looking.isEmpty { look(touches); return }
+    #endif
     if let aiming, touches.contains(aiming) {
       let p = aiming.location(in: self)
       if hypot(p.x - pressedAt.x, p.y - pressedAt.y) > 6 { dragged = true }
@@ -3074,6 +3215,7 @@ extension Notification.Name {
     }
   }
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+    looking.removeAll { touches.contains($0.touch) }
     if let throwing, touches.contains(throwing) {
       game.up(throwing.type == .indirectPointer ? .primaryClick : .touch)
       self.throwing = nil
@@ -3084,6 +3226,7 @@ extension Notification.Name {
     }
   }
   private func cancel() {
+    looking = []
     throwing = nil
     aiming = nil
     steer = .zero
@@ -3169,6 +3312,8 @@ extension Notification.Name {
         if !steer(way), game.mayAim {
           shell.run { try game.direction(way.dx + way.dy < 0 ? -1 : 1, at: press.timestamp, size: bounds.size) }
         }
+      } else if key.keyCode == .keyboardV, shell.info.watcher, !choosing {
+        shell.watchWide.toggle()
       } else if let (arc, step) = plan(key.keyCode), game.mayAim, !game.swinging, game.lesson == nil, !choosing {
         shell.run { try board.adjustPlan(arc: arc, step: step) }
       } else if let button = self.key(press) {

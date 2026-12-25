@@ -1871,7 +1871,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     board.watching = stage == .match && (observing || controller.playingSide == nil)
     let gone = current ? resignLine : ""
     awayLine = gone.isEmpty && current ? controller.awayLine : gone
-    if awayLine.isEmpty, current { awayLine = watchLine() }
+    if awayLine.isEmpty, current, pitch.variant == nil { awayLine = watchLine() }
     if current {
       (turnLabel, turnMine) = (controller.actorDescription, controller.mayAct)
       // (3.0, web #403) the face of whoever the turn line names, and the throw owner's
@@ -1885,11 +1885,11 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
   }
   /// "The match is under way: you are watching…", in the away line's place for a while.
-  private func watchLine() -> String {
+  func watchLine() -> String {
     #if os(tvOS)
       return ""  // a television only ever watches
     #else
-      guard pitch.variant == nil, stage == .match, controller.playingSide == nil, board.need?.kind != "over",
+      guard stage == .match, controller.playingSide == nil, board.need?.kind != "over",
         let n = controller.matchNumber
       else { return "" }
       if watchNote?.n != n {
