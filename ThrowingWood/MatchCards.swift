@@ -525,10 +525,10 @@ struct MatchScreen: View {
             .onDisappear { underFoot = nil }
             // on a wide screen right of the header, as the web's `.net`, and under the turn
             // card's place; upright under the header, short of the minimap at the right
-            .frame(width: screen.wide ? cueRoom.box.width : nil)
-            .padding(.leading, screen.wide ? cueRoom.box.minX : screen.safe.left + 8)
+            .frame(width: screen.wide ? wideLines.width : nil)
+            .padding(.leading, screen.wide ? wideLines.minX : screen.safe.left + 8)
             .padding(.trailing, screen.wide ? 0 : WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 24)
-            .padding(.top, screen.wide ? wideLinesTop : (model.headerBottom ?? screen.safe.top + 66) + 6)
+            .padding(.top, screen.wide ? wideLines.minY : (model.headerBottom ?? screen.safe.top + 66) + 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
             .sheet(item: $watcherCard) { who in PlayerSheet(model: model, who: who) { watcherCard = nil } }
@@ -1259,11 +1259,18 @@ struct MatchScreen: View {
     return model.wideLook(size: size, safe: safe, watch: pitch.watching && model.replay == nil).verdict(size: size)
   }
 
-  /// Where the away line starts on a wide screen: under the turn card, or at the top where
-  /// that card stands at the pitch's foot (a phone on its side).
-  private var wideLinesTop: CGFloat {
+  /// The away line's room on a wide screen: under the turn card; on a phone on its side,
+  /// where that card stands at the pitch's foot, right of the header and under THROWER'S
+  /// VIEW, as the web's `.net`.
+  private var wideLines: CGRect {
     let room = cueRoom
-    return room.foot ? screen.safe.top + 12 : room.box.minY + 88
+    guard room.foot else {
+      return CGRect(x: room.box.minX, y: room.box.minY + 88, width: room.box.width, height: 0)
+    }
+    let head = model.wideLook(size: screen.size, safe: screen.safe, watch: true).header
+    let x = head.maxX + 12
+    return CGRect(
+      x: x, y: screen.safe.top + 66, width: max(0, screen.size.width - screen.safe.right - 12 - x), height: 0)
   }
 
   /// A cue of a title and one line, as the hand-off's: the throw to go's.
