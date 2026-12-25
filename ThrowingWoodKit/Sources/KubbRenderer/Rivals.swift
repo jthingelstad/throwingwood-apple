@@ -191,7 +191,7 @@ extension RaceClock {
     }
     // Kubb 99 draws the two who stand beside you
     let time = raced(race, replaying: !flying)
-    if race.many != nil { many.look(race, ms: time, now: now, playing: flying && board.playing) }
+    if race.many != nil { many.look(race, ms: time, now: now, playing: flying && board.playing, replaying: !flying) }
     let pair = many.pair.compactMap { $0 }
     let drawn = race.lanes.filter { $0.key != me && (race.many == nil || pair.contains($0.key)) }
     if drawn.contains(where: { rivals.stale($0, $1, frame: frame) }),

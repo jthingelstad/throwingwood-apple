@@ -104,6 +104,24 @@ import Testing
     #expect(try dressed(replaying: true).first?.sent?.from == "B")
   }
 
+  /// A replay's clock stops at your throw's release, before the time what it did is known:
+  /// the throw it shows has landed, so its crack is told at once.
+  @Test func aReplayTellsAThrowAsItLands() throws {
+    let suite = UUID().uuidString, defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let was = try Self.race()
+    let landed = try Self.race(["A": #""batons":1,"clock":9000,"known":9800,"cracks":1,"last":{"t":9000,"cracked":1,"full":[{"id":"f1","from":"B","at":5000,"x":1,"y":6}]}"#])
+    func told(replaying: Bool) -> ManyPlay {
+      let clock = RaceClock(defaults: defaults)
+      clock.many.look(was, ms: 0, now: 1, replaying: replaying)
+      clock.many.look(landed, ms: 9000, now: 2, replaying: replaying)
+      return clock.many
+    }
+    let live = told(replaying: false), replay = told(replaying: true)
+    #expect(live.seen == was && live.cracking(at: 2) == nil)
+    #expect(replay.seen == landed && replay.cracking(at: 2)?.stage == 0)
+  }
+
   @Test func numbersNeverLieOverEachOther() {
     let kubbs = (0..<4).map { (id: "\($0)", box: CGRect(x: 100 + Double($0) * 6, y: 100, width: 10, height: 20)) }
     let laid = Painter.laid(kubbs.map { ($0.id, $0.box.midX, 100, 20, 16) }, over: kubbs)
