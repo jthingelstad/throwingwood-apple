@@ -873,6 +873,7 @@
 "Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king." = "Kubber, der sendes til dig, står i dit felt med afsenderens nummer. Tag dem først, så dine fem og til sidst kongen.";
 "Kubbs standing: {0} {1}, {2} {3}" = "Stående kubber: {0} {1}, {2} {3}";
 "L" = "V";
+"LANDING {0}" = "LANDER {0}";
 "LATE" = "SENT";
 "LATER" = "SENERE";
 "LEAVE PITCH" = "FORLAD BANEN";

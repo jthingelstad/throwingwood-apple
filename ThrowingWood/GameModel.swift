@@ -998,6 +998,9 @@ import UIKit
     if slow != (pitch.playing && pitch.slow) { slow = pitch.playing && pitch.slow }
     if kingWarning != pitch.kingWarning { kingWarning = pitch.kingWarning }
     if revision != pitch.revision { revision = pitch.revision }
+    // the session is no observed thing: a scene picked in practice's menu changes the
+    // controls' colours here
+    SkinStore.shared.use(shownScene)
   }
   func enter(
     _ link: PitchLink, create: Bool, counted: Bool = true, made: PitchMade? = nil, madePin: String? = nil,
