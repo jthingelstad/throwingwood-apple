@@ -307,13 +307,16 @@ struct CardScreen<Rows: View, Buttons: View>: View {
                   .environment(\.cardShort, !pinned)
                 if !pinned { buttonRow(upright: upright) }
               }
-              // room for a wide button's hard shadow, which the scroll view would cut
+              // room for a wide button's hard shadow and a picked tile's ring, which the
+              // scroll view would cut
+              .padding(.leading, TW.controlShadow)
               .padding(.trailing, barRoom + TW.controlShadow).padding(.bottom, TW.controlShadow)
             }
             .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(Self.anchor)
             // no fade where the rows are short: it would fall on the line being typed
             // (inside the room for the shadow, which its mask would cut)
             .modifier(MoreBelow(fades: pinned))
+            .padding(.leading, -TW.controlShadow)
             .padding(.trailing, -barRoom - TW.controlShadow).padding(.bottom, -TW.controlShadow)
           }
           // the rows are offered all the height the button row leaves (a VStack

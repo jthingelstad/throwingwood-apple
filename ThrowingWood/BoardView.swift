@@ -663,7 +663,10 @@ import UIKit
     let reduced = UIAccessibility.isReduceMotionEnabled
     pitch.useLook(look, reduced: reduced)
     let shownCamera = pitch.shownCamera
-    let shownScene = pitch.aimed(pitch.scene, device: model.timedThrowLevel, swinging: input.running)
+    // nobody throws while a pitch's lobby stands over the ground (the web's `covered`)
+    let shownScene = model.screen == .pitch && model.online?.stage == .lobby
+      ? pitch.scene.scenery
+      : pitch.aimed(pitch.scene, device: model.timedThrowLevel, swinging: input.running)
     let now = CACurrentMediaTime()
     king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
       PitchRenderer.draw(
