@@ -7,6 +7,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { webFile } from "./web-file.mjs";
 
 const [web, device] = process.argv.slice(2);
 if (!web || !device) throw Error("Expected a local web checkout and a booted iPhone simulator UDID");
@@ -16,7 +17,7 @@ if (!Object.values(devices).flat().some((d) => d.udid === device && d.state === 
 
 const apple = process.cwd();
 process.chdir(web);
-const fromWeb = (name) => import(pathToFileURL(resolve(name)));
+const fromWeb = (name) => import(pathToFileURL(webFile(resolve(name))));
 const { joinPitch, serve, sit } = await fromWeb("tests/game/browser.mjs");
 const { startPitchServer } = await fromWeb("tools/pitch-dev.mjs");
 const { makePitchCode } = await fromWeb("src/net/pitch-client.js");
