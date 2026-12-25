@@ -649,7 +649,7 @@
 "Final, throw-off" = "Slutresultat, kastedyst";
 "Final, {0} to {1}" = "Slutresultat {0}-{1}";
 "Find by tag" = "Find med tag";
-"Find it under Following on Pick a pitch." = "Find den under Følger på Vælg en bane.";
+"Find it under Following on Pitches." = "Find den under Følger på Baner.";
 "Find it under Following." = "Find den under Følger.";
 "Finding pitches…" = "Finder baner…";
 "Finish" = "Mål";
@@ -675,7 +675,7 @@
 "Follow this pitch and your {0} tells you when a match starts on it. You can stop any time from the pitch or from home." = "Følg banen, så giver din {0} besked, når en kamp begynder på den. Du kan stoppe når som helst fra banen eller startskærmen.";
 "Follow, players, games" = "Følg, spillere, spil";
 "Following" = "Følger";
-"Following. Find it under Following on Pick a pitch." = "Du følger banen. Find den under Følger på Vælg en bane.";
+"Following. Find it under Following on Pitches." = "Du følger banen. Find den under Følger på Baner.";
 "Following. Notifications are blocked for this site in your browser's settings." = "Du følger banen. Notifikationer er blokeret for denne side i browserens indstillinger.";
 "Following. Notifications are off for Throwing Wood in the {0}'s Settings." = "Du følger banen. Notifikationer er slået fra for Throwing Wood i Indstillinger på {0}.";
 "Following. Press to unfollow" = "Følger. Tryk for at holde op med at følge";

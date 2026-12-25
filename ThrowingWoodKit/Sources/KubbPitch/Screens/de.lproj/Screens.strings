@@ -649,7 +649,7 @@
 "Final, throw-off" = "Endstand nach Stechen";
 "Final, {0} to {1}" = "Endstand, {0} zu {1}";
 "Find by tag" = "Nach Tag suchen";
-"Find it under Following on Pick a pitch." = "Du findest es unter „Gefolgt“ in der Spielfeldauswahl.";
+"Find it under Following on Pitches." = "Du findest es unter „Gefolgt“ bei „Spielfelder“.";
 "Find it under Following." = "Du findest es unter „Gefolgt“.";
 "Finding pitches…" = "Suche Spielfelder…";
 "Finish" = "Ziel";
@@ -675,7 +675,7 @@
 "Follow this pitch and your {0} tells you when a match starts on it. You can stop any time from the pitch or from home." = "Folge diesem Spielfeld. Dein {0} meldet sich, wenn hier ein Spiel beginnt. Du kannst jederzeit auf dem Spielfeld oder der Startseite entfolgen.";
 "Follow, players, games" = "Folgen, Spieler, Spiele";
 "Following" = "Gefolgt";
-"Following. Find it under Following on Pick a pitch." = "Du folgst diesem Spielfeld. Es steht unter „Gefolgt“ in der Spielfeldauswahl.";
+"Following. Find it under Following on Pitches." = "Du folgst diesem Spielfeld. Es steht unter „Gefolgt“ bei „Spielfelder“.";
 "Following. Notifications are blocked for this site in your browser's settings." = "Du folgst diesem Spielfeld. Dein Browser blockiert Benachrichtigungen für diese Seite.";
 "Following. Notifications are off for Throwing Wood in the {0}'s Settings." = "Du folgst diesem Spielfeld. Mitteilungen für Throwing Wood sind auf dem {0} deaktiviert.";
 "Following. Press to unfollow" = "Gefolgt. Drücken, um nicht mehr zu folgen";

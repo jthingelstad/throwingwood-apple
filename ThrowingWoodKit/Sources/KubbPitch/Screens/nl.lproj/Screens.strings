@@ -649,7 +649,7 @@
 "Final, throw-off" = "Eindstand, beslissende worpen";
 "Final, {0} to {1}" = "Eindstand, {0} tegen {1}";
 "Find by tag" = "Zoeken op tag";
-"Find it under Following on Pick a pitch." = "Je vindt het onder Gevolgd bij Kies een veld.";
+"Find it under Following on Pitches." = "Je vindt het onder Gevolgd bij Velden.";
 "Find it under Following." = "Je vindt het onder Gevolgd.";
 "Finding pitches…" = "Velden zoeken…";
 "Finish" = "Finish";
@@ -675,7 +675,7 @@
 "Follow this pitch and your {0} tells you when a match starts on it. You can stop any time from the pitch or from home." = "Volg dit veld en je {0} laat je weten wanneer hier een partij begint. Je kunt altijd stoppen, op het veld of op het startscherm.";
 "Follow, players, games" = "Volgen, spelers, partijen";
 "Following" = "Gevolgd";
-"Following. Find it under Following on Pick a pitch." = "Je volgt dit veld. Je vindt het onder Gevolgd bij Kies een veld.";
+"Following. Find it under Following on Pitches." = "Je volgt dit veld. Je vindt het onder Gevolgd bij Velden.";
 "Following. Notifications are blocked for this site in your browser's settings." = "Je volgt dit veld. Meldingen voor deze site zijn geblokkeerd in je browserinstellingen.";
 "Following. Notifications are off for Throwing Wood in the {0}'s Settings." = "Je volgt dit veld. Meldingen voor Throwing Wood staan uit in Instellingen op je {0}.";
 "Following. Press to unfollow" = "Gevolgd. Druk om te ontvolgen";
