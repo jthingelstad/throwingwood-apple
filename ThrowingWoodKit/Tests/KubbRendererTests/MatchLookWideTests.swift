@@ -135,4 +135,25 @@ struct MatchLookWideTests {
   static let camera = Camera(
     px: 0, py: -1, pz: 1, fx: 0, fy: 1, fz: 0, rx: 1, ry: 0, rz: 0, ux: 0, uy: 0, uz: 1, f: 1, cx: 200, cy: 120,
     lx: nil, ly: nil, lz: nil, kind: "aim")
+
+  /// Baseball's scoreboard on a phone on its side (the web's layout.test.mjs says the same):
+  /// the frame keeps its foot and shrinks until the far line stands under the board.
+  @Test func theFarLineStandsUnderTheScoreboard() {
+    func fit(_ w: Double, _ h: Double, board: Double?, line: Double) -> PitchProjection {
+      PitchProjection(size: CGSize(width: w, height: h), camera: Self.camera, anchorY: line, board: board)
+    }
+    for (w, h) in [(844.0, 390.0), (932.0, 430.0), (667.0, 375.0)] {
+      let p = fit(w, h, board: 132, line: 40)
+      #expect(Double(p.origin.y) + 40 * p.k >= 132 + 18)
+      #expect(abs(Double(p.origin.y) + 240 * p.k - h) < 1e-6)
+      #expect(abs(Double(p.origin.x) + 200 * p.k - w / 2) < 1e-6)
+    }
+    // an inkast's aim has the line higher still
+    let inkast = fit(844, 390, board: 116, line: 14)
+    #expect(Double(inkast.origin.y) + 14 * inkast.k >= 116 + 14)
+    // clear already, upright, or a tall wide window: the picture is not made smaller
+    for (w, h, board, line) in [(844.0, 390.0, 60.0, 96.0), (390, 844, 132, 40), (1280, 768, 132, 40)] {
+      #expect(fit(w, h, board: board, line: line).k == fit(w, h, board: nil, line: line).k)
+    }
+  }
 }

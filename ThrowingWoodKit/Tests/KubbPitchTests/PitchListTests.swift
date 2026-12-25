@@ -159,6 +159,9 @@ import Testing
     #expect(PickEmpty.of(.playing).text == "A house pitch always has a seat.")
     #expect(PickEmpty.of(.yours).make)
     #expect(PickEmpty.of(.all, q: "zzq").title == "No pitch called \"zzq\".")
+    // a friend's code typed in whole offers its pitch; a name that could be one does not
+    #expect(PickEmpty.of(.all, q: "K7Q2 XBM4 9HFT") == PickEmpty(title: "Pitch K7Q2XBM49HFT", text: nil, code: "k7q2xbm49hft"))
+    #expect(PickEmpty.of(.all, q: "backyard 2").code == nil)
     for f in [PickFilter.yours, .following, .played] {
       let e = PickEmpty.of(f, signedIn: false)
       #expect(e.signIn && e.title.hasPrefix("Sign in"))
