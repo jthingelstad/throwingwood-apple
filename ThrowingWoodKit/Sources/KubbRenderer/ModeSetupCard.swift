@@ -66,7 +66,7 @@ struct ModeSetupCard: View {
       }
     } foot: {
       Spacer(minLength: 0)
-      Button(gameText("HOME"), action: home).buttonStyle(SetupLink()).accessibilityIdentifier("hand.exit")
+      Button(action: home) { BackLabel(gameText("HOME")) }.buttonStyle(SetupLink()).accessibilityIdentifier("hand.exit")
     }
   }
 
@@ -194,7 +194,7 @@ struct ModeKeptCard: View {
     if let fresh {
       Button(gameText("NEW GAME"), action: fresh).buttonStyle(SetupButton(go: resume == nil)).accessibilityIdentifier("hand.fresh")
     }
-    Button(gameText("HOME"), action: home).buttonStyle(SetupLink()).accessibilityIdentifier("hand.exit")
+    Button(action: home) { BackLabel(gameText("HOME")) }.buttonStyle(SetupLink()).accessibilityIdentifier("hand.exit")
   }
 }
 

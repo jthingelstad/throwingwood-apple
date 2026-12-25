@@ -247,7 +247,10 @@ struct ModeMenuCard: View {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Menu")).cardTitle()
         Button(action: menu.back) {
-          Text(gameText("BACK TO THE PITCH")).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+          HStack(spacing: 8) {
+          InputMark(.back)
+          Text(gameText("BACK TO THE PITCH")).lineLimit(1).minimumScaleFactor(0.7)
+        }.frame(maxWidth: .infinity)
         }
         .buttonStyle(WoodButton(accent: true, big: true)).handMain().accessibilityIdentifier("menu-back")
         VStack(spacing: 10) {
@@ -345,7 +348,10 @@ struct MenuRows: View {
   var body: some View {
     VStack(alignment: .leading, spacing: TW.rowGap) {
       Button(action: back) {
-        Text(gameText("BACK TO THE PITCH")).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+        HStack(spacing: 8) {
+          InputMark(.back)
+          Text(gameText("BACK TO THE PITCH")).lineLimit(1).minimumScaleFactor(0.7)
+        }.frame(maxWidth: .infinity)
       }
       .buttonStyle(WoodButton(accent: true, big: true))
       .accessibilityIdentifier("menu-back")
@@ -1160,7 +1166,10 @@ struct MatchScreen: View {
     Button {
       model.perform(action)
     } label: {
-      Text(text).frame(minWidth: 72)
+      HStack(spacing: 8) {
+        InputMark(nil)
+        Text(text)
+      }.frame(minWidth: 72)
     }
     .buttonStyle(WoodButton())
     .accessibilityLabel(label)
@@ -1477,7 +1486,7 @@ struct MatchScreen: View {
         Text(gameText("The players start the next game."))
           .font(bodyFont(15)).foregroundStyle(Color.woodMuted)
       }
-      Button { leave { model.home() } } label: { Text(EndWords.home).frame(maxWidth: .infinity) }
+      Button { leave { model.home() } } label: { BackLabel(EndWords.home).frame(maxWidth: .infinity) }
         .buttonStyle(WoodButton())
         .accessibilityIdentifier("end-home")
     }

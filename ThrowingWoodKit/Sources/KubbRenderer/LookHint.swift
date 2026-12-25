@@ -9,7 +9,7 @@ public enum LookHint {
   /// `stripes`: its POWER, the white mark's stripes.
   @MainActor public static func draw(
     in ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool = false, wide: Bool,
-    skin: SceneSkin, baton: Bool = false, stripes: Bool = false
+    skin: SceneSkin, baton: Bool = false, stripes: Bool = false, keyed: Bool = true
   ) {
     guard frame.width > 0 else { return }
     let paint = HandPaint.read?.button, gold = gold && !stripes
@@ -40,14 +40,36 @@ public enum LookHint {
     var size: CGFloat = wide ? 19 : 18
     var attrs: [NSAttributedString.Key: Any] = [.foregroundColor: text, .kern: 0.36]
     var w = CGSize.zero
-    let room = f.width - (baton ? 68 : 20)
+    #if os(tvOS)
+    let mark: String? = nil, keys = false
+    #else
+    let mark = keyed ? InputMarks.shared.throwMark : nil, keys = InputMarks.shared.kind == .keys
+    #endif
+    let key = mark.map { word -> (word: NSString, attrs: [NSAttributedString.Key: Any], size: CGSize, width: CGFloat) in
+      let font = UIFont.systemFont(ofSize: keys ? 14 : 16, weight: .heavy)
+      let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor(paint: skin.paper)]
+      let s = (word as NSString).size(withAttributes: attrs)
+      return (word as NSString, attrs, s, max(26, s.width + 14))
+    }
+    let lead = key.map { $0.width + 12 } ?? 0
+    let room = f.width - (baton ? 68 : 20) - lead
     repeat {
       attrs[.font] = UIFont(name: "LondrinaSolid-Black", size: size) ?? .boldSystemFont(ofSize: size)
       w = (words as NSString).size(withAttributes: attrs)
       size -= 1
     } while w.width > room && size >= 14
     UIGraphicsPushContext(ctx)
-    (words as NSString).draw(at: CGPoint(x: f.midX - w.width / 2, y: f.midY - w.height / 2), withAttributes: attrs)
+    let left = f.midX - (w.width + lead) / 2 + (key != nil && baton ? 12 : 0)
+    if let key {
+      let box = CGRect(x: left, y: f.midY - 13, width: key.width, height: 26)
+      let radius: CGFloat = keys ? 6 : 13
+      for (out, color) in [(2.0, skin.ink), (0, skin.paper), (-2, skin.ink)] {
+        UIColor(paint: color).setFill()
+        UIBezierPath(roundedRect: box.insetBy(dx: -out, dy: -out), cornerRadius: radius + out).fill()
+      }
+      key.word.draw(at: CGPoint(x: box.midX - key.size.width / 2, y: box.midY - key.size.height / 2), withAttributes: key.attrs)
+    }
+    (words as NSString).draw(at: CGPoint(x: left + lead, y: f.midY - w.height / 2), withAttributes: attrs)
     UIGraphicsPopContext()
     guard baton, let paint else { return }
     // the web's `.look-hint[data-hand="throw"]::after`: two woods and the ring between them

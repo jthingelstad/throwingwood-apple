@@ -110,14 +110,15 @@ struct ModeCarousel: View {
     }
     .contentShape(Rectangle())
     .gesture(SidewaysSwipe { swipe in if let by = HomeModes.step(swipe: swipe) { go(by) } })
-    .background { if keys { ArrowKeys(turn: go) } }
     #if targetEnvironment(macCatalyst)
-      // a controller's Left and Right
+      // Left and Right on the keyboard and a controller (MacKeys)
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { area = $0 }
       .onChange(of: Reach(area: area, mode: mode.id, keys: keys), initial: true) { _, now in
         mac?.modes = now.keys ? (now.area, go) : nil
       }
       .onDisappear { mac?.modes = nil }
+    #else
+    .background { if keys { ArrowKeys(turn: go) } }
     #endif
     .accessibilityElement(children: .contain)
     .accessibilityLabel(HomeModeWords.region(mode.name))
@@ -167,6 +168,7 @@ struct ModeCarousel: View {
   }
 }
 
+#if !targetEnvironment(macCatalyst)
 /// Left and Right on a keyboard. SwiftUI's own shortcuts lose an arrow to the system, which
 /// moves its focus with it, so these are key commands that come first. They are heard while
 /// no text field has the keyboard.
@@ -211,9 +213,10 @@ private struct ArrowKeys: UIViewRepresentable {
     }
   }
 }
-@MainActor private enum Found { static weak var responder: UIResponder? }
+#endif
+@MainActor enum Found { static weak var responder: UIResponder? }
 extension UIResponder {
-  @objc fileprivate func reportFirst() { Found.responder = self }
+  @objc func reportFirst() { Found.responder = self }
 }
 
 /// A sideways pan alone: one that starts up or down is the page's, to scroll.

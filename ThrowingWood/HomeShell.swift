@@ -771,6 +771,9 @@ private struct WideBar: View {
     .padding(.horizontal, 8)
     .frame(height: 64)
     .background(Capsule().fill(Color.woodInk).background(Capsule().fill(Color.black).offset(y: 4)))
+    #if targetEnvironment(macCatalyst)
+    .overlay { TabKeys() }
+    #endif
     .accessibilityElement(children: .contain)
     .accessibilityLabel(BarWords.main)
     .accessibilityIdentifier("look-pill")
@@ -1105,7 +1108,7 @@ struct BigGo: View {
         .background(RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodInk).offset(x: 5, y: 5))
         .contentShape(Rectangle())
     }
-    .buttonStyle(HomePress())
+    .buttonStyle(HomePress(leads: true))
   }
 }
 
@@ -1172,6 +1175,8 @@ struct BotFace: View {
 
 /// A pressed plate moves down into its shadow.
 struct HomePress: GameButtonStyle {
+  /// Home's own PLAY has the focus first.
+  var leads = false
   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
     configuration.label.offset(x: configuration.isPressed ? 2 : 0, y: configuration.isPressed ? 2 : 0)
   }

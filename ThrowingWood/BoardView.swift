@@ -1025,7 +1025,7 @@ import UIKit
   private func drawLookHint(_ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool) {
     let mine = pitch.throwsHand && throwButtonFrame != nil
     LookHint.draw(in: ctx, frame, words: words, gold: gold, pressed: pressed, wide: WideLayout.isWide(bounds.size), skin: skin,
-                  baton: mine && !input.running, stripes: mine && input.step == "power")
+                  baton: mine && !input.running, stripes: mine && input.step == "power", keyed: throwButtonFrame != nil)
   }
 
   #if targetEnvironment(macCatalyst)
@@ -1061,8 +1061,8 @@ import UIKit
         case .stand:
           moveStand(x: x, y: y)
         case .plan:
-          if y != 0 { model.mac.planArc = y < 0 }
-          else if x != 0 { run { try pitch.adjustPlan(arc: model.mac.planArc, step: x) } }
+          if y != 0 { InputMarks.shared.arc = y < 0 }
+          else if x != 0 { run { try pitch.adjustPlan(arc: InputMarks.shared.arc, step: x) } }
         }
         wake()
       default: break
@@ -1084,17 +1084,29 @@ import UIKit
     private var heldKeys = Set<UIKeyboardHIDUsage>()
     override var canBecomeFirstResponder: Bool { active }
 
+    override var keyCommands: [UIKeyCommand]? { active ? KeyTab.commands(#selector(tabbed(_:))) : nil }
+    @objc private func tabbed(_ key: UIKeyCommand) {
+      InputMarks.shared.use(.keys)
+      if !input.running { model.macKey(key.modifierFlags.contains(.shift) ? .reverse : .tab) }
+    }
+
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
       var rest = presses
       for press in presses {
         guard let key = press.key,
           key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty else { continue }
         let code = key.keyCode
-        model.mac.usingPad = false
-        if heldKeys.contains(code) || desktopKey(code, at: press.timestamp) {
+        InputMarks.shared.use(.keys)
+        if !heldKeys.contains(code), !input.running, model.mac.holds, code == .keyboardSpacebar || code == .keyboardReturnOrEnter,
+          model.macKey(.select) {
+          heldKeys.insert(code)
+          rest.remove(press)
+        } else if heldKeys.contains(code) || desktopKey(code, at: press.timestamp) {
           if [.keyboardSpacebar, .keyboardReturnOrEnter, .keyboardEscape, .keyboardV].contains(code) {
             heldKeys.insert(code)
           }
+          rest.remove(press)
+        } else if let action = MacKey(code), model.macKey(action) {
           rest.remove(press)
         }
       }
@@ -1183,7 +1195,8 @@ import UIKit
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
     #if targetEnvironment(macCatalyst)
-    model.mac.usingPad = false
+    InputMarks.shared.use(nil)
+    model.mac.resetFocus()
     #endif
     // the ring is running: a press anywhere is the POWER or RELEASE tap, before anything
     // else; with nothing running, a press on the THROW button is THROW

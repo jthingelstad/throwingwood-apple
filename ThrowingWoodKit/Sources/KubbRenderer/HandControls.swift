@@ -111,6 +111,10 @@ enum HandScale {
 /// Moves between a card's buttons without a pointer. Live rectangles, so a resize or
 /// larger text needs no second map.
 enum FocusStep {
+  /// Reading order: down the screen, and from the left in a row.
+  static func before(_ a: CGRect, _ b: CGRect) -> Bool {
+    abs(a.midY - b.midY) > min(a.height, b.height) / 2 ? a.midY < b.midY : a.minX < b.minX
+  }
   /// The nearest rectangle that way, a common row or column first. With nothing chosen
   /// yet, the topmost. Nil when nothing lies that way.
   static func next(from current: CGRect?, in rects: [CGRect], dx: Int, dy: Int) -> Int? {
