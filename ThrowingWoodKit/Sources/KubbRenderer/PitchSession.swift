@@ -427,7 +427,8 @@ public final class PitchSession {
     var out = names
     for (side, name) in names {
       let level = togoThrowers[side]?.level ?? need?.throwers?[side]?.level
-      out[side] = SeatWords.shown(name, level: level)
+      // a mode names its computer's side by its seat ("Beginner Bot"), Kubb "Computer"
+      out[side] = SeatWords.seatLabel(SeatWords.shown(name, level: level))
     }
     return out
   }
