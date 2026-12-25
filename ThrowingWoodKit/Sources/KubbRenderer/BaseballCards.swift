@@ -17,6 +17,9 @@ private func display(_ size: CGFloat) -> Font { .custom("LondrinaSolid-Black", f
 struct BaseballWord: View {
   let flash: BaseballFlash
   let size: CGSize
+  /// How far the pitch's middle stands from the window's, as the word came up.
+  var middle: () -> CGFloat = { 0 }
+  @State private var aside: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduced
   private struct Pose { var opacity = 0.0, scale = 0.7, up = 0.0 }
 
@@ -61,6 +64,8 @@ struct BaseballWord: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .padding(.top, size.height * (short ? 0.42 : 0.46))
+    .offset(x: aside)
+    .onAppear { aside = middle() }
     .ignoresSafeArea()
     .allowsHitTesting(false)
   }
@@ -322,6 +327,14 @@ struct BaseballOverlay: View {
   let moments: BaseballMoments
   let need: MatchNeed?
   let names: [String: String]
+  let board: PitchSession
+
+  /// A wide screen draws the pitch off its own middle: the words stand over the king (the
+  /// web's flashEl).
+  private func aside(_ size: CGSize) -> CGFloat {
+    guard size.width > size.height, let king = board.scene.projection(size, board.shownCamera).project(V3(0, 4, 0)) else { return 0 }
+    return king.x - size.width / 2
+  }
 
   private func words(_ shown: BaseballMoments.Shown) -> BaseballWords {
     BaseballWords(score: shown.score) { [names] in names[$0] ?? "" }
@@ -338,7 +351,7 @@ struct BaseballOverlay: View {
               .onTapGesture { moments.skip() }
               #endif
               .accessibilityHidden(true)
-            BaseballWord(flash: flash, size: size).id(shown.id)
+            BaseballWord(flash: flash, size: size, middle: { aside(size) }).id(shown.id)
           }
         case .half(let event):
           if let half = words(shown).halfCard(event, need: need) {
@@ -353,7 +366,7 @@ struct BaseballOverlay: View {
           }
         }
       } else if let opening = moments.opening, case .word(let event) = opening.step {
-        BaseballWord(flash: words(opening).opening(chooser: event.side ?? "A"), size: size).id(opening.id)
+        BaseballWord(flash: words(opening).opening(chooser: event.side ?? "A"), size: size, middle: { aside(size) }).id(opening.id)
       }
     }
   }

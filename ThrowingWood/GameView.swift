@@ -148,6 +148,8 @@ struct GameView: View {
             case .howTo: HowToCard(model: model)
             case .practiceMenu: PracticeMenu(model: model)
             case .practice: practice(wide: WideLayout.isWide(screen(geometry).size), room: meterRoom(geometry))
+            case .match where model.online?.arriving == true && model.replay == nil:
+              MatchLoading()
             case .match:
               MatchScreen(
                 model: model, pitch: pitch, revision: model.revision, playing: model.playing)
