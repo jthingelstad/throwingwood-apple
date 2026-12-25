@@ -189,6 +189,7 @@ struct DisplayStart: View {
 
     private func act(_ what: TVHome.Act, _ mode: HomeMode) {
       model.remote()
+      model.notice = ""
       switch what {
       case .play: if mode.isKubb { model.playComputer() } else { model.mode(mode.id) }
       case .change: if mode.isKubb { model.pickScene(for: .bot) } else { over = .level(mode.id) }
@@ -703,7 +704,8 @@ struct DisplayStart: View {
       scenery: scenery, row: .catalogueScenes, value: model.lastScene, go: go, level: level
     ) { picked in
       model.picked(picked)
-      if picked == nil { hostFocus() }
+      // after a pick too: a pitch refused at once leaves this menu up
+      hostFocus()
     }
   }
 }

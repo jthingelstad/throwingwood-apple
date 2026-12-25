@@ -31,6 +31,25 @@ import XCTest
     add(shot)
   }
 
+  /// Every service is out of reach here: the pitch is not made, Home is back and says so, and
+  /// the next thing pressed takes the words away.
+  func testAPitchThatCannotBeMadeSaysWhy() {
+    start()
+    newPitch(app)
+    XCTAssertTrue(app.buttons["scene-go"].firstMatch.waitForExistence(timeout: 20), "the scene picker")
+    remote.press(.select)
+    let notice = app.descendants(matching: .any)["tv-notice"].firstMatch
+    XCTAssertTrue(notice.waitForExistence(timeout: 40), "Home says why")
+    picture("notice")
+    XCTAssertTrue(homeFocus(app))
+    XCTAssertTrue(focus(app, on: app.buttons["tv-watch"]))
+    remote.press(.select)
+    XCTAssertTrue(app.buttons["screensaver"].waitForExistence(timeout: 10))
+    remote.press(.select)
+    XCTAssertTrue(homeFocus(app))
+    XCTAssertFalse(notice.exists, "the next press took it away")
+  }
+
   func testLeftAndRightChangeTheMode() {
     start()
     has("tv-play-computer", "Home opens on PLAY")
@@ -118,8 +137,17 @@ import XCTest
       has("tv-mode-play", "GOT IT goes back to PLAY")
     }
     XCTAssertTrue(focus(app, on: app.buttons["tv-modes-now"]))
-    remote.press(.right)
-    remote.press(.right)
+    // two quick presses are two modes
+    for name in ["Kubb", "Power Kubb", "Kubb", "Power Kubb", "Kubb"] {
+      remote.press(.right)
+      remote.press(.right)
+      shows(name)
+    }
+    remote.press(.left)
+    remote.press(.left)
+    shows("Power Kubb")
+    remote.press(.left)
+    remote.press(.left)
     shows("Kubb")
     XCTAssertTrue(focus(app, on: app.buttons["tv-play-computer"]))
     // Pitches: everything there, and the bar over it

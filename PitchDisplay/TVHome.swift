@@ -161,13 +161,23 @@ struct TVHome: View {
         .accessibilityIdentifier("tv-hello")
       VStack(spacing: 0) {
         Spacer(minLength: 0)
-        if modes.count > 1 { TVCarousel(modes: modes, mode: mode, focus: focus) { act(.all) } }
+        if modes.count > 1 { TVCarousel(modes: modes, mode: mode, focus: focus, choose: model.homeMode.choose) { act(.all) } }
         Spacer(minLength: 0)
       }
       .padding(.top, 20).padding(.bottom, 270)
       HStack(alignment: .bottom) {
         card.frame(width: 620)
         Spacer(minLength: 20)
+        // why nothing started: a pitch the api refused, no connection, an old version
+        if !model.notice.isEmpty {
+          DisplayPlate {
+            Text(model.notice).font(bigText(28, .bold)).foregroundStyle(Color.displayInk)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .frame(maxWidth: 520)
+          .accessibilityIdentifier("tv-notice")
+          Spacer(minLength: 20)
+        }
         if !mode.locked && !mode.resumeOnly { tiles.frame(width: 500) }
       }
       // the whole row, so that Down from the picture has somewhere to go (the start screen
@@ -313,6 +323,7 @@ private struct TVCarousel: View {
   let modes: [HomeMode]
   let mode: HomeMode
   let focus: FocusState<HomeSpot?>.Binding
+  let choose: (HomeMode) -> Void
   let all: () -> Void
   @State private var turn = 0
   @State private var from: CGFloat = 0
@@ -356,6 +367,8 @@ private struct TVCarousel: View {
         .frame(width: 110, height: 420).contentShape(Rectangle())
         .focusable()
         .focused(focus, equals: .edge(by))
+        // a second press before the picture has the focus back turns the mode again
+        .onMoveCommand { if $0 == (by < 0 ? .left : .right) { choose(to) } }
         .accessibilityElement()
         .accessibilityLabel(by < 0 ? HomeModeWords.previous(to.name) : HomeModeWords.next(to.name))
         .accessibilityIdentifier(by < 0 ? "tv-modes-prev" : "tv-modes-next")
