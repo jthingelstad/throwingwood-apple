@@ -91,7 +91,7 @@ struct OverCard<Content: View>: View {
         .frame(maxWidth: width)
         // the × at its corner and the shadow under it, inside what scrolls
         .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, TW.cardShadow + 1)
-        .modifier(FitOrScroll())
+        .modifier(FitOrScroll(spills: true))
         .padding(.vertical, 16)
     }
     .transition(.opacity)
