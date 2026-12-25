@@ -587,7 +587,8 @@ struct SettingsOver: View {
 
   var body: some View {
     ZStack {
-      HomeLook.sky.ignoresSafeArea()
+      // on a wide screen the tab's own picture stays behind the page (HomeShell)
+      if !wide { HomeLook.sky.ignoresSafeArea() }
       TabPage(
         title: SettingsTabWords.title, wide: wide, titleID: "settings-title",
         back: TabBack(label: SettingsTabWords.back, id: "settings-back") { model.closeSettingsOver() }

@@ -59,6 +59,12 @@ struct Chevron: View {
   }
 }
 
+/// A card stands over the page: the shell dims the tab bar under it too (HomeShell).
+struct OverCardUp: PreferenceKey {
+  static let defaultValue = false
+  static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 /// A card over a page (the web's `Card`): the page dimmed under it, the card in the
 /// middle with the round × at its corner; a tap outside closes it. Never a sheet from
 /// below.
@@ -75,13 +81,16 @@ struct OverCard<Content: View>: View {
 
   var body: some View {
     ZStack {
-      Color.woodInk.opacity(0.45).ignoresSafeArea()
-        .contentShape(Rectangle())
-        .onTapGesture(perform: close)
-        .accessibilityHidden(true)
+      // past the page it stands on: the bar over the page is dimmed with it
+      Color.clear.overlay {
+        Color.woodInk.opacity(0.45).contentShape(Rectangle()).onTapGesture(perform: close).padding(-2000)
+      }
+      .ignoresSafeArea()
+      .accessibilityHidden(true)
       card
         .frame(maxWidth: width)
-        .padding(.horizontal, 20).padding(.top, 18)
+        // the × at its corner and the shadow under it, inside what scrolls
+        .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, TW.cardShadow + 1)
         .modifier(FitOrScroll())
         .padding(.vertical, 16)
     }
@@ -90,6 +99,7 @@ struct OverCard<Content: View>: View {
     .modifier(MacLayer(close: close))
     #endif
     .accessibilityAddTraits(.isModal)
+    .preference(key: OverCardUp.self, value: true)
   }
 
   private var card: some View {

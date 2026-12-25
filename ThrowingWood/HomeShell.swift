@@ -150,6 +150,8 @@ struct HomeShell: View {
   @State private var over: HomeOver?
   /// The keyboard is up.
   @State private var typing = false
+  /// A card stands over the tab's page.
+  @State private var cardUp = false
 
   var body: some View {
     let modes = HomeModes.list(access: model.modes, player: model.account.player)
@@ -180,9 +182,13 @@ struct HomeShell: View {
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         // under the keyboard, as in a browser, never lifted on top of it
-        if !wide, !typing { GameBar(model: model, tab: tab, paperBehind: (tab != .play && tab != .games) || model.settingsOver) }
+        if !wide, !typing { GameBar(model: model, tab: tab, paperBehind: (tab != .play && tab != .games) || model.settingsOver)
+            .overlay { if cardUp { Color.woodInk.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {} } }
+            .accessibilityHidden(cardUp)
+        }
       }
-      .background { backdrop(tab, modes: modes, wide: wide, sky: model.settingsOver) }
+      .onPreferenceChange(OverCardUp.self) { cardUp = $0 }
+      .background { backdrop(tab, modes: modes, wide: wide, sky: model.settingsOver && !wide) }
       .accessibilityHidden(
         showingOpening || (over != nil && tab == .play) || (tab == .locker && locker.open != nil && !model.settingsOver)
           || model.giftsShowable(opening: showingOpening, lockerCard: tab == .locker && locker.open != nil))

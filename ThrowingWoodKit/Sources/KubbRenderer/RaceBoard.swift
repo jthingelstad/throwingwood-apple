@@ -691,6 +691,9 @@ struct RaceFinal: View {
   /// All of it, or on a phone on its side what stands in each column.
   enum Part { case all, words, table }
   var part = Part.all
+  /// The page is wide: a name of two words stands on one line.
+  var wide = false
+  private var names: CGFloat { wide ? 120 : 62 }
   private let ink = racePaper
 
   var body: some View {
@@ -720,7 +723,7 @@ struct RaceFinal: View {
     if let mine = race.lanes[side], let theirs = race.lanes[other] {
       VStack(spacing: 6) {
         HStack(spacing: 3) {
-          Color.clear.frame(width: 62, height: 1)
+          Color.clear.frame(width: names, height: 1)
           ForEach(0..<6, id: \.self) { i in
             Group {
               if i < 5 { KubbPip(height: 18, down: true, color: racePaper) } else { KingPip(height: 20, color: racePaper, strong: true) }
@@ -744,7 +747,7 @@ struct RaceFinal: View {
   private func splits(_ id: String, _ lane: RaceScore.Lane, _ rival: RaceScore.Lane) -> some View {
     HStack(spacing: 3) {
       Text(race.name(id, me: me)).font(.plate(13, .bold)).lineLimit(2).minimumScaleFactor(0.7)
-        .frame(width: 62, alignment: .leading)
+        .frame(width: names, alignment: .leading)
       ForEach(0..<6, id: \.self) { i in
         let t = at(lane, i), o = at(rival, i), faster = t != nil && (o == nil || t! < o!)
         Text(RaceWords.finishes(t, o).0).font(.plate(12, faster ? .bold : .medium)).monospacedDigit()
