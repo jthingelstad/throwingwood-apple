@@ -543,7 +543,7 @@ struct EmotePicker: View {
           .background(EmoteLook.grass)
           .clipShape(RoundedRectangle(cornerRadius: 14))
           .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.woodInk, lineWidth: TW.line))
-          .background(RoundedRectangle(cornerRadius: 14).fill(Color.woodDrop).offset(x: TW.controlShadow, y: TW.controlShadow))
+          .background(CardDrop(radius: 14, offset: TW.controlShadow))
           .offset(x: at.x, y: at.y)
           .accessibilityElement(children: .contain)
           .accessibilityLabel(EmoteWords.title)

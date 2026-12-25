@@ -86,7 +86,7 @@ struct EndCard<Foot: View>: View {
     .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 14))
     .clipShape(RoundedRectangle(cornerRadius: 14))
     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.woodInk, lineWidth: TW.line))
-    .background(RoundedRectangle(cornerRadius: 14).fill(Color.woodDrop).offset(x: 6, y: 6))
+    .background(CardDrop(radius: 14, offset: 6))
     .padding(.trailing, 6).padding(.bottom, 6)  // the shadow
     .padding(.leading, 8 + screen.safe.left)
     .padding(.trailing, (beside ? 8 : 2) + screen.safe.right)

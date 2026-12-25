@@ -394,13 +394,16 @@ struct PracticeLook: View {
 
   /// The pill's line in practice (the web's headerLine with "Batons", or "Kubbs" while
   /// drilling, and railCount): "BATONS · 5 BASE KUBBS", "BATONS · 2 FIELD KUBBS",
-  /// "KUBBS · AT THE KING". It says the same word as the corner row's pressed button.
+  /// "KUBBS · LANDING 2.3 M". It says the same word as the corner row's pressed button.
   static func line(railAt: String?, drill: Bool = false) -> String {
     var line = drill ? gameText("KUBBS") : gameText("BATONS")
     if let r = railAt, r.hasPrefix("BASE "), let n = Int(r.dropFirst(5)) {
       line += gameText(" · \(n) BASE \(n == 1 ? gameText("KUBB") : gameText("KUBBS"))")
     } else if let at = HeaderWords.aimsAt(railAt) {
       line += " · " + at.uppercased()
+    } else if let r = railAt, r.hasSuffix(" M"), Double(r.dropLast(2)) != nil {
+      // a drilled kubb: how far out it lands
+      line += " · " + gameText("LANDING \(ScreenWords.shared.decimal(r))")
     }
     return line
   }

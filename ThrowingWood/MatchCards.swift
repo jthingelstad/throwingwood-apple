@@ -381,8 +381,8 @@ struct MenuRowStyle: GameButtonStyle {
 }
 
 /// The practice pitch's menu (the web's menu on the practice pitch, its words): BACK TO
-/// THE PITCH as go, the plain rows (Settings, How to throw, Feedback), the throw, then the
-/// practice's own Scene (its plate, CHANGE opening the scene picker, as the web's MENU
+/// THE PITCH as go, the plain rows (Settings, where the throw is, How to throw, Feedback), then
+/// the practice's own Scene (its plate, CHANGE opening the scene picker, as the web's MENU
 /// since 2.1.2), HOME quiet, the version at the foot. A change of Scene starts a new
 /// practice in it, as on the web.
 struct PracticeMenu: View {
@@ -397,9 +397,6 @@ struct PracticeMenu: View {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Menu")).cardTitle()
         MenuRows(model: model, sheet: false) { model.screen = .practice }
-        if model.offline?.options.throwLevels.isEmpty == false {
-          ThrowRow(model: model).disabled(model.playing)
-        }
         if let options = model.offline?.options, options.takesScene,
           let rows = options.card(model.practiceScene)?.rows
         {
@@ -414,7 +411,7 @@ struct PracticeMenu: View {
             }
           }
         }
-        if footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label) }
+        if footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label, brief: true) }
       }
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {
@@ -422,7 +419,7 @@ struct PracticeMenu: View {
           Spacer()
           QuietButton(gameText("HOME"), action: model.home)
         }
-        if !footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label) }
+        if !footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label, brief: true) }
       }
     }
   }

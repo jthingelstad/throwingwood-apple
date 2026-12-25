@@ -69,8 +69,9 @@ struct ScenePlate: View {
 
   @ViewBuilder private var changeButton: some View {
     if let change {
-      QuietButton(SceneWords.change, action: change)
-        .lineLimit(1).fixedSize()
+      Button(SceneWords.change, action: change)
+        .buttonStyle(CornerPlate(pressedOn: false, edge: nil))
+        .fixedSize()
         .accessibilityLabel(SceneWords.changeScene(name))
         .accessibilityIdentifier("scene-change")
     }
@@ -220,7 +221,7 @@ struct PickAScene: View {
         Button { close(picked) } label: {
           Text(go(name)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
         }
-        .buttonStyle(WoodButton(accent: true))
+        .buttonStyle(WoodButton(accent: true, big: true))
         .accessibilityIdentifier("scene-go")
       }
     }

@@ -512,9 +512,24 @@ struct CardFace: ViewModifier {
     content.foregroundStyle(Color.woodInk)
       .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.cardRadius))
       .overlay(RoundedRectangle(cornerRadius: TW.cardRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-      .background(
-        RoundedRectangle(cornerRadius: TW.cardRadius).fill(Color.woodDrop)
-          .offset(x: TW.cardShadow, y: TW.cardShadow))
+      .background(CardDrop(radius: TW.cardRadius, offset: TW.cardShadow))
+  }
+}
+
+/// What a card throws behind it (the web's `--shadow`): the hard ink shadow, or in Camping
+/// and Techno a glow round the card.
+struct CardDrop: View {
+  let radius: CGFloat
+  let offset: CGFloat
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: radius)
+    if let glow = skin.cardGlow {
+      shape.fill(Color(skin.paper))
+        .shadow(color: Color(glow.light), radius: 8)
+        .overlay(RoundedRectangle(cornerRadius: radius + 1).stroke(Color(glow.ring), lineWidth: 1).padding(-0.5))
+    } else {
+      shape.fill(Color.woodDrop).offset(x: offset, y: offset)
+    }
   }
 }
 

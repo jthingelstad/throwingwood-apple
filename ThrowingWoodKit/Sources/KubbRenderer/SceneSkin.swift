@@ -93,6 +93,16 @@ public struct SceneSkin: Equatable, Sendable {
   /// web's `--look-hint-edge`): Night, Neon and Black & White; nil elsewhere.
   public var lookHintEdge: SkinPaint? { id == "day" ? nil : ink }
 
+  /// A card's light in a dark scene (the web's `--shadow`): a hairline ring and a glow round
+  /// it in place of the hard shadow. Nil where the shadow is hard.
+  public var cardGlow: (ring: SkinPaint, light: SkinPaint)? {
+    switch id {
+    case "night": (SkinPaint(0xdbe9ff, 0.18), SkinPaint(r: 110 / 255, g: 180 / 255, b: 1, a: 0.35))
+    case "neon": (SkinPaint(0x5ff0ff, 0.55), SkinPaint(r: 43 / 255, g: 228 / 255, b: 1, a: 0.45))
+    default: nil
+    }
+  }
+
   /// The throw's step now (THROW, POWER, RELEASE) and its type (the web's `.look-step.is-now`:
   /// `var(--marigold)` with #16130f): marigold in every scene, white in Black & White (its
   /// `--marigold`). Not `accent`, which is black there: the word would be black on black.
@@ -145,7 +155,7 @@ public struct SceneSkin: Equatable, Sendable {
 
   /// The night (the web's NIGHT.skin): moonlit blue plates, pale blue type.
   public static let night = SceneSkin(
-    id: "night", ink: SkinPaint(0xdbe9ff), paper: SkinPaint(0x0d1424), drop: SkinPaint(0x000000, 0.55),
+    id: "night", ink: SkinPaint(0xdbe9ff), paper: SkinPaint(0x0d1424), drop: SkinPaint(0xdbe9ff),
     accent: SkinPaint(0x9cc8ff), onAccent: SkinPaint(0x0d1424), muted: SkinPaint(0xa9bcdc),
     baton: SkinPaint(0x0d1424), field: SkinPaint(0x0d1424),
     teamA: SkinPaint(0xf2b705), onTeamA: SkinPaint(0x0d1424), teamB: SkinPaint(0x5e2a78), onTeamB: SkinPaint(0xffffff),
@@ -163,7 +173,7 @@ public struct SceneSkin: Equatable, Sendable {
 
   /// The neon (the web's NEON.skin): thin light on black, the meter's bands coloured light.
   public static let neon = SceneSkin(
-    id: "neon", ink: SkinPaint(0xc8fdff), paper: SkinPaint(0x02050a), drop: SkinPaint(r: 43 / 255, g: 228 / 255, b: 1, a: 0.35),
+    id: "neon", ink: SkinPaint(0xc8fdff), paper: SkinPaint(0x02050a), drop: SkinPaint(0xc8fdff),
     accent: SkinPaint(0x5ff0ff), onAccent: SkinPaint(0x02050a), muted: SkinPaint(0x86c4cf),
     baton: SkinPaint(0x02050a), field: SkinPaint(0x02050a),
     teamA: SkinPaint(0xf2b705), onTeamA: SkinPaint(0x02050a), teamB: SkinPaint(0x5e2a78), onTeamB: SkinPaint(0xffffff),

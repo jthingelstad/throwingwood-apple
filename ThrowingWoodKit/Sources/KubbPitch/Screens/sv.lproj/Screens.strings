@@ -873,6 +873,7 @@
 "Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king." = "Kubbar som skickas till dig blir fältkubbar på din plan, med avsändarens nummer. Fäll dem först, sedan dina fem och sist kungen.";
 "Kubbs standing: {0} {1}, {2} {3}" = "Stående kubbar: {0} {1}, {2} {3}";
 "L" = "V";
+"LANDING {0}" = "LANDAR {0}";
 "LATE" = "SENT";
 "LATER" = "SENARE";
 "LEAVE PITCH" = "LÄMNA PLANEN";
