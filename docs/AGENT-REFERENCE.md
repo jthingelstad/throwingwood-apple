@@ -56,7 +56,9 @@ review steps.
 - Simulator: `cd ThrowingWoodKit && xcodebuild test -scheme ThrowingWoodKit-Package
   -destination 'platform=iOS Simulator,name=iPhone 17'`.
 - The app: `xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood
-  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`.
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`. For the
+  screen tests, `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=` in place of
+  `CODE_SIGNING_ALLOWED=NO`: an unsigned app has no Keychain, and the lobby's test needs it.
 - The pull request jobs verify the vendored files and version arithmetic on a Linux
   runner. The sync rollback test (BSD sed) runs in the kit job when the sync script, the
   vendored engines, the golden corpus or Package.swift change. Swift changes also exercise the affected targets in
