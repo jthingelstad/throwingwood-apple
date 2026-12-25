@@ -712,7 +712,8 @@ struct MatchScreen: View {
     let left = me == "B" ? "B" : "A", right = left == "A" ? "B" : "A"
     func side(_ x: String) -> StripSide {
       let ps = people[x] ?? []
-      let name = ps.count > 1 ? (x == left ? gameText("Us") : gameText("Them")) : (shown?[x] ?? n.teams?[x] ?? ps.first?.name ?? "")
+      // (a watcher is on neither side: a side of several by its own name there)
+      let name = ps.count > 1 && me != nil ? (x == left ? gameText("Us") : gameText("Them")) : (shown?[x] ?? n.teams?[x] ?? ps.first?.name ?? "")
       return StripSide(name: name, face: ps.first?.face ?? .guest, team: x, pips: n.standing?[x])
     }
     return (side(left), side(right))

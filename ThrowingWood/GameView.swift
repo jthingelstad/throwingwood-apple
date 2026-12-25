@@ -75,11 +75,14 @@ struct WoodButton: GameButtonStyle {
 /// A card that fits the screen is shown whole; one that does not (a phone on its
 /// side is about 390 pt tall) scrolls. One copy of the content either way (FitHeight).
 struct FitOrScroll: ViewModifier {
+  /// Where it scrolls, it runs off the screen's edge instead of ending at its own frame.
+  var spills = false
   func body(content: Content) -> some View {
     FitHeight {
       // centred across the scroll view's width, as the content alone was
       ScrollView { content.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity) }
         .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(.top)
+        .scrollClipDisabled(spills)
         .scrollIndicatorsFlash(onAppear: true)
     }
   }

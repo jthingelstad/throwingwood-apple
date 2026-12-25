@@ -249,7 +249,8 @@ struct LobbyCard: View {
   }
 
   private func sideColumn(_ side: String, us: Bool) -> some View {
-    let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: tablet ? 2 : 1)
+    let across = tablet ? 2 : 1
+    let seats = Array(plan[side].enumerated())
     return VStack(spacing: 10) {
       Text(words[side] ?? side)
         .font(displayFont(19, relativeTo: .headline))
@@ -261,15 +262,23 @@ struct LobbyCard: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("team-\(side)-word")
-      LazyVGrid(columns: columns, spacing: 10) {
-        ForEach(Array(plan[side].enumerated()), id: \.offset) { _, id in
-          if let id {
-            takenSeat(id, side: side)
-          } else {
-            openSeat(side)
+      // the seats of a row are one height, the tallest's, as the web's grid makes them
+      Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+        ForEach(Array(stride(from: 0, to: seats.count, by: across)), id: \.self) { first in
+          GridRow {
+            ForEach(first..<(first + across), id: \.self) { i in
+              if i >= seats.count {
+                Color.clear.gridCellUnsizedAxes(.vertical)
+              } else if let id = seats[i].element {
+                takenSeat(id, side: side)
+              } else {
+                openSeat(side)
+              }
+            }
           }
         }
       }
+      .fixedSize(horizontal: false, vertical: true)
       if online.kidPitch, online.players(side).contains(where: { $0.seat != nil }) {
         Text(SeatWords.kidNote).helperText()
       }
@@ -361,7 +370,7 @@ struct LobbyCard: View {
           (Text("\(LobbyWords.watching): ") + Text(watching))
             .font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
             .lineLimit(1).minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: tablet ? .trailing : .leading).contentShape(Rectangle())
+            .frame(maxWidth: tablet ? nil : .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
         .accessibilityIdentifier("watchers")
@@ -868,7 +877,7 @@ private struct SeatFace: ViewModifier {
     let shape = RoundedRectangle(cornerRadius: 10)
     return content
       .padding(.horizontal, 6).padding(.vertical, 8)
-      .frame(maxWidth: .infinity, minHeight: 116)
+      .frame(maxWidth: .infinity, minHeight: 116, maxHeight: .infinity)
       .background(shape.fill(Color.white.opacity(dashed ? 0.55 : 1)))
       .overlay(
         shape.strokeBorder(Color.woodInk, style: StrokeStyle(lineWidth: TW.line, dash: dashed ? [8, 5] : [])))
