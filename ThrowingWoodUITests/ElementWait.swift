@@ -10,6 +10,15 @@ extension XCUIElement {
 }
 
 extension XCUIApplication {
+  /// Up the page until `element` stands clear of Home's tab bar. A row whose edge shows
+  /// behind the bar counts as hittable, and the bar takes the tap.
+  @MainActor @discardableResult func bringClearOfBar(_ element: XCUIElement) -> Bool {
+    let bar = descendants(matching: .any)["look-gamebar"].firstMatch
+    func clear() -> Bool { element.isHittable && (!bar.exists || element.frame.maxY <= bar.frame.minY) }
+    for _ in 0..<8 where !clear() { swipeUp(velocity: .slow) }
+    return clear()
+  }
+
   /// The batons thrown here that the engine took, in Kubb or a mode. The app says so under `TW_TEST_THROW`.
   /// Nil when it says nothing: never none.
   @MainActor var batonsThrown: Int? {

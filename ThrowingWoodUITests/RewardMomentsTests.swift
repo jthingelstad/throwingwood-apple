@@ -136,10 +136,16 @@ import XCTest
     XCTAssertTrue(pill.appears(within: 10))
     XCTAssertTrue(pill.label.contains("100"), pill.label)
     losePower(app)
-    let said = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '+20 chips'")).firstMatch
-    XCTAssertTrue(said.waitForExistence(timeout: 20), "paid, on the end card")
-    XCTAssertTrue(said.label.contains("Shopper badge, Beginner"), said.label)
-    XCTAssertTrue(said.label.contains("Full charge badge, Club"), said.label)
+    let paid = any(app, "hand.paid")
+    let twenty = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '+20 chips'"), object: paid)
+    XCTAssertEqual(XCTWaiter.wait(for: [twenty], timeout: 20), .completed, "paid, on the end card")
+    // the badges' row under it, each with its level
+    let badges = any(app, "hand.badges")
+    XCTAssertTrue(badges.appears(within: 5), "the new badge levels")
+    for (name, level) in [("Shopper", "Beginner"), ("Full charge", "Club")] {
+      let badge = badges.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", name, level))
+      XCTAssertTrue(badge.firstMatch.exists, "\(name), \(level)")
+    }
     XCTAssertFalse(any(app, "hand.guestSignIn").exists)
     save("mode-end-paid")
     app.buttons.matching(NSPredicate(format: "label ==[c] 'home'")).firstMatch.tap()
