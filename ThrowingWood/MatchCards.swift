@@ -772,7 +772,8 @@ struct MatchScreen: View {
     return ScoreStrip(
       us: sides.us, them: sides.them, pillFace: pill ? headerFace(n, online: online) : nil,
       pillName: pill ? headerName(n, online: online) : "", pillLine: pill ? headerLine(n).uppercased() : "", counts: counts,
-      tab: !pill ? nil : model.replay != nil ? pitch.replayTab : self.online.map(\.turnTab) ?? pitch.statusTab
+      tab: !pill ? nil : model.replay != nil ? pitch.replayTab : self.online.map(\.turnTab) ?? pitch.statusTab,
+      said: model.result != nil || pitch.cueShows || self.online?.watchHandoff != nil
     ) { model.screen = .menu }
     .cueClear()
   }

@@ -111,7 +111,7 @@ extension View {
     }
   }
   /// The camera's key beside MENU, where a wide window has room for it.
-  func viewMark(_ shown: Bool) -> some View {
+  public func viewMark(_ shown: Bool) -> some View {
     overlay(alignment: .leading) { if shown { ViewKey().fixedSize().offset(x: 68) } }
   }
 }
@@ -169,7 +169,6 @@ extension View {
     }
   }
 }
-#endif
 
 /// The camera's key on a plate, "V  VIEW".
 public struct ViewKey: View {
@@ -184,3 +183,4 @@ public struct ViewKey: View {
     }
   }
 }
+#endif
