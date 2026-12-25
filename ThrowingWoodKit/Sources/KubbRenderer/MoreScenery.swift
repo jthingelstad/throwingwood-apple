@@ -66,7 +66,7 @@ enum Court {
     out.append(
       Piece(id: "baton", kind: "baton", team: nil, x: 1.4 - sceneryHash(s * 7) * 2.8, y: 8.6, z: 0.022,
             qw: 0.7071, qx: 0.7071, qy: 0, qz: 0))
-    for (x, y) in [(-2.5, 0.0), (2.5, 0), (-2.5, 8), (2.5, 8)] {
+    for (x, y) in [(-2.5, 0.0), (2.5, 0), (-2.5, 4), (2.5, 4), (-2.5, 8), (2.5, 8)] {
       out.append(Piece(id: "stake", kind: "stake", team: nil, x: x, y: y, z: 0.075, qw: 1, qx: 0, qy: 0, qz: 0))
     }
     return out

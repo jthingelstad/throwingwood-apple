@@ -118,9 +118,11 @@ extension Painter {
     let x = projection.turned ? 4.35 : -4.35
     let y = projection.turned ? 0.6 : 7.4
     let base = V3(x, y, projection.height(x, y))
+    // the web's rover: one brown ink line, as thick as its size asks
+    let line = inkFor(1.15 * unit(projection.view(base).z)), brown = MarsTune.ink
     billboard(base) { u in
       func slab(_ corners: [V2], _ rgb: Int) {
-        cutout(corners.map { CGPoint(x: $0.x, y: $0.y) }, rgb, u, w: 1)
+        inked(path(corners.map { CGPoint(x: $0.x, y: $0.y) }), rgb, brown, line / u)
       }
       slab(
         [
@@ -128,10 +130,16 @@ extension Painter {
           V2(-0.65, 0.26),
         ], 0xede1bb)
       slab([V2(-0.76, 0.63), V2(-0.48, 0.79), V2(0.72, 0.72), V2(0.58, 0.62)], 0x8da8ab)
+      // the rocker links behind the wheels
+      slab(
+        [
+          V2(-0.75, 0.22), V2(-0.32, 0.48), V2(0.04, 0.23), V2(0.4, 0.44), V2(0.71, 0.24),
+          V2(0.64, 0.18), V2(0.4, 0.33), V2(0.04, 0.13), V2(-0.32, 0.36), V2(-0.65, 0.15),
+        ], 0xab967a)
       for wx in [-0.66, 0, 0.64] {
-        fill(
+        inked(
           CGPath(ellipseIn: CGRect(x: wx - 0.18, y: 0, width: 0.36, height: 0.36), transform: nil),
-          0x544641)
+          0x544641, brown, line / u)
         fill(
           CGPath(
             ellipseIn: CGRect(x: wx - 0.075, y: 0.105, width: 0.15, height: 0.15), transform: nil),
@@ -143,12 +151,11 @@ extension Painter {
     let across = projection.c.right * 0.05
     let foot = base + V3(0, 0, 0.73) - across
     let mast = poly([foot - across, foot + across, pivot + across, pivot - across])
-    fill(mast, 0xd1be99)
-    stroke(mast, ink, 1)
-    cameraHead(pivot, toward: target ?? V3(0, 4, projection.height(0, 4)))
+    inked(mast, 0xd1be99, brown, line)
+    cameraHead(pivot, toward: target ?? V3(0, 4, projection.height(0, 4)), line: line)
   }
 
-  private func cameraHead(_ pivot: V3, toward target: V3) {
+  private func cameraHead(_ pivot: V3, toward target: V3, line: Double) {
     let ray = target - pivot
     let range = hypot(ray.x, ray.y)
     let yaw = range > 0 ? V3(ray.x, ray.y, 0) / range : V3(projection.turned ? -1 : 1, 0, 0)
@@ -158,8 +165,7 @@ extension Painter {
     let eye = projection.c.eye - pivot
     func panel(_ vertices: [V3], _ paint: Int) {
       let face = poly(vertices.map { pivot + forward * $0.x + right * $0.y + up * $0.z })
-      fill(face, paint)
-      stroke(face, ink, 1)
+      inked(face, paint, MarsTune.ink, line)
     }
     let n = 0.21, w = 0.275, h = 0.125
     let side = simd_dot(eye, right) >= 0 ? w : -w

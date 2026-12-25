@@ -83,10 +83,11 @@ struct Solid {
   init(_ item: Piece, in scene: PitchScene, projection: PitchProjection) {
     var placed = item.placed(in: projection)
     if placed.kind == "kubb" { placed.chamfer = scene.kubbChamfer }
-    self.init(placed, projection.c, profile: scene.geometry?[placed.kind])
+    self.init(placed, projection.c, profile: scene.geometry?[placed.kind], k: projection.k)
   }
 
-  init(_ item: Piece, _ c: Camera, halfSize: V3? = nil, profile: PieceGeometry? = nil) {
+  /// `k`: screen points in one of the frame's.
+  init(_ item: Piece, _ c: Camera, halfSize: V3? = nil, profile: PieceGeometry? = nil, k: Double = 1) {
     fixture = halfSize != nil
     self.profile = profile
     piece = item
@@ -95,7 +96,8 @@ struct Solid {
     switch item.kind {
     case "king": side = 0.045
     case "baton": side = 0.022
-    case "stake": side = max(0.0095, 1.5 * depth / c.f)
+    // never thinner than 1.5 points of the screen at its distance (the web's stakeMinPx)
+    case "stake": side = max(0.0095, 1.5 * depth / (2 * c.f * k))
     default: side = 0.035
     }
     let length = ["king", "baton"].contains(item.kind) ? 0.15 : 0.075
