@@ -75,7 +75,8 @@ struct WoodButton: GameButtonStyle {
 /// A card that fits the screen is shown whole; one that does not (a phone on its
 /// side is about 390 pt tall) scrolls. One copy of the content either way (FitHeight).
 struct FitOrScroll: ViewModifier {
-  /// Where it scrolls, it runs off the screen's edge instead of ending at its own frame.
+  /// Where it scrolls, it runs off the screen's lower edge instead of ending at its own
+  /// frame, and up to the status bar, never under the clock.
   var spills = false
   func body(content: Content) -> some View {
     FitHeight {
@@ -83,6 +84,7 @@ struct FitOrScroll: ViewModifier {
       ScrollView { content.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity) }
         .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(.top)
         .scrollClipDisabled(spills)
+        .mask { Rectangle().padding(.horizontal, spills ? -400 : 0).padding(.bottom, spills ? -400 : 0).padding(.top, spills ? -16 : 0) }
         .scrollIndicatorsFlash(onAppear: true)
     }
   }
@@ -238,6 +240,9 @@ struct GameView: View {
   }
 
   var body: some View {
+    // before anything inside is drawn: a header drawn in the update that opened a pitch kept
+    // Home's colours when the scene's only came after it
+    let _ = SkinStore.shared.use(model.shownScene)
     gameLayers
     // a verdict is announced once when it comes, the off words first
     .onChange(of: model.result) { _, r in
@@ -366,7 +371,6 @@ struct GameView: View {
     // a scene skins the system's controls too: its menus and pickers go dark
     .preferredColorScheme(SkinStore.shared.skin.light ? .light : .dark)
     .tint(SkinStore.shared.skin.isDay ? nil : Color(SkinStore.shared.skin.accent))
-    .onChange(of: model.shownScene, initial: true) { _, id in SkinStore.shared.use(id) }
     .alert(
       gameText("Pitch unavailable"),
       isPresented: Binding(
