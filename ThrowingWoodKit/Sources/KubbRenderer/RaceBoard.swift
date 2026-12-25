@@ -645,6 +645,8 @@ struct RaceHeader: View {
 extension EnvironmentValues {
   /// The page a race is shown on, which its header's sizes go by; zero is a phone's.
   @Entry public var racePage = CGSize.zero
+  /// The middle of the pitch's foot on a wide screen, in a mode's words' own room (nil: a phone).
+  @Entry public var pitchFoot: CGPoint?
 }
 
 /// The count to GO, big over the pitch: 3, 2, 1, then GO for a moment. VoiceOver hears it

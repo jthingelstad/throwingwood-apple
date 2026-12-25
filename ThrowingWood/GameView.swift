@@ -445,6 +445,8 @@ private struct ModeSaid: View {
   /// The pitch is no observed object: without this a result stayed up after it had gone.
   let revision: Int
   @Environment(\.racePage) private var page
+  /// The middle of the pitch's foot on a wide screen, in these words' own room.
+  @Environment(\.pitchFoot) private var foot
   var body: some View {
     let _ = revision
     VStack(spacing: 8) {
@@ -452,8 +454,13 @@ private struct ModeSaid: View {
         Text(KingWords.inTheWay).font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5))
           .accessibilityIdentifier("kingWarning")
       }
-      if let line = pitch.advantageLine { AdvantageChip(text: line) }
+      if foot == nil, let line = pitch.advantageLine { AdvantageChip(text: line) }
       words
+    }
+    .frame(maxWidth: .infinity)
+    .overlay(alignment: .topLeading) {
+      // the pitch's foot on a wide screen, as in Kubb (the web's `.look-rail .adv`)
+      if let foot, let line = pitch.advantageLine { AdvantageChip(text: line).fixedSize().position(foot) }
     }
   }
   @ViewBuilder private var words: some View {
