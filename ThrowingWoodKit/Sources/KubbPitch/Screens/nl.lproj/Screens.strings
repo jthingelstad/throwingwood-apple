@@ -103,7 +103,7 @@
 "A direct hit barely rocks the kubb. The shades come down and a smirk creeps in." = "Een voltreffer brengt de kubb amper aan het wankelen. De zonnebril zakt en er verschijnt een grijns.";
 "A double" = "Een dubbel";
 "A drilled kubb celebrates an early landing, then skips past the sideline stake in horror." = "Een teruggeworpen kubb juicht te vroeg en stuitert dan vol afschuw langs het paaltje aan de zijlijn.";
-"A field kubb left standing joins the baseline you were attacking." = "Een veldkubb die blijft staan, gaat naar de basislijn die je aanviel.";
+"A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "Een veldkubb die blijft staan, wordt nu met de hand op de basislijn geplaatst door de kant die verdedigde. Jouw partij begon onder de oude regels en kan dus niet verder. Met één tik begin je een nieuwe.";
 "A finished match" = "Een afgelopen partij";
 "A flash catches a winking kubb in an instant photo." = "Een flits vangt een knipogende kubb op een polaroid.";
 "A furious baton blows a whistle and thrusts a red card above the bubble." = "Een woedende werpstok blaast op zijn fluit en steekt een rode kaart boven de bubbel uit.";
@@ -308,7 +308,6 @@
 "Ball game" = "Balspel";
 "Ballpark" = "Honkbalstadion";
 "Bare hands" = "Met blote handen";
-"Baseball Kubb now plays six innings or more, and an early king gives the other side a run. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "Baseball Kubb duurt nu zes innings of meer, en een te vroege koning geeft het andere team een punt. Jouw partij begon onder de oude regels en kan dus niet verder. Met één tik begin je een nieuwe.";
 "Baseball Kubb was created by Andy Terveer." = "Baseball Kubb is bedacht door Andy Terveer.";
 "Bases Loaded" = "Volle honken";
 "Bat first" = "Als eerste slaan";
@@ -441,7 +440,7 @@
 "Clean turn" = "Foutloze beurt";
 "Clear" = "WISSEN";
 "Clear it all, king too, to mend a crack and send more." = "Gooi alles om, ook de koning. Dat herstelt een barst en je stuurt meer kubbs.";
-"Clear the field kubbs first. A base that falls with the last one counts only if the baton hit the field kubb first." = "Gooi eerst de veldkubbs om. Valt er een basiskubb samen met de laatste, dan telt die alleen als de werpstok eerst de veldkubb raakte.";
+"Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first." = "Gooi eerst de veldkubbs om. Een op de basislijn is rood en telt niet als punt. Valt er een basiskubb samen met de laatste, dan telt die alleen als de werpstok eerst de veldkubb raakte.";
 "Clear the field kubbs first. The base stands again" = "Gooi eerst de veldkubbs om. De basiskubb staat weer";
 "Cleared" = "Veld leeg";
 "Click any kubb to stand it up, nearer the end it should stand on." = "Klik op een kubb om hem recht te zetten, bij de kant waarop hij moet staan.";
@@ -562,6 +561,7 @@
 "Drag or arrows" = "Sleep of gebruik de pijltjestoetsen";
 "Drag or tap a spot clear of the circles." = "Sleep naar of tik op een plek buiten de cirkels.";
 "Drag or tap a spot in your half, clear of the circles." = "Sleep naar of tik op een plek op je eigen helft, buiten de cirkels.";
+"Drag or tap along your baseline. It can’t touch another kubb." = "Sleep of tik langs je basislijn. De kubb mag geen andere raken.";
 "Drag or use arrows to aim. Click or press Space for each step. Move with W A S D, adjust arc with R / F and tilt or spin with Q / E. Esc opens the menu." = "Sleep of gebruik de pijltjestoetsen om te mikken. Klik of druk bij elke stap op de spatiebalk. Beweeg met W A S D, wijzig de boog met R / F en de kantel of draai met Q / E. Esc opent het menu.";
 "Drag to look around. Pinch to zoom." = "Sleep om rond te kijken. Knijp om te zoomen.";
 "Drag to look around. Scroll to zoom." = "Sleep om rond te kijken. Scrol om te zoomen.";
@@ -756,6 +756,8 @@
 "Higher drops steeper. Lower drives harder." = "Hoger valt steiler. Lager komt harder aan.";
 "Higher drops steeper. Lower skids in." = "Hoger valt steiler. Lager glijdt door.";
 "Hit" = "Raak";
+"Hit the red kubb first" = "Raak eerst de rode kubb";
+"Hit the red kubbs first" = "Raak eerst de rode kubbs";
 "Hit!" = "Raak!";
 "Hits its share and drops its kubbs in loose groups." = "Raakt geregeld en legt zijn kubbs in losse groepen neer.";
 "Home" = "Home";
@@ -1189,7 +1191,7 @@
 "One by one the other five batons fly away. The last one freezes in the spotlight and sweats." = "Eén voor één vliegen de andere vijf werpstokken weg. De laatste staat verstijfd te zweten in de schijnwerper.";
 "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble." = "Eén grinnik wordt een drievoudige schaterlach. De kubb stuitert zo de bubbel uit.";
 "One crack left" = "Nog één barst";
-"One field kubb was left standing. It joins {0}’s baseline." = "Eén veldkubb bleef staan. Die gaat naar de basislijn van {0}.";
+"One field kubb was left standing. {0} places it on the baseline, then bats." = "Eén veldkubb bleef staan. {0} plaatst die op de basislijn en gaat dan aan slag.";
 "One game" = "Eén partij";
 "One kubb too many cracks your pitch. {0} cracks and you are out." = "Eén kubb te veel en je veld barst. Na {0} barsten lig je eruit.";
 "One more baton this turn" = "Eén werpstok extra in deze beurt";
@@ -1929,6 +1931,7 @@
 "The server cannot be reached here." = "De server is hier niet bereikbaar.";
 "The server could not be reached." = "De server was niet bereikbaar.";
 "The server did not answer." = "De server gaf geen antwoord.";
+"The side that defended puts a field kubb left standing anywhere on its baseline." = "De kant die verdedigde plaatst een veldkubb die blijft staan ergens op de eigen basislijn.";
 "The signed-in player changed." = "De ingelogde speler is gewijzigd.";
 "The spectator baton slowly sips from a steaming cup without breaking eye contact." = "Een toekijkende werpstok nipt langzaam van een dampend kopje zonder het oogcontact te verbreken.";
 "The standard game" = "Het gewone spel";
@@ -2576,6 +2579,8 @@
 "you vs {0}" = "Jij tegen {0}";
 "your player" = "je speler";
 "zero" = "nul";
+"{0}  ONE KUBB TO PLACE" = "{0}  EEN KUBB TE PLAATSEN";
+"{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBS TE PLAATSEN";
 "{0} BADGES" = "{0} BADGES";
 "{0} BASE {1}" = "{0} {1} OP DE BASISLIJN";
 "{0} Blocked {1}" = "{0} {1} tegengehouden";
@@ -2609,7 +2614,7 @@
 "{0} degrees down" = "{0} graden omlaag";
 "{0} degrees {1}" = "{0} graden {1}";
 "{0} disconnected." = "{0} is ontkoppeld.";
-"{0} field kubbs were left standing. They join {1}’s baseline." = "{0} veldkubbs bleven staan. Die gaan naar de basislijn van {1}.";
+"{0} field kubbs were left standing. {1} places them on the baseline, then bats." = "{0} veldkubbs bleven staan. {1} plaatst ze op de basislijn en gaat dan aan slag.";
 "{0} for {1} this half." = "{0} voor {1} in deze halve inning.";
 "{0} friends ready" = "{0} vrienden klaar";
 "{0} full innings." = "{0} volle innings.";

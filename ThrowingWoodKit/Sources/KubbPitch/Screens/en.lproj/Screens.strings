@@ -103,7 +103,7 @@
 "A direct hit barely rocks the kubb. The shades come down and a smirk creeps in." = "A direct hit barely rocks the kubb. The shades come down and a smirk creeps in.";
 "A double" = "A double";
 "A drilled kubb celebrates an early landing, then skips past the sideline stake in horror." = "A drilled kubb celebrates an early landing, then skips past the sideline stake in horror.";
-"A field kubb left standing joins the baseline you were attacking." = "A field kubb left standing joins the baseline you were attacking.";
+"A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it cannot go on. A new one is a tap away.";
 "A finished match" = "A finished match";
 "A flash catches a winking kubb in an instant photo." = "A flash catches a winking kubb in an instant photo.";
 "A furious baton blows a whistle and thrusts a red card above the bubble." = "A furious baton blows a whistle and thrusts a red card above the bubble.";
@@ -308,7 +308,6 @@
 "Ball game" = "Ball game";
 "Ballpark" = "Ballpark";
 "Bare hands" = "Bare hands";
-"Baseball Kubb now plays six innings or more, and an early king gives the other side a run. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "Baseball Kubb now plays six innings or more, and an early king gives the other side a run. The game you had going began under the old rules, so it cannot go on. A new one is a tap away.";
 "Baseball Kubb was created by Andy Terveer." = "Baseball Kubb was created by Andy Terveer.";
 "Bases Loaded" = "Bases Loaded";
 "Bat first" = "Bat first";
@@ -441,7 +440,7 @@
 "Clean turn" = "Clean turn";
 "Clear" = "Clear";
 "Clear it all, king too, to mend a crack and send more." = "Clear it all, king too, to mend a crack and send more.";
-"Clear the field kubbs first. A base that falls with the last one counts only if the baton hit the field kubb first." = "Clear the field kubbs first. A base that falls with the last one counts only if the baton hit the field kubb first.";
+"Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first." = "Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first.";
 "Clear the field kubbs first. The base stands again" = "Clear the field kubbs first. The base stands again";
 "Cleared" = "Cleared";
 "Click any kubb to stand it up, nearer the end it should stand on." = "Click any kubb to stand it up, nearer the end it should stand on.";
@@ -562,6 +561,7 @@
 "Drag or arrows" = "Drag or arrows";
 "Drag or tap a spot clear of the circles." = "Drag or tap a spot clear of the circles.";
 "Drag or tap a spot in your half, clear of the circles." = "Drag or tap a spot in your half, clear of the circles.";
+"Drag or tap along your baseline. It can’t touch another kubb." = "Drag or tap along your baseline. It can’t touch another kubb.";
 "Drag or use arrows to aim. Click or press Space for each step. Move with W A S D, adjust arc with R / F and tilt or spin with Q / E. Esc opens the menu." = "Drag or use arrows to aim. Click or press Space for each step. Move with W A S D, adjust arc with R / F and tilt or spin with Q / E. Esc opens the menu.";
 "Drag to look around. Pinch to zoom." = "Drag to look around. Pinch to zoom.";
 "Drag to look around. Scroll to zoom." = "Drag to look around. Scroll to zoom.";
@@ -756,6 +756,8 @@
 "Higher drops steeper. Lower drives harder." = "Higher drops steeper. Lower drives harder.";
 "Higher drops steeper. Lower skids in." = "Higher drops steeper. Lower skids in.";
 "Hit" = "Hit";
+"Hit the red kubb first" = "Hit the red kubb first";
+"Hit the red kubbs first" = "Hit the red kubbs first";
 "Hit!" = "Hit!";
 "Hits its share and drops its kubbs in loose groups." = "Hits its share and drops its kubbs in loose groups.";
 "Home" = "Home";
@@ -1189,7 +1191,7 @@
 "One by one the other five batons fly away. The last one freezes in the spotlight and sweats." = "One by one the other five batons fly away. The last one freezes in the spotlight and sweats.";
 "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble." = "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble.";
 "One crack left" = "One crack left";
-"One field kubb was left standing. It joins {0}’s baseline." = "One field kubb was left standing. It joins {0}’s baseline.";
+"One field kubb was left standing. {0} places it on the baseline, then bats." = "One field kubb was left standing. {0} places it on the baseline, then bats.";
 "One game" = "One game";
 "One kubb too many cracks your pitch. {0} cracks and you are out." = "One kubb too many cracks your pitch. {0} cracks and you are out.";
 "One more baton this turn" = "One more baton this turn";
@@ -1929,6 +1931,7 @@
 "The server cannot be reached here." = "The server cannot be reached here.";
 "The server could not be reached." = "The server could not be reached.";
 "The server did not answer." = "The server did not answer.";
+"The side that defended puts a field kubb left standing anywhere on its baseline." = "The side that defended puts a field kubb left standing anywhere on its baseline.";
 "The signed-in player changed." = "The signed-in player changed.";
 "The spectator baton slowly sips from a steaming cup without breaking eye contact." = "The spectator baton slowly sips from a steaming cup without breaking eye contact.";
 "The standard game" = "The standard game";
@@ -2576,6 +2579,8 @@
 "you vs {0}" = "you vs {0}";
 "your player" = "your player";
 "zero" = "zero";
+"{0}  ONE KUBB TO PLACE" = "{0}  ONE KUBB TO PLACE";
+"{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBS TO PLACE";
 "{0} BADGES" = "{0} BADGES";
 "{0} BASE {1}" = "{0} BASE {1}";
 "{0} Blocked {1}" = "{0} Blocked {1}";
@@ -2609,7 +2614,7 @@
 "{0} degrees down" = "{0} degrees down";
 "{0} degrees {1}" = "{0} degrees {1}";
 "{0} disconnected." = "{0} disconnected.";
-"{0} field kubbs were left standing. They join {1}’s baseline." = "{0} field kubbs were left standing. They join {1}’s baseline.";
+"{0} field kubbs were left standing. {1} places them on the baseline, then bats." = "{0} field kubbs were left standing. {1} places them on the baseline, then bats.";
 "{0} for {1} this half." = "{0} for {1} this half.";
 "{0} friends ready" = "{0} friends ready";
 "{0} full innings." = "{0} full innings.";

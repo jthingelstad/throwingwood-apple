@@ -1796,6 +1796,9 @@ public enum LobbyEntry: Identifiable, Equatable {
       if board.need?.kind == "togo" || takenOver { try board.controlChanged() }
       if takenOver { shownAim = nil }
     }
+    // a kubb Baseball asks for is put down on a screen of its own, which only whoever may
+    // place it has: the position came before the turn did, so the board is drawn again
+    if wasActing != board.acceptsInput, board.placeAsked != nil, !board.inFlight { try board.controlChanged() }
     board.runsComputer = caughtUp && (try? JSONNode.parse(control)["cpu"]?.bool) == true
     // with no side in the match this board watches (the watcher's view and free camera)
     board.watching = stage == .match && (observing || controller.playingSide == nil)

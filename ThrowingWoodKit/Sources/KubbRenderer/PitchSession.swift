@@ -476,6 +476,7 @@ public final class PitchSession {
   /// What this match's engine was last told by `setView` (tests).
   var sentSideView: String? { sideArgs[engine.minor] }
   private var sideScreen: (size: CGSize, safe: ScreenInsets)?
+  private var placingFrom: String?
   /// The watcher's wide view is on (`watchWide`).
   public var wideOn: Bool { scene.wide }
   /// The free camera takes the pitch: the wide view, and not a raise or punishment
@@ -688,7 +689,9 @@ public final class PitchSession {
     // goes back to the player's own after it (the web's applySideView)
     // (engine 1.4.1) a raise by hand it makes for the other side likewise, so the held raise
     // camera stands over that side's kubbs from the raiser's own side, not from this end
-    if let own = side, let n = need, n.kind == "throw" || n.kind == "togo" || n.kind == "raise", let s = n.side,
+    // and a kubb Baseball asks for: its camera stands over that side's baseline
+    if let own = side, let n = need,
+      let s = ["throw", "togo", "raise"].contains(n.kind) ? n.side : placeAsked?.side,
       s == "A" || s == "B", s != own, n.cpu != true, acceptsInput
     {
       side = s
@@ -837,17 +840,30 @@ public final class PitchSession {
   /// (`PitchScene.neighboursTurned` leaves the rest of the wide view unturned).
   func viewFrame(of n: MatchNeed) -> String? {
     // engine 1.4.0 names the frame its poses are in (the viewer's with `setView`)
-    if let f = n.frame { return f }
+    if let f = n.frame ?? n.variant?.baseball?.place.flatMap({ _ in n.variant?.baseball?.frame }) { return f }
     if ["throw", "raise", "punish", "togo"].contains(n.kind), let side = n.side { return side }
     struct Snap: Decodable { let side: String? }
     guard let text = try? engine.call("snapshot") else { return nil }
     return (try? decoder.decode(Snap.self, from: Data(text.utf8)))?.side
   }
 
+  /// A game played from the thrower's end (`HandGame`, which asks for no side view) keeps the
+  /// last thrower's frame between throws, and a kubb Baseball asks for is put down by the other
+  /// side. While this player places it the engine is asked for their end, where the camera is.
+  private func placingView(_ v: ViewOutput) throws -> ViewOutput {
+    guard sideScreen == nil else { return v }
+    let place = v.need.kind == "variant" && v.need.cpu != true && acceptsInput ? v.need.variant?.baseball?.place : nil
+    guard place?.side != placingFrom else { return v }
+    placingFrom = place?.side
+    _ = try engine.call("setView", json: place.map { #"{"side":"\#($0.side)"}"# } ?? "{}")
+    return try read("view")
+  }
+
   /// `keep`: the same need seen again from another camera (`sideView`), whose hand-off
   /// card, if put away, stays away, with no second haptic, and whose punishment cursor
   /// stays.
-  func adopt(_ v: ViewOutput, keep: Bool = false) throws {
+  func adopt(_ given: ViewOutput, keep: Bool = false) throws {
+    let v = try placingView(given)
     let wide = scene.wide, far = scene.farFrameY
     scene = PitchScene(surface: v.surface, set: v.set, items: v.items, look: v.scene)
     scene.railRoom = railRoom
@@ -894,10 +910,12 @@ public final class PitchSession {
         let winner = v.need.winner?.winner, winner == playerSide() {
         onFeedback?(PitchFeedback(haptic: .win))
       }
-      let keepCursor = keep && previous?.kind == "punish" && v.need.kind == "punish" && cursor != nil
+      let keepCursor = keep && cursor != nil
+        && ((previous?.kind == "punish" && v.need.kind == "punish")
+          || (placeAsked != nil && previous?.variant?.baseball?.place == placeAsked))
       if !keepCursor {
         placement = nil
-        cursor = v.need.cursor
+        cursor = v.need.cursor ?? placeAsked.map { GroundMark(x: $0.at.x, y: $0.at.y) }
       }
       if previous?.kind != v.need.kind || previous?.kubb != v.need.kubb || previous?.n != v.need.n {
         resetRaiseTouch()

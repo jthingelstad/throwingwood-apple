@@ -1,6 +1,6 @@
 {
-  "commit": "5264f2270856c4bf09523bd1c4f17d95061f66d5",
-  "sha256": "eb1c65113df2d025fc998b5ae0ee1b31a9c36a77f8da2b045020ab3f71ae5c6c",
+  "commit": "5f3a432e58e5823c96f1dcb3137e35b7b571b920",
+  "sha256": "5737d702c4e54a5ededd6000012d4b4fdd6928dca815df0609dd7799ad5a9eae",
   "places": {
     "ballpark": {
       "sky": {
@@ -64,7 +64,18 @@
       "paper": "#fbf6ea",
       "ink": "#16130f",
       "bulb": "#fff6d0",
-      "cell": "#0f2412"
+      "cell": "#0f2412",
+      "first": {
+        "top": "#ff8a78",
+        "light": "#e2483d",
+        "shade": "#a92d26",
+        "end": "#ff8a78",
+        "endShade": "#c93a30",
+        "grain": "#c93a30",
+        "grainShade": "#8c241e",
+        "ring": "#c93a30",
+        "bevel": "#ffb3a6"
+      }
     },
     "kubb99": {
       "mine": "#ffd23f",

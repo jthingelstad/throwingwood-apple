@@ -46,11 +46,13 @@ import Testing
   }
 
   @Test func theCardSaysWhatEndedAHalfAndWhatComesNext() throws {
-    let s = try score([["kind": "half", "side": "B", "runs": 0, "why": "strikes"], ["kind": "joined", "kubbs": ["k1", "k2"]]])
+    let s = try score([["kind": "half", "side": "B", "runs": 0, "why": "strikes"]],
+      ["phase": "place", "place": ["side": "A", "kubb": "k1", "left": 2, "at": ["x": 0, "y": 0],
+                                    "free": [["x0": -2.5, "y0": 0, "x1": 2.5, "y1": 0]]]])
     let card = try #require(half(s))
     #expect(card.eyebrow == "Three strikes" && card.title == "Middle of the 3rd" && card.go == "Bottom of the 3rd")
     #expect(card.rows.map(\.text) == ["No runs for Club Bot this half.",
-      "Two field kubbs were left standing. They join Brave Birch’s baseline.", "Nothing to inkast. Brave Birch bats right away."])
+      "Two field kubbs were left standing. Brave Birch places them on the baseline, then bats."])
     #expect(card.long)
     let end = try score([["kind": "half", "side": "A", "runs": 2, "why": "batons"]], ["half": "top", "inning": 4])
     let next = try #require(half(end))

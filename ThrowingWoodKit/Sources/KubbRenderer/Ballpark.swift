@@ -15,6 +15,15 @@ struct ParkPaint: Decodable {
   let mown, dirt, dirtEdge, track, chalk, bag, bagSide, wall, wallShade, dugout, cap, bench, benchLine, back: Hex
   let roof, roofShade, post, board, cell, bulb, paper, ink: Hex
   let shirts, skin: [Hex]
+  /// A field kubb on the baseline, which must fall first.
+  struct Wood: Decodable {
+    let top, light, shade, end, endShade, grain, grainShade, ring, bevel: Hex
+    var tones: Tones {
+      Tones(top: top.rgb, light: light.rgb, shade: shade.rgb, end: end.rgb, endShade: endShade.rgb,
+            grain: grain.rgb, grainShade: grainShade.rgb, ring: ring.rgb, bevel: bevel.rgb)
+    }
+  }
+  let first: Wood
 
   /// None when the file cannot be read: the renderer then draws the plain Park.
   static let read: ParkPaint? = try? Places.read("ballpark")
@@ -140,18 +149,6 @@ enum Ballpark {
     guard let u = age.map({ $0 / cheer }), u >= 0, u < 1 else { return 0 }
     return 1 - u * u
   }
-
-  /// A run stands on every baseline kubb: flat bags at each end's five places, and under any
-  /// kubb that joined the line between them. In the drawn frame.
-  static func bagPlaces(_ pieces: [Piece]) -> [V2] {
-    [8.0, 0.0].flatMap { y in
-      var xs = [-2.0, -1, 0, 1, 2]
-      for p in pieces where p.kind == "kubb" && abs(p.y - y) <= 0.03 && abs(p.rotation.act(V3(0, 0, 1)).z) >= 0.95 {
-        if !xs.contains(where: { abs($0 - p.x) < 0.17 }) { xs.append(p.x) }
-      }
-      return xs.map { V2($0, y) }
-    }
-  }
 }
 
 /// What the park shows of a game: which end home bats at, and the score on the board over
@@ -159,6 +156,8 @@ enum Ballpark {
 struct ParkBoard: Decodable {
   var away = "B", innings = 6
   var runs: [String: [Int?]] = [:], totals: [String: Int] = [:]
+  /// The field kubbs that must fall first, by id: painted red.
+  var first: Set<String>?
   /// Until the lag's winner has chosen, no side is home: the near end is the plate's.
   var settled = false
 
@@ -167,6 +166,7 @@ struct ParkBoard: Decodable {
     (away, innings) = (score.away, score.innings)
     runs = score.line.mapValues { $0.innings ?? [] }
     totals = score.line.mapValues(\.R)
+    first = score.first.map { Set($0.map(\.id)) }
     settled = score.phase != "lag" && score.phase != "choose"
   }
   func homeIsNear(turned: Bool) -> Bool { !settled || (turned ? "B" : "A") != away }
@@ -187,7 +187,6 @@ extension Painter {
       scene, colors: GroundColors(ParkPaint.web.ground), sky: { l, r in home.parkSkyline(l, r, time: time) },
       beyond: { home.parkField() }, bare: true, striped: true)
     home.parkStands(board, time: time, jump: still ? 0 : Ballpark.jump(cheered))
-    for at in Ballpark.bagPlaces(scene.items) { bag(at, 0.15, 0.004) }
   }
   private func park() -> ParkPaint { .web }
 

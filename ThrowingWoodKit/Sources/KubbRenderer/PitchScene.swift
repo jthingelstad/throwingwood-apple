@@ -67,6 +67,8 @@ public struct Piece: Decodable, Sendable {
   /// over it while it stands.
   struct Sent: Decodable, Sendable { let from: String, colour: Int; var tag: String? = nil }
   var sent: Sent? = nil
+  /// Baseball: a field kubb on the baseline, which must fall first, is painted red.
+  var first: Bool? = nil
   func placed(in projection: PitchProjection) -> Piece {
     guard aboveGround ?? (kind == "stake") else { return self }
     var shown = self
@@ -234,6 +236,8 @@ public struct PitchScene: Decodable, Sendable {
       room: railRoom)
   }
   var footprints, keepOut: [GroundMark]?
+  /// Round the kubb a mode has a player put down.
+  var handle: PlaceHandle? = nil
   /// The pieces turning faster than the frames can show, by id (Spin.swift): set by the
   /// playback each shown frame, never by the engine.
   var spins: [String: Spin]? = nil

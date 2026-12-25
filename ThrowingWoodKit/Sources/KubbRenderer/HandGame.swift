@@ -92,6 +92,13 @@ struct BaseballScore: Decodable, Equatable {
   var throwoff: ThrowOff?
   /// What the last throw or choice caused (BaseballMoments).
   var events: Events?
+  /// A kubb left standing that the defender puts on its baseline by hand (phase "place").
+  var place: ModePlace?
+  /// The field kubbs on the baseline at bat, which must fall first: painted red.
+  struct First: Decodable, Equatable { let id: String }
+  var first: [First]?
+  /// The frame a place's x is in.
+  var frame: String?
 }
 
 /// Solo 4.x play. The same session used by the normal pitch owns the scene,
@@ -211,7 +218,7 @@ struct BaseballScore: Decodable, Equatable {
   var canThrow: Bool { ready && !spotting }
   private var ready: Bool { active && playable && board.canAim && !awaitingLanding && clock.canThrow(race) }
   var choosing: Bool {
-    playable && board.acceptsInput && !board.playing && !board.saying && board.need?.kind == "variant" && board.need?.cpu == false
+    playable && board.acceptsInput && !board.playing && !board.saying && board.need?.kind == "variant" && board.need?.cpu == false && score?.place == nil
   }
 
   init(
@@ -278,6 +285,14 @@ struct BaseballScore: Decodable, Equatable {
     guard opts?["variantRev"]?.int == now["rev"]?.int else { return .changed }
     let rules = now["games"]?.items.first { $0["id"]?.string == opts?["game"]?.string }?["rules"]?.int
     return made?["rules"]?.int == rules ? .resumable : .changed
+  }
+
+  /// A Baseball game kept from before a kubb left standing was placed by hand (rules 4): the
+  /// card says what changed in its own words (the web's `changed` in modes/baseball/index.js).
+  func beganBeforePlacing(_ mode: Mode) -> Bool {
+    guard mode == .baseball, let text = try? save(mode).read(),
+      let rev = (try? JSONNode.parse(text))?["opts"]?["variantRev"]?.int else { return false }
+    return rev < 4
   }
 
   /// `replacing`: a kept game that turned out not to open gives way too.
@@ -382,6 +397,15 @@ struct BaseballScore: Decodable, Equatable {
     let action = JS.object([("type", .string("variant")), ("act", .string("choose")),
                             ("bat", .string(first ? "first" : "last"))]).json
     try apply(action)
+  }
+
+  /// PLACE IT: a punishment kubb, or the kubb Baseball asks for.
+  func place() throws {
+    guard placing else { return }
+    guard let place = board.placeAsked else { return try board.placePunishment() }
+    guard let c = board.cursor else { return }
+    try apply(JS.object([("type", .string("variant")), ("act", .string("place")), ("x", .number(c.x)),
+                         ("kubb", .string(place.kubb)), ("frame", .string(score?.frame ?? "A"))]).json)
   }
 
   func buy(_ id: String, kubb: String? = nil, at point: CGPoint? = nil) throws {

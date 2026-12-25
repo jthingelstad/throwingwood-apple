@@ -103,7 +103,7 @@
 "A direct hit barely rocks the kubb. The shades come down and a smirk creeps in." = "Kubben rubbas knappt av fullträffen. Solglasögonen glider ner och den flinar.";
 "A double" = "En dubbel";
 "A drilled kubb celebrates an early landing, then skips past the sideline stake in horror." = "En inkastad kubb firar för tidigt och studsar förskräckt förbi sidopinnen.";
-"A field kubb left standing joins the baseline you were attacking." = "En fältkubb som står kvar flyttas till baslinjen du kastade mot.";
+"A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "En fältkubb som blir stående placeras nu för hand på baslinjen av laget som försvarade. Ditt pågående spel följer de gamla reglerna och kan inte fortsätta. Tryck för att börja om.";
 "A finished match" = "En avslutad match";
 "A flash catches a winking kubb in an instant photo." = "En blixt fångar en blinkande kubb på ett snabbfoto.";
 "A furious baton blows a whistle and thrusts a red card above the bubble." = "En arg pinne blåser i visselpipan och håller upp ett rött kort över bubblan.";
@@ -308,7 +308,6 @@
 "Ball game" = "Bollspel";
 "Ballpark" = "Basebollarena";
 "Bare hands" = "Bara händer";
-"Baseball Kubb now plays six innings or more, and an early king gives the other side a run. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "Baseball Kubb spelas nu i minst sex omgångar. En kung som faller för tidigt ger motståndarna en poäng. Ditt pågående spel följer de gamla reglerna och kan inte fortsätta. Tryck för att börja om.";
 "Baseball Kubb was created by Andy Terveer." = "Andy Terveer skapade Baseball Kubb.";
 "Bases Loaded" = "Alla baser fyllda";
 "Bat first" = "Slå först";
@@ -441,7 +440,7 @@
 "Clean turn" = "Perfekt omgång";
 "Clear" = "Rensa";
 "Clear it all, king too, to mend a crack and send more." = "Fäll alla, även kungen, för att laga en spricka och skicka fler.";
-"Clear the field kubbs first. A base that falls with the last one counts only if the baton hit the field kubb first." = "Fäll fältkubbarna först. En baskubb som faller med den sista räknas bara om pinnen träffade fältkubben först.";
+"Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first." = "Fäll fältkubbarna först. En på baslinjen är röd och ger ingen poäng. En baskubb som faller med den sista räknas bara om pinnen träffade fältkubben först.";
 "Clear the field kubbs first. The base stands again" = "Fäll fältkubbarna först. Baskubben ställs upp igen";
 "Cleared" = "Rensat";
 "Click any kubb to stand it up, nearer the end it should stand on." = "Klicka på en kubb nära änden den ska stå på för att resa den.";
@@ -562,6 +561,7 @@
 "Drag or arrows" = "Dra eller använd piltangenterna";
 "Drag or tap a spot clear of the circles." = "Dra eller tryck på en plats utanför cirklarna.";
 "Drag or tap a spot in your half, clear of the circles." = "Dra eller tryck på en plats på din planhalva utanför cirklarna.";
+"Drag or tap along your baseline. It can’t touch another kubb." = "Dra eller tryck längs din baslinje. Kubben får inte röra en annan.";
 "Drag or use arrows to aim. Click or press Space for each step. Move with W A S D, adjust arc with R / F and tilt or spin with Q / E. Esc opens the menu." = "Dra eller använd piltangenterna för att sikta. Klicka eller tryck på mellanslag i varje steg. Flytta med W A S D, justera bågen med R / F och lutning eller skruv med Q / E. Esc öppnar menyn.";
 "Drag to look around. Pinch to zoom." = "Dra för att se dig omkring. Nyp för att zooma.";
 "Drag to look around. Scroll to zoom." = "Dra för att se dig omkring. Rulla för att zooma.";
@@ -756,6 +756,8 @@
 "Higher drops steeper. Lower drives harder." = "Högre faller brantare. Lägre ger mer kraft.";
 "Higher drops steeper. Lower skids in." = "Högre faller brantare. Lägre glider in.";
 "Hit" = "Träff";
+"Hit the red kubb first" = "Träffa den röda kubben först";
+"Hit the red kubbs first" = "Träffa de röda kubbarna först";
 "Hit!" = "Träff!";
 "Hits its share and drops its kubbs in loose groups." = "Träffar rätt ofta och kastar in kubbarna i lösa grupper.";
 "Home" = "Hem";
@@ -1189,7 +1191,7 @@
 "One by one the other five batons fly away. The last one freezes in the spotlight and sweats." = "Fem pinnar flyger iväg en efter en. Den sista stelnar och svettas i rampljuset.";
 "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble." = "Ett fniss blir tre gapskratt. Kubben studsar ur bubblan.";
 "One crack left" = "En spricka kvar";
-"One field kubb was left standing. It joins {0}’s baseline." = "En fältkubb står kvar. Den flyttas till baslinjen för {0}.";
+"One field kubb was left standing. {0} places it on the baseline, then bats." = "En fältkubb blev stående. {0} placerar den på baslinjen och slår sedan.";
 "One game" = "Ett spel";
 "One kubb too many cracks your pitch. {0} cracks and you are out." = "En kubb för mycket och planen spricker. Vid {0} sprickor är du ute.";
 "One more baton this turn" = "En extra pinne den här omgången";
@@ -1929,6 +1931,7 @@
 "The server cannot be reached here." = "Servern kan inte nås härifrån.";
 "The server could not be reached." = "Kunde inte nå servern.";
 "The server did not answer." = "Servern svarade inte.";
+"The side that defended puts a field kubb left standing anywhere on its baseline." = "Laget som försvarade placerar en kvarstående fältkubb var som helst på sin baslinje.";
 "The signed-in player changed." = "En annan spelare är nu inloggad.";
 "The spectator baton slowly sips from a steaming cup without breaking eye contact." = "En pinne på läktaren sippar långsamt ur en rykande kopp utan att släppa blicken.";
 "The standard game" = "Standardspelet";
@@ -2576,6 +2579,8 @@
 "you vs {0}" = "du mot {0}";
 "your player" = "din spelare";
 "zero" = "noll";
+"{0}  ONE KUBB TO PLACE" = "{0}  EN KUBB ATT PLACERA";
+"{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBAR ATT PLACERA";
 "{0} BADGES" = "{0} MÄRKEN";
 "{0} BASE {1}" = "{0} BAS {1}";
 "{0} Blocked {1}" = "{0} Blockerade {1}";
@@ -2609,7 +2614,7 @@
 "{0} degrees down" = "{0} grader nedåt";
 "{0} degrees {1}" = "{0} grader {1}";
 "{0} disconnected." = "{0} har kopplats från.";
-"{0} field kubbs were left standing. They join {1}’s baseline." = "{0} fältkubbar står kvar. De flyttas till baslinjen för {1}.";
+"{0} field kubbs were left standing. {1} places them on the baseline, then bats." = "{0} fältkubbar blev stående. {1} placerar dem på baslinjen och slår sedan.";
 "{0} for {1} this half." = "{0} för {1} i den här halvomgången.";
 "{0} friends ready" = "{0} vänner redo";
 "{0} full innings." = "{0} hela omgångar.";

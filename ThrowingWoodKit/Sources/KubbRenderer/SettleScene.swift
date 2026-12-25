@@ -58,6 +58,8 @@ extension MatchNeed.Pose {
 }
 
 extension PitchSession {
+  /// Straight down the pitch from behind the baseline a kubb is put down at.
+  static var punishCamera: Camera { .looking(from: V3(0, -2.6, 5.4), at: V3(0, 1.05, 0), focal: 300) }
   /// The punishment scene's near baseline, a frame y (the web's punishNearY).
   static func punishNearY(_ camera: Camera) -> Double {
     Double(PitchProjection(size: CGSize(width: 400, height: 240), camera: camera).project(V3(0, 0, 0))?.y ?? 240)
@@ -121,6 +123,17 @@ extension PitchSession {
     scene.throwerRaiseBounds = nil
     scene.stillPad = nil
     scene.stillFloor = stillFloor
+    scene.handle = nil
+    if let place = placeAsked, acceptsInput, n.cpu != true, let c = cursor {
+      camera = Self.punishCamera
+      scene.stillZoom = 1
+      scene.stillLowest = Self.punishNearY(camera)
+      scene.items.removeAll { $0.id == place.kubb }
+      scene.items.append(MatchNeed.Pose(x: c.x, y: c.y, angle: 0, standing: true).piece(id: place.kubb))
+      scene.footprints = [GroundMark(x: c.x, y: c.y, allowed: true, chosen: true)]
+      scene.handle = PlaceHandle(place, x: c.x, y: c.y)
+      return
+    }
     guard n.kind == "raise" || n.kind == "punish", let first = n.kubb else { return }
     // a raise in any order (engine 1.4.0): drawn for the kubb picked, the rest lying round it
     let r = n.kind == "raise" ? (raiseNeed ?? n) : n
@@ -167,7 +180,7 @@ extension PitchSession {
           x: e.pose.x, y: e.pose.y, angle: e.pose.angle, allowed: e.ok != false, chosen: i == lit)
       }
     } else if let c = cursor {
-      camera = .looking(from: V3(0, -2.6, 5.4), at: V3(0, 1.05, 0), focal: 300)
+      camera = Self.punishCamera
       scene.stillZoom = 1
       // the lowest ground a punishment kubb may go on: the near baseline, level
       // across the screen (the camera looks straight down the pitch)

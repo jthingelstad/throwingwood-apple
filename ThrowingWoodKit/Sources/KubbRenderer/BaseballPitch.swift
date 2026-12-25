@@ -165,7 +165,7 @@ import Observation
   }
   var mayAct: Bool {
     ready && side != nil && online.controller.mayAct && online.board.acceptsInput &&
-      (hand.canThrow || hand.choosing || online.board.raiseIsOurs || online.board.need?.kind == "punish")
+      (hand.canThrow || hand.choosing || hand.placing || online.board.raiseIsOurs || online.board.need?.kind == "punish")
   }
 
   /// An invitation fills the first free side. Lua rechecks it if the other

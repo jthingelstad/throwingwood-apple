@@ -60,15 +60,6 @@ import UniformTypeIdentifiers
     #expect(Ballpark.jump(nil) == 0 && Ballpark.jump(0) == 1 && Ballpark.jump(0.7) == 0.75 && Ballpark.jump(1.4) == 0)
   }
 
-  @Test func aBagLiesUnderEveryBaselineKubb() throws {
-    func kubb(_ x: Double, _ y: Double, down: Bool = false) -> Piece {
-      let h = 0.5.squareRoot()
-      return Piece(id: "k", kind: "kubb", team: "B", x: x, y: y, z: 0.075, qw: down ? h : 1, qx: down ? h : 0, qy: 0, qz: 0)
-    }
-    #expect(Ballpark.bagPlaces([]).count == 10)
-    #expect(Ballpark.bagPlaces([kubb(1, 8), kubb(0.5, 8), kubb(-0.5, 8, down: true), kubb(0.5, 6)]).count == 11)
-  }
-
   /// The park on a phone, an iPad and a TV, from both ends. TW_PARK_PICTURES names a
   /// folder for the pictures; each says how long it took.
   @Test func theParkDrawsFromBothEnds() throws {

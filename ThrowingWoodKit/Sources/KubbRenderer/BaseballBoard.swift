@@ -51,6 +51,7 @@ struct BaseballWords {
     case "throwoff": return gameText("Throw-off, round \(score.throwoff?.round ?? 1) · \(name(score.batting))")
     default: break
     }
+    if score.phase == "place" { return gameText("\(half) · \(name(score.place?.side ?? score.batting)) places a kubb") }
     let up = name(score.batting)
     let field = name(need?.side ?? Self.other(score.batting))
     if need?.kind == "raise" { return gameText("\(half) · \(field) raises") }
@@ -62,6 +63,12 @@ struct BaseballWords {
       if setup.kingShot == true { return gameText("\(half) · \(up), at the king") }
     }
     return score.strikes == 2 ? gameText("\(half) · \(up), one strike to go") : gameText("\(half) · \(up) at bat")
+  }
+
+  /// Under the status while a field kubb stands on the baseline: it is painted red.
+  func firstLine(_ need: MatchNeed?) -> String? {
+    guard let n = score.first?.count, n > 0, need?.kind == "throw", need?.setup?.projectile != "kubb" else { return nil }
+    return n == 1 ? gameText("Hit the red kubb first") : gameText("Hit the red kubbs first")
   }
 
   /// The lag, once its winner has chosen: who won it and what they took.
@@ -230,18 +237,20 @@ struct BaseballHeader: View {
   let status: String
   /// A line of its own under the pill: who is away, who is choosing.
   var note: String?
+  /// "Hit the red kubb first", in red.
+  var first: String?
   let names: [String: String]
   /// A short screen: a phone on its side, and a small one.
   var short = false
 
   var body: some View {
-    Sized(score: score, status: status, note: note, names: names, short: short)
+    Sized(score: score, status: status, note: note, first: first, names: names, short: short)
       .dynamicTypeSize(.xSmall ... .accessibility1)
   }
 
   // Inside the text size's limit, so the metric reads the size as limited.
   private struct Sized: View {
-    let score: BaseballScore, status: String, note: String?, names: [String: String], short: Bool
+    let score: BaseballScore, status: String, note, first: String?, names: [String: String], short: Bool
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     private func name(_ side: String) -> String { names[side] ?? "" }
 
@@ -259,17 +268,18 @@ struct BaseballHeader: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(boardInk.opacity(0.35)).offset(x: 3, y: 3))
         .frame(maxWidth: 330 * max(1, scale))
         pill(status)
+        if let first { pill(first, Color(red: 0xa9 / 255, green: 0x2d / 255, blue: 0x26 / 255)) }
         if let note { pill(note) }
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel([status, note, BaseballWords(score: score, name: name).spoken].compactMap { $0 }.joined(separator: ". "))
+      .accessibilityLabel([status, first, note, BaseballWords(score: score, name: name).spoken].compactMap { $0 }.joined(separator: ". "))
     }
 
-    private func pill(_ text: String) -> some View {
+    private func pill(_ text: String, _ fill: Color = boardInk) -> some View {
       Text(text).font(.custom("LondrinaSolid-Black", fixedSize: (short ? 14 : 15) * scale)).foregroundStyle(boardPaper)
         .lineLimit(2).minimumScaleFactor(0.8)
         .padding(.horizontal, 12).padding(.vertical, short ? 2 : 4)
-        .background(boardInk, in: RoundedRectangle(cornerRadius: 14))
+        .background(fill, in: RoundedRectangle(cornerRadius: 14))
     }
 
     @ViewBuilder private var foot: some View {
