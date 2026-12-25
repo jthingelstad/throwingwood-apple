@@ -2401,8 +2401,9 @@ private struct HandInfo: Equatable {
     if game.score != nil || game.power != nil {
       for side in ["A", "B"] {
         state.names[side] = room?.online.sideName(side)
-          ?? SeatWords.shown(board.need?.teams?[side] ?? (side == "A" ? gameText("You") : "Computer"),
-                             level: game.current?.computer)
+          ?? (side == "A" ? board.need?.teams?["A"] ?? gameText("You")
+              // the bot in the player's language, by the match's name or the engine's own
+              : SeatWords.seatLabel(SeatWords.shown(board.need?.teams?["B"] ?? "Computer", level: game.current?.computer)))
         state.faces[side] = room.map { $0.online.sideFace(side) ?? .guest }
           ?? (side == "A" ? launch?.player?.card.map { .card(king: $0.king) } ?? .guest
                           : .bot(level: game.current?.computer ?? "beginner"))
