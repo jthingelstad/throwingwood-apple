@@ -76,6 +76,8 @@ struct PowerMarks: Decodable, Equatable {
   var rocks: [Rock] = []
   var rock: Rock? { rocks.first }
   var moments: [Moment] = []
+  /// The move the baton in hand carries.
+  var armed: String?
   /// The events these marks have shown, and the totals that tell one action's from the
   /// last's though they read the same.
   private var events: [PowerEvent] = []
@@ -97,6 +99,7 @@ struct PowerMarks: Decodable, Equatable {
       let p = e.x.flatMap { x in e.y.map { Self.turn(x, $0, back) } }
       return Shield(kubb: e.kubb, x: p?.x, y: p?.y)
     }
+    armed = power.armed
     moments = was?.moments ?? []
     for e in effects where e.move == "boulder" {
       guard let x = e.x, let y = e.y else { continue }

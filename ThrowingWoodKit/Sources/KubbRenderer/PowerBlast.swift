@@ -75,11 +75,11 @@ extension Painter {
     for b in blasts where b.burning { fire(b, at: b.place(turned: turned), reduced: reduced) }
   }
 
-  private func star(_ c: CGPoint, _ r: Double, points: Int, seed: Int) -> CGPath {
+  func star(_ c: CGPoint, _ r: Double, points: Int, seed: Int, inner: Double = 0.62) -> CGPath {
     let p = CGMutablePath()
     for i in 0..<points * 2 {
       let t = Double(i) / Double(points * 2) * 2 * .pi - .pi / 2
-      let l = (i % 2 == 1 ? 0.62 : 0.85 + 0.3 * noise(seed + i)) * r
+      let l = (i % 2 == 1 ? inner : 0.85 + 0.3 * noise(seed + i)) * r
       let q = CGPoint(x: c.x + cos(t) * l, y: c.y + sin(t) * l * 0.88)
       if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
     }

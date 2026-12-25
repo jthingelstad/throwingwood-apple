@@ -1110,7 +1110,9 @@ public struct ModeGameView: View {
       ).environment(\.handCard, pick.open)
     }
     // what a throw earned on its way to the meter, and a purchase called out (PowerMoments.swift)
-    PowerCalls(power: power, me: shell.room?.side ?? "A", game: game, foot: under, names: shell.info.names)
+    PowerCalls(
+      power: power, me: shell.room?.side ?? "A", game: game, foot: under, names: shell.info.names,
+      still: !game.board.playing && !pick.aiming && !shell.info.over)
   }
   #endif
 
@@ -2510,9 +2512,8 @@ private struct HandInfo: Equatable {
             : nil)
       }
       state.strip = strip(game, names: state.names)
-      state.note = [power.moves.first { $0.id == power.armed }.map { ScreenWords.shared.label($0.name) }, room?.awayLine]
-        .compactMap { $0 }.joined(separator: " · ")
-      if state.over || state.note?.isEmpty == true { state.note = nil }
+      // (the move a baton carries is on the baton, PowerCalls)
+      state.note = state.over ? nil : room?.awayLine
     }
     if !state.over, let away = room?.awayLine {
       state.detail = [state.detail, away].compactMap { $0 }.joined(separator: "\n")

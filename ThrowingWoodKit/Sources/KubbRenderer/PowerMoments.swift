@@ -192,6 +192,8 @@ struct PowerCalls: View {
   /// The foot of the score, on the screen.
   let foot: CGFloat
   let names: [String: String]
+  /// Nothing is in the air: the baton in hand shows the move it carries, to both sides.
+  let still: Bool
   @State private var moments = PowerMoments()
   @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -226,7 +228,7 @@ struct PowerCalls: View {
           }
         }
         // the move this baton carries, beside the hand (hud.js `drawArmed`)
-        if let id = power.armed, game.canSpend || game.swinging, !game.board.playing {
+        if let id = power.armed, still {
           let hand = game.board.scene.arc?.first.flatMap { game.board.scene.projection(size, game.board.shownCamera).project($0) }
           let under: CGFloat = shape == .tall ? 206 : shape == .low ? 164 : 150
           let x = max(150, min(size.width - 110, (hand?.x ?? size.width / 2) - 64))

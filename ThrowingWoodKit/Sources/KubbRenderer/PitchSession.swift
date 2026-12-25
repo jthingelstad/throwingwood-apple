@@ -198,7 +198,11 @@ public final class PitchSession {
   private var meterGeneration: UInt64 = 0
   private var meterContact: UInt64?
   private var meterNeedsDisarm = false
-  private(set) var playback: Playback?
+  private(set) var playback: Playback? {
+    didSet { if playback == nil, powered != nil { powered = nil } }
+  }
+  /// The move the baton in the air carries, and its trail.
+  private var powered: PowerFlight? { didSet { scene.flight = powered } }
   /// A throw the engine is computing a slice a frame (engine 1.7.0, Flight.swift): played
   /// from its pending recording until it is complete.
   private(set) var flight: Flight?
@@ -1393,6 +1397,7 @@ public final class PitchSession {
   func clearBlasts() { blasts.clear() }
   private func burn(_ dt: Double) -> Bool {
     let burning = blasts.tick(dt)
+    if dt > 0 { powered?.tick(dt) }
     scene.blasts = blasts.list.isEmpty ? nil : blasts.list
     let falling = marks?.tick(dt) == true
     if falling { scene.marks = marks }
@@ -1537,6 +1542,7 @@ public final class PitchSession {
     playback = p
     effects?.watch(recording)
     blasts.watch(recording)
+    if powered == nil { powered = need?.variant?.power?.armed.map { PowerFlight(move: $0, ids: recording.projectileIds) } }
     result = nil
     scene.arc = nil
     scene.marker = nil
@@ -1640,6 +1646,9 @@ public final class PitchSession {
       p.lastShown = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
       effects?.observe(scene.items, t)
       blasts.observe(scene.items, t, turned: scene.neighboursTurned)
+      // (a bomb gone off has spent its fuse)
+      if let blast = p.recording.result.blast, t >= blast.t { powered = nil }
+      powered?.observe(scene.items)
       slow = !race && shown.speed < 0.99
       // the other side's throw from the player's end (engine 1.4.1) follows the projectile;
       // Reduce Motion holds its first frame's camera, which frames the whole throw
@@ -1765,6 +1774,7 @@ extension PitchSession {
     _ = try? engine.call("finish")
     flight = nil
     landing = nil
+    powered = nil
   }
 
   /// The complete answer of the job in flight: what the unsliced call would have returned.
@@ -1816,6 +1826,10 @@ extension PitchSession {
       scene.projectileIds = shown.projectileIds
       scene.spins = SpinTune.spins(from: f.lastShown, to: items)
       f.lastShown = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+      if powered == nil, let move = need?.variant?.power?.armed, let ids = shown.projectileIds {
+        powered = PowerFlight(move: move, ids: ids)
+      }
+      powered?.observe(items)
       if let c = shown.camera {
         // Reduce Motion holds the first frame's end camera, as a playback does
         if reduceMotion, c.kind == "end" {
