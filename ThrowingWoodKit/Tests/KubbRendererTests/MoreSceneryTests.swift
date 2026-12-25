@@ -76,7 +76,7 @@ struct MoreSceneryTests {
     // a still court has both baselines, the king, its stakes and a baton past the far line
     for n in Court.neighbours {
       #expect(n.pieces.filter { $0.kind == "kubb" && ($0.y == 0 || $0.y == 8) }.count == 10)
-      #expect(n.pieces.filter { $0.kind == "stake" }.count == 4)
+      #expect(n.pieces.filter { $0.kind == "stake" }.count == 6)
       #expect(n.pieces.contains { $0.kind == "baton" && $0.y == 8.6 })
     }
   }

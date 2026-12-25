@@ -97,7 +97,7 @@ import UIKit
   /// kept replay on a session of its own, never joined.
   var sealed: SealedPitch? { didSet { syncLocalEmotes() } }
   /// The bots playing each other (WatchBots.swift).
-  var bots: BotsMatch?
+  var bots: BotsMatch? { didSet { syncLocalEmotes() } }
   /// The view a watcher has, of the bots or of a match on a pitch, kept on the device (the
   /// web's "watchView" pref): the button on the pitch, MENU's View and the V key.
   var watchWide = UserDefaults.standard.string(forKey: "watchView") != "thrower" {
