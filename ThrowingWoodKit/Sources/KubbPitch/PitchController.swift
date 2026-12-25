@@ -1237,10 +1237,17 @@ import KubbEngine
     // (RaceScore.toldApart): nobody is "II" in the one and not in the other
     var apart = order
     if pitch.plays.isMany {
-      let sides = ["A", "B"].map { lobby?["teams"]?[$0]?.items.compactMap(\.string) ?? [] }
-      let lanes = match == nil
-        ? (0..<max(sides[0].count, sides[1].count)).flatMap { i in sides.compactMap { i < $0.count ? $0[i] : nil } }
-        : Self.lanes(match).sorted().flatMap { match?["players"]?[$0]?.items.compactMap { $0["id"]?.string } ?? [] }
+      var lanes: [String] = []
+      if let match {
+        for lane in Self.lanes(match).sorted() {
+          for player in match["players"]?[lane]?.items ?? [] { if let id = player["id"]?.string { lanes.append(id) } }
+        }
+      } else {
+        let a: [JSONNode] = lobby?["teams"]?["A"]?.items ?? [], b: [JSONNode] = lobby?["teams"]?["B"]?.items ?? []
+        for i in 0..<max(a.count, b.count) {
+          for side in [a, b] where i < side.count { if let id = side[i].string { lanes.append(id) } }
+        }
+      }
       let first = lanes.compactMap { id in order.first { $0.id == id } }
       apart = first + order.filter { one in !lanes.contains(one.id) }
     }
