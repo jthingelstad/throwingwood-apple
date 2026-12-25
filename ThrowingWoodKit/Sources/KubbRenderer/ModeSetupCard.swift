@@ -21,6 +21,13 @@ struct ModeSetupCard: View {
   let home: () -> Void
   /// Drawn again when a level is picked.
   @State private var levels: [String: String] = [:]
+  #if os(iOS)
+  @Environment(\.verticalSizeClass) private var tall
+  /// A phone on its side: the games beside each other, or the second is under the fold.
+  private var beside: Bool { tall == .compact }
+  #else
+  private var beside: Bool { false }
+  #endif
 
   static func games(_ variant: String) -> [Game] {
     variant != "speed" ? [] : [
@@ -33,7 +40,8 @@ struct ModeSetupCard: View {
 
   var body: some View {
     let games = Self.games(mode.id)
-    BeforeCard(mode: mode, title: games.isEmpty ? gameText("Set up your game") : gameText("Pick a game")) {
+    BeforeCard(mode: mode, title: games.isEmpty ? gameText("Set up your game") : gameText("Pick a game"),
+               widest: beside && games.count > 1 ? 680 : 420) {
       if games.isEmpty {
         if mode.beta { Text(gameText("Moves and balance may change.")).font(.setup(15)) }
         if mode.id == "baseball" { InningsRow(innings: innings) { innings = $0 }.padding(.vertical, 12) }
@@ -41,7 +49,8 @@ struct ModeSetupCard: View {
           .buttonStyle(SetupButton(go: true, big: true))
           .accessibilityIdentifier("hand.start")
       } else {
-        ForEach(games) { game in
+        let row = beside ? AnyLayout(HStackLayout(alignment: .top, spacing: 10)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+        row { ForEach(games) { game in
           VStack(alignment: .leading, spacing: 6) {
             Button(game.name.uppercased()) { start(game.mode, level(game.levelKey)) }
               .buttonStyle(SetupButton(go: game.id == games[0].id))
@@ -53,7 +62,7 @@ struct ModeSetupCard: View {
           .padding(10)
           .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.setupInk.opacity(0.2), lineWidth: 2))
           .setupSection()
-        }
+        } }
       }
     } foot: {
       Spacer(minLength: 0)
@@ -192,6 +201,7 @@ struct ModeKeptCard: View {
 struct BeforeCard<Content: View, Foot: View>: View {
   let mode: HomeMode
   let title: String
+  var widest: CGFloat = 420
   @ViewBuilder let content: Content
   @ViewBuilder let foot: Foot
 
@@ -216,7 +226,7 @@ struct BeforeCard<Content: View, Foot: View>: View {
         .background(Color.setupPaper, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.setupInk, lineWidth: 3))
         .background(RoundedRectangle(cornerRadius: 14).fill(Color.setupInk).offset(x: 6, y: 6))
-        .frame(maxWidth: 420 * HandScale.of)
+        .frame(maxWidth: widest * HandScale.of)
         .padding(.horizontal, 24).padding(.vertical, 14)
         .frame(maxWidth: .infinity)
       }
