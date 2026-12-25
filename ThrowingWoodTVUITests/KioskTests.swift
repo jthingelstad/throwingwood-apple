@@ -1,9 +1,9 @@
 import CoreImage
 import XCTest
 
-/// Attract mode and the kiosk on this machine's local pitch server, with the browsers of
-/// tools/tv-crossplay.mjs as the phones in the room (docs/TVOS.md "Attract mode", "Verify").
-/// Off without the browser peer.
+/// What the TV is for, on this machine's local pitch server, with the browsers of
+/// tools/tv-crossplay.mjs as the phones in the room (docs/TVOS.md "The start", "Verify"): its
+/// code, a guest's scan, a whole match shown as the phones play it. Off without them.
 final class KioskTests: XCTestCase {
   struct Slot: Decodable {
     let code: String?
@@ -54,12 +54,12 @@ final class KioskTests: XCTestCase {
     return detector.features(in: image).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
   }
 
-  /// The screensaver's code once it is live, checked against its QR code.
+  /// The code on the screen once it is live, checked against its QR code.
   @MainActor func liveCode(_ app: XCUIApplication, timeout: Double = 90, file: StaticString = #filePath, line: UInt = #line) -> String {
     let code = app.staticTexts["attract-code"]
-    XCTAssertTrue(code.waitForExistence(timeout: timeout), "a live code on the screensaver", file: file, line: line)
+    XCTAssertTrue(code.waitForExistence(timeout: timeout), "a live code", file: file, line: line)
     let c = code.label
-    XCTAssertEqual(qrOnScreen(), ["https://play.throwingwood.com/p/\(c)"], "the QR code is the pitch's link", file: file, line: line)
+    XCTAssertTrue(eventually(5) { qrOnScreen() == ["https://play.throwingwood.com/p/\(c)"] }, "the QR code is the pitch's link", file: file, line: line)
     return c
   }
 
@@ -85,112 +85,80 @@ final class KioskTests: XCTestCase {
     return matched
   }
 
-  /// Launch to a kiosk match and back, twice, then a pitch server that dies and comes back.
-  @MainActor func testScreensaverToKioskMatchAndBack() async throws {
+  @MainActor func testTheCodeAMatchAndBack() async throws {
     let initial = try await peer()
     let app = tvApp()
     app.launchEnvironment["PITCH_DEV_PORT"] = String(initial.port)
     app.launchEnvironment["API_DEV_PORT"] = String(initial.port)
     app.launchEnvironment["TV_PITCH_PROBE"] = "1"
     app.launch()
-    let launched = Date()
 
-    // 1. the menu over the attract match, then the screensaver after about 20 s
-    let host = app.buttons["tv-play-computer"]
-    XCTAssertTrue(host.waitForExistence(timeout: 30))
-    try await Task.sleep(for: .seconds(4))
-    shot("01-menu")
-    let cover = app.buttons["screensaver"]
-    XCTAssertTrue(cover.waitForExistence(timeout: 40))
-    let faded = Date().timeIntervalSince(launched)
-    XCTAssertGreaterThan(faded, 17, "the menu stays about 20 s")
-    XCTAssertFalse(host.isEnabled, "the menu is gone (faded, and off for the remote)")
-    let code1 = liveCode(app)
-    shot("02-screensaver")
+    // 1. the TV opens on its code, and nobody has pressed anything
+    let here = app.buttons["tv-play-here"], lobby = app.staticTexts["pitch-code"]
+    XCTAssertTrue(here.waitForExistence(timeout: 30))
+    let code = liveCode(app)
+    shot("01-start")
 
-    // 2. any press brings the menu back at once, and presses nothing in it
+    // 2. two guests scan it, take a side each and start: no computer, nobody at the remote
+    _ = try await post("join", ["code": code, "side": "A", "slot": "1"])
+    XCTAssertTrue(lobby.waitForExistence(timeout: 60), "the TV goes to the lobby")
+    XCTAssertEqual(lobby.label, code)
+    XCTAssertEqual(qrOnScreen(), ["https://play.throwingwood.com/p/\(code)"], "the lobby's code scans too")
+    shot("02-lobby")
+    _ = try await post("join", ["code": code, "side": "B", "slot": "2"])
+
+    // 3. every action at the browsers' hash, across the TV asleep for a moment
+    let before = try await matchHashes(app, code: code, n: 5, minutes: 4)
+    XCTAssertGreaterThanOrEqual(before.count, 5, "actions at the browser's hash: \(before.sorted())")
+    XCUIRemote.shared.press(.home)
+    try await Task.sleep(for: .seconds(5))
+    app.activate()
+    let after = try await matchHashes(app, code: code, n: 5, minutes: 4).subtracting(before)
+    XCTAssertGreaterThanOrEqual(after.count, 3, "and after the app came back: \(after.sorted())")
+    let slots = try await peer().slots
+    for slot in ["1", "2"] {
+      XCTAssertNil(slots?[slot]?.error)
+      XCTAssertGreaterThan(slots?[slot]?.thrown ?? 0, 0, "phone \(slot) threw a baton")
+    }
+    let bug = app.descendants(matching: .any)["score-bug"].firstMatch
+    XCTAssertTrue(bug.exists && bug.label.hasPrefix("Kubbs standing: "), bug.exists ? bug.label : "no score")
+
+    // 4. Menu asks before leaving a match, STAY focused; LEAVE PITCH is the start, with a code
+    // of its own again
+    let question = app.descendants(matching: .any)["leave-question"].firstMatch
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(question.waitForExistence(timeout: 10), "Menu in a match asks before leaving")
+    XCTAssertTrue(eventually(5) { focused(app.buttons["leave-stay"].firstMatch, in: app) }, "STAY has the focus")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually(5) { !cover.exists && host.isEnabled })
-    let woke = eventually(6) { focused(host, in: app) }
-    shot("03-woken")
-    XCTAssertTrue(woke, "PLAY has the focus after the wake")
-    XCTAssertFalse(app.staticTexts["pitch-code"].exists, "the press only woke the menu")
-    shot("03-menu-again")
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(cover.waitForExistence(timeout: 40), "and it fades again")
-    XCTAssertEqual(liveCode(app), code1, "the same pitch, kept")
+    XCTAssertTrue(eventually(5) { !question.exists } && !here.exists, "STAY stays")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(question.waitForExistence(timeout: 10))
+    XCTAssertTrue(focus(app, on: app.buttons["leave-confirm"].firstMatch))
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(here.waitForExistence(timeout: 20), "LEAVE PITCH: the start")
+    let next = liveCode(app)
+    XCTAssertNotEqual(next, code)
 
-    // 3. a phone scans and takes Team A: the lobby, the countdown, the match, the computer
-    // on Team B, every action at the browser's hash
-    _ = try await post("join", ["code": code1, "side": "A", "slot": "1"])
-    let pitchCode = app.staticTexts["pitch-code"]
-    XCTAssertTrue(pitchCode.waitForExistence(timeout: 60), "the TV goes to the lobby")
-    XCTAssertEqual(pitchCode.label, code1)
-    XCTAssertTrue(app.descendants(matching: .any)["kiosk-countdown"].waitForExistence(timeout: 30), "the countdown")
-    shot("04-kiosk-lobby")
-    let matched = try await matchHashes(app, code: code1, n: 10, minutes: 8)
-    XCTAssertGreaterThanOrEqual(matched.count, 10, "actions at the browser's hash: \(matched.sorted())")
-    let p1 = try await peer()
-    let thrown = p1.slots?["1"]?.thrown ?? 0
-    let actions = p1.histories?[code1]?.count ?? 0
-    XCTAssertGreaterThan(actions, thrown, "the computer threw for Team B (\(actions) actions, \(thrown) the browser's)")
-    print("kiosk 1: TV matched \(matched.sorted()); \(actions) actions, \(thrown) thrown by the browser")
-
-    // 4. the phone goes away mid-match: two minutes, then the screensaver with a new code
-    _ = try await post("leave", ["slot": "1"])
-    XCTAssertTrue(app.descendants(matching: .any)["kiosk-back"].waitForExistence(timeout: 20), "it says it will go back")
-    shot("06-everyone-left")
-    let left = Date()
-    XCTAssertTrue(cover.waitForExistence(timeout: 180))
-    let waited = Date().timeIntervalSince(left)
-    XCTAssertGreaterThan(waited, 100, "about two minutes")
-    let code2 = liveCode(app)
-    XCTAssertNotEqual(code2, code1)
-    shot("07-screensaver-again")
-
-    // 5. two phones: the second joins during the countdown, takes the other side, and plays
-    // it instead of the computer
-    _ = try await post("join", ["code": code2, "side": "A", "slot": "1"])
-    XCTAssertTrue(app.descendants(matching: .any)["kiosk-countdown"].waitForExistence(timeout: 60))
-    try await Task.sleep(for: .seconds(7))
-    let before = app.descendants(matching: .any)["kiosk-countdown"].label
-    _ = try await post("join", ["code": code2, "side": "B", "slot": "2"])
-    XCTAssertTrue(
-      eventually(20) {
-        let label = app.descendants(matching: .any)["kiosk-countdown"].firstMatch.label
-        return label.hasSuffix(" 20") || label.hasSuffix(" 19") || label.hasSuffix(" 18")
-      }, "the countdown starts again (was \(before))")
-    shot("08-second-phone")
-    let matched2 = try await matchHashes(app, code: code2, n: 6, minutes: 6)
-    XCTAssertGreaterThanOrEqual(matched2.count, 6)
-    let p2 = try await peer()
-    XCTAssertEqual(p2.slots?["2"]?.side, "B")
-    XCTAssertGreaterThan(p2.slots?["2"]?.thrown ?? 0, 0, "the second phone throws for Team B")
-    XCTAssertGreaterThan(p2.slots?["1"]?.thrown ?? 0, 0, "and the first for Team A: no computer")
-    print("kiosk 2: TV matched \(matched2.sorted()); browser 2 threw \(p2.slots?["2"]?.thrown ?? 0)")
-    _ = try await post("leave", ["slot": "1"])
-    _ = try await post("leave", ["slot": "2"])
-    XCTAssertTrue(cover.waitForExistence(timeout: 180))
-    let code3 = liveCode(app)
-    XCTAssertNotEqual(code3, code2)
-
-    // 6. the pitch server dies and comes back empty: the code goes (never a dead one), and a
-    // live one comes once the server is back: the same Quick Pitch joined again (3.0: the
-    // api made its code, so the new server takes it), or a new one
-    _ = try await post("restart")
-    let gone = Date()
-    XCTAssertTrue(eventually(30) { !app.staticTexts["attract-code"].exists }, "the dead code is taken away")
-    print("kiosk: the code went \(Int(Date().timeIntervalSince(gone))) s after the server stopped")
-    shot("09-server-down")
-    let code4 = liveCode(app, timeout: 150)
-    print("kiosk: code \(code4 == code3 ? "kept" : "new") after the restart")
-    print("kiosk: a new code \(Int(Date().timeIntervalSince(gone))) s after the server stopped")
-    shot("10-new-code")
-    // and it is a real pitch: a phone joins it
-    _ = try await post("join", ["code": code4, "side": "A", "slot": "3"])
-    XCTAssertTrue(pitchCode.waitForExistence(timeout: 60))
-    XCTAssertEqual(pitchCode.label, code4)
+    // 5. everyone leaves the next one's lobby: the start again by itself
+    _ = try await post("join", ["code": next, "side": "A", "slot": "3"])
+    XCTAssertTrue(lobby.waitForExistence(timeout: 60))
     _ = try await post("leave", ["slot": "3"])
-    XCTAssertTrue(cover.waitForExistence(timeout: 60), "back to the screensaver from an empty lobby")
+    XCTAssertTrue(here.waitForExistence(timeout: 60), "back from an empty lobby")
+  }
+
+  /// The pitch server dies and comes back empty: the code goes (never a dead one), and a live
+  /// one, which a phone can join, comes once the server is back.
+  @MainActor func testNeverADeadCode() async throws {
+    let app = tvApp(), port = String(try await peer().port)
+    app.launchEnvironment["PITCH_DEV_PORT"] = port
+    app.launchEnvironment["API_DEV_PORT"] = port
+    app.launch()
+    _ = liveCode(app)
+    _ = try await post("restart")
+    XCTAssertTrue(eventually(30) { !app.staticTexts["attract-code"].exists }, "the dead code is taken away")
+    let code = liveCode(app, timeout: 150)
+    _ = try await post("join", ["code": code, "side": "A", "slot": "4"])
+    XCTAssertTrue(app.staticTexts["pitch-code"].waitForExistence(timeout: 60))
+    _ = try await post("leave", ["slot": "4"])
   }
 }

@@ -219,8 +219,8 @@ import XCTest
   /// The list of every mode, by a Select on the shown one's picture.
   private func openModes(_ app: XCUIApplication, from start: Bool = true) {
     let now = app.buttons["tv-modes-now"]
+    if start { XCTAssertTrue(homeFocus(app), "PLAY ON THIS TV has the focus") }
     XCTAssertTrue(now.waitForExistence(timeout: 30), "the modes")
-    if start { XCTAssertTrue(homeFocus(app), "the home has the focus") }
     XCTAssertTrue(focus(app, on: now), "the picture takes the focus")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(app.descendants(matching: .any)["tv-modes-all"].firstMatch.waitForExistence(timeout: 10))

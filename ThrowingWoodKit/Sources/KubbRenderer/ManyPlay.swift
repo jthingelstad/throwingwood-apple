@@ -26,6 +26,14 @@ import simd
 
   /// The race as the page may tell it: your own baton in the air has done nothing yet.
   private(set) var seen: RaceScore?
+  /// The lane on the screen's own pitch: yours, or for somebody watching where something
+  /// happens (`ManyWatch`).
+  private(set) var side = "A"
+  private(set) var watch: ManyWatch?
+  /// The lanes of people who are not connected now (a shared game's).
+  var away: () -> Set<String> = { [] }
+  /// On a shared pitch the race is everybody's to the end: a player who is out watches it.
+  var shared = false
   private(set) var call: ManyCall?
   private(set) var tip: String?
   /// Your hand moves: only the throw's own cues are spoken.
@@ -46,18 +54,36 @@ import simd
   init(defaults: UserDefaults) { tips = ManyTips(defaults: defaults) }
 
   func reset() {
-    (seen, call, tip, pair, pairOut, crack, lastMs) = (nil, nil, nil, [], nil, nil, nil)
-    (calls, landed, senders, crackedAt) = (ManyCalls(), [:], [:], -.infinity)
+    (seen, call, tip, lastMs, side, watch) = (nil, nil, nil, nil, "A", nil)
+    calls = ManyCalls()
+    leavePitch()
     tips.restart()
+  }
+  /// Another lane stands on the pitch: nothing of the last one's does.
+  private func leavePitch() {
+    (pair, pairOut, crack) = ([], nil, nil)
+    (landed, senders, crackedAt) = ([:], [:], -.infinity)
+  }
+  private func turn(_ race: RaceScore, ms: Int, now: TimeInterval, replaying: Bool) {
+    let own = race.lane, out = own.flatMap { race.lanes[$0]?.out } != nil
+    if replaying || own != nil && !(shared && out) { watch = nil }
+    // your own pitch a moment more, as you go out
+    else if watch == nil { watch = ManyWatch(lane: own, at: now) }
+    let next = watch?.at(race, ms: ms, now: now, away: away()) ?? own ?? "A"
+    guard next != side else { return }
+    side = next
+    leavePitch()
   }
 
   /// Once a frame. `ms`: since GO. `now`: seconds of any steady clock. `playing`: your own
   /// throw is still on the screen. A replay's race is the board's, which has it only once the
   /// throw has landed, and its clock stops at a release: nothing is held back by `known` there.
   func look(_ race: RaceScore, ms: Int, now: TimeInterval, playing: Bool = false, replaying: Bool = false) {
-    let me = race.lane ?? "A"
     self.now = now
-    guard race.many != nil, let mine = race.lanes[me] else { return }
+    guard race.many != nil else { return }
+    turn(race, ms: ms, now: now, replaying: replaying)
+    let me = side, own = race.lane ?? (replaying ? "A" : nil)
+    guard let mine = race.lanes[me] else { return }
     // BACK in a replay: what it goes back to is simply there, and tells itself again as it plays on
     if replaying, let was = seen, mine.batons < was.lanes[me]?.batons ?? 0 || ms < lastMs ?? ms {
       reset()
@@ -65,14 +91,14 @@ import simd
     }
     for k in mine.field?.items ?? [] { if let id = k.id, let from = k.from { senders[id] = from } }
     let old = seen?.lanes[me]
-    let held = old != nil && race.phase != "over" && mine.out == nil && mine.batons > old!.batons && (playing || !replaying && mine.known > ms)
+    let held = watch == nil && old != nil && race.phase != "over" && mine.out == nil && mine.batons > old!.batons && (playing || !replaying && mine.known > ms)
     if !held, race != seen {
       if let was = seen {
-        if let last = mine.last, last.t != old?.last?.t, last.cracked ?? 0 > 0, mine.out == nil, let full = last.full?.items {
+        if watch == nil, let last = mine.last, last.t != old?.last?.t, last.cracked ?? 0 > 0, mine.out == nil, let full = last.full?.items {
           crack = (now, mine.batons, old?.cracks ?? 0, full)
           crackedAt = now + Tune.cracks
         }
-        calls.push(race.callouts(since: was, me: me), at: now, crackAfter: crack == nil ? 0 : Tune.cracks)
+        calls.push(race.callouts(since: was, me: own), at: now, crackAfter: crack == nil ? 0 : Tune.cracks)
       }
       seen = race
     }
@@ -87,15 +113,15 @@ import simd
     // never over the count, GO, a callout or a held race; a watcher needs none
     let free = ms > 1200 && ms != lastMs && call == nil
     lastMs = ms
-    tip = race.lane == nil ? nil : seen.flatMap { tips.shown($0, me: me, due: due(race, ms: ms), now: now, free: free) }
+    tip = race.lane == nil || watch != nil ? nil : seen.flatMap { tips.shown($0, me: me, due: due(race, ms: ms), now: now, free: free) }
     stand(race, me: me, now: now)
   }
 
   /// The time what lands next on your pitch is judged at: now, or while your baton is in the
   /// air its release (a kubb due since then lands after the next one).
   func due(_ race: RaceScore, ms: Int) -> Int {
-    let id = race.lane ?? "A"
-    guard let mine = race.lanes[id], mine.batons != seen?.lanes[id]?.batons, let t = mine.last?.t else { return ms }
+    let id = side
+    guard watch == nil, let mine = race.lanes[id], mine.batons != seen?.lanes[id]?.batons, let t = mine.last?.t else { return ms }
     return min(ms, t)
   }
 
@@ -120,7 +146,7 @@ import simd
   /// Your pieces as this game shows them: a sent kubb in its sender's colour under their
   /// number, falling in as it lands, and a field over full standing until it is swept.
   func dress(_ items: [Piece], _ race: RaceScore, turned: Bool, reduced: Bool, ms: Int) -> [Piece] {
-    let me = race.lane ?? "A", field = race.lanes[me]?.field?.items ?? [], show = cracking(at: now)
+    let me = race.lane ?? (watch == nil ? "A" : nil), field = race.lanes[side]?.field?.items ?? [], show = cracking(at: now)
     func at(_ k: RaceScore.Sent) -> V2? {
       guard let x = k.x, let y = k.y else { return nil }
       return turned ? V2(-x, 8 - y) : V2(x, y)
@@ -163,8 +189,8 @@ import simd
 
   /// How full your field is, the cracks in it, and a ring where a kubb lands.
   func field(_ race: RaceScore, reduced: Bool) -> SpeedField? {
-    let me = race.lane ?? "A"
-    guard let many = race.many, let mine = race.lanes[me], let told = seen?.lanes[me] else { return nil }
+    let me = race.lane ?? (watch == nil ? "A" : nil)
+    guard let many = race.many, let mine = race.lanes[side], let told = seen?.lanes[side] else { return nil }
     let show = cracking(at: now), n = show?.kubbs.count ?? told.field?.items.count ?? 0
     let left = (many.fieldMax ?? 5) - n
     let since = now - crackedAt
@@ -180,8 +206,9 @@ import simd
 
   /// The rivals' boards: who plays beside you, and their cracks.
   func sides(_ race: RaceScore) -> [Int: SpeedBoard.Side] {
-    let me = race.lane ?? "A"
-    return [-1: pair.first ?? nil, 1: pair.last ?? nil].compactMapValues { id in
+    let me = race.lane ?? (watch == nil ? "A" : nil)
+    // (the lane somebody watches has its name over it too)
+    return [-1: pair.first ?? nil, 0: watch == nil ? nil : side, 1: pair.last ?? nil].compactMapValues { id in
       guard let id, let lane = race.lanes[id] else { return nil }
       let name = race.manyName(id, me: me)
       return .init(name: lane.done ? gameText("\(name) out") : name, out: lane.done, cracks: lane.cracks ?? 0, colour: race.tone(id, me: me))
@@ -194,10 +221,12 @@ import simd
 extension RaceScore {
   /// The rivals' colours in lane order; each always stands with the rival's number.
   static let tones = ManyPaint.web?.rivals.map(\.rgb) ?? Array(SpeedwayColors.lanes.dropFirst())
-  func tone(_ id: String, me: String) -> Int {
+  /// `me` nil: somebody watching has no lane, and the eighth takes yours.
+  func tone(_ id: String, me: String?) -> Int {
     if id == me { return ManyPaint.web?.mine.rgb ?? SpeedwayColors.lanes[0] }
     let others = lanes.keys.filter { $0 != me }.sorted()
-    return Self.tones[(others.firstIndex(of: id) ?? 0) % Self.tones.count]
+    let i = others.firstIndex(of: id) ?? 0
+    return Self.tones.indices.contains(i) ? Self.tones[i] : ManyPaint.web?.mine.rgb ?? SpeedwayColors.lanes[0]
   }
 
   /// The two rivals beside yours, left and right: the nearest lanes still in, counting
@@ -216,12 +245,13 @@ extension RaceScore {
   }
 
   /// A rival's pieces with the kubbs sent to them in their senders' colours, falling in.
-  func painted(_ items: [Piece], on id: String, me: String, turned: Bool, ms: Int, reduced: Bool) -> [Piece] {
+  /// `tagged`: with their senders' numbers, on the pitch somebody watches.
+  func painted(_ items: [Piece], on id: String, me: String?, turned: Bool, ms: Int, reduced: Bool, tagged: Bool = false) -> [Piece] {
     let field = lanes[id]?.field?.items ?? []
     return items.compactMap { item in
       guard item.kind == "kubb", let k = field.first(where: { $0.id == item.id }), let from = k.from else { return item }
       var piece = item
-      piece.sent = .init(from: from, colour: tone(from, me: me), tag: nil)
+      piece.sent = .init(from: from, colour: tone(from, me: me), tag: tagged && item.toppled != true ? tag(from) : nil)
       guard item.toppled != true, let at = k.at, let x = k.x, let y = k.y,
         hypot((turned ? -x : x) - item.x, (turned ? 8 - y : y) - item.y) < 0.02 else { return piece }
       let u = min(1, Double(ms - at) / 1000 / ManyPlay.Tune.drop)
@@ -232,7 +262,7 @@ extension RaceScore {
   }
 
   /// What happened between two views, what matters most first.
-  func callouts(since was: RaceScore, me: String) -> [ManyCall] {
+  func callouts(since was: RaceScore, me: String?) -> [ManyCall] {
     guard let many, was.many != nil else { return [] }
     var out: [ManyCall] = []
     func add(_ rank: Double, _ kind: ManyCall.Kind, _ text: String, crack: Bool = false) {
@@ -243,7 +273,7 @@ extension RaceScore {
     func multi(_ n: Int) -> String {
       n == 2 ? gameText("Double!") : n == 3 ? gameText("Triple!") : gameText("\(n) with one baton!")
     }
-    let last = lanes[me]?.last, fresh = last != nil && last?.t != was.lanes[me]?.last?.t
+    let mine = me.flatMap { lanes[$0] }, last = mine?.last, fresh = last != nil && last?.t != me.flatMap { was.lanes[$0] }?.last?.t
     let took = fresh ? last?.took ?? 0 : 0, blocked = fresh ? last?.blocked ?? 0 : 0
     var early = false
     for id in lanes.keys.sorted() {
@@ -271,10 +301,13 @@ extension RaceScore {
         // a base kubb struck with the field still up was stood up again: say why
         early = fresh && !(last?.early?.items.isEmpty ?? true)
       } else if b.out != nil, a.out == nil {
-        if b.out == "cracked", (b.by ?? b.last?.by) == me { add(3, .good, gameText("You put \(who(id)) out")) }
+        if b.out == "cracked", me != nil, (b.by ?? b.last?.by) == me { add(3, .good, gameText("You put \(who(id)) out")) }
         else { add(2, .out, gameText("\(who(id)) is out")) }
-      } else if cracked, b.last?.by == me {
+      } else if cracked, me != nil, b.last?.by == me {
         add(2, .good, gameText("You cracked \(who(id))"))
+      } else if cracked, let by = b.last?.by, mine?.done != false {
+        // (for somebody watching: a player hears of their own alone)
+        add(2, .out, gameText("\(who(by)) cracked \(who(id))"))
       }
     }
     // two or more with one baton, unless what it did to a rival or your pitch is the news
@@ -282,11 +315,11 @@ extension RaceScore {
     else if early, blocked == 0, took < 2 { add(2, .bad, gameText("Field kubbs first")) }
     let old = Set((was.many?.attacks?.items ?? []).map(\.key))
     for a in many.attacks?.items ?? [] where !old.contains(a.key) {
-      if a.from == me, took < 2 { add(1, .good, gameText("Sent \(a.n ?? 1) to \(who(a.to))")) }
-      else if a.to == me, lanes[me]?.done == false { add(2, .bad, gameText("\(who(a.from)) sent you \(a.n ?? 1)")) }
+      if me != nil, a.from == me, took < 2 { add(1, .good, gameText("Sent \(a.n ?? 1) to \(who(a.to))")) }
+      else if a.to == me, mine?.done == false { add(2, .bad, gameText("\(who(a.from)) sent you \(a.n ?? 1)")) }
     }
     func still(_ race: RaceScore) -> [String] { race.lanes.filter { !$0.value.done }.keys.sorted() }
-    if still(self).count == 2, still(was).count > 2, lanes[me]?.done == false, let last = still(self).first(where: { $0 != me }) {
+    if still(self).count == 2, still(was).count > 2, mine?.done == false, let last = still(self).first(where: { $0 != me }) {
       add(3, .mine, gameText("Only \(who(last)) left"))
     }
     return out.enumerated().sorted { ($1.element.rank, $0.offset) < ($0.element.rank, $1.offset) }.map(\.element)

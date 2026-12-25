@@ -235,6 +235,7 @@
 "All five down. More at midnight." = "Alle vijf om. Meer om middernacht.";
 "All nine scenes" = "Alle negen decors";
 "All square. One baton each again" = "Gelijk. Weer elk één werpstok";
+"All the places are taken" = "Alle plaatsen zijn bezet";
 "All three levels" = "Alle drie de niveaus";
 "All three levels." = "Alle drie de niveaus.";
 "All-rounder" = "Allrounder";
@@ -324,6 +325,7 @@
 "Beat the Pro bot in different modes." = "Versla de Probot in verschillende spelvormen.";
 "Beginner" = "Beginner";
 "Beginner Bot" = "Beginnerbot";
+"Beginner computers" = "Computers: beginner";
 "Belgium Flag Bearer" = "Vlaggendrager België";
 "Best move: " = "Beste actie: ";
 "Best of 3" = "Best of 3";
@@ -389,7 +391,7 @@
 "Cancel" = "Annuleren";
 "Cancel request" = "Verzoek annuleren";
 "Cancelled" = "Geannuleerd";
-"Cannot come along: {0}. That takes the newest version of the game and being signed in." = "Kan niet mee: {0}. Wie meegaat, heeft de nieuwste versie van het spel nodig en moet ingelogd zijn.";
+"Cannot come along: {0}. That takes the newest version of the game." = "Kan niet mee: {0}. Wie meegaat, heeft de nieuwste versie van het spel nodig.";
 "Cannot continue this match" = "Deze partij kan niet verder";
 "Cannot reach the pitch. Reconnecting…" = "Het veld is niet bereikbaar. Opnieuw verbinden…";
 "Cannot reach the server" = "Server niet bereikbaar";
@@ -464,6 +466,7 @@
 "Closes it." = "Sluit de weergave.";
 "Club" = "Club";
 "Club Bot" = "Clubbot";
+"Club computers" = "Computers: club";
 "Cold Snap" = "Koudegolf";
 "Collection" = "Verzameling";
 "Come throw some wood on {0}." = "Kom een potje kubben op {0}.";
@@ -472,6 +475,8 @@
 "Computer" = "Computer";
 "Computer level" = "Computerniveau";
 "Computer's speed" = "Tempo van de computer";
+"Computers" = "Computers";
+"Computers take the empty places." = "Computers nemen de lege plaatsen in.";
 "Connecting" = "Verbinden";
 "Connecting again…" = "Opnieuw verbinden…";
 "Connecting to the pitch…" = "Verbinden met het veld…";
@@ -744,7 +749,6 @@
 "HIGHER DROPS STEEPER. LOWER DRIVES HARDER." = "HOGER VALT STEILER. LAGER KOMT HARDER AAN.";
 "HIGHER DROPS STEEPER. LOWER SKIDS IN." = "HOGER VALT STEILER. LAGER GLIJDT DOOR.";
 "HOME" = "HOME";
-"HOST" = "HOST";
 "HOUSE · {0}" = "HUIS · {0}";
 "HOW TO THROW" = "ZO GOOI JE";
 "Hang On" = "Wacht even";
@@ -1062,6 +1066,7 @@
 "No answer from the pitch." = "Geen antwoord van het veld.";
 "No answer from the server." = "Geen antwoord van de server.";
 "No answer." = "Geen antwoord.";
+"No app or account needed." = "Geen app of account nodig.";
 "No badge levels:" = "Geen badgeniveaus:";
 "No badge moment:" = "Geen nieuwe badges:";
 "No badges yet" = "Nog geen badges";
@@ -1279,6 +1284,7 @@
 "PLAY AS GUEST" = "SPEEL ALS GAST";
 "PLAY BALL" = "SPELEN MAAR";
 "PLAY HERE AGAIN" = "HIER OPNIEUW";
+"PLAY ON THIS TV" = "OP DEZE TV SPELEN";
 "PLAY SOMETHING ELSE" = "IETS ANDERS SPELEN";
 "PLAY THE COMPUTER" = "SPEEL TEGEN DE COMPUTER";
 "PLAY {0}" = "SPELEN OP {0}";
@@ -1382,6 +1388,7 @@
 "Playing" = "Speelt";
 "Playing now" = "Nu bezig";
 "Playing on another device" = "Speelt op een ander apparaat";
+"Playing online is closed for now. Try again later." = "Online spelen is nu gesloten. Probeer het later opnieuw.";
 "Plays like a beginner" = "Speelt als een beginner";
 "Plays like a club player" = "Speelt als een clubspeler";
 "Plays like a pro" = "Speelt als een pro";
@@ -1406,6 +1413,7 @@
 "Privacy policy" = "Privacybeleid";
 "Pro" = "Pro";
 "Pro Bot" = "Probot";
+"Pro computers" = "Computers: pro";
 "Profile" = "Profiel";
 "Pull up stakes at {0}?" = "Veld {0} opruimen?";
 "Punishment kubb" = "Strafkubb";
@@ -1533,7 +1541,6 @@
 "SOMETHING ELSE" = "IETS ANDERS";
 "SPIN" = "DRAAI";
 "STAND" = "PLEK";
-"START" = "START";
 "START A PITCH" = "VELD MAKEN";
 "START A QUICK PITCH" = "START EEN TIJDELIJK VELD";
 "START ON {0}" = "BEGINNEN OP {0}";
@@ -1635,7 +1642,6 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Log in om deze partij te bewaren, badges te verdienen en {0} te volgen.";
 "Sign in to keep your games." = "Log in om je partijen te bewaren.";
 "Sign in to make a pitch that lasts." = "Log in om een veld te maken dat blijft.";
-"Sign in to play with a friend." = "Log in om met een vriend te spelen.";
 "Sign in to put this pitch in Pitches near me." = "Log in om dit veld bij Velden in de buurt te zetten.";
 "Sign in to see where you played." = "Log in om te zien waar je speelde.";
 "Sign in to set this pitch's place." = "Log in om de plek van dit veld in te stellen.";
@@ -1712,6 +1718,7 @@
 "Start / right button" = "Start / rechterknop";
 "Start 10 games." = "Start 10 partijen.";
 "Start again" = "Begin opnieuw";
+"Start when everyone is here" = "Start als iedereen er is";
 "Starting a new match will replace your saved game." = "Als je een nieuwe partij begint, vervangt die je bewaarde partij.";
 "Starting the match…" = "De partij begint…";
 "Steam code" = "Steam-code";
@@ -1751,6 +1758,7 @@
 "TAPPED TOO SOON" = "TE VROEG GETIKT";
 "TEAM A {0} · TEAM B {1}" = "TEAM A {0} · TEAM B {1}";
 "THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE." = "DE PARTIJ IS BEZIG: JE KIJKT MEE. KIES EEN TEAM VOOR DE VOLGENDE.";
+"THE RACE IS ON: YOU ARE WATCHING. YOU ARE IN THE NEXT ONE." = "DE RACE IS BEZIG: JE KIJKT MEE. JE DOET MEE MET DE VOLGENDE.";
 "THIS MATCH IS OUT OF STEP." = "DEZE PARTIJ LOOPT NIET MEER GELIJK.";
 "THIS PITCH'S GAMES" = "PARTIJEN OP DIT VELD";
 "THROW" = "GOOIEN";
@@ -1876,7 +1884,8 @@
 "The game file" = "Het partijbestand";
 "The game is about to start." = "De partij gaat zo beginnen.";
 "The game shows here when it starts." = "Je ziet de partij hier zodra die begint.";
-"The game starts when they open it and sign in. Leave any time: it waits in Games." = "De partij begint zodra je vriend de link opent en inlogt. Je kunt altijd weggaan: de partij blijft klaarstaan onder Partijen.";
+"The game starts when they open it. Leave any time: it waits in Games." = "De partij begint zodra je vriend de link opent. Je kunt altijd weggaan: de partij blijft klaarstaan onder Partijen.";
+"The game starts when they open it. The link ends a day after everyone leaves." = "De partij begint zodra je vriend de link opent. De link stopt een dag nadat iedereen weg is.";
 "The game stopped" = "Het spel is gestopt";
 "The game you had going could not be read on this device. Start a new one." = "De partij die je speelde kon op dit apparaat niet worden gelezen. Begin een nieuwe.";
 "The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device." = "De partijen die je op dit apparaat op een veld hebt gespeeld, nieuwste eerst. Elke partij heeft een eigen link om die terug te kijken of te delen. De lijst blijft op dit apparaat.";
@@ -2228,6 +2237,7 @@
 "Waiting for the host to start the next match." = "Wachten tot de host de volgende partij start.";
 "Waiting for the others" = "Wachten op de anderen";
 "Waiting for {0}" = "Wachten op {0}";
+"Waiting for {0} to start" = "Wachten tot {0} start";
 "Waiting for {0} to start the match." = "Wachten tot {0} de partij start.";
 "Walk-Off" = "Winnend punt";
 "Walk-off" = "Winnend punt";
@@ -2245,7 +2255,6 @@
 "Watching " = "Meekijken ";
 "Watching  " = "Meekijken  ";
 "Watching · {0}" = "Meekijken · {0}";
-"We could not look up your account just now. Check your connection and try again." = "We konden je account nu niet opzoeken. Controleer je verbinding en probeer het opnieuw.";
 "We could not see who you are" = "We konden niet zien wie je bent";
 "We couldn’t verify approval. Check the game." = "We konden de goedkeuring niet bevestigen. Kijk in het spel.";
 "We send a six-digit code to your email. No player ever sees your email." = "We mailen je een code van zes cijfers. Geen enkele speler ziet je e-mailadres.";
@@ -2309,7 +2318,6 @@
 "YOUR CHIPS" = "JE CHIPS";
 "YOUR CHOICE" = "JIJ KIEST";
 "YOUR ONLINE GAMES" = "JE ONLINE PARTIJEN";
-"YOUR PITCHES" = "JE VELDEN";
 "YOUR RAISE" = "ZET JE KUBBS RECHT";
 "YOUR THROW" = "JOUW WORP";
 "YOUR THROW TO GO" = "JOUW OPENINGSWORP";
@@ -2343,13 +2351,13 @@
 "You left the race" = "Jij verliet de race";
 "You lost" = "Jij hebt verloren";
 "You made this pitch" = "Jij hebt dit veld gemaakt";
-"You need a free account to play together." = "Je hebt een gratis account nodig om samen te spelen.";
 "You played {0}" = "Jouw partijen: {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "Je hebt het veld opgeruimd. De partijen blijven in het logboek van elke speler staan.";
 "You put {0} out" = "Jij schakelde {0} uit";
 "You send these in a match. Tap one to take it off." = "Deze stuur je tijdens een partij. Tik er een aan om die weg te halen.";
 "You vs {0}" = "Jij tegen {0}";
 "You vs {0} {1}s" = "Jij tegen {0} {1}s";
+"You watch this one." = "Deze keer kijk je mee.";
 "You were signed out because your account signed in on another device." = "Je bent uitgelogd omdat je account op een ander apparaat is ingelogd.";
 "You were signed out. Sign in again to make this pitch." = "Je bent uitgelogd. Log opnieuw in om dit veld te maken.";
 "You win" = "Jij wint";
@@ -2600,6 +2608,7 @@
 "{0}  PUNISHMENT KUBB {1} OF {2}" = "{0}  STRAFKUBB {1} VAN {2}";
 "{0}  RAISE {1} OF {2}" = "{0}  RECHTZETTEN {1} VAN {2}";
 "{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBS TE PLAATSEN";
+"{0} (away)" = "{0} (afwezig)";
 "{0} BADGES" = "{0} BADGES";
 "{0} BASE {1}" = "{0} {1} OP DE BASISLIJN";
 "{0} Blocked {1}" = "{0} {1} tegengehouden";
@@ -2623,11 +2632,13 @@
 "{0} behind" = "{0} achter";
 "{0} beta bonus" = "{0} bètabonus";
 "{0} bots" = "Bots: {0}";
+"{0} can start the next one" = "{0} kan de volgende starten";
 "{0} can win it with a hit" = "{0} kan winnen met een treffer";
 "{0} chip games today" = "{0} partijen met chips vandaag";
 "{0} chips" = "{0} chips";
 "{0} chips. Open the Locker" = "{0} chips. Open het Kluisje";
 "{0} coming" = "{0} onderweg";
+"{0} cracked {1}" = "{0} bezorgde {1} een barst";
 "{0} days ago" = "{0} dagen geleden";
 "{0} degrees" = "{0} graden";
 "{0} degrees down" = "{0} graden omlaag";

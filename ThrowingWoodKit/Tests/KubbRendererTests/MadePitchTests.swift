@@ -68,6 +68,37 @@ private func quick() -> PitchClient.Timing {
     #expect(online.isOpen && online.options["scene"] == "beach")
   }
 
+  /// The pitch a display made for the room (docs/TVOS.md): it opens it and only watches. No
+  /// host and no lobby until the first phone comes, whose pitch it then is.
+  @Test func aDisplayOpensItsPitchAndTheFirstPhoneHostsIt() async throws {
+    let fake = FakePitch()
+    fake.quick = true
+    let made = PitchMade(scene: "beach", open: false, name: nil, quick: true)
+    let display = try OnlinePitch(
+      url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)).observing(true), create: true,
+      name: "Calm Cedar", appVersion: "0.0-test", store: TestID("Display_Member"), timing: quick(),
+      defaults: UserDefaults(suiteName: "made-\(UUID().uuidString)")!, factory: fake.factory,
+      cards: PitchCards(current: { nil }, renew: { nil }), made: made, clock: clock)
+    defer { display.close() }
+    display.isScreen()
+    display.connect()
+    try await soon { display.stage == .lobby }
+    #expect(display.pitch.status == .open && !display.isHost && display.pitch.host == nil)
+    #expect(display.pitch.document == .null, "it writes nothing")
+
+    let phone = try maker(fake, made: made)
+    defer { phone.close() }
+    phone.connect()
+    try await soon { phone.isHost && display.options["scene"] == "beach" }
+    #expect(display.pitch.host == "Host_Member" && !display.isHost && display.stage == .lobby)
+    #expect(phone.members.map(\.id) == ["Host_Member"] && phone.watchers.isEmpty, "a screen is no watcher")
+
+    // the phone goes: the display is still there, for the next
+    await phone.leave()
+    try await soon { display.pitch.host == nil }
+    #expect(display.stage == .lobby)
+  }
+
   /// A pitch made with no record (the Apple TV's own, and a phone's where the api makes
   /// none) that joins again before its first lobby landed, a drop or the emotes coming on:
   /// it is still this device's to lay out, never "This pitch is gone."

@@ -35,14 +35,13 @@ import Testing
 
   private func pitch(_ variant: String) -> FakePitch {
     let fake = FakePitch()
-    fake.isMode = true
     fake.doc = JSONText(#"{"variant":"\#(variant)","settings":{"scene":"\#(PitchClient.modeScenes[variant]!)"}}"#)
     fake.v = 1
     return fake
   }
 
   private func room(_ fake: FakePitch, _ id: String, _ name: String, _ variant: String, innings: Int = 6,
-                    watch: Bool = false, kept: Kept? = nil) async throws -> BaseballPitch {
+                    watch: Bool = false, asGuest: Bool = false, kept: Kept? = nil) async throws -> BaseballPitch {
     let source = try EngineCatalog.development()
     let keeper = CardKeeper(ask: { _, _ in ("tw1.\(name).snow.SE", Date().addingTimeInterval(3600)) })
     _ = await keeper.ensure()
@@ -56,9 +55,9 @@ import Testing
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)).observing(watch), create: !watch,
       name: name, appVersion: "0.0-test", store: RoomID(id), observerStore: RoomID(id), timing: timing, defaults: defaults,
       identities: kept, factory: fake.factory, catalog: EngineCatalog(newest: source.newestDirectory), variant: variant,
-      cards: PitchCards(current: { keeper.current() }, renew: { await keeper.renew() },
-                        elsewhere: { keeper.elsewhere }, none: { keeper.none }))
-    let room = try BaseballPitch(online: online, accountID: id, lag: 0, defaults: defaults)
+      cards: asGuest ? .guest : PitchCards(current: { keeper.current() }, renew: { await keeper.renew() },
+                                           elsewhere: { keeper.elsewhere }, none: { keeper.none }))
+    let room = try BaseballPitch(online: online, accountID: asGuest ? nil : id, lag: 0, defaults: defaults)
     room.joinWait = .seconds(300)
     try await room.enter(innings: innings)
     return room
@@ -73,7 +72,7 @@ import Testing
     try await soon { ModeLobbyState(a)?.mine == true }
     var state = try #require(ModeLobbyState(a))
     #expect(state.title == "Send the link to a friend")
-    #expect(state.line == "The game starts when they open it and sign in. Leave any time: it waits in Games.")
+    #expect(state.line == "The game starts when they open it. Leave any time: it waits in Games.")
     #expect(state.places == [.init(name: "Brave", you: true, face: .card(king: "snow")), nil])
     #expect(state.shares && state.picks && state.offersOther && !state.starts)
     #expect(state.innings == 8, "the ones picked last")
@@ -95,6 +94,28 @@ import Testing
     try await soon { ModeLobbyState(again)?.mine == true }
     let state = try #require(ModeLobbyState(again))
     #expect(state.title == "Send the link to a friend" && state.shares && state.innings == 7)
+  }
+
+  /// With no account the same: a place by their own name, the game, and their seat again.
+  @Test(arguments: ["baseball", "power", "speed"]) func aGuestPlaysAndIsWatchedLikeAnybody(_ mode: String) async throws {
+    let fake = pitch(mode), kept = Kept()
+    let a = try await room(fake, host, "Brave Birch", mode, asGuest: true, kept: kept)
+    try await soon { ModeLobbyState(a)?.mine == true }
+    let state = try #require(ModeLobbyState(a))
+    #expect(state.places == [.init(name: "Brave Birch", you: true, face: .guest), nil])
+    #expect(state.shares && state.offersOther && a.guest && a.accountID == nil)
+    let b = try await room(fake, guest, "Lucky Larch", mode, asGuest: true)
+    let c = try await room(fake, "Watch_Member_003", "Quiet", mode, watch: true, asGuest: true)
+    defer { b.close(); c.close() }
+    try await soon { [a, b, c].allSatisfy { $0.online.stage == .match } }
+    #expect(a.side == "A" && b.side == "B" && c.side == nil)
+    #expect(c.online.sideName("A") == "Brave Birch" && c.online.sideName("B") == "Lucky Larch")
+    #expect(fake.links.allSatisfy { $0.sent("join").allSatisfy { $0["card"] == nil && $0["variant"]?.string == mode } })
+    #expect(!a.online.emotes.may, "emotes are an account's")
+    a.close()
+    let again = try await room(fake, host, "Brave Birch", mode, asGuest: true, kept: kept)
+    defer { again.close() }
+    try await soon { again.online.stage == .match && again.side == "A" }
   }
 
   /// The friend's page says the same, and START is only the host's, once a game could not

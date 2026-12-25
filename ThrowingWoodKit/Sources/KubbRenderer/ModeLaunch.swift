@@ -11,15 +11,26 @@ extension Optional where Wrapped == ModeLaunch {
 }
 
 /// The shared pitch a mode's screen has open now, nil for none.
-@MainActor final class ModeRoom { var code: String? }
+@MainActor final class ModeRoom {
+  var code: String?
+  weak var online: OnlinePitch?
+  /// The one a guest left to sign in.
+  var back: PitchLink?
+}
 
 /// Invitations and in-progress games bypass discovery, and open in a paused mode too: the
 /// pitch server says who still has a seat in its match.
 @MainActor public struct ModeLaunch: Identifiable {
   public nonisolated let id = UUID()
   public var followingHost = false
+  /// A room's display watches it (an Apple TV): its lobby shows the pitch's code, and
+  /// nobody's name stands for the display.
+  public var screen = false
   /// Home's "Play a friend": the mode opens on its shared pitch.
   public var friend = false
+  /// Someone else's link on a device that has never thrown: the pitch is seen first
+  /// (`ModeWelcome`).
+  public var welcomes = false
   /// GAMES on a shared pitch: Home's Games tab. Nil where there is none (a TV).
   public var games: (@MainActor () -> Void)?
   /// RESUME in Games: straight into this kept game (a `HandGame.Mode`).
@@ -42,6 +53,8 @@ extension Optional where Wrapped == ModeLaunch {
   private var displayAPI: AccountAPI?
   private var displayLanguage: LanguageSettings?
   private var television: (@MainActor () -> Account?)?
+  /// A TV's: how it asks about a pitch, and who is signed in there, nil for nobody. It
+  /// watches with neither.
   public mutating func display(api: AccountAPI, language: LanguageSettings, player: @escaping @MainActor () -> Account?) {
     displayAPI = api
     displayLanguage = language
@@ -51,13 +64,17 @@ extension Optional where Wrapped == ModeLaunch {
   /// The pitch on this screen: the one it was opened with, or since then one made or joined
   /// inside the mode, so its alert is not shown over itself.
   public var pitchCode: String? { room.code ?? link?.code }
+  public var pitch: OnlinePitch? { room.online }
+  /// Where a guest who went to sign in comes back to: the pitch they were on.
+  public var signedInTo: PitchLink? { room.back }
   let room = ModeRoom()
   let link: PitchLink?
   let lag: TimeInterval
   let exit: @MainActor (_ learned: Bool, _ wantsAccount: Bool) -> Void
   public var lesson: Bool { variant == "lesson" }
-  /// Signed in with no profile yet (LATER on a new account's card): no shared pitch takes them.
-  var needsProfile: Bool { player.map { $0.card == nil } == true }
+  /// Shared pitches here, for a guest as for an account: not in an app that has to update
+  /// first, which is given no store.
+  var sharesPitches: Bool { !lesson && (client != nil || link?.observe == true) }
   var canStart: Bool { lesson || access.offers(variant) }
   var title: String { Self.title(variant) }
   var beta: Bool { access.isBeta(variant) }
@@ -121,7 +138,7 @@ extension Optional where Wrapped == ModeLaunch {
   public static func choices(access: ModeAccess, player: Account?, defaults: UserDefaults = .standard) -> [String] {
     ModeAccess.modes.filter { id in
       (access.returning && access.offers(id)) || hasSave(id, player: player)
-        || player.map { BaseballPlayer.recent(id, owner: $0.id, defaults: defaults) != nil } == true
+        || BaseballPlayer.recent(id, owner: player?.id, defaults: defaults) != nil
     }
   }
 

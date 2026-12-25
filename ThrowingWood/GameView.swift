@@ -297,6 +297,8 @@ struct GameView: View {
             case .placing(let need, let bar, let run): AnyView(PlacingPanel(pitch: pitch, n: need, bar: bar, perform: run))
             case .placingOne(let team, let left, let bar, let place): AnyView(PlaceOnePanel(team: team, left: left, bar: bar, place: place))
             }
+          }, welcome: { [model = self.model] welcome in
+            AnyView(GeometryReader { g in ModeWelcomeCard(model: model, welcome: welcome).environment(\.screenGeometry, screen(g)) })
           })
         .id(route.id)
         .interactiveDismissDisabled()

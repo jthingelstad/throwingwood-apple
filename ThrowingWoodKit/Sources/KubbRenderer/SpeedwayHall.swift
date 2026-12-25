@@ -139,7 +139,7 @@ struct SpeedBoard: Equatable, Decodable, Sendable {
 
 extension Painter {
   /// The hall, its floor and its boards, under the pitch's own lines, marks and pieces.
-  func speedway(_ board: SpeedBoard?, turned: Bool) {
+  func speedway(_ board: SpeedBoard?, turned: Bool, across: Bool = false) {
     let S = SpeedwayHall.self, paint = SpeedwayColors.self
     let field = PitchField.plain, half = field.halfWidth
     func fy(_ y: Double) -> Double { turned ? field.length - y : y }
@@ -160,7 +160,7 @@ extension Painter {
       stroke(line(V3(x, fy(-6), 0), V3(x, fy(S.wallY - 0.5), 0)), paint.floorLine, 2)
     }
     for n in S.lanes {
-      let x = fx(Double(n) * S.spacing), tone = board?.sides[n]?.colour ?? paint.lane(n)
+      let x = fx(Double(across ? -n : n) * S.spacing), tone = board?.sides[n]?.colour ?? paint.lane(n)
       for i in 0..<5 {
         let x0 = x - half + Double(i) * half * 2 / 5
         strip(x0, 0, x0 + half * 2 / 5, field.length, i % 2 == 0 ? paint.turfStripe : paint.turf)
@@ -189,7 +189,7 @@ extension Painter {
     let said = board?.still != nil && board?.lit == 0
     #endif
     for n in S.lanes where n != 0 || !said {
-      timingBoard(n, at: V3(fx(Double(n) * S.spacing), fy(12.2), 0), board, turned: turned)
+      timingBoard(n, at: V3(fx(Double(across ? -n : n) * S.spacing), fy(12.2), 0), board, turned: turned)
     }
   }
 

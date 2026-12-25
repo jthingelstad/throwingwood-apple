@@ -50,8 +50,11 @@ locked, each with "Finish a game of Kubb to open this mode.", until a finished m
 mode, a throw made before 4.0, or games on their account (the web's docs/MODES.md "Who may
 open one"). A throw or a lesson with 4.0's hand opens nothing; a link or an invitation does. The local API can pause modes
 with KUBB_DEV_DISABLED_MODES=power. The TV watches shared modes and
-plays local games. A player may invite a friend or resume from Your games
-on iPhone, iPad or Mac. An observer never advances a turn. For a test run:
+plays local games. A player may invite a friend or resume from Games
+on iPhone, iPad or Mac, with an account or as a guest: a guest makes a Quick Pitch
+(`POST pitches { quick, variant }`), its seat is this device's member id and key
+(`BaseballPlayer`, a guest's kept apart from an account's), and Games lists what this device
+played (`GuestModeGames`). An observer never advances a turn. For a test run:
 
 - Launch the normal scheme against the local services. Finish or resign an
   ordinary game, then return Home. Try the guided hand, automatic language

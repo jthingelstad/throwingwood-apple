@@ -142,7 +142,7 @@ public struct PitchMade: Equatable, Sendable {
 
 /// What MAKE THE PITCH sends (`POST pitches`, the web's `pitchBody`): a Quick Pitch is its
 /// name and scene alone; a lasting one its mode, a point only when nearby, a PIN only when
-/// given.
+/// given. A game mode's names the mode, and stands in the mode's own scene.
 public struct PitchMaking: Equatable, Sendable {
   public var name: String?
   public var scene: String
@@ -150,6 +150,14 @@ public struct PitchMaking: Equatable, Sendable {
   public var pin: String?
   public var point: PitchPoint?
   public var quick: Bool
+  public var plays = PitchGame.kubb
+  /// A pitch to play a friend on, Invite only, asked for with nothing picked: a mode's
+  /// PLAY A FRIEND, and where PLAY SOMETHING ELSE takes everyone. `quick` for a guest.
+  public static func friend(_ plays: PitchGame, quick: Bool) -> PitchMaking {
+    var making = PitchMaking(name: nil, scene: plays.scene, quick: quick)
+    making.plays = plays
+    return making
+  }
   public init(
     name: String?, scene: String, mode: PitchVisibility = .invite, pin: String? = nil, point: PitchPoint? = nil,
     quick: Bool = false
@@ -157,7 +165,7 @@ public struct PitchMaking: Equatable, Sendable {
     (self.name, self.scene, self.mode, self.pin, self.point, self.quick) = (name, scene, mode, pin, point, quick)
   }
   public var body: JS {
-    var fields: [(String, JS)] = [("name", name.map(JS.string) ?? .null), ("scene", .string(scene))]
+    var fields: [(String, JS)] = [("name", name.map(JS.string) ?? .null), ("scene", .string(scene))] + plays.fields
     if quick { return .object(fields + [("quick", .bool(true))]) }
     fields.append(("mode", .string(mode.rawValue)))
     if mode == .nearby, let point { fields.append(("point", point.json)) }
@@ -167,6 +175,10 @@ public struct PitchMaking: Equatable, Sendable {
 }
 
 extension AccountAPI {
+  /// `PitchMaking.friend`: the api's record as it came, with its `variant` and `game`.
+  public func makeFriendPitch(_ plays: PitchGame, quick: Bool) async throws -> JSONNode? {
+    try await send("pitches", method: "POST", body: PitchMaking.friend(plays, quick: quick).body)["pitch"]
+  }
   /// `POST pitches`: the new pitch's record, its `code` the api's.
   public func makePitch(_ making: PitchMaking) async throws -> PitchRecord {
     let reply: JSONNode

@@ -150,11 +150,6 @@ enum TVPressSource { case controller, window, command }
   /// The header's words as last shown (`frame` bumps `revision` when they change).
   @ObservationIgnored private var overlayShown = ""
   @ObservationIgnored private var countedOpen = false
-  @ObservationIgnored var signedPlayer: () -> String? = { nil }
-  @ObservationIgnored var submitResult: ((String, String, @escaping (Int) -> Void) -> Void)?
-  @ObservationIgnored private var recording: CouchRecording?
-  @ObservationIgnored private var matchNumber = 0
-  private(set) var chipsEarned: Int?
   @ObservationIgnored private var controllers: [GCController] = []
   @ObservationIgnored private var connectObserver: NSObjectProtocol?
   @ObservationIgnored private let onLeave: () -> Void
@@ -214,11 +209,7 @@ enum TVPressSource { case controller, window, command }
   private func startMatch(_ s: PitchSession, name: String) throws {
     switch kind {
     case .match(let scene, let level):
-      recording?.discard()
-      recording = signedPlayer().map { CouchRecording(owner: $0) }
-      chipsEarned = nil
-      matchNumber += 1
-      try s.startCouchSolo(name: name, scene: scene, level: level, throw: ThrowChoice.load(.standard), save: recording?.save)
+      try s.startCouchSolo(name: name, scene: scene, level: level, throw: ThrowChoice.load(.standard))
       AppCounter.shared.count(.action(.matchStartedSolo))
     case .practice, nil:
       return
@@ -233,14 +224,6 @@ enum TVPressSource { case controller, window, command }
     if s.engine.minor == "4.1" { HandMilestones.shared.finished() }
     AppCounter.shared.count(.action(.matchFinishedSolo))
     bump()
-    guard let trail = recording else { return }
-    recording = nil
-    guard let message = trail.finish(current: signedPlayer()) else { return }
-    let number = matchNumber
-    submitResult?(trail.owner, message) { [weak self] amount in
-      guard let self, self.matchNumber == number, self.signedPlayer() == trail.owner else { return }
-      self.chipsEarned = amount
-    }
   }
 
   /// Off the TV's pitch: a throw in the air lands, the controllers are let go.
@@ -250,8 +233,6 @@ enum TVPressSource { case controller, window, command }
       do { try s.finishFlight() } catch { onError?(error, #fileID, #line) }
     }
     timed = nil
-    recording?.discard()
-    recording = nil
     for c in controllers {
       c.extendedGamepad?.rightTrigger.pressedChangedHandler = nil
       c.extendedGamepad?.rightShoulder.pressedChangedHandler = nil

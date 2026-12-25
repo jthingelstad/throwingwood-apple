@@ -117,9 +117,6 @@ public enum CountedAction: String, CaseIterable, Sendable {
   // a sign-in that made the account (the api's `made`; iPhone and iPad, the web's name)
   case accountCreated = "account_created"
   // Apple TV
-  case pitchHosted = "pitch_hosted"
-  case playAgain = "play_again"
-  case computerAdded = "computer_added"
   case attractStarted = "attract_started"
   case kioskJoined = "kiosk_joined"
   // an iPad as the pitch display (with the Apple TV's actions above, told apart by platform)

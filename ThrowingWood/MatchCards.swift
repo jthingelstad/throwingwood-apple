@@ -239,10 +239,7 @@ struct ModeMenuCard: View {
     }
     .environment(\.colorScheme, .light)
     .handCard()
-    .fullScreenCover(item: $lesson, onDismiss: { model.feedback.attach(menu.board) }) { launch in
-      ModeGameView(launch: launch, strip: { AnyView(ScoreStrip($0)) }, feel: { model.feedback.attach($0) },
-                   menu: { AnyView(ModeMenuCard(model: model, menu: $0)) })
-    }
+    .modeLesson($lesson, model: model, over: menu.board)
   }
 
   private func card(foot: Bool) -> some View {
@@ -283,6 +280,16 @@ struct ModeMenuCard: View {
         }
         if !foot { VersionFooter(label: menu.board.versionLabel, brief: true) }
       }
+    }
+  }
+}
+
+extension View {
+  /// How to throw over a mode's game, whose board waits behind it.
+  func modeLesson(_ lesson: Binding<ModeLaunch?>, model: GameModel, over board: PitchSession) -> some View {
+    fullScreenCover(item: lesson, onDismiss: { model.feedback.attach(board) }) { launch in
+      ModeGameView(launch: launch, strip: { AnyView(ScoreStrip($0)) }, feel: { model.feedback.attach($0) },
+                   menu: { AnyView(ModeMenuCard(model: model, menu: $0)) })
     }
   }
 }

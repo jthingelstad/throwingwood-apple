@@ -14,6 +14,8 @@ struct ModeSetupCard: View {
     let levelKey: String
   }
   let mode: HomeMode
+  /// For a friend's pitch: no computer to pick a level for.
+  var friend = false
   @Binding var innings: Int
   let start: (HandGame.Mode, _ computer: String) -> Void
   let home: () -> Void
@@ -46,7 +48,7 @@ struct ModeSetupCard: View {
               .accessibilityLabel(game.name)
               .accessibilityIdentifier("hand.game." + game.id)
             Text(game.line).font(.setup(15)).padding(.top, 6)
-            levelRow(game)
+            if !friend { levelRow(game) }
           }
           .padding(10)
           .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.setupInk.opacity(0.2), lineWidth: 2))
@@ -98,36 +100,56 @@ struct ModeSetupCard: View {
 /// Baseball's innings, on the card before a game and on a pitch while its host waits (the
 /// web's src/modes/options.js).
 struct InningsRow: View {
-  let innings: Int
-  let pick: (Int) -> Void
+  let innings: Int, pick: (Int) -> Void
+  var body: some View {
+    SegmentRow(name: gameText("Innings"), id: "hand.innings", narrow: 172, now: innings,
+               choices: (6...9).map { ($0, String($0), ScreenWords.shared.label("\($0) innings")) }, pick: pick)
+  }
+}
+
+/// How well the computers that fill a Kubb 99 play (the web's hall-lobby.js).
+struct ComputersRow: View {
+  let level: String, pick: (String) -> Void
+  var body: some View {
+    SegmentRow(name: gameText("Computers"), id: "hand.level", narrow: 230, now: level,
+               choices: [("beginner", gameText("Beginner")), ("club", gameText("Club")), ("pro", gameText("Pro"))]
+                 .map { ($0.0, $0.1, ModeLobbyCard.computers($0.0)) }, pick: pick)
+  }
+}
+
+/// A name and its choices in one frame, on one line where they fit.
+private struct SegmentRow<Value: Hashable>: View {
+  let name: String, id: String, narrow: CGFloat, now: Value
+  /// What is picked, its words, and what is spoken.
+  let choices: [(Value, String, String)], pick: (Value) -> Void
 
   var body: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 10) {
-        inningsName.fixedSize()
-        inningsChoices.frame(minWidth: 172 * HandScale.of)
+        title.fixedSize()
+        row.frame(minWidth: narrow * HandScale.of)
       }
-      VStack(alignment: .leading, spacing: 6) { inningsName; inningsChoices }
+      VStack(alignment: .leading, spacing: 6) { title; row }
     }
     .setupSection()
   }
-  private var inningsName: some View { Text(gameText("Innings")).font(.setup(16, .bold)).accessibilityHidden(true) }
-  private var inningsChoices: some View {
+  private var title: some View { Text(name).font(.setup(16, .bold)).accessibilityHidden(true) }
+  private var row: some View {
     HStack(spacing: 0) {
-      ForEach(6...9, id: \.self) { count in
-        if count > 6 { Rectangle().fill(Color.setupInk).frame(width: 2) }
-        Button { pick(count) } label: { Text(String(count)).frame(maxWidth: .infinity) }
-          .buttonStyle(SetupChoice(on: innings == count, shape: .segment))
-          .accessibilityLabel(ScreenWords.shared.label("\(count) innings"))
-          .accessibilityAddTraits(innings == count ? .isSelected : [])
-          .accessibilityIdentifier("hand.innings.\(count)")
+      ForEach(choices, id: \.0) { value, words, spoken in
+        if value != choices.first?.0 { Rectangle().fill(Color.setupInk).frame(width: 2) }
+        Button { pick(value) } label: { Text(words).frame(maxWidth: .infinity) }
+          .buttonStyle(SetupChoice(on: now == value, shape: .segment))
+          .accessibilityLabel(spoken)
+          .accessibilityAddTraits(now == value ? .isSelected : [])
+          .accessibilityIdentifier("\(id).\(value)")
       }
     }
     .fixedSize(horizontal: false, vertical: true)
     .clipShape(RoundedRectangle(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.setupInk, lineWidth: 2))
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(gameText("Innings"))
+    .accessibilityLabel(name)
   }
 }
 

@@ -824,26 +824,14 @@ struct LobbyMenu: View {
   }
 }
 
+/// "Play something else": the modes' own card, over the Kubb pitch.
 struct GroupGameCard: View {
   let model: GameModel
 
   var body: some View {
-    OverCard(title: gameText("Play something else"), sub: gameText("Everyone here comes along."),
-             id: "group-games", closer: !model.takingGroup, close: {
-      if !model.takingGroup { model.otherGameOpen = false }
-    }) {
-      if model.takingGroup {
-        Text(gameText("Taking everyone there…")).helperText()
-      } else {
-        ForEach(model.groupGames, id: \.self) { variant in
-          Button { model.takeGroup(variant) } label: {
-            Text(ModeLaunch.title(variant)).frame(maxWidth: .infinity)
-          }
-          .buttonStyle(WoodButton())
-          .accessibilityIdentifier("group-game-" + variant)
-        }
-      }
-    }
+    GroupGamesCard(games: model.groupGames, access: model.modes,
+                   staying: { [online = model.online] id in await online?.stayers(to: id) ?? [] },
+                   move: { await model.takeGroup($0) }, back: { model.otherGameOpen = false })
   }
 }
 

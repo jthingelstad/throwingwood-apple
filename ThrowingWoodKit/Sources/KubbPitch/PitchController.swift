@@ -1092,7 +1092,7 @@ import KubbEngine
       typed[id] = n
     }
     var sides: [(String, JS)] = []
-    for side in ["A", "B"] {
+    for side in Self.lanes(lu) {
       let list = (lu["players"]?[side]?.items ?? []).enumerated().map { k, p -> JS in
         let person = p["cpu"]?.bool != true
         let id = p["id"]?.string
@@ -1137,7 +1137,7 @@ import KubbEngine
   func lineupFor(_ lu: JSONNode, _ mm: String) -> JS {
     if Names.typedEngine(mm) { return .raw(lu.raw) }
     var sides: [(String, JS)] = []
-    for side in ["A", "B"] {
+    for side in Self.lanes(lu) {
       let list = (lu["players"]?[side]?.items ?? []).map { p -> JS in
         guard let name = p["name"]?.string, !names.passes(.player, name) else { return .raw(p.raw) }
         return Self.with(p, [("name", .string(names.classic(.player, name)))])
@@ -1152,7 +1152,7 @@ import KubbEngine
   /// they are. The web's classicLineup.
   func classicLineup(_ lu: JSONNode) -> JS {
     var sides: [(String, JS)] = []
-    for side in ["A", "B"] {
+    for side in Self.lanes(lu) {
       let list = (lu["players"]?[side]?.items ?? []).map { p -> JS in
         guard let name = p["name"]?.string else { return .raw(p.raw) }
         let c = names.classic(.player, name)
@@ -1197,6 +1197,9 @@ import KubbEngine
   }
   private var checked: (doc: JSONText, members: JSONText, check: Names.MatchCheck)?
 
+  /// The sides of a line-up or a match, or its lanes: Kubb 99 has up to eight.
+  static func lanes(_ of: JSONNode?) -> [String] { of?["players"]?.members.map(\.key) ?? [] }
+
   /// Every member's name as shown, by id: its presence name unless the engine refuses it
   /// (`names.check` of the lobby), else "Player n" (n its place on its side; a watcher,
   /// its place on the pitch); a player of the match who has left, the match's own name for
@@ -1224,13 +1227,24 @@ import KubbEngine
       let shown = n?.isEmpty == false && !refused.contains("members[\(i)].me.name")
       order.append((id, shown ? n! : Names.playerDefault(place(id, i))))
     }
-    for side in ["A", "B"] {
+    for side in Self.lanes(match) {
       for (k, p) in (match?["players"]?[side]?.items ?? []).enumerated() {
         guard let id = p["id"]?.string, !order.contains(where: { $0.id == id }) else { continue }
         order.append((id, names.shown(.player, p["name"]?.string, fallback: Names.playerDefault(k + 1))))
       }
     }
-    return (Dictionary(order.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }), Names.apart(order))
+    // a race of lanes tells its people apart in the lanes' order, as the race itself does
+    // (RaceScore.toldApart): nobody is "II" in the one and not in the other
+    var apart = order
+    if pitch.plays.isMany {
+      let sides = ["A", "B"].map { lobby?["teams"]?[$0]?.items.compactMap(\.string) ?? [] }
+      let lanes = match == nil
+        ? (0..<max(sides[0].count, sides[1].count)).flatMap { i in sides.compactMap { i < $0.count ? $0[i] : nil } }
+        : Self.lanes(match).sorted().flatMap { match?["players"]?[$0]?.items.compactMap { $0["id"]?.string } ?? [] }
+      let first = lanes.compactMap { id in order.first { $0.id == id } }
+      apart = first + order.filter { one in !lanes.contains(one.id) }
+    }
+    return (Dictionary(order.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }), Names.apart(apart))
   }
 
   /// A member's name as shown (never the text that failed).
@@ -1288,6 +1302,7 @@ import KubbEngine
     else { return nil }
     let lobby = try pitchCall("lobbyOf", [("doc", .raw(pitch.document))])
     let ids = Set(pitch.members.compactMap { $0["id"]?.string })
+    guard !pitch.plays.isMany else { return nil }
     let picked = (try? JSONNode.parse(pitch.document))?["teamNames"]
     for side in ["A", "B"] {
       // people and computer seats together (the web's rollTeamNames)
@@ -1433,7 +1448,7 @@ import KubbEngine
     // The web mode pitch keeps both seats occupied in the engine while a
     // player is away. Presence still tells the UI who disconnected.
     if pitch.variant != nil {
-      for side in ["A", "B"] {
+      for side in Self.lanes(match) {
         for player in match?["players"]?[side]?.items ?? [] {
           if let id = player["id"]?.string, !connected.contains(id) { connected.append(id) }
         }

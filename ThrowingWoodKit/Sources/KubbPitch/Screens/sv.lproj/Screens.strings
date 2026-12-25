@@ -235,6 +235,7 @@
 "All five down. More at midnight." = "Alla fem nere. Fler vid midnatt.";
 "All nine scenes" = "Alla nio miljöer";
 "All square. One baton each again" = "Lika. En kastpinne var igen";
+"All the places are taken" = "Alla platser är tagna";
 "All three levels" = "Alla tre nivåer";
 "All three levels." = "Alla tre nivåer.";
 "All-rounder" = "Allroundspelare";
@@ -324,6 +325,7 @@
 "Beat the Pro bot in different modes." = "Besegra proffsboten i olika spellägen.";
 "Beginner" = "Nybörjare";
 "Beginner Bot" = "Nybörjarbot";
+"Beginner computers" = "Nybörjardatorer";
 "Belgium Flag Bearer" = "Belgisk fanbärare";
 "Best move: " = "Bästa drag: ";
 "Best of 3" = "Bäst av 3";
@@ -389,7 +391,7 @@
 "Cancel" = "Avbryt";
 "Cancel request" = "Avbryt begäran";
 "Cancelled" = "Avbrutet";
-"Cannot come along: {0}. That takes the newest version of the game and being signed in." = "Kan inte följa med: {0}. Det kräver den senaste versionen av spelet och att man är inloggad.";
+"Cannot come along: {0}. That takes the newest version of the game." = "Kan inte följa med: {0}. Det kräver den senaste versionen av spelet.";
 "Cannot continue this match" = "Matchen kan inte fortsätta";
 "Cannot reach the pitch. Reconnecting…" = "Kan inte nå planen. Ansluter igen…";
 "Cannot reach the server" = "Kan inte nå servern";
@@ -464,6 +466,7 @@
 "Closes it." = "Stänger.";
 "Club" = "Klubb";
 "Club Bot" = "Klubbot";
+"Club computers" = "Klubbdatorer";
 "Cold Snap" = "Köldknäpp";
 "Collection" = "Samling";
 "Come throw some wood on {0}." = "Kom och kasta lite på {0}.";
@@ -472,6 +475,8 @@
 "Computer" = "Dator";
 "Computer level" = "Datorns nivå";
 "Computer's speed" = "Datorns hastighet";
+"Computers" = "Datorn";
+"Computers take the empty places." = "Datorn tar de tomma platserna.";
 "Connecting" = "Ansluter";
 "Connecting again…" = "Ansluter igen…";
 "Connecting to the pitch…" = "Ansluter till planen…";
@@ -744,7 +749,6 @@
 "HIGHER DROPS STEEPER. LOWER DRIVES HARDER." = "HÖGRE FALLER BRANTARE. LÄGRE GER MER KRAFT.";
 "HIGHER DROPS STEEPER. LOWER SKIDS IN." = "HÖGRE FALLER BRANTARE. LÄGRE GLIDER IN.";
 "HOME" = "HEM";
-"HOST" = "VÄRD";
 "HOUSE · {0}" = "HUS · {0}";
 "HOW TO THROW" = "SÅ KASTAR DU";
 "Hang On" = "Vänta lite";
@@ -1062,6 +1066,7 @@
 "No answer from the pitch." = "Inget svar från planen.";
 "No answer from the server." = "Inget svar från servern.";
 "No answer." = "Inget svar.";
+"No app or account needed." = "Varken app eller konto behövs.";
 "No badge levels:" = "Inga märkesnivåer:";
 "No badge moment:" = "Inga nya märken:";
 "No badges yet" = "Inga märken än";
@@ -1279,6 +1284,7 @@
 "PLAY AS GUEST" = "SPELA SOM GÄST";
 "PLAY BALL" = "BÖRJA SPELA";
 "PLAY HERE AGAIN" = "SPELA HÄR IGEN";
+"PLAY ON THIS TV" = "SPELA PÅ DEN HÄR TV:N";
 "PLAY SOMETHING ELSE" = "SPELA NÅGOT ANNAT";
 "PLAY THE COMPUTER" = "SPELA MOT DATORN";
 "PLAY {0}" = "SPELA {0}";
@@ -1382,6 +1388,7 @@
 "Playing" = "Pågår";
 "Playing now" = "Spelar nu";
 "Playing on another device" = "Spelar på en annan enhet";
+"Playing online is closed for now. Try again later." = "Spel online är stängt just nu. Försök igen senare.";
 "Plays like a beginner" = "Spelar som en nybörjare";
 "Plays like a club player" = "Spelar som en klubbspelare";
 "Plays like a pro" = "Spelar som ett proffs";
@@ -1406,6 +1413,7 @@
 "Privacy policy" = "Integritetspolicy";
 "Pro" = "Proffs";
 "Pro Bot" = "Proffsbot";
+"Pro computers" = "Proffsdatorer";
 "Profile" = "Profil";
 "Pull up stakes at {0}?" = "Ta bort planen {0}?";
 "Punishment kubb" = "Straffkubb";
@@ -1533,7 +1541,6 @@
 "SOMETHING ELSE" = "NÅGOT ANNAT";
 "SPIN" = "SKRUV";
 "STAND" = "KASTPOSITION";
-"START" = "STARTA";
 "START A PITCH" = "SKAPA PLAN";
 "START A QUICK PITCH" = "SKAPA SNABBPLAN";
 "START ON {0}" = "STARTA PÅ {0}";
@@ -1635,7 +1642,6 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Logga in för att spara matchen, få märken och följa {0}.";
 "Sign in to keep your games." = "Logga in för att spara dina spel.";
 "Sign in to make a pitch that lasts." = "Logga in för att skapa en plan som finns kvar.";
-"Sign in to play with a friend." = "Logga in för att spela med en vän.";
 "Sign in to put this pitch in Pitches near me." = "Logga in för att visa planen i Planer nära mig.";
 "Sign in to see where you played." = "Logga in för att se var du spelat.";
 "Sign in to set this pitch's place." = "Logga in för att ange planens plats.";
@@ -1712,6 +1718,7 @@
 "Start / right button" = "Start / höger knapp";
 "Start 10 games." = "Starta 10 spel.";
 "Start again" = "Börja om";
+"Start when everyone is here" = "Starta när alla är här";
 "Starting a new match will replace your saved game." = "Om du startar en ny match ersätts den sparade matchen.";
 "Starting the match…" = "Startar matchen…";
 "Steam code" = "Steam-kod";
@@ -1751,6 +1758,7 @@
 "TAPPED TOO SOON" = "TRYCKTE FÖR TIDIGT";
 "TEAM A {0} · TEAM B {1}" = "LAG A {0} · LAG B {1}";
 "THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE." = "MATCHEN PÅGÅR. DU TITTAR PÅ. VÄLJ LAG INFÖR NÄSTA MATCH.";
+"THE RACE IS ON: YOU ARE WATCHING. YOU ARE IN THE NEXT ONE." = "LOPPET PÅGÅR. DU TITTAR PÅ. DU ÄR MED I NÄSTA.";
 "THIS MATCH IS OUT OF STEP." = "MATCHEN ÄR UR TAKT.";
 "THIS PITCH'S GAMES" = "SPEL PÅ DEN HÄR PLANEN";
 "THROW" = "KASTA";
@@ -1876,7 +1884,8 @@
 "The game file" = "Spelfilen";
 "The game is about to start." = "Spelet börjar snart.";
 "The game shows here when it starts." = "Spelet visas här när det börjar.";
-"The game starts when they open it and sign in. Leave any time: it waits in Games." = "Spelet börjar när de öppnar länken och loggar in. Du kan gå när du vill. Spelet väntar under Spel.";
+"The game starts when they open it. Leave any time: it waits in Games." = "Spelet börjar när de öppnar länken. Du kan gå när du vill. Spelet väntar under Spel.";
+"The game starts when they open it. The link ends a day after everyone leaves." = "Spelet börjar när de öppnar länken. Länken slutar gälla ett dygn efter att alla lämnat planen.";
 "The game stopped" = "Spelet stannade";
 "The game you had going could not be read on this device. Start a new one." = "Den här enheten kunde inte läsa ditt pågående spel. Starta ett nytt.";
 "The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device." = "Matcher du har spelat på en plan på den här enheten, nyaste först. Varje match har en länk för att se den igen eller dela den. Listan stannar på enheten.";
@@ -2228,6 +2237,7 @@
 "Waiting for the host to start the next match." = "Väntar på att värden ska starta nästa match.";
 "Waiting for the others" = "Väntar på de andra";
 "Waiting for {0}" = "Väntar på {0}";
+"Waiting for {0} to start" = "Väntar på att {0} ska starta";
 "Waiting for {0} to start the match." = "Väntar på att {0} ska starta matchen.";
 "Walk-Off" = "Avgörande poäng";
 "Walk-off" = "Avgörande poäng";
@@ -2245,7 +2255,6 @@
 "Watching " = "Tittar på ";
 "Watching  " = "Tittar  ";
 "Watching · {0}" = "Tittar · {0}";
-"We could not look up your account just now. Check your connection and try again." = "Kunde inte hämta ditt konto just nu. Kontrollera anslutningen och försök igen.";
 "We could not see who you are" = "Vi kunde inte se vem du är";
 "We couldn’t verify approval. Check the game." = "Vi kunde inte verifiera godkännandet. Kontrollera spelet.";
 "We send a six-digit code to your email. No player ever sees your email." = "Vi skickar en sexsiffrig kod till din e-post. Ingen spelare ser din adress.";
@@ -2309,7 +2318,6 @@
 "YOUR CHIPS" = "DINA MARKER";
 "YOUR CHOICE" = "DITT VAL";
 "YOUR ONLINE GAMES" = "DINA ONLINEMATCHER";
-"YOUR PITCHES" = "DINA PLANER";
 "YOUR RAISE" = "RES DINA KUBBAR";
 "YOUR THROW" = "DITT KAST";
 "YOUR THROW TO GO" = "DITT ÖPPNINGSKAST";
@@ -2343,13 +2351,13 @@
 "You left the race" = "Du lämnade loppet";
 "You lost" = "Du förlorade";
 "You made this pitch" = "Du skapade den här planen";
-"You need a free account to play together." = "Du behöver ett gratiskonto för att spela tillsammans.";
 "You played {0}" = "Dina spel: {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "Du tog bort planen. Spelen finns kvar i varje spelares historik.";
 "You put {0} out" = "Du slog ut {0}";
 "You send these in a match. Tap one to take it off." = "Dessa kan du skicka i en match. Tryck för att ta bort en.";
 "You vs {0}" = "Du mot {0}";
 "You vs {0} {1}s" = "Du mot {0} {1}tar";
+"You watch this one." = "Du tittar på den här gången.";
 "You were signed out because your account signed in on another device." = "Du loggades ut eftersom ditt konto loggade in på en annan enhet.";
 "You were signed out. Sign in again to make this pitch." = "Du loggades ut. Logga in igen för att skapa planen.";
 "You win" = "Du vinner";
@@ -2600,6 +2608,7 @@
 "{0}  PUNISHMENT KUBB {1} OF {2}" = "{0}  STRAFFKUBB {1} AV {2}";
 "{0}  RAISE {1} OF {2}" = "{0}  RES {1} AV {2}";
 "{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBAR ATT PLACERA";
+"{0} (away)" = "{0} (borta)";
 "{0} BADGES" = "{0} MÄRKEN";
 "{0} BASE {1}" = "{0} BAS {1}";
 "{0} Blocked {1}" = "{0} Blockerade {1}";
@@ -2623,11 +2632,13 @@
 "{0} behind" = "{0} efter";
 "{0} beta bonus" = "{0} betabonus";
 "{0} bots" = "{0} bottar";
+"{0} can start the next one" = "{0} kan starta nästa";
 "{0} can win it with a hit" = "{0} kan vinna med en träff";
 "{0} chip games today" = "{0} matcher ger marker idag";
 "{0} chips" = "{0} marker";
 "{0} chips. Open the Locker" = "{0} marker. Öppna skåpet";
 "{0} coming" = "{0} på väg";
+"{0} cracked {1}" = "{0} spräckte planen för {1}";
 "{0} days ago" = "för {0} dagar sedan";
 "{0} degrees" = "{0} grader";
 "{0} degrees down" = "{0} grader nedåt";

@@ -59,7 +59,7 @@ import XCTest
       XCUIRemote.shared.press(.select)
     }
     let row = app.buttons["tv-mode-play"]
-    XCTAssertTrue(row.waitForExistence(timeout: 30), home)
+    XCTAssertTrue(homeFocus(app) && row.waitForExistence(timeout: 30), home)
     if scene == "baseball" { take("home") }
     choose(row)
     choose(app.buttons["hand.resume"])

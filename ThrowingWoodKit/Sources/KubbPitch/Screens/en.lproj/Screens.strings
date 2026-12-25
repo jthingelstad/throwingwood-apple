@@ -235,6 +235,7 @@
 "All five down. More at midnight." = "All five down. More at midnight.";
 "All nine scenes" = "All nine scenes";
 "All square. One baton each again" = "All square. One baton each again";
+"All the places are taken" = "All the places are taken";
 "All three levels" = "All three levels";
 "All three levels." = "All three levels.";
 "All-rounder" = "All-rounder";
@@ -324,6 +325,7 @@
 "Beat the Pro bot in different modes." = "Beat the Pro bot in different modes.";
 "Beginner" = "Beginner";
 "Beginner Bot" = "Beginner Bot";
+"Beginner computers" = "Beginner computers";
 "Belgium Flag Bearer" = "Belgium Flag Bearer";
 "Best move: " = "Best move: ";
 "Best of 3" = "Best of 3";
@@ -389,7 +391,7 @@
 "Cancel" = "Cancel";
 "Cancel request" = "Cancel request";
 "Cancelled" = "Cancelled";
-"Cannot come along: {0}. That takes the newest version of the game and being signed in." = "Cannot come along: {0}. That takes the newest version of the game and being signed in.";
+"Cannot come along: {0}. That takes the newest version of the game." = "Cannot come along: {0}. That takes the newest version of the game.";
 "Cannot continue this match" = "Cannot continue this match";
 "Cannot reach the pitch. Reconnecting…" = "Cannot reach the pitch. Reconnecting…";
 "Cannot reach the server" = "Cannot reach the server";
@@ -464,6 +466,7 @@
 "Closes it." = "Closes it.";
 "Club" = "Club";
 "Club Bot" = "Club Bot";
+"Club computers" = "Club computers";
 "Cold Snap" = "Cold Snap";
 "Collection" = "Collection";
 "Come throw some wood on {0}." = "Come throw some wood on {0}.";
@@ -472,6 +475,8 @@
 "Computer" = "Computer";
 "Computer level" = "Computer level";
 "Computer's speed" = "Computer's speed";
+"Computers" = "Computers";
+"Computers take the empty places." = "Computers take the empty places.";
 "Connecting" = "Connecting";
 "Connecting again…" = "Connecting again…";
 "Connecting to the pitch…" = "Connecting to the pitch…";
@@ -744,7 +749,6 @@
 "HIGHER DROPS STEEPER. LOWER DRIVES HARDER." = "HIGHER DROPS STEEPER. LOWER DRIVES HARDER.";
 "HIGHER DROPS STEEPER. LOWER SKIDS IN." = "HIGHER DROPS STEEPER. LOWER SKIDS IN.";
 "HOME" = "HOME";
-"HOST" = "HOST";
 "HOUSE · {0}" = "HOUSE · {0}";
 "HOW TO THROW" = "HOW TO THROW";
 "Hang On" = "Hang On";
@@ -1062,6 +1066,7 @@
 "No answer from the pitch." = "No answer from the pitch.";
 "No answer from the server." = "No answer from the server.";
 "No answer." = "No answer.";
+"No app or account needed." = "No app or account needed.";
 "No badge levels:" = "No badge levels:";
 "No badge moment:" = "No badge moment:";
 "No badges yet" = "No badges yet";
@@ -1279,6 +1284,7 @@
 "PLAY AS GUEST" = "PLAY AS GUEST";
 "PLAY BALL" = "PLAY BALL";
 "PLAY HERE AGAIN" = "PLAY HERE AGAIN";
+"PLAY ON THIS TV" = "PLAY ON THIS TV";
 "PLAY SOMETHING ELSE" = "PLAY SOMETHING ELSE";
 "PLAY THE COMPUTER" = "PLAY THE COMPUTER";
 "PLAY {0}" = "PLAY {0}";
@@ -1382,6 +1388,7 @@
 "Playing" = "Playing";
 "Playing now" = "Playing now";
 "Playing on another device" = "Playing on another device";
+"Playing online is closed for now. Try again later." = "Playing online is closed for now. Try again later.";
 "Plays like a beginner" = "Plays like a beginner";
 "Plays like a club player" = "Plays like a club player";
 "Plays like a pro" = "Plays like a pro";
@@ -1406,6 +1413,7 @@
 "Privacy policy" = "Privacy policy";
 "Pro" = "Pro";
 "Pro Bot" = "Pro Bot";
+"Pro computers" = "Pro computers";
 "Profile" = "Profile";
 "Pull up stakes at {0}?" = "Pull up stakes at {0}?";
 "Punishment kubb" = "Punishment kubb";
@@ -1533,7 +1541,6 @@
 "SOMETHING ELSE" = "SOMETHING ELSE";
 "SPIN" = "SPIN";
 "STAND" = "STAND";
-"START" = "START";
 "START A PITCH" = "START A PITCH";
 "START A QUICK PITCH" = "START A QUICK PITCH";
 "START ON {0}" = "START ON {0}";
@@ -1635,7 +1642,6 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Sign in to keep this game, earn badges and follow {0}.";
 "Sign in to keep your games." = "Sign in to keep your games.";
 "Sign in to make a pitch that lasts." = "Sign in to make a pitch that lasts.";
-"Sign in to play with a friend." = "Sign in to play with a friend.";
 "Sign in to put this pitch in Pitches near me." = "Sign in to put this pitch in Pitches near me.";
 "Sign in to see where you played." = "Sign in to see where you played.";
 "Sign in to set this pitch's place." = "Sign in to set this pitch's place.";
@@ -1712,6 +1718,7 @@
 "Start / right button" = "Start / right button";
 "Start 10 games." = "Start 10 games.";
 "Start again" = "Start again";
+"Start when everyone is here" = "Start when everyone is here";
 "Starting a new match will replace your saved game." = "Starting a new match will replace your saved game.";
 "Starting the match…" = "Starting the match…";
 "Steam code" = "Steam code";
@@ -1751,6 +1758,7 @@
 "TAPPED TOO SOON" = "TAPPED TOO SOON";
 "TEAM A {0} · TEAM B {1}" = "TEAM A {0} · TEAM B {1}";
 "THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE." = "THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE.";
+"THE RACE IS ON: YOU ARE WATCHING. YOU ARE IN THE NEXT ONE." = "THE RACE IS ON: YOU ARE WATCHING. YOU ARE IN THE NEXT ONE.";
 "THIS MATCH IS OUT OF STEP." = "THIS MATCH IS OUT OF STEP.";
 "THIS PITCH'S GAMES" = "THIS PITCH'S GAMES";
 "THROW" = "THROW";
@@ -1876,7 +1884,8 @@
 "The game file" = "The game file";
 "The game is about to start." = "The game is about to start.";
 "The game shows here when it starts." = "The game shows here when it starts.";
-"The game starts when they open it and sign in. Leave any time: it waits in Games." = "The game starts when they open it and sign in. Leave any time: it waits in Games.";
+"The game starts when they open it. Leave any time: it waits in Games." = "The game starts when they open it. Leave any time: it waits in Games.";
+"The game starts when they open it. The link ends a day after everyone leaves." = "The game starts when they open it. The link ends a day after everyone leaves.";
 "The game stopped" = "The game stopped";
 "The game you had going could not be read on this device. Start a new one." = "The game you had going could not be read on this device. Start a new one.";
 "The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device." = "The games you played on a pitch on this device, newest first. Each has its own link to watch it again or share it. The list stays on this device.";
@@ -2228,6 +2237,7 @@
 "Waiting for the host to start the next match." = "Waiting for the host to start the next match.";
 "Waiting for the others" = "Waiting for the others";
 "Waiting for {0}" = "Waiting for {0}";
+"Waiting for {0} to start" = "Waiting for {0} to start";
 "Waiting for {0} to start the match." = "Waiting for {0} to start the match.";
 "Walk-Off" = "Walk-Off";
 "Walk-off" = "Walk-off";
@@ -2245,7 +2255,6 @@
 "Watching " = "Watching ";
 "Watching  " = "Watching  ";
 "Watching · {0}" = "Watching · {0}";
-"We could not look up your account just now. Check your connection and try again." = "We could not look up your account just now. Check your connection and try again.";
 "We could not see who you are" = "We could not see who you are";
 "We couldn’t verify approval. Check the game." = "We couldn’t verify approval. Check the game.";
 "We send a six-digit code to your email. No player ever sees your email." = "We send a six-digit code to your email. No player ever sees your email.";
@@ -2309,7 +2318,6 @@
 "YOUR CHIPS" = "YOUR CHIPS";
 "YOUR CHOICE" = "YOUR CHOICE";
 "YOUR ONLINE GAMES" = "YOUR ONLINE GAMES";
-"YOUR PITCHES" = "YOUR PITCHES";
 "YOUR RAISE" = "YOUR RAISE";
 "YOUR THROW" = "YOUR THROW";
 "YOUR THROW TO GO" = "YOUR THROW TO GO";
@@ -2343,13 +2351,13 @@
 "You left the race" = "You left the race";
 "You lost" = "You lost";
 "You made this pitch" = "You made this pitch";
-"You need a free account to play together." = "You need a free account to play together.";
 "You played {0}" = "You played {0}";
 "You pulled up stakes. Its games stay in each player's game log." = "You pulled up stakes. Its games stay in each player's game log.";
 "You put {0} out" = "You put {0} out";
 "You send these in a match. Tap one to take it off." = "You send these in a match. Tap one to take it off.";
 "You vs {0}" = "You vs {0}";
 "You vs {0} {1}s" = "You vs {0} {1}s";
+"You watch this one." = "You watch this one.";
 "You were signed out because your account signed in on another device." = "You were signed out because your account signed in on another device.";
 "You were signed out. Sign in again to make this pitch." = "You were signed out. Sign in again to make this pitch.";
 "You win" = "You win";
@@ -2600,6 +2608,7 @@
 "{0}  PUNISHMENT KUBB {1} OF {2}" = "{0}  PUNISHMENT KUBB {1} OF {2}";
 "{0}  RAISE {1} OF {2}" = "{0}  RAISE {1} OF {2}";
 "{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBS TO PLACE";
+"{0} (away)" = "{0} (away)";
 "{0} BADGES" = "{0} BADGES";
 "{0} BASE {1}" = "{0} BASE {1}";
 "{0} Blocked {1}" = "{0} Blocked {1}";
@@ -2623,11 +2632,13 @@
 "{0} behind" = "{0} behind";
 "{0} beta bonus" = "{0} beta bonus";
 "{0} bots" = "{0} bots";
+"{0} can start the next one" = "{0} can start the next one";
 "{0} can win it with a hit" = "{0} can win it with a hit";
 "{0} chip games today" = "{0} chip games today";
 "{0} chips" = "{0} chips";
 "{0} chips. Open the Locker" = "{0} chips. Open the Locker";
 "{0} coming" = "{0} coming";
+"{0} cracked {1}" = "{0} cracked {1}";
 "{0} days ago" = "{0} days ago";
 "{0} degrees" = "{0} degrees";
 "{0} degrees down" = "{0} degrees down";

@@ -170,6 +170,7 @@ extension RaceClock {
   private struct Others: Decodable {
     struct Lane: Decodable { let items: [Piece] }
     let lanes: [String: Lane]
+    let items: [Piece]?
     let view: String?
   }
 
@@ -179,8 +180,8 @@ extension RaceClock {
   /// pitch as it was and never stops a race.
   func look(_ board: PitchSession, race: RaceScore?, flying: Bool = true, now: TimeInterval) {
     // your own baton in the air holds the board's need back, not the rivals
-    guard let race = race?.phase == "over" ? race : latest ?? race else { beside = [:]; return }
-    let me = race.lane ?? "A", frame = board.scene.neighboursTurned ? "B" : "A"
+    guard let race = race?.phase == "over" ? race : latest ?? race else { (beside, watched) = ([:], nil); return }
+    let frame = board.scene.neighboursTurned ? "B" : "A"
     let engine = board.engine
     rivals.reduced = board.reduceMotion
     rivals.ask = !flying ? nil : { lane, s in
@@ -192,21 +193,29 @@ extension RaceClock {
     // Kubb 99 draws the two who stand beside you
     let time = raced(race, replaying: !flying)
     if race.many != nil { many.look(race, ms: time, now: now, playing: flying && board.playing, replaying: !flying) }
+    // the lane on the screen's own pitch; one that is somebody else's is flown as theirs are
+    let me = race.many == nil ? race.lane ?? "A" : many.side, watching = flying && me != race.lane
     let pair = many.pair.compactMap { $0 }
-    let drawn = race.lanes.filter { $0.key != me && (race.many == nil || pair.contains($0.key)) }
+    let drawn = race.lanes.filter { $0.key == me ? watching : race.many == nil || pair.contains($0.key) }
+    // (the engine's own pitch: your lane's, or for somebody with none the first)
+    let first = race.lane ?? race.lanes.keys.sorted().first
     if drawn.contains(where: { rivals.stale($0, $1, frame: frame) }),
       let text = try? engine.call("view"),
       let others = try? JSONDecoder().decode(Others.self, from: Data(text.utf8)) {
       for (id, lane) in drawn {
-        guard let items = others.lanes[id]?.items else { continue }
+        guard let items = others.lanes[id]?.items ?? (id == first ? others.items : nil) else { continue }
         rivals.take(id, lane, items, frame: others.view == "B" ? "B" : "A", clock: ms, now: now)
       }
     }
+    watched = watching ? rivals.pieces(me, clock: ms, now: now) : nil
     if race.many != nil {
+      if let items = watched {
+        watched = race.painted(items, on: me, me: race.lane, turned: frame == "B", ms: time, reduced: rivals.reduced, tagged: true)
+      }
       beside = Dictionary(uniqueKeysWithValues: SpeedwayHall.lanes.map { ($0, []) })
       for (n, id) in zip([-1, 1], many.pair) {
         guard let id, let items = rivals.pieces(id, clock: ms, now: now) else { continue }
-        beside[n] = race.painted(items, on: id, me: me, turned: frame == "B", ms: time, reduced: rivals.reduced)
+        beside[n] = race.painted(items, on: id, me: race.lane ?? (watching ? nil : me), turned: frame == "B", ms: time, reduced: rivals.reduced)
       }
     } else {
       beside = rivals.pieces(race.other(me), clock: ms, now: now).map { [1: $0] } ?? [:]
@@ -232,8 +241,10 @@ extension RaceClock {
 
   /// Your own pitch in Kubb 99: the sent kubbs in their colours, and the ground under them.
   func dress(_ scene: inout PitchScene, _ race: RaceScore, reduced: Bool, replaying: Bool) {
-    scene.items = many.dress(scene.items, race, turned: scene.neighboursTurned, reduced: reduced,
-                             ms: raced(race, replaying: replaying))
+    if watched == nil {
+      scene.items = many.dress(scene.items, race, turned: scene.neighboursTurned, reduced: reduced,
+                               ms: raced(race, replaying: replaying))
+    }
     scene.speedField = many.field(race, reduced: reduced)
   }
 }
@@ -264,7 +275,7 @@ extension Painter {
     let S = SpeedwayHall.self, turned = scene.neighboursTurned
     let eye = projection.c.eye, forward = projection.c.forward
     let screen = projection.viewport.insetBy(dx: -24, dy: -24)
-    let placed = S.lanes.filter { $0 != 0 }.map { (n: $0, x: Double(turned ? -$0 : $0) * S.spacing) }
+    let placed = S.lanes.filter { $0 != 0 }.map { (n: $0, x: Double(turned != scene.rivalAcross ? -$0 : $0) * S.spacing) }
     func depth(_ x: Double) -> Double { dot(V3(x, 4, 0) - eye, forward) }
     for (n, x) in placed.sorted(by: { depth($0.x) > depth($1.x) }) {
       let items = scene.sidePitches.map { $0[n] ?? S.still(turned: turned) } ?? []

@@ -60,6 +60,8 @@ public struct PitchCards {
   /// The api said there is no card to have (signed out).
   public let none: @MainActor () -> Bool
   public static let waitFor: Duration = .seconds(3)
+  /// A guest's: none to show, and none to be had.
+  static var guest: PitchCards { PitchCards(current: { nil }, renew: { nil }, none: { true }) }
   public init(
     current: @escaping @MainActor () -> String?, renew: @escaping @MainActor () async -> String?,
     ready: (@MainActor () async -> String?)? = nil, elsewhere: @escaping @MainActor () -> Bool = { false },
@@ -330,7 +332,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   private func takeFaces(_ match: JSONNode) {
     startFaces = [:]
-    for side in ["A", "B"] {
+    for side in match["players"]?.members.map(\.key) ?? [] {
       for p in match["players"]?[side]?.items ?? [] {
         guard let id = p["id"]?.string else { continue }
         startFaces[id] = liveFace(id, level: p["level"]?.string) ?? .guest
@@ -582,6 +584,29 @@ public enum LobbyEntry: Identifiable, Equatable {
   public var onMove: (@MainActor (PitchMove?) -> Void)? {
     didSet { pitch.moves = onMove != nil }
   }
+  /// How long this device waits before it follows the host to another pitch, whose first
+  /// comers take the places: whoever played plays on, and the rest have what is left (the
+  /// web's modes/other.js, PROTOCOL.md section 5 "move"). A display takes no place.
+  struct MoveWait {
+    var played = Duration.seconds(1), others = Duration.seconds(4)
+    static let web = MoveWait()
+  }
+  var moveWait = MoveWait.web
+  private var following: Task<Void, Never>?
+  /// A place in the match here, or in the lobby.
+  private var placed: Bool {
+    (stage == .match ? controller.playingSide : members.first { $0.you }?.side) != nil
+  }
+  private func follow(_ move: PitchMove) {
+    guard !observing else { onMove?(move); return }
+    let wait = placed ? moveWait.played : moveWait.others
+    following?.cancel()
+    following = Task { [weak self] in
+      try? await Task.sleep(for: wait)
+      guard !Task.isCancelled, let self, !ended else { return }
+      onMove?(move)
+    }
+  }
   public var mayMove: Bool {
     guard !ended, onMove != nil, !observing, isHost, houseLevel == nil,
           pitch.status == .open, pitch.isJoined, pitch.speaksCards,
@@ -589,27 +614,23 @@ public enum LobbyEntry: Identifiable, Equatable {
     return stage == .lobby || (stage == .match && board.need?.kind == "over" && !controller.pending)
   }
   private var moving = false
-  public func move(to variant: String?, api: AccountAPI) async throws -> PitchMove {
-    guard mayMove, !moving, variant != pitch.variant,
-          variant == nil || PitchClient.modeScenes[variant ?? ""] != nil else { throw PitchError("not-host") }
+  public func move(to id: String?, api: AccountAPI) async throws -> PitchMove {
+    guard mayMove, !moving, let plays = PitchGame(id), plays != pitch.plays else { throw PitchError("not-host") }
     moving = true
     defer { moving = false }
-    let result = try await api.send("pitches", method: "POST",
-      body: .object([("mode", .string("invite"))] +
-        (variant.map { [("variant", .string($0))] } ?? [("scene", .string("day"))]) +
-        (variant == "speed" ? [("game", .string("kingrace"))] : [])))
-    guard let code = result["pitch"]?["code"]?.string,
-          let move = PitchMove(code: code, variant: variant, from: link, current: pitch.variant),
-          move.matches(result["pitch"]) else { throw PitchError("no-pitch") }
+    let made = try await api.makeFriendPitch(plays, quick: !api.holdsSession)
+    guard let code = made?["code"]?.string,
+          let move = PitchMove(code: code, plays: plays, from: link, current: pitch.plays),
+          move.matches(made) else { throw PitchError("no-pitch") }
     try Task.checkCancellation()
     guard mayMove else { throw PitchError("not-host") }
-    try await pitch.moveEveryone(code: code, variant: variant)
+    try await pitch.moveEveryone(code: code, plays: plays)
     return move
   }
-  /// The names of those who could not come along to `variant` (the web's `whoStays`); nobody
+  /// The names of those who could not come along to `id` (`PitchGame.id`; the web's `whoStays`); nobody
   /// where the pitch does not say.
-  public func stayers(to variant: String?) async -> [String] {
-    guard mayMove, !moving, let ids = try? await pitch.whoStays(variant: variant) else { return [] }
+  public func stayers(to id: String?) async -> [String] {
+    guard mayMove, !moving, let plays = PitchGame(id), let ids = try? await pitch.whoStays(plays: plays) else { return [] }
     return ids.compactMap { id in members.first { $0.id == id }?.name }
   }
   /// (3.0) The signed card's name, when it is a typed one, goes on the pitch in place of
@@ -994,13 +1015,13 @@ public enum LobbyEntry: Identifiable, Equatable {
           emotes.refused(m["code"]?.string)
           return
         case "move":
-          guard let onMove, pitch.moves, houseLevel == nil, let host = pitch.host, m["m"]?.string == host,
+          guard onMove != nil, pitch.moves, houseLevel == nil, let host = pitch.host, m["m"]?.string == host,
                 let destination = m["to"] else { return }
-          if destination.raw == .null { onMove(nil); return }
-          guard let code = destination.string, m["variant"]?.string != nil || (m["variant"]?.raw ?? .null) == .null,
-                let move = PitchMove(code: code, variant: m["variant"]?.string, from: link, current: pitch.variant)
+          if destination.raw == .null { onMove?(nil); return }
+          guard let code = destination.string, let plays = PitchGame(of: m),
+                let move = PitchMove(code: code, plays: plays, from: link, current: pitch.plays)
           else { return }
-          onMove(move)
+          follow(move)
           return
         case "emote":
           // someone else's (unstamped, only to a join that said `emotes: 1`)
@@ -1110,7 +1131,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     // a READY left on: off again once you leave your seat (the web's lobby.js)
     if readyMe, !a.contains(pitch.you), !b.contains(pitch.you) { sendReady(false) }
     members = pitch.members.compactMap { m in
-      guard let id = m["id"]?.string else { return nil }
+      // a room's display watches for everyone in it: it is no person here (`isScreen`)
+      guard let id = m["id"]?.string, id == pitch.you || m["me"]?["screen"]?.bool != true else { return nil }
       return PitchMember(
         id: id, name: shown[id] ?? gameText("Someone"),
         connected: m["connected"]?.bool == true, host: pitch.host == id, you: id == pitch.you,
@@ -1467,6 +1489,9 @@ public enum LobbyEntry: Identifiable, Equatable {
     case nil: break
     }
   }
+  /// This member is a room's display (an Apple TV, the pitch display), not a person who
+  /// watches: no lobby lists it (`me.screen`, the web's too). Before `connect`.
+  public func isScreen() { pitch.setMe([("screen", .bool(true))]) }
   /// Everyone on the pitch with no seat but you (the TV lobby's Watching).
   public var watchers: [PitchMember] { members.filter { $0.side == nil && !$0.you } }
   /// Everyone on the pitch with no seat, you first when you have none (the lobby's
@@ -1534,7 +1559,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   public func playAgain(_ again: Bool) async throws {
     guard !observing, let n = controller.matchNumber else { return }
     var fields: [(String, JS)] = [("n", .int(n))]
-    if let win = winSide { fields.append(("win", .string(win))) }
+    if !pitch.plays.isMany, let win = winSide { fields.append(("win", .string(win))) }
     if again { fields.append(("again", .bool(true))) }
     _ = try await controller.reduce("backToLobby", fields: fields)
   }
@@ -1567,6 +1592,21 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// 2.1.2 Words board), else the team name (the web's `sideName`).
   /// `shown` false: the engine's own name ("Computer"), as a kept game holds it and
   /// `Names.teamPasses` judges it (Codex on #212).
+  /// The host's name now, a match running or not.
+  var hostName: String? { pitch.host.map(controller.nameOf) }
+  /// A race's people by their lanes, in order.
+  var racing: [(lane: String, id: String)] {
+    guard let players = controller.match?["players"] else { return [] }
+    return PitchClient.lanes(of: players).compactMap { lane, racer in
+      racer["cpu"]?.bool == true ? nil : racer["id"]?.string.map { (lane, $0) }
+    }
+  }
+  /// The lanes whose people are not connected now. (`members` is the lobby's, and stands
+  /// still while a match runs.)
+  var awayLanes: Set<String> {
+    let here = Set(pitch.members.filter { $0["connected"]?.bool == true }.compactMap { $0["id"]?.string })
+    return Set(racing.filter { !here.contains($0.id) }.map(\.lane))
+  }
   private func matchSideName(_ side: String, shown: Bool = true) -> String {
     if let w = board.need?.winner, w.winner == side {
       return shown ? SeatWords.shown(w.winnerName, level: options["computer"]) : w.winnerName

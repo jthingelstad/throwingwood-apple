@@ -5,22 +5,19 @@ import KubbPitch
 /// leaving. The new pitch still checks the member's card and engine.
 public struct PitchMove: Equatable, Sendable {
   public let link: PitchLink
-  public let variant: String?
-  init?(code: String, variant: String?, from source: PitchLink, current: String?) {
-    guard code != source.code, let link = PitchLink(code), link.code == code, current != variant,
-          variant == nil || PitchClient.modeScenes[variant ?? ""] != nil else { return nil }
+  public let plays: PitchGame
+  public var variant: String? { plays.variant }
+  init?(code: String, plays: PitchGame, from source: PitchLink, current: PitchGame) {
+    guard code != source.code, let link = PitchLink(code), link.code == code, current != plays
+    else { return nil }
     self.link = link.observing(source.observe)
-    self.variant = variant
+    self.plays = plays
   }
 
   func matches(_ value: JSONNode?) -> Bool {
     guard let value, let record = PitchRecord.read(value), record.code == link.code, record.faded == nil,
-          value["variant"]?.string == variant, value["house"] == nil || value["house"]?.raw == .null else { return false }
-    if let variant {
-      return value["scene"]?.string == PitchClient.modeScenes[variant] &&
-        (value["game"]?.string == nil || (variant == "speed" && value["game"]?.string == "kingrace"))
-    }
-    return (value["variant"]?.raw ?? .null) == .null && value["game"]?.string == nil
+          value["house"] == nil || value["house"]?.raw == .null else { return false }
+    return plays.isPlayed(on: value)
   }
 
   /// A moved observer can arrive before any player. A fresh watch tap,
@@ -40,13 +37,10 @@ public struct PitchMove: Equatable, Sendable {
     }
   }
 
-  /// Whether a follower goes where the group went: signed in and offered the mode, with the
-  /// new pitch's own record agreeing. False (or no destination at all): say that the others
-  /// went, and stay.
-  @MainActor public static func follows(
-    _ target: PitchMove?, signedIn: Bool, offers: (String) -> Bool, api: AccountAPI
-  ) async -> Bool {
-    guard let target, target.variant.map({ signedIn && offers($0) }) != false else { return false }
+  /// Whether a follower goes where the group went: offered the mode, with the new pitch's own
+  /// record agreeing. False (or no destination at all): say that the others went, and stay.
+  @MainActor public static func follows(_ target: PitchMove?, offers: (String) -> Bool, api: AccountAPI) async -> Bool {
+    guard let target, target.variant.map(offers) != false else { return false }
     return (try? await target.verify(api: api)) != nil
   }
 

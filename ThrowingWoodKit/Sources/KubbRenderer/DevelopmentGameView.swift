@@ -54,6 +54,15 @@ private struct ModeDeparture: Equatable {
   public let back: () -> Void, sure: () -> Void, home: () -> Void
 }
 
+/// What the app's welcome needs of a mode's pitch (`ModeLaunch.welcomes`; the web's
+/// `welcomePitch`): a device that has never thrown sees who plays before it joins.
+@MainActor public struct ModeWelcome {
+  public let board: PitchSession, mode: HomeMode
+  /// "The Forge · Sam playing"
+  public let line: String
+  public let join: () -> Void, watch: () -> Void, signIn: () -> Void, home: () -> Void
+}
+
 public enum ModeControls {
   /// The bot's turn: how fast it is watched, and SKIP.
   case bot(Binding<Int>, skip: () -> Void)
@@ -103,6 +112,9 @@ public struct ModeGameView: View {
   /// punishment kubb down. Nil (a TV): plain buttons at the foot.
   public typealias Controls = @MainActor (PitchSession, ModeControls) -> AnyView
   private let controls: Controls?
+  /// The welcome, as Kubb's own. Nil (a TV): nobody is welcomed.
+  public typealias Welcome = @MainActor (ModeWelcome) -> AnyView
+  private let welcome: Welcome?
   /// NEW GAME was pressed over a kept game: the setup shows, and Play takes its place.
   @State private var fresh = false
   /// RESIGN was pressed, and the question stands in the menu's place.
@@ -122,6 +134,8 @@ public struct ModeGameView: View {
   @State private var pick = PowerPick()
   @State private var waiting: PitchController.Recovery?
   @State private var shell: HandShell
+  /// Which of Speed's games a friend is asked to play.
+  @State private var inviting = false
   @State private var shared = false
   @State private var hostAfterLesson = false
   @State private var digits = ""
@@ -161,6 +175,7 @@ public struct ModeGameView: View {
     replay = nil
     paid = nil
     controls = nil
+    welcome = nil
     let model = HandShell(lag: lag)
     _shell = State(initialValue: model)
     _level = State(initialValue: model.game?.level ?? "easy")
@@ -170,7 +185,7 @@ public struct ModeGameView: View {
 
   public init(launch: ModeLaunch, emotes: ModeEmoteDisplay? = nil, move: (@MainActor (PitchMove) -> Void)? = nil,
               feedback: Feedback? = nil, strip: Strip? = nil, feel: Feel? = nil, tray: Tray? = nil, said: Said? = nil, menu: Menu? = nil, replay: Replay? = nil, paid: Paid? = nil,
-              controls: Controls? = nil) {
+              controls: Controls? = nil, welcome: Welcome? = nil) {
     self.launch = launch
     self.emotes = emotes
     self.move = move
@@ -183,6 +198,7 @@ public struct ModeGameView: View {
     self.replay = replay
     self.paid = paid
     self.controls = controls
+    self.welcome = welcome
     let model = HandShell(lag: launch.lag, launch: launch)
     model.says = said != nil
     _shell = State(initialValue: model)
@@ -208,9 +224,10 @@ public struct ModeGameView: View {
           } else if let room = shell.room, let prompt = shell.info.prompt, waiting != prompt {
             recovery(room, prompt: prompt)
           } else if shop { shopCard(game) }
-          else if shell.paused, let menu { menu(menuOf(game)) }
+          else if shell.paused, !screened, let menu { menu(menuOf(game)) }
           else if shell.paused, resigning, offersResign(game) { resign(game) }
           else if shell.paused { pause(game) }
+          else if screened { broadcast(game) }
           else { play(game) }
         } else if let door = shell.door {
           notice(door.notice) { openPitch(door.role, code: door.link) }
@@ -225,8 +242,12 @@ public struct ModeGameView: View {
             enter(.join, link: PitchLink(code))
             #endif
           })
-        } else if shared, launch?.needsProfile == true {
-          notice(.noProfile) {}
+        } else if inviting, let launch {
+          ModeSetupCard(mode: shown, friend: true, innings: $innings, start: { picked, _ in
+            mode = picked
+            inviting = false
+            enter(.host)
+          }, home: { launch.exit(false, false) })
         } else if shared, let local = shell.local {
           sharedSetup(local, game: game)
         } else if let launch, !launch.lesson, startsFresh(game) {
@@ -253,8 +274,6 @@ public struct ModeGameView: View {
       if mode == .kingrace, let game = shell.game, game.kept(.kingrace) == .none, game.kept(.many) != .none { mode = .many }
       if launch.lesson {
         shell.run { try shell.solo?.begin(.init(mode: .practice, level: level), guide: true) }
-      } else if launch.needsProfile, launch.link != nil {
-        shared = true // says what is missing
       } else if let link = launch.link {
         #if os(tvOS)
         enter(.watch, link: link)
@@ -310,9 +329,9 @@ public struct ModeGameView: View {
       }
       shell.request {
         try await destination.verify(api: api)
-        guard !Task.isCancelled, shell.room === room, launch.player?.id == room.accountID else { return }
+        guard !Task.isCancelled, still(room) else { return }
         await room.online.leave()
-        guard !Task.isCancelled, shell.room === room, launch.player?.id == room.accountID else { return }
+        guard !Task.isCancelled, still(room) else { return }
         move(destination)
       }
     }
@@ -363,7 +382,7 @@ public struct ModeGameView: View {
     .alert(ActiveWords.title, isPresented: $shell.elsewhere) {
       Button(ActiveWords.useHere) {
         shell.request {
-          try await shell.local?.api.useHere()
+          try await shell.local?.api?.useHere()
           if let again = shell.retry { shell.retry = nil; try await again() }
         }
       }.accessibilityIdentifier("hand.useHere")
@@ -381,6 +400,7 @@ public struct ModeGameView: View {
     #if os(tvOS)
     .onExitCommand { back() }
     .onPlayPauseCommand {
+      if screened { shell.wide.toggle(); return }
       guard shell.info.lesson && shell.info.canThrow && !shell.paused else { return }
       shell.run { try shell.game?.finishLesson() }
     }
@@ -581,7 +601,7 @@ public struct ModeGameView: View {
           .buttonStyle(HandButton()).accessibilityIdentifier("hand.fresh")
       }
       }
-      if mode != .many && mode.variant == shell.local?.variant && shell.local != nil {
+      if mode.variant == shell.local?.variant && shell.local != nil {
         #if os(tvOS)
         Button(gameText("Watch a pitch")) { shared = true }
           .buttonStyle(HandButton()).accessibilityIdentifier("hand.shared")
@@ -595,9 +615,6 @@ public struct ModeGameView: View {
             .buttonStyle(HandButton()).accessibilityIdentifier("hand.shared.resume")
         }
         #endif
-      }
-      if let launch, !launch.lesson, mode != .many, launch.store != nil, shell.local == nil {
-        Button(gameText("Sign in to play with a friend.")) { launch.exit(false, true) }.buttonStyle(HandButton())
       }
       Button(gameText("How to throw")) {
         shell.run { try game.begin(.init(mode: .practice, level: level), guide: true) }
@@ -652,7 +669,9 @@ public struct ModeGameView: View {
 
   private func playFriend() {
     #if !os(tvOS)
-    if launch != nil, launch?.needsProfile != true { return enter(.host) }
+    // which of Speed's games it is comes first
+    if let launch, !ModeSetupCard.games(launch.variant).isEmpty { inviting = true; return }
+    if launch != nil { return enter(.host) }
     #endif
     shared = true
   }
@@ -660,12 +679,24 @@ public struct ModeGameView: View {
   /// This mode as its cards name it.
   private var shown: HomeMode { HomeMode(id: launch?.variant ?? "baseball", beta: launch?.beta == true) }
 
+  /// This pitch is open yet, for the same player (or the same guest).
+  private func still(_ room: BaseballPitch) -> Bool {
+    let now: String? = launch?.player?.id
+    return shell.room === room && now == room.accountID
+  }
+
+  /// A guest's end card: to sign in, and back to the pitch they were on.
+  private func signIn() {
+    launch?.room.back = shell.room?.online.link
+    shell.leave()
+    launch?.exit(false, true)
+  }
+
   private func notice(_ notice: ModeNotice, useHere: (() -> Void)? = nil, again: @escaping () -> Void) -> some View {
-    ModeNoticeCard(kicker: notice == .noProfile ? "Throwing Wood" : shown.name, notice: notice) { way in
+    ModeNoticeCard(kicker: shown.name, notice: notice) { way in
       switch way {
       case .again: again
       case .useHere: useHere
-      case .profile: launch?.store == nil ? nil : { launch?.exit(false, true) }
       case .games: launch?.games.map { games in { shell.leave(); games() } }
       case .home: home
       }
@@ -676,8 +707,8 @@ public struct ModeGameView: View {
   private func sharedSetup(_ local: BaseballPlayer, game: HandGame) -> some View {
     HandCard {
       Text(title).font(.setupDisplay(32)).accessibilityAddTraits(.isHeader)
-      if let player = local.player {
-        if let name = player.card?.name { Text(name).font(.setup(17, .bold)) }
+      if !local.testing || local.player != nil {
+        if let name = local.player?.card?.name { Text(name).font(.setup(17, .bold)) }
         #if !os(tvOS)
         if let previous = local.recent {
           Button(gameText("Resume") + " · " + previous.code.uppercased()) {
@@ -759,6 +790,7 @@ public struct ModeGameView: View {
         }
         shell.door = nil
         shell.room = room
+        if mode.racing, let plays = room.hand.current?.mode { mode = plays }
         invite = room.online.link.code
         shared = false
       } catch {
@@ -775,7 +807,7 @@ public struct ModeGameView: View {
     guard let local = shell.local else { return }
     let link = room.online.link
     shell.request {
-      if useHere { try await local.api.useHere() }
+      if useHere { try await local.api?.useHere() }
       guard shell.room === room else { return }
       room.close()
       let next = try await open(local, role: link.observe ? .watch : .join, link: link)
@@ -788,14 +820,29 @@ public struct ModeGameView: View {
     }
   }
 
+  /// JUST WATCH on the welcome: the visitor leaves first, so nobody is left there as away.
+  private func justWatch(_ room: BaseballPitch) {
+    guard let local = shell.local else { return }
+    shell.request {
+      await room.online.leave()
+      guard shell.room === room else { return }
+      let next = try await open(local, role: .watch, link: room.online.link.observing(true))
+      guard !Task.isCancelled, shell.room === room, launch?.player?.id == next.accountID else { next.close(); return }
+      shell.room = next
+    }
+  }
+
   private func open(_ local: BaseballPlayer, role: BaseballPitch.Role, link: PitchLink?) async throws -> BaseballPitch {
     // A watcher moved to a new pitch can arrive before its first player.
     // Retry an empty room briefly, keeping the observer role on every join.
     for attempt in 1...12 {
       do {
         let supportsMoves = move != nil
-        return try await local.open(role, link: link, innings: innings, level: level, lag: shell.lag) { [weak shell] pitch in
+        // a new pitch is for the one of Speed's games picked here
+        let plays = role == .host && mode == .many ? PitchGame.many : nil
+        return try await local.open(role, link: link, plays: plays, welcomes: welcome != nil && launch?.welcomes == true, innings: innings, level: level, lag: shell.lag) { [weak shell] pitch in
           emotes?.prepare(pitch.emotes)
+          if launch?.screen == true { pitch.isScreen() }
           if supportsMoves {
             pitch.onMove = { [weak shell] target in shell?.departure = ModeDeparture(move: target) }
           }
@@ -808,10 +855,9 @@ public struct ModeGameView: View {
   }
 
   private var destinations: [String] {
-    guard let launch, launch.player != nil, move != nil, shell.info.canMove else { return [] }
-    return ["kubb", "baseball", "speed", "power"].filter {
-      $0 != launch.variant && ($0 == "kubb" || launch.access.offers($0))
-    }
+    guard let launch, !launch.screen, move != nil, shell.info.canMove else { return [] }
+    let here = shell.room?.online.pitch.plays.id ?? launch.variant
+    return launch.access.games(from: here)
   }
 
   @ViewBuilder private var switchButton: some View {
@@ -827,11 +873,11 @@ public struct ModeGameView: View {
     }, move: { id in
       do {
         guard destinations.contains(id), let launch, let api = launch.client,
-              let move, room.accountID == launch.player?.id else { throw PitchError("variant") }
+              let move, still(room) else { throw PitchError("variant") }
         let target = try await room.online.move(to: id == HomeMode.kubb ? nil : id, api: api)
-        guard shell.room === room, room.accountID == launch.player?.id else { return nil }
+        guard still(room) else { return nil }
         await room.online.leave()
-        guard shell.room === room, room.accountID == launch.player?.id else { return nil }
+        guard still(room) else { return nil }
         move(target)
         return nil
       } catch let issue as PitchError where issue.code == "slow-down" {
@@ -842,15 +888,22 @@ public struct ModeGameView: View {
 
   /// A shared pitch with no match on it: its page (ModeLobby.swift), or why it is not there.
   @ViewBuilder private func lobby(_ room: BaseballPitch) -> some View {
-    if let state = shell.info.lobby ?? ModeLobbyState(room) {
+    if let state = shell.info.lobby ?? ModeLobbyState(room), state.visitor, let welcome {
+      welcome(.init(
+        board: room.online.board, mode: shown,
+        line: WelcomeWords.line(scene: shown.place, pin: false, people: state.places.compactMap { $0?.name }, host: state.hostName),
+        join: { Task { try? await room.welcomed() } }, watch: { justWatch(room) }, signIn: signIn, home: home))
+    } else if let state = shell.info.lobby ?? ModeLobbyState(room) {
       ModeLobbyCard(
         mode: shown, state: state.told(left: left == room.online.link.code), share: invitation(room), shareTitle: shell.words.message("sharePitch.modeShare"),
+        join: launch?.screen == true ? room.online.link : nil,
         pick: { count in
           innings = count
           room.hand.defaults.set(count, forKey: ModeSetupCard.inningsKey)
           Task { try? await room.chooseInnings(count) }
         },
-        start: { Task { try? await room.start() } },
+        pickLevel: { level in Task { try? await room.chooseLevel(level) } },
+        start: { Task { try? await room.start(); shell.refresh() } },
         games: launch?.games.map { games in { shell.leave(); games() } },
         other: destinations.isEmpty ? nil : { other = true }, home: home,
         late: {
@@ -877,7 +930,6 @@ public struct ModeGameView: View {
   }
 
   private func replayOnline(_ code: String, _ n: Int) {
-    if mode == .many { mode = .kingrace } // the one Speed game played online
     shell.replay(code: code, n: n)
   }
 
@@ -946,8 +998,9 @@ public struct ModeGameView: View {
 
   private func pause(_ game: HandGame) -> some View {
     HandCard {
-      Text(title).font(.setupDisplay(32)).accessibilityAddTraits(.isHeader)
-      Button(gameText("Continue")) { shell.resume() }.buttonStyle(HandButton(active: true, main: true))
+      Text(screened ? gameText("Leave this pitch?") : title).font(.setupDisplay(32)).accessibilityAddTraits(.isHeader)
+      if screened { Text(gameText("The match keeps going on the phones.")).fixedSize(horizontal: false, vertical: true) }
+      Button(screened ? gameText("STAY") : gameText("Continue")) { shell.resume() }.buttonStyle(HandButton(active: true, main: true))
       if shell.info.prompt != nil {
         Button(gameText("END THE GAME")) { waiting = nil; shell.resume() }.buttonStyle(HandButton())
       }
@@ -966,7 +1019,7 @@ public struct ModeGameView: View {
         }.buttonStyle(HandButton())
       }
       #endif
-      Button(gameText("Close")) {
+      Button(screened ? TVLobbyBoardWords.leave : gameText("Close")) {
         shell.leave()
         launch?.exit(false, false)
       }.buttonStyle(HandButton()).accessibilityIdentifier("hand.close")
@@ -1177,7 +1230,9 @@ public struct ModeGameView: View {
     let room = shell.room, offered = launch?.canStart != false
     var ways = ModeEndWays(
       home: .init(id: "hand.home", off: shell.waiting) { shell.once { shell.leave(); launch?.exit(false, false) } })
-    if let room, room.side != nil, offered {
+    if let room, room.many, room.side == nil || !room.online.isHost {
+      // its host goes back to the lobby with everybody
+    } else if let room, room.side != nil, offered {
       ways.again = .init(id: "hand.rematch", off: !info.rematch) { shell.request { try await room.rematch() } }
     } else if room == nil, game.replay == nil, offered {
       ways.again = .init(id: "hand.again", off: shell.waiting) { shell.once { shell.playAgain() } }
@@ -1209,14 +1264,126 @@ public struct ModeGameView: View {
             .font(.setup(15, .semibold)).multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("hand.finishing")
         }
+        if room?.many == true, room?.online.isHost == false, let host = room?.online.hostName {
+          Text(gameText("\(host) can start the next one"))
+            .font(.setup(15, .semibold)).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("hand.hostAgain")
+        }
       }
     } paid: {
       let strip = shell.guest.map { ModePaid(words: $0, guest: true) } ?? shell.payment
-      if let strip, let paid { paid(strip) { shell.leave(); launch?.exit(false, true) } }
+      if let strip, let paid { paid(strip, signIn) }
       else if let strip { Text(strip.said).font(.setup(15, .bold)) }
     }
   }
   #endif
+
+  /// A room's display watches this pitch (`ModeLaunch.screen`).
+  private var screened: Bool { launch?.screen == true }
+
+  /// The match on a room's display: the mode's score over the pitch, and nothing to press
+  /// but the way out.
+  private func broadcast(_ game: HandGame) -> some View {
+    let info = shell.info, board = game.board
+    return ZStack {
+      if !info.ended, let room = shell.room {
+        ModeBroadcast(
+          strip: info.strip, power: game.power, throwing: board.need?.side,
+          baseball: info.score.map {
+            BaseballHeader(score: $0, status: info.title, note: info.detail, first: info.first, names: info.names, tab: info.tab)
+          },
+          race: info.race, note: info.note ?? info.away,
+          play: game.clock.many, away: room.awayLanes,
+          // the ballpark says its own, and a race never stops for a word
+          flag: info.score == nil && info.race == nil && !board.inFlight ? board.result?.headline : nil,
+          link: room.online.link, clock: { game.clock.ms })
+        #if !os(tvOS)
+        MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu").padding(14)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        #endif
+      }
+      if info.score != nil {
+        BaseballOverlay(moments: game.moments, need: board.need, names: info.names, board: board, watched: true)
+      }
+      if info.ended { final(game, info) }
+      emoteLayer(game, info)
+    }
+  }
+
+  private func final(_ game: HandGame, _ info: HandInfo) -> some View {
+    HandCard {
+      if let score = info.score {
+        Text(score.innings == 6 ? gameText("Final · Baseball Kubb") : gameText("Final · Baseball Kubb · \(score.innings) innings"))
+          .font(.setup(14, .bold))
+      }
+      Text(info.title).font(.setupDisplay(32)).accessibilityAddTraits(.isHeader).accessibilityIdentifier("hand.endTitle")
+      if let detail = info.detail { Text(detail).fixedSize(horizontal: false, vertical: true) }
+      if let score = info.score {
+        BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
+      }
+      if let power = game.power, power.totals != nil {
+        PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names)
+      }
+      if let race = game.race {
+        Text(gameText("Final standings")).font(.setup(17, .bold))
+        ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
+          if let lane = race.lanes[id] {
+            HStack {
+              Text("\(i + 1). " + (race.many == nil ? lane.shownName : race.manyName(id, me: race.lane))).bold(id == race.lane)
+              Spacer()
+              if let cracks = lane.cracks { Text(gameText("Cracks") + " \(cracks)") }
+              else { Text(lane.time.map { RaceClock.shown($0) } ?? "\(race.kubbs - lane.left)/\(race.kubbs)") }
+            }
+          }
+        }
+      }
+      if let payment = shell.payment { Text(payment.said).font(.setup(15, .bold)) }
+      if let guest = shell.guest {
+        Text(guest).font(.setup(15, .bold))
+        Button(gameText("SIGN IN"), action: signIn)
+          .buttonStyle(HandButton()).accessibilityIdentifier("hand.guestSignIn")
+      }
+      if let room = shell.room, room.side != nil, launch?.canStart != false {
+        Button(gameText("Play again")) { shell.request { try await room.rematch() } }
+          .disabled(!info.rematch).buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.rematch")
+      }
+      let again = shell.room == nil && game.replay == nil && launch?.canStart != false
+      if again {
+        Button(gameText("Play again")) { shell.once { shell.playAgain() } }
+          .disabled(shell.waiting)
+          .buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.again")
+      }
+      switchButton
+      Button(screened ? TVLobbyBoardWords.leave : gameText("Home")) { shell.once { shell.leave(); launch?.exit(false, false) } }
+        .disabled(shell.waiting)
+        .buttonStyle(HandButton(active: shell.room == nil && !again, main: shell.room == nil && !again))
+    }
+  }
+
+  @ViewBuilder private func emoteLayer(_ game: HandGame, _ info: HandInfo) -> some View {
+    if let emotes, !info.lesson, launch != nil {
+      let current = shell.room?.online.emotes ?? shell.soloEmotes
+      Group {
+        // (not over a card at the foot: the lag's choice, the card between halves, the end's buttons)
+        if current.on, !info.choose, !info.ended, !(game.moments.half && info.score != nil), let foot = shell.foot {
+          emotes.layer(current, info.swinging, controls != nil && (info.raising || info.punish)
+            ? foot.raisedEmote(under: shell.header, safe: shell.safe) : foot.emote)
+        }
+        else { Color.clear.allowsHitTesting(false) }
+      }
+      .onAppear {
+        if current === shell.soloEmotes {
+          current.local = .near
+          emotes.prepare(current)
+        }
+      }
+      .onChange(of: emotes.enabled()) { _, enabled in current.turn(enabled) }
+      .onDisappear {
+        current.clear()
+        if current === shell.soloEmotes { current.local = nil }
+      }
+    }
+  }
 
   private func play(_ game: HandGame) -> some View {
     let info = shell.info
@@ -1267,7 +1434,7 @@ public struct ModeGameView: View {
             MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu")
           }
           #endif
-          HandHeader(info: info, short: shell.size.height < 640, room: shell.size.width - 96, clock: { game.clock.ms }, play: game.clock.many, strip: strip)
+          HandHeader(info: info, short: shell.size.height < 640, room: shell.size.width - 96, clock: { game.clock.ms }, play: game.clock.many, awayLanes: shell.room?.awayLanes ?? [], strip: strip)
             .environment(\.racePage, shell.size)
             .accessibilityIdentifier("hand.status")
             .allowsHitTesting(false)
@@ -1442,80 +1609,11 @@ public struct ModeGameView: View {
         BaseballOverlay(moments: game.moments, need: game.board.need, names: info.names, board: game.board)
       }
       #if os(tvOS)
-      if info.ended {
-        HandCard {
-          if let score = info.score {
-            Text(score.innings == 6 ? gameText("Final · Baseball Kubb") : gameText("Final · Baseball Kubb · \(score.innings) innings"))
-              .font(.setup(14, .bold))
-          }
-          Text(info.title).font(.setupDisplay(32)).accessibilityAddTraits(.isHeader).accessibilityIdentifier("hand.endTitle")
-          if let detail = info.detail { Text(detail).fixedSize(horizontal: false, vertical: true) }
-          if let score = info.score {
-            BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
-          }
-          if let power = game.power, power.totals != nil {
-            PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names)
-          }
-          if let race = game.race {
-            Text(gameText("Final standings")).font(.setup(17, .bold))
-            ForEach(Array((race.order ?? []).enumerated()), id: \.element) { i, id in
-              if let lane = race.lanes[id] {
-                HStack {
-                  Text("\(i + 1). " + lane.shownName).bold(id == race.lane)
-                  Spacer()
-                  if let cracks = lane.cracks { Text(gameText("Cracks") + " \(cracks)") }
-                  else { Text(lane.time.map { RaceClock.shown($0) } ?? "\(race.kubbs - lane.left)/\(race.kubbs)") }
-                }
-              }
-            }
-          }
-          if let payment = shell.payment { Text(payment.said).font(.setup(15, .bold)) }
-          if let guest = shell.guest {
-            Text(guest).font(.setup(15, .bold))
-            Button(gameText("SIGN IN")) { shell.leave(); launch?.exit(false, true) }
-              .buttonStyle(HandButton()).accessibilityIdentifier("hand.guestSignIn")
-          }
-          if let room = shell.room, room.side != nil, launch?.canStart != false {
-            Button(gameText("Play again")) { shell.request { try await room.rematch() } }
-              .disabled(!info.rematch).buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.rematch")
-          }
-          let again = shell.room == nil && game.replay == nil && launch?.canStart != false
-          if again {
-            Button(gameText("Play again")) { shell.once { shell.playAgain() } }
-              .disabled(shell.waiting)
-              .buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.again")
-          }
-          switchButton
-          Button(gameText("Home")) { shell.once { shell.leave(); launch?.exit(false, false) } }
-            .disabled(shell.waiting)
-            .buttonStyle(HandButton(active: shell.room == nil && !again, main: shell.room == nil && !again))
-        }
-      }
+      if info.ended { final(game, info) }
       #else
       if info.ended { ending(game, info) }
       #endif
-      if let emotes, !info.lesson, launch?.player != nil {
-        let current = shell.room?.online.emotes ?? shell.soloEmotes
-        Group {
-          // (not over a card at the foot: the lag's choice, the card between halves, the end's buttons)
-          if current.on, !info.choose, !info.ended, !(game.moments.half && info.score != nil), let foot = shell.foot {
-            emotes.layer(current, info.swinging, controls != nil && (info.raising || info.punish)
-              ? foot.raisedEmote(under: shell.header, safe: shell.safe) : foot.emote)
-          }
-          else { Color.clear.allowsHitTesting(false) }
-        }
-        .onAppear {
-          if current === shell.soloEmotes {
-            current.local = .near
-            emotes.prepare(current)
-          }
-        }
-        .onChange(of: emotes.enabled()) { _, enabled in current.turn(enabled) }
-        .onDisappear {
-          current.clear()
-          if current === shell.soloEmotes { current.local = nil }
-        }
-      }
+      emoteLayer(game, info)
       #if !os(tvOS)
       // over the rest while it is open: the tray's shade takes the pitch's touches, an aimed
       // move the screen's. Closed, the meters stand under ARC opened large, as on the web.
@@ -1889,6 +1987,7 @@ private struct HandHeader: View {
   let room: CGFloat
   let clock: @MainActor () -> Int
   var play: ManyPlay?
+  var awayLanes: Set<String> = []
   var strip: ModeGameView.Strip?
   var body: some View {
     #if !os(tvOS)
@@ -1906,7 +2005,7 @@ private struct HandHeader: View {
     if let score = info.score, !info.lesson {
       BaseballHeader(score: score, status: info.title, note: info.detail, first: info.first, names: info.names, short: short, tab: info.tab)
     } else if let race = info.race, !info.lesson {
-      RaceHeader(race: race, me: info.lane, note: info.away, short: short, room: room, play: play, clock: clock)
+      RaceHeader(race: race, me: info.lane, note: info.away, short: short, room: room, play: play, away: awayLanes, clock: clock)
     } else { plain }
     #else
     plain
@@ -2129,6 +2228,18 @@ private struct HandInfo: Equatable {
   var info = HandInfo()
   var failed = false
   var paused = false
+  /// A room's display shows the whole pitch from the side. A race opens so, with both lanes in
+  /// it, as the web's does for a watcher; a turn opens behind the thrower, as Kubb's.
+  @ObservationIgnored lazy var wide = launch?.variant == "speed"
+  /// The words the remote's own overlay says, in a line or two; everywhere else the mode's
+  /// own header says them.
+  private var brief: Bool {
+    #if os(tvOS)
+    launch?.screen != true
+    #else
+    false
+    #endif
+  }
   var live: Bool { info.live }
   @ObservationIgnored var size = CGSize.zero
   @ObservationIgnored var safe = ScreenInsets()
@@ -2168,10 +2279,9 @@ private struct HandInfo: Equatable {
     #endif
     self.lag = lag
     if let launch {
-      if let account = launch.client, let player = launch.player, !launch.lesson {
-        local = BaseballPlayer(socket: launch.socket, account: player, api: account,
-                               variant: launch.variant, defaults: defaults)
-      } else { local = nil }
+      local = launch.sharesPitches ? BaseballPlayer(
+        socket: launch.socket, account: launch.player, name: launch.playerName, api: launch.client, version: version,
+        variant: launch.variant, defaults: defaults) : nil
     } else {
       #if DEBUG
       local = BaseballPlayer(environment: ProcessInfo.processInfo.environment, version: version, defaults: defaults)
@@ -2298,6 +2408,7 @@ private struct HandInfo: Equatable {
     }
     room?.checkWaiting()
     launch?.room.code = room?.online.link.code
+    launch?.room.online = room?.online
     state.prompt = room?.recovery
     state.resign = room?.mayResign ?? true
     state.canMove = room?.online.mayMove == true
@@ -2326,7 +2437,9 @@ private struct HandInfo: Equatable {
         recorded = key
         finished = false
         OnlineGames.started(code: room.online.link.code, n: n, side: side,
-                            names: ["A": room.online.sideName("A"), "B": room.online.sideName("B")])
+                            names: room.many ? game.race?.lanes.filter { !$0.value.cpu }.mapValues(\.name) ?? [:]
+                              : ["A": room.online.sideName("A"), "B": room.online.sideName("B")],
+                            variant: launch?.variant, guest: room.guest)
       }
       if state.rematch && !finished {
         OnlineGames.ended(code: room.online.link.code, n: n, winner: board.need?.winner?.winner)
@@ -2345,7 +2458,7 @@ private struct HandInfo: Equatable {
       launch.access.finished()
       HandMilestones.shared.finished()
       guest = ledger?.guest(game)
-      if let ledger, ledger.signed, game.current?.mode.variant != nil {
+      if let ledger, ledger.signed, room?.guest != true, game.current?.mode.variant != nil {
         let pending = room == nil ? ledger.reserve(game) : nil
         let key = UUID(), code = room?.online.link.code, number = room?.online.controller.matchNumber
         receipt = key
@@ -2431,7 +2544,7 @@ private struct HandInfo: Equatable {
       if let race = game.race {
         (state.title, state.detail) = race.headline(winner: board.need?.winner?.winner, me: state.lane)
       }
-      if let said = verdict.words { (state.title, state.detail) = (said.title, said.detail) }
+      if let said = verdict.words(game.race, me: state.lane) { (state.title, state.detail) = (said.title, said.detail) }
     } else if state.early, let race = game.race {
       (state.title, state.detail) = race.outHeadline(me: race.lane ?? "A")
     } else if let race = game.race {
@@ -2453,36 +2566,33 @@ private struct HandInfo: Equatable {
       if race.phase == "photo" || race.computersOnly == true { state.title = gameText("Finishing the race…") }
     } else if board.need?.kind == "togo" {
       if let room, !state.canThrow {
-        state.title = room.online.observing ? gameText("Watching") : gameText("Waiting for the others")
+        state.title = launch?.screen == true ? baseball?.status(board.need) ?? TogoWords.header
+          : room.online.observing ? gameText("Watching") : gameText("Waiting for the others")
       } else { state.title = baseball?.status(board.need) ?? (watched ? TogoWords.header : gameText("Your throw to go: at the king")) }
-      #if os(tvOS)
-      if let score = game.score {
+      if brief, let score = game.score {
         state.detail = "Baseball Kubb · " + ScreenWords.shared.label("\(score.innings) innings") + " · 0–0"
-      } else { state.detail = "Kubb" }
-      #else
-      if baseball == nil { state.detail = "Kubb" }
-      #endif
+      } else if baseball == nil { state.detail = "Kubb" }
     } else if let baseball, let score = state.score {
-      #if os(tvOS)
-      let a = score.line["A"]?.R ?? 0, b = score.line["B"]?.R ?? 0
-      let half = score.half == "top" ? gameText("Top") : gameText("Bottom")
-      let left = room?.online.sideName("A") ?? gameText("You")
-      let right = room?.online.sideName("B") ?? gameText("Bot")
-      state.title = "\(half) \(score.inning)/\(score.innings)  ·  \(left) \(a) – \(b) \(right)"
-      let unit = gameText(score.unlimited != true && score.batonsLeft == 1 ? "baton" : "batons")
-      state.detail = TurnWords.of(room: room?.online.turnLabel ?? (watched ? board.need?.setup?.thrower?.name ?? board.need?.team : nil), bot: state.bot) + " · "
-        + (score.unlimited == true ? "∞" : String(score.batonsLeft)) + " " + unit
-        + " · " + gameText("Strikes") + " \(score.strikes)/3"
-      if score.phase == "place" { state.detail = baseball.status(board.need) }
-      if let first = baseball.firstLine(board.need) { state.detail! += "\n" + first }
-      if score.unlimited == true { state.detail! += "\n" + gameText("The last inning never runs dry: batons keep coming until three strikes.") }
-      #else
-      state.title = baseball.status(board.need)
-      state.first = baseball.firstLine(board.need)
-      if score.phase == "choose", !game.choosing {
-        state.detail = gameText("\(state.names[score.chooser ?? "A"] ?? "") is choosing to bat first or last.")
+      if brief {
+        let a = score.line["A"]?.R ?? 0, b = score.line["B"]?.R ?? 0
+        let half = score.half == "top" ? gameText("Top") : gameText("Bottom")
+        let left = room?.online.sideName("A") ?? gameText("You")
+        let right = room?.online.sideName("B") ?? gameText("Bot")
+        state.title = "\(half) \(score.inning)/\(score.innings)  ·  \(left) \(a) – \(b) \(right)"
+        let unit = gameText(score.unlimited != true && score.batonsLeft == 1 ? "baton" : "batons")
+        state.detail = TurnWords.of(room: room?.online.turnLabel ?? (watched ? board.need?.setup?.thrower?.name ?? board.need?.team : nil), bot: state.bot) + " · "
+          + (score.unlimited == true ? "∞" : String(score.batonsLeft)) + " " + unit
+          + " · " + gameText("Strikes") + " \(score.strikes)/3"
+        if score.phase == "place" { state.detail = baseball.status(board.need) }
+        if let first = baseball.firstLine(board.need) { state.detail! += "\n" + first }
+        if score.unlimited == true { state.detail! += "\n" + gameText("The last inning never runs dry: batons keep coming until three strikes.") }
+      } else {
+        state.title = baseball.status(board.need)
+        state.first = baseball.firstLine(board.need)
+        if score.phase == "choose", !game.choosing {
+          state.detail = gameText("\(state.names[score.chooser ?? "A"] ?? "") is choosing to bat first or last.")
+        }
       }
-      #endif
     } else if board.need == nil {
       state.title = gameText("Practice")
     } else {
@@ -2518,7 +2628,10 @@ private struct HandInfo: Equatable {
     if !state.over, let away = room?.awayLine {
       state.detail = [state.detail, away].compactMap { $0 }.joined(separator: "\n")
       state.away = away
-    } else if !state.over, state.race?.computersOnly == true { state.away = gameText("Finishing the race…") }
+    } else if !state.over, state.race?.computersOnly == true { state.away = gameText("Finishing the race…")
+    } else if !state.over, let room, room.many, room.side == nil, !room.online.observing, launch?.screen != true {
+      state.away = gameText("THE RACE IS ON: YOU ARE WATCHING. YOU ARE IN THE NEXT ONE.")
+    }
     if !state.lesson, !state.ended, game.race == nil, game.replay == nil {
       state.tab = state.choose ? TurnTab(gameText("YOUR CHOICE")) : room.map { $0.online.turnTab } ?? board.statusTab
     }
@@ -2600,6 +2713,7 @@ extension Notification.Name {
     #endif
   }
   private var board: PitchSession { game.board }
+  private var screened: Bool { shell.launch?.screen == true }
 
   init(shell: HandShell, game: HandGame) {
     self.shell = shell
@@ -2618,14 +2732,17 @@ extension Notification.Name {
   required init?(coder: NSCoder) { nil }
   override var canBecomeFirstResponder: Bool { listening }
   #if os(tvOS)
-  override var canBecomeFocused: Bool { running && game.canThrow }
+  /// A display's board has nothing to throw, and holds the focus so that Menu reaches it.
+  override var canBecomeFocused: Bool {
+    running && (screened ? !shell.info.ended && !shell.paused : game.canThrow)
+  }
 
   /// UIKit leaves the focus where it is when `canBecomeFocused` turns false: it moves only
   /// when an update is asked for, and from a board as large as the screen no arrow leads to
   /// a button on it. So when something else is to be pressed the board asks. Through a
   /// baton's flight it keeps the focus, or a spare press of Select would open Menu.
   private func letGo() {
-    guard isFocused, !canBecomeFocused, shell.info.asks || shell.paused || !shell.live else { return }
+    guard isFocused, !canBecomeFocused, screened || shell.info.asks || shell.paused || !shell.live else { return }
     let owner = sequence(first: self as UIResponder, next: \.next).lazy.compactMap { $0 as? UIViewController }.first
     guard let owner else { return }
     UIFocusSystem.focusSystem(for: self)?.requestFocusUpdate(to: owner)
@@ -2636,7 +2753,7 @@ extension Notification.Name {
     self.selection = selection
     setNeedsDisplay()
     #if os(tvOS)
-    if running && game.canThrow && !isFocused { setNeedsFocusUpdate() }
+    if canBecomeFocused && !isFocused { setNeedsFocusUpdate() }
     // after the card or the buttons that take it are there
     DispatchQueue.main.async { [weak self] in self?.letGo() }
     #endif
@@ -2743,7 +2860,12 @@ extension Notification.Name {
     guard running && (!shell.paused || shell.room != nil) else { return }
     // the other side's throws are seen from your own end, as Kubb's are (the web's modes/solo.js
     // sets `localSide` too)
-    board.sideView(size: bounds.size, safe: safe)
+    if screened, shell.wide {
+      if !board.playing { _ = try? board.watchWide(size: bounds.size, safe: ScreenInsets(top: 60, left: 80, bottom: 60, right: 80)) }
+    } else {
+      if screened, board.wideOn, !board.playing { try? board.endWide() }
+      board.sideView(size: bounds.size, safe: safe)
+    }
     shell.run {
       if steer != .zero, game.placing {
         try board.nudgePunishment(by: CGVector(dx: steer.dx * 120 * delta, dy: steer.dy * 120 * delta))
@@ -2799,7 +2921,15 @@ extension Notification.Name {
     #else
     let mapped = true
     #endif
-    if mapped {
+    if screened {
+      let w = 82 * ModeBroadcast.scale(bounds.size)
+      #if os(tvOS)
+      let y = safe.top + 4, right = safe.right
+      #else
+      let y = safe.top + 74, right = safe.right + 14 // under the menu
+      #endif
+      if !board.wideOn { scene.drawMap(in: c, rect: CGRect(x: bounds.width - right - w, y: y, width: w, height: w * 1.6)) }
+    } else if mapped {
       let w = min(78, bounds.width * 0.16, bounds.height * 0.145)
       let x = bounds.width - safe.right - w - 14
       // under the menu, and under the score where that reaches over to it
@@ -2815,8 +2945,8 @@ extension Notification.Name {
       else if rect.maxY < bounds.height - safe.bottom - 98 { scene.drawMap(in: c, rect: rect) }
     }
     #if !os(tvOS)
-    // somebody else's throw: the button says WATCH, and is no button
-    if !game.canThrow, board.watchesThrow, shell.info.race == nil, game.replay == nil {
+    // somebody else's throw: the button says WATCH, and is no button (a room's display has none)
+    if !screened, !game.canThrow, board.watchesThrow, shell.info.race == nil, game.replay == nil {
       LookHint.draw(in: c, button, words: ThrowHud.watchWords, gold: false, wide: WideLayout.isWide(bounds.size),
                     skin: SceneSkin.of(board.scene.look))
     }

@@ -3,14 +3,123 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
-// The television's Home (the web's wide Home at 1920 by 1080, src/ui/look): the shown mode's
-// scenery over the whole screen, one bar at the top, the greeting, the mode's picture in the
-// middle with an arrow either side, its card at the bottom left and the ways more to play at
-// the bottom right. The web's sizes about half as big again, for a couch, and all of it
-// inside the TV's safe area. Left and Right on the picture change the mode, round the end;
-// Select on it shows them all. Pitches is the bar's other page (DisplayHome.swift).
+// PLAY ON THIS TV, over the start screen: games with the remote or a controller. The web's
+// wide Home at couch size (src/ui/look): the shown mode's scenery, its picture in the middle
+// with an arrow either side, its card at the bottom left and the ways more to play at the
+// bottom right. Left and Right on the picture change the mode, round the end; Select on it
+// shows them all. Menu or BACK is the start screen again. No account, chips or pitches here:
+// those are the phones' (docs/TVOS.md).
 
-typealias HomeSpot = DisplayStart.Spot
+/// The page: its focus, and what opens over it.
+struct TVPlayPage: View {
+  @Bindable var model: DisplayModel
+  @FocusState private var focus: Spot?
+  enum Spot: Hashable {
+    /// The edges are where the focus is turned back.
+    case back, play, change, picture, edge(Int), tile(String)
+  }
+  /// What is over it: every mode, a mode's bot or a mode's rules.
+  private enum Over: Equatable { case modes, level(String), rules(String) }
+  @State private var over: Over?
+  /// The system picks what lay under a closed card's button first; the page's own pick wins
+  /// until then.
+  @State private var settled = Date.distantPast
+  private var covered: Bool { over != nil || model.picking != nil }
+  private var modes: [HomeMode] { HomeModes.list(access: model.modes, player: nil) }
+  private var mode: HomeMode { model.homeMode.shown(in: modes) }
+  private var landing: Spot { mode.locked ? .picture : .play }
+
+  var body: some View {
+    let modes = modes, mode = mode
+    ZStack {
+      TVHome(model: model, modes: modes, mode: mode, focus: $focus) { act($0, mode) }
+        .opacity(model.picking == nil ? 1 : 0)
+        .disabled(covered)
+        .accessibilityHidden(covered)
+      switch over {
+      case .modes:
+        TVModePicker(modes: modes, shown: mode.id) { picked in
+          if let picked { model.homeMode.choose(picked) }
+          over = nil
+        }
+      case .level(let id):
+        TVLevelPicker(level: HomeModes.level(id)) { level in
+          if let level { HomeModes.setLevel(level, for: id) }
+          over = nil
+        }
+      case .rules(let id): TVModeRules(id: id) { over = nil }
+      case nil: EmptyView()
+      }
+      if let what = model.picking, let scenery = model.attract?.board.scene.scenery {
+        DisplayScenePicker(model: model, what: what, scenery: scenery)
+      }
+    }
+    .background { TVScenery(mode: mode.id) }
+    .onRemoteExit { close() }
+    .onChange(of: modes, initial: true) { _, now in model.homeMode.opened(now) }
+    .onAppear { land() }
+    .onChange(of: covered) { _, now in if !now { land() } }
+    .onChange(of: model.modeLaunch == nil) { _, home in if home { land() } }
+    // back from Watch bots
+    .onChange(of: model.menuShown) { _, shown in if shown { land() } }
+    .onChange(of: focus) { old, new in
+      guard let new, !covered else { return }
+      if new != landing, Date() < settled {
+        focus = landing
+        return
+      }
+      // it picks the picture, the nearest to the middle, a while after PLAY was asked. No
+      // arrow goes there from PLAY: up is CHANGE, which only a waiting game's card lacks
+      if old == .play, new == .picture, !mode.resumeOnly {
+        focus = .play
+        return
+      }
+      turned(old, new)
+      model.someoneHere()
+    }
+  }
+
+  private func close() { model.playing = false }
+
+  private func land() {
+    settled = Date().addingTimeInterval(0.5)
+    focus = landing
+    Task { @MainActor in
+      for ms in [80, 300, 700] {
+        try? await Task.sleep(for: .milliseconds(ms))
+        guard !covered else { return }
+        if focus == nil { focus = landing }
+      }
+    }
+  }
+
+  /// A sideways move off the picture turns the mode and gives the picture its focus back;
+  /// Down from it is the big button.
+  private func turned(_ old: Spot?, _ new: Spot) {
+    switch new {
+    case .edge(let by):
+      if old == .picture, let next = HomeModes.beside(mode.id, by: by, in: modes) { model.homeMode.choose(next) }
+      focus = .picture
+    case .tile, .change:
+      if old == .picture { focus = .play }
+    default: break
+    }
+  }
+
+  private func act(_ what: TVHome.Act, _ mode: HomeMode) {
+    model.remote()
+    model.notice = ""
+    switch what {
+    case .back: close()
+    case .play: if mode.isKubb { model.playComputer() } else { model.mode(mode.id) }
+    case .change: if mode.isKubb { model.pickScene(for: .bot) } else { over = .level(mode.id) }
+    case .all: over = .modes
+    case .practice: model.pickScene(for: .practice)
+    case .watch: model.watchBots()
+    case .rules: over = .rules(mode.id)
+    }
+  }
+}
 
 /// The shown mode's scenery, the whole screen.
 struct TVScenery: View {
@@ -33,132 +142,28 @@ struct TVScenery: View {
   }
 }
 
-/// The logo, the tabs in one ink pill in the middle, and the chips or SIGN IN with the gear.
-struct TVBar: View {
-  let model: DisplayModel
-  let chips: Int?
-  let focus: FocusState<HomeSpot?>.Binding
-  let open: (HomeTab) -> Void
-  let signIn: () -> Void
-  let settings: () -> Void
-
-  private var tabs: [HomeTab] { HomeTabs.tabs(model.homeWho, badges: false, locker: false) }
-
-  var body: some View {
-    ZStack {
-      HStack(spacing: 20) {
-        logo
-        Spacer(minLength: 0)
-        if let chips {
-          HStack(spacing: 10) {
-            TVChip(size: 54)
-            Text(HomeTabs.chipsWords(chips)).font(bigDisplay(36)).foregroundStyle(Color.displayInk)
-          }
-          .padding(.leading, 6).padding(.trailing, 20).frame(height: 68)
-          .background(Plate(shape: Capsule(), fill: ModeLook.wood))
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(BarWords.chipsOnly(chips))
-          .accessibilityIdentifier("tv-chips")
-        }
-        if model.homeWho == .out {
-          Button(action: signIn) {
-            Lit { focused in
-              Text(BarWords.signIn.uppercased()).font(bigDisplay(32)).foregroundStyle(Color.displayInk)
-                .padding(.horizontal, 22).frame(height: 68)
-                .background(Plate(shape: RoundedRectangle(cornerRadius: 10), fill: focused ? .displayGo : .displayPaper))
-            }
-          }
-          .buttonStyle(BareButton())
-          .accessibilityLabel(BarWords.signIn)
-          .focused(focus, equals: .other("tv-signin-head"))
-          .accessibilityIdentifier("tv-signin-head")
-        }
-        Button(action: settings) {
-          Lit { focused in
-            Image(systemName: "gearshape").font(.system(size: 34, weight: .bold)).foregroundStyle(Color.displayInk)
-              .frame(width: 68, height: 68)
-              .background(Plate(shape: Circle(), fill: focused ? .displayGo : .displayPaper))
-          }
-        }
-        .buttonStyle(BareButton())
-        .accessibilityLabel(BarWords.settings)
-        .focused(focus, equals: .other("display-settings"))
-        .accessibilityIdentifier("display-settings")
-      }
-      pill
-    }
-    .frame(height: 88)
-    .remoteSection()
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("tv-bar")
-  }
-
-  @ViewBuilder private var logo: some View {
-    if let image = ThrowingWoodLogo.image {
-      Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFit()
-        .frame(width: 168, height: 84)
-        .accessibilityElement().accessibilityLabel(BarWords.logo).accessibilityAddTraits(.isImage)
-    }
-  }
-
-  private var pill: some View {
-    HStack(spacing: 8) {
-      ForEach(tabs, id: \.self) { tab in
-        let on = tab == model.page, name = tab == .you ? model.account.account?.card?.name : nil
-        Button { open(tab) } label: {
-          Lit { focused in
-            HStack(spacing: 12) {
-              picture(tab)
-              Text(name ?? BarWords.tab(tab)).font(bigDisplay(32)).lineLimit(1).frame(maxWidth: 260)
-            }
-            .foregroundStyle(on || focused ? Color.displayInk : Color.displayPaper)
-            .padding(.leading, tab == .play ? 8 : 16).padding(.trailing, 24).frame(height: 70)
-            .background(Capsule().fill(focused ? Color.displayGo : on ? ModeLook.wood : .clear))
-            .overlay(Capsule().strokeBorder(Color.displayPaper, lineWidth: focused ? 6 : on ? 4 : 0))
-          }
-        }
-        .buttonStyle(BareButton())
-        .accessibilityLabel(name.map(BarWords.youLabel) ?? BarWords.tab(tab).capitalized)
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .focused(focus, equals: .tab(tab))
-        .accessibilityIdentifier("tv-tab-" + tab.rawValue)
-      }
-    }
-    .fixedSize()
-    .padding(.horizontal, 10).frame(height: 88)
-    .background(Capsule().fill(Color.displayInk))
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(BarWords.main)
-  }
-
-  @ViewBuilder private func picture(_ tab: HomeTab) -> some View {
-    switch tab {
-    case .pitches: PitchArt(height: 50)
-    case .you:
-      FacePicture(face: model.account.account?.card.map { PitchFace.card(king: $0.king) } ?? .guest, size: 50)
-        .overlay(Circle().stroke(Color.displayPaper, lineWidth: 3))
-    default: FacePicture(face: .card(king: "day-king"), size: 58)
-    }
-  }
-}
-
-/// PLAY's page under the bar.
+/// What the page shows.
 struct TVHome: View {
   let model: DisplayModel
   let modes: [HomeMode]
   let mode: HomeMode
-  let chips: MyChips?
-  let focus: FocusState<HomeSpot?>.Binding
+  let focus: FocusState<TVPlayPage.Spot?>.Binding
   let act: (Act) -> Void
-  enum Act { case play, change, all, friend, practice, watch, rules }
+  enum Act { case back, play, change, all, practice, watch, rules }
 
   var body: some View {
     ZStack {
-      TVPop(text: hello, size: 60)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.top, 30)
-        .accessibilityElement(children: .ignore).accessibilityLabel(hello).accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("tv-hello")
+      HStack(alignment: .top) {
+        TVPop(text: hello, size: 60)
+          .accessibilityElement(children: .ignore).accessibilityLabel(hello).accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier("tv-hello")
+        Spacer(minLength: 0)
+        DisplayButton(title: DisplayWords.back, small: true) { act(.back) }
+          .focused(focus, equals: .back)
+          .accessibilityIdentifier("tv-back")
+      }
+      .remoteSection()
+      .frame(maxHeight: .infinity, alignment: .top)
       VStack(spacing: 0) {
         Spacer(minLength: 0)
         if modes.count > 1 { TVCarousel(modes: modes, mode: mode, focus: focus, choose: model.homeMode.choose) { act(.all) } }
@@ -168,25 +173,11 @@ struct TVHome: View {
       HStack(alignment: .bottom) {
         card.frame(width: 620)
         Spacer(minLength: 20)
-        if !model.notice.isEmpty || model.announcement != nil {
+        if !model.notice.isEmpty {
+          // why nothing started
           DisplayPlate {
-            VStack(alignment: .leading, spacing: 18) {
-              // why nothing started: a pitch the api refused, no connection, an old version
-              if !model.notice.isEmpty {
-                Text(model.notice).font(bigText(28, .bold)).accessibilityIdentifier("tv-notice")
-              }
-              // versions.json's line, plain text, until this TV closes it
-              if let text = model.announcement {
-                Text(verbatim: text).font(bigText(26)).accessibilityIdentifier("tv-announcement")
-                DisplayButton(title: DisplayWords.closeAnnouncement, small: true) {
-                  model.closeAnnouncement()
-                  focus.wrappedValue = mode.locked ? .picture : .play
-                }
-                  .focused(focus, equals: .other("close-announcement"))
-                  .accessibilityIdentifier("close-announcement")
-              }
-            }
-            .foregroundStyle(Color.displayInk).fixedSize(horizontal: false, vertical: true)
+            Text(model.notice).font(bigText(28, .bold)).foregroundStyle(Color.displayInk)
+              .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("tv-notice")
           }
           .frame(maxWidth: 520)
           Spacer(minLength: 20)
@@ -204,21 +195,13 @@ struct TVHome: View {
     .accessibilityIdentifier("tv-home")
   }
 
-  private var hello: String {
-    mode.hello ?? PlayWords.hello(model.homeWho == .signedIn && model.modes.returning ? model.account.account?.card?.name : nil)
-  }
+  private var hello: String { mode.hello ?? PlayWords.hello(nil) }
 
   private var line: String {
     if mode.locked { return ModeLaunch.lockedLine }
     guard mode.isKubb else { return mode.versus(HomeModes.level(mode.id)) }
     let scene = model.lastScene
     return (SceneWords.info[scene] != nil ? SceneID.entry(scene).name : scene) + " · " + PickWords.youVs(SeatWords.botName(model.playLevel))
-  }
-
-  private var chipLine: String? {
-    if mode.isKubb { return HomeTabs.chipLine(model.homeWho, paid: chips?.paid, of: chips?.of) }
-    let today = chips?.modes.first { $0.id == mode.id }
-    return HomeTabs.chipLine(model.homeWho, paid: today?.paid, of: today?.of)
   }
 
   private var card: some View {
@@ -253,14 +236,6 @@ struct TVHome: View {
         .accessibilityLabel([mode.go.capitalized, mode.isKubb ? mode.place : mode.name, line].joined(separator: ", "))
         .focused(focus, equals: .play)
         .accessibilityIdentifier(mode.isKubb ? "tv-play-computer" : "tv-mode-play")
-        if let chipLine {
-          HStack(spacing: 10) {
-            if model.homeWho != .out { TVChip(size: 34) }
-            Text(chipLine).font(bigText(24, .bold)).foregroundStyle(Color.displayInk)
-          }
-          .accessibilityElement(children: .combine)
-          .accessibilityIdentifier("tv-chipline")
-        }
       }
     }
     .padding(26)
@@ -291,12 +266,10 @@ struct TVHome: View {
     }
   }
 
-  /// Kubb's three. A mode has its rules: its own shared pitch is made on a phone or the web,
-  /// and this TV watches it (Enter a code).
+  /// Kubb's two. A mode has its rules.
   private var tiles: some View {
     VStack(spacing: 16) {
       if mode.isKubb {
-        tile("friend", "person.2", PlayWords.friend, PlayWords.friendLine, .friend)
         tile("practice", "target", PlayWords.practice, PlayWords.practiceLine, .practice)
         tile("watch", "eye", PlayWords.watch, PlayWords.watchLine, .watch)
       } else {
@@ -335,7 +308,7 @@ struct TVHome: View {
 private struct TVCarousel: View {
   let modes: [HomeMode]
   let mode: HomeMode
-  let focus: FocusState<HomeSpot?>.Binding
+  let focus: FocusState<TVPlayPage.Spot?>.Binding
   let choose: (HomeMode) -> Void
   let all: () -> Void
   @State private var turn = 0
@@ -428,24 +401,4 @@ private struct Plate<S: InsettableShape>: View {
   }
 }
 
-private struct TVChip: View {
-  let size: CGFloat
-  @Environment(\.displayScale) private var scale
-  var body: some View {
-    Group {
-      if let image = Art.chip(points: size, scale: scale) { Image(decorative: image, scale: scale).resizable().interpolation(.high).scaledToFit() }
-    }
-    .frame(width: size, height: size)
-    .accessibilityHidden(true)
-  }
-}
-
-extension DisplayModel {
-  /// Who the bar shows (the phone's `GameModel.homeWho`).
-  var homeWho: HomeWho {
-    guard accountsOn else { return .unknown }
-    guard account.signedIn else { return .out }
-    return account.account?.card == nil ? .noCard : .signedIn
-  }
-}
 #endif

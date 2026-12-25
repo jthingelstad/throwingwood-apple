@@ -12,7 +12,7 @@ struct ModeView: Decodable {
     id = try decoder.container(keyedBy: Keys.self).decode(String.self, forKey: .id)
     baseball = id == "baseball" ? try BaseballScore(from: decoder) : nil
     power = id == "power" ? try PowerScore(from: decoder) : nil
-    race = id == "speed" ? try RaceScore(from: decoder) : nil
+    race = id == "speed" ? try RaceScore(from: decoder).toldApart() : nil
   }
 }
 
@@ -145,6 +145,12 @@ struct BaseballScore: Decodable, Equatable {
   let defaults: UserDefaults
   let directory: URL
   private(set) var current: Setup?
+  /// The game its pitch plays: of Speed's two, known once the pitch has said.
+  func followPitch() {
+    guard let online else { return }
+    let plays = online.pitch.plays
+    current = Setup(mode: plays.isMany ? .many : plays.variant == "speed" ? .kingrace : Mode(rawValue: plays.id) ?? .kubb)
+  }
   private(set) var lesson: Lesson?
   private var awaitingLanding = false
   private(set) var fumbles = 0
@@ -209,6 +215,7 @@ struct BaseballScore: Decodable, Equatable {
     scene.speedLane = mode.racing ? status?.race?.lane ?? "A" : nil
     scene.speedBoard = mode.racing ? status?.race.map { clock.board($0, replaying: replay != nil) } : nil
     scene.sidePitches = mode.racing ? (status?.race == nil ? [:] : clock.beside) : nil
+    if mode.racing, status?.race != nil, let watched = clock.watched { scene.items = watched }
     if mode == .many, let race = status?.race { clock.dress(&scene, race, reduced: board.reduceMotion, replaying: replay != nil) }
     if !aiming || !live || board.need?.kind == "over" {
       scene.arc = nil
@@ -248,7 +255,6 @@ struct BaseballScore: Decodable, Equatable {
     self.replay = replay
     board = try replay?.board ?? online?.board ?? PitchSession(appVersion: appVersion, catalog: catalog ?? .development())
     guard replay != nil || board.dial.timing != nil else { throw Failure.unsupported }
-    if let online { current = Setup(mode: online.pitch.variant == "speed" ? .kingrace : Mode(rawValue: online.pitch.variant ?? "kubb") ?? .kubb) }
     board.handoffCues = true
     board.cpuSpeed = CpuSpeed.load(defaults)
     clock = RaceClock(defaults: defaults)
@@ -256,6 +262,7 @@ struct BaseballScore: Decodable, Equatable {
     self.directory = directory
     self.lag = lag
     if replay == nil { board.holds = { [weak self] in self?.saying == true } }
+    followPitch()
   }
 
   /// Where the kept game stands, in a few words (the web's `brief`), beside its save.
@@ -492,6 +499,8 @@ struct BaseballScore: Decodable, Equatable {
       if let online, online.stage != .match || online.pitch.status != .open { try interrupt(); return }
       try clock.advance(game: self, dt: dt, now: now)
       clock.many.quiet = swinging
+      clock.many.shared = online != nil
+      clock.many.away = { [weak online] in online?.awayLanes ?? [] }
       clock.look(board, race: race, now: now)
       if swinging && !canThrow { try interrupt() }
       return

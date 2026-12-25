@@ -12,7 +12,7 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   public var n: Int
   /// When the game started, ms since 1970.
   public var at: Int
-  /// The side this device played, "A" or "B".
+  /// The side this device played, "A" or "B", or its lane in Kubb 99.
   public var side: String?
   public var names: [String: String]
   /// A series' length (1: one game) and this game's place in it.
@@ -21,6 +21,10 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   public var winner: String?
   /// When it ended, ms; nil while unfinished.
   public var end: Int?
+  /// The game mode it was played in, nil for Kubb.
+  public var variant: String?
+  /// A mode's game played with no card, which no account's list has.
+  public var guest: Bool?
 
   public var id: String { "\(code)#\(n)" }
   /// The game's own link (the web's `gameLink`): its replay on the game's host.
@@ -45,7 +49,7 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   /// or one edited by hand): the web's `clean`.
   func cleaned() -> OnlineGame? {
     guard PitchLink(code)?.code == code, (1...9999).contains(n), at >= 0 else { return nil }
-    let sides: Set<String> = ["A", "B"]
+    let sides: Set<String> = ["A", "B", "C", "D", "E", "F", "G", "H"]  // a lane each in Kubb 99
     var g = self
     g.side = side.flatMap { sides.contains($0) ? $0 : nil }
     g.names = names.reduce(into: [:]) { out, kv in
@@ -80,17 +84,16 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   /// A game this device plays a side in; a reconnect or a second call keeps its start.
   public static func started(
     code: String, n: Int, side: String?, names: [String: String], of: Int = 1, game: Int? = nil,
-    now: Int? = nil, in d: UserDefaults = .standard
+    variant: String? = nil, guest: Bool? = nil, now: Int? = nil, in d: UserDefaults = .standard
   ) {
     let now = now ?? OnlinePitch.now()
     var all = list(d)
     let had = all.first { $0.code == code && $0.n == n }
-    guard
-      let line = OnlineGame(
-        code: code, n: n, at: had?.at ?? now, side: side, names: names, of: of, game: game,
-        winner: had?.winner, end: had?.end
-      ).cleaned()
-    else { return }
+    var made = OnlineGame(
+      code: code, n: n, at: had?.at ?? now, side: side, names: names, of: of, game: game,
+      winner: had?.winner, end: had?.end)
+    (made.variant, made.guest) = (variant, guest)
+    guard let line = made.cleaned() else { return }
     all.removeAll { $0.code == code && $0.n == n }
     keep([line] + all, d)
   }

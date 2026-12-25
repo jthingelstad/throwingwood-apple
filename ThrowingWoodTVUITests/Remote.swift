@@ -76,15 +76,30 @@ import XCTest
   return focused(target, in: app)
 }
 
-/// Home with its big button focused (a locked mode's picture), as a launch leaves it. The
-/// opening plays first and a press only skips it; the menu fades into the screensaver after
-/// about 20 s and a press only wakes it. Down does either and presses nothing. It is pressed
-/// only for those, or where nothing has the focus: a focus on another of the menu's buttons
-/// is a failure, not something to walk from.
+/// The start screen (the pitch's code) with PLAY ON THIS TV focused, as a launch leaves it. The
+/// opening plays first and a press only skips it; the menu fades into the screensaver after a
+/// minute and a press only wakes it. Down does either and presses nothing. It is pressed only
+/// for those, or where nothing has the focus.
+@MainActor func startFocus(_ app: XCUIApplication) -> Bool {
+  settles(app, on: [app.buttons["tv-play-here"]])
+}
+
+/// PLAY ON THIS TV's page with its big button focused (a locked mode's picture), from the
+/// start screen or from a game left.
 @MainActor func homeFocus(_ app: XCUIApplication) -> Bool {
-  let now = app.buttons["tv-modes-now"]
-  guard now.waitForExistence(timeout: 30) else { return false }
-  let big = ["tv-play-computer", "tv-mode-play"].map { app.buttons[$0] }.first { $0.exists } ?? now
+  let now = app.buttons["tv-modes-now"], here = app.buttons["tv-play-here"]
+  guard eventually(30, { now.exists || here.exists }) else { return false }
+  if !now.exists {
+    guard startFocus(app) else { return false }
+    XCUIRemote.shared.press(.select)
+    guard now.waitForExistence(timeout: 10) else { return false }
+  }
+  return settles(app, on: ["tv-play-computer", "tv-mode-play", "tv-modes-now"].map { app.buttons[$0] })
+}
+
+/// The first of `buttons` there is has the focus.
+@MainActor private func settles(_ app: XCUIApplication, on buttons: [XCUIElement]) -> Bool {
+  guard eventually(30, { buttons.contains { $0.exists } }), let big = buttons.first(where: { $0.exists }) else { return false }
   for _ in 0..<3 {
     if eventually(8, { focused(big, in: app) }) { return true }
     let covered = app.buttons["opening-skip"].exists || app.buttons["screensaver"].exists
@@ -92,27 +107,6 @@ import XCTest
     XCUIRemote.shared.press(.down)
   }
   return focused(big, in: app)
-}
-
-/// Kubb's Play a friend, from Home: the scene picker for a pitch this TV hosts.
-@MainActor func newPitch(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-  XCTAssertTrue(homeFocus(app), "the home has the focus", file: file, line: line)
-  XCTAssertTrue(focus(app, on: app.buttons["tv-friend"]), "Play a friend", file: file, line: line)
-  XCUIRemote.shared.press(.select)
-}
-
-/// The bar's Pitches, from Home.
-@MainActor func openPitches(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-  XCTAssertTrue(homeFocus(app), "the home has the focus", file: file, line: line)
-  XCTAssertTrue(focus(app, on: app.buttons["tv-tab-pitches"]), "the Pitches tab", file: file, line: line)
-  XCUIRemote.shared.press(.select)
-  XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 10), "Pitches", file: file, line: line)
-}
-
-/// The lobby's computer seats on the TV, as buttons (the host's), on `side`'s card when
-/// one is named.
-@MainActor func seats(_ app: XCUIApplication) -> XCUIElementQuery {
-  app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'seat-cpu:'"))
 }
 
 /// Waits until `test` holds, up to `seconds`.
@@ -123,26 +117,6 @@ import XCTest
     RunLoop.current.run(until: Date().addingTimeInterval(0.2))
   }
   return test()
-}
-
-/// The computer players to add before START, from `TV_COMPUTERS` ("B,B", "A,B"): each a
-/// focus move to that team's ADD COMPUTER and a press of SELECT.
-@MainActor func addComputers(_ app: XCUIApplication, _ sides: [String], file: StaticString = #filePath, line: UInt = #line) {
-  for side in sides {
-    let before = seats(app).count
-    let add = app.buttons["add-computer-\(side)"].firstMatch
-    XCTAssertTrue(add.waitForExistence(timeout: 20), file: file, line: line)
-    XCTAssertTrue(focus(app, on: add), "ADD COMPUTER on Team \(side) takes the focus", file: file, line: line)
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually { seats(app).count == before + 1 }, "a computer seat on Team \(side)", file: file, line: line)
-  }
-}
-
-/// Scene first (2.1.2): START A PITCH HERE, PLAY A BOT and PRACTICE open the scene picker,
-/// its last scene focused; SELECT on that tile goes on with it.
-@MainActor func takeTheFocusedScene(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-  XCTAssertTrue(app.buttons["scene-go"].firstMatch.waitForExistence(timeout: 20), "the scene picker", file: file, line: line)
-  XCUIRemote.shared.press(.select)
 }
 
 /// One throw in a mode with Select: THROW, POWER, RELEASE, until the engine has taken a
@@ -163,4 +137,9 @@ import XCTest
     if eventually(0.6, { (thrown() ?? before) > before }) { return true }
   }
   return false
+}
+
+/// The header at a match's first throw, whatever it goes on to say of the throw.
+@MainActor func firstBaton(_ app: XCUIApplication) -> XCUIElement {
+  app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Turn 1 · baton 1 of 1'")).firstMatch
 }

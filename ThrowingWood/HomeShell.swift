@@ -976,7 +976,7 @@ struct PlayTab: View {
         HStack(spacing: 10) { friend; practice; watch }.fixedSize(horizontal: false, vertical: true)
       }
     } else if !mode.locked && !mode.resumeOnly {
-      let friend = PlayTile(icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide) { model.playFriend(mode.id) }
+      let friend = PlayTile(icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide) { model.showMode(mode.id, friend: true) }
         .accessibilityIdentifier("mode-friend")
       let how = PlayTile(icon: "how", word: HomeModeWords.how, line: HomeModeWords.howLine, wide: wide) { over = .rules(mode.id) }
         .accessibilityIdentifier("mode-how")

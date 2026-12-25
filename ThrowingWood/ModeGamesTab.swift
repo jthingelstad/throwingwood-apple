@@ -12,7 +12,7 @@ extension GameModel {
   func loadModeGames(_ modes: [HomeMode]) async {
     let open = modes.filter { !$0.isKubb && !$0.locked }.map(\.id)
     let player = account.player
-    modeGames.refresh(open, player: player)
+    modeGames.refresh(open, player: player, names: offline?.names)
     for id in open where !Task.isCancelled { await modeGames.load(id, api: account.api, player: player) }
   }
 

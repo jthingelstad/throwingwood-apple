@@ -263,31 +263,29 @@ import UIKit
   private(set) var waitingForGroup = false
 
   /// Everyone who was on the pitch may follow an invitation. Only its
-  /// current host, signed in, can offer a move, and never to a paused mode.
+  /// current host can offer a move, and never to a paused mode.
   var groupGames: [String] {
     _ = onlineRevision
-    guard let pitch = online, pitch.mayMove, account.account != nil,
-          !update.blocksOnline else { return [] }
-    return ModeAccess.modes.filter(modes.offers)
+    guard let pitch = online, pitch.mayMove, !update.blocksOnline else { return [] }
+    return modes.games()
   }
 
-  func takeGroup(_ id: String) {
-    guard let source = online, let owner = account.account?.id,
-          !takingGroup, groupGames.contains(id) else { return }
+  /// Takes everyone there; what went wrong, or nil.
+  func takeGroup(_ id: String) async -> String? {
+    guard let source = online, !takingGroup, groupGames.contains(id) else { return nil }
+    let owner = account.account?.id
     takingGroup = true
     linkTask?.cancel()
-    linkTask = Task {
-      defer { if online === source { takingGroup = false } }
-      do {
-        let destination = try await source.move(to: id, api: account.api)
-        guard !Task.isCancelled, online === source, account.account?.id == owner else { return }
-        receiveMove(destination)
-      } catch {
-        guard !Task.isCancelled, online === source, account.account?.id == owner else { return }
-        notice = (error as? PitchError)?.code == "slow-down"
-          ? gameText("You have made a lot of games just now. Try again in a while.")
-          : gameText("That did not work. Try again in a moment.")
-      }
+    defer { if online === source { takingGroup = false } }
+    do {
+      let destination = try await source.move(to: id, api: account.api)
+      guard online === source, account.account?.id == owner else { return nil }
+      receiveMove(destination)
+      return nil
+    } catch {
+      return (error as? PitchError)?.code == "slow-down"
+        ? gameText("You have made a lot of games just now. Try again in a while.")
+        : gameText("That did not work. Try again in a moment.")
     }
   }
 
@@ -295,9 +293,7 @@ import UIKit
   /// record first. A failed check leaves the original pitch intact.
   private func followMove(_ target: PitchMove?, from source: OnlinePitch) {
     guard online === source else { return }
-    guard let target, target.variant.map({ id in
-      account.account != nil && modes.offers(id)
-    }) != false else {
+    guard let target, target.variant.map(modes.offers) != false else {
       notice = gameText("The others went to play something else")
       return
     }
@@ -319,15 +315,17 @@ import UIKit
     guard !update.blocksOnline else { return }
     linkTask?.cancel()
     if online != nil { leaveOnline() }
-    welcomeCode = nil
     if let variant = target.variant {
       screen = .home
       showMode(variant, link: target.link)
       modeLaunch?.followingHost = true
+      modeLaunch?.welcomes = false
     } else {
       modeLaunch = nil
       enter(target.link, create: false, groupTries: target.link.observe ? 11 : 0)
     }
+    // brought along by the host: no visitor (the web's `broughtHere`)
+    welcomeCode = nil
   }
 
   func showMode(_ id: String, link: PitchLink? = nil, friend: Bool = false, resume: String? = nil, replay: String? = nil, again: (code: String, n: Int)? = nil, after: (@MainActor () -> Void)? = nil) {
@@ -340,13 +338,16 @@ import UIKit
       account: update.blocksOnline ? nil : account, socket: PitchConfiguration.server(from: settings),
       link: link, lag: lag) { [weak self] learned, wantsAccount in
         guard let self else { return }
+        let back = self.modeLaunch?.signedInTo
         self.modeLaunch = nil
         if learned { after?() }
+        // from a guest's end card, and back to the pitch it was on
         if wantsAccount {
-          Task { if await self.signInOrMakeProfile() { self.showMode(id, link: link, friend: friend) } }
+          Task { if await self.signIn() || back != nil { self.showMode(id, link: back) } }
         }
       }
     launch.friend = friend
+    launch.welcomes = link?.observe == false && Self.firstVisit
     launch.games = { [weak self] in
       self?.modeLaunch = nil
       self?.showTab(.games)
@@ -361,12 +362,6 @@ import UIKit
   func lesson(done: @escaping @MainActor () -> Void) -> ModeLaunch {
     ModeLaunch(variant: "lesson", name: playedName, access: modes, account: account,
                socket: PitchConfiguration.server(from: settings)) { _, _ in done() }
-  }
-
-  /// "Play a friend" on a mode's Home: its shared pitch, which takes a signed-in player.
-  func playFriend(_ id: String) {
-    guard !update.blocksOnline, account.player?.card == nil else { return showMode(id, friend: true) }
-    Task { if await signInOrMakeProfile() { showMode(id, friend: true) } }
   }
 
   private func guideIfNeeded(then next: @escaping @MainActor () -> Void) -> Bool {
@@ -1180,8 +1175,6 @@ import UIKit
             account.isOn = socialOn(.accounts)
             await account.settle()
           }
-          guard !Task.isCancelled else { return }
-          if account.player == nil, !(await self.signIn()) { return }
           guard !Task.isCancelled else { return }
           if online != nil { leaveOnline() }
           showMode(mode, link: link)

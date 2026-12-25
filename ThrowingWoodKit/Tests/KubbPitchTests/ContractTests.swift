@@ -37,8 +37,7 @@ enum Contract {
     "/vision/home": "Vision Pro's own window", "/vision/life-size": "Vision Pro's own window",
     "/vision/tabletop": "Vision Pro's own window", "/vision/set-inspector": "Vision Pro's own window",
     "/vision/position-inspector": "Vision Pro's own window",
-    "pitch_hosted": "Apple TV and the pitch display", "play_again": "Apple TV and the pitch display",
-    "computer_added": "Apple TV and the pitch display", "attract_started": "Apple TV and the pitch display",
+    "attract_started": "Apple TV and the pitch display",
     "kiosk_joined": "Apple TV and the pitch display", "display_opened": "the pitch display",
     "update_required_shown": "the apps' update card; the web reloads instead",
   ]

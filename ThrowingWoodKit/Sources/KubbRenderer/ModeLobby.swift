@@ -9,8 +9,12 @@ struct ModeLobbyState: Equatable {
     var you = false
     var face = PitchFace.guest
   }
-  /// Side A's and side B's, nil for nobody yet.
+  /// Side A's and side B's, nil for nobody yet; in Kubb 99 its people, one a lane.
   var places: [Place?]
+  /// Kubb 99's: the computers in the lanes nobody has, by name, and their level. Its host
+  /// starts it, with one person or eight.
+  var bots: [String]?
+  var level = "beginner"
   var host = false
   var reconnecting = false
   /// A race's racer who has a place and is not here.
@@ -22,29 +26,44 @@ struct ModeLobbyState: Equatable {
   /// Baseball's; nil for a mode with nothing to pick.
   var innings: Int?
   var note: String?
+  /// Not on the pitch yet: the welcome shows, with who plays or whose pitch it is.
+  var visitor = false
+  var quick = false
+  var hostName: String?
 
-  var full: Bool { places.allSatisfy { $0 != nil } }
+  var many: Bool { bots != nil }
+  var full: Bool { many ? places.count >= BaseballPitch.places : places.allSatisfy { $0 != nil } }
   var mine: Bool { places.contains { $0?.you == true } }
 
   var title: String {
     if shut { return RefusalWords.paused }
     if let waitingFor { return gameText("Waiting for \(waitingFor)") }
+    if many {
+      if host { return gameText("Start when everyone is here") }
+      if mine { return hostName.map { gameText("Waiting for \($0) to start") } ?? gameText("Here we go") }
+      return full ? gameText("All the places are taken") : gameText("You are watching")
+    }
     return full ? gameText("Here we go") : mine ? gameText("Send the link to a friend") : gameText("You are watching")
   }
   var line: String? {
     if shut { return nil }
     if reconnecting { return gameText("Connecting again…") }
+    if many {
+      return host || mine ? gameText("Computers take the empty places.")
+        : full ? gameText("You watch this one.") : gameText("The game shows here when it starts.")
+    }
     if waitingFor != nil { return gameText("The race starts when you are both here.") }
     return full ? gameText("The game is about to start.")
-      : mine ? gameText("The game starts when they open it and sign in. Leave any time: it waits in Games.")
+      : mine ? quick ? gameText("The game starts when they open it. The link ends a day after everyone leaves.")
+        : gameText("The game starts when they open it. Leave any time: it waits in Games.")
       : gameText("The game shows here when it starts.")
   }
   var shares: Bool { mine && (!full || waitingFor != nil) }
-  var starts: Bool { full && stuck && host && !shut && waitingFor == nil }
+  var starts: Bool { (many ? mine : full && stuck) && host && !shut && waitingFor == nil }
   /// The mode's options are the host's to pick while they wait, and said to everybody else.
-  var picks: Bool { host && !full }
+  var picks: Bool { host && (many || !full) }
   /// PLAY SOMETHING ELSE, where there is something.
-  var offersOther: Bool { !full }
+  var offersOther: Bool { many || !full }
 
   /// `left`: the others went to a game this player cannot come along to.
   func told(left: Bool) -> Self {
@@ -64,10 +83,17 @@ extension ModeLobbyState {
     case .connecting, .reconnecting: guard doc != nil, doc?["started"]?.bool != true else { return nil }
     default: return nil
     }
-    places = ["A", "B"].map { side in
-      online.players(side).lazy.compactMap(\.member).first.map {
-        Place(name: $0.name, you: $0.you, face: $0.card.map { .card(king: $0.king) } ?? .guest)
-      }
+    let place = { (m: PitchMember) in
+      Place(name: room.many && !m.connected ? gameText("\(m.name) (away)") : m.name, you: m.you, face: m.card.map { .card(king: $0.king) } ?? .guest)
+    }
+    if room.many {
+      let racers = room.racers
+      places = racers.map(place)
+      level = room.level
+      // as the engine names them at START
+      bots = Array(room.computers.prefix(max(0, BaseballPitch.places - racers.count)))
+    } else {
+      places = ["A", "B"].map { online.players($0).lazy.compactMap(\.member).first.map(place) }
     }
     host = online.isHost && !online.observing
     reconnecting = online.stage != .lobby
@@ -75,6 +101,9 @@ extension ModeLobbyState {
     stuck = room.refused
     shut = room.refused && room.refusal == RefusalWords.paused
     innings = online.pitch.variant == "baseball" ? room.innings : nil
+    visitor = room.welcoming
+    quick = room.quick
+    hostName = online.members.first { $0.host && !$0.you }?.name
     note = online.engineLine ?? (stuck && !shut ? room.refusal ?? gameText("Could not start the match.") : nil)
   }
 }
@@ -82,7 +111,7 @@ extension ModeLobbyState {
 /// A card in a shared pitch's place: it is still being made, or why it is not there (the
 /// web's src/modes/pitch.js `makeRecord`, `stop` and `joinFailed`).
 struct ModeNotice: Equatable {
-  enum Way: String { case again, useHere, profile, games, home }
+  enum Way: String { case again, useHere, games, home }
   var title: String
   var text: String?
   /// The first is the one to press.
@@ -102,11 +131,6 @@ struct ModeNotice: Equatable {
   }
   static var version: Self {
     .init(title: gameText("This game needs a newer version of Throwing Wood."), ways: [.games, .home])
-  }
-  /// The web's src/modes/door.js: a shared pitch takes a player by their profile's name.
-  static var noProfile: Self {
-    .init(title: gameText("Make your profile"), text: gameText("No profile yet. Make one so players see your name and king."),
-          ways: [.profile, .home])
   }
 
   /// Why a pitch was not made (`making`) or would not open.
@@ -249,7 +273,10 @@ struct ModeLobbyCard: View {
   let share: Share?
   /// The button's words.
   let shareTitle: String
+  /// On a room's display: the pitch whose code it shows.
+  var join: PitchLink?
   let pick: (Int) -> Void
+  var pickLevel: (String) -> Void = { _ in }
   let start: () -> Void
   let games: (() -> Void)?
   let other: (() -> Void)?
@@ -267,20 +294,47 @@ struct ModeLobbyCard: View {
     return state
   }
 
+  /// What the empty places are filled with, by level (the web's hall-lobby.js).
+  static func computers(_ level: String) -> String {
+    switch level {
+    case "club": gameText("Club computers")
+    case "pro": gameText("Pro computers")
+    default: gameText("Beginner computers")
+    }
+  }
   var body: some View {
     let state = shown
     ZStack {
-      ModeCard { size in
-        Kicker(text: mode.beta ? mode.name + " · " + gameText("Beta") : mode.name)
+      ModeCard(width: join == nil ? 460 : 860) { size in
+       HStack(alignment: .top, spacing: 28 * HandScale.of) {
+        VStack(alignment: .leading, spacing: 0) {
+        Kicker(text: [mode.name, state.many ? "Kubb 99" : nil, mode.beta ? gameText("Beta") : nil]
+          .compactMap { $0 }.joined(separator: " · "))
         if mode.beta { Line(text: gameText("Moves and balance may change.")).padding(.bottom, 8) }
-        Heading(text: state.title, size: size).accessibilityIdentifier("hand.lobby.title")
+        Heading(text: join != nil && !state.full ? gameText("Scan to join") : state.title, size: size).accessibilityIdentifier("hand.lobby.title")
         if let line = state.line { Line(text: line).padding(.bottom, 8).accessibilityIdentifier("hand.lobby.line") }
-        VStack(alignment: .leading, spacing: 8) {
-          ForEach(Array(state.places.enumerated()), id: \.offset) { at, place in
-            LobbyPlace(place: place).accessibilityIdentifier("hand.place.\(at)")
+        if let bots = state.bots {
+          LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .leading), count: 2), alignment: .leading, spacing: 8) {
+            ForEach(Array(state.places.enumerated()), id: \.offset) { at, place in
+              LobbyPlace(place: place).accessibilityIdentifier("hand.place.\(at)")
+            }
+            ForEach(bots, id: \.self) { LobbyPlace(place: .init(name: $0, face: .bot(level: state.level))).opacity(0.6) }
           }
+          .padding(.top, 4)
+          Group {
+            if state.host {
+              ComputersRow(level: state.level, pick: pickLevel)
+            } else { Line(text: Self.computers(state.level), weight: .bold) }
+          }
+          .padding(.top, 12)
+        } else {
+          VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(state.places.enumerated()), id: \.offset) { at, place in
+              LobbyPlace(place: place).accessibilityIdentifier("hand.place.\(at)")
+            }
+          }
+          .padding(.top, 4)
         }
-        .padding(.top, 4)
         if let innings = state.innings {
           Group {
             if state.picks { InningsRow(innings: innings, pick: pick) }
@@ -294,7 +348,7 @@ struct ModeLobbyCard: View {
         }
         ModeRow {
           if state.shares, share != nil {
-            Button(shareTitle) { sharing = true }.buttonStyle(SetupButton(go: true, high: ModeRow.high)).accessibilityIdentifier("hand.share")
+            Button(shareTitle) { sharing = true }.buttonStyle(SetupButton(go: !(state.many && state.host), high: ModeRow.high)).accessibilityIdentifier("hand.share")
           }
           if state.starts {
             Button(gameText("START THE GAME"), action: start).buttonStyle(SetupButton(go: true, high: ModeRow.high)).accessibilityIdentifier("hand.startGame")
@@ -305,10 +359,14 @@ struct ModeLobbyCard: View {
           if state.offersOther, let other {
             Button(gameText("PLAY SOMETHING ELSE"), action: other).quiet().accessibilityIdentifier("hand.other")
           }
-          Button(gameText("HOME"), action: home).quiet().accessibilityIdentifier("hand.exit")
+          Button(join == nil ? gameText("HOME") : TVLobbyBoardWords.leave, action: home).quiet().accessibilityIdentifier("hand.exit")
         }
         .padding(.top, 14)
         .setupSection()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if let join { LobbyCode(link: join) }
+       }
       }
       .environment(\.handCard, !sharing)
       .allowsHitTesting(!sharing)
@@ -320,11 +378,26 @@ struct ModeLobbyCard: View {
     .onChange(of: backs) { _, _ in sharing = false }
     .onChange(of: state.shares) { _, shares in if !shares { sharing = false } }
     .task(id: state.full && state.mine && !state.host) {
-      guard state.full, state.mine, !state.host else { return }
+      guard !state.many, state.full, state.mine, !state.host else { return }
       try? await Task.sleep(for: .seconds(5))
       guard !Task.isCancelled else { return }
       paused = await late()
     }
+  }
+}
+
+/// The pitch's code beside its lobby, for the phones in the room.
+private struct LobbyCode: View {
+  let link: PitchLink
+  var body: some View {
+    let side = 270 * HandScale.of
+    VStack(alignment: .leading, spacing: 6 * HandScale.of) {
+      QRCode(text: link.observing(false).url.absoluteString).frame(width: side, height: side)
+        .accessibilityElement().accessibilityLabel(gameText("Join code for pitch \(link.code)")).accessibilityIdentifier("hand.lobby.code")
+      Text(PitchEndpoints.shownLink(link.code)).font(.setup(15, .bold)).lineLimit(1).minimumScaleFactor(0.6)
+      Line(text: TVLobbyBoardWords.noAccount)
+    }
+    .frame(width: side)
   }
 }
 
@@ -416,9 +489,6 @@ struct ModeNoticeCard: View {
               Button(gameText("TRY AGAIN"), action: act).buttonStyle(SetupButton(go: true, high: ModeRow.high)).accessibilityIdentifier("hand.again.open")
             case .useHere:
               Button(ActiveWords.useHere, action: act).buttonStyle(SetupButton(go: true, high: ModeRow.high)).accessibilityIdentifier("hand.useHere")
-            case .profile:
-              Button(gameText("MAKE YOUR PROFILE"), action: act).buttonStyle(SetupButton(go: true, high: ModeRow.high))
-                .accessibilityIdentifier("hand.makeProfile")
             }
           }
         }
@@ -432,6 +502,29 @@ struct ModeNoticeCard: View {
 
 /// PLAY SOMETHING ELSE: the host picks another game, and everyone here comes along (the
 /// web's src/modes/other.js).
+/// The same card over the app's own Kubb pitch.
+public struct GroupGamesCard: View {
+  let games: [String], access: ModeAccess
+  let staying: (String) async -> [String], move: (String) async -> String?, back: () -> Void
+  public init(games: [String], access: ModeAccess, staying: @escaping (String) async -> [String],
+              move: @escaping (String) async -> String?, back: @escaping () -> Void) {
+    (self.games, self.access, self.staying, self.move, self.back) = (games, access, staying, move, back)
+  }
+  public var body: some View {
+    ModeOtherCard(modes: games.map { HomeMode(id: $0, beta: access.isBeta($0)) }, staying: staying, move: move, back: back)
+  }
+}
+
+extension ModeAccess {
+  /// Everything a group can be taken to from `here` (`PitchGame.id`), in the web's order.
+  /// Each of Speed's games is its own.
+  public func games(from here: String = HomeMode.kubb) -> [String] {
+    ([HomeMode.kubb] + Self.modes.flatMap { $0 == "speed" ? [$0, PitchGame.many] : [$0] }).filter {
+      $0 != here && ($0 == HomeMode.kubb || offers(PitchGame($0)?.variant ?? $0))
+    }
+  }
+}
+
 struct ModeOtherCard: View {
   let modes: [HomeMode]
   /// The names of those who cannot go to a mode.
@@ -444,20 +537,27 @@ struct ModeOtherCard: View {
   @State private var busy = false
   @Environment(\.displayScale) private var scale
 
+  /// Each of Speed's games has a row of its own, by its name (the web's `gameRows`).
+  static func words(_ mode: HomeMode) -> (name: String, line: String) {
+    let game = ModeSetupCard.games("speed").first { $0.id == (mode.id == "speed" ? PitchGame.first : mode.id) }
+    return (game?.name ?? mode.name, game?.line ?? mode.line)
+  }
+
   var body: some View {
     ModeCard { size in
       Heading(text: gameText("Play something else"), size: size)
       if picked == nil { Line(text: gameText("Everyone here comes along.")) }
       VStack(spacing: 8) {
         ForEach(modes) { mode in
+          let words = Self.words(mode)
           Button { pick(mode.id) } label: {
             HStack(spacing: 12) {
-              if let image = HomeArt.mode(mode.id, pixels: Int(64 * HandScale.of * scale)) {
+              if let image = HomeArt.mode(PitchGame(mode.id)?.variant ?? mode.id, pixels: Int(64 * HandScale.of * scale)) {
                 Image(decorative: image, scale: scale).resizable().scaledToFit().frame(width: 64 * HandScale.of, height: 48 * HandScale.of)
               }
               VStack(alignment: .leading, spacing: 0) {
-                Text(mode.beta ? mode.name + " · " + gameText("Beta") : mode.name).font(.setup(16, .bold))
-                Text(mode.line).font(.setup(16))
+                Text(mode.beta ? words.name + " · " + gameText("Beta") : words.name).font(.setup(16, .bold))
+                Text(words.line).font(.setup(16))
               }
               Spacer(minLength: 0)
             }
@@ -490,7 +590,7 @@ struct ModeOtherCard: View {
       if names.isEmpty { return go(id) }
       busy = false
       picked = id
-      note = gameText("Cannot come along: \(who). That takes the newest version of the game and being signed in.")
+      note = gameText("Cannot come along: \(who). That takes the newest version of the game.")
     }
   }
   private func go(_ id: String) {

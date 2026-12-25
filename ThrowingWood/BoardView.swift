@@ -131,7 +131,7 @@ import UIKit
     DispatchQueue.main.asyncAfter(deadline: .now() + every) { [weak self] in
       guard let self, window != nil else { return }
       if active { throwPress(at: CACurrentMediaTime()) }
-      pressItself(every)
+      pressItself(model.pitch.flatMap { self.input.nextPlay(at: CACurrentMediaTime(), dial: $0.dial) } ?? every)
     }
   }
   #endif

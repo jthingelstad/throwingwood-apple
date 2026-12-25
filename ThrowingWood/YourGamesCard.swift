@@ -292,14 +292,15 @@ struct YourGamesPage: View {
 }
 
 /// A guest's games (the web's src/net/guest-games.js `guestGamesToday`): this device's
-/// pitch games that ended today, from the kept list (`OnlineGames`), newest first.
+/// pitch games of Kubb that ended today, from the kept list (`OnlineGames`), newest first (a
+/// mode's are in its own Games).
 @MainActor enum GuestGames {
   static func today(now: Date = Date(), calendar: Calendar = .current) -> [OnlineGame] {
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = GamesReview.guest() { return review }
     #endif
     return OnlineGames.list().filter { g in
-      guard let end = g.end else { return false }
+      guard g.variant == nil, let end = g.end else { return false }
       return calendar.isDate(Date(timeIntervalSince1970: Double(end) / 1000), inSameDayAs: now)
     }
   }
