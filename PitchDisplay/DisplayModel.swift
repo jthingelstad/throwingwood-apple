@@ -271,6 +271,10 @@ import SwiftUI
     #endif
     settings = updates.settings
     announcement = ClosedAnnouncements.shown(updates.settings?.announcement)
+    #if targetEnvironment(simulator)
+      // the screen tests' announcement: they read no file
+      if let said = ProcessInfo.processInfo.environment["ANNOUNCEMENT_REVIEW"] { announcement = ClosedAnnouncements.shown(said) }
+    #endif
     updates.onSettings = { [weak self] in self?.settings = $0 }
     #if os(tvOS)
       ErrorReporter.shared.isOn = { [weak self] in self?.isOn(.errorReports) ?? true }

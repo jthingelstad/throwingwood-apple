@@ -35,6 +35,7 @@ struct DisplayStart: View {
     private enum Over: Equatable { case modes, level(String), rules(String) }
     @State private var over: Over?
     @State private var chips: MyChips?
+    @State private var played = false
     private var overOpen: Bool { over != nil }
     /// PLAY, not Pitches.
     private var home: Bool { model.page != .pitches }
@@ -145,7 +146,7 @@ struct DisplayStart: View {
     }
     .onDisappear { list.stop() }
     #if os(tvOS)
-      .task(id: ChipsAsk(id: signedIn ? model.account.account?.id : nil, playing: model.modeLaunch != nil)) { await loadChips() }
+      .task(id: ChipsAsk(id: signedIn ? model.account.account?.id : nil, playing: model.modeLaunch != nil)) { await askChips() }
       .onChange(of: modes, initial: true) { _, now in model.homeMode.opened(now) }
       .onChange(of: model.page) { _, _ in listShown(model.menuShown) }
     #endif
@@ -177,12 +178,25 @@ struct DisplayStart: View {
 
   #if os(tvOS)
     private struct ChipsAsk: Equatable { let id: String?, playing: Bool }
-    /// The account's chips, for the bar and the card; asked again after a mode's game. A
-    /// failure keeps what was shown.
+    /// The chips, and after a mode's game afresh: at once, and again for the game that ended
+    /// just now, which the api checks some seconds after (the iPhone's `modeClosed`).
+    private func askChips() async {
+      if model.modeLaunch != nil { played = true; return }
+      for wait in played ? [0, 8, 25] : [0] {
+        try? await Task.sleep(for: .seconds(wait))
+        guard !Task.isCancelled else { return }
+        if played { model.account.api.forgetKept() }
+        await loadChips()
+      }
+      played = false
+    }
+
+    /// The account's chips, for the bar and the card: the kept ones at once, asked again
+    /// behind them (KeptAnswers). A failure keeps what was shown.
     private func loadChips() async {
       guard signedIn, model.socialOn(.badges), let id = model.account.account?.id else { chips = nil; return }
-      if model.modeLaunch != nil { return }
-      guard let got = try? await ChipsCalls(send: model.account.api.keptSend()).mine(every: true),
+      let send = model.account.api.keptSend { Task { await loadChips() } }
+      guard let got = try? await ChipsCalls(send: send).mine(every: true),
             model.account.account?.id == id else { return }
       chips = got.shown(switchOn: model.socialOn(.chips)) ? got : nil
     }
