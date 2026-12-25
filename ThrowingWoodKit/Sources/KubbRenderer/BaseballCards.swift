@@ -176,11 +176,13 @@ struct BaseballHalfCard: View {
       .padding(.top, short ? 8 : 12).padding(.bottom, short ? 12 : 16)
       HStack(spacing: 12) {
         // as wide as its words: the way on has the rest
-        Button(action: box) { Text(gameText("Box score")).padding(.horizontal, 8) }.buttonStyle(HandButton())
+        Button(action: box) { Text(gameText("Box score")).padding(.horizontal, 8).frame(maxHeight: .infinity) }.buttonStyle(HandButton())
           .fixedSize(horizontal: true, vertical: false)
           .accessibilityIdentifier("hand.half.box")
         Button(action: go) {
-          Text(half.go).frame(maxWidth: .infinity, minHeight: 48 * HandScale.of)
+          // two lines in the longer languages
+          Text(half.go).lineSpacing(-3).fixedSize(horizontal: false, vertical: true).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 48 * HandScale.of)
             .background(alignment: .leading) {
               if !kept {
                 Rectangle().fill(.white.opacity(0.45)).scaleEffect(x: full ? 1 : 0, anchor: .leading).padding(.horizontal, -6)
@@ -191,6 +193,7 @@ struct BaseballHalfCard: View {
         .focused($going)
         .accessibilityIdentifier("hand.half.go")
       }
+      .fixedSize(horizontal: false, vertical: true)
       .textCase(.uppercase)
     }
     .defaultFocus($going, true)
