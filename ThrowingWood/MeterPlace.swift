@@ -45,6 +45,8 @@ struct ScreenGeometry: Equatable {
   var size = CGSize.zero
   var safe = ScreenInsets()
   var wide: Bool { WideLayout.isWide(size) }
+  /// A phone on its side: a card's rows have little height to share.
+  var short: Bool { wide && size.height < 600 }
   /// A window at least 1100 by 600 (the web's wide layouts, `WideColumns`): the home, Play
   /// a bot, the lobby and Settings from home spread into columns. Never a phone.
   var columns: Bool { WideColumns.on(size) }

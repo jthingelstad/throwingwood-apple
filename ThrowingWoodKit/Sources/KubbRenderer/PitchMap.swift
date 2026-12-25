@@ -10,10 +10,17 @@ extension PitchScene {
     return background
   }
 
-  /// The pitch with nothing on it but its stakes: a scene's picture.
+  /// The pitch with nothing on it but its stakes: a scene's picture. Nothing of the live
+  /// view's framing goes with it (a wide screen's room beside the rail is in that screen's
+  /// points, and threw the pitch out of a small picture), nor whose end it is: a scene's
+  /// picture is always the same one.
   public var bare: PitchScene {
     var s = scenery
     s.items = items.filter { $0.kind == "stake" }
+    s.railRoom = nil
+    (s.focusX, s.farFrameY, s.throwerRaiseBounds) = (nil, nil, nil)
+    (s.stillZoom, s.heldRaise, s.stillLowest, s.stillPad, s.stillPoints, s.stillFloor) = (nil, nil, nil, nil, nil, nil)
+    (s.wideView, s.frameSide) = (nil, nil)
     return s
   }
 

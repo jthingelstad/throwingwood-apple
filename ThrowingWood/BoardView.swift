@@ -608,6 +608,7 @@ import UIKit
   /// On a wide screen while the rail is drawn, the frame is fitted in the room beside it
   /// (the web's railFit), so nothing aimed at or picked sits under the rail.
   private func syncRail() {
+    guard !model.underCard else { return }
     let room =
       WideLayout.isWide(bounds.size) && lookBand != nil
       ? MatchLook.fitRoom(size: bounds.size, safe: insets, side: model.meter.side) : nil
@@ -615,7 +616,7 @@ import UIKit
   }
 
   private func syncWide() {
-    guard !bounds.isEmpty else { return }
+    guard !bounds.isEmpty, !model.underCard else { return }
     let was = pitch.wideOn
     do {
       if pitch.watching && model.watchWide && model.screen == .match {
@@ -664,7 +665,8 @@ import UIKit
     pitch.useLook(look, reduced: reduced)
     let shownCamera = pitch.shownCamera
     // nobody throws while a pitch's lobby stands over the ground (the web's `covered`)
-    let shownScene = model.screen == .pitch && model.online?.stage == .lobby
+    // nor under a match's menu, which clears the aim too
+    let shownScene = model.underCard || model.screen == .pitch && model.online?.stage == .lobby
       ? pitch.scene.scenery
       : pitch.aimed(pitch.scene, device: model.timedThrowLevel, swinging: input.running)
     let now = CACurrentMediaTime()

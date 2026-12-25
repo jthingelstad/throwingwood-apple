@@ -74,10 +74,7 @@ extension View {
     font(bodyFont(14, .bold, relativeTo: .subheadline)).tracking(14 * 0.06).textCase(.uppercase)
   }
   /// A card's title: Londrina at 34, sentence case.
-  func cardTitle(_ size: CGFloat = 34) -> some View {
-    font(displayFont(size, relativeTo: .largeTitle)).foregroundStyle(Color.woodInk)
-      .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-  }
+  func cardTitle(_ size: CGFloat? = nil) -> some View { modifier(CardTitle(size: size)) }
   /// Helper text: Inter 14 in the muted colour.
   func helperText() -> some View {
     font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
@@ -333,7 +330,8 @@ struct CardScreen<Rows: View, Buttons: View>: View {
         if pinned { buttonRow(upright: upright) }
       }
       .padding(TW.cardPadding)
-      .frame(maxWidth: upright && phone ? .infinity : width, alignment: .leading)
+      // the web's cards are 460 wide, or wider where they hold more
+      .frame(maxWidth: upright && phone ? .infinity : max(460, width), alignment: .leading)
       .modifier(CardFace())
       .padding(.horizontal, TW.cardSide)
       .padding(.top, top)
@@ -351,6 +349,21 @@ struct CardScreen<Rows: View, Buttons: View>: View {
     buttons().fixedSize(horizontal: false, vertical: true)
       .dynamicTypeSize(upright ? .xSmall ... .accessibility5 : .xSmall ... .accessibility1)
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonsHeight = $0 }
+  }
+}
+
+/// A card's title. Where no size is given it is the web's `.card h2`: 32 pt on a phone,
+/// growing with the window to 42 on an iPad or a Mac, 30 on a phone on its side.
+private struct CardTitle: ViewModifier {
+  let size: CGFloat?
+  @Environment(\.screenGeometry) private var screen
+  private var web: CGFloat {
+    if screen.size.height > 0 && screen.size.height <= 460 { return 30 }
+    return min(42, max(32, screen.size.width * 0.07))
+  }
+  func body(content: Content) -> some View {
+    content.font(displayFont(size ?? web, relativeTo: .largeTitle)).foregroundStyle(Color.woodInk)
+      .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
   }
 }
 
@@ -510,7 +523,7 @@ struct MoreBelow: ViewModifier {
 /// the end of the scrolling rows where room is short (a phone on its side, the
 /// accessibility text sizes), so the pinned button row stays small enough to show.
 struct FootInRows {
-  static func at(_ type: DynamicTypeSize, wide: Bool) -> Bool { wide || type.isAccessibilitySize }
+  static func at(_ type: DynamicTypeSize, short: Bool) -> Bool { short || type.isAccessibilitySize }
 }
 
 /// A card's face: paper, the ink line, radius 8, the 5 pt hard shadow.

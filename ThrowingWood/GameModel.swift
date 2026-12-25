@@ -424,6 +424,9 @@ import UIKit
     default: false
     }
   }
+  /// A match or practice standing still under its menu, its sheet or another of its cards:
+  /// the pitch keeps the place it had on the screen, as the web's does.
+  var underCard: Bool { inMatch && screen != .practice && screen != .match }
   /// Opens, reopens or closes the neighbours to what the screen shows now: cheap enough to
   /// ask every frame (a new match's seed, the scene, the layout).
   func syncNeighbours() {
