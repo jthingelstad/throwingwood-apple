@@ -117,6 +117,7 @@ struct TagSheet: View {
     }
     .safeAreaInset(edge: .bottom, spacing: 0) { foot }
     .background(Color.woodPaper)
+    .presentationBackground(Color.woodPaper)  // the whole sheet, wider than its column on an iPad
     .presentationDetents([.medium, .large])
     .presentationDragIndicator(.visible)
     .presentationCornerRadius(20)
