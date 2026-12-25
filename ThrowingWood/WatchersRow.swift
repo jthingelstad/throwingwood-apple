@@ -75,3 +75,14 @@ extension PitchWatcher {
     card.map { .player(id: id, name: name, card: $0, team: nil) } ?? .guest(id: id, name: name, team: nil)
   }
 }
+
+/// The same row over a mode's shared pitch.
+struct ModeWatchers: View {
+  let model: GameModel
+  let watchers: [PitchWatcher]
+  @State private var card: PlayerWho?
+  var body: some View {
+    WatchersRow(watchers: watchers) { card = $0.who }
+      .sheet(item: $card) { who in PlayerSheet(model: model, who: who) { card = nil } }
+  }
+}

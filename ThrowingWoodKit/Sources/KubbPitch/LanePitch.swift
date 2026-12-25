@@ -6,7 +6,7 @@ import KubbEngine
 /// only the end (or a host close) has a hash shared with every other screen.
 @MainActor package final class LanePitch {
   private let pitch: PitchClient
-  private let engine: Engine
+  let engine: Engine
   private var players = JSONText.null
   private var hosts = Set<String>()
   private var counts: [String: Int] = [:]
@@ -75,8 +75,13 @@ import KubbEngine
   }
 
   /// Rebuild through the same sender, name and action checks as the web.
-  /// Reapply only our not-yet-counted lane actions after a lost connection.
-  func open(n: Int, snap: String, h: String, meta: JSONNode, log: PitchClient.MatchLog?) throws {
+  /// Reapply only our not-yet-counted lane actions after a lost connection. `rebuild` makes
+  /// the race again and hands on its answer, now or some frames later (a race a few minutes
+  /// old takes seconds); `then` runs once it stands.
+  func open(
+    n: Int, snap: String, h: String, meta: JSONNode, log: PitchClient.MatchLog?,
+    rebuild: @escaping (JS, @escaping (JSONNode) throws -> Void) throws -> Void, then: @escaping () throws -> Void
+  ) throws {
     guard meta["engine"]?.string == "4.1", let table = meta["players"], let stamp = pitch.raceStart,
       case let racers = PitchClient.lanes(of: table), racers.count >= 2,
       racers.allSatisfy({ $0.racer["id"]?.string != nil })
@@ -110,29 +115,43 @@ import KubbEngine
     pitch.dropActs(answered)
     for key in answered { pending[key] = nil }
     computed = [:]
-    var result: JSONNode
-    repeat {
-      let args = JS.object([
-        ("start", .string(snap)), ("h0", .string(h)), ("log", .array(entries.map(\.value))),
-        ("ctx", context), ("check", .bool(true)), ("use", .bool(true)),
-      ])
-      result = try JSONNode.parse(engine.call("rebuild", json: args.ascii))
+    sentEnd = nil
+    close = nil
+    let over = log != nil && pitch.lastJoin?["match"]?["over"]?.bool == true
+    let last = over ? pitch.lastJoin?["match"]?["h"]?.string : nil
+    try make(entries, snap: snap, h: h, rebuild: rebuild) { [self] result in
+      try made(result)
+      ended = over
+      if let last, try engine.hash() != last { throw PitchError("race-result") }
+      generation += 1
+      try then()
+    }
+  }
+
+  private func make(
+    _ entries: [(lane: String?, value: JS)], snap: String, h: String,
+    rebuild: @escaping (JS, @escaping (JSONNode) throws -> Void) throws -> Void,
+    then: @escaping (JSONNode) throws -> Void
+  ) throws {
+    let args = JS.object([
+      ("start", .string(snap)), ("h0", .string(h)), ("log", .array(entries.map(\.value))),
+      ("ctx", context), ("check", .bool(true)), ("use", .bool(true)),
+    ])
+    try rebuild(args) { [self] result in
       // one the engine refuses is passed over, as it was by every device that had it live
       guard result["ok"]?.bool != true, result["h0ok"]?.bool != false, let at = result["refusedAt"]?.int,
-        entries.indices.contains(at), entries[at].lane != nil else { break }
-      entries.remove(at: at)
-    } while true
+        entries.indices.contains(at), entries[at].lane != nil else { return try then(result) }
+      var rest = entries
+      rest.remove(at: at)
+      try make(rest, snap: snap, h: h, rebuild: rebuild, then: then)
+    }
+  }
+
+  private func made(_ result: JSONNode) throws {
     guard result["ok"]?.bool == true, result["h0ok"]?.bool != false,
       try JSONNode.parse(engine.call("need"))["variant"]?["game"]?.string == pitch.plays.game ?? PitchGame.first
     else { throw PitchError("race-rebuild", result["why"]?.string ?? "") }
     try control()
-    sentEnd = nil
-    close = nil
-    ended = log != nil && pitch.lastJoin?["match"]?["over"]?.bool == true
-    if ended, let hash = pitch.lastJoin?["match"]?["h"]?.string, try engine.hash() != hash {
-      throw PitchError("race-result")
-    }
-    generation += 1
   }
 
   package func commit(_ action: JSONText) throws {

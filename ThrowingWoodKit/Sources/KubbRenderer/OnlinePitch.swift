@@ -1680,12 +1680,13 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// sure that the players can see that there is an observer watching and they should see
   /// the observers icon, and be able to tap that icon to see their player card"): the
   /// connected observers, the newest last, each with their card's face (a guest's mark).
-  /// Kept each frame while it changes; empty away from a match.
+  /// Kept each frame while it changes; empty away from a match. A room's display is nobody.
   public private(set) var matchWatchers: [PitchWatcher] = []
   func watchersNow() -> [PitchWatcher] {
     guard stage == .match else { return [] }
     return pitch.members.compactMap { m in
-      guard m["role"]?.string == "observer", m["connected"]?.bool == true, let id = m["id"]?.string else { return nil }
+      guard m["role"]?.string == "observer", m["connected"]?.bool == true, m["me"]?["screen"]?.bool != true,
+        let id = m["id"]?.string else { return nil }
       let card = pitch.speaksCards ? MemberCard.of(m) : nil
       let face: PitchFace = card.map { $0.king.isEmpty ? .guest : .card(king: $0.king) } ?? .guest
       return PitchWatcher(id: id, name: controller.nameOf(id), face: face, card: card, you: id == pitch.you)
@@ -1816,9 +1817,9 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   private func seat() throws {
     if let lanes = controller.lanes {
-      board.acceptsInput = lanes.side != nil && pitch.status == .open && !suspended && !ended && !lanes.ended
+      board.acceptsInput = lanes.side != nil && pitch.status == .open && !suspended && !ended && !lanes.ended && !controller.inFlight
       displayedSeq = lanes.sequence
-      if lanes.generation != displayedRace {
+      if lanes.generation != displayedRace, !controller.inFlight {
         displayedRace = lanes.generation
         board.resetPresentation()
         if lanes.n != nil {
@@ -2150,6 +2151,12 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// watched raise.
   private var boardBusy: Bool { board.playing || board.saying || board.raiseWatch != .none }
   @discardableResult public func tick(_ dt: Double) throws -> Bool {
+    // a race is made again on the board's own engine: the board waits for it
+    if controller.lanes != nil, controller.inFlight {
+      controller.pump(budgetMs: Engine.coveredBudgetMs)
+      emotes.frame(now: clock.ms)
+      return true
+    }
     // this member's aim as it stands before the frame: a release in this frame sends it
     // a baton to go is blind (engine 1.4.0): its aim is never cast
     let blind = board.need?.kind == "togo"

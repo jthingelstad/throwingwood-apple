@@ -79,6 +79,12 @@ import Testing
     try await play([]) { rooms.allSatisfy { $0.online.stage == .match && $0.ready } }
     #expect(late.side == nil && late.online.watchLine() == "THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE.")
     #expect(watching.side == nil && watching.online.watchLine() == "YOU ARE WATCHING THIS MATCH." && b.online.watchLine() == "")
+    // their faces stand over the pitch; a room's display is nobody
+    let tv = try await open(fake, "TV", .watch, variant: "power")
+    rooms.append(tv)
+    tv.online.isScreen()
+    let ids = Set([watching].compactMap(\.online.pitch.you))
+    try await play(rooms) { rooms.allSatisfy { Set($0.online.matchWatchers.map(\.id)) == ids } && a.online.pitch.members.contains { $0["me"]?["screen"]?.bool == true } }
     try a.resign()
     try await play(rooms) { rooms.allSatisfy { $0.online.board.need?.kind == "over" } }
     #expect(late.online.watchLine() == "")
@@ -115,6 +121,43 @@ import Testing
     }
     #expect(late.hand.race?.phase == "over")
     #expect(late.online.controller.lanes?.ended == true)
+  }
+
+  /// Who comes in once it runs, and whose line dropped, get the race made again a slice at a
+  /// time: no frame waits for all of it.
+  @Test func aRunningRaceIsMadeAgainInSlices() async throws {
+    let fake = FakePitch(code: "abcdefghjk")
+    fake.doc = JSONText(#"{"variant":"speed","game":"many","settings":{"scene":"\#(PitchClient.modeScenes["speed"]!)"}}"#)
+    fake.v = 1
+    let a = try await open(fake, "Brave Birch", .host)
+    defer { a.close() }
+    try await play([]) { a.racers.count == 1 }
+    try await a.start(seed: 7)
+    try await play([]) { a.online.stage == .match && a.hand.race?.lanes.count == 8 }
+    while fake.match?.acts.count ?? 0 < 12 {
+      fake.now += 500
+      for _ in 0..<4 { try a.hand.tick(dt: 1.0 / 60, at: ProcessInfo.processInfo.systemUptime) }
+      try await Task.sleep(for: .milliseconds(3))
+    }
+    let late = try await open(fake, "Merry Maple", .watch)
+    defer { late.close() }
+    var slices = 0
+    func made(_ one: BaseballPitch) async throws {
+      for _ in 0..<4000 where !one.ready || slices == 0 {
+        // (the board's frames run in a match alone: never the lobby's card meanwhile)
+        if one.online.stage != .match { try await Task.sleep(for: .milliseconds(1)); continue }
+        if one.online.controller.inFlight { slices += 1 }
+        try one.hand.tick(dt: 1.0 / 60, at: ProcessInfo.processInfo.systemUptime)
+        try await Task.sleep(for: .milliseconds(1))
+      }
+      #expect(one.ready && slices > 3, "\(slices)")
+      #expect(try one.online.board.engine.hash() == a.online.board.engine.hash())
+      slices = 0
+    }
+    #expect(late.online.stage == .match && late.online.arriving)
+    try await made(late)
+    late.online.pitch.resync()
+    try await made(late)
   }
 
   /// Two people with one name are the same "II" in the lobby and in the race, by lane.
