@@ -91,6 +91,8 @@ struct PowerDock: View {
   var shape = PowerShape.tall
   /// The room the tray may take, beside and over the meter.
   let room: CGSize
+  /// A wide screen's height, how far the meters' foot is over its foot, and their top.
+  var stage: (height: CGFloat, low: CGFloat, top: CGFloat)?
   let toggle: () -> Void
   let buy: (PowerScore.Move) -> Void
   var mark: PowerMark?
@@ -113,11 +115,26 @@ struct PowerDock: View {
       if open {
         // two columns where the screen is low, as the web's
         let wide = shape == .low ? min(600 * HandScale.of, room.width - 110) : min(330 * HandScale.of, room.width - 112)
-        PowerTray(moves: PowerMoves.order(power.moves), have: mine, can: can, columns: shape == .low ? 2 : 1, buy: buy, mark: mark)
+        let tray = PowerTray(moves: PowerMoves.order(power.moves), have: mine, can: can, columns: shape == .low ? 2 : 1, buy: buy, mark: mark)
           .frame(width: max(180, wide))
-          .frame(maxHeight: max(120, room.height), alignment: .bottom)
-          .padding(.bottom, 4)
-          .transition(.opacity)
+        if let stage {
+          // on a wide screen from the top of the meters, and higher only as far as the last
+          // move needs (the web's hud.js `place`)
+          Color.clear.frame(width: max(180, wide), height: 1)
+            .overlay(alignment: .bottom) {
+              VStack(spacing: 0) {
+                Color.clear.frame(minHeight: 12, maxHeight: max(12, stage.top)).layoutPriority(1)
+                tray.layoutPriority(2)
+                Spacer(minLength: 12)
+              }
+              .frame(height: stage.height).offset(y: stage.low)
+            }
+            .transition(.opacity)
+        } else {
+          tray.frame(maxHeight: max(120, room.height), alignment: .bottom)
+            .padding(.bottom, 4)
+            .transition(.opacity)
+        }
       } else if let tip {
         Text(tip).font(.setup(15, .semibold)).foregroundStyle(PowerLook.paper)
           .fixedSize(horizontal: false, vertical: true)
@@ -186,6 +203,7 @@ struct PowerLayer: View {
         PowerDock(
           power: power, me: me, tall: tall, can: can, open: pick.open, shape: shape,
           room: CGSize(width: box.width - lead, height: box.height - low - max(0, foot - box.minY) - 8),
+          stage: shape == .wide ? (box.height, low, box.height - low - tall - 36 - 44) : nil,
           toggle: { if pick.open { pick.close(game) } else { open() } },
           buy: { move in
             if move.targets != nil { pick.begin(move, in: game) } else {

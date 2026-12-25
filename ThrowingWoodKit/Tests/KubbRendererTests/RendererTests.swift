@@ -433,7 +433,12 @@ struct RendererTests {
     var landed = playback.recording.result
     let spot = try #require(playback.recording.timeline.firstContact)
     landed.contact = CGPoint(x: spot.x, y: spot.y)
+    // and whose hand it left, so a throw you only watch is never coached
+    landed.thrownHere = true
     #expect(pitch.result == landed)
+    #expect(!landed.words.isEmpty)
+    landed.thrownHere = false
+    #expect(landed.words.isEmpty)
     // this device's own throw: the coach's slow flick is its power verdict
     #expect(pitch.result?.verdicts != nil)
     #expect(pitch.coachSlow == (pitch.result?.verdicts?.power == "SLOW"))

@@ -250,6 +250,7 @@ struct PowerCalls: View {
         }
         if let call = moments.call {
           called(call, wide: size.width)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
             .padding(.top, shape == .tall ? max(size.height * 0.27, 268) : size.height * (shape == .low ? 0.30 : 0.27))
             .id(call.born)
@@ -287,7 +288,7 @@ struct PowerCalls: View {
       PowerInk(text: a.text, font: powerFlying(size), edge: 3)
       if let bolt = PowerLook.icon("bolt-plain") {
         Image(decorative: bolt, scale: 1).resizable().renderingMode(.template).interpolation(.high)
-          .foregroundStyle(PowerLook.color(a.side == me ? "me" : "them"))
+          .foregroundStyle(powerTeam(a.side))
           .frame(width: size * 0.86, height: size * 0.86)
       }
     }
@@ -333,24 +334,29 @@ struct PowerCalls: View {
   }
 
   private func called(_ call: PowerMoments.Call, wide: CGFloat) -> some View {
-    let tone = PowerLook.color(call.side == me ? "me" : "them")
+    let tone = powerTeam(call.side)
     let type = min(56, max(34, wide * 0.11))
-    return HStack(spacing: 12) {
-      PowerIcon(id: call.move, size: 66)
-        .padding(9)
-        .background(PowerLook.paper, in: Circle())
-        .overlay(Circle().strokeBorder(PowerLook.ink, lineWidth: 3.5))
-        .padding(5)
-        .background(tone, in: Circle())
-        .background(Circle().fill(PowerLook.ink).offset(x: 4, y: 4))
-      VStack(alignment: .leading, spacing: 3) {
-        if !call.small.isEmpty {
-          PowerInk(text: call.small, font: .setup(16, .bold), edge: 2, lines: 3)
-        }
-        PowerInk(text: call.name, font: powerFlying(type * HandScale.of), edge: 4.5).minimumScaleFactor(0.6)
+    let disc = PowerIcon(id: call.move, size: 66)
+      .padding(9)
+      .background(PowerLook.paper, in: Circle())
+      .overlay(Circle().strokeBorder(PowerLook.ink, lineWidth: 3.5))
+      .padding(5)
+      .background(tone, in: Circle())
+      .background(Circle().fill(PowerLook.ink).offset(x: 4, y: 4))
+    let words = VStack(alignment: .leading, spacing: 3) {
+      if !call.small.isEmpty {
+        PowerInk(text: call.small, font: .setup(16, .bold), edge: 2, lines: 3)
       }
-      .frame(maxWidth: max(120, wide - 128 - 24), alignment: .leading)
-      .fixedSize(horizontal: false, vertical: true)
+      PowerInk(text: call.name, font: powerFlying(type * HandScale.of), edge: 4.5).minimumScaleFactor(0.6)
+    }
+    // the two are as wide as their words, so they stand in the middle; words too long for
+    // the screen take what there is and wrap
+    return ViewThatFits(in: .horizontal) {
+      HStack(spacing: 12) { disc; words.fixedSize() }
+      HStack(spacing: 12) {
+        disc
+        words.frame(maxWidth: max(120, wide - 128 - 24), alignment: .leading).fixedSize(horizontal: false, vertical: true)
+      }
     }
     .accessibilityElement(children: .combine)
     .accessibilityLabel(call.small.isEmpty ? call.name : "\(call.small). \(call.name)")

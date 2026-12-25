@@ -38,7 +38,7 @@ enum PowerWords {
 }
 
 private func paint(_ p: SkinPaint) -> Color { Color(.sRGB, red: p.r, green: p.g, blue: p.b, opacity: p.a) }
-private func team(_ side: String) -> Color { paint(side == "B" ? SceneSkin.day.teamB : SceneSkin.day.teamA) }
+func powerTeam(_ side: String) -> Color { paint(side == "B" ? SceneSkin.day.teamB : SceneSkin.day.teamA) }
 // the web's own, from its power/style.css (PowerLook): never typed here
 private var powerInk: Color { PowerLook.ink }
 private var powerPaper: Color { PowerLook.paper }
@@ -110,7 +110,7 @@ struct PowerMeters: View {
       InkWord(text: String(n), size: number, edge: width > 20 ? 3 : 2).frame(width: column)
       ZStack(alignment: .bottom) {
         powerInk.opacity(0.5)
-        team(side).frame(height: tall * full).animation(reduced ? nil : .easeOut(duration: 0.4), value: n)
+        powerTeam(side).frame(height: tall * full).animation(reduced ? nil : .easeOut(duration: 0.4), value: n)
         VStack(spacing: 0) {
           ForEach(0..<10, id: \.self) { _ in
             Color.clear.overlay(alignment: .top) { powerInk.opacity(0.55).frame(height: 2) }
@@ -164,7 +164,7 @@ struct PowerFinal: View {
         let wide = area.size.width * Double(earned) / Double(most)
         ZStack(alignment: .leading) {
           Color(.sRGB, red: 0xe9 / 255, green: 0xdf / 255, blue: 0xc8 / 255)
-          team(side).frame(width: wide)
+          powerTeam(side).frame(width: wide)
           let used = wide * min(1, Double(spent) / Double(max(1, earned)))
           powerPaper.opacity(0.62).frame(width: max(0, wide - used)).offset(x: used)
           powerInk.frame(width: 3).offset(x: max(3, wide - 3))
