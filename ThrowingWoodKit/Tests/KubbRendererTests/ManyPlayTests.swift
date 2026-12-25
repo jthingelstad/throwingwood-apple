@@ -122,6 +122,26 @@ import Testing
     #expect(replay.seen == landed && replay.cracking(at: 2)?.stage == 0)
   }
 
+  /// BACK in a replay: the throw gone back to is not told again, and what comes after it is.
+  @Test func goingBackInAReplayTellsNothingTwice() throws {
+    let suite = UUID().uuidString, defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let was = try Self.race()
+    let first = try Self.race(["A": #""batons":1,"clock":9000,"known":9800,"cracks":1,"last":{"t":9000,"cracked":1,"full":[{"id":"f1","from":"B","at":5000,"x":1,"y":6}]}"#])
+    let second = try Self.race(["A": #""batons":2,"clock":12000,"known":12800,"cracks":1,"last":{"t":12000,"took":2},"field":[{"id":"f2","from":"B","at":11000,"x":1,"y":6}]"#])
+    let many = RaceClock(defaults: defaults).many
+    many.look(was, ms: 0, now: 1, replaying: true)
+    many.look(first, ms: 9000, now: 2, replaying: true)
+    #expect(many.cracking(at: 2) != nil)
+    many.look(second, ms: 12000, now: 10, replaying: true)
+    let told = many.call
+    #expect(told != nil)
+    many.look(first, ms: 9000, now: 20, replaying: true)
+    #expect(many.seen == first && many.cracking(at: 20) == nil && many.call == nil)
+    many.look(second, ms: 12000, now: 30, replaying: true)
+    #expect(many.call == told)
+  }
+
   @Test func numbersNeverLieOverEachOther() {
     let kubbs = (0..<4).map { (id: "\($0)", box: CGRect(x: 100 + Double($0) * 6, y: 100, width: 10, height: 20)) }
     let laid = Painter.laid(kubbs.map { ($0.id, $0.box.midX, 100, 20, 16) }, over: kubbs)

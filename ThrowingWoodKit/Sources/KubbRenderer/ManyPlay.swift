@@ -58,6 +58,11 @@ import simd
     let me = race.lane ?? "A"
     self.now = now
     guard race.many != nil, let mine = race.lanes[me] else { return }
+    // BACK in a replay: what it goes back to is simply there, and tells itself again as it plays on
+    if replaying, let was = seen, mine.batons < was.lanes[me]?.batons ?? 0 || ms < lastMs ?? ms {
+      reset()
+      for k in mine.field?.items ?? [] { if let id = k.id, let at = k.at, at <= ms { landed["\(id)@\(at)"] = -.infinity } }
+    }
     for k in mine.field?.items ?? [] { if let id = k.id, let from = k.from { senders[id] = from } }
     let old = seen?.lanes[me]
     let held = old != nil && race.phase != "over" && mine.out == nil && mine.batons > old!.batons && (playing || !replaying && mine.known > ms)
