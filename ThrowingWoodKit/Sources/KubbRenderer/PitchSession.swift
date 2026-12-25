@@ -1051,6 +1051,7 @@ public final class PitchSession {
     try cancelInput()
     try adopt(read(method, args))
     trail.append(JS.object(op).json)
+    try aimAtEnd()
     result = nil
     bursts = []
     revision += 1
@@ -1094,10 +1095,10 @@ public final class PitchSession {
     }
     try replan("setTarget", #"{"x":\#(g.x),"y":\#(g.y),"snap":\#(snap)}"#)
   }
-  /// Practice opens on the end kubb, not the middle one behind the King (the web's
-  /// startPractice under the 4.0 hand).
+  /// Practice's batons start at the end kubb, not the middle one behind the King: as it
+  /// opens, in another scene, at RESET and back from KUBBS (the web's Game.aimAtEnd).
   public func aimAtEnd() throws {
-    guard canAim else { return }
+    guard practicing, canAim, !drilling else { return }
     try replan("setTarget", #"{"x":2,"y":8,"snap":true}"#)
   }
   public func sample(_ point: CGPoint?) { if canAim && !showsSide { input.sample(point) } }

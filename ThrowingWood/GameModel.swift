@@ -480,6 +480,7 @@ import UIKit
       // scene's own surface (a scene, its surface and its set are one unit)
       perform {
         try offline?.practice(scene: practiceScene, surface: practiceSurface, throw: throwLevel)
+        try offline?.aimAtEnd()
       }
     }
   }
@@ -519,6 +520,7 @@ import UIKit
           else { return }
           self.perform {
             try offline.practice(scene: self.practiceScene, surface: self.practiceSurface, throw: self.throwLevel)
+            try offline.aimAtEnd()
           }
         }
       }

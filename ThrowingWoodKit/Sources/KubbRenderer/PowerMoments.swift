@@ -383,6 +383,7 @@ struct PowerInk: View {
         let a = Double(i) * .pi / 6
         face.foregroundStyle(PowerLook.ink).offset(x: cos(a) * edge, y: sin(a) * edge)
       }
+      .accessibilityHidden(true)  // the edge is the word again, twelve times
       face.foregroundStyle(PowerLook.paper)
     }
     .padding(edge)

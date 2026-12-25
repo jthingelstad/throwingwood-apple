@@ -18,6 +18,9 @@ public enum AppIconArt {
     public let scene: String
     public let asset: String
     var yaw = 30.0
+    /// The committed picture stays: its scene has been redrawn since (4.0), and a fresh one
+    /// puts a tree's trunk or a stray pole behind the crown. The tool leaves it alone.
+    public var kept = false
   }
 
   /// Every icon, the primary first. A scene's icon is one line here, once the scene
@@ -25,12 +28,12 @@ public enum AppIconArt {
   /// the table against both and against the asset catalogue.
   public static let icons: [Icon] = [
     Icon(scene: "day", asset: primary),
-    Icon(scene: "beach", asset: "AppIcon-Beach"),
+    Icon(scene: "beach", asset: "AppIcon-Beach", kept: true),
     Icon(scene: "night", asset: "AppIcon-Camping"),
-    Icon(scene: "tournament", asset: "AppIcon-Tournament"),
+    Icon(scene: "tournament", asset: "AppIcon-Tournament", kept: true),
     Icon(scene: "court", asset: "AppIcon-Court"),
     // iOS persists this asset name for people who already selected the winter king.
-    Icon(scene: "snow", asset: "AppIcon-Minnesota"),
+    Icon(scene: "snow", asset: "AppIcon-Minnesota", kept: true),
     Icon(scene: "bw", asset: "AppIcon-BlackWhite"),
     Icon(scene: "neon", asset: "AppIcon-Techno"),
     Icon(scene: "mars", asset: "AppIcon-Mars"),

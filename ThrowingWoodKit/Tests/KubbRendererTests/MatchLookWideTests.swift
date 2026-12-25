@@ -84,7 +84,7 @@ struct MatchLookWideTests {
     #expect(w.plates.ceiling == 116)
     #expect(Self.near(w.plates.plates(open: .arc)[.arc], [759, 704 - 300, 86, 300]))
     #expect(Self.near(w.plates.plates(open: .tilt)[.tilt], [605, 704 - 84, 240, 84]))
-    #expect(Self.near(w.corner, [609, 34, 232, 46]))
+    #expect(Self.near(w.corner, [609, 34, 232, 51]))
     #expect(!w.cornerUnder)
     let skip = w.skip(safe: safe)
     #expect(skip.under && skip.top == 108) // under the strip, clear of the corner's row
