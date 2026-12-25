@@ -5,6 +5,20 @@ import SwiftUI
 // The pitch display's start screen (docs/TVOS.md "The screens"), shared by the Apple TV and
 // the iPad's and the Mac's pitch display, never forked per app.
 
+/// Asks for the focus until it has stayed for `seconds` on end, 15 s at most. `held` asks
+/// again where it has not got it (false), and is nil once the page is no longer there.
+@MainActor enum FocusHold {
+  static func until(_ seconds: Double, held: () -> Bool?) async {
+    var kept = 0
+    for _ in 0..<150 {
+      try? await Task.sleep(for: .milliseconds(100))
+      guard !Task.isCancelled, let now = held() else { return }
+      kept = now ? kept + 1 : 0
+      if kept >= Int(seconds * 10) { return }
+    }
+  }
+}
+
 /// The start screen over the attract match: this display's own pitch, its QR code big enough
 /// to scan from the couch, and a few small buttons. Scan it and the phones run everything:
 /// who plays, bots, START, another game. A TV can also be played on its own, with the remote.
@@ -37,16 +51,19 @@ struct DisplayStart: View {
     .onChange(of: focus) { old, new in if old != nil, new != nil { model.someoneHere() } }
   }
 
-  /// The page's own button, held for a second: a page still disabled takes no focus, and the
-  /// system's first choice, the announcement's CLOSE, can come after ours.
+  /// The page's own button, asked for until it has held the focus for a second: a page still
+  /// disabled takes no focus, and on a slow start the system's first choice, the
+  /// announcement's CLOSE, comes seconds after ours.
   private func land() {
     landed?.cancel()
     focus = landing
+    guard DisplayDevice.isTV else { return }
     landed = Task { @MainActor in
-      for _ in 0..<10 {
-        try? await Task.sleep(for: .milliseconds(100))
-        guard !Task.isCancelled, !covered, model.menuShown else { return }
-        if focus != landing { focus = landing }
+      await FocusHold.until(1) {
+        guard !covered, model.menuShown else { return nil }
+        if focus == landing { return true }
+        focus = landing
+        return false
       }
     }
   }
