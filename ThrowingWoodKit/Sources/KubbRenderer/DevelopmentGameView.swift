@@ -1454,7 +1454,7 @@ public struct ModeGameView: View {
             BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
           }
           if let power = game.power, power.totals != nil {
-            PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names, board: game.board)
+            PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names)
           }
           if let race = game.race {
             Text(gameText("Final standings")).font(.setup(17, .bold))
