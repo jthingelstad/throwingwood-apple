@@ -87,6 +87,36 @@ import Testing
     try await play([]) { rooms.allSatisfy { $0.online.stage == .lobby || $0.online.controller.matchNumber == 2 } }
   }
 
+  /// The only racer goes; whoever came late is host, throws for the computers and gives the end.
+  @Test func aWatchingHostEndsTheRace() async throws {
+    let fake = FakePitch(code: "abcdefghjk")
+    fake.doc = JSONText(#"{"variant":"speed","game":"many","settings":{"scene":"\#(PitchClient.modeScenes["speed"]!)"}}"#)
+    fake.v = 1
+    let a = try await open(fake, "Brave Birch", .host)
+    defer { a.close() }
+    try await play([]) { a.racers.count == 1 }
+    try await a.start(seed: 7)
+    try await play([]) { a.online.stage == .match && a.hand.race?.lanes.count == 8 }
+    let late = try await open(fake, "Merry Maple")
+    defer { late.close() }
+    try await play([]) { late.online.stage == .match && late.ready }
+    #expect(late.side == nil)
+    try a.resign()
+    try await play([a, late]) { late.hand.race?.lanes["A"]?.done == true }
+    a.close()
+    fake.passHost(to: try #require(late.online.pitch.you))
+    for _ in 0..<40 where late.online.controller.lanes?.ended != true {
+      fake.now += 20_000
+      fake.passHost(to: fake.host!)
+      for _ in 0..<60 where late.online.controller.lanes?.ended != true {
+        try late.hand.tick(dt: 1.0 / 60, at: ProcessInfo.processInfo.systemUptime)
+        try await Task.sleep(for: .milliseconds(3))
+      }
+    }
+    #expect(late.hand.race?.phase == "over")
+    #expect(late.online.controller.lanes?.ended == true)
+  }
+
   /// Two people with one name are the same "II" in the lobby and in the race, by lane.
   @Test func twoWithOneNameAreToldApart() async throws {
     let fake = FakePitch(code: "abcdefghjk")
@@ -175,6 +205,10 @@ import Testing
     let quiet = try ManyPlayTests.race(["A": people, "B": people, "C": people])
     #expect(ManyWatch.from(quiet) == ["A", "B", "C"], "never a computer's while a person is in")
     #expect(ManyWatch.from(quiet, away: ["B"]) == ["A", "C"], "nor somebody's who is away")
+    let mixed = try ManyPlayTests.race(["A": people, "B": #""cpu":true"#, "C": #""cpu":true"#])
+    #expect(ManyWatch.from(mixed, away: ["A"]) == ["B", "C", "D"], "the computers, when the last person in is away")
+    #expect(ManyWatch.from(quiet, away: ["A", "B", "C"]) == ["D"])
+    #expect(ManyWatch.from(quiet, away: ["A", "B", "C", "D"]) == ["A", "B", "C", "D"], "somebody, when all are away")
     #expect(watch.at(quiet, ms: 1000, now: 0) == "A")
     let cracked = try ManyPlayTests.race(["A": people, "B": people, "C": people + #","cracks":1"#])
     #expect(watch.at(cracked, ms: 2000, now: 2) == "A", "four seconds at the least")

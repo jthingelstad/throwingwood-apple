@@ -374,6 +374,7 @@ import Foundation
         ]), except: link)
       link.push(.object([("t", .string("ok")), ("re", .string("start")), ("id", .raw(msg["id"]!.raw)), ("v", .int(v)), ("n", .int(n)), ("s", .int(s)), ("ts", .int(ts))]))
     case "act": act(link, id, msg)
+    case "end": laneEnd(link, id, msg)
     case "cast":
       let frame = JS.object([("t", .string("cast")), ("m", .string(id)), ("s", .int(s)), ("ts", .int(tick())), ("d", .raw(msg["d"]?.raw ?? .null))])
       broadcast(frame, except: link, role: "player")
@@ -636,6 +637,30 @@ import Foundation
     match = M
     broadcast(relay(M.n, r), except: link)
     link.push(.object([("t", .string("ok")), ("re", .string("act")), ("id", .string(id)), ("n", .int(M.n)), ("seq", .int(r.seq)), ("s", .int(s)), ("ts", .int(ts))]))
+  }
+
+  /// The end of a race every lane is done in (section 5b): a racer's to say, or the host's.
+  private func laneEnd(_ link: Link, _ who: String, _ msg: JSONNode) {
+    guard let id = msg["id"]?.string, let n = msg["n"]?.int, let seq = msg["seq"]?.int, let h = msg["h"]?.string,
+      let snap = msg["snap"]?.string, var M = match else { return error(link, "bad-message", re: "end", id: msg["id"]) }
+    let again = M.over && n == M.n && seq == M.seq && h == M.h
+    let races = (try? JSONNode.parse(M.meta))?["players"].map { players in
+      "ABCDEFGH".contains { players[String($0)]?.items.contains { $0["id"]?.string == who } == true }
+    } == true
+    let why = again ? nil : n != M.n ? "match" : M.over ? "over" : !races && who != host ? "sender" : seq != M.seq ? "seq" : nil
+    var answer: [(String, JS)] = [("t", .string(why == nil ? "ok" : "refused")), ("re", .string("end")), ("id", .string(id)), ("n", .int(n)), ("seq", .int(seq))]
+    if let why { return link.push(.object(answer + [("why", .string(why))])) }
+    if again { return link.push(.object(answer + [("dup", .bool(true))])) }
+    M.h = h
+    M.snap = snap
+    M.over = true
+    match = M
+    let (s, ts) = stamp()
+    answer += [("s", .int(s)), ("ts", .int(ts))]
+    broadcast(
+      .object([("t", .string("end")), ("m", .string(who)), ("n", .int(n)), ("seq", .int(seq)), ("h", .string(h)), ("s", .int(s)), ("ts", .int(ts))]),
+      except: link)
+    link.push(.object(answer))
   }
 
   private func act(_ link: Link, _ who: String, _ msg: JSONNode) {
