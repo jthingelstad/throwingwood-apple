@@ -53,7 +53,7 @@ struct WatchViewButton: View {
         model.watchWide.toggle()
         model.refresh()
       }
-      .buttonStyle(WoodButton())
+      .buttonStyle(WoodButton(side: 11, size: 17))
       .accessibilityIdentifier("watch-view")
     }
   }

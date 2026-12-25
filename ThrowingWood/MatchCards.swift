@@ -1856,7 +1856,7 @@ private struct FreeViewControls: View {
         Button(gameText("RESET VIEW")) {
           model.perform { pitch.resetView(reduced: UIAccessibility.isReduceMotionEnabled) }
         }
-        .buttonStyle(WoodButton())
+        .buttonStyle(WoodButton(side: 11, size: 17))
         .accessibilityHint(gameText("Back to the view of the whole pitch"))
         .padding(.leading, safe.left + 12)
         .padding(atTop ? .top : .bottom, atTop ? top : safe.bottom + 12)
