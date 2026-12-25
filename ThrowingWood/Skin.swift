@@ -5,7 +5,7 @@ import UIKit
 
 /// The scene's skin on the screen now (SceneSkin): every plate, card, slider and
 /// HUD reads its colours here, so a scene skins the controls the way it lights
-/// the pitch. GameView sets it from `GameModel.shownScene`; SwiftUI views that
+/// the pitch. GameView sets it from `GameModel.shownScene` as its body starts; SwiftUI views that
 /// read it are drawn again when it changes.
 @MainActor @Observable final class SkinStore {
   static let shared = SkinStore()
