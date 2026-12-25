@@ -55,7 +55,7 @@ import Testing
         (.en, ["Throw", "Power", "Release"], "Beginner Bot", "Club Bot 2", "Throwing hand."),
         (.sv, ["Kasta", "Kraft", "Släpp"], "Nybörjarbot", "Klubbot 2", "Kasthand."),
         (.de, ["Werfen", "Kraft", "Loslassen"], "Anfängerbot", "Vereinsbot 2", "Wurfhand."),
-        (.es, ["Lanzar", "Potencia", "Soltar"], "Bot Principiante", "Bot Club 2", "Mano de lanzamiento."),
+        (.es, ["Lanzar", "Potencia", "Soltar"], "Bot principiante", "Bot de club 2", "Mano de lanzamiento."),
       ]
       for (language, steps, beginner, club, hand) in said {
         words.use(language)
