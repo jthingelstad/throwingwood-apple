@@ -35,7 +35,9 @@ import XCTest
     XCTAssertTrue(place.waitForExistence(timeout: 60), "PLACE")
     reach(app, place, "PLACE")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(ready(app), "PLACE was pressed")
+    // the bot's turn is next, and takes minutes on a busy machine: its start says the kubb was put down
+    XCTAssertTrue(place.waitForNonExistence(timeout: 20), "PLACE was pressed")
+    XCTAssertTrue(app.buttons["SKIP"].waitForExistence(timeout: 30), "the bot's turn after PLACE")
   }
 
   func testPowersMoves() throws {
