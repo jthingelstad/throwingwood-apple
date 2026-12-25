@@ -203,6 +203,8 @@ public struct ModeGameView: View {
           else if other, let room = shell.room, shell.info.canMove { changeGame(room) }
           else if let room = shell.room, room.online.stage != .match {
             lobby(room)
+          } else if shell.room?.online.arriving == true {
+            MatchLoading()
           } else if let room = shell.room, let prompt = shell.info.prompt, waiting != prompt {
             recovery(room, prompt: prompt)
           } else if shop { shopCard(game) }
@@ -1423,7 +1425,7 @@ public struct ModeGameView: View {
       if info.choose {
         BaseballChoice { first in shell.run { try game.bat(first: first) } }
       } else if info.score != nil, !info.lesson {
-        BaseballOverlay(moments: game.moments, need: game.board.need, names: info.names)
+        BaseballOverlay(moments: game.moments, need: game.board.need, names: info.names, board: game.board)
       }
       #if os(tvOS)
       if info.ended {
@@ -1438,7 +1440,7 @@ public struct ModeGameView: View {
             BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
           }
           if let power = game.power, power.totals != nil {
-            PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names)
+            PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names, board: game.board)
           }
           if let race = game.race {
             Text(gameText("Final standings")).font(.setup(17, .bold))

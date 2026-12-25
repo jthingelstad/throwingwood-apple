@@ -211,6 +211,9 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// has ended, joined nothing, and the screen opens the link it names.
   public private(set) var houseCopy: PitchLink?
   public internal(set) var stage = Stage.connecting
+  /// A match arrived at is being made again from its log: nothing of it can be drawn yet,
+  /// so the screen stands covered (MatchLoading; the web's coverRebuild).
+  public private(set) var arriving = false
   public private(set) var members: [PitchMember] = []
   /// Each team in throwing order, its members on the pitch and its computer seats
   /// (`lobbyOf`'s teams; the web's lobby.js `shown`).
@@ -721,6 +724,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   private func jobEnded() {
     guard !ended, !suspended else { return }
     do {
+      arriving = false
       // a drop that waited for the job is on the screen already ("Reconnecting"): the
       // join's answer brings the match back, not this
       if pitch.status == .open { try refreshPitch() }
@@ -1018,6 +1022,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
 
   private func refreshPitch() throws {
+    defer { arriving = stage == .match && controller.inFlight && controller.state == .lobby }
     let hostChanged = isHost != pitch.isHost
     isHost = pitch.isHost
     if hostChanged { openKey = nil }
