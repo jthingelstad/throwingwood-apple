@@ -192,7 +192,7 @@ struct PowerLayer: View {
               pick.close(game)
               bought(move.id)
             }
-          }, mark: mark, quiet: panelled && shape != .wide, tip: tip
+          }, mark: mark, quiet: (panelled && shape != .wide) || game.board.need?.kind == "over", tip: tip
         )
         .padding(.leading, lead).padding(.bottom, low)
       }

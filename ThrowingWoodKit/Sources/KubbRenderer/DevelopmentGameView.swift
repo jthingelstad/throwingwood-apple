@@ -883,9 +883,17 @@ public struct ModeGameView: View {
 
   @ViewBuilder private func playback(_ replay: SoloReplay) -> some View {
     if let bar = self.replay {
+      // beside the map on a wide screen, where the match has it
+      let wide = shell.info.drawn ? shell.foot?.wide : nil
       HandHeader(info: shell.info, short: shell.size.height < 640, room: shell.size.width - 24, clock: { shell.game?.raceMs ?? 0 }, strip: strip)
+        .environment(\.racePage, shell.size)
         .allowsHitTesting(false)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shell.header = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shell.header = $0; shell.place() }
+        #if !os(tvOS)
+        .frame(width: shell.info.plate == nil ? nil : wide?.header.width)
+        #endif
+        .padding(.leading, wide.map { max(0, $0.header.minX - 12 - shell.safe.left) } ?? 0)
+        .padding(.top, wide.map { $0.stacked ? $0.minimap.height + 8 : 0 } ?? 0)
         .padding(.horizontal, 12).padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       bar(replay, { shell.run($0) }, shell.leave)
@@ -2031,7 +2039,8 @@ private struct HandInfo: Equatable {
     let who = at.map { $0 == me ? us : them }
     strip.pillName = who?.name ?? ""
     strip.pillFace = room == nil ? nil : who?.face
-    let line = if need.kind == "togo" { (board.togoToThrow ? TogoWords.yours : TogoWords.header) + HeaderWords.level(need.togoLevel) }
+    let line = if need.kind == "over" { "" }
+      else if need.kind == "togo" { (board.togoToThrow ? TogoWords.yours : TogoWords.header) + HeaderWords.level(need.togoLevel) }
       else if let r = board.engineRaising { HeaderWords.engineRaise(turn: need.turn ?? 1, k: r.k, of: r.of, placed: r.placed) }
       else if let raise = HeaderWords.handRaise(need) { raise.line }
       else {
