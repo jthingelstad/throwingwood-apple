@@ -7,15 +7,21 @@ import SwiftUI
 /// `openScenePicker`).
 
 /// A scene's picture as the app's renderer draws it (the tiles' postcard camera), on the
-/// scene's own ground and set.
+/// scene's own ground and set: the pitch with only its stakes, still, drawn at the web's 192
+/// points across and shown at the tile's size, so a small one keeps its thin ink.
 struct ScenePostcard: View {
   let scenery: PitchScene
   let id: String
   var body: some View {
     Canvas { ctx, size in
+      guard size.width > 0 else { return }
+      let zoom = max(1, 192 / size.width)
+      let scene = scenery.dressed(id).bare
       ctx.withCGContext { cg in
+        cg.scaleBy(x: 1 / zoom, y: 1 / zoom)
         PitchRenderer.draw(
-          in: cg, size: size, camera: PitchScene.postcard, scene: scenery.dressed(id), look: id, scenery: true)
+          in: cg, size: CGSize(width: size.width * zoom, height: size.height * zoom), camera: PitchScene.postcard,
+          scene: scene, look: id, reduced: true, scenery: true)
       }
     }
     .accessibilityHidden(true)

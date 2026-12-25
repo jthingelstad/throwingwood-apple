@@ -23,7 +23,7 @@ enum Court {
     Board(x: 0, y: -3.525, hx: 3.5, hy: 0.025, hz: 0.15), Board(x: 0, y: 11.525, hx: 3.5, hy: 0.025, hz: 0.15),
   ]
   static let boardPaint = (x: 0xa8bbbe, y: 0xc2d0cc, top: 0xf7eedb)
-  static let pitch = 0x25827f, blue = 0x2d6383, line = 0xfff8dc, enclosure = 0x6e9e94, box = 0x548b83
+  static let pitch = 0x25827f, blue = 0x2d6383, line = 0xfff8dc, enclosure = 0x6e9e94, box = 0x548b83, seam = 0x0e2228
   static let kit = [0xc8553d, 0x2d6383, 0xe0b34a, 0x3e7c4f, 0x5b4a7a]
   static let net = (x: 4.0, h: 1.1)
 
@@ -75,6 +75,8 @@ enum Court {
 
 /// The Tournament's club canopies and flags round the grid (the web's tournament.js tune).
 enum Clubs {
+  /// The canopy that stands with or without the clubs' own (`tune.tent`).
+  static let canopy = (x: 12.0, y: 26.0, w: 6.0, h: 2.6)
   struct Tent { let x, y, w, h: Double; let roof: (Int, Int) }
   static let tents = [
     Tent(x: -13, y: 25.5, w: 5, h: 2.5, roof: (0xffffff, 0xb8322a)),
@@ -106,8 +108,6 @@ enum Winter {
   static let sled = (x: 4.7, y: 7.3)
   static let hutHouse = House(w: 4, h: 2.4, pitch: 0.42, wall: 0x8a5a3c, roof: 0x5d3b2a, chimney: true)
   static let fishHut = House(w: 2.2, h: 1.9, pitch: 0.3, wall: 0xc3412f, roof: 0x7b2a20, chimney: false)
-  /// The far row of trees, past the snowbanks (web 1.40.0: 3 m farther back).
-  static let farRow = 17.0...26.0
 }
 
 /// Mars's Earth, lander, dome and dust devil (the web's mars.js marsTune), in Team A's
@@ -343,6 +343,13 @@ extension Painter {
         if let s = stand(p.x, p.y, nearest: nearest, size: 5) { clubFlag(s, i, t) }
       }
     }
+  }
+
+  /// The canopy beyond the grid's far row, in the gap between two columns of pitches.
+  func clubTent(_ paint: DayPaint) {
+    let roof = paint.list("tent.roof"), t = Clubs.canopy
+    guard roof.count == 2, let s = stand(t.x, t.y, nearest: 0, size: 8) else { return }
+    clubTent(s, Clubs.Tent(x: t.x, y: t.y, w: t.w, h: t.h, roof: (roof[0], roof[1])))
   }
 
   private func clubTent(_ s: Standing, _ t: Clubs.Tent) {
@@ -630,8 +637,8 @@ extension Painter {
   // ---------- Black & White ----------
 
   /// The clouds, an ink line round white, then the hills' ring dithered at 50% under a
-  /// black ridge line. `tile`: draws a 1-bit pattern inside a path, in phase with the rough.
-  func monoLand(tile: (CGPath, [UInt8]) -> Void) {
+  /// black ridge line, in phase with the rough.
+  func monoLand() {
     let puffs: [(Double, Double, Double)] = [(-0.62, 0, 0.34), (-0.22, -0.16, 0.48), (0.24, -0.2, 0.4), (0.6, -0.02, 0.3)]
     for c in MonoLand.clouds {
       guard let p = skyPoint(c.az, c.el) else { continue }
@@ -653,7 +660,7 @@ extension Painter {
       ridge.addLine(to: q[3])
     }
     guard !land.isEmpty else { return }
-    tile(land, MonoLand.checker)
+    monoTile(land, MonoLand.checker)
     stroke(ridge, 0x000000, 1.2)
   }
 }

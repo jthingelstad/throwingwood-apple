@@ -10,13 +10,17 @@ extension Painter {
   func venue(_ scene: PitchScene, reduced: Bool, time: Double = 0, scenery: Bool = false, live: LiveNeighbours? = nil) {
     let court = scene.surface == .foam
     let turn = projection.turned ? -1.0 : 1.0
-    let sun = V3(-0.55 * turn, 0.75 * turn, 0.32)
+    let sun = V3(-0.3 * turn, 0.75 * turn, 0.16)  // low, above Team B's end
     var lighting = PiecePaint.of(court ? "court" : "mars")
     if court {
       lighting.shadowX = 0.23
       lighting.shadowY = -0.13
       lighting.shadowFill = 0x677c6c
-      ground(scene, beyond: { courtHall(banners: scenery) })
+      ground(scene, beyond: {
+        courtHall(banners: scenery)
+        // the mat runs out to the boards, round the pitch
+        fill(quad(-3.5, -3.5, 3.5, 11.5), Court.enclosure)
+      })
       if scenery { courtThings(scene, live: live, paint: lighting) }
     } else {
       ground(
@@ -53,6 +57,14 @@ extension Painter {
   /// acrylic it replaced had two bands of gloss).
   func courtPaint(_ g: GroundColors) {
     fill(quad(-2.5, projection.turned ? 0 : 4, 2.5, projection.turned ? 4 : 8), g.stripe)
+    // the centre grouping bands, printed a shade deeper
+    for y in [3.45, 4.09] { fill(quad(-2.5, y, 2.5, y + 0.46), Court.seam, alpha: 0.10) }
+    for y in [0.0, 8] {
+      let out = y == 0 ? -1.1 : 9.1
+      fill(quad(-2.5, min(y, out), 2.5, max(y, out)), Court.box)
+      for x in [-2.5, 2.5] { fill(quad(x - 0.02, min(y, out), x + 0.02, max(y, out)), g.line) }
+      fill(quad(-2.52, out - 0.02, 2.52, out + 0.02), g.line)
+    }
     courtTileSeams()
     let circle = CGMutablePath()
     circle.addPath(ring(V3(0, 4, 0), 0.333))
@@ -60,18 +72,6 @@ extension Painter {
     ctx.addPath(circle)
     ctx.setFillColor(color(g.line))
     ctx.fillPath(using: .evenOdd)
-    for y in [0.0, 8] {
-      let box = quad(-2.5, y, 2.5, y == 0 ? -1.1 : 9.1)
-      fill(box, 0x548b83)
-      stroke(box, g.line, projection.k)
-    }
-    for y in 1...7 {
-      for x in [-2.5, 2.5] {
-        stroke(
-          groundLine(V3(x, Double(y), 0), V3(x + (x > 0 ? 0.18 : -0.18), Double(y), 0)), g.line,
-          projection.k)
-      }
-    }
     for (y, sign) in [(-2.32, 1.0), (10.32, -1.0)] {
       func stencil(_ x: Double, _ v: Double, _ X: Double, _ V: Double) {
         fill(quad(x * sign, y + v * sign, X * sign, y + V * sign), 0xd5dec8)
@@ -85,14 +85,14 @@ extension Painter {
     }
   }
 
-  /// The mat's tile seams, a metre apart, a shade darker than the foam and never a line
-  /// a player reads as a mark (the court's own lines are drawn over them).
+  /// The mat's tile seams over the whole enclosure, a metre apart, a shade darker than the
+  /// foam and never a line a player reads as a mark (the court's own lines are drawn over them).
   private func courtTileSeams() {
     let seams = CGMutablePath()
-    let w = 0.008
-    for x in stride(from: -1.5, through: 1.5, by: 1.0) { seams.addPath(quad(x - w, 0, x + w, 8)) }
-    for y in stride(from: 1.0, through: 7.0, by: 1.0) where y != 4 { seams.addPath(quad(-2.5, y - w, 2.5, y + w)) }
-    fill(seams, 0x0c2a33, alpha: 0.28)
+    let w = 0.006
+    for x in stride(from: -3.5, through: 3.5, by: 1.0) { seams.addPath(quad(x - w, -3.5, x + w, 11.5)) }
+    for y in stride(from: -3.0, through: 11.0, by: 1.0) { seams.addPath(quad(-3.5, y - w, 3.5, y + w)) }
+    fillWinding(seams, Court.seam, alpha: 0.22)
   }
 
   private func marsRim() {
