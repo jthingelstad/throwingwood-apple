@@ -175,4 +175,17 @@ private func bitmap(_ w: Int, _ h: Int) -> CGContext {
     #expect(moments.flights[0].from.y > moments.flights[1].from.y && moments.flights.allSatisfy { $0.from.x <= size.width - 70 })
     #expect(moments.flights[1].start > moments.flights[0].start)
   }
+
+  /// A see-through trail is one ribbon: stretches share an edge, so none is painted twice.
+  @Test func aTrailIsOneRibbon() {
+    func at(_ x: Double, _ y: Double) -> Ribbon.Point { .init(CGPoint(x: x, y: y), half: 2) }
+    let ages = [0.5, 0.4, 0.3, 0.2, 0.1]
+    let line = [at(0, 0), at(10, 0), at(20, 5), at(20, 5), at(30, 20)]
+    let parts = Ribbon.stretches(line, ages: ages).map(\.0)
+    #expect(parts.count == 4)
+    for (was, now) in zip(parts, parts.dropFirst()) { #expect(now[0] == was[1] && now[3] == was[2]) }
+    // the old end goes, and a point behind the camera leaves a gap
+    #expect(Ribbon.stretches(line, ages: ages.map { $0 + 0.1 }).count == 3)
+    #expect(Ribbon.stretches([at(0, 0), nil, at(9, 9), at(12, 9)], ages: [0, 0, 0, 0]).count == 1)
+  }
 }

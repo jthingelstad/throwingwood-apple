@@ -46,11 +46,11 @@ extension Painter {
   func powerFlight(_ f: PowerFlight, items: [Piece], time: Double) {
     guard let it = items.first(where: { f.ids.contains($0.id) }) else { return }
     let bomb = f.move == "bomb"
-    var was: CGPoint?
+    var path: [Ribbon.Point?] = []
     ctx.setLineCap(.round)
     for (i, t) in f.trail.enumerated() {
       let v = projection.view(V3(t.x, t.y, t.z + (bomb ? t.age * 0.25 : 0)))
-      guard v.z >= PitchProjection.near else { was = nil; continue }
+      guard v.z >= PitchProjection.near else { path.append(nil); continue }
       let p = projection.screen(v)
       if bomb {
         guard t.age <= 0.75, i.isMultiple(of: 2) else { continue }
@@ -58,15 +58,14 @@ extension Painter {
         fill(CGPath(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2), transform: nil),
           PowerLook.rgb("smoke").rgb, alpha: 0.8 * (1 - t.age / 0.75))
       } else {
-        if let was, t.age < 0.45 {
-          let line = CGMutablePath()
-          line.move(to: was)
-          line.addLine(to: p)
-          stroke(line, PowerLook.rgb(f.move == "lowg" ? "paper" : "gold").rgb,
-            (f.move == "giant" ? 0.1 : 0.05) * metre(v), alpha: 0.6 * (1 - t.age / 0.45))
-        }
-        was = p
+        path.append(.init(p, half: (f.move == "giant" ? 0.1 : 0.05) * metre(v) / 2))
       }
+    }
+    for (quad, age) in Ribbon.stretches(path, ages: f.trail.map(\.age)) where !bomb {
+      let shape = CGMutablePath()
+      shape.addLines(between: quad)
+      shape.closeSubpath()
+      fill(shape, PowerLook.rgb(f.move == "lowg" ? "paper" : "gold").rgb, alpha: 0.6 * (1 - age / Ribbon.life))
     }
     guard bomb else { return }
     let along = it.rotation.act(V3(0, 0, 1))
@@ -85,5 +84,32 @@ extension Painter {
     let spark = star(projection.screen(tip), max(5, 0.07 * metre(tip)) * (0.8 + 0.4 * grain(beat)), points: 5, seed: beat, inner: 0.4)
     stroke(spark, PowerLook.rgb("ink").rgb, 1.2)
     fill(spark, PowerLook.rgb(PowerLook.file?.fire.dropFirst().first).rgb)
+  }
+}
+
+/// A see-through trail as one ribbon: neighbouring stretches share their edge, so nothing
+/// is painted twice (the web's `ribbon`, src/modes/power/fx.js).
+enum Ribbon {
+  static let life = 0.45
+  struct Point {
+    let at: CGPoint, half: Double
+    init(_ at: CGPoint, half: Double) { (self.at, self.half) = (at, half) }
+  }
+  /// The four corners and age of each stretch younger than `life`; nil is a point behind
+  /// the camera.
+  static func stretches(_ points: [Point?], ages: [Double]) -> [([CGPoint], Double)] {
+    var normal = CGPoint(x: 0, y: 1)
+    let edges = points.indices.map { i -> (CGPoint, CGPoint)? in
+      guard let p = points[i] else { return nil }
+      let a = (i > 0 ? points[i - 1] : nil)?.at ?? p.at, b = (i + 1 < points.count ? points[i + 1] : nil)?.at ?? p.at
+      let long = hypot(b.x - a.x, b.y - a.y)
+      if long > 0.01 { normal = CGPoint(x: (a.y - b.y) / long, y: (b.x - a.x) / long) }
+      let (x, y) = (normal.x * p.half, normal.y * p.half)
+      return (CGPoint(x: p.at.x + x, y: p.at.y + y), CGPoint(x: p.at.x - x, y: p.at.y - y))
+    }
+    return edges.indices.dropFirst().compactMap { i in
+      guard let was = edges[i - 1], let now = edges[i], ages[i] < life else { return nil }
+      return ([was.0, now.0, now.1, was.1], ages[i])
+    }
   }
 }
