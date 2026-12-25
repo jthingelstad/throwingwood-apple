@@ -2433,6 +2433,8 @@
 "build {0}" = "version {0}";
 "casual" = "avslappnad";
 "changes as you play" = "ändras medan du spelar";
+"chip" = "spelmark";
+"chips" = "marker";
 "club" = "klubb";
 "comeback" = "vändning";
 "comebacks" = "vändningar";

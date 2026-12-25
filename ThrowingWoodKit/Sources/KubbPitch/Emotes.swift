@@ -526,7 +526,7 @@ public enum LockerWords {
   public static var shop: String { gameText("SHOP") }
   public static var shopTitle: String { gameText("Shop") }
   public static var back: String { gameText("Back to the Locker") }
-  public static func chips(_ n: Int) -> String { n == 1 ? "chip" : "chips" }
+  public static func chips(_ n: Int) -> String { n == 1 ? gameText("chip") : gameText("chips") }
   /// How many of today's games still earn chips: "3 more chip games today", or "More at
   /// midnight" once all are paid.
   public static func today(left: Int, of: Int, paid: Int) -> String {

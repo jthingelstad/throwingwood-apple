@@ -2410,7 +2410,7 @@
 "Yours!" = "Deins!";
 "You’ve Got This" = "Du schaffst das";
 "a kubb stood up" = "ein Kubb aufgestellt";
-"a player" = "ein Spieler";
+"a player" = "einen Spieler";
 "a punishment kubb placed" = "ein Strafkubb platziert";
 "all" = "alle";
 "an emote" = "ein Emote";
@@ -2433,6 +2433,8 @@
 "build {0}" = "Build {0}";
 "casual" = "locker";
 "changes as you play" = "ändert sich beim Spielen";
+"chip" = "Chip";
+"chips" = "Chips";
 "club" = "Verein";
 "comeback" = "Aufholjagd";
 "comebacks" = "Aufholjagden";
@@ -2582,7 +2584,7 @@
 "wins" = "Siege";
 "with {0}" = "mit {0}";
 "without a game" = "ohne Spiel";
-"won" = "gewonnen";
+"won" = "Siege";
 "x{0} in {1} s" = "x{0} in {1} s";
 "you" = "du";
 "you play here too" = "du spielst auch hier";
