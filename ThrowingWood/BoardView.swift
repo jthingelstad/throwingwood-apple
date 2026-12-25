@@ -384,7 +384,8 @@ import UIKit
     #endif
     do {
       let ticked =
-        try model.replay.flatMap { $0.board === pitch ? try $0.tick(dt) : nil } ?? model.online?.tick(dt) ?? pitch.tick(dt)
+        try model.replay.flatMap { $0.board === pitch ? try $0.tick(dt) : nil } ?? model.online?.tick(dt)
+        ?? model.bots?.tick(dt) ?? pitch.tick(dt)
       // the Tournament's neighbours: the match clock moves on with this frame, and their own
       // queue is asked for the next beats (never waited on here)
       model.syncNeighbours()
@@ -597,7 +598,11 @@ import UIKit
     if pitch.railRoom != room { pitch.railRoom = room }
   }
 
-  private var spectatorWide = true
+  private var ownWide = true
+  private var spectatorWide: Bool {
+    get { model.bots == nil ? ownWide : model.watchWide }
+    set { if model.bots == nil { ownWide = newValue } else { model.watchWide = newValue } }
+  }
   private func syncWide() {
     guard !bounds.isEmpty else { return }
     let was = pitch.wideOn

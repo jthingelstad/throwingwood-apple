@@ -1906,6 +1906,7 @@
 "The match starts in {0}" = "The match starts in {0}";
 "The match was not recorded:" = "The match was not recorded:";
 "The modes' badges did not load:" = "The modes' badges did not load:";
+"The next match starts in {0} seconds." = "The next match starts in {0} seconds.";
 "The open games could not be loaded just now." = "The open games could not be loaded just now.";
 "The other pitches come back when you are online." = "The other pitches come back when you are online.";
 "The other side" = "The other side";
@@ -2412,6 +2413,7 @@
 "baseball.Away" = "Away";
 "baseball.Home" = "Home";
 "baton" = "baton";
+"baton hits {0}%" = "baton hits {0}%";
 "baton {0}" = "baton {0}";
 "batons" = "batons";
 "batons {0} to {1}" = "batons {0} to {1}";

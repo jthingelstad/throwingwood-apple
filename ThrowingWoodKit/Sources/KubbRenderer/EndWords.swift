@@ -58,6 +58,22 @@ public enum EndWords {
     return text
   }
 
+  /// How it ended with the names as the engine says them (the web's `resultWords`).
+  public static func how(_ said: String) -> String {
+    guard let end = Self.how.first(where: { said.hasSuffix($0.0) })?.0 else { return said }
+    return said.dropLast(end.count) + ScreenWords.shared.label(end)
+  }
+
+  /// "12 turns  ·  7 min  ·  baton hits 38%": a length that cannot be true says nothing.
+  public static func stats(_ w: MatchNeed.Winner) -> String {
+    var out = ["\(w.turns) \(w.turns == 1 ? gameText("turn") : gameText("turns"))"]
+    if let m = w.minutes, (1...1440).contains(m) { out.append("\(m) min") }
+    if let thrown = w.thrown, thrown > 0 {
+      out.append(gameText("baton hits \(Int((Double(100 * (w.hits ?? 0)) / Double(thrown)).rounded()))%"))
+    }
+    return out.joined(separator: "  ·  ")
+  }
+
   /// The headline (the web's `endTitle`): "You win!" for this device's side, else the
   /// winner's short name (an account's first name, a made name or a bot's whole), or the
   /// side's name when several played it.

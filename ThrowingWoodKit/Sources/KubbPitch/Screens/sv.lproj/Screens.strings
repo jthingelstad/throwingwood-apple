@@ -1906,6 +1906,7 @@
 "The match starts in {0}" = "Matchen startar om {0}";
 "The match was not recorded:" = "Matchen spelades inte in:";
 "The modes' badges did not load:" = "Spellägenas märken kunde inte läsas in:";
+"The next match starts in {0} seconds." = "Nästa match börjar om {0} sekunder.";
 "The open games could not be loaded just now." = "Det gick inte att läsa in öppna matcher just nu.";
 "The other pitches come back when you are online." = "De andra planerna visas igen när du är online.";
 "The other side" = "Det andra laget";
@@ -2412,6 +2413,7 @@
 "baseball.Away" = "Borta";
 "baseball.Home" = "Hemma";
 "baton" = "kastpinne";
+"baton hits {0}%" = "träffar med kastpinne {0} %";
 "baton {0}" = "kastpinne {0}";
 "batons" = "kastpinnar";
 "batons {0} to {1}" = "kastpinnar {0} till {1}";

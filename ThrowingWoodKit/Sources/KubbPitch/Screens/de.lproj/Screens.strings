@@ -1906,6 +1906,7 @@
 "The match starts in {0}" = "Spielstart in {0}";
 "The match was not recorded:" = "Spiel nicht aufgezeichnet:";
 "The modes' badges did not load:" = "Abzeichen der Spielmodi nicht geladen:";
+"The next match starts in {0} seconds." = "Das nächste Spiel beginnt in {0} Sekunden.";
 "The open games could not be loaded just now." = "Offene Spiele konnten gerade nicht geladen werden.";
 "The other pitches come back when you are online." = "Die anderen Spielfelder erscheinen wieder, wenn du online bist.";
 "The other side" = "Das andere Team";
@@ -2412,6 +2413,7 @@
 "baseball.Away" = "Gast";
 "baseball.Home" = "Heim";
 "baton" = "Wurfholz";
+"baton hits {0}%" = "Treffer mit Wurfholz {0} %";
 "baton {0}" = "Wurfholz {0}";
 "batons" = "Wurfhölzer";
 "batons {0} to {1}" = "Wurfhölzer {0} bis {1}";

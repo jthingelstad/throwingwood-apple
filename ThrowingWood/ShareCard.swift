@@ -105,6 +105,7 @@ extension GameModel {
   func openSealed(_ link: PitchLink) {
     leaveOnline()
     let pitch = SealedPitch(code: link.code)
+    closeBots()
     sealed = pitch
     screen = .sealed
     loadSealed(pitch)

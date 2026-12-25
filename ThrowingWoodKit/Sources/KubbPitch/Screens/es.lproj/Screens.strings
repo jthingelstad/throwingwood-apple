@@ -1906,6 +1906,7 @@
 "The match starts in {0}" = "La partida empieza en {0}";
 "The match was not recorded:" = "No se registró la partida:";
 "The modes' badges did not load:" = "No se pudieron cargar las insignias de los modos:";
+"The next match starts in {0} seconds." = "La próxima partida empieza en {0} segundos.";
 "The open games could not be loaded just now." = "No se pudieron cargar las partidas abiertas en este momento.";
 "The other pitches come back when you are online." = "Los demás campos volverán a aparecer cuando te conectes.";
 "The other side" = "El otro equipo";
@@ -2412,6 +2413,7 @@
 "baseball.Away" = "Visitante";
 "baseball.Home" = "Local";
 "baton" = "palo";
+"baton hits {0}%" = "aciertos con el palo: {0} %";
 "baton {0}" = "palo {0}";
 "batons" = "palos";
 "batons {0} to {1}" = "de {0} a {1} palos";

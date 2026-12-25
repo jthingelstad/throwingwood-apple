@@ -181,12 +181,13 @@ struct MatchMenu: View {
         MenuRows(model: model, feedback: !model.kidMatchShown) { model.screen = .match }
         // this match's own (the menu's Raising); the device's are in Settings
         RaisingSetting(model: model)
+        if model.bots != nil { BotsViewSetting(model: model) }
         if footInRows { VersionFooter(label: pitch.versionLabel) }
       }
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          resign
+          if model.bots == nil { resign }
           Spacer()
           QuietButton(gameText("HOME"), action: model.home)
         }
@@ -425,7 +426,19 @@ struct MatchScreen: View {
             .sheet(item: $watcherCard) { who in PlayerSheet(model: model, who: who) { watcherCard = nil } }
             .accessibilitySortPriority(6)
         }
-        if let w = n.winner {
+        if model.bots != nil, !screen.wide, n.winner == nil {
+          BotsViewButton(model: model, wide: pitch.wideOn)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { underFoot = $0 }
+            .onDisappear { underFoot = nil }
+            .padding(.leading, screen.safe.left + 12)
+            .padding(.top, (model.headerBottom ?? screen.safe.top + 66) + 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
+            .accessibilitySortPriority(6)
+        }
+        if let w = n.winner, let bots = model.bots {
+          BotsEndCard(model: model, bots: bots, need: n, winner: w).accessibilitySortPriority(20)
+        } else if let w = n.winner {
           // the end card at once; its badge row fills when the facts are in (BadgeMoment.swift)
           winner(n, w).accessibilitySortPriority(20)
         } else if let banner = model.online?.watchHandoff {
@@ -551,6 +564,8 @@ struct MatchScreen: View {
       let s = online.endSides()
       people = s.people
       me = s.me
+    } else if model.bots != nil {
+      for x in ["A", "B"] { people[x] = [EndPerson(name: n.teams?[x] ?? "", face: .guest, kind: .member(id: x, card: nil))] }
     } else if let start = pitch.matchStart {
       // the match's own roster (every player on a side, each bot at its level), as the end
       // card reads it, not one person guessed from a team's name (Codex on #293)
@@ -588,7 +603,8 @@ struct MatchScreen: View {
     }
     return ScoreStrip(
       us: sides.us, them: sides.them, pillFace: pill ? headerFace(n, online: online) : nil,
-      pillName: pill ? headerName(n, online: online) : "", pillLine: pill ? headerLine(n).uppercased() : "", counts: counts
+      pillName: pill ? headerName(n, online: online) : "", pillLine: pill ? headerLine(n).uppercased() : "", counts: counts,
+      watch: pill && model.bots != nil && pitch.wideOn
     ) { model.screen = .menu }
   }
 
@@ -668,7 +684,7 @@ struct MatchScreen: View {
       // SKIP, or the bot's speed and skip in its place, in the pitch's top right corner
       // beside the rail (the web's skipPlace); a watcher's wide view has no rail, so there
       // it stands in the screen's own corner (the web's `placeRoom`)
-      Group {
+      HStack(spacing: 8) {
         if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput {
         } else if pitch.computerTurn {
           cpuControls
@@ -680,6 +696,7 @@ struct MatchScreen: View {
             if let online = model.online { try online.skip() } else { try pitch.skipPlayback() }
           }
         }
+        if model.bots != nil { BotsViewButton(model: model, wide: pitch.wideOn) }
       }
       .padding(.trailing, (pitch.wideOn ? safe.right : size.width - look.pitchX1) + MatchLook.tune.plateEdge)
       .padding(.top, pitch.wideOn ? safe.top + MatchLook.tune.railTop : skip.top)
@@ -739,6 +756,7 @@ struct MatchScreen: View {
     // where the WATCH tab says so (a throw this device watches, its meter drawn), the
     // line drops "Watch"; an observer's wide view and a raise it watches keep it
     let watching = (n.cpu == true || (online && !pitch.acceptsInput)) && (n.kind != "throw" || pitch.wideOn)
+      && model.bots == nil  // the strip's own WATCH says it
     if n.kind == "togo" { return pitch.togoToThrow && pitch.acceptsInput ? TogoWords.yours : TogoWords.header }
     if let r = pitch.engineRaising { return HeaderWords.engineRaise(turn: n.turn ?? 1, k: r.k, of: r.of, placed: r.placed) }
     if let line = HeaderWords.handRaise(n)?.line { return line }
@@ -1549,8 +1567,8 @@ struct VersionFooter: View {
 }
 
 /// The watcher's free camera controls (the web's watch-view.js): RESET VIEW low on the
-/// left once the view has moved, and the hint until the first move or 8 s. Nothing is
-/// stored.
+/// left once the view has moved, and in its place the hint until the first move or 8 s.
+/// Nothing is stored.
 private struct FreeViewControls: View {
   let model: GameModel, pitch: PitchSession, revision: Int
   @Environment(\.screenGeometry) private var screen
@@ -1562,8 +1580,8 @@ private struct FreeViewControls: View {
       if !hintOver && !pitch.freeCamera.touched {
         Text(gameText("Drag to look around. Pinch to zoom."))
           .font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 6))
-          .frame(maxWidth: .infinity)
-          .padding(.bottom, safe.bottom + 64)
+          .padding(.leading, safe.left + 12)
+          .padding(.bottom, safe.bottom + 12)
           .allowsHitTesting(false)
           .transition(.opacity)
       }

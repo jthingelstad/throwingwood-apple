@@ -31,7 +31,7 @@ extension GameModel {
       if let reviewEmotes { return reviewEmotes }
     #endif
     if let online { return online.emotes }
-    return sealed == nil ? localEmotes : nil
+    return sealed == nil && bots == nil ? localEmotes : nil
   }
 
   /// The Emotes button may show (the web's `mayEmote`; the review pictures' always).
@@ -48,7 +48,7 @@ extension GameModel {
   /// match, a Backyard game or a practice is open (its menu and cards over it included);
   /// none on a pitch, a shared match or away from a match, so what plays goes.
   func syncLocalEmotes() {
-    let mine = online == nil && sealed == nil && inMatch
+    let mine = online == nil && sealed == nil && bots == nil && inMatch
     let place: EmotePlace? = mine ? .near : nil
     if localEmotes.local != place { localEmotes.local = place }
     if !mine, localEmotes.on, online == nil { emoteOpen = false }

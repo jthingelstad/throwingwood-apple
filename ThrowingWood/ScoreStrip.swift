@@ -27,6 +27,8 @@ struct ScoreStrip: View {
   var pillLine: String = ""
   /// The counts spoken ("Kubbs standing: Mighty Maple 5, Club Bot 5").
   var counts: String? = nil
+  /// WATCH before the pill.
+  var watch = false
   /// Nil: no menu button (a mode has its own).
   let menu: (() -> Void)?
 
@@ -38,7 +40,16 @@ struct ScoreStrip: View {
         Spacer(minLength: 0)
       }
       if !pillName.isEmpty || !pillLine.isEmpty {
-        pill
+        HStack(spacing: 6) {
+          if watch {
+            Text(gameText("WATCH")).font(.custom("LondrinaSolid-Black", size: 15, relativeTo: .subheadline))
+              .foregroundStyle(Color.woodOnGold)
+              .padding(.horizontal, 12).padding(.vertical, 4)
+              .background(Color.woodGold, in: RoundedRectangle(cornerRadius: 14))
+              .accessibilityIdentifier("status-watch")
+          }
+          pill
+        }
       }
     }
     .dynamicTypeSize(.xSmall ... .accessibility1)

@@ -942,8 +942,7 @@ struct PlayTab: View {
   }
 
   /// Play a friend (a pitch of your own: signed in it is made, signed out a Quick Pitch,
-  /// as NEW PITCH; a mode's is its own) and Practice. The web's third, Watch bots, comes with
-  /// the app's watch of the bots; a mode's second is its rules.
+  /// as NEW PITCH; a mode's is its own), Practice and Watch bots; a mode's second is its rules.
   @ViewBuilder private func tiles(_ mode: HomeMode, wide: Bool) -> some View {
     if mode.isKubb {
       let friend = PlayTile(
@@ -952,10 +951,12 @@ struct PlayTab: View {
       let practice = PlayTile(
         icon: "target", word: PlayWords.practice, line: PlayWords.practiceLine, wide: wide, action: model.openPractice)
         .accessibilityIdentifier("look-practice")
+      let watch = PlayTile(icon: "eye", word: PlayWords.watch, line: PlayWords.watchLine, wide: wide, action: model.watchBots)
+        .accessibilityIdentifier("look-watch")
       if wide {
-        VStack(spacing: 10) { friend; practice }
+        VStack(spacing: 10) { friend; practice; watch }
       } else {
-        HStack(spacing: 10) { friend; practice }
+        HStack(spacing: 10) { friend; practice; watch }
       }
     } else if !mode.locked && !mode.resumeOnly {
       let friend = PlayTile(icon: "person.2", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide) { model.playFriend(mode.id) }

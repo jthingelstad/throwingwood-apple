@@ -87,6 +87,7 @@ The four first-hit bins are mutually exclusive. A later first hit sends nothing.
 | screen | `/home` | Home is shown. |
 | screen | `/practice` | Practice is shown. |
 | screen | `/solo` | A match against the computer is shown. |
+| screen | `/watch` | Watch bots is shown (the web's name). |
 | screen | `/online/lobby` | A pitch's screen (connecting or its lobby) is shown. |
 | screen | `/online/match` | A match on a pitch is shown, played or watched. |
 | screen | `/replay` | A shared match is shown from its kept replay. |
@@ -94,6 +95,7 @@ The four first-hit bins are mutually exclusive. A later first hit sends nothing.
 | action | `match_started_solo` | A match against the computer starts. |
 | action | `match_started_online` | A pitch's match starts for a player on it (once a match). |
 | action | `practice_started` | PRACTICE opens the practice pitch. |
+| action | `watch_started` | Watch bots opens, once however many matches are watched (the web's name). |
 | action | `match_finished_solo` | The winner card of a solo match this device played. |
 | action | `match_finished_online` | The winner card of a pitch's match this device played in. |
 | action | `match_resigned` | RESIGN. |

@@ -1906,6 +1906,7 @@
 "The match starts in {0}" = "Kampen begynder om {0}";
 "The match was not recorded:" = "Kampen blev ikke optaget:";
 "The modes' badges did not load:" = "Spiltypernes mærker kunne ikke indlæses:";
+"The next match starts in {0} seconds." = "Næste kamp begynder om {0} sekunder.";
 "The open games could not be loaded just now." = "De åbne spil kunne ikke indlæses lige nu.";
 "The other pitches come back when you are online." = "De andre baner kommer igen, når du er online.";
 "The other side" = "Det andet hold";
@@ -2412,6 +2413,7 @@
 "baseball.Away" = "Ude";
 "baseball.Home" = "Hjemme";
 "baton" = "kastepind";
+"baton hits {0}%" = "{0} % af pindene ramte";
 "baton {0}" = "kastepind {0}";
 "batons" = "kastepinde";
 "batons {0} to {1}" = "kastepind {0} til {1}";

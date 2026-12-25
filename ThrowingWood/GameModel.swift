@@ -45,7 +45,7 @@ import UIKit
   let feedback = GameFeedback()
   let meter = MeterPlace()
   let offline: PitchSession?
-  var pitch: PitchSession? { replay?.board ?? online?.board ?? sealed?.board ?? offline }
+  var pitch: PitchSession? { replay?.board ?? online?.board ?? sealed?.board ?? bots?.board ?? offline }
   /// REPLAY's board while a finished match against the bots plays again (SoloReplay).
   var replay: SoloReplay?
   var online: OnlinePitch? { didSet { syncLocalEmotes() } }
@@ -94,6 +94,12 @@ import UIKit
   /// A shared match opened by its code (a sealed pitch, ShareCard.swift): shown from its
   /// kept replay on a session of its own, never joined.
   var sealed: SealedPitch? { didSet { syncLocalEmotes() } }
+  /// The bots playing each other (WatchBots.swift), and the view they are watched in, kept
+  /// on the device.
+  var bots: BotsMatch?
+  var watchWide = UserDefaults.standard.string(forKey: "watchView") != "thrower" {
+    didSet { UserDefaults.standard.set(watchWide ? "wide" : "thrower", forKey: "watchView") }
+  }
   /// The header's foot on an upright screen (window points; MatchScreen measures it, a
   /// larger text size grows it): the minimap hangs under its right end.
   var headerBottom: CGFloat?
@@ -356,6 +362,7 @@ import UIKit
         replay.close()
         self.replay = nil
       }
+      if bots != nil { leaveBots() }
       // the end card's badge row stays through a visit to MENU, the score sheet, Settings,
       // a share (Codex on #261) or the match's REPLAY (Codex on #309); a new match drops it
       // (`dropMoment`), and so does leaving the game
@@ -930,7 +937,7 @@ import UIKit
     // the match's tags, never a player's: the pitch's on a pitch, the kept solo match's
     // while its end card shows
     let kept = keptGame.flatMap { k in
-      online == nil && sealed == nil && momentFor == k.key && offline?.need?.kind == "over" ? k.tag : nil
+      online == nil && sealed == nil && bots == nil && momentFor == k.key && offline?.need?.kind == "over" ? k.tag : nil
     }
     detail.context.append(contentsOf: ErrorContext.matchTags(pitch: online?.pitchTag, game: kept))
     return detail
@@ -938,7 +945,7 @@ import UIKit
   /// Where the player was, as the api's `mode` names it.
   var errorMode: ErrorMode {
     if let online { return online.observing ? .observe : .pitch }
-    if sealed != nil { return .watch }
+    if sealed != nil || bots != nil { return .watch }
     switch screen {
     case .home: return .home
     case .settings: return .settings
@@ -1304,6 +1311,11 @@ import UIKit
       refresh()
       return
     }
+    if bots != nil {
+      screen = .home
+      refresh()
+      return
+    }
     if online != nil {
       leaveOnline()
       screen = .home
@@ -1325,7 +1337,7 @@ import UIKit
     leftGame = (try? save.holdsUnfinished()) == true
     if screen == .home {
       UserDefaults.standard.set(leftGame, forKey: Self.leftGameKey)
-    } else if online == nil {
+    } else if online == nil, bots == nil {
       UserDefaults.standard.set(false, forKey: Self.leftGameKey)
     }
   }

@@ -429,9 +429,9 @@ From 3.1 the home is the web's tabs (`HomeShell.swift`, the words and rules in K
 - **PLAY** (`PlayTab`), the first tab: the Park at rest (`ParkStill`, the opening's camera
   at 2.94 s, lifted by a quarter of the height on a phone), the hello in a bubble ("Hej!
   Want a game?", "Back for more, <name>?"), the Backyard card (the bot's face, the line,
-  CHANGE, PLAY, the day's chip line or "Sign in to earn chips and badges") and two tiles,
-  Play a friend (NEW PITCH's action) and Practice. The web's third tile, Watch bots, waits
-  for the app's watch of the bots. Wide: the hello as a pop title at the top left, the card
+  CHANGE, PLAY, the day's chip line or "Sign in to earn chips and badges") and three tiles,
+  Play a friend (NEW PITCH's action), Practice and Watch bots (`WatchBots.swift`, the kit's
+  `BotsMatch.swift`: North against South, the next match by itself after 20 s). Wide: the hello as a pop title at the top left, the card
   at the bottom left, the tiles with their lines at the bottom right.
 - **Pages** (`TabPage`): the title as a pop title on the sky with the paper under it and
   only the paper scrolling; wide, one panel. Pitches is Pick a pitch below; Locker, Badges

@@ -819,7 +819,7 @@ public final class PitchSession {
       // thrower's (the web's wide view leaves them out)
       scene.marker = nil
       scene.arc = nil
-      scene.thrower = nil
+      if !watching || need?.variant != nil { scene.thrower = nil }  // a watched thrower keeps its ring, as on the web
       scene.focusX = nil
     }
   }

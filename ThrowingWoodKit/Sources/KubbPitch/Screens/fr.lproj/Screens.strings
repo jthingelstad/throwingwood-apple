@@ -1906,6 +1906,7 @@
 "The match starts in {0}" = "La partie commence dans {0}";
 "The match was not recorded:" = "La partie n’a pas été enregistrée :";
 "The modes' badges did not load:" = "Les badges des modes n’ont pas chargé :";
+"The next match starts in {0} seconds." = "La prochaine partie commence dans {0} secondes.";
 "The open games could not be loaded just now." = "Impossible de charger les parties ouvertes pour l’instant.";
 "The other pitches come back when you are online." = "Les autres terrains reviendront quand tu seras en ligne.";
 "The other side" = "L’autre équipe";
@@ -2412,6 +2413,7 @@
 "baseball.Away" = "Visiteurs";
 "baseball.Home" = "Locaux";
 "baton" = "bâton";
+"baton hits {0}%" = "bâtons réussis : {0} %";
 "baton {0}" = "bâton {0}";
 "batons" = "bâtons";
 "batons {0} to {1}" = "bâtons {0} à {1}";

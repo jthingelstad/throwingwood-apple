@@ -1906,6 +1906,7 @@
 "The match starts in {0}" = "De partij begint over {0}";
 "The match was not recorded:" = "De partij is niet vastgelegd:";
 "The modes' badges did not load:" = "De badges van de spelvormen zijn niet geladen:";
+"The next match starts in {0} seconds." = "De volgende partij begint over {0} seconden.";
 "The open games could not be loaded just now." = "De open partijen konden nu niet worden geladen.";
 "The other pitches come back when you are online." = "De andere velden komen terug als je online bent.";
 "The other side" = "Het andere team";
@@ -2412,6 +2413,7 @@
 "baseball.Away" = "Uit";
 "baseball.Home" = "Thuis";
 "baton" = "werpstok";
+"baton hits {0}%" = "{0}% raak met de werpstok";
 "baton {0}" = "werpstok {0}";
 "batons" = "werpstokken";
 "batons {0} to {1}" = "werpstok {0} tot en met {1}";
