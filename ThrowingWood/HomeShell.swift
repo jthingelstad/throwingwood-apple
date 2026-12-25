@@ -885,7 +885,9 @@ struct PlayTab: View {
               .position(x: g.size.width / 2, y: art.middle)
           }
           HStack(alignment: .bottom) {
-            card(mode, wide: true).frame(width: 420)
+            // narrower in a small window: a mode's line in the middle stays clear of it
+            // (the web's clamp(340px, 50vw - 210px, 420px))
+            card(mode, wide: true).frame(width: min(420, max(340, g.size.width / 2 - 210)))
             Spacer(minLength: 20)
             tiles(mode, wide: true).frame(width: 340)
           }
