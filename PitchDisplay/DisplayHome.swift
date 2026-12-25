@@ -61,8 +61,11 @@ struct DisplayStart: View {
     landed = Task { @MainActor in
       await FocusHold.until(1) {
         guard !covered, model.menuShown else { return nil }
-        if focus == landing { return true }
-        focus = landing
+        switch focus {
+        case landing: return true
+        case nil, .closeAnnouncement: focus = landing
+        default: return nil // somebody has moved it
+        }
         return false
       }
     }
