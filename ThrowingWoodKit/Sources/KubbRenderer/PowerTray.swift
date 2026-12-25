@@ -110,6 +110,9 @@ struct PowerDock: View {
       .buttonStyle(PowerPress())
       .disabled(!can && !open)
       .overlay { if open, let mark { mark(false, toggle).allowsHitTesting(false).accessibilityHidden(true) } }
+      // its own place: its frame else takes in the tip or the tray beside it, and its middle,
+      // where Voice Control presses, is then on them
+      .contentShape(.accessibility, Rectangle())
       .accessibilityLabel(PowerMoves.meter(mine: mine, theirs: theirs, ready: ready))
       .accessibilityIdentifier("hand.shop")
       if open {

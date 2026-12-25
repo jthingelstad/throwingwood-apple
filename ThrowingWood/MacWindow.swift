@@ -173,36 +173,7 @@ struct MacLayer: ViewModifier {
   }
 }
 
-/// A primitive style exposes the same trigger used by the mouse. The inner Button keeps
-/// SwiftUI's press handling, accessibility, keyboard activation and disabled appearance.
-protocol GameButtonStyle: PrimitiveButtonStyle {
-  associatedtype Appearance: View
-  func makeBody(configuration: ButtonStyleConfiguration) -> Appearance
-}
-extension GameButtonStyle {
-  func makeBody(configuration: PrimitiveButtonStyleConfiguration) -> some View {
-    Button(configuration).buttonStyle(MacAppearance(style: self))
-      .modifier(MacFeedback(trigger: configuration.trigger))
-  }
-}
-private struct MacAppearance<Style: GameButtonStyle>: ButtonStyle {
-  let style: Style
-  func makeBody(configuration: Configuration) -> some View {
-    style.makeBody(configuration: configuration)
-  }
-}
-
-struct MacPlain: PrimitiveButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    Button(configuration).buttonStyle(.plain)
-      .modifier(MacFeedback(trigger: configuration.trigger))
-  }
-}
-extension PrimitiveButtonStyle where Self == MacPlain {
-  static var gamePlain: MacPlain { MacPlain() }
-}
-
-private struct MacFeedback: ViewModifier {
+private struct ButtonFeedback: ViewModifier {
   let trigger: () -> Void
   @Environment(MacInput.self) private var input: MacInput?
   @Environment(\.isEnabled) private var enabled
@@ -271,9 +242,41 @@ final class MacButtonTarget: UIView {
   }
 }
 #else
+import KubbRenderer
 import SwiftUI
-typealias GameButtonStyle = ButtonStyle
-extension PrimitiveButtonStyle where Self == PlainButtonStyle {
-  static var gamePlain: PlainButtonStyle { .plain }
+
+/// Over a mode's game an iPad's keyboard, or a controller, reaches the app's own buttons too.
+private struct ButtonFeedback: ViewModifier {
+  let trigger: () -> Void
+  func body(content: Content) -> some View { content.handReach(trigger) }
 }
 #endif
+
+/// A primitive style exposes the same trigger used by the mouse. The inner Button keeps
+/// SwiftUI's press handling, accessibility, keyboard activation and disabled appearance.
+protocol GameButtonStyle: PrimitiveButtonStyle {
+  associatedtype Appearance: View
+  func makeBody(configuration: ButtonStyleConfiguration) -> Appearance
+}
+extension GameButtonStyle {
+  func makeBody(configuration: PrimitiveButtonStyleConfiguration) -> some View {
+    Button(configuration).buttonStyle(GameAppearance(style: self))
+      .modifier(ButtonFeedback(trigger: configuration.trigger))
+  }
+}
+private struct GameAppearance<Style: GameButtonStyle>: ButtonStyle {
+  let style: Style
+  func makeBody(configuration: Configuration) -> some View {
+    style.makeBody(configuration: configuration)
+  }
+}
+
+struct GamePlain: PrimitiveButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Button(configuration).buttonStyle(.plain)
+      .modifier(ButtonFeedback(trigger: configuration.trigger))
+  }
+}
+extension PrimitiveButtonStyle where Self == GamePlain {
+  static var gamePlain: GamePlain { GamePlain() }
+}
