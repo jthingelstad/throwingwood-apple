@@ -39,7 +39,7 @@ struct BackyardLobby: View {
     CardScreen(width: screen.columns ? 1040 : 440) {
       VStack(alignment: .leading, spacing: 12) {
         head
-        Rectangle().fill(Color.woodInk).frame(height: TW.line).padding(.horizontal, -TW.cardPadding)
+        Rectangle().fill(Color.woodInk).frame(height: TW.line)
         if screen.columns {
           // the web's .by-wide: 1.3 to 1, 28 between, a line before the rules
           SharedColumns(first: 1.3 / 2.3, gap: 28) {
