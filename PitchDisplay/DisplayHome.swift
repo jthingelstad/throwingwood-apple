@@ -19,6 +19,8 @@ struct DisplayStart: View {
   /// so this is read from the focus itself).
   /// Until then the focus is still on its way back to where the menu starts.
   @State private var settled = Date.distantPast
+  /// The menu came back and nothing has had the focus yet.
+  @State private var waking = false
   @State private var moved = false
   @Environment(\.isEnabled) private var enabled
   @State private var settingsOpen = false
@@ -241,6 +243,22 @@ struct DisplayStart: View {
           focus = landing
           return
         }
+        // back from the screensaver or Watch bots the first focus is the system's own: the
+        // viewer can only move from one. `old` may still be the button pressed before
+        if waking, let new {
+          waking = false
+          if home, new != landing {
+            focus = landing
+            return
+          }
+        }
+        // back from the screensaver or Watch bots it picks the picture, the nearest to the
+        // middle, a while after PLAY was asked. No arrow goes there from PLAY: up is CHANGE,
+        // which only a waiting game's card lacks
+        if home, old == .play, new == .picture, !model.homeMode.shown(in: modes).resumeOnly {
+          focus = .play
+          return
+        }
         if let new, turned(old, new) { return }
       #endif
       guard let old, let new, new != landing else { return }
@@ -255,6 +273,7 @@ struct DisplayStart: View {
       #endif
       listShown(shown)
       guard shown, !covered else { return }
+      waking = true
       hostFocus()
     }
   }
