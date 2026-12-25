@@ -89,8 +89,11 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
   A mode's lobby shows its players and its code as Kubb's does (`LobbyCode`, ModeLobby.swift).
   The code that a room scans is always the pitch on the screen.
   Its match has `ModeBroadcast`: Kubb's score plate and lower third with the power bars for
-  Power Kubb, the line score for Baseball Kubb, the clock and both racers for King Race, and
-  the link. Play/Pause shows the whole pitch; a race opens on it, with the other racer's pitch
+  Power Kubb, the line score for Baseball Kubb, the clock and both racers for King Race.
+  Every match, Kubb's too, keeps a small QR code and the link in a bottom corner (`RoomCode`:
+  right, and left in a race, whose kubbs fall at the right), and a mode's end card has it as
+  well: the code is a new one after each move, so somebody who comes late or lost their page
+  scans the one on the screen. Play/Pause shows the whole pitch; a race opens on it, with the other racer's pitch
   beyond (`PitchScene.rivalAcross`). Menu asks before it leaves. No account is needed for any
   of it.
 - **Who comes first keeps a place.** Following the host to another pitch, a display goes at

@@ -740,8 +740,11 @@ struct RaceFinal: View {
   var part = Part.all
   /// The page is wide: a name of two words stands on one line.
   var wide = false
-  private var names: CGFloat { wide ? 120 : 62 }
-  private let ink = racePaper
+  private var names: CGFloat { (wide ? 120 : 62) * k }
+  /// On a room display's paper card, not over the dark pitch, and to be read from a couch.
+  var card = false
+  private var k: CGFloat { card ? 1.4 : 1 }
+  private var ink: Color { card ? raceInk : racePaper }
 
   var body: some View {
     if race.many != nil { if part != .words { many } } else {
@@ -775,10 +778,10 @@ struct RaceFinal: View {
           Color.clear.frame(width: names, height: 1)
           ForEach(0..<6, id: \.self) { i in
             Group {
-              if i < 5 { KubbPip(height: 18, down: true, color: racePaper) } else { KingPip(height: 20, color: racePaper, strong: true) }
+              if i < 5 { KubbPip(height: 18 * k, down: true, color: ink) } else { KingPip(height: 20 * k, color: ink, strong: true) }
             }.frame(maxWidth: .infinity, alignment: .trailing)
           }
-          BatonPip(height: 18).frame(width: 18, alignment: .trailing)
+          BatonPip(height: 18 * k).frame(width: 18 * k, alignment: .trailing)
         }
         splits(side, mine, theirs)
         Rectangle().fill(ink.opacity(0.25)).frame(height: 1)
@@ -795,14 +798,14 @@ struct RaceFinal: View {
 
   private func splits(_ id: String, _ lane: RaceScore.Lane, _ rival: RaceScore.Lane) -> some View {
     HStack(spacing: 3) {
-      Text(race.name(id, me: me)).font(.plate(13, .bold)).lineLimit(2).minimumScaleFactor(0.7)
+      Text(race.name(id, me: me)).font(.plate(13 * k, .bold)).lineLimit(2).minimumScaleFactor(0.7)
         .frame(width: names, alignment: .leading)
       ForEach(0..<6, id: \.self) { i in
         let t = at(lane, i), o = at(rival, i), faster = t != nil && (o == nil || t! < o!)
-        Text(RaceWords.finishes(t, o).0).font(.plate(12, faster ? .bold : .medium)).monospacedDigit()
-          .foregroundStyle(faster ? raceAhead : ink).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
+        Text(RaceWords.finishes(t, o).0).font(.plate(12 * k, faster ? .bold : .medium)).monospacedDigit()
+          .foregroundStyle(faster && !card ? raceAhead : ink).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
       }
-      Text(String(lane.batons)).font(.plate(12, .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(width: 18, alignment: .trailing)
+      Text(String(lane.batons)).font(.plate(12 * k, .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(width: 18 * k, alignment: .trailing)
     }
   }
 
@@ -816,14 +819,14 @@ struct RaceFinal: View {
 
   private var many: some View {
     VStack(spacing: 8) {
-      if !early { Text(gameText("Final standings")).font(.setup(13)) }
+      if !early { Text(gameText("Final standings")).font(.setup(13 * k)) }
       Grid(alignment: .trailing, horizontalSpacing: 6, verticalSpacing: 6) {
         GridRow {
           Text("").gridCellColumns(2)
           ForEach([gameText("Cracks"), gameText("Sent"), gameText("Put out"), gameText("Out at")], id: \.self) {
             Text($0).lineLimit(2).multilineTextAlignment(.trailing).minimumScaleFactor(0.6)
           }
-        }.font(.plate(11, .semibold))
+        }.font(.plate(11 * k, .semibold))
         ForEach(Array(race.standings.enumerated()), id: \.element) { i, id in
           if let lane = race.lanes[id] {
             if i > 0 { Rectangle().fill(ink.opacity(0.25)).frame(height: 1).gridCellUnsizedAxes(.horizontal) }
@@ -836,7 +839,7 @@ struct RaceFinal: View {
               Text(String(lane.ko ?? 0)).monospacedDigit()
               Text(lane.outAt.map { RaceWords.clock($0) } ?? "").monospacedDigit().lineLimit(1)
             }
-            .font(.plate(14, id == me ? .bold : .regular))
+            .font(.plate(14 * k, id == me ? .bold : .regular))
             .padding(.vertical, 1)
             .accessibilityElement(children: .combine)
           }

@@ -68,6 +68,8 @@ struct PowerMeters: View {
   var open = false
   /// Kubbs are raised or placed: nothing is bought, and the disc would stand on them.
   var quiet = false
+  /// A room's display is on neither side: both tubes are one size.
+  var even = false
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   var body: some View {
@@ -77,7 +79,7 @@ struct PowerMeters: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .bottom, spacing: 7) {
         tube(me, width: 34, number: 30, column: 46)
-        tube(me == "A" ? "B" : "A", width: 16, number: 19, column: 32)
+        tube(me == "A" ? "B" : "A", width: even ? 34 : 16, number: even ? 30 : 19, column: even ? 46 : 32)
       }
       .overlay(alignment: .bottomTrailing) {
         if let next, !quiet {

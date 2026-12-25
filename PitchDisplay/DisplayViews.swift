@@ -778,13 +778,15 @@ struct DisplayBroadcast: View {
             .accessibilityIdentifier("flag")
         }
         Spacer()
-        HStack(alignment: .bottom) {
+        HStack(alignment: .bottom, spacing: 16) {
           lowerThird(s)
           Spacer()
           Text(PitchEndpoints.shownLink(game.link.code)).font(bigText(24, .semibold)).onPitch(paint, shadow: 2)
+          RoomCode(link: game.link, scale: 1.5)
         }
       }
-      .padding(.horizontal, 80).padding(.vertical, 54)
+      // a TV's safe area is that margin already (and `ModeBroadcast`'s)
+      .padding(.horizontal, DisplayDevice.isTV ? 0 : 80).padding(.vertical, DisplayDevice.isTV ? 0 : 54)
       if let w = s.winner { winnerCard(s, w) }
       // emotes (3.0) at twice the phone's size: far under the score, near above the lower third, the crowd at the right; over the winner card
       // too, as the players send them between games (Jamie, 2026-12-14: "pretty much
