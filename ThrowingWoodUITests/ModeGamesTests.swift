@@ -9,7 +9,8 @@ import XCTest
 
   private func start(_ mode: String, account: Bool = false, games: String? = nil, broken: String? = nil, language: String = "en") {
     continueAfterFailure = false
-    app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
+    app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))",
+      "-home.modeLevels", "{}"] // no bot picked, whatever an earlier test chose
     app.launchEnvironment["SOCIAL"] = account ? "accounts,badges,chips,emotes,pitches" : "accounts"
     app.launchEnvironment["HOME_MODE"] = mode
     app.launchEnvironment["MODE_SAVES_REVIEW"] = UUID().uuidString

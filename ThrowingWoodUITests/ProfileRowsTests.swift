@@ -126,6 +126,7 @@ import XCTest
     any("you-settings-row").tap()
     let reminders = app.buttons["account-turn-notices"]
     XCTAssertTrue(reminders.appears(within: 5))
+    XCTAssertTrue(app.bringClearOfBar(reminders), "the row can be brought clear of the tab bar")
     reminders.tap()
     XCTAssertTrue(any("account-turn-notices-pick").appears(within: 5))
     save("mode-reminders")
@@ -223,11 +224,13 @@ import XCTest
     let listener = try fixture()
     defer { listener.cancel() }
     let port = try XCTUnwrap(listener.port?.rawValue)
-    let app = launch("accounts,pitches", port: String(port), more: ["REVIEW_CARD": "none"], arguments: ["-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"])
+    // PITCH_CARD_REVIEW opens on Pitches; Home opens on PLAY, as for a player
+    let app = launch("accounts,pitches", port: String(port), more: ["REVIEW_CARD": "none", "HOME_TAB": "play"], arguments: ["-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"])
     let any = { (id: String) in app.descendants(matching: .any)[id].firstMatch }
     func ask(_ from: String) {
       XCTAssertTrue(any("hand.makeProfile").appears(within: 10), from)
-      XCTAssertTrue(any("hand.noProfile").exists, from)
+      XCTAssertEqual(any("hand.notice").label, "Make your profile", from)
+      XCTAssertEqual(any("hand.notice.line").label, "No profile yet. Make one so players see your name and king.", from)
       XCTAssertFalse(any("hand.join").exists, from)
       XCTAssertFalse(app.alerts.firstMatch.exists, from)
     }
