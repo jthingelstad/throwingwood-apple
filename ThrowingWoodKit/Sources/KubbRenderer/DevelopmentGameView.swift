@@ -1246,6 +1246,10 @@ public struct ModeGameView: View {
         GeometryReader { all in
           let room = saidRoom(all.size, safe: all.safeAreaInsets)
           said(game.board, info.turnOwn, info.score != nil).environment(\.racePage, shell.size)
+            .environment(\.pitchFoot, shell.foot?.wide.map {
+              CGPoint(x: ($0.pitchX0 + $0.pitchX1) / 2 - room.minX,
+                y: all.size.height - all.safeAreaInsets.bottom - 26 - room.minY)
+            })
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shell.saidBox = $0 }
             .frame(width: room.width, alignment: .top)
             .offset(x: room.minX, y: room.minY)

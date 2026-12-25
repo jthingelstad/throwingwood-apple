@@ -777,6 +777,13 @@ struct MatchScreen: View {
         .clipShape(Rectangle().inset(by: -4))  // the plates' shadows
         .offset(x: room.minX, y: room.minY)
       heldCaption(n, look: look, size: size, safe: safe)
+      if let line = pitch.advantageLine {
+        // the pitch's foot, in its middle (the web's `.look-rail .adv`)
+        AdvantageChip(text: line)
+          .frame(width: look.pitchX1 - look.pitchX0, height: max(0, size.height - safe.bottom - 14), alignment: .bottom)
+          .offset(x: look.pitchX0)
+          .allowsHitTesting(false)
+      }
       if !trayShown(n), let emotes = model.emotes, model.emoteMay {
         // the rail's parts hidden (a watcher's wide view, a raise): the emote button at the
         // left, level with the strip's foot, clear of the raise bar (the web's emote bar;
@@ -1071,7 +1078,8 @@ struct MatchScreen: View {
       } else if let wind = pitch.windText, n.aims {
         Text(wind).font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5))
       }
-      if top, let line = pitch.advantageLine { AdvantageChip(text: line) }
+      // on a wide screen it stands at the pitch's foot instead (`wide`)
+      if top, !heldApart, let line = pitch.advantageLine { AdvantageChip(text: line) }
       // the engine's own raise watched: the last throw's verdict waits (its time does not run)
       if let cut, let result = model.result, n.kind == "throw" || n.kind == "togo", pitch.raiseWatch != .engine {
         Verdict(result: result, cut: cut, row: row)
