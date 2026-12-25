@@ -16,8 +16,9 @@ struct MacControls: ViewModifier {
       .allowsHitTesting(!input.showControls)
       .accessibilityHidden(input.showControls)
       .overlay(alignment: .bottom) {
+        // gone while the throw's verdict stands: they share the pitch's foot
         if input.usingPad && model.onPitch && model.macUnobstructed &&
-            model.pitch?.canAim == true && model.throwStep == nil {
+            model.pitch?.canAim == true && model.pitch?.result == nil && model.throwStep == nil {
           HStack(spacing: 8) {
             Image(systemName: "dpad.left.filled")
             Text(input.planArc ? gameText("ARC") : model.pitch?.need?.setup?.projectile == "kubb" ? gameText("SPIN") : gameText("TILT"))
