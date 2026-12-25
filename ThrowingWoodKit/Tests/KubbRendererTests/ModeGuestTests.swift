@@ -62,13 +62,13 @@ import Testing
   }
 
   private func open(_ fake: FakePitch, _ variant: String, _ api: AccountAPI?, as player: BaseballPitch.Player = .guest(name: "Brave Birch"),
-                    _ role: BaseballPitch.Role = .join, seats: Seats = Seats(), welcomes: Bool = false, configure: (@MainActor (OnlinePitch) -> Void)? = nil) async throws -> BaseballPitch {
+                    _ role: BaseballPitch.Role = .join, seats: Seats = Seats(), welcomes: Bool = false, late: Bool = false, configure: (@MainActor (OnlinePitch) -> Void)? = nil) async throws -> BaseballPitch {
     // CI runs many suites on this one actor: an answer can wait for minutes there
     var timing = PitchClient.Timing()
     timing.answer = .seconds(300)
     return try await BaseballPitch.open(
       socket: URL(string: "ws://127.0.0.1:1")!, api: api, version: "0.0-test", player: player, role: role,
-      link: role == .host ? nil : PitchLink(fake.code), welcomes: welcomes, innings: 6, variant: variant, level: "easy", lag: 0, defaults: defaults,
+      link: role == .host ? nil : PitchLink(fake.code), welcomes: welcomes, late: late, innings: 6, variant: variant, level: "easy", lag: 0, defaults: defaults,
       identities: seats, reveals: MemoryPitchReveals(), factory: fake.factory, timing: timing, joinWait: .seconds(300), configure: configure)
   }
 
@@ -164,6 +164,35 @@ import Testing
     _ = try await a.online.move(to: "baseball", api: there)
     try await soon { went.count == 3 }
     #expect(went == ["display", "played", "no place"])
+  }
+
+  /// A host who only watched goes first, to stay the host, and sits last: in a place still free.
+  @Test(arguments: [false, true]) func aHostWithNoPlaceLetsThePlayersSit(_ full: Bool) async throws {
+    let old = pitch("power"), there = api(next, "baseball")
+    old.refuseStart = "away"  // between games
+    let a = try await open(old, "power", api(host, "power"), .host) { $0.onMove = { _ in } }
+    defer { a.close() }
+    #expect(a.side == "A")
+    #expect(try await !a.online.move(to: "baseball", api: there).late)
+    try await a.online.team(nil)
+    try await soon { a.side == nil }
+    #expect(try await a.online.move(to: "baseball", api: there).late)
+
+    let new = pitch("baseball", code: next)
+    new.refuseStart = "away"
+    let b = try await open(new, "baseball", there, late: true) { $0.moveWait = .init(played: .zero, others: .milliseconds(full ? 2000 : 300)) }
+    defer { b.close() }
+    #expect(b.side == nil)
+    if full {
+      let c = try await open(new, "baseball", there, as: .guest(name: "Lucky Larch"))
+      let d = try await open(new, "baseball", there, as: .guest(name: "Merry Maple"))
+      defer { c.close(); d.close() }
+      #expect([c.side, d.side] == ["A", "B"])
+      try await Task.sleep(for: .milliseconds(2300))
+      #expect(b.side == nil && [c.side, d.side] == ["A", "B"])
+    } else {
+      try await soon { b.side == "A" }
+    }
   }
 
   @Test func theSeatIsTheDevicesAndStaysThroughASignIn() async throws {

@@ -585,7 +585,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     didSet { pitch.moves = onMove != nil }
   }
   /// How long this device waits before it follows the host to another pitch, whose first
-  /// comers take the places: whoever played plays on, and the rest have what is left (the
+  /// comers take the places: whoever played plays on, and the rest have what is left. A host
+  /// with no place goes at once and sits as late as the rest (the
   /// web's modes/other.js, PROTOCOL.md section 5 "move"). A display takes no place.
   struct MoveWait {
     var played = Duration.seconds(1), others = Duration.seconds(4)
@@ -618,13 +619,15 @@ public enum LobbyEntry: Identifiable, Equatable {
     guard mayMove, !moving, let plays = PitchGame(id), plays != pitch.plays else { throw PitchError("not-host") }
     moving = true
     defer { moving = false }
+    let late = !placed
     let made = try await api.makeFriendPitch(plays, quick: !api.holdsSession)
     guard let code = made?["code"]?.string,
-          let move = PitchMove(code: code, plays: plays, from: link, current: pitch.plays),
+          var move = PitchMove(code: code, plays: plays, from: link, current: pitch.plays),
           move.matches(made) else { throw PitchError("no-pitch") }
     try Task.checkCancellation()
     guard mayMove else { throw PitchError("not-host") }
     try await pitch.moveEveryone(code: code, plays: plays)
+    move.late = late
     return move
   }
   /// The names of those who could not come along to `id` (`PitchGame.id`; the web's `whoStays`); nobody

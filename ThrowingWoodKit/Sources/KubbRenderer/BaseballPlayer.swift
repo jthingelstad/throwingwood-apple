@@ -125,7 +125,7 @@ import Observation
   }
 
   func open(
-    _ role: BaseballPitch.Role, link: PitchLink?, plays: String? = nil, welcomes: Bool = false, innings: Int, level: String, lag: TimeInterval,
+    _ role: BaseballPitch.Role, link: PitchLink?, plays: String? = nil, welcomes: Bool = false, late: Bool = false, innings: Int, level: String, lag: TimeInterval,
     configure: (@MainActor (OnlinePitch) -> Void)? = nil
   ) async throws -> BaseballPitch {
     if testing || player != nil { guard api?.holdsSession == true, player != nil else { throw PitchError("signed-out") } }
@@ -133,7 +133,7 @@ import Observation
     let room = try await BaseballPitch.open(
       socket: socket, api: api, version: version,
       player: player.map { .account($0.id, name: guestName) } ?? .guest(name: guestName),
-      role: role, link: link, welcomes: welcomes, innings: innings, variant: plays ?? variant, level: level, lag: lag, defaults: defaults,
+      role: role, link: link, welcomes: welcomes, late: late, innings: innings, variant: plays ?? variant, level: level, lag: lag, defaults: defaults,
       identities: role == .watch ? ObserverPitchIdentities.shared
         : SeatIdentities(KeychainPitchIdentities(service: key), guest: before.map { KeychainPitchIdentities(service: $0) }),
       reveals: role == .watch ? MemoryPitchReveals()

@@ -79,7 +79,7 @@ import Observation
 
   /// `api` nil: a display with no way to ask about the pitch, which its link opens.
   static func open(
-    socket: URL, api: AccountAPI?, version: String, player: Player, role: Role, link: PitchLink?, welcomes: Bool = false, innings: Int, variant id: String,
+    socket: URL, api: AccountAPI?, version: String, player: Player, role: Role, link: PitchLink?, welcomes: Bool = false, late: Bool = false, innings: Int, variant id: String,
     level: String, lag: TimeInterval, defaults: UserDefaults, identities: any PitchIdentityStore, reveals: any PitchRevealStore,
     factory: PitchClient.Factory? = nil, timing: PitchClient.Timing = .init(), joinWait: Duration = .seconds(12), configure: (@MainActor (OnlinePitch) -> Void)? = nil
   ) async throws -> BaseballPitch {
@@ -136,6 +136,7 @@ import Observation
     room.joinWait = joinWait
     room.quick = quick
     room.welcoming = welcomes && role == .join && !mine
+    room.late = late && role == .join
     do {
       configure?(game)
       try await room.enter(innings: role == .host && id == "baseball" ? innings : 6)
@@ -155,7 +156,7 @@ import Observation
       if innings != 6 { try await chooseInnings(innings) }
       // back where they have a place: no visitor
       if side != nil { welcoming = false }
-      if !welcoming { try await takeSeat() }
+      if late, side == nil { sitLater() } else if !welcoming { try await takeSeat() }
     }
     try Task.checkCancellation()
     online.changed = { [weak self] in self?.fill() }
@@ -197,6 +198,20 @@ import Observation
   var mayAct: Bool {
     ready && side != nil && online.controller.mayAct && online.board.acceptsInput &&
       (hand.canThrow || hand.choosing || hand.placing || online.board.raiseIsOurs || online.board.need?.kind == "punish")
+  }
+
+  /// The host who only watched the pitch they brought everybody from came first, to stay the
+  /// host: the players sit first, and they take a place after that, if one is still free (the
+  /// web's `seatsLate`).
+  private var late = false
+  private func sitLater() {
+    let wait = online.moveWait.others
+    Task { [weak self] in
+      try? await Task.sleep(for: wait)
+      guard let self, !closed else { return }
+      late = false
+      try? await takeSeat()
+    }
   }
 
   /// An invitation fills the first free side. Lua rechecks it if the other
