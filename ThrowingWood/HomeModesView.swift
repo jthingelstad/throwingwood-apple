@@ -430,7 +430,7 @@ private struct ModePicker: View {
       .frame(maxWidth: .infinity)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.gamePlain)
+    .buttonStyle(GamePlain(leads: now))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel([mode.name, mode.about, status].filter { !$0.isEmpty }.joined(separator: ". "))
     .accessibilityAddTraits(now ? [.isButton, .isSelected] : mode.locked ? [] : .isButton)

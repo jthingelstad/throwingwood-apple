@@ -338,9 +338,11 @@ private struct GameAppearance<Style: GameButtonStyle>: ButtonStyle {
 }
 
 struct GamePlain: PrimitiveButtonStyle {
+  /// It has the focus first where the screen has no go button.
+  var leads = false
   func makeBody(configuration: Configuration) -> some View {
     Button(configuration).buttonStyle(.plain)
-      .modifier(ButtonFeedback(trigger: configuration.trigger))
+      .modifier(ButtonFeedback(leads: leads, trigger: configuration.trigger))
   }
 }
 extension PrimitiveButtonStyle where Self == GamePlain {
