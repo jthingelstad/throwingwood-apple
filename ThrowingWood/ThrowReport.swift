@@ -99,7 +99,7 @@ struct ReportCard: View {
     // an iPad's: the web's .report, min(560px, 100%), centred; a phone keeps its whole
     // width, as before. SEND and CANCEL are the card's pinned button row, so on a phone
     // on its side (about 390 pt tall) they stay in view while the rows above them scroll
-    CardScreen(width: UIDevice.current.userInterfaceIdiom == .pad ? 560 : 760) {
+    CardScreen(width: UIDevice.current.largeScreen ? 560 : 760) {
       VStack(alignment: .leading, spacing: 12) {
         Text(gameText("Send feedback")).cardTitle()
         if sent {

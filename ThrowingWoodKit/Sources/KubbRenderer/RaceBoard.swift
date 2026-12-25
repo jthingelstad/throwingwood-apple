@@ -352,21 +352,11 @@ struct RaceHeader: View {
     var coming = 16.0, more = 12.0, line = 30.0, across = 8.0, down = 4.0, rows = 4.0
     /// The callout and its line, and a tip's words and width.
     var call = 19.0, callLine = 26.0, tip = 14.0, tipWidth = 300.0
-    /// How large a Mac shows a point of an app laid out as an iPad's is: a window 1440 wide
-    /// on the screen is 1870 points. The page is measured, and the header drawn, by the
-    /// screen's size, which is the web's.
-    static let point: CGFloat = {
-      #if targetEnvironment(macCatalyst)
-      0.77
-      #else
-      1
-      #endif
-    }()
     /// Over the middle of the pitch, not at the left edge.
     var middle = false
 
     /// A phone on its side (the web's `max-height: 500px` and landscape).
-    static func low(_ page: CGSize) -> Bool { page.width > page.height && page.height > 0 && page.height * point <= 500 }
+    static func low(_ page: CGSize) -> Bool { page.width > page.height && page.height > 0 && page.height <= 500 }
     /// The room King Race's clock and the menu's button take there, before the lanes.
     static let lowClock: CGFloat = 116, lowMenu: CGFloat = 64
 
@@ -420,12 +410,10 @@ struct RaceHeader: View {
       let rail = race.many == nil || !WideLayout.isWide(page) ? 0 : page.width - MatchLook.fitRoom(size: page, safe: ScreenInsets(), side: .right).upperBound
       return (page.width - rail) / 2 - mid
     }
-    private var s: Sizes { .of(CGSize(width: page.width * Sizes.point, height: page.height * Sizes.point)) }
-    /// A web px in points.
-    private var px: CGFloat { 1 / Sizes.point }
+    private var s: Sizes { .of(page) }
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     private var scale: CGFloat {
-      let wanted = min(scaled, 1.3) * (short && !beside ? 0.82 : 1) * px
+      let wanted = min(scaled, 1.3) * (short && !beside ? 0.82 : 1)
       // before the first layout there is no width to go by
       return race.many == nil || room <= 0 ? wanted : min(wanted, room / (s.plate ?? 249))
     }
@@ -478,9 +466,9 @@ struct RaceHeader: View {
     @ViewBuilder private func kingBeside(_ now: Int) -> some View {
       if let mine = race.lanes[side], let theirs = race.lanes[race.other(side)] {
         HStack(alignment: .top, spacing: 0) {
-          InkWord(text: RaceWords.clock(mine.time ?? now), size: 50 * px, color: mine.time == nil ? racePaper : raceMe, edge: 3.5)
-            .frame(width: Sizes.lowClock * px, alignment: .trailing).fixedSize()
-          Color.clear.frame(width: Sizes.lowMenu * px, height: 1)
+          InkWord(text: RaceWords.clock(mine.time ?? now), size: 50, color: mine.time == nil ? racePaper : raceMe, edge: 3.5)
+            .frame(width: Sizes.lowClock, alignment: .trailing).fixedSize()
+          Color.clear.frame(width: Sizes.lowMenu, height: 1)
           VStack(alignment: .leading, spacing: 2) {
             lanes(mine, theirs)
             standing(mine, theirs, size: 15, edge: 2)
@@ -498,12 +486,12 @@ struct RaceHeader: View {
     }
 
     private func lanes(_ mine: RaceScore.Lane, _ theirs: RaceScore.Lane) -> some View {
-      Grid(alignment: .leading, horizontalSpacing: 7 * px, verticalSpacing: 3 * px) {
+      Grid(alignment: .leading, horizontalSpacing: 7, verticalSpacing: 3) {
         row(side, mine, color: raceMe, big: true)
         row(race.other(side), theirs, color: raceThem, big: false)
       }
-      .padding(.horizontal, 10 * px).padding(.vertical, 5 * px)
-      .background(raceInk.opacity(0.8), in: RoundedRectangle(cornerRadius: 12 * px))
+      .padding(.horizontal, 10).padding(.vertical, 5)
+      .background(raceInk.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func row(_ id: String, _ lane: RaceScore.Lane, color: Color, big: Bool) -> some View {
@@ -550,7 +538,7 @@ struct RaceHeader: View {
             }
           }
         }
-        HStack(spacing: 3 * px) { ForEach(race.byTrouble(side), id: \.self) { tile($0, now) } }
+        HStack(spacing: 3) { ForEach(race.byTrouble(side), id: \.self) { tile($0, now) } }
         plate(mine, rules, now)
         said
       }
@@ -566,8 +554,8 @@ struct RaceHeader: View {
         } else if let tip = play?.tip {
           Text(tip).font(.plate(s.tip * scale, .semibold)).foregroundStyle(racePaper)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 11 * px).padding(.vertical, 6 * px)
-            .background(raceInk.opacity(0.88), in: RoundedRectangle(cornerRadius: 12 * px))
+            .padding(.horizontal, 11).padding(.vertical, 6)
+            .background(raceInk.opacity(0.88), in: RoundedRectangle(cornerRadius: 12))
             .frame(maxWidth: s.tipWidth * scale, alignment: centred ? .center : .leading)
         }
       }
@@ -605,7 +593,7 @@ struct RaceHeader: View {
       let slots = field.map { ($0, true) } + landing.map { (Optional($0), false) }
       let most = rules.fieldMax ?? 5
       let warn = next.crack || field.count >= most
-      return VStack(alignment: .leading, spacing: s.rows * px) {
+      return VStack(alignment: .leading, spacing: s.rows) {
         HStack {
           Pips(lane: mine, down: mine.downNow, height: s.pip * scale, color: raceMe)
           Spacer(minLength: 8)
@@ -631,7 +619,7 @@ struct RaceHeader: View {
           }.lineLimit(1).minimumScaleFactor(0.6)
         }.frame(height: s.line * scale)
       }
-      .padding(.horizontal, s.across * px).padding(.vertical, s.down * px)
+      .padding(.horizontal, s.across).padding(.vertical, s.down)
       .frame(width: s.plate.map { $0 * scale })
       .fixedSize(horizontal: s.plate == nil, vertical: false)
       .background(raceSlate)

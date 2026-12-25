@@ -166,7 +166,7 @@ struct ShareCard: View {
   @Environment(\.screenGeometry) private var screen
   @State private var since = Date()
 
-  private var ipad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+  private var ipad: Bool { UIDevice.current.largeScreen }
 
   var body: some View {
     let v = share.view
