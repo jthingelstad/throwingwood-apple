@@ -394,7 +394,7 @@ private func quick() -> PitchClient.Timing {
         let level: String? = th?["level"]?.string
         // the thrower's bot name says it all: no " · bot · club" tail
         #expect(SeatWords.saysBot(name) && name.hasPrefix(SeatWords.level(level)))
-        let line = HeaderWords.line(turn: 1, n: 1, of: 6, projectile: "baton", watching: false, thrower: need.setup?.thrower)
+        let line = HeaderWords.line(turn: 1, n: 1, of: 6, projectile: "baton", thrower: need.setup?.thrower)
         #expect(line == "Turn 1 · baton 1 of 6")
         sawComputer = true
         var released = false

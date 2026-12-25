@@ -472,6 +472,10 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// `awayLine`, under its status pill; `PitchController.awayLine`): empty otherwise, and
   /// while the match is not the current one (reconnecting, out of step).
   public private(set) var awayLine = ""
+  /// A device with no side in a match under way is told so for its first seconds here (the
+  /// web's `watchNoteUntil`, pitch-tune.js `watchNoteMs`): the match it was said for, and until
+  /// when.
+  @ObservationIgnored private var watchNote: (n: Int, until: Int)?
   /// Someone else's turn starting, while this device watches: the handoff card's words
   /// as a banner for `HandoffBanner.seconds`, so the remote dial shows under it instead
   /// of behind a card. The thrower's own card stays the modal THROW card.
@@ -1827,6 +1831,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     board.watching = stage == .match && (observing || controller.playingSide == nil)
     let gone = current ? resignLine : ""
     awayLine = gone.isEmpty && current ? controller.awayLine : gone
+    if awayLine.isEmpty, current { awayLine = watchLine() }
     if current {
       (turnLabel, turnMine) = (controller.actorDescription, controller.mayAct)
       // (3.0, web #403) the face of whoever the turn line names, and the throw owner's
@@ -1839,6 +1844,30 @@ public enum LobbyEntry: Identifiable, Equatable {
       board.dismissHandoff()
     }
   }
+  /// "The match is under way: you are watching…", in the away line's place for a while.
+  private func watchLine() -> String {
+    #if os(tvOS)
+      return ""  // a television only ever watches
+    #else
+      guard pitch.variant == nil, stage == .match, controller.playingSide == nil, board.need?.kind != "over",
+        let n = controller.matchNumber
+      else { return "" }
+      if watchNote?.n != n {
+        watchNote = (n, clock.ms + Self.watchNoteMs)
+        Task { [weak self, clock] in
+          do { try await clock.sleep(for: .milliseconds(Self.watchNoteMs)) } catch { return }
+          guard let self, !self.ended else { return }
+          do { try self.seat() } catch {}
+          self.changed?()
+        }
+      }
+      guard clock.ms < watchNote!.until else { return "" }
+      return observing
+        ? gameText("YOU ARE WATCHING THIS MATCH.")
+        : gameText("THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE.")
+    #endif
+  }
+  private static let watchNoteMs = 7000
   private func drain() throws {
     while !board.playing && !board.saying && board.raiseWatch.appliesIncoming, let first = queue.first {
       let wait = first.2 - clock.ms

@@ -29,18 +29,15 @@ public enum HeaderWords {
   /// before); with what the thrower aims at when it is not the base kubbs the numbers
   /// show, the web's words (its hud.js headerLine): "Turn 4 · baton 2 of 6 · 2 field
   /// kubbs", "Turn 9 · baton 5 of 6 · at the king" (`at`: the engine's rail, `aimsAt`).
-  /// "Watch · turn 4 · baton 2 of 6" while this device only watches and no WATCH tab
-  /// says so (an observer's wide view, a raise it watches); where the WATCH tab shows
-  /// (the computer's or another player's throw) the line drops "Watch". `n` is the
-  /// throw's place in the turn (the engine's `setup.n`, one-based), `of` the turn's
-  /// throws.
+  /// It never says "Watch": the tab over it says who throws. `n` is the throw's
+  /// place in the turn (the engine's `setup.n`, one-based), `of` the turn's throws.
   /// A computer player's throw ends it with " · computer · pro" (`thrower`: the need's
   /// `setup.thrower`, engine 0.17; SeatWords.headerTail).
   public static func line(
-    turn: Int, n: Int?, of: Int?, projectile: String?, watching: Bool, at: String? = nil,
+    turn: Int, n: Int?, of: Int?, projectile: String?, at: String? = nil,
     thrower: MatchNeed.Setup.Player? = nil
   ) -> String {
-    var line = watching ? gameText("Watch · turn \(turn)") : gameText("Turn \(turn)")
+    var line = gameText("Turn \(turn)")
     if let n, let of {
       line += gameText(" · \(projectile == "baton" ? gameText("baton") : gameText("kubb")) \(n) of \(of)")
     }

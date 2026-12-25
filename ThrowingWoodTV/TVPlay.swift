@@ -708,7 +708,7 @@ enum TVPressSource { case controller, window, command }
     guard let turn = n?.turn else { return "" }
     let setup = n?.setup
     return HeaderWords.line(
-      turn: turn, n: setup?.n, of: setup?.of, projectile: setup?.projectile, watching: false, at: s.railAt,
+      turn: turn, n: setup?.n, of: setup?.of, projectile: setup?.projectile, at: s.railAt,
       thrower: setup?.thrower)
   }
 

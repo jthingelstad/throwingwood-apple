@@ -111,6 +111,7 @@ import Testing
     #expect(try line(#""scene":"beach","pin":true,"why":"friends","players":2,"friends":[{"name":"Sam"}]"#) == "Beach · PIN · Sam playing")
     #expect(try line(#""scene":"day","house":"club","why":"house","players":1"#) == "Park · House · Club · 1 playing")
     #expect(try line(#""scene":"mars","why":"need","free":1,"mode":"open","players":1"#) == "Mars · needs 1 more · Open")
+    #expect(try line(#""scene":"mars","why":"need","free":10,"mode":"open","players":2,"state":"playing""#) == "Mars · 2 playing · Open")
     #expect(try line(#""scene":"day","why":"played","playedAt":\#(day(2))"#) == "Park · you played here · 2 days ago")
     #expect(try line(#""scene":"tournament","why":"busy","watchers":40,"players":4"#) == "Tournament · 40 watching")
     let fades = Int((now.timeIntervalSince1970 + 8.5 * 86_400) * 1000)

@@ -1479,7 +1479,7 @@ struct Broadcast: Equatable {
     thrower = (need.setup?.thrower?.name ?? need.team).map { SeatWords.shown($0, level: need.setup?.thrower?.level ?? level) }
     line = HeaderWords.line(
       turn: need.turn ?? 1, n: need.setup?.n, of: need.setup?.of, projectile: need.setup?.projectile,
-      watching: false, thrower: need.setup?.thrower)
+      thrower: need.setup?.thrower)
     if let r = board.result, !board.inFlight { flag = r.headline }
     self.handoff = handoff
     self.replay = replay.map { $0.headline ?? gameText("Replay") }
