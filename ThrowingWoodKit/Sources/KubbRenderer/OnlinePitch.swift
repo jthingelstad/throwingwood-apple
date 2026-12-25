@@ -378,7 +378,7 @@ public enum LobbyEntry: Identifiable, Equatable {
         let level = p["level"]?.string ?? faceBotLevel
         if bot {
           let raw = id.map(controller.seatName) ?? p["name"]?.string ?? ""
-          let name = SeatWords.saysBot(raw) ? raw : SeatWords.botName(level)
+          let name = SeatWords.saysBot(raw) ? SeatWords.seatLabel(raw) : SeatWords.botName(level)
           out.people[side, default: []].append(
             EndPerson(name: name, face: .bot(level: level), kind: .bot(level: level)))
           continue

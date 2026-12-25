@@ -318,7 +318,7 @@ struct LobbyCard: View {
       Button { shown = .seat(id) } label: {
         VStack(spacing: 4) {
           FacePicture(face: .bot(level: s.shownLevel), size: 56)
-          seatWords(name: s.name, line: LobbyPlan.botLine(named: SeatWords.saysBot(s.name), level: s.level, kid: s.shownLevel == "kid"))
+          seatWords(name: SeatWords.seatLabel(s.name), line: LobbyPlan.botLine(named: SeatWords.saysBot(s.name), level: s.level, kid: s.shownLevel == "kid"))
         }
         .modifier(SeatFace(dashed: false))
       }

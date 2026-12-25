@@ -53,8 +53,8 @@ import Testing
       let person = try JSONDecoder().decode(RaceScore.Lane.self, from: Data((lanes + #""name":"Club Bot","cpu":false}"#).utf8))
       let said: [(GameLanguage, [String], String, String, String)] = [
         (.en, ["Throw", "Power", "Release"], "Beginner Bot", "Club Bot 2", "Throwing hand."),
-        (.sv, ["Kasta", "Kraft", "Släpp"], "Bot · Nybörjare", "Bot · Klubb 2", "Kasthand."),
-        (.de, ["Werfen", "Kraft", "Loslassen"], "Bot · Anfänger", "Bot · Verein 2", "Wurfhand."),
+        (.sv, ["Kasta", "Kraft", "Släpp"], "Nybörjarbot", "Klubbot 2", "Kasthand."),
+        (.de, ["Werfen", "Kraft", "Loslassen"], "Anfängerbot", "Vereinsbot 2", "Wurfhand."),
         (.es, ["Lanzar", "Potencia", "Soltar"], "Bot Principiante", "Bot Club 2", "Mano de lanzamiento."),
       ]
       for (language, steps, beginner, club, hand) in said {
