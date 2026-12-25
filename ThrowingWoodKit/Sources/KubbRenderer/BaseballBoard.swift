@@ -268,11 +268,17 @@ struct BaseballHeader: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(boardInk.opacity(0.35)).offset(x: 3, y: 3))
         .frame(maxWidth: 330 * max(1, scale))
         pill(status)
-        if let first { pill(first, Color(red: 0xa9 / 255, green: 0x2d / 255, blue: 0x26 / 255)) }
+        if let first { pill(first, firstFill) }
         if let note { pill(note) }
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel([status, first, note, BaseballWords(score: score, name: name).spoken].compactMap { $0 }.joined(separator: ". "))
+    }
+
+    /// The red kubbs' own dark side.
+    private var firstFill: Color {
+      guard let c = ParkPaint.read.map({ SkinPaint($0.first.shade.rgb) }) else { return boardInk }
+      return Color(red: c.r, green: c.g, blue: c.b)
     }
 
     private func pill(_ text: String, _ fill: Color = boardInk) -> some View {
