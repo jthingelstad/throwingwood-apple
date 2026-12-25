@@ -21,12 +21,12 @@ struct ManyWatch {
     if lane != nil { since = now }
   }
 
-  /// The lanes there are to show: people still in, else computers still in, else all.
-  /// Somebody away throws nothing: theirs only when nobody else is in.
+  /// The lanes there are to show: people still in and here, else whoever is in and
+  /// here (the computers), else whoever is in, else all.
   static func from(_ race: RaceScore, away: Set<String> = []) -> [String] {
     let all = race.lanes.keys.sorted(), still = all.filter { race.lanes[$0]?.done == false }
-    let people = still.filter { race.lanes[$0]?.cpu == false && !away.contains($0) }
-    return !people.isEmpty ? people : !still.isEmpty ? still : all
+    let here = still.filter { !away.contains($0) }, people = here.filter { race.lanes[$0]?.cpu == false }
+    return [people, here, still].first { !$0.isEmpty } ?? all
   }
 
   private mutating func note(_ race: RaceScore, _ now: TimeInterval) {

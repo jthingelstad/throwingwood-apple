@@ -182,7 +182,8 @@ import KubbEngine
   }
 
   package func finishIfSettled() throws {
-    guard let n, side != nil || close != nil, !ended, settled, pitch.status == .open else { return }
+    // a racer's to say, or a watching host's once the racers have gone
+    guard let n, side != nil || throwsForComputers || close != nil, !ended, settled, pitch.status == .open else { return }
     let (snap, hash) = try engine.snapshotWithHash()
     let id = "e" + UUID().uuidString.prefix(12)
     sentEnd = id
