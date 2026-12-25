@@ -144,7 +144,8 @@ struct LobbyCard: View {
   private var pinShown: Bool { house == nil && !quick && (record?.pin == true || online.pinOn) }
   private var gameLine: String {
     let wind = online.optionRows.first { $0.id == "wind" }?.choices.first { $0.first == online.options["wind"] }?.last
-    return LobbyWords.gameLine(online.options, wind: wind, sides: online.sides)
+    return LobbyWords.gameLine(online.options, wind: wind, sides: online.sides,
+      seated: (mySide == "B" ? ["B", "A"] : ["A", "B"]).map { online.players($0).count })
   }
   /// A member is a guest (no card) while the pitches part is on; you are never one
   /// signed in, even before your card reaches the pitch.
