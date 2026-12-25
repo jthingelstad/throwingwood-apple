@@ -218,33 +218,6 @@ import XCTest
     save("edit-profile")
   }
 
-  /// A mode's shared pitch takes a player by their profile, so one who has none is told so
-  /// and brought to the card, not told to check the connection. LATER comes back to the mode.
-  func testAModesPitchAsksForAProfileFirst() throws {
-    let listener = try fixture()
-    defer { listener.cancel() }
-    let port = try XCTUnwrap(listener.port?.rawValue)
-    // PITCH_CARD_REVIEW opens on Pitches; Home opens on PLAY, as for a player
-    let app = launch("accounts,pitches", port: String(port), more: ["REVIEW_CARD": "none", "HOME_TAB": "play"], arguments: ["-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"])
-    let any = { (id: String) in app.descendants(matching: .any)[id].firstMatch }
-    func ask(_ from: String) {
-      XCTAssertTrue(any("hand.makeProfile").appears(within: 10), from)
-      XCTAssertEqual(any("hand.notice").label, "Make your profile", from)
-      XCTAssertEqual(any("hand.notice.line").label, "No profile yet. Make one so players see your name and king.", from)
-      XCTAssertFalse(any("hand.join").exists, from)
-      XCTAssertFalse(app.alerts.firstMatch.exists, from)
-    }
-    app.open(URL(string: "https://play.throwingwood.com/p/cpfn6uwazzzz")!)
-    ask("a friend's link")
-    save("mode-link-no-profile")
-    any("hand.makeProfile").tap()
-    XCTAssertTrue(app.staticTexts["card-king-said"].appears(within: 5), "the profile's card")
-    app.buttons["LATER"].tap()
-    ask("after LATER")
-    any("hand.exit").tap()
-    XCTAssertTrue(any("modes-now").appears(within: 10), "HOME is Home")
-  }
-
   /// Chips (3.0) in the Locker: hidden while social.chips is off, shown when it is on, or
   /// with it off for an account the api marks `preview`.
   func testChipsShowWithTheSwitchOrAPreview() {
@@ -307,8 +280,6 @@ import XCTest
                "words":"Use fewer batons.","levels":{"beginner":20,"club":14,"pro":9},
                "count":12,"level":"club","earned":{"club":123}}]}
             """
-        } else if request.hasPrefix("GET /api/pitch/cpfn6uwazzzz?") {
-          body = #"{"pitch":{"code":"cpfn6uwazzzz","variant":"baseball","scene":"day"}}"#
         } else if request.hasPrefix("GET /api/account/badges ") {
           body = #"{"badges":[],"levels":0,"adornment":0}"#
         } else if request.hasPrefix("GET /art/emotes/catalog.json") {

@@ -113,7 +113,9 @@ struct GameView: View {
           let live = playing
           #endif
           PitchBoard(
-            pitch: pitch, model: model, active: live && phase == .active && model.error == nil,
+            // (a mode covers this board: nothing is drawn behind one)
+            pitch: pitch, model: model,
+            active: live && phase == .active && model.error == nil && !model.modeLaunch.presentsMode,
             // a replay's controls (PLAY, BACK, NEXT THROW, speed) wake the board too
             revision: model.revision + model.onlineRevision + (model.replay?.revision ?? 0), screen: model.screen,
             look: model.shownScene,
@@ -299,7 +301,7 @@ struct GameView: View {
             }
           }, welcome: { [model = self.model] welcome in
             AnyView(GeometryReader { g in ModeWelcomeCard(model: model, welcome: welcome).environment(\.screenGeometry, screen(g)) })
-          })
+          }, watchers: { [model = self.model] in AnyView(ModeWatchers(model: model, watchers: $0)) })
         .id(route.id)
         .interactiveDismissDisabled()
       }

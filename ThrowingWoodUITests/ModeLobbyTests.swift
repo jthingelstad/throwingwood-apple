@@ -268,6 +268,9 @@ import XCTest
   func testARaceWaitsToo() throws {
     _ = try start("speed", scene: "speedway")
     tap("mode-friend")
+    // which of Speed's two games comes first
+    XCTAssertTrue(control("hand.game.many").waitForExistence(timeout: 12))
+    tap("hand.game.kingrace")
     sees("hand.lobby.title", "Send the link to a friend", within: 30)
     picture("lobby-speed")
   }

@@ -191,7 +191,7 @@ import Observation
   }
   var ready: Bool {
     !closed && online.stage == .match && online.pitch.status == .open &&
-      online.controller.state == .match && !online.controller.pending && online.controller.lanes?.settled != false && !online.board.playing && !online.board.raiseShowing &&
+      online.controller.state == .match && !online.controller.inFlight && !online.controller.pending && online.controller.lanes?.settled != false && !online.board.playing && !online.board.raiseShowing &&
       (online.controller.lanes != nil || online.displayedSeq == online.controller.sequence) && online.board.need?.variant?.id == online.pitch.variant
   }
   var mayAct: Bool {
@@ -344,6 +344,7 @@ import Observation
   /// Kubb 99's host puts out whoever has been away half a minute (the web's `putOutAway`);
   /// the pitch checks how long that is, and is asked again only 5 s later.
   func putOutAway(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+    if online.controller.inFlight { return }
     guard many, online.isHost, !online.observing, online.stage == .match, online.pitch.status == .open,
       online.board.need?.kind != "over", let lanes = online.controller.lanes else { gone = [:]; return }
     let away = awayLanes

@@ -115,6 +115,11 @@ public struct ModeGameView: View {
   /// The welcome, as Kubb's own. Nil (a TV): nobody is welcomed.
   public typealias Welcome = @MainActor (ModeWelcome) -> AnyView
   private let welcome: Welcome?
+  /// Who watches a shared pitch, as Kubb's own row of faces. Nil (a TV): not shown.
+  public typealias Watchers = @MainActor ([PitchWatcher]) -> AnyView
+  private let watchers: Watchers?
+  /// The foot of that row, 0 with none: Power's meters stand under it.
+  @State private var watchersFoot: CGFloat = 0
   /// NEW GAME was pressed over a kept game: the setup shows, and Play takes its place.
   @State private var fresh = false
   /// RESIGN was pressed, and the question stands in the menu's place.
@@ -176,6 +181,7 @@ public struct ModeGameView: View {
     paid = nil
     controls = nil
     welcome = nil
+    watchers = nil
     let model = HandShell(lag: lag)
     _shell = State(initialValue: model)
     _level = State(initialValue: model.game?.level ?? "easy")
@@ -185,7 +191,7 @@ public struct ModeGameView: View {
 
   public init(launch: ModeLaunch, emotes: ModeEmoteDisplay? = nil, move: (@MainActor (PitchMove) -> Void)? = nil,
               feedback: Feedback? = nil, strip: Strip? = nil, feel: Feel? = nil, tray: Tray? = nil, said: Said? = nil, menu: Menu? = nil, replay: Replay? = nil, paid: Paid? = nil,
-              controls: Controls? = nil, welcome: Welcome? = nil) {
+              controls: Controls? = nil, welcome: Welcome? = nil, watchers: Watchers? = nil) {
     self.launch = launch
     self.emotes = emotes
     self.move = move
@@ -199,6 +205,7 @@ public struct ModeGameView: View {
     self.paid = paid
     self.controls = controls
     self.welcome = welcome
+    self.watchers = watchers
     let model = HandShell(lag: launch.lag, launch: launch)
     model.says = said != nil
     _shell = State(initialValue: model)
@@ -1151,7 +1158,7 @@ public struct ModeGameView: View {
   @ViewBuilder private func meters(_ game: HandGame, _ power: PowerScore) -> some View {
     let mark: PowerMark = { main, press in AnyView(HandMarker(main: main, trigger: press)) }
     // the map is over them on a wide screen
-    let under = shell.foot?.wide.map { max(foot, $0.minimap.maxY) } ?? foot
+    let under = max(foot, shell.foot?.wide?.minimap.maxY ?? 0, watchersFoot)
     if pick.aiming {
       PowerAim(game: game, pick: pick, top: foot, done: { shell.refresh() }, mark: mark).environment(\.handCard, true)
     } else {
@@ -1426,6 +1433,9 @@ public struct ModeGameView: View {
         .ignoresSafeArea().allowsHitTesting(false)
       }
       if info.watcher, !info.ended, !info.card { WatcherControls(shell: shell, game: game) }
+      if let watchers, let list = shell.room?.online.matchWatchers, !list.isEmpty, !info.ended, !info.card {
+        WatchersPlace(shell: shell, info: info, foot: $watchersFoot) { watchers(list) }
+      }
       #endif
       VStack(spacing: 4) {
         HStack(alignment: .top, spacing: 8) {
@@ -1944,6 +1954,32 @@ private struct HandFace: View {
 }
 
 #if !os(tvOS)
+/// Where the faces of who watches stand in a mode, as on the web: under the header at its
+/// left, below a watcher's view button. A game in lanes has its tiles there, so they go
+/// under the map, and upright under the callouts' line below it too (its watchersUnder).
+private struct WatchersPlace<Row: View>: View {
+  let shell: HandShell, info: HandInfo
+  @Binding var foot: CGFloat
+  @ViewBuilder let row: Row
+  @State private var width: CGFloat = 0
+  private var at: CGPoint {
+    if info.race?.many != nil, let map = shell.foot?.minimap {
+      let line: CGFloat = shell.size.width < 600 && shell.size.height > shell.size.width ? 28 : 0
+      return CGPoint(x: min(map.minX, shell.size.width - shell.safe.right - 12 - width), y: map.maxY + line + 8)
+    }
+    let view = info.watcher && (info.wide || !shell.watchWide)
+    return CGPoint(x: shell.header.minX, y: shell.header.maxY + (view ? 66 : 8))
+  }
+  var body: some View {
+    row.fixedSize()
+      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { width = $0.width; foot = $0.maxY }
+      .onDisappear { foot = 0 }
+      .offset(x: at.x, y: at.y)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .ignoresSafeArea()
+  }
+}
+
 /// For somebody watching a mode, what a Kubb pitch gives them (the web's watch-view.js):
 /// THROWER'S VIEW or WIDE VIEW under the score, or at the foot of a game in lanes, whose
 /// tiles have that place; how to look round, until they do; and RESET VIEW once they have.
@@ -2990,7 +3026,8 @@ extension Notification.Name {
     #if os(tvOS)
     letGo()
     #endif
-    setNeedsDisplay()
+    // nothing is seen under the loading card: the frame is for making the match
+    if shell.room?.online.arriving != true { setNeedsDisplay() }
   }
 
   private func showKing() {

@@ -495,6 +495,12 @@ struct BaseballScore: Decodable, Equatable {
     if race != nil {
       // Lanes use their own frame pump instead of OnlinePitch.tick.
       if let online { online.emotes.frame(now: online.clock.ms) }
+      // the race made again, after a line that dropped: nothing in it moves until it stands
+      if let online, online.controller.inFlight {
+        try interrupt()
+        try online.tick(dt)
+        return
+      }
       if let event = hand?.expire(through: now) { try handle(event, at: now) }
       if let online, online.stage != .match || online.pitch.status != .open { try interrupt(); return }
       try clock.advance(game: self, dt: dt, now: now)

@@ -167,6 +167,8 @@ import KubbEngine
   /// The call in flight: the rest of what it does with its complete answer, and (a
   /// rebuild) what an engine error in one of its slices means, as it would at the call.
   private struct Job {
+    /// The pitch's own, or a race's, which runs on the screen's.
+    let engine: Engine
     let then: (JSONNode) throws -> Void
     let failed: ((Error) throws -> Void)?
   }
@@ -198,12 +200,14 @@ import KubbEngine
   /// engine error from a later slice as the caller would take it from the call (without
   /// it, the pitch fails).
   private func sliced(
-    _ method: String, _ args: JS, failed: ((Error) throws -> Void)? = nil, then: @escaping (JSONNode) throws -> Void
+    _ method: String, _ args: JS, on other: Engine? = nil, failed: ((Error) throws -> Void)? = nil,
+    then: @escaping (JSONNode) throws -> Void
   ) throws {
+    let engine = other ?? engine
     if slicing {
       let out = try JSONNode.parse(engine.call(method, json: Engine.slicing(args.ascii, ms: sliceBudgetMs)))
       if out["inFlight"]?.bool == true {
-        job = Job(then: then, failed: failed)
+        job = Job(engine: engine, then: then, failed: failed)
         return
       }
       return try then(out)
@@ -220,7 +224,7 @@ import KubbEngine
   /// the milliseconds it took (0 with none in flight), so the frame's other work can take the
   /// rest of the frame's budget.
   @discardableResult public func pump(budgetMs: Double? = nil) -> Double {
-    guard job != nil else { return 0 }
+    guard let engine = job?.engine else { return 0 }
     let budgetMs = budgetMs ?? sliceBudgetMs
     let t0 = DispatchTime.now().uptimeNanoseconds
     do {
@@ -236,7 +240,7 @@ import KubbEngine
   /// pitch closing), and everything that waited for it, this member's own actions among
   /// them: what they send is in the pitch client's outbox when this returns.
   public func finishFlight() {
-    while job != nil {
+    while let engine = job?.engine {
       do { settle(.success(try JSONNode.parse(engine.call("finish")))) } catch { settle(.failure(error)) }
     }
   }
@@ -1586,11 +1590,6 @@ import KubbEngine
   }
 
   private func refreshSeat() throws {
-    if let lanes, lanes.n != nil {
-      try lanes.control()
-      mayAct = lanes.side != nil && !lanes.ended
-      return
-    }
     // a job in flight (a sliced resume or rebuild) takes no `setControl`: the seat is made
     // again once it is complete, from the members and host as they are then (a host back
     // after its grace, Apple TV QA 2026-12-02: "setControl: a applyFrom is in flight")
@@ -1603,6 +1602,11 @@ import KubbEngine
           try self.refreshSeat()
         }
       }
+      return
+    }
+    if let lanes, lanes.n != nil {
+      try lanes.control()
+      mayAct = lanes.side != nil && !lanes.ended
       return
     }
     guard state == .match else {
@@ -1767,14 +1771,22 @@ import KubbEngine
     show: Bool, log matchLog: PitchClient.MatchLog? = nil
   ) throws {
     if let lanes {
-      try lanes.open(n: n, snap: snap, h: h, meta: m, log: matchLog)
       lastN = max(lastN, n)
       meta = m
       h0 = h
-      head = (n, seq, h, lanes.ended)
-      state = .match
-      match = composite(snap: snap, seq: seq, hash: h, over: lanes.ended)
-      try refreshSeat()
+      head = (n, seq, h, false)
+      try lanes.open(
+        n: n, snap: snap, h: h, meta: m, log: matchLog,
+        rebuild: { [weak self] args, then in try self?.sliced("rebuild", args, on: lanes.engine, then: then) }
+      ) { [weak self] in
+        guard let self else { return }
+        self.head = (n, seq, h, lanes.ended)
+        self.state = .match
+        self.match = self.composite(snap: snap, seq: seq, hash: h, over: lanes.ended)
+        try self.refreshSeat()
+      }
+      // a race under way is a match from now on, though it takes some frames to make again
+      if job != nil, match?["n"]?.int != n { match = composite(snap: snap, seq: seq, hash: h, over: false) }
       return
     }
     lastN = max(lastN, n)
