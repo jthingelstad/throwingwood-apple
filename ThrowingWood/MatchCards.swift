@@ -1698,8 +1698,13 @@ struct PlacingPanel: View {
   /// ends.
   @ViewBuilder private func placementButtons(_ n: MatchNeed, gap: CGFloat = 6, spread: Bool = true) -> some View {
     HStack(spacing: gap) {
-      HStack(spacing: gap) { automatic(n) }.buttonStyle(WoodButton())
-      if spread { Spacer(minLength: 0) }
+      if spread {
+        // onto a second line where a language's words are long (the web's .panel-auto)
+        FlowRow(spacing: gap) { automatic(n) }.buttonStyle(WoodButton())
+        Spacer(minLength: 0)
+      } else {
+        HStack(spacing: gap) { automatic(n) }.buttonStyle(WoodButton())
+      }
       confirming(n)
     }
   }
