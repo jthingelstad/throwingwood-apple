@@ -373,7 +373,7 @@ struct OnlineMenu: View {
   }
 
   private var menu: some View {
-    let footInRows = FootInRows.at(type, wide: screen.wide)
+    let footInRows = FootInRows.at(type, short: screen.short)
     return CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Menu")).cardTitle()

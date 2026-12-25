@@ -180,7 +180,7 @@ struct MatchMenu: View {
   }
 
   private var menu: some View {
-    let footInRows = FootInRows.at(type, wide: screen.wide)
+    let footInRows = FootInRows.at(type, short: screen.short)
     return CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Menu")).cardTitle()
@@ -229,7 +229,7 @@ struct ModeMenuCard: View {
         if menu.asking { ResignQuestion(menu: menu) }
         else {
           switch page {
-          case .menu: card(foot: FootInRows.at(type, wide: screen.wide))
+          case .menu: card(foot: FootInRows.at(type, short: screen.short))
           case .settings: SettingsCard(model: model, done: { page = .menu }, throwLocked: menu.throwLocked)
           case .rules: ModeRulesPage(id: menu.variant) { page = .menu }
           }
@@ -393,7 +393,7 @@ struct PracticeMenu: View {
   var body: some View {
     // on a screen on its side, or at the largest text sizes, the version goes with the
     // rows (as the match menu's), so the pinned foot leaves the rows their room
-    let footInRows = FootInRows.at(type, wide: screen.wide)
+    let footInRows = FootInRows.at(type, short: screen.short)
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Menu")).cardTitle()
