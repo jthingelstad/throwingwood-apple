@@ -192,6 +192,34 @@ extension PitchScene {
       ctx.closePath()
       ctx.drawPath(using: .fillStroke)
     }
+    // the wind: an arrow across the middle, longer as it blows harder (its speed is the
+    // caption's words), turned with the pieces when the thrower faces us
+    if let wind = weatherWind, simd_length(wind) > 0.01 {
+      let speed = simd_length(wind), ux = CGFloat(wind.x / speed), uy = CGFloat(-wind.y / speed)
+      let long = min(field.width * 0.9, field.width * (0.3 + 0.1 * CGFloat(speed)))
+      let head = CGPoint(x: field.midX + ux * long / 2, y: field.midY + uy * long / 2)
+      let tail = CGPoint(x: field.midX - ux * long / 2, y: field.midY - uy * long / 2)
+      let hw = s * 0.22, hl = s * 0.38
+      // pale in a dark scene, whose ink is pale too
+      let pale = m.mono || m.ink == dayInk ? color(0xffffff) : ink
+      for (paint, width) in [(ink, lw * 2.6), (pale, lw * 1.2)] {
+        ctx.setStrokeColor(paint)
+        ctx.setLineWidth(width)
+        ctx.move(to: tail)
+        ctx.addLine(to: CGPoint(x: head.x - ux * hl * 0.6, y: head.y - uy * hl * 0.6))
+        ctx.strokePath()
+      }
+      ctx.setFillColor(pale)
+      ctx.setStrokeColor(ink)
+      ctx.setLineWidth(lw)
+      ctx.addLines(between: [
+        CGPoint(x: head.x + ux * hl * 0.3, y: head.y + uy * hl * 0.3),
+        CGPoint(x: head.x - ux * hl - uy * hw, y: head.y - uy * hl + ux * hw),
+        CGPoint(x: head.x - ux * hl + uy * hw, y: head.y - uy * hl - ux * hw),
+      ])
+      ctx.closePath()
+      ctx.drawPath(using: .fillStroke)
+    }
   }
 }
 
