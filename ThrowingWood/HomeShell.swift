@@ -687,7 +687,8 @@ private struct GameBar: View {
       VStack(spacing: 2) {
         TabArt(tab: t, model: model, px: on ? 44 : 36)
         Text(tabWords(t, model)).font(displayFont(on ? 17 : 14, relativeTo: .caption))
-          .lineLimit(1).truncationMode(.tail)
+          // "Spielfelder" whole: a little smaller before it is cut
+          .lineLimit(1).truncationMode(.tail).minimumScaleFactor(0.8)
           .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
       }
       // a 60 pt plate holds "Pitches" only up to Large: past it the words were cut to
@@ -972,7 +973,7 @@ struct PlayTab: View {
       if wide {
         VStack(spacing: 10) { friend; practice; watch }
       } else {
-        HStack(spacing: 10) { friend; practice; watch }
+        HStack(spacing: 10) { friend; practice; watch }.fixedSize(horizontal: false, vertical: true)
       }
     } else if !mode.locked && !mode.resumeOnly {
       let friend = PlayTile(icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide) { model.playFriend(mode.id) }
@@ -982,7 +983,7 @@ struct PlayTab: View {
       if wide {
         VStack(spacing: 10) { friend; how }
       } else {
-        HStack(spacing: 10) { friend; how }
+        HStack(spacing: 10) { friend; how }.fixedSize(horizontal: false, vertical: true)
       }
     }
   }
@@ -1205,7 +1206,8 @@ private struct PlayTile: View {
               .lineLimit(2).minimumScaleFactor(0.7)
           }
           .padding(.horizontal, 6).padding(.vertical, 10)
-          .frame(maxWidth: .infinity, minHeight: 88)
+          // a row's tiles are as tall as the one whose word takes two lines
+          .frame(maxWidth: .infinity, minHeight: 88, maxHeight: .infinity)
         }
       }
       .foregroundStyle(Color.woodInk)

@@ -243,7 +243,12 @@ public enum LobbyWords {
   }
   /// "Club Bot" (the web's `botLevelName`).
   public static func botName(_ level: String) -> String {
-    gameText("\(botLevels.first { $0.0 == level }?.1 ?? gameText("Club")) Bot")
+    // whole names: German and Swedish do not put them together from the level's word
+    switch level {
+    case "beginner": gameText("Beginner Bot")
+    case "pro": gameText("Pro Bot")
+    default: gameText("Club Bot")
+    }
   }
 }
 

@@ -33,7 +33,7 @@ public enum SeatWords {
   /// engine's default, which names.check, records, replays and the pitch server keep).
   public static func botName(_ level: String?) -> String {
     switch level {
-    case "beginner", "club", "pro": gameText("\(Self.level(level)) Bot")
+    case "beginner", "club", "pro": LobbyWords.botName(level ?? "club")
     default: gameText("Bot")
     }
   }
