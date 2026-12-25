@@ -58,11 +58,17 @@ extension MatchNeed.Pose {
 }
 
 extension PitchSession {
-  /// Straight down the pitch from behind the baseline a kubb is put down at.
-  static var punishCamera: Camera { .looking(from: V3(0, -2.6, 5.4), at: V3(0, 1.05, 0), focal: 300) }
-  /// The punishment scene's near baseline, a frame y (the web's punishNearY).
-  static func punishNearY(_ camera: Camera) -> Double {
-    Double(PitchProjection(size: CGSize(width: 400, height: 240), camera: camera).project(V3(0, 0, 0))?.y ?? 240)
+  /// Straight down the pitch from behind the baseline a kubb is put down at; `far`, the
+  /// same picture of the other half, for whoever waits while the other side places (the
+  /// engine turns the spot into the viewer's frame; the web's punishCamera).
+  static func punishCamera(far: Bool = false) -> Camera {
+    let up = far ? 4.5 : 0
+    return .looking(from: V3(0, -2.6 + up, 5.4), at: V3(0, 1.05 + up, 0), focal: 300)
+  }
+  /// The punishment scene's near baseline, or the centre line where the half is the far
+  /// one, a frame y (the web's punishNearY).
+  static func punishNearY(_ camera: Camera, far: Bool = false) -> Double {
+    Double(PitchProjection(size: CGSize(width: 400, height: 240), camera: camera).project(V3(0, far ? 4 : 0, 0))?.y ?? 240)
   }
 
   /// The raise or punishment scene's lowest working point on a wide screen of
@@ -125,7 +131,7 @@ extension PitchSession {
     scene.stillFloor = stillFloor
     scene.handle = nil
     if let place = placeAsked, acceptsInput, n.cpu != true, let c = cursor {
-      camera = Self.punishCamera
+      camera = Self.punishCamera()
       scene.stillZoom = 1
       scene.stillLowest = Self.punishNearY(camera)
       scene.items.removeAll { $0.id == place.kubb }
@@ -180,11 +186,12 @@ extension PitchSession {
           x: e.pose.x, y: e.pose.y, angle: e.pose.angle, allowed: e.ok != false, chosen: i == lit)
       }
     } else if let c = cursor {
-      camera = Self.punishCamera
+      let far = n.frame != nil && n.side != nil && n.frame != n.side
+      camera = Self.punishCamera(far: far)
       scene.stillZoom = 1
       // the lowest ground a punishment kubb may go on: the near baseline, level
       // across the screen (the camera looks straight down the pitch)
-      scene.stillLowest = Self.punishNearY(camera)
+      scene.stillLowest = Self.punishNearY(camera, far: far)
       scene.keepOut = n.keepOut
       if let k = n.keepOut?.first(where: { $0.kind == "king" }) {
         scene.items.append(
