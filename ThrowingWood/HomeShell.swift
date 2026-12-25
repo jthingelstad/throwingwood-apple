@@ -960,12 +960,12 @@ struct PlayTab: View {
   @ViewBuilder private func tiles(_ mode: HomeMode, wide: Bool) -> some View {
     if mode.isKubb {
       let friend = PlayTile(
-        icon: "person.2", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide, action: model.startPitch)
+        icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide, action: model.startPitch)
         .accessibilityIdentifier("look-friend")
       let practice = PlayTile(
-        icon: "target", word: PlayWords.practice, line: PlayWords.practiceLine, wide: wide, action: model.openPractice)
+        icon: "practice", word: PlayWords.practice, line: PlayWords.practiceLine, wide: wide, action: model.openPractice)
         .accessibilityIdentifier("look-practice")
-      let watch = PlayTile(icon: "eye", word: PlayWords.watch, line: PlayWords.watchLine, wide: wide, action: model.watchBots)
+      let watch = PlayTile(icon: "watch", word: PlayWords.watch, line: PlayWords.watchLine, wide: wide, action: model.watchBots)
         .accessibilityIdentifier("look-watch")
       if wide {
         VStack(spacing: 10) { friend; practice; watch }
@@ -973,9 +973,9 @@ struct PlayTab: View {
         HStack(spacing: 10) { friend; practice; watch }
       }
     } else if !mode.locked && !mode.resumeOnly {
-      let friend = PlayTile(icon: "person.2", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide) { model.playFriend(mode.id) }
+      let friend = PlayTile(icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide) { model.playFriend(mode.id) }
         .accessibilityIdentifier("mode-friend")
-      let how = PlayTile(icon: "scroll", word: HomeModeWords.how, line: HomeModeWords.howLine, wide: wide) { over = .rules(mode.id) }
+      let how = PlayTile(icon: "how", word: HomeModeWords.how, line: HomeModeWords.howLine, wide: wide) { over = .rules(mode.id) }
         .accessibilityIdentifier("mode-how")
       if wide {
         VStack(spacing: 10) { friend; how }
@@ -1176,6 +1176,7 @@ struct HomePress: GameButtonStyle {
 
 /// One way more to play: its icon and word (wide, its line too).
 private struct PlayTile: View {
+  /// friend, practice, watch or how: the web's Lucide line drawings (tile-<icon>)
   let icon: String
   let word: String
   let line: String
@@ -1218,7 +1219,7 @@ private struct PlayTile: View {
     .accessibilityAddTraits(.isButton)
   }
   private var symbol: some View {
-    Image(systemName: icon).font(.system(size: 24, weight: .semibold)).frame(width: 28, height: 28)
+    Image("tile-\(icon)").resizable().frame(width: 28, height: 28)
       .accessibilityHidden(true)
   }
 }
