@@ -343,7 +343,8 @@ struct LobbyCard: View {
       Text(name).font(displayFont(18, relativeTo: .headline)).foregroundStyle(Color.onLightInk)
         .lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityIdentifier("player-name")
-      Text(line).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.onLightMuted)
+      // an empty line keeps its height, so the seats of a row agree
+      Text(line.isEmpty ? " " : line).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.onLightMuted)
         .lineLimit(1).minimumScaleFactor(0.8)
         .accessibilityIdentifier("seat-line")
     }
