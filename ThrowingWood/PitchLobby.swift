@@ -343,7 +343,10 @@ struct LobbyCard: View {
   /// "This game: 2-4-6 · wind off" and, while anyone watches, "Watching: …".
   private var boxFoot: some View {
     let watching = LobbyPlan.watchingLine(online.lobbyWatchers.map { ($0.name, $0.you) })
-    return VStack(alignment: .leading, spacing: 0) {
+    // side by side where the box is wide, as the web's
+    let layout = tablet
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+    return layout {
       Button { shown = .options } label: {
         (Text("\(LobbyWords.game): ") + Text(gameLine))
           .font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
@@ -358,7 +361,7 @@ struct LobbyCard: View {
           (Text("\(LobbyWords.watching): ") + Text(watching))
             .font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
             .lineLimit(1).minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
+            .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: tablet ? .trailing : .leading).contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
         .accessibilityIdentifier("watchers")
