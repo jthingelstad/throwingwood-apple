@@ -101,6 +101,7 @@ struct YouPitchRow: View {
       }
     }
     .frame(minHeight: TW.touch)
+    .padding(.top, 2).padding(.bottom, 4)  // 8 over and 10 under with the row's own (the web's .you-row)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
