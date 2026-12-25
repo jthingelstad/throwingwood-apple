@@ -191,6 +191,7 @@ struct ChipsRow: View {
     VStack(alignment: .leading, spacing: 2) {
       HStack(alignment: .firstTextBaseline) {
         Text(row.name).font(bodyFont(16, .semibold)).foregroundStyle(Color.woodInk)
+          .fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 8)
         // a spend (an emote bought) reads with a minus sign, styled as the rest (the web's chips-plus)
         if let amount = ChipsWords.amount(payment) {
