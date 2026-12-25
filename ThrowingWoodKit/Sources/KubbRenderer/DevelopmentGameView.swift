@@ -1201,7 +1201,7 @@ public struct ModeGameView: View {
       }
       if let race = info.race {
         RaceFinal(race: race, me: info.lane, best: shell.best, placed: shell.placed, early: info.early, fresh: shell.freshBest,
-                  part: RaceHeader.Sizes.low(shell.size) ? .words : .all)
+                  part: RaceHeader.Sizes.low(shell.size) ? .words : .all, wide: shell.size.width >= 600)
         if info.early {
           Text(shell.waiting ? gameText("Finishing the race…") : gameText("The others finish the race."))
             .font(.setup(15, .semibold)).multilineTextAlignment(.center)
