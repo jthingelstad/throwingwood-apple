@@ -1,6 +1,6 @@
 {
-  "commit": "5f3a432e58e5823c96f1dcb3137e35b7b571b920",
-  "sha256": "c62b816cdd11ab592e675059acee3948546f12d92b719fa44ddb918647e4121d",
+  "commit": "64334e67558e16fbd4423de8d7059b740f334f96",
+  "sha256": "53036bead35a7dcdb583d7689c52e80af3f09ea0a342696658cb7ac12a5ba3e1",
   "places": {
     "ballpark": {
       "sky": {
@@ -90,6 +90,42 @@
       ],
       "full": "#d8321f",
       "nearly": "#f2a51a"
+    },
+    "maps": {
+      "night": {
+        "grass": {
+          "rough": "#1a3329",
+          "pitch": "#284a3b",
+          "line": "#e6f8ff"
+        },
+        "sand": {
+          "rough": "#554c3e",
+          "pitch": "#6e6452",
+          "line": "#fff3dc"
+        },
+        "snow": {
+          "rough": "#61779c",
+          "pitch": "#9fb4d3",
+          "line": "#1f5fd0"
+        }
+      },
+      "neon": {
+        "grass": {
+          "rough": "#02070b",
+          "pitch": "#0a2a33",
+          "line": "#c8fdff"
+        },
+        "sand": {
+          "rough": "#070502",
+          "pitch": "#30200a",
+          "line": "#fff0c8"
+        },
+        "snow": {
+          "rough": "#03060d",
+          "pitch": "#1c2a48",
+          "line": "#ffffff"
+        }
+      }
     },
     "hand": {
       "contact": {

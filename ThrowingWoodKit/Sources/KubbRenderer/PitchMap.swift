@@ -266,13 +266,6 @@ struct MapPaint {
   var otherHalf: Int? = nil
   var fixture = 0x654337
   static func of(_ look: String, _ surface: Surface) -> MapPaint {
-    func dark(_ g: [(rough: Int, pitch: Int, line: Int)]) -> (rough: Int, pitch: Int, line: Int) {
-      switch surface {
-      case .grass, .grid, .foam, .regolith: g[0]
-      case .sand: g[1]
-      case .snow: g[2]
-      }
-    }
     func day(_ g: GroundColors) -> MapPaint {
       MapPaint(ink: dayInk, rough: g.rough, ground: g.pitch, line: g.line, teamA: 0xf2b705, teamB: 0x8e44ad, king: dayPaper, drop: (dayInk, 1))
     }
@@ -282,12 +275,12 @@ struct MapPaint {
       return MapPaint(ink: dayInk, rough: Forge.paint("rough"), ground: Forge.paint("pitch"), line: Forge.paint("line"),
                       teamA: 0xf2b705, teamB: 0x8e44ad, king: dayPaper, drop: (dayInk, 1))
     case "night":
-      let g = dark([(0x1a3329, 0x284a3b, 0xe6f8ff), (0x554c3e, 0x6e6452, 0xfff3dc), (0x61779c, 0x9fb4d3, 0x1f5fd0)])
-      return MapPaint(ink: 0xdbe9ff, rough: g.rough, ground: g.pitch, line: g.line, teamA: 0xf2b705, teamB: 0x6c3483,
+      guard let g = MapGrounds.web?.night.on(surface) else { return day(GroundColors(surface)) }
+      return MapPaint(ink: 0xdbe9ff, rough: g.rough.rgb, ground: g.pitch.rgb, line: g.line.rgb, teamA: 0xf2b705, teamB: 0x6c3483,
                       king: 0x0d1424, drop: (0xdbe9ff, 1))
     case "neon":
-      let g = dark([(0x02070b, 0x0a2a33, 0xc8fdff), (0x070502, 0x30200a, 0xfff0c8), (0x03060d, 0x1c2a48, 0xffffff)])
-      return MapPaint(ink: 0xc8fdff, rough: g.rough, ground: g.pitch, line: g.line, teamA: 0xf2b705, teamB: 0x6c3483,
+      guard let g = MapGrounds.web?.neon.on(surface) else { return day(GroundColors(surface)) }
+      return MapPaint(ink: 0xc8fdff, rough: g.rough.rgb, ground: g.pitch.rgb, line: g.line.rgb, teamA: 0xf2b705, teamB: 0x6c3483,
                       king: 0x02050a, drop: (0xc8fdff, 1))
     case "bw":
       // 1-bit: Team A white circles, Team B black squares
@@ -302,3 +295,21 @@ struct MapPaint {
   }
 }
 private let dayInk = ink, dayPaper = paper
+
+/// The map's ground in Camping and Techno, the web's (Places.json, "maps").
+struct MapGrounds: Decodable {
+  struct Ground: Decodable { let rough, pitch, line: Places.Hex }
+  struct Look: Decodable {
+    let grass, sand, snow: Ground
+    func on(_ surface: Surface) -> Ground {
+      switch surface {
+      case .grass, .grid, .foam, .regolith: grass
+      case .sand: sand
+      case .snow: snow
+      }
+    }
+  }
+  let night, neon: Look
+  /// Read once. Without it those maps have the day's ground.
+  static let web: MapGrounds? = try? Places.read("maps")
+}

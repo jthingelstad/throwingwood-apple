@@ -13,6 +13,18 @@ import UniformTypeIdentifiers
     #expect(GroundColors(paint.ground).pitch == paint.ground.pitch.rgb)
   }
 
+  /// The little map in Camping and Techno takes the web's ground, by the kind of ground.
+  @Test func theMapsInTheDarkTakeTheWebsGround() throws {
+    let web = try #require(MapGrounds.web, "Places.json has the maps")
+    for (look, ground) in [("night", web.night), ("neon", web.neon)] {
+      for surface in [Surface.grass, .sand, .snow] {
+        let map = MapPaint.of(look, surface), own = ground.on(surface)
+        let drawn: [Int] = [map.rough, map.ground, map.line], web: [Int] = [own.rough.rgb, own.pitch.rgb, own.line.rgb]
+        #expect(drawn == web, "\(look) \(surface)")
+      }
+    }
+  }
+
   /// A place that is not there, or is not this shape, is an error to fall back from.
   @Test func aPlaceThatCannotBeReadIsAnErrorAndNotACrash() {
     struct Other: Decodable { let nothing: Places.Hex }

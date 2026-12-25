@@ -5,7 +5,7 @@ import KubbPitch
 /// A race ends with a lane instead of a match's result object. Keep the
 /// original object decoding strict for ordinary Kubb, Power and Baseball.
 extension MatchNeed.Winner {
-  private enum Key: String, CodingKey { case winner, winnerName, turns, hits, thrown, minutes }
+  private enum Key: String, CodingKey { case winner, winnerName, turns, hits, thrown, minutes, players }
   public init(from decoder: Decoder) throws {
     if let lane = try? decoder.singleValueContainer().decode(String.self) {
       self.init(winner: lane, winnerName: lane, turns: 0, hits: nil, thrown: nil, minutes: nil)
@@ -14,7 +14,9 @@ extension MatchNeed.Winner {
     let v = try decoder.container(keyedBy: Key.self)
     self.init(winner: try v.decode(String.self, forKey: .winner), winnerName: try v.decode(String.self, forKey: .winnerName),
               turns: try v.decode(Int.self, forKey: .turns), hits: try v.decodeIfPresent(Int.self, forKey: .hits),
-              thrown: try v.decodeIfPresent(Int.self, forKey: .thrown), minutes: try v.decodeIfPresent(Int.self, forKey: .minutes))
+              thrown: try v.decodeIfPresent(Int.self, forKey: .thrown), minutes: try v.decodeIfPresent(Int.self, forKey: .minutes),
+              // an empty Lua table comes as an object
+              players: try? v.decodeIfPresent([Player].self, forKey: .players))
   }
 }
 

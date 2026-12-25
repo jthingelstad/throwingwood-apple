@@ -33,6 +33,11 @@ const places = {
     if (tints.length !== 1) throw new Error(`vendor-places: ${file}: ${tints.length} tints; read the web's file and this script again`);
     return { mine: MINE, rivals: RIVALS, full: tints[0][1], nearly: tints[0][2] };
   },
+  // the little map in the dark: the ground of each kind, in Camping and in Techno
+  async maps() {
+    const { NIGHT_SKIN, NEON_SKIN } = await load("src/render/palette.js");
+    return { night: NIGHT_SKIN.hud.mapGround, neon: NEON_SKIN.hud.mapGround };
+  },
   // the throw with the hand: what the web's drawing is painted with and its outlines (its
   // angles and sizes are HandOverlay.swift's), the dot where the last throw first touched,
   // and THROW's two faces
