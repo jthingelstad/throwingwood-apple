@@ -955,6 +955,7 @@ public struct ModeGameView: View {
       VStack(spacing: 4) {
         HStack(alignment: .top, spacing: 8) {
           HandHeader(info: info, short: shell.size.height < 640, room: shell.size.width - 96, clock: { game.clock.ms }, strip: strip)
+            .environment(\.racePage, shell.size)
             .accessibilityIdentifier("hand.status")
             .allowsHitTesting(false)
             // away under a card that says it all, as on the web
@@ -2135,6 +2136,7 @@ extension Notification.Name {
   override func layoutSubviews() {
     super.layoutSubviews()
     shell.size = bounds.size
+    board.wholePitch(size: bounds.size, safe: safe, rail: true)
     setNeedsDisplay()
   }
   @objc private func drawTick(_ link: CADisplayLink) {

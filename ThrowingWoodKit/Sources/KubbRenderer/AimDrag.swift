@@ -36,7 +36,7 @@ extension PitchSession {
   /// Moves the circle by a finger's move (points, screen axes), from where it is.
   public func nudgeAim(by d: CGVector) throws {
     guard canAim, let m = scene.marker, d.dx != 0 || d.dy != 0 else { return }
-    let g = V2(m.x, m.y) + AimDrag.groundDelta(d, camera: camera)
+    let g = V2(m.x, m.y) + AimDrag.groundDelta(d, camera: shownCamera)
     try replan("setTarget", #"{"x":\#(g.x),"y":\#(g.y),"snap":false}"#)
   }
 
@@ -89,7 +89,7 @@ extension PitchSession {
 
   /// Keep the nearby centre-line tolerance for taps beside the wood and for inkasts.
   func standingTarget(near point: CGPoint, size: CGSize, reach: Double = AimDrag.snapReach) -> Piece? {
-    let p = scene.projection(size, camera)
+    let p = scene.projection(size, shownCamera)
     if !throwsKubb, let visible = visibleWood(at: point, in: p) {
       guard visible.kind == "kubb" || visible.kind == "king", visible.standingForAim,
         visible.y > max(0.5, standAim.forwardY)

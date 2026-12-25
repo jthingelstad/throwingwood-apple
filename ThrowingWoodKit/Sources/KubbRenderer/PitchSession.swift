@@ -339,6 +339,7 @@ public final class PitchSession {
     didSet {
       guard railRoom != oldValue else { return }
       scene.railRoom = railRoom
+      fitWhole()
       revision += 1
     }
   }
@@ -482,14 +483,19 @@ public final class PitchSession {
   /// (A watcher's wide camera on a tall screen is of kind "end" too, framed from the end:
   /// only the held raise camera keeps the free camera off.)
   public var freeOn: Bool { scene.wide && scene.stillZoom == nil && camera.kind != "raise" && freeCamera.lens != nil }
-  /// The camera the pitch is drawn through: the free camera's in the wide view.
+  /// The camera the pitch is drawn through, and every touch on it read through: the whole
+  /// pitch's in the thrower's own view on a Mac and an iPad, the free camera's in the wide view.
   public var shownCamera: Camera {
-    if let whole, camera.kind == nil, !scene.wide { return whole }
-    return freeOn ? freeCamera.camera(camera) : camera
+    standingIn ?? (freeOn ? freeCamera.camera(camera) : camera)
   }
-  /// The whole pitch, drawn in place of the thrower's own cameras while it is set
-  /// (WholePitch.swift). Drawing only: the engine is not told.
+  /// The whole pitch, drawn in place of the thrower's own cameras while it is set, on every
+  /// screen (Power's aimed move, WholePitch.swift). Drawing only: the engine is not told.
   var whole: Camera? { didSet { revision += 1 } }
+  /// The same for this screen's own aim and throw (`wholePitch`); nil on a phone.
+  var fittedWhole: Camera?
+  var wholeScreen: (size: CGSize, safe: ScreenInsets)?
+  /// How far the whole pitch has swung out to the side view (0 to 1, before its ease).
+  var sideSwing = 0.0
   /// This board shows a match it has no side in (OnlinePitch sets it): it watches, in
   /// the watcher's wide view where the screen allows (`watchWide`).
   public var watching = false
@@ -674,6 +680,7 @@ public final class PitchSession {
   /// mid-throw.
   public func sideView(size: CGSize, safe: ScreenInsets) {
     sideScreen = (size, safe)
+    wholePitch(size: size, safe: safe)
     guard size.width > 0, size.height > 0, !playing, stoodShow == nil, raiseShow == nil else { return }
     var side = need != nil && !watching ? playerSide() : nil
     // aiming for the other side (a host standing in for a player who left): the aim calls
@@ -1004,7 +1011,7 @@ public final class PitchSession {
   }
   public func marker(in size: CGSize) -> CGPoint? {
     guard let m = scene.marker, m.shown != false else { return nil }
-    let p = scene.projection(size, camera)
+    let p = scene.projection(size, shownCamera)
     return p.project(p.surfacePoint(m.point))
   }
   // Aim commands return the camera and plan. Only the session can supply the
@@ -1030,7 +1037,7 @@ public final class PitchSession {
   }
 
   public func target(_ point: CGPoint, size: CGSize, snap: Bool, tap: Bool = false) throws {
-    guard canAim, let g = scene.projection(size, camera).ground(point), !tap || g.y > 0.5 else {
+    guard canAim, let g = scene.projection(size, shownCamera).ground(point), !tap || g.y > 0.5 else {
       return
     }
     try replan("setTarget", #"{"x":\#(g.x),"y":\#(g.y),"snap":\#(snap)}"#)
@@ -1142,7 +1149,7 @@ public final class PitchSession {
   /// Project the session's planned arc with a carry and loft estimate for the
   /// stroke in progress. No landing simulation is done while a finger is down.
   public func directGuide(in size: CGSize, draw: Double, finish: Double, course: Double, view: DirectView? = nil) -> [CGPoint] {
-    let p = directScene(in: view).projection(size, view?.camera ?? camera)
+    let p = directScene(in: view).projection(size, view?.camera ?? shownCamera)
     return directGuide(draw: draw, finish: finish, course: course).compactMap(p.project)
   }
 
@@ -1342,6 +1349,7 @@ public final class PitchSession {
   private func tickAim(_ dt: Double) throws -> Bool {
     if saying { return false }
     var changed = try applySlide()
+    if swingSide(dt) { changed = true }
     if try applyStand() { changed = true }
     if held == nil && peekLeft > 0 { peekLeft = max(0, peekLeft - dt) }
     if standDrag == nil && standPeekLeft > 0 {
@@ -1553,6 +1561,8 @@ public final class PitchSession {
 
   private func play(_ dt: Double) throws {
     guard var p = playback else { return }
+    // a throw is never watched from the side view
+    sideSwing = 0
     if !p.finished {
       let t = min(p.nextTime, p.recording.duration)
       let shown: Shown = try read("showAt", shownArgs(t))
@@ -1734,6 +1744,7 @@ extension PitchSession {
   /// keeps the last picture while nothing is drawable).
   private func drawFlight(_ dt: Double) throws {
     guard var f = flight, f.shows else { return }
+    sideSwing = 0
     let shown: FlightShown = try read("showAt", shownArgs(f.t))
     if shown.pending != true, let items = shown.items {
       scene.items = items

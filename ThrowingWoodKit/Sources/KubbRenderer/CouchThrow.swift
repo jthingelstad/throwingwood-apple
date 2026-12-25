@@ -152,7 +152,7 @@ extension PitchSession {
   /// no standing target: its ring moves `CouchTune.kubbStep` across.
   public func stepTarget(_ step: Int, size: CGSize) throws {
     guard canAim, step != 0, size.width > 0 else { return }
-    let p = scene.projection(size, camera)
+    let p = scene.projection(size, shownCamera)
     if need?.setup?.projectile == "kubb" {
       guard let m = scene.marker,
         let here = p.project(V3(m.x, m.y, p.height(m.x, m.y))),
