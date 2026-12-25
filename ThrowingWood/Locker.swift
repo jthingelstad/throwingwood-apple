@@ -676,7 +676,7 @@ struct LockerCardLayer: View {
           )
           .id(e.id)
           .frame(maxWidth: wide ? 480 : 420)
-          .padding(.horizontal, 16).padding(.top, 14)
+          .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, TW.cardShadow + 1)
           .modifier(FitOrScroll())
           .padding(.vertical, 16)
         }

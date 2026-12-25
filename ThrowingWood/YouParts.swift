@@ -10,13 +10,16 @@ import SwiftUI
 struct SectionHead: View {
   let label: String
   var right: String? = nil
-  init(_ label: String, right: String? = nil) {
+  /// The label in ink rather than grey.
+  var ink = false
+  init(_ label: String, right: String? = nil, ink: Bool = false) {
     self.label = label
     self.right = right
+    self.ink = ink
   }
   var body: some View {
     HStack(alignment: .firstTextBaseline) {
-      Text(label).font(bodyFont(16, .semibold)).foregroundStyle(Color.woodMuted)
+      Text(label).font(bodyFont(16, .semibold)).foregroundStyle(ink ? Color.woodInk : Color.woodMuted)
         .accessibilityAddTraits(.isHeader)
       Spacer(minLength: 8)
       if let right { Text(right).font(bodyFont(14)).foregroundStyle(Color.woodMuted) }
@@ -75,7 +78,7 @@ struct YouPitchRow: View {
   var chevron = true
   var body: some View {
     HStack(spacing: 12) {
-      PitchPicture(model: model, scene: scene ?? "day", size: CGSize(width: 64, height: 40))
+      PitchPicture(model: model, scene: scene ?? "day", size: CGSize(width: 88, height: 56))
       VStack(alignment: .leading, spacing: 2) {
         HStack(alignment: .firstTextBaseline) {
           if let name {

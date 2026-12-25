@@ -485,7 +485,7 @@ private struct LevelCard: View {
         .offset(x: 16, y: -18)
       }
       .frame(maxWidth: wide ? 440 : 420)
-      .padding(.horizontal, 16).padding(.top, 18)
+      .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, TW.cardShadow + 1)
       .modifier(FitOrScroll())
       .padding(.vertical, 16)
     }

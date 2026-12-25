@@ -39,6 +39,10 @@ import Testing
       Self.pitch("Low", games: 1), Self.pitch("Top", games: 9), Self.pitch("Mid", games: 4),
     ], 2).compactMap(\.name).joined(separator: ", "))
     #expect(line.split(separator: ",").count == 2)
+    // one with no name goes by its tag, never by nothing
+    let bare = PitchRecord.read(
+      try! JSONNode.parse(##"{"code":"ABCD","name":null,"tag":"#K7QM3RXT","games":2,"mine":true}"##), needsCode: false)!
+    #expect(YouTabWords.pitchesLine([bare]) == "#K7QM3RXT")
   }
 
   @Test func theGridPutsTheHadFirstThenTheNearest() {

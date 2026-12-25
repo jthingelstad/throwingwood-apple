@@ -225,7 +225,7 @@ struct YouTab: View {
           FlowRow(spacing: 10) {
             if let tag = account.tag, Tags.read(tag) != nil { TagCopy(tag: tag, id: "account-tag", small: true) }
             if let card {
-              let line = YouWords.kingLine(avatar: Art.avatarName(card.king), city: card.city?.text)
+              let line = YouWords.kingLine(avatar: Art.avatarName(card.king), city: card.city?.line)
               if !line.isEmpty {
                 Text(line).font(bodyFont(15, .bold, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
                   .fixedSize(horizontal: false, vertical: true)

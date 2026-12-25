@@ -108,7 +108,7 @@ struct GiftCardLayer: View {
           .accessibilityHidden(true)
         GiftCard(view: view, balance: model.giftBalance) { choose($0, view) }
           .frame(maxWidth: 420)
-          .padding(.horizontal, TW.cardSide).padding(.top, 14)
+          .padding(.horizontal, TW.cardSide).padding(.top, 14).padding(.bottom, TW.cardShadow + 1)
           .modifier(FitOrScroll())
           .padding(.vertical, 16)
       }
