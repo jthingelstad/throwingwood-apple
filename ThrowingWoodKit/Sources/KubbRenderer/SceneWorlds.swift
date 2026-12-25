@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import simd
 
@@ -296,33 +297,20 @@ extension Painter {
       guard 0.3 * u >= 2 else { return }
       fill(path([CGPoint(x: -0.21, y: 0), CGPoint(x: 0.21, y: 0),
                  CGPoint(x: 0.21, y: 0.30), CGPoint(x: -0.21, y: 0.30)]), paint("card.face"))
-      // The live grid can grow to 25 pitches. Two digits fit on the same card.
-      if number >= 10 {
-        digit(number / 10, at: CGPoint(x: -0.07, y: 0.15), height: 0.21, paint("card.digit"))
-      }
-      digit(number % 10, at: CGPoint(x: number >= 10 ? 0.07 : 0, y: 0.15), height: 0.21, paint("card.digit"))
+      // the web's `bold sans-serif`, 0.21 m of it, in the card's middle
+      let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(number), attributes: [
+        NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica-Bold" as CFString, 21, nil),
+        NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(paint("card.digit")),
+      ]))
+      let box = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+      ctx.saveGState()
+      ctx.translateBy(x: 0, y: 0.15)
+      ctx.scaleBy(x: 0.01, y: 0.01)
+      ctx.textMatrix = .identity
+      ctx.textPosition = CGPoint(x: -box.midX, y: -box.midY)
+      CTLineDraw(line, ctx)
+      ctx.restoreGState()
     }
-  }
-
-  /// A seven-segment digit centred at `c`, `height` tall (billboard metres, y up).
-  private func digit(_ n: Int, at c: CGPoint, height: Double, _ rgb: Int) {
-    let segs: [[Int]] = [
-      [0, 1, 2, 4, 5, 6], [2, 5], [0, 2, 3, 4, 6], [0, 2, 3, 5, 6], [1, 2, 3, 5],
-      [0, 1, 3, 5, 6], [0, 1, 3, 4, 5, 6], [0, 2, 5], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 5, 6],
-    ]
-    let w = height * 0.5, t = height * 0.13, h = height / 2
-    let rects: [CGRect] = [
-      CGRect(x: c.x - w / 2, y: c.y + h - t, width: w, height: t),  // 0 top
-      CGRect(x: c.x - w / 2, y: c.y, width: t, height: h),  // 1 upper left
-      CGRect(x: c.x + w / 2 - t, y: c.y, width: t, height: h),  // 2 upper right
-      CGRect(x: c.x - w / 2, y: c.y - t / 2, width: w, height: t),  // 3 middle
-      CGRect(x: c.x - w / 2, y: c.y - h, width: t, height: h),  // 4 lower left
-      CGRect(x: c.x + w / 2 - t, y: c.y - h, width: t, height: h),  // 5 lower right
-      CGRect(x: c.x - w / 2, y: c.y - h, width: w, height: t),  // 6 bottom
-    ]
-    let shape = CGMutablePath()
-    for i in segs[max(0, min(9, n))] { shape.addRect(rects[i]) }
-    fill(shape, rgb)
   }
 
   // ---------- Black & White ----------
