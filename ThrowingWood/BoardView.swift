@@ -1344,6 +1344,8 @@ import UIKit
   /// and an iPad with a trackpad or mouse): a sideways scroll walks the stance along the
   /// line, the view's width the whole line, in the web's direction (game.js `wheel`: a
   /// scroll to the right steps right). Scrolls only, never a touch.
+  /// While looking round a watched pitch the wheel, and a trackpad's pinch, go closer or
+  /// farther instead (the web's `freeCam.wheel`).
   private var scroll: UIPanGestureRecognizer?, scrollAt = CGPoint.zero
   private func addScrollIfNeeded() {
     guard scroll == nil else { return }
@@ -1352,6 +1354,19 @@ import UIKit
     recognizer.allowedTouchTypes = []
     addGestureRecognizer(recognizer)
     scroll = recognizer
+    let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:)))
+    pinch.allowedTouchTypes = []
+    addGestureRecognizer(pinch)
+  }
+  @objc private func pinched(_ recognizer: UIPinchGestureRecognizer) {
+    guard recognizer.state == .changed, freeWanted, recognizer.scale > 0 else { return }
+    lookCloser(1 / Double(recognizer.scale))
+    recognizer.scale = 1
+  }
+  private func lookCloser(_ factor: Double) {
+    pitch.moveFree { $0.zoomBy(factor) }
+    model.refresh()
+    setNeedsDisplay()
   }
   @objc private func scrolled(_ recognizer: UIPanGestureRecognizer) {
     let t = recognizer.translation(in: self)
@@ -1360,6 +1375,10 @@ import UIKit
       if recognizer.state == .began { scrollAt = .zero }
       var dx = t.x - scrollAt.x, dy = t.y - scrollAt.y
       scrollAt = t
+      if freeWanted {
+        if dy != 0 { lookCloser(FreeCam.wheel(dy)) }
+        return
+      }
       // shift and the wheel scroll sideways (the Mac's own rule, kept where a wheel's
       // event arrives still upright)
       if recognizer.modifierFlags.contains(.shift), abs(dy) > abs(dx) { (dx, dy) = (dy, 0) }

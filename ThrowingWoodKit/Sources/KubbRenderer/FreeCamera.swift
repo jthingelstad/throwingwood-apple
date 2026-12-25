@@ -40,6 +40,9 @@ public enum FreeCam {
   public static let minEyeZ = 0.35
   public static let boxX = -4.0...4.0, boxY = -2.5...10.5
   public static let turnPerPx = 0.006, tiltPerPx = 0.004
+  /// The wheel: what the distance is multiplied by for `dy` pt of a scroll's translation,
+  /// which is up (negative) where the web's deltaY is down (freecam.js `wheelRate`).
+  public static func wheel(_ dy: Double) -> Double { exp(min(200, max(-200, -dy)) * 0.0015) }
   public static let resetTime = 0.45
   public static let pitchMinSin = 0.3
   /// s the hint shows when nothing has moved the view (the web's watch-view.js).

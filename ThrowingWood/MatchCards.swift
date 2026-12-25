@@ -1836,6 +1836,13 @@ private struct FreeViewControls: View {
   @Environment(\.screenGeometry) private var screen
   /// Said once for a pitch, also when this view comes and goes round a raise.
   private var hintOver: Bool { model.lookedAround == ObjectIdentifier(pitch) }
+  private static var hint: String {
+    #if targetEnvironment(macCatalyst)
+    gameText("Drag to look around. Scroll to zoom.")
+    #else
+    gameText("Drag to look around. Pinch to zoom.")
+    #endif
+  }
   /// A replay's bar has the foot: under the strip there (the web's `.replaying .cam-bar`).
   private var atTop: Bool { model.replay != nil }
   /// Wide: under both status pills, which stand one over the other below the header.
@@ -1847,7 +1854,7 @@ private struct FreeViewControls: View {
     ZStack(alignment: atTop ? .topLeading : .bottomLeading) {
       // (a result stands in the same place)
       if !hintOver && !pitch.freeCamera.touched && model.result == nil {
-        Text(gameText("Drag to look around. Pinch to zoom."))
+        Text(Self.hint)
           .font(bodyFont(14, .bold, relativeTo: .footnote)).tracking(0.7).foregroundStyle(Color.woodInk)
           .padding(.horizontal, 10).padding(.vertical, 5)
           .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 4))
