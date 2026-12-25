@@ -129,11 +129,17 @@ struct ScoreStrip: View {
     .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
   }
 
+  /// The name as it is written, then what is on in capitals, spaced (the web's .rail-what).
+  private var pillText: AttributedString {
+    var what = AttributedString(pillName.isEmpty || pillLine.isEmpty ? pillLine : " · " + pillLine)
+    what.tracking = 15 * 0.04
+    return AttributedString(pillName) + what
+  }
   /// The ink pill under the strip (the web's .strip-pill): Londrina 15 on ink.
   private var pill: some View {
     HStack(spacing: 5) {
       if let pillFace { FacePicture(face: pillFace, size: 22) }
-      Text(pillName.isEmpty ? pillLine : pillLine.isEmpty ? pillName : "\(pillName) · \(pillLine)")
+      Text(pillText)
         .lineLimit(2).minimumScaleFactor(0.8)
     }
     .font(.custom("LondrinaSolid-Black", size: 15, relativeTo: .subheadline))
@@ -375,12 +381,10 @@ struct PracticeLook: View {
       }
       // it gives its place to the words while the hand moves (the web's .look-swing .hand-tray)
       if let corner, !model.handMoves {
-        // the drawn row at `corner`, its 48 pt targets reaching 2 past it
-        let r = corner.insetBy(dx: -CornerPlate.reach, dy: -CornerPlate.reach)
         CornerRow(model: model, pitch: pitch, revision: revision)
           .cueClear()
-          .frame(width: r.width, height: r.height, alignment: .topLeading)
-          .offset(x: r.minX, y: r.minY)
+          .frame(width: corner.width, height: corner.height, alignment: .topLeading)
+          .offset(x: corner.minX, y: corner.minY)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -412,9 +416,8 @@ struct PracticeLook: View {
 /// Practice's corner row (the web's startPractice tray, game.css .tray): what practice
 /// throws, BATONS or KUBBS, both shown and joined, the one in use pressed (ink, paper
 /// words), then RESET, which sets the pitch up again. Small buttons, the web's .btn.small:
-/// display capitals at 17, drawn 44 pt tall and 8 apart, each pressed over 48 pt (2 round
-/// it: CornerPlate), so the row's frame is the drawn row's with 2 more each way. A press while a throw plays skips it, then
-/// is made (PitchSession.practiceDrill, practiceReset).
+/// display capitals at 17, 48 pt tall and 8 apart (CornerPlate). A press while a throw plays
+/// skips it, then is made (PitchSession.practiceDrill, practiceReset).
 struct CornerRow: View {
   let model: GameModel, pitch: PitchSession
   /// The session's revision: a press changes nothing else this view stores, so without it
@@ -423,8 +426,8 @@ struct CornerRow: View {
 
   var body: some View {
     let on = pitch.drilling
-    HStack(alignment: .top, spacing: 8 - 2 * CornerPlate.reach) {
-      HStack(spacing: -TW.line - 2 * CornerPlate.reach) {
+    HStack(alignment: .top, spacing: 8) {
+      HStack(spacing: -TW.line) {
         Button(gameText("BATONS")) { act { try pitch.practiceDrill(false) } }
           .buttonStyle(CornerPlate(pressedOn: !on, edge: .leading))
           .accessibilityAddTraits(!on ? .isSelected : [])
@@ -451,10 +454,9 @@ struct CornerRow: View {
 }
 
 /// A small corner button (the web's .btn.small): `pressedOn` ink with paper words (the
-/// web's aria-pressed), `edge` the side it is joined on to its pair (nil: whole). Drawn
-/// 44 tall as the web's, pressed over `reach` more each way: 48 pt, a phone's least.
+/// web's aria-pressed), `edge` the side it is joined on to its pair (nil: whole). 48 tall,
+/// its line outside its 12 of room, as the web's.
 struct CornerPlate: GameButtonStyle {
-  static let reach: CGFloat = 2
   let pressedOn: Bool
   let edge: HorizontalEdge?
   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
@@ -464,16 +466,15 @@ struct CornerPlate: GameButtonStyle {
       bottomTrailingRadius: edge == .leading ? 0 : r, topTrailingRadius: edge == .leading ? 0 : r)
     let down = configuration.isPressed
     return configuration.label
-      .font(.custom("LondrinaSolid-Black", size: 17, relativeTo: .headline))
+      .font(.custom("LondrinaSolid-Black", size: 17, relativeTo: .headline)).tracking(17 * 0.02)
       .lineLimit(1).minimumScaleFactor(0.6)
       .foregroundStyle(pressedOn ? Color.woodPaper : Color.woodInk)
-      .padding(.horizontal, 12)
-      .frame(minWidth: 44, minHeight: 44)
+      .padding(.horizontal, 12 + TW.line)
+      .frame(minWidth: 48, minHeight: 48)
       .background(pressedOn ? Color.woodInk : Color.woodPaper, in: shape)
       .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
       .background(shape.fill(Color.woodDrop).offset(x: down ? 0 : TW.controlShadow, y: down ? 0 : TW.controlShadow))
       .offset(x: down ? TW.controlShadow : 0, y: down ? TW.controlShadow : 0)
-      .padding(Self.reach)
       .contentShape(Rectangle())
   }
 }
