@@ -212,7 +212,7 @@ import Testing
     }
     #expect(order.allSatisfy { $0 != nil })
     #expect(zip(order, order.dropFirst()).allSatisfy { $0! < $1! })
-    #expect(body.contains("BackyardWords.play.uppercased()") && body.contains("WoodButton(accent: true)"))
+    #expect(body.contains("BackyardWords.play.uppercased()") && body.contains("WoodButton(accent: true, big: true"))
   }
 
   @Test func sceneColumnsFollowTheCardWidthAndSceneCount() {

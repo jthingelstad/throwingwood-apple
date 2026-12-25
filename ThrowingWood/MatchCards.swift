@@ -491,7 +491,8 @@ struct MatchScreen: View {
           tray.accessibilitySortPriority(8)
         }
         if n.winner == nil, pitch.handoff == nil {
-          lookParts(n).accessibilitySortPriority(8.5)
+          // (a container, or the priority makes its one button as large as the screen)
+          lookParts(n).accessibilityElement(children: .contain).accessibilitySortPriority(8.5)
         }
         MapReader(model: model, pitch: pitch, need: n, revision: revision).accessibilitySortPriority(7)
         if pitch.freeOn && pitch.handoff == nil && n.winner == nil {
@@ -510,7 +511,10 @@ struct MatchScreen: View {
           n.winner == nil, pitch.handoff == nil, !model.emoteOpen
         {
           VStack(alignment: .leading, spacing: 6) {
-            if views { WatchViewButton(model: model, wide: pitch.wideOn).padding(.leading, 4).padding(.vertical, 4) }
+            if views {
+              WatchViewButton(model: model, wide: pitch.wideOn).padding(.leading, 4).padding(.vertical, 4)
+              watcherEmote.padding(.leading, 4)
+            }
             if !online.awayLine.isEmpty { AwayLine(text: online.awayLine) }
             if !online.matchWatchers.isEmpty {
               WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
@@ -529,7 +533,10 @@ struct MatchScreen: View {
             .accessibilitySortPriority(6)
         }
         if bots != nil, !screen.wide, n.winner == nil {
-          WatchViewButton(model: model, wide: pitch.wideOn)
+          VStack(alignment: .leading, spacing: 10) {
+            WatchViewButton(model: model, wide: pitch.wideOn)
+            watcherEmote
+          }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { underFoot = $0 }
             .onDisappear { underFoot = nil }
             .padding(.leading, screen.safe.left + 12)
@@ -632,6 +639,15 @@ struct MatchScreen: View {
     return t.steps.width >= 100 ? t.steps : nil
   }
 
+  /// A watcher's emote button upright in the wide view, under the view's own button (the
+  /// web's); the thrower's view has it at the tray's end.
+  @ViewBuilder private var watcherEmote: some View {
+    if pitch.wideOn, let emotes = model.emotes, model.emoteMay {
+      EmoteButton(model: model, emotes: emotes, round: true)
+        .frame(width: MatchLook.tune.emote, height: MatchLook.tune.emote)
+    }
+  }
+
   /// The throw tray's own parts upright (MatchLook.tall): the steps under the strip while
   /// this player's throw is aimed and nothing is said over it, and the emote button at the
   /// tray's end, dimmed while the throw runs (EmoteButton).
@@ -655,10 +671,10 @@ struct MatchScreen: View {
           .offset(x: steps.minX, y: steps.minY)
       }
       if trayShown(n), let emotes = model.emotes, model.emoteMay {
-        EmoteButton(model: model, emotes: emotes, round: true)
-          .simultaneousGesture(TapGesture().onEnded {
-            if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } }
-          })
+        EmoteButton(
+          model: model, emotes: emotes, round: true,
+          tapped: { if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } } }
+        )
           .frame(width: parts.emote.width, height: parts.emote.height)
           .offset(x: parts.emote.minX, y: parts.emote.minY)
       } else if !screen.wide, (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput, model.replay == nil,
@@ -1827,7 +1843,10 @@ private struct FreeViewControls: View {
       // (a result stands in the same place)
       if !hintOver && !pitch.freeCamera.touched && model.result == nil {
         Text(gameText("Drag to look around. Pinch to zoom."))
-          .font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 6))
+          .font(bodyFont(14, .bold, relativeTo: .footnote)).tracking(0.7).foregroundStyle(Color.woodInk)
+          .padding(.horizontal, 10).padding(.vertical, 5)
+          .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 4))
+          .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: 2))
           .padding(.leading, safe.left + 12)
           .padding(atTop ? .top : .bottom, atTop ? top : safe.bottom + 12)
           .allowsHitTesting(false)

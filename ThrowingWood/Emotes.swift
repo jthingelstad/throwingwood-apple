@@ -32,7 +32,7 @@ extension GameModel {
     #endif
     if let replay { return replay.emotes }
     if let online { return online.emotes }
-    return sealed == nil && bots == nil ? localEmotes : nil
+    return sealed == nil ? localEmotes : nil
   }
 
   /// The Emotes button may show (the web's `mayEmote`; the review pictures' always).
@@ -47,10 +47,11 @@ extension GameModel {
 
   /// Where this device's own emotes play with no pitch: the near place while a solo
   /// match, a Backyard game or a practice is open (its menu and cards over it included);
-  /// none on a pitch, a shared match or away from a match, so what plays goes.
+  /// the crowd's while the bots are watched (the web's `place()`); none on a pitch, a
+  /// shared match or away from a match, so what plays goes.
   func syncLocalEmotes() {
-    let mine = replay == nil && online == nil && sealed == nil && bots == nil && inMatch
-    let place: EmotePlace? = mine ? .near : nil
+    let mine = replay == nil && online == nil && sealed == nil && (bots != nil || inMatch)
+    let place: EmotePlace? = mine ? (bots != nil ? .crowd : .near) : nil
     if localEmotes.local != place { localEmotes.local = place }
     if !mine, localEmotes.on, online == nil { emoteOpen = false }
   }
@@ -284,31 +285,34 @@ struct EmoteButton: View {
   let emotes: PitchEmotes
   /// The throw tray's: 56 round on paper (the web's .look-on .emote-btn).
   var round = false
+  /// First at a tap (the throw tray closes its open plate).
+  var tapped: () -> Void = {}
   /// Counted when a rest ends, so the button is drawn again then.
   @State private var rested = 0
   var body: some View {
     let _ = rested
     let resting = emotes.resting()
     Button {
+      tapped()
       guard !emotes.resting() else { return }
       model.emoteOpen = true
     } label: {
       let art = EmoteArt(url: emotes.store.catalog?.button.url ?? PitchEndpoints.site.appending(path: "art/emotes/button.png"))
       if round {
         art.frame(width: 40, height: 36)
+          .opacity(resting ? 0.45 : 1)
           .frame(width: 56, height: 56)
           .background(Circle().fill(Color.woodPaper))
-          .overlay { if resting { EmoteRestRing(until: emotes.restUntil, round: true) } }
-          .opacity(resting ? 0.45 : 1)
+          .overlay { if resting { EmoteRestRing(until: emotes.restUntil) } }
           .contentShape(Circle())
       } else {
         // the end card's head: a 48 ring of ink (the web's .end-head .emote-btn)
         art.frame(width: 32, height: 29)
+          .opacity(resting ? 0.45 : 1)
           .frame(width: TW.touch, height: TW.touch)
           .background(Circle().fill(Color.woodPaper))
           .overlay(Circle().strokeBorder(Color.woodInk, lineWidth: TW.line))
-          .overlay { if resting { EmoteRestRing(until: emotes.restUntil, round: true) } }
-          .opacity(resting ? 0.45 : 1)
+          .overlay { if resting { EmoteRestRing(until: emotes.restUntil) } }
           .contentShape(Circle())
       }
     }
@@ -331,15 +335,14 @@ struct EmoteButton: View {
   }
 }
 
-/// The rest's ring: 28% ink sweeping out over the 2 s (the web's conic gradient).
+/// The rest's ring: 28% black round the disc's edge, running out over the 2 s (the web's
+/// conic gradient under its mask).
 private struct EmoteRestRing: View {
   let until: Int
-  var round = false
   var body: some View {
     TimelineView(.animation) { _ in
       let left = Double(max(0, until - OnlinePitch.now())) / Double(EmoteTune.cooldownMs)
-      RoundedRectangle(cornerRadius: round ? 28 : TW.controlRadius)
-        .fill(Color.black.opacity(0.28))
+      Circle().strokeBorder(Color.black.opacity(0.28), lineWidth: 4.5)
         .mask(PieMask(fraction: left))
     }
     .allowsHitTesting(false)
