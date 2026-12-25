@@ -515,7 +515,7 @@ struct MatchScreen: View {
               WatchViewButton(model: model, wide: pitch.wideOn).padding(.leading, 4).padding(.vertical, 4)
               watcherEmote.padding(.leading, 4)
             }
-            if !online.awayLine.isEmpty { AwayLine(text: online.awayLine) }
+            if !online.awayLine.isEmpty { AwayLine(text: online.awayLine).padding(.leading, 4) }
             if !online.matchWatchers.isEmpty {
               WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
             }
@@ -915,17 +915,13 @@ struct MatchScreen: View {
   }
 
   /// The header's line: "Turn 4 · baton 2 of 6", a raise's, the throw to go's.
+  /// The tab over it says who throws, so the line never says "Watch" (the web's headerLine).
   private func headerLine(_ n: MatchNeed) -> String {
-    let online = self.online != nil
-    // where the WATCH tab says so (a throw this device watches, its meter drawn), the
-    // line drops "Watch"; an observer's wide view and a raise it watches keep it
-    let watching = (n.cpu == true || (online && !pitch.acceptsInput)) && (n.kind != "throw" || pitch.wideOn)
-      && bots == nil && model.replay == nil  // the strip's own WATCH, or the replay's bar, says it
     if n.kind == "togo" { return TogoWords.header + HeaderWords.level(n.togoLevel) }
     if let r = pitch.engineRaising { return HeaderWords.engineRaise(turn: n.turn ?? 1, k: r.k, of: r.of, placed: r.placed) }
     if let line = HeaderWords.handRaise(n)?.line { return line }
     return HeaderWords.line(
-      turn: n.turn ?? 1, n: n.setup?.n, of: n.setup?.of, projectile: n.setup?.projectile, watching: watching,
+      turn: n.turn ?? 1, n: n.setup?.n, of: n.setup?.of, projectile: n.setup?.projectile,
       at: n.kind == "throw" ? pitch.railAt : nil, thrower: n.kind == "throw" ? n.setup?.thrower : nil)
   }
 
@@ -1908,11 +1904,12 @@ final class RosterCache {
 struct AwayLine: View {
   let text: String
   var body: some View {
-    Text(text).font(bodyFont(13, .bold)).foregroundStyle(Color.woodInk)
+    Text(text).font(bodyFont(14, .heavy)).tracking(0.7).foregroundStyle(Color.woodInk)
+      .multilineTextAlignment(.center)
       .fixedSize(horizontal: false, vertical: true)
-      .padding(.horizontal, 10).padding(.vertical, 6)
-      .background(RoundedRectangle(cornerRadius: 6).fill(Color.woodPaper))
-      .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.woodInk, lineWidth: 2))
+      .padding(.horizontal, 12).padding(.vertical, 5)
+      .background(RoundedRectangle(cornerRadius: 4).fill(Color.woodPaper))
+      .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: 2))
       .accessibilityIdentifier("away-line")
       .accessibilityAddTraits(.updatesFrequently)
   }

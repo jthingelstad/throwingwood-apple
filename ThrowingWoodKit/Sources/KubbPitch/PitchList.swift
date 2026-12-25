@@ -236,7 +236,9 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
     case .friends:
       why = !friends.isEmpty ? [W.playing(friends.map(\.name).joined(separator: ", "))] : playing ? [W.playingCount(players)] : []
     case .need:
-      why = [W.needs(max(1, free ?? 1))]
+      // seats free beside a match under way: who plays, not how many it "needs"
+      let on = playing && (state == "playing" || state == "match")
+      why = [on ? W.playingCount(players) : W.needs(max(1, free ?? 1))]
       if house == nil, let mode { why.append(Self.modeWord(mode)) }
     case .busy:
       why = watchers > 0 ? [W.watching(watchers)] : playing ? [W.playingCount(players)] : []
