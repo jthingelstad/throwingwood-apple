@@ -50,12 +50,19 @@ struct LinkRow: View {
   }
 }
 
-/// The web's Lucide chevron.
+/// The web's Lucide chevron: 22 square, its line 2.5 of 24.
 struct Chevron: View {
-  var size: CGFloat = 18
+  var size: CGFloat = 22
   var body: some View {
-    Image(systemName: "chevron.right").font(.system(size: size, weight: .bold)).foregroundStyle(Color.woodInk)
-      .accessibilityHidden(true)
+    Path { p in
+      p.move(to: CGPoint(x: 9, y: 18))
+      p.addLine(to: CGPoint(x: 15, y: 12))
+      p.addLine(to: CGPoint(x: 9, y: 6))
+    }
+    .applying(CGAffineTransform(scaleX: size / 24, y: size / 24))
+    .stroke(Color.woodInk, style: StrokeStyle(lineWidth: 2.5 * size / 24, lineCap: .round, lineJoin: .round))
+    .frame(width: size, height: size)
+    .accessibilityHidden(true)
   }
 }
 

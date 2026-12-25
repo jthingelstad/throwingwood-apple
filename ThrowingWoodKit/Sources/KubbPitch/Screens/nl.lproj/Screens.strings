@@ -711,6 +711,7 @@
 "Games" = "Partijen";
 "Games and replays" = "Partijen en herhalingen";
 "Games you play or watch show here, with who was in them and where." = "Partijen die je speelt of bekijkt, zie je hier, met wie er meedeed en waar.";
+"Games you played stay in the other players' logs under your tag, {0}." = "Partijen die je speelde, blijven in het logboek van de andere spelers staan onder je tag, {0}.";
 "Games: {0} to finish" = "Partijen: nog {0} bezig";
 "Germany Flag Bearer" = "Vlaggendrager Duitsland";
 "Get a note when it is your turn." = "Krijg een melding als je aan de beurt bent.";
@@ -1496,7 +1497,6 @@
 "SEE ALL {0}" = "TOON ALLE {0}";
 "SEE IT IN THE LOCKER" = "NAAR JE KLUISJE";
 "SEND" = "VERSTUREN";
-"SEND A NEW CODE" = "NIEUWE CODE VERSTUREN";
 "SEND CODE" = "CODE VERSTUREN";
 "SEND FEEDBACK" = "FEEDBACK VERSTUREN";
 "SEND ONE" = "STUUR ER EEN";
@@ -2249,6 +2249,7 @@
 "We could not see who you are" = "We konden niet zien wie je bent";
 "We couldn’t verify approval. Check the game." = "We konden de goedkeuring niet bevestigen. Kijk in het spel.";
 "We send a six-digit code to your email. No player ever sees your email." = "We mailen je een code van zes cijfers. Geen enkele speler ziet je e-mailadres.";
+"We sent a code to {0}. Type it here." = "We hebben een code gestuurd naar {0}. Typ hem hier.";
 "We sent a six-digit code to {0}. It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app)." = "We hebben een code van zes cijfers gestuurd naar {0}. Die werkt 15 minuten. Typ hem hier (met de link in de mail log je in via een browser, niet in deze app).";
 "We will send a six-digit code to your email. No other player ever sees it." = "We mailen je een code van zes cijfers. Geen enkele andere speler ziet je e-mailadres.";
 "Web" = "Web";

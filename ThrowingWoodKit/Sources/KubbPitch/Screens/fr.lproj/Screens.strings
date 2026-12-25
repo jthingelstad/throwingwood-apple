@@ -711,6 +711,7 @@
 "Games" = "Parties";
 "Games and replays" = "Parties et replays";
 "Games you play or watch show here, with who was in them and where." = "Les parties que tu joues ou regardes s’affichent ici, avec qui y était et où.";
+"Games you played stay in the other players' logs under your tag, {0}." = "Tes parties restent dans l’historique des autres joueurs sous ton tag, {0}.";
 "Games: {0} to finish" = "Parties : {0} à finir";
 "Germany Flag Bearer" = "Porte-drapeau de l’Allemagne";
 "Get a note when it is your turn." = "Reçois un message quand c’est ton tour.";
@@ -1496,7 +1497,6 @@
 "SEE ALL {0}" = "TOUT VOIR ({0})";
 "SEE IT IN THE LOCKER" = "VOIR DANS LE CASIER";
 "SEND" = "ENVOYER";
-"SEND A NEW CODE" = "ENVOYER UN NOUVEAU CODE";
 "SEND CODE" = "ENVOYER LE CODE";
 "SEND FEEDBACK" = "DONNER TON AVIS";
 "SEND ONE" = "ENVOIES-EN UN";
@@ -2249,6 +2249,7 @@
 "We could not see who you are" = "Impossible de savoir qui tu es";
 "We couldn’t verify approval. Check the game." = "Impossible de vérifier l’approbation. Regarde dans le jeu.";
 "We send a six-digit code to your email. No player ever sees your email." = "On t’envoie un code à six chiffres par e-mail. Aucun joueur ne voit jamais ton adresse.";
+"We sent a code to {0}. Type it here." = "On a envoyé un code à {0}. Saisis-le ici.";
 "We sent a six-digit code to {0}. It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app)." = "On a envoyé un code à six chiffres à {0}. Il est valable 15 minutes. Saisis-le ici (le lien dans l’e-mail connecte un navigateur, pas cette app).";
 "We will send a six-digit code to your email. No other player ever sees it." = "On t’envoie un code à six chiffres par e-mail. Aucun autre joueur ne voit jamais ton adresse.";
 "Web" = "Web";

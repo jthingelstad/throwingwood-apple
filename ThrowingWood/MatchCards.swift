@@ -375,6 +375,7 @@ struct MenuRowStyle: GameButtonStyle {
         .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
         .contentShape(RoundedRectangle(cornerRadius: 10))
+        .compositingGroup()
         .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.55)
     }
   }

@@ -158,11 +158,7 @@ struct HomeShell: View {
     let now = model.homeMode.shown(in: modes), picked = now.isKubb || now.locked ? nil : now.id
     GeometryReader { g in
       let i = g.safeAreaInsets
-      #if targetEnvironment(macCatalyst)
-      let wide = g.size.width >= 960
-      #else
       let wide = HomeTabs.wide(width: g.size.width + i.leading + i.trailing, height: g.size.height + i.top + i.bottom)
-      #endif
       let tab = model.shownTab
       VStack(spacing: 0) {
         if wide {

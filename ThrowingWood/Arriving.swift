@@ -25,8 +25,8 @@ struct JoinCodeRows: View {
     }
     Text(JoinWords.lead).fixedSize(horizontal: false, vertical: true)
     TextField(JoinWords.label, text: $model.joinInput, prompt: fieldPrompt(JoinWords.label))
-      .font(.system(size: 18, design: .monospaced)).tracking(1.4)
-      .textFieldStyle(.roundedBorder).textInputAutocapitalization(.never)
+      .tracking(1.4).cardField(.system(size: 18, design: .monospaced))
+      .textInputAutocapitalization(.never)
       .autocorrectionDisabled().submitLabel(.go)
       .focused($focused)
       .onSubmit(submit)

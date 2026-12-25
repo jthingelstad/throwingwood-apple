@@ -711,6 +711,7 @@
 "Games" = "Dine spil";
 "Games and replays" = "Spil og repriser";
 "Games you play or watch show here, with who was in them and where." = "Her vises spil, du har spillet eller set, hvem der var med, og hvor det var.";
+"Games you played stay in the other players' logs under your tag, {0}." = "Spil, du har deltaget i, bliver i de andre spilleres historik under dit tag, {0}.";
 "Games: {0} to finish" = "Dine spil: {0} i gang";
 "Germany Flag Bearer" = "Tysk flagbærer";
 "Get a note when it is your turn." = "Få besked, når det er din tur.";
@@ -1496,7 +1497,6 @@
 "SEE ALL {0}" = "SE ALLE {0}";
 "SEE IT IN THE LOCKER" = "SE DET I SKABET";
 "SEND" = "SEND";
-"SEND A NEW CODE" = "SEND EN NY KODE";
 "SEND CODE" = "SEND KODE";
 "SEND FEEDBACK" = "SEND FEEDBACK";
 "SEND ONE" = "SEND EN";
@@ -2249,6 +2249,7 @@
 "We could not see who you are" = "Vi kunne ikke se, hvem du er";
 "We couldn’t verify approval. Check the game." = "Vi kunne ikke bekræfte godkendelsen. Tjek spillet.";
 "We send a six-digit code to your email. No player ever sees your email." = "Vi sender en sekscifret kode til din mail. Ingen spiller ser nogensinde din mailadresse.";
+"We sent a code to {0}. Type it here." = "Vi har sendt en kode til {0}. Skriv den her.";
 "We sent a six-digit code to {0}. It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app)." = "Vi har sendt en sekscifret kode til {0}. Den virker i 15 minutter. Skriv den her (linket i mailen logger ind i en browser, ikke i appen).";
 "We will send a six-digit code to your email. No other player ever sees it." = "Vi sender en sekscifret kode til din mail. Ingen andre spillere ser den nogensinde.";
 "Web" = "Web";

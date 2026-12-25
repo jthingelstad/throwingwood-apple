@@ -139,6 +139,7 @@ struct Segmented<Value: Hashable>: View {
     .clipShape(RoundedRectangle(cornerRadius: TW.controlRadius))
     .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
     .fixedSize(horizontal: !full, vertical: false)
+    .compositingGroup()
     .opacity(enabled ? 1 : 0.55)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
@@ -596,3 +597,15 @@ struct Chip: ViewModifier {
 /// What an empty field says, dark enough to read on white (the system's grey is not; the
 /// web's is the browser's #757575).
 func fieldPrompt(_ words: String) -> Text { Text(words).foregroundStyle(Color(white: 0x75 / 255)) }
+
+extension View {
+  /// A card's text field (the web's `.account-field`): white, the 3 pt ink outline, 48 tall
+  /// at least, the words 10 in. The system's rounded one has no outline here, and on the
+  /// Mac it is a control 22 tall.
+  func cardField(_ font: Font = bodyFont(17, relativeTo: .body), tall: CGFloat = 48) -> some View {
+    textFieldStyle(.plain).font(font).foregroundStyle(Color.woodInk)
+      .padding(.horizontal, 13).padding(.vertical, 8).frame(minHeight: tall)
+      .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+      .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+  }
+}

@@ -281,7 +281,7 @@ private struct ReportField: View {
       Text(label).font(.subheadline.bold())
       if let hint { Text(hint).font(bodyFont(14, relativeTo: .footnote)) }
       TextField("", text: $value, axis: .vertical).lineLimit(short ? 1...3 : lines)
-        .textFieldStyle(.roundedBorder).focused(typing, equals: label).accessibilityLabel(label)
+        .cardField(bodyFont(16, relativeTo: .body), tall: short ? 48 : 72).focused(typing, equals: label).accessibilityLabel(label)
         .accessibilityHint(hint ?? "").disabled(sending)
         .onChange(of: value) { _, text in
           if text.unicodeScalars.count > limit {

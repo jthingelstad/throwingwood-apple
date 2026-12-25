@@ -203,7 +203,7 @@ import UIKit
   var accountSheet: AccountSheet?
   /// SIGN OUT EVERYWHERE that failed after this device was signed out: said under SIGN
   /// IN until the next sign-in (Codex on #252).
-  var signOutAllFailed: String?
+  var accountSaid: String?
   /// Who waits on `signIn()`, told when the account cards close.
   @ObservationIgnored var signInWaiters: [CheckedContinuation<Bool, Never>] = []
   /// The file's announcement, unless this player closed that exact line (HomeAnnouncement).

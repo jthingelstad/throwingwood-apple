@@ -331,6 +331,7 @@ private struct SetupFace: View {
           .padding(.horizontal, 12).padding(.vertical, 6)
           .frame(maxWidth: .infinity, minHeight: 72 * scale, alignment: .leading)
           .background(Color.setupInk.opacity(pressed ? 0.12 : 0.06), in: RoundedRectangle(cornerRadius: 12))
+          .compositingGroup()
           .opacity(enabled ? 1 : 0.5)
       case .choice(let on, .pill):
         configuration.label.font(.setup(14, .semibold))

@@ -20,41 +20,45 @@ import UIKit
 /// The words, in one place (the web's ACCOUNT_TEXT).
 enum AccountText {
   static var section: String { gameText("Account") }
-  static var signedOut: String { gameText("Optional. An account keeps your profile and your badges. Your email is never shown to other players.") }
+  static var signedOut: String { gameText("Sign in to use your own name, earn badges, keep your pitches and play as you on any device.") }
   static var signIn: String { gameText("SIGN IN") }
   static var sheetTitle: String { gameText("Sign in") }
-  static var sheetLead: String { gameText("We will send a six-digit code to your email. No other player ever sees it.") }
+  static var sheetLead: String { gameText("We send a six-digit code to your email. No player ever sees your email.") }
   static var email: String { gameText("Email") }
-  static var newsletter: String { gameText("Send me the Throwing Wood newsletter") }
-  static var send: String { gameText("SEND") }
+  static var newsletter: String { gameText("Send me the newsletter") }
+  static var send: String { gameText("SEND CODE") }
+  static var notNow: String { gameText("NOT NOW") }
   static var back: String { gameText("BACK") }
-  static var codeTitle: String { gameText("Check your mail") }
+  static var codeTitle: String { gameText("Check your email") }
   static func codeLead(_ email: String) -> String {
-    gameText("We sent a six-digit code to \(email). It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app).")
+    // the web's also offers the mail's link; that signs in a browser, not this app
+    gameText("We sent a code to \(email). Type it here.")
   }
   static var code: String { gameText("Six-digit code") }
   static var verify: String { gameText("SIGN IN") }
-  static var newCode: String { gameText("SEND A NEW CODE") }
+  static var codeWorks: String { gameText("The code works for 15 minutes.") }
+  static var newCode: String { gameText("Send a new one") }
   static func signedInAs(_ email: String) -> String { gameText("Signed in as \(email). No other player sees it.") }
   static var editCard: String { gameText("EDIT PROFILE") }
   static var makeCard: String { gameText("MAKE YOUR PROFILE") }
-  static var noCard: String { gameText("No profile yet.") }
+  static var noCard: String { gameText("No profile yet. Make one so players see your name and king.") }
   static var newsletterRow: String { gameText("Newsletter") }
   static var signOut: String { gameText("SIGN OUT") }
   static var signOutEverywhere: String { gameText("SIGN OUT EVERYWHERE") }
   static var download: String { gameText("DOWNLOAD MY DATA") }
   static var remove: String { gameText("DELETE ACCOUNT") }
   static var removeTitle: String { gameText("Delete your account?") }
-  static var removeLead: String {
-    gameText("This removes your email, your profile and everything kept with them, and takes your address off the newsletter. Matches you played stay, with no link to you. It cannot be undone.")
+  static var removeGoes: String { gameText("Your name, profile, badges and pitches go for good.") }
+  static func removeStays(_ tag: String) -> String {
+    gameText("Games you played stay in the other players' logs under your tag, \(tag).")
   }
-  static var keep: String { gameText("KEEP IT") }
+  static var removeFinal: String { gameText("This can't be undone.") }
+  static var cancel: String { gameText("CANCEL") }
   // SIGN OUT EVERYWHERE asks first, as DELETE ACCOUNT does (the web's #409)
   static var everywhereTitle: String { gameText("Sign out everywhere?") }
   static var everywhereLead: String {
-    gameText("This signs you out on every phone and browser, this one too. Your account and profile stay. Sign in again with your email.")
+    gameText("Every phone and browser signed in as you signs out. Your games and badges stay.")
   }
-  static var stay: String { gameText("STAY SIGNED IN") }
   static func everywhereFailed(_ why: String) -> String {
     gameText("Signed out here. Your other devices may still be signed in: sign in again and try SIGN OUT EVERYWHERE. \(why)")
   }
@@ -88,7 +92,7 @@ enum AccountSheet: Equatable {
   /// The player card editor; `first` right after a first sign-in (LATER, not BACK).
   case card(first: Bool)
   case confirmDelete
-  /// SIGN OUT EVERYWHERE's question (the web's #409): STAY SIGNED IN is the default.
+  /// SIGN OUT EVERYWHERE's question (the web's #409): CANCEL leaves it.
   case confirmSignOutAll
 }
 
@@ -164,7 +168,7 @@ extension GameModel {
   func closeAccountSheet() {
     accountSheet = nil
     account.forgetEnded()
-    if account.signedIn { signOutAllFailed = nil }
+    if account.signedIn { accountSaid = nil }
     let waiting = signInWaiters
     signInWaiters.removeAll()
     for w in waiting { w.resume(returning: account.signedIn) }
@@ -306,23 +310,30 @@ struct ShareSheet: UIViewControllerRepresentable {
   func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
+/// DELETE ACCOUNT's question (the web's `confirmDelete`): what goes, what stays, CANCEL
+/// quiet and DELETE ACCOUNT plain, never marigold.
 struct DeleteAccountCard: View {
   let model: GameModel
   @State private var said = ""
   @State private var busy = false
+  private var lines: [String] {
+    [AccountText.removeGoes, model.account.account?.tag.map(AccountText.removeStays), AccountText.removeFinal].compactMap { $0 }
+  }
   var body: some View {
     CardScreen(width: 420) {
       VStack(alignment: .leading, spacing: 12) {
-        Text(AccountText.removeTitle).cardTitle()
-        Text(AccountText.removeLead).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+        Text(AccountText.removeTitle).cardTitle(28)
+        ForEach(lines, id: \.self) { line in
+          Text(line).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+        }
         AccountStatus(text: said)
       }
     } buttons: {
       ButtonRow {
+        QuietButton(AccountText.cancel) { model.backToProfile() }
+      } trailing: {
         Button(AccountText.remove) { remove() }.buttonStyle(WoodButton())
           .accessibilityIdentifier("account-delete-confirm")
-      } trailing: {
-        Button(AccountText.keep) { model.backToProfile() }.buttonStyle(WoodButton(accent: true))
       }
     }
     .disabled(busy)
@@ -333,6 +344,7 @@ struct DeleteAccountCard: View {
       defer { busy = false }
       do {
         try await model.account.remove()
+        model.accountSaid = gameText("Your account is deleted.")
         model.backToProfile()
       } catch {
         said = AccountWords.of(error)
@@ -341,8 +353,8 @@ struct DeleteAccountCard: View {
   }
 }
 
-/// SIGN OUT EVERYWHERE's question (the web's confirmSignOutAll, #409): STAY SIGNED IN the
-/// default, SIGN OUT EVERYWHERE the go.
+/// SIGN OUT EVERYWHERE's question (the web's confirmSignOutAll, #409): CANCEL quiet,
+/// SIGN OUT EVERYWHERE plain.
 struct SignOutAllCard: View {
   let model: GameModel
   @State private var said = ""
@@ -350,16 +362,16 @@ struct SignOutAllCard: View {
   var body: some View {
     CardScreen(width: 420) {
       VStack(alignment: .leading, spacing: 12) {
-        Text(AccountText.everywhereTitle).cardTitle()
+        Text(AccountText.everywhereTitle).cardTitle(28)
         Text(AccountText.everywhereLead).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
         AccountStatus(text: said)
       }
     } buttons: {
       ButtonRow {
-        Button(AccountText.stay) { model.backToProfile() }.buttonStyle(WoodButton())
+        QuietButton(AccountText.cancel) { model.backToProfile() }
           .accessibilityIdentifier("signout-all-no")
       } trailing: {
-        Button(AccountText.signOutEverywhere) { signOutAll() }.buttonStyle(WoodButton(accent: true))
+        Button(AccountText.signOutEverywhere) { signOutAll() }.buttonStyle(WoodButton())
           .accessibilityIdentifier("signout-all-yes")
       }
     }
@@ -374,7 +386,7 @@ struct SignOutAllCard: View {
       } catch {
         // this device is signed out whatever the api said, so the question has nothing
         // left to do; the other devices may not be: say so on Settings (Codex on #252)
-        model.signOutAllFailed = AccountText.everywhereFailed(AccountWords.of(error))
+        model.accountSaid = AccountText.everywhereFailed(AccountWords.of(error))
       }
       model.backToProfile()
     }
@@ -383,7 +395,39 @@ struct SignOutAllCard: View {
 
 // MARK: - Signing in
 
-/// Email (SEND stays off until the address looks right), the newsletter (unticked), then
+/// The code (the web's `.account-code-boxes`): six boxes over one real field, which takes a
+/// paste and the code the phone offers, the next box ringed in marigold.
+struct SignInCodeBoxes: View {
+  @Binding var code: String
+  let ringed: Bool
+  var body: some View {
+    let typed = Array(code.filter(\.isNumber).prefix(6))
+    HStack(spacing: 8) {
+      ForEach(0..<6, id: \.self) { i in
+        Text(i < typed.count ? String(typed[i]) : " ")
+          .font(displayFont(28, relativeTo: .title)).foregroundStyle(Color.woodInk)
+          .frame(maxWidth: .infinity).frame(height: 56)
+          .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+          .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+          .modifier(PickedRing(on: ringed && i == min(typed.count, 5), radius: TW.controlRadius, offset: 1))
+      }
+    }
+    .accessibilityHidden(true)
+    .overlay {
+      TextField(AccountText.code, text: $code, prompt: Text(verbatim: ""))
+        .textFieldStyle(.plain)
+        .keyboardType(.numberPad).textContentType(.oneTimeCode)
+        .foregroundStyle(.clear).tint(.clear)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .accessibilityIdentifier("signin-code")
+    }
+  }
+}
+
+/// An address no player uses asks before it makes one (CREATE PLAYER), always, as the web
+/// does: a mistyped address made a second, empty player.
+/// Email (SEND CODE stays off until the address looks right), the newsletter (unticked), then
 /// the six-digit code.
 struct SignInCardView: View {
   let model: GameModel
@@ -395,7 +439,6 @@ struct SignInCardView: View {
   @State private var busy = false
   @State private var usingApple = false
   @State private var choice: EmailChoice?
-  @State private var existing = false
   @FocusState private var focus: Field?
   enum Stage { case email, code, create }
   enum Field { case email, code }
@@ -413,8 +456,7 @@ struct SignInCardView: View {
           if !usingApple {
             Text(AccountText.sheetLead).helperText()
             Text(AccountText.email).labelStyle().accessibilityHidden(true)
-            TextField(AccountText.email, text: $email, prompt: fieldPrompt(AccountText.email))
-              .textFieldStyle(.roundedBorder).font(bodyFont(17, relativeTo: .body))
+            TextField(AccountText.email, text: $email, prompt: Text(verbatim: "")).cardField()
               .keyboardType(.emailAddress).textContentType(.emailAddress)
               .textInputAutocapitalization(.never).autocorrectionDisabled()
               .submitLabel(.send).onSubmit(send)
@@ -424,31 +466,35 @@ struct SignInCardView: View {
           }
         case .create:
           Text(gameText("Create a player?")).cardTitle()
-          Text(gameText("No player uses \(email).")).helperText()
+          Text(gameText("No player uses \(email).")).font(bodyFont(15, relativeTo: .body)).foregroundStyle(Color.woodInk)
+            .fixedSize(horizontal: false, vertical: true)
           Text(gameText("Already play? Go back and try the email you used before.")).helperText()
         case .code:
           Text(AccountText.codeTitle).cardTitle()
           Text(AccountText.codeLead(email.trimmingCharacters(in: .whitespaces))).helperText()
-          Text(AccountText.code).labelStyle().accessibilityHidden(true)
-          TextField(AccountText.code, text: $code, prompt: fieldPrompt(AccountText.code))
-            .textFieldStyle(.roundedBorder).font(bodyFont(22, .bold, relativeTo: .title3))
-            .keyboardType(.numberPad).textContentType(.oneTimeCode)
+          SignInCodeBoxes(code: $code, ringed: focus == .code)
             .focused($focus, equals: .code)
-            .accessibilityIdentifier("signin-code")
             .onChange(of: code) { _, typed in
               if AccountInput.validCode(typed), !busy { verify() }
             }
-          QuietButton(AccountText.newCode) {
-            stage = .email
-            code = ""
-            said = ""
+          HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(AccountText.codeWorks).helperText()
+            Button {
+              stage = .email
+              code = ""
+              said = ""
+            } label: {
+              Text(AccountText.newCode).font(bodyFont(15, .bold, relativeTo: .footnote)).underline()
+                .foregroundStyle(Color.woodInk).fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 14).contentShape(Rectangle()).padding(.vertical, -14)
+            }.buttonStyle(.gamePlain)
           }
         }
         AccountStatus(text: said)
       }
     } buttons: {
       ButtonRow {
-        QuietButton(AccountText.back) {
+        QuietButton(stage == .email ? AccountText.notNow : AccountText.back) {
           if stage != .email {
             stage = .email
             choice = nil
@@ -463,7 +509,7 @@ struct SignInCardView: View {
         case .email:
           if !usingApple {
             Button(action: send) { Text(AccountText.send).frame(minWidth: 96) }
-              .buttonStyle(WoodButton(accent: true))
+              .buttonStyle(WoodButton(accent: AccountInput.canSend(email: email)))
               .disabled(busy || !AccountInput.canSend(email: email))
               .accessibilityIdentifier("signin-send")
           }
@@ -483,13 +529,12 @@ struct SignInCardView: View {
 
   private func send() {
     guard !busy, !usingApple, AccountInput.canSend(email: email) else { return }
-    existing = model.appleSignIn || model.appleLink || model.socialOn(.steamPair)
     busy = true
     said = gameText("Sending...")
     Task { @MainActor in
       defer { busy = false }
       do {
-        try await model.account.api.start(email: email, newsletter: newsletter, existing: existing,
+        try await model.account.api.start(email: email, newsletter: newsletter, existing: true,
           language: ScreenWords.shared.language)
         said = ""
         code = ""
@@ -508,7 +553,7 @@ struct SignInCardView: View {
     Task { @MainActor in
       defer { busy = false }
       do {
-        let (account, made) = try await model.account.api.verified(email: email, code: code, existing: existing)
+        let (account, made) = try await model.account.api.verified(email: email, code: code, existing: true)
         model.completeSignIn(account, made: made)
       } catch let proof as EmailChoice {
         choice = proof
