@@ -2567,6 +2567,7 @@
 "three" = "drei";
 "throw for first" = "Eröffnungswurf";
 "throws" = "wirft";
+"today" = "heute";
 "today only" = "nur heute";
 "too long to send" = "zu lang zum Senden";
 "triple" = "Dreifachtreffer";
@@ -2586,6 +2587,7 @@
 "without a game" = "ohne Spiel";
 "won" = "Siege";
 "x{0} in {1} s" = "x{0} in {1} s";
+"yesterday" = "gestern";
 "you" = "du";
 "you play here too" = "du spielst auch hier";
 "you played 1" = "du hast 1 gespielt";

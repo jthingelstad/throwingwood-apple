@@ -2567,6 +2567,7 @@
 "three" = "tres";
 "throw for first" = "lanzamiento inicial";
 "throws" = "lanza";
+"today" = "hoy";
 "today only" = "solo hoy";
 "too long to send" = "demasiado largo para enviarlo";
 "triple" = "triple";
@@ -2586,6 +2587,7 @@
 "without a game" = "sin partida";
 "won" = "ganadas";
 "x{0} in {1} s" = "x{0} en {1} s";
+"yesterday" = "ayer";
 "you" = "tú";
 "you play here too" = "también juegas aquí";
 "you played 1" = "jugaste 1";

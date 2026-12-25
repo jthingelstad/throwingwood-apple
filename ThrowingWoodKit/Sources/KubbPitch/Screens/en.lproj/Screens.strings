@@ -2567,6 +2567,7 @@
 "three" = "three";
 "throw for first" = "throw for first";
 "throws" = "throws";
+"today" = "today";
 "today only" = "today only";
 "too long to send" = "too long to send";
 "triple" = "triple";
@@ -2586,6 +2587,7 @@
 "without a game" = "without a game";
 "won" = "won";
 "x{0} in {1} s" = "x{0} in {1} s";
+"yesterday" = "yesterday";
 "you" = "you";
 "you play here too" = "you play here too";
 "you played 1" = "you played 1";

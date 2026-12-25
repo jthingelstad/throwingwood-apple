@@ -27,8 +27,8 @@ public enum YourPitchesWords {
   public static func dayWords(ms: Int, now: Date = Date(), calendar: Calendar = .current) -> String {
     let at = Date(timeIntervalSince1970: Double(ms) / 1000)
     let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: at), to: calendar.startOfDay(for: now)).day ?? 0
-    if days <= 0 { return "today" }
-    if days == 1 { return "yesterday" }
+    if days <= 0 { return gameText("today") }
+    if days == 1 { return gameText("yesterday") }
     let f = DateFormatter()
     f.calendar = calendar
     f.timeZone = calendar.timeZone
@@ -310,8 +310,8 @@ public enum YouWords {
     guard ms > 0 else { return "" }
     let at = Date(timeIntervalSince1970: Double(ms) / 1000)
     let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: at), to: calendar.startOfDay(for: now)).day ?? 0
-    if days <= 0 { return "today" }
-    if days == 1 { return "yesterday" }
+    if days <= 0 { return gameText("today") }
+    if days == 1 { return gameText("yesterday") }
     let f = DateFormatter()
     f.calendar = calendar
     f.timeZone = calendar.timeZone

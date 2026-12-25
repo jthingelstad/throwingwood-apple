@@ -678,6 +678,8 @@
   "with {0}": {"sv": "med {0}", "de": "mit {0}", "es": "con {0}", "da": "Med {0}", "fr": "Avec {0}", "nl": "Met {0}"},
   "chip": {"sv": "spelmark", "de": "Chip", "es": "ficha", "da": "chip", "fr": "jeton", "nl": "chip"},
   "chips": {"sv": "marker", "de": "Chips", "es": "fichas", "da": "chips", "fr": "jetons", "nl": "chips"},
+  "today": {"sv": "i dag", "de": "heute", "es": "hoy", "da": "i dag", "fr": "aujourd’hui", "nl": "vandaag"},
+  "yesterday": {"sv": "i går", "de": "gestern", "es": "ayer", "da": "i går", "fr": "hier", "nl": "gisteren"},
   "won": {"sv": "vunna", "de": "Siege", "es": "ganadas", "da": "vundet", "fr": "gagnées", "nl": "gewonnen"},
   "you played {0}": {"sv": "dina spel: {0}", "de": "deine Spiele: {0}", "es": "tus partidas: {0}", "da": "Dine spil: {0}", "fr": "Tes parties : {0}", "nl": "Jouw partijen: {0}"},
   "you vs {0}": {"sv": "du mot {0}", "de": "du gegen {0}", "es": "tú contra {0}", "da": "Du mod {0}", "fr": "Toi contre {0}", "nl": "Jij tegen {0}"},
