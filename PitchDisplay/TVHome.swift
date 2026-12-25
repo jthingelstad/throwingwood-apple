@@ -23,7 +23,8 @@ struct TVPlayPage: View {
   @State private var over: Over?
   /// The system picks what lay under a closed card's button first; the page's own pick wins
   /// until then.
-  @State private var settled = Date.distantPast
+  @State private var settled = true
+  @State private var landed: Task<Void, Never>?
   private var covered: Bool { over != nil || model.picking != nil }
   private var modes: [HomeMode] { HomeModes.list(access: model.modes, player: nil) }
   private var mode: HomeMode { model.homeMode.shown(in: modes) }
@@ -64,7 +65,7 @@ struct TVPlayPage: View {
     .onChange(of: model.menuShown) { _, shown in if shown { land() } }
     .onChange(of: focus) { old, new in
       guard let new, !covered else { return }
-      if new != landing, Date() < settled {
+      if new != landing, !settled {
         focus = landing
         return
       }
@@ -82,14 +83,17 @@ struct TVPlayPage: View {
   private func close() { model.playing = false }
 
   private func land() {
-    settled = Date().addingTimeInterval(0.5)
+    landed?.cancel()
+    settled = false
     focus = landing
-    Task { @MainActor in
-      for ms in [80, 300, 700] {
-        try? await Task.sleep(for: .milliseconds(ms))
-        guard !covered else { return }
-        if focus == nil { focus = landing }
+    landed = Task { @MainActor in
+      await FocusHold.until(0.4) {
+        guard !covered, model.menuShown else { return nil }
+        if focus == landing { return true }
+        focus = landing
+        return false
       }
+      if !Task.isCancelled { settled = true }
     }
   }
 
