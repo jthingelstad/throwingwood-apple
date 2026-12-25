@@ -119,12 +119,7 @@ import simd
     spun.spins = SpinTune.spins(from: ["spinner": earlier], to: still.items)
     #expect(SceneLooksTests.pixels(draw(spun)) == SceneLooksTests.pixels(b))
     if look == "bw" {
-      let px = SceneLooksTests.pixels(b)
-      var grey = 0
-      for i in stride(from: 0, to: px.count, by: 4) where !(px[i] == px[i + 1] && px[i + 1] == px[i + 2] && (px[i] == 0 || px[i] == 255)) {
-        grey += 1
-      }
-      #expect(grey == 0)
+      SceneLooksTests.expectBlackAndWhite(SceneLooksTests.pixels(b))
     }
   }
 }

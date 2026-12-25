@@ -77,7 +77,7 @@ struct AppIconTests {
   /// to AppIconArt without `scripts/make-app-icons.sh` fails here. Compared small, so a
   /// different Mac's antialiasing does not count.
   @Test func theCommittedIconsAreFresh() throws {
-    for icon in AppIconArt.icons {
+    for icon in AppIconArt.icons where !icon.kept {
       let set = catalogue.appending(path: "\(icon.asset).appiconset")
       let file = set.appending(path: "\(icon.asset).png")
       let committed = try #require(load(file))

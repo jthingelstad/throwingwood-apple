@@ -142,7 +142,8 @@ struct MoreSceneryTests {
   }
 
   @Test(arguments: [
-    ("court", 0.0, 22.0), ("tournament", 0, 30), ("beach", -6, 10), ("snow", -15, 29), ("mars", -16, 38), ("bw", 0, 40),
+    ("court", 0.0, 22.0), ("tournament", 0, 30), ("beach", -6, 10), ("snow", Winter.sled.x, Winter.sled.y),  // the pines hide the hut from here, as on the web
+    ("mars", -16, 38), ("bw", 0, 40),
   ])
   func theSceneryIsDrawnOnlyWhenAskedFor(_ look: String, _ x: Double, _ y: Double) throws {
     let camera = looking(x, y)
@@ -165,11 +166,7 @@ struct MoreSceneryTests {
     for look in ["court", "bw", "night"] { #expect(!PitchRenderer.sceneryMoves(look), "\(look)") }
   }
 
-  @Test func blackAndWhiteStaysOneBit() throws {
-    let px = try draw("bw", scenery: true, camera: level)
-    for i in stride(from: 0, to: px.count, by: 4) where px[i + 3] == 255 {
-      #expect(px[i] == 0 || px[i] == 255)
-      if px[i] != 0 && px[i] != 255 { break }
-    }
+  @Test func blackAndWhiteStaysBlackAndWhite() throws {
+    SceneLooksTests.expectBlackAndWhite(try draw("bw", scenery: true, camera: level))
   }
 }

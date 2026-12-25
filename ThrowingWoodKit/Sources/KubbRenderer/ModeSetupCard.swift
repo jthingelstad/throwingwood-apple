@@ -179,8 +179,8 @@ struct BeforeCard<Content: View, Foot: View>: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 10) {
           Text((mode.beta ? mode.name + " · " + gameText("Beta") : mode.name).uppercased())
-            .font(.setup(14, .heavy)).tracking(1.1).foregroundStyle(Color.setupInk.opacity(0.7))
-          Text(title).font(.setupDisplay(36)).padding(.bottom, 2)
+            .font(.setup(14, .heavy)).tracking(1.1).foregroundStyle(Color.setupMuted)
+          Text(title).font(.setupDisplay(32)).padding(.bottom, 2)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
           content
@@ -195,7 +195,7 @@ struct BeforeCard<Content: View, Foot: View>: View {
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.setupInk, lineWidth: 3))
         .background(RoundedRectangle(cornerRadius: 14).fill(Color.setupInk).offset(x: 6, y: 6))
         .frame(maxWidth: 420 * HandScale.of)
-        .padding(.horizontal, 12).padding(.vertical, 14)
+        .padding(.horizontal, 24).padding(.vertical, 14)
         .frame(maxWidth: .infinity)
       }
       .scrollBounceBehavior(.basedOnSize)

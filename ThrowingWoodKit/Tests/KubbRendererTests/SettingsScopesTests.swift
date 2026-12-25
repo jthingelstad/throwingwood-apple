@@ -108,10 +108,9 @@ import Testing
     #expect(
       fields.sorted()
         == [
-          // Sign-in methods (SignInMethods.swift): none of the three takes a name
-          #"gameText("Recovery email")"#,  // an address to sign in without Apple, never shown to players
-          #""STEAM-K7QM-3RXT""#,  // the pairing code the Steam game shows, typed to link it
-          #"gameText("Verification code")"#,  // the six digits mailed to the recovery address
+          // Sign-in methods' one box (SignInMethods.swift): an address to sign in without
+          // Apple, or the pairing code the Steam game shows; never a name
+          "label",
           #""""#, "AccountText.cityPrompt", "AccountText.code", "AccountText.email", "JoinWords.label",
           #""""#,  // the PIN's four boxes (MakePitch.swift)
           "PickWords.field", "PlaceWords.townPrompt",
