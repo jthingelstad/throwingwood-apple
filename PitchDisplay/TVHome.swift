@@ -168,14 +168,27 @@ struct TVHome: View {
       HStack(alignment: .bottom) {
         card.frame(width: 620)
         Spacer(minLength: 20)
-        // why nothing started: a pitch the api refused, no connection, an old version
-        if !model.notice.isEmpty {
+        if !model.notice.isEmpty || model.announcement != nil {
           DisplayPlate {
-            Text(model.notice).font(bigText(28, .bold)).foregroundStyle(Color.displayInk)
-              .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 18) {
+              // why nothing started: a pitch the api refused, no connection, an old version
+              if !model.notice.isEmpty {
+                Text(model.notice).font(bigText(28, .bold)).accessibilityIdentifier("tv-notice")
+              }
+              // versions.json's line, plain text, until this TV closes it
+              if let text = model.announcement {
+                Text(verbatim: text).font(bigText(26)).accessibilityIdentifier("tv-announcement")
+                DisplayButton(title: DisplayWords.closeAnnouncement, small: true) {
+                  model.closeAnnouncement()
+                  focus.wrappedValue = mode.locked ? .picture : .play
+                }
+                  .focused(focus, equals: .other("close-announcement"))
+                  .accessibilityIdentifier("close-announcement")
+              }
+            }
+            .foregroundStyle(Color.displayInk).fixedSize(horizontal: false, vertical: true)
           }
           .frame(maxWidth: 520)
-          .accessibilityIdentifier("tv-notice")
           Spacer(minLength: 20)
         }
         if !mode.locked && !mode.resumeOnly { tiles.frame(width: 500) }

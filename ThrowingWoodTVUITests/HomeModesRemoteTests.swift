@@ -50,6 +50,22 @@ import XCTest
     XCTAssertFalse(notice.exists, "the next press took it away")
   }
 
+  /// The site's announcement stands on Home until its CLOSE, and is gone for good.
+  func testTheAnnouncementIsOnHome() {
+    let said = "The 4.0 cup starts on Saturday. Everyone can join. \(Int.random(in: 1000...9999))"
+    start(["ANNOUNCEMENT_REVIEW": said])
+    XCTAssertTrue(app.staticTexts[said].waitForExistence(timeout: 5))
+    picture("announcement")
+    XCTAssertTrue(focus(app, on: app.buttons["tv-watch"]), "past it to the tiles")
+    XCTAssertTrue(focus(app, on: app.buttons["close-announcement"]))
+    remote.press(.select)
+    XCTAssertTrue(app.staticTexts[said].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(homeFocus(app), "back on PLAY")
+    app.terminate()
+    start(["ANNOUNCEMENT_REVIEW": said])
+    XCTAssertFalse(app.staticTexts[said].exists)
+  }
+
   func testLeftAndRightChangeTheMode() {
     start()
     has("tv-play-computer", "Home opens on PLAY")
