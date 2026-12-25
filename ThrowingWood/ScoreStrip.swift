@@ -29,6 +29,8 @@ struct ScoreStrip: View {
   var counts: String? = nil
   /// The pill before that one: WATCH, SLOW MOTION, whose turn it is (`TurnTab`).
   var tab: TurnTab? = nil
+  /// Something is said beside the strip: the camera's key gives it the room.
+  var said = false
   /// Nil: a mode's own menu button stands in its place.
   let menu: (() -> Void)?
   @Environment(\.screenGeometry) private var geometry
@@ -37,10 +39,10 @@ struct ScoreStrip: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 6) {
         plate.frame(maxWidth: 312)
-        if let menu { menuButton(menu) } else { Color.clear.frame(width: 48, height: 1) }
-        #if targetEnvironment(macCatalyst)
-        if geometry.size.width >= 1100 { ViewKey().padding(.leading, 14) }
-        #endif
+        if let menu {
+          // over the strip's own room: MENU stays where it is when the marks come and go
+          menuButton(menu).viewMark(geometry.size.width >= 1100 && !said)
+        } else { Color.clear.frame(width: 48, height: 1) }
         Spacer(minLength: 0)
       }
       if !pillName.isEmpty || !pillLine.isEmpty {
