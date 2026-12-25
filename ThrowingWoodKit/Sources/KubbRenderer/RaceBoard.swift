@@ -216,14 +216,16 @@ extension RaceScore {
     lanes[id]?.place ?? order?.firstIndex(of: id).map { $0 + 1 }
   }
 
-  /// The big time on King Race's end card, and the line under it.
-  func bigTime(me: String?) -> (time: String, under: String?) {
+  /// The big time on King Race's end card, and the line under it: none where nobody has a time
+  /// (you won because the other left, or a race level at the limit), as on the web.
+  func bigTime(me: String?) -> (time: String?, under: String?) {
     let side = me ?? winner ?? "A", other = other(side)
-    guard let mine = lanes[side] else { return ("–", nil) }
+    guard let mine = lanes[side] else { return (nil, nil) }
     let theirs = lanes[other]?.time
     if mine.time != nil { return (RaceWords.finishes(mine.time, theirs).0, nil) }
     if mine.out != nil { return (gameText("Out"), nil) }
-    if how == "time" || theirs == nil { return (RaceWords.clock(limit, digits: 0), nil) }
+    if how == "time" { return (RaceWords.clock(limit, digits: 0), nil) }
+    if theirs == nil { return (nil, nil) }
     guard me != nil else { return (RaceWords.finishes(theirs, nil).0, nil) }
     let got = mine.progress >= kubbs ? gameText("Your king was open") : gameText("You had \(mine.progress) of \(kubbs) kubbs down")
     return (RaceWords.finishes(theirs, nil).0, gameText("\(name(other, me: me))'s time. \(got)."))
@@ -754,10 +756,12 @@ struct RaceFinal: View {
     let big = race.bigTime(me: me)
     VStack(spacing: 4) {
       // a word in place of a time can be long: "Ausgeschieden"
-      ViewThatFits(in: .horizontal) {
-        ForEach(part == .all ? [88, 64, 50, 38, 28] : [56, 44, 34, 28], id: \.self) { InkWord(text: big.time, size: $0, edge: 5) }
+      if let time = big.time {
+        ViewThatFits(in: .horizontal) {
+          ForEach(part == .all ? [88, 64, 50, 38, 28] : [56, 44, 34, 28], id: \.self) { InkWord(text: time, size: $0, edge: 5) }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel(time).accessibilityIdentifier("hand.raceTime")
       }
-      .accessibilityElement(children: .ignore).accessibilityLabel(big.time).accessibilityIdentifier("hand.raceTime")
       if let under = big.under { Text(under).font(.setup(16, .semibold)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
       if let best { Text(best).font(.setup(15, fresh ? .bold : .semibold)).foregroundStyle(fresh ? raceMe : ink) }
     }.frame(maxWidth: part == .all ? .infinity : nil)
