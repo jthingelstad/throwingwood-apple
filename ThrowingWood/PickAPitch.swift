@@ -489,6 +489,7 @@ struct PickAPitch: View {
 
   @ViewBuilder private var footButtons: some View {
     QuietButton(PickWords.yourGames.uppercased()) { model.push(.games) }
+      .padding(.leading, -8)  // its words stand at the list's edge
       .accessibilityIdentifier("home-games")
     // Practice is Home's tile, as on the web: the list's foot has YOUR GAMES and the
     // version alone
@@ -710,16 +711,16 @@ struct PickState<Actions: View>: View {
   let id: String
   @ViewBuilder let actions: () -> Actions
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(title).font(displayFont(20, relativeTo: .headline)).foregroundStyle(Color.woodInk)
+    VStack(alignment: .leading, spacing: 4) {
+      Text(title).font(displayFont(22, relativeTo: .headline)).foregroundStyle(Color.woodInk)
         .fixedSize(horizontal: false, vertical: true)
       if let text {
-        Text(text).font(bodyFont(16, relativeTo: .body)).foregroundStyle(Color.woodInk)
+        Text(text).font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
           .fixedSize(horizontal: false, vertical: true)
       }
-      actions()
+      actions().padding(.top, 6)
     }
-    .padding(.vertical, 14)
+    .padding(.vertical, 10)
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(id)
