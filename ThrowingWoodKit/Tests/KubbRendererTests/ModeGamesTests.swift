@@ -198,8 +198,17 @@ import Testing
     #expect(games.rows("power").map(\.id) == [code + ":1"])
     #expect(games.toFinish("power") == 1)
     #expect(api.asked.contains("games?variant=power&cursor=c1") && api.asked.contains("pitches?variant=power"))
+    // one mode's tab read again leaves the other modes' games
+    let kept = ModeLaunch.directory(player: anna)
+    defer { try? FileManager.default.removeItem(at: kept) }
+    try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
+    ModeGamesStore.add(.init(id: "b1", at: Date(timeIntervalSince1970: 1), brief: ""), to: "baseball", in: kept)
+    games.refresh(["baseball", "power"], player: anna)
+    games.refresh(["power"], player: anna)
+    #expect(games.rows("baseball").map(\.id) == ["b1"])
     // another player, or none: nothing of hers
     games.refresh(["power"], player: nil)
+    #expect(games.rows("baseball").isEmpty)
     #expect(!games.rows("power").contains { $0.id == code + ":1" })
   }
 }

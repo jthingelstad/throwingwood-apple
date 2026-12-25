@@ -257,17 +257,18 @@ struct OnlineModeGames {
   /// The tab's count: those that wait for this player.
   public func toFinish(_ variant: String) -> Int { rows(variant).count { $0.open && $0.yours } }
 
-  /// This device's games again, and nothing of another player's.
+  /// This device's games of these modes again, and nothing of another player's.
   public func refresh(_ variants: [String], player: Account?) {
     if owner != player?.id {
       owner = player?.id
       online = [:]
+      here = [:]
     }
     let directory = ModeLaunch.directory(player: player)
-    here = Dictionary(uniqueKeysWithValues: variants.map {
-      let (games, replays) = ModeGamesStore.done($0, in: directory)
-      return ($0, (ModeGamesStore.kept($0, in: directory), games, replays))
-    })
+    for id in variants {
+      let (games, replays) = ModeGamesStore.done(id, in: directory)
+      here[id] = (ModeGamesStore.kept(id, in: directory), games, replays)
+    }
   }
 
   /// The account's games of a mode. What was there stays when the api does not answer.
