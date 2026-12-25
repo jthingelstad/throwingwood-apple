@@ -1845,6 +1845,8 @@ extension EnvironmentValues { @Entry var handMain = false }
   func move(dx: Int, dy: Int) {
     let targets = targets
     let current = chosen.flatMap { targets.contains($0) ? $0 : nil }
+    // the first press on a card shows its own first button, as the web's does
+    if current == nil, card { return settle() }
     guard let i = FocusStep.next(from: current?.rect, in: targets.map(\.rect), dx: dx, dy: dy) else { return }
     choose(targets[i])
   }
@@ -2835,7 +2837,7 @@ extension Notification.Name {
   /// The fingers on the free camera, and where each was last.
   private var looking: [(touch: UITouch, at: CGPoint)] = []
   private var looks: Bool { shell.info.watcher && !shell.info.over && board.freeOn && running && !shell.paused }
-  private var scrollAt = 0.0
+  private var scrollAt = CGPoint.zero
   private var pad: GCController?
   private var voiceCue: String?
   /// Toppling the king (KingMoment): the picture shakes, KING! over it.
@@ -3256,10 +3258,20 @@ extension Notification.Name {
   }
   @objc private func scrolled(_ wheel: UIPanGestureRecognizer) {
     guard wheel.state == .began || wheel.state == .changed else { return }
-    if wheel.state == .began { scrollAt = 0 }
-    let y = wheel.translation(in: self).y, dy = y - scrollAt
-    scrollAt = y
-    if looks, dy != 0 { board.moveFree { $0.zoomBy(FreeCam.wheel(dy)) } }
+    if wheel.state == .began { scrollAt = .zero }
+    let to = wheel.translation(in: self)
+    var dx = to.x - scrollAt.x, dy = to.y - scrollAt.y
+    scrollAt = to
+    if looks {
+      if dy != 0 { board.moveFree { $0.zoomBy(FreeCam.wheel(dy)) } }
+      return
+    }
+    // sideways walks the stance along the line, as on a Kubb pitch (BoardView.swift)
+    if wheel.modifierFlags.contains(.shift), abs(dy) > abs(dx) { (dx, dy) = (dy, 0) }
+    guard aiming == nil, !choosing, !shell.paused, !blocked, game.mayAim, !game.swinging,
+      let step = StandPad.scrollStep(dx: dx, dy: dy, width: bounds.width, span: board.standSpan)
+    else { return }
+    shell.run { try game.stand(dx: step, dy: 0) }
   }
   #endif
 
@@ -3289,6 +3301,9 @@ extension Notification.Name {
     throwing = nil
     aiming = nil
     steer = .zero
+    #if !os(tvOS)
+    heldKeys.removeAll()
+    #endif
     board.raiseCancel()
     shell.run { try game.interrupt() }
   }
@@ -3369,7 +3384,12 @@ extension Notification.Name {
   }
   private var blocked: Bool { shell.busy || presenting }
   private var hearsBack: Bool {
+    #if os(tvOS)
     BusyBack.heard(busy: shell.busy, presenting: presenting, over: shell.info.ended)
+    #else
+    // Back goes home from the end card (`finished`).
+    BusyBack.heard(busy: shell.busy, presenting: presenting, over: false)
+    #endif
   }
 
   #if targetEnvironment(macCatalyst)

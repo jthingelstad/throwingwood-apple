@@ -118,8 +118,8 @@ struct ModeEnd<Content: View, Paid: View>: View {
     .frame(maxWidth: .infinity, alignment: .trailing)
   }
   @ViewBuilder private var links: some View {
-    Button(action: ways.home.run) { BackLabel(big(gameText("Home"))) }.disabled(ways.home.off)
-      .buttonStyle(SetupLink()).fixedSize().accessibilityIdentifier(ways.home.id)
+    Button(big(gameText("Home")), action: ways.home.run).disabled(ways.home.off)
+      .buttonStyle(SetupLink()).fixedSize().accessibilityIdentifier(ways.home.id).backMark()
     if let games = ways.games {
       Button(big(gameText("Games")), action: games)
         .buttonStyle(SetupButton()).fixedSize().accessibilityIdentifier("hand.games")
@@ -212,8 +212,8 @@ struct ModeEnd<Content: View, Paid: View>: View {
     if let other = ways.other {
       Button(gameText("Play something else"), action: other).buttonStyle(RaceButton()).accessibilityIdentifier("hand.other")
     }
-    Button(action: ways.home.run) { BackLabel(gameText("Home")) }.disabled(ways.home.off)
-      .buttonStyle(RaceButton()).accessibilityIdentifier(ways.home.id)
+    Button(gameText("Home"), action: ways.home.run).disabled(ways.home.off)
+      .buttonStyle(RaceButton()).accessibilityIdentifier(ways.home.id).backMark()
     if let games = ways.games {
       Button(gameText("Games"), action: games).buttonStyle(RaceButton()).accessibilityIdentifier("hand.games")
     }

@@ -103,6 +103,13 @@ public struct BackLabel: View {
 extension View {
   /// The round MENU's key, at its top right corner.
   public func menuMark() -> some View { overlay { InputMark(.menu).offset(x: 20, y: -19) } }
+  /// Back's key before the link that does the same, clear of the link's own line.
+  func backMark() -> some View {
+    HStack(spacing: 0) {
+      InputMark(.back)
+      self
+    }
+  }
   /// The camera's key beside MENU, where a wide window has room for it.
   func viewMark(_ shown: Bool) -> some View {
     overlay(alignment: .leading) { if shown { ViewKey().fixedSize().offset(x: 68) } }
