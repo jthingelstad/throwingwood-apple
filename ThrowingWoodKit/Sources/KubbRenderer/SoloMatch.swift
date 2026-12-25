@@ -205,6 +205,8 @@ public struct MatchNeed: Decodable {
     }
     public let n, of: Int
     public let projectile, label: String
+    /// A kubb thrown again (engine 0.17.0): `n` and `of` count the rethrows.
+    public let rethrow: Bool?
     public let thrower: Player?
     /// The king shot (from the baseline, even in a Kid match).
     public let kingShot: Bool?

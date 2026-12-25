@@ -950,7 +950,7 @@ struct MatchScreen: View {
     if let r = pitch.engineRaising { return HeaderWords.engineRaise(turn: n.turn ?? 1, k: r.k, of: r.of, placed: r.placed) }
     if let line = HeaderWords.handRaise(n)?.line { return line }
     return HeaderWords.line(
-      turn: n.turn ?? 1, n: n.setup?.n, of: n.setup?.of, projectile: n.setup?.projectile,
+      turn: n.turn ?? 1, n: n.setup?.n, of: n.setup?.of, projectile: n.setup?.projectile, rethrow: n.setup?.rethrow,
       at: n.kind == "throw" ? pitch.railAt : nil, thrower: n.kind == "throw" ? n.setup?.thrower : nil)
   }
 

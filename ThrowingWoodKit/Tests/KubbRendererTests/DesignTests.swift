@@ -71,6 +71,7 @@ import Testing
         == "Turn 2 · kubb 1 of 2 · bot · club")
     #expect(SeatWords.isSeatKey("cpu:12") && !SeatWords.isSeatKey("cpu:0") && !SeatWords.isSeatKey("m-abc"))
     #expect(HeaderWords.line(turn: 3, n: 1, of: 4, projectile: "kubb") == "Turn 3 · kubb 1 of 4")
+    #expect(HeaderWords.line(turn: 3, n: 1, of: 1, projectile: "kubb", rethrow: true) == "Turn 3 · rethrow 1 of 1")
     #expect(HeaderWords.line(turn: 5, n: 6, of: 6, projectile: "baton") == "Turn 5 · baton 6 of 6")
     #expect(HeaderWords.line(turn: 1, n: nil, of: nil, projectile: nil) == "Turn 1")
     #expect(

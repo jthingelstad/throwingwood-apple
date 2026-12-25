@@ -1136,7 +1136,7 @@ struct Broadcast: Equatable {
     thrower = (need.setup?.thrower?.name ?? need.side.flatMap { need.teams?[$0] } ?? need.team).map { SeatWords.shown($0, level: need.setup?.thrower?.level ?? level) }
     line = HeaderWords.line(
       turn: need.turn ?? 1, n: need.setup?.n, of: need.setup?.of, projectile: need.setup?.projectile,
-      thrower: need.setup?.thrower)
+      rethrow: need.setup?.rethrow, thrower: need.setup?.thrower)
     // both sides throw for who goes first, so nobody's name is on it
     if need.kind == "togo", replay == nil { both = TogoWords.header }
     if let r = board.result, !board.inFlight { flag = r.headline }

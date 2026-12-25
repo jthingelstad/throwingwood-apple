@@ -26,7 +26,7 @@ public enum SegmentWords {
 /// each side as two numbers on the team colours, with a spoken label; MENU as a word.
 public enum HeaderWords {
   /// "Turn 4 · baton 2 of 6"; an inkast's "Turn 3 · kubb 1 of 4" (as "Kubb 1 of 4" was
-  /// before); with what the thrower aims at when it is not the base kubbs the numbers
+  /// before), and a kubb thrown again, "Turn 3 · rethrow 1 of 1"; with what the thrower aims at when it is not the base kubbs the numbers
   /// show, the web's words (its hud.js headerLine): "Turn 4 · baton 2 of 6 · 2 field
   /// kubbs", "Turn 9 · baton 5 of 6 · at the king" (`at`: the engine's rail, `aimsAt`).
   /// It never says "Watch": the tab over it says who throws. `n` is the throw's
@@ -34,12 +34,13 @@ public enum HeaderWords {
   /// A computer player's throw ends it with " · computer · pro" (`thrower`: the need's
   /// `setup.thrower`, engine 0.17; SeatWords.headerTail).
   public static func line(
-    turn: Int, n: Int?, of: Int?, projectile: String?, at: String? = nil,
+    turn: Int, n: Int?, of: Int?, projectile: String?, rethrow: Bool? = nil, at: String? = nil,
     thrower: MatchNeed.Setup.Player? = nil
   ) -> String {
     var line = gameText("Turn \(turn)")
     if let n, let of {
-      line += gameText(" · \(projectile == "baton" ? gameText("baton") : gameText("kubb")) \(n) of \(of)")
+      let kind = rethrow == true ? gameText("Rethrow").lowercased() : projectile == "baton" ? gameText("baton") : gameText("kubb")
+      line += gameText(" · \(kind) \(n) of \(of)")
     }
     if let at = aimsAt(at) { line += " · " + at }
     // a computer seat on a pitch only, as the web's headerLine: a solo match's computer is

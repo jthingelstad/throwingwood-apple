@@ -172,6 +172,7 @@ import Testing
       #expect(VersionWords.newer(["Ada", "Bo"]).hasPrefix("Ada und Bo haben eine neuere Version"))
       #expect(SeatWords.throwing("Open") == "Open wirft")
       #expect(HeaderWords.aimsAt("FIELD 1") == "1 Feldkubb")
+      #expect(HeaderWords.line(turn: 3, n: 1, of: 2, projectile: "kubb", rethrow: true).contains("erneut werfen 1"))
       #expect(HeaderWords.aimsAt("FIELD 2") == "2 Feldkubbs")
       #expect(HandoffWords.line(batons: 6, kubbs: 1, at: nil) == "Wirf einen Kubb in die andere Hälfte.")
       #expect(HandoffWords.line(batons: 6, kubbs: 0, at: "FIELD 1") == "Sechs Wurfhölzer. Zuerst einen Feldkubb abräumen.")
