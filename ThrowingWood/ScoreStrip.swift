@@ -31,12 +31,16 @@ struct ScoreStrip: View {
   var tab: TurnTab? = nil
   /// Nil: a mode's own menu button stands in its place.
   let menu: (() -> Void)?
+  @Environment(\.screenGeometry) private var geometry
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 6) {
         plate.frame(maxWidth: 312)
         if let menu { menuButton(menu) } else { Color.clear.frame(width: 48, height: 1) }
+        #if targetEnvironment(macCatalyst)
+        if geometry.size.width >= 1100 { ViewKey().padding(.leading, 14) }
+        #endif
         Spacer(minLength: 0)
       }
       if !pillName.isEmpty || !pillLine.isEmpty {
@@ -65,6 +69,7 @@ struct ScoreStrip: View {
       .background(Circle().fill(Color.woodInk).offset(x: 3, y: 3))
       .frame(width: TW.touch, height: TW.touch)
       .contentShape(Circle())
+      .menuMark()
     }
     .buttonStyle(.gamePlain)
     .accessibilityLabel(HeaderWords.menuLabel)

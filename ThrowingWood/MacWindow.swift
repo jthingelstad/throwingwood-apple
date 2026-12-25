@@ -77,8 +77,13 @@ import SwiftUI
   @ObservationIgnored let buttons = NSHashTable<MacButtonTarget>.weakObjects()
   @ObservationIgnored weak var focused: MacButtonTarget?
   @ObservationIgnored let controller = MacController()
-  var usingPad = false
-  var planArc = true
+  /// A controller was used last (the marks on the buttons are its own).
+  var usingPad: Bool { InputMarks.shared.kind.map { $0 != .keys } ?? false }
+  /// Hears the keyboard wherever no text field or pitch does.
+  @ObservationIgnored weak var keys: MacSceneView.Host?
+  /// Whether the pitch is open under the player's hands: no button takes the focus there.
+  @ObservationIgnored var free: () -> Bool = { false }
+  @ObservationIgnored var settling: Task<Void, Never>?
   var showControls = false {
     didSet {
       controller.stopRepeats()
@@ -102,7 +107,7 @@ import SwiftUI
     }
     timing = LatencyCheck(start: time)
   }
-  var layers: [(id: UUID, dismiss: () -> Void)] = []
+  var layers: [(id: UUID, dismiss: () -> Void)] = [] { didSet { settle() } }
   var hasPresentation: Bool { window?.rootViewController?.presentedViewController != nil }
   /// The modes on Home (`ModeCarousel`): what Left and Right do there, and where it is.
   @ObservationIgnored var modes: (area: CGRect, turn: (Int) -> Void)?
@@ -111,6 +116,7 @@ import SwiftUI
     guard dx != 0, dy == 0, layers.isEmpty, let modes else { return false }
     if let focused, targets.contains(focused), !modes.area.contains(CGPoint(x: focused.rect.midX, y: focused.rect.midY)) { return false }
     modes.turn(dx)
+    if !holds { focus(targets.first { $0.rect.width > 120 && modes.area.contains(CGPoint(x: $0.rect.midX, y: $0.rect.midY)) }) }
     return true
   }
   func resetFocus() {
@@ -138,9 +144,60 @@ struct MacSceneView: UIViewRepresentable {
         let interaction = GCEventInteraction()
         interaction.handledEventTypes = .gamepad
         window.rootViewController?.view.addInteraction(interaction)
+        // the mouse moved or pressed: no marks, no focus
+        let hover = UIHoverGestureRecognizer(target: self, action: #selector(moused(_:)))
+        hover.cancelsTouchesInView = false
+        window.addGestureRecognizer(hover)
+      }
+      model.mac.keys = self
+      model.mac.free = { [weak model] in model.map { $0.onPitch && $0.macUnobstructed && $0.pitch?.need?.winner == nil } ?? false }
+      InputMarks.shared.changed = { [weak model] in model?.mac.board?.wake() }
+      for name in [UITextField.textDidEndEditingNotification, UITextView.textDidEndEditingNotification, .handLeftController] {
+        NotificationCenter.default.addObserver(self, selector: #selector(freed), name: name, object: nil)
       }
       model.mac.window = window
       model.mac.placement.attach(scene)
+      listen()
+    }
+
+    private var mouse = CGPoint.zero
+    @objc private func moused(_ hover: UIHoverGestureRecognizer) {
+      let at = hover.location(in: nil)
+      defer { mouse = at }
+      guard hover.state == .changed, hypot(at.x - mouse.x, at.y - mouse.y) > 1, InputMarks.shared.kind != nil else { return }
+      InputMarks.shared.use(nil)
+      model?.mac.resetFocus()
+    }
+    @objc private func freed() { Task { @MainActor [weak self] in self?.listen() } }
+
+    override var canBecomeFirstResponder: Bool { true }
+    /// Someone types in a field.
+    var typing: Bool {
+      Found.responder = nil
+      UIApplication.shared.sendAction(#selector(UIResponder.reportFirst), to: nil, from: nil, for: nil)
+      return Found.responder is any UITextInput
+    }
+    /// Never from a field someone types in, a pitch that plays, or a cover over it all.
+    func listen() {
+      guard window != nil, !isFirstResponder, model?.mac.hasPresentation == false else { return }
+      Found.responder = nil
+      UIApplication.shared.sendAction(#selector(UIResponder.reportFirst), to: nil, from: nil, for: nil)
+      if let taken = Found.responder as? UIView, !(taken is UIWindow), taken.canBecomeFirstResponder { return }
+      becomeFirstResponder()
+    }
+
+    override var keyCommands: [UIKeyCommand]? { KeyTab.commands(#selector(tabbed(_:))) }
+    @objc private func tabbed(_ key: UIKeyCommand) {
+      model?.macKey(key.modifierFlags.contains(.shift) ? .reverse : .tab)
+    }
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+      var rest = presses
+      for press in presses {
+        guard let key = press.key, key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty,
+          let action = MacKey(key.keyCode), model?.macKey(action) == true else { continue }
+        rest.remove(press)
+      }
+      if !rest.isEmpty { super.pressesBegan(rest, with: event) }
     }
   }
 }
@@ -174,6 +231,7 @@ struct MacLayer: ViewModifier {
 }
 
 private struct ButtonFeedback: ViewModifier {
+  var leads = false
   let trigger: () -> Void
   @Environment(MacInput.self) private var input: MacInput?
   @Environment(\.isEnabled) private var enabled
@@ -189,14 +247,12 @@ private struct ButtonFeedback: ViewModifier {
             .allowsHitTesting(false)
         }
         if let input {
-          MacButtonMarker(input: input, trigger: trigger).allowsHitTesting(false)
+          MacButtonMarker(input: input, leads: leads, trigger: trigger).allowsHitTesting(false)
         }
       }
       .onHover { inside in
         hovered = inside
         if inside {
-          input?.resetFocus()
-          input?.usingPad = false
         }
       }
   }
@@ -204,6 +260,7 @@ private struct ButtonFeedback: ViewModifier {
 
 private struct MacButtonMarker: UIViewRepresentable {
   let input: MacInput
+  let leads: Bool
   let trigger: () -> Void
   @Environment(\.isEnabled) private var enabled
   @Environment(\.macLayer) private var layer
@@ -216,6 +273,7 @@ private struct MacButtonMarker: UIViewRepresentable {
   func updateUIView(_ view: MacButtonTarget, context: Context) {
     view.trigger = enabled ? trigger : nil
     view.scope = layer
+    view.leads = leads
   }
   static func dismantleUIView(_ view: MacButtonTarget, coordinator: ()) { view.trigger = nil }
 }
@@ -223,14 +281,19 @@ private struct MacButtonMarker: UIViewRepresentable {
 final class MacButtonTarget: UIView {
   var scope: UUID?
   var trigger: (() -> Void)?
-  var selected = false {
-    didSet {
-      layer.borderColor = UIColor.systemBlue.cgColor
-      layer.cornerRadius = 8
-      layer.borderWidth = selected ? 4 : 0
-    }
+  var leads = false
+  private let ring = ButtonRing()
+  var selected = false { didSet { if selected != oldValue { ring.show(selected, in: self) } } }
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    ring.place(in: self)
   }
   var rect: CGRect { convert(bounds, to: window) }
+  /// Reading order: down the screen, and from the left in a row.
+  func before(_ other: MacButtonTarget) -> Bool {
+    let a = rect, b = other.rect
+    return abs(a.midY - b.midY) > min(a.height, b.height) / 2 ? a.midY < b.midY : a.minX < b.minX
+  }
   var available: Bool {
     guard window != nil, trigger != nil, !bounds.isEmpty else { return false }
     var parent = superview
@@ -247,6 +310,7 @@ import SwiftUI
 
 /// Over a mode's game an iPad's keyboard, or a controller, reaches the app's own buttons too.
 private struct ButtonFeedback: ViewModifier {
+  var leads = false
   let trigger: () -> Void
   func body(content: Content) -> some View { content.handReach(trigger) }
 }
@@ -256,12 +320,14 @@ private struct ButtonFeedback: ViewModifier {
 /// SwiftUI's press handling, accessibility, keyboard activation and disabled appearance.
 protocol GameButtonStyle: PrimitiveButtonStyle {
   associatedtype Appearance: View
+  var leads: Bool { get }
   func makeBody(configuration: ButtonStyleConfiguration) -> Appearance
 }
 extension GameButtonStyle {
+  var leads: Bool { false }
   func makeBody(configuration: PrimitiveButtonStyleConfiguration) -> some View {
     Button(configuration).buttonStyle(GameAppearance(style: self))
-      .modifier(ButtonFeedback(trigger: configuration.trigger))
+      .modifier(ButtonFeedback(leads: leads, trigger: configuration.trigger))
   }
 }
 private struct GameAppearance<Style: GameButtonStyle>: ButtonStyle {

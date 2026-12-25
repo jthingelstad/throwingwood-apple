@@ -50,6 +50,9 @@ struct TrayView: View {
         if let f = hidden ? (press?.plate == p && press?.on == true ? tray.stack()[p] : nil) : frames[p] {
           closed(p, selected: false)
             .frame(width: f.width, height: f.height)
+            #if targetEnvironment(macCatalyst)
+            .modifier(PadPlan(arc: p == .arc))
+            #endif
             .offset(x: f.minX, y: f.minY)
             .opacity(hidden ? 0 : 1)
             .accessibilityHidden(hidden)

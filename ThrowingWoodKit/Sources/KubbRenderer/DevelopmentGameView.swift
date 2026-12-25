@@ -440,10 +440,20 @@ public struct ModeGameView: View {
       _ = room
       #endif
     }
+    else if finished { shell.once { shell.leave(); launch?.exit(false, false) } }
     else if shell.live { shell.paused ? shell.resume() : shell.pause() }
     else if shared { shared = false }
     else if fresh { fresh = false }
     else { launch?.exit(false, false) }
+  }
+
+  /// The end card is up: Back goes home from it, as from Kubb's. The TV's keeps its menu.
+  private var finished: Bool {
+    #if os(tvOS)
+    false
+    #else
+    shell.game != nil && shell.info.ended && !shell.paused
+    #endif
   }
 
   private var title: String {
@@ -1437,7 +1447,7 @@ public struct ModeGameView: View {
           #if !os(tvOS)
           let beside = info.race?.many == nil && RaceHeader.Sizes.low(shell.size)
           if info.race != nil, !info.lesson, shell.foot?.wide != nil, !beside {
-            MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu")
+            MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu").viewMark(shell.size.width >= 1100 && !info.asks && info.said == 0)
           }
           #endif
           HandHeader(info: info, short: shell.size.height < 640, room: shell.size.width - 96, clock: { game.clock.ms }, play: game.clock.many, awayLanes: shell.room?.awayLanes ?? [], strip: strip)
@@ -1454,11 +1464,11 @@ public struct ModeGameView: View {
             // beside the score's own plate, as Kubb's is
             .overlay(alignment: .topLeading) {
               if beside, info.race != nil, !info.lesson, shell.foot?.wide != nil {
-                MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu").offset(x: RaceHeader.Sizes.lowClock + 6)
+                MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu").viewMark(shell.size.width >= 1100 && !info.asks && info.said == 0).offset(x: RaceHeader.Sizes.lowClock + 6)
               }
               if let plate = info.plate {
                 GeometryReader { area in
-                  MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu")
+                  MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu").viewMark(shell.size.width >= 1100 && !info.asks && info.said == 0)
                     .offset(x: min(plate, area.size.width - 54) + 6, y: info.strip == nil ? 0 : 8)
                 }
               }
@@ -1470,7 +1480,7 @@ public struct ModeGameView: View {
             .buttonStyle(HandButton())
             .frame(width: 56)
             .accessibilityLabel(gameText("Menu"))
-            .accessibilityIdentifier("hand.menu")
+            .accessibilityIdentifier("hand.menu").viewMark(shell.size.width >= 1100 && !info.asks && info.said == 0)
             // A disabled button keeps the focus, and the board cannot take it from there:
             // Select would throw nothing. One that goes away gives it up, so this is another
             // button once a throw is ready, and once a card or other buttons ask something:
@@ -1479,7 +1489,7 @@ public struct ModeGameView: View {
             .id(info.canThrow || info.asks)
           #else
           if info.plate == nil, info.race == nil || info.lesson || shell.foot?.wide == nil {
-            MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu")
+            MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu").viewMark(shell.size.width >= 1100 && !info.asks && info.said == 0)
           }
           #endif
         }
@@ -1775,6 +1785,7 @@ struct HandMarker: UIViewRepresentable {
     let view = HandTarget()
     view.isUserInteractionEnabled = false
     focus?.buttons.add(view)
+    DispatchQueue.main.async { [weak focus] in focus?.settle() }
     return view
   }
   func updateUIView(_ view: HandTarget, context: Context) {
@@ -1788,28 +1799,11 @@ struct HandMarker: UIViewRepresentable {
 final class HandTarget: UIView {
   var trigger: (() -> Void)?
   var main = false, card = false
-  /// Thick black with a light line round it: one or the other shows on yellow, on cream and
-  /// on a dark scene.
-  private lazy var halo: CALayer = {
-    let line = CALayer()
-    line.borderColor = UIColor.white.cgColor
-    line.borderWidth = 3
-    line.cornerRadius = 10
-    layer.addSublayer(line)
-    return line
-  }()
-  var chosen = false {
-    didSet {
-      layer.borderColor = UIColor.black.cgColor
-      layer.cornerRadius = 7
-      layer.borderWidth = chosen ? 5 : 0
-      halo.isHidden = !chosen
-    }
-  }
+  private let ring = ButtonRing()
+  var chosen = false { didSet { if chosen != oldValue { ring.show(chosen, in: self) } } }
   override func layoutSubviews() {
     super.layoutSubviews()
-    halo.frame = bounds.insetBy(dx: -3, dy: -3)
-    halo.isHidden = !chosen
+    ring.place(in: self)
   }
   var rect: CGRect { convert(bounds, to: nil) }
 }
@@ -1854,6 +1848,23 @@ extension EnvironmentValues { @Entry var handMain = false }
     guard let i = FocusStep.next(from: current?.rect, in: targets.map(\.rect), dx: dx, dy: dy) else { return }
     choose(targets[i])
   }
+
+  /// A card is up while a keyboard or a controller is in use: its own first button has the
+  /// focus (the web's `takeFocus`).
+  func settle() {
+    guard InputMarks.shared.kind != nil, card, !holds else { return }
+    let targets = targets
+    if let first = targets.first(where: \.main) ?? targets.min(by: { FocusStep.before($0.rect, $1.rect) }) { choose(first) }
+  }
+  /// Tab: the next one down the screen, round the end.
+  func step(_ by: Int) {
+    let all = targets.sorted { FocusStep.before($0.rect, $1.rect) }
+    guard !all.isEmpty else { return }
+    let at = chosen.flatMap { all.firstIndex(of: $0) }
+    choose(all[at.map { ($0 + by + all.count) % all.count } ?? (all.firstIndex(where: \.main) ?? (by > 0 ? 0 : all.count - 1))])
+  }
+  /// One chosen with Tab: Space and Return are that one's.
+  var holds: Bool { chosen.map { targets.contains($0) } ?? false }
 
   func press() {
     let targets = targets
@@ -2077,6 +2088,7 @@ public struct MenuCircle: View {
       .background(Circle().fill(Color.setupInk).offset(x: 3, y: 3))
       .frame(width: 48, height: 48)
       .contentShape(Circle())
+      .menuMark()
     }
     .buttonStyle(.plain)
     .handReach(press)
@@ -2816,6 +2828,8 @@ extension Notification.Name {
   private var press = PitchPress.aim
   private var pressedAt = CGPoint.zero, dragged = false
   /// A direction held while a punishment kubb is placed, and the last one a card had.
+  /// The sticks as they are held on this player's throw, and the slider the D-pad turns.
+  private var padAim = CGVector.zero, padStand = CGVector.zero
   private var steer = CGVector.zero, crossing: [Bool: CGVector] = [:]
   private var throwing: UITouch?
   /// The fingers on the free camera, and where each was last.
@@ -2972,6 +2986,7 @@ extension Notification.Name {
   private func release() {
     clearPad()
     steer = .zero
+    (padAim, padStand) = (.zero, .zero)
     crossing = [:]
     #if !os(tvOS)
     shell.focus.clear()
@@ -3007,6 +3022,12 @@ extension Notification.Name {
       board.sideView(size: bounds.size, safe: safe)
     }
     shell.run {
+      #if !os(tvOS)
+      if game.mayAim, !game.swinging {
+        if padAim != .zero { try game.nudge(CGVector(dx: padAim.dx * 120 * delta, dy: padAim.dy * 120 * delta)) }
+        if padStand != .zero { try game.stand(dx: padStand.dx * 2.5 * delta, dy: -padStand.dy * 2.5 * delta) }
+      }
+      #endif
       if steer != .zero, game.placing {
         try board.nudgePunishment(by: CGVector(dx: steer.dx * 120 * delta, dy: steer.dy * 120 * delta))
       }
@@ -3089,7 +3110,7 @@ extension Notification.Name {
     // somebody else's throw: the button says WATCH, and is no button (a room's display has none)
     if !screened, !game.canThrow, board.watchesThrow, !board.wideOn, shell.info.race == nil, game.replay == nil {
       LookHint.draw(in: c, button, words: ThrowHud.watchWords, gold: false, wide: WideLayout.isWide(bounds.size),
-                    skin: SceneSkin.of(board.scene.look))
+                    skin: SceneSkin.of(board.scene.look), keyed: false)
     }
     #endif
     guard game.mayAim else { return }
@@ -3306,6 +3327,24 @@ extension Notification.Name {
     default: nil
     }
   }
+  private var heldKeys = Set<UIKeyboardHIDUsage>()
+  /// Page Up and Page Down: the kubb before and the one after.
+  private func page(_ code: UIKeyboardHIDUsage) -> Int? {
+    code == .keyboardPageUp ? -1 : code == .keyboardPageDown ? 1 : nil
+  }
+  private func stand(_ code: UIKeyboardHIDUsage) -> CGVector? {
+    switch code {
+    case .keyboardA: CGVector(dx: -1, dy: 0)
+    case .keyboardD: CGVector(dx: 1, dy: 0)
+    case .keyboardW: CGVector(dx: 0, dy: 1)
+    case .keyboardS: CGVector(dx: 0, dy: -1)
+    default: nil
+    }
+  }
+  /// V and a controller's top button: a watcher's camera, or this player's own.
+  private func view() {
+    if shell.info.watcher { shell.watchWide.toggle() } else { board.flipWhole() }
+  }
   private func arrow(_ press: UIPress) -> CGVector? {
     switch press.key?.keyCode {
     case .keyboardLeftArrow: CGVector(dx: -1, dy: 0)
@@ -3333,13 +3372,27 @@ extension Notification.Name {
     BusyBack.heard(busy: shell.busy, presenting: presenting, over: shell.info.ended)
   }
 
+  #if targetEnvironment(macCatalyst)
+  /// Tab is a command that comes first, or the system moves its own focus with it.
+  override var keyCommands: [UIKeyCommand]? { listening && !presenting ? KeyTab.commands(#selector(tabbed(_:))) : nil }
+  @objc private func tabbed(_ key: UIKeyCommand) {
+    InputMarks.shared.use(.keys)
+    if !blocked, !game.swinging { shell.focus.step(key.modifierFlags.contains(.shift) ? -1 : 1) }
+  }
+  #endif
+
   override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
     guard listening, !presenting else { super.pressesBegan(presses, with: event); return }
+    #if targetEnvironment(macCatalyst)
+    if presses.contains(where: { $0.key != nil }) { InputMarks.shared.use(.keys) }
+    #endif
     for press in presses {
       guard let key = press.key, key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty else {
         super.pressesBegan([press], with: event)
         continue
       }
+      // held down, a key repeats: Back and the camera answer the first press only
+      if [.keyboardEscape, .keyboardV].contains(key.keyCode), !heldKeys.insert(key.keyCode).inserted { continue }
       if key.keyCode == .keyboardEscape {
         if hearsBack, !shell.paused, game.moments.reading { game.moments.read(false) }
         else if hearsBack, !shell.paused, game.moments.skip() { continue }
@@ -3347,15 +3400,21 @@ extension Notification.Name {
       } else if blocked {
         super.pressesBegan([press], with: event)
       } else if let way = arrow(press) {
-        if !steer(way), game.mayAim {
-          shell.run { try game.direction(way.dx + way.dy < 0 ? -1 : 1, at: press.timestamp, size: bounds.size) }
+        if !steer(way) {
+          shell.focus.clear()
+          shell.run { try game.nudge(CGVector(dx: way.dx * 5, dy: way.dy * 5)) }
         }
-      } else if key.keyCode == .keyboardV, shell.info.watcher, !choosing {
-        shell.watchWide.toggle()
+      } else if key.keyCode == .keyboardV, !choosing, !shell.paused {
+        view()
+      } else if let step = page(key.keyCode), !choosing, !shell.paused {
+        shell.run { try game.step(step, size: bounds.size) }
+      } else if let way = stand(key.keyCode), !choosing, !shell.paused {
+        shell.run { try game.stand(dx: way.dx * StandPad.keyStep, dy: way.dy * StandPad.keyStep) }
       } else if let (arc, step) = plan(key.keyCode), game.mayAim, !game.swinging, game.lesson == nil, !choosing {
         shell.run { try board.adjustPlan(arc: arc, step: step) }
       } else if let button = self.key(press) {
         if choosing || !game.canThrow { proceed() }
+        else if !game.swinging, shell.focus.holds { shell.focus.press() }
         else if !shell.paused { shell.run { try game.down(button, at: press.timestamp) } }
       } else {
         super.pressesBegan([press], with: event)
@@ -3389,6 +3448,7 @@ extension Notification.Name {
   override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
     for press in presses {
       #if !os(tvOS)
+      if let code = press.key?.keyCode { heldKeys.remove(code) }
       if arrow(press) != nil { steer = .zero }
       #endif
       if let button = key(press) { game.up(button) }
@@ -3405,6 +3465,8 @@ extension Notification.Name {
       inputs.buttonB.pressedChangedHandler = nil
       inputs.buttonMenu.pressedChangedHandler = nil
       inputs.leftThumbstick.valueChangedHandler = nil
+      inputs.rightThumbstick.valueChangedHandler = nil
+      for button in [inputs.buttonY, inputs.leftShoulder, inputs.rightShoulder] { button.pressedChangedHandler = nil }
       #endif
     }
     if pad != nil {
@@ -3413,6 +3475,11 @@ extension Notification.Name {
       game.up(.remoteDirection)
     }
     pad = nil
+  }
+  private func padUsed(_ device: GCController) {
+    #if targetEnvironment(macCatalyst)
+    InputMarks.shared.use(InputMarks.family(device))
+    #endif
   }
   @objc private func padsChanged() {
     clearPad()
@@ -3430,6 +3497,7 @@ extension Notification.Name {
           #endif
           let time = device.physicalInputProfile.lastEventTimestamp
           guard down else { self.game.up(button); return }
+          self.padUsed(device)
           #if !os(tvOS)
           if self.blocked { return }
           if self.choosing || !self.game.canThrow {
@@ -3462,18 +3530,43 @@ extension Notification.Name {
         }
       }
     }
+    func pressed(_ control: GCControllerButtonInput, _ act: @escaping (HandBoard) -> Void) {
+      control.pressedChangedHandler = { [weak self, weak device] _, _, down in
+        MainActor.assumeIsolated {
+          guard down, let self, let device, self.pad === device, self.input.accepts(generation), !self.blocked,
+            !self.choosing, !self.shell.paused else { return }
+          self.padUsed(device)
+          act(self)
+        }
+      }
+    }
+    pressed(inputs.buttonY) { $0.view() }
+    pressed(inputs.leftShoulder) { board in board.shell.run { try board.game.step(-1, size: board.bounds.size) } }
+    pressed(inputs.rightShoulder) { board in board.shell.run { try board.game.step(1, size: board.bounds.size) } }
+    inputs.rightThumbstick.valueChangedHandler = { [weak self, weak device] _, x, y in
+      MainActor.assumeIsolated {
+        guard let self, let device, self.pad === device, self.input.accepts(generation) else { return }
+        let still = hypot(x, y) < 0.35 || self.blocked || self.choosing || self.shell.paused
+        self.padStand = still ? .zero : CGVector(dx: Double(x), dy: -Double(y))
+        if !still { self.padUsed(device) }
+      }
+    }
     // The stick aims and moves about, but a nudge of it in a swing is never a press.
     for (input, stick) in [(inputs.dpad, false), (inputs.leftThumbstick, true)] {
       input.valueChangedHandler = { [weak self, weak device] _, x, y in
         MainActor.assumeIsolated {
           guard let self, let device, self.pad === device, self.input.accepts(generation), !self.blocked else { return }
-          let time = device.physicalInputProfile.lastEventTimestamp
+          let aims = stick && !self.choosing && !self.shell.paused && !self.game.placing && hypot(x, y) >= 0.35
+          self.padAim = aims ? CGVector(dx: Double(x), dy: -Double(y)) : .zero
           let way = abs(x) > 0.5 ? CGVector(dx: x > 0 ? 1 : -1, dy: 0) : abs(y) > 0.5 ? CGVector(dx: 0, dy: y > 0 ? -1 : 1) : .zero
           guard way != self.crossing[stick, default: .zero] else { return }
           self.crossing[stick] = way
+          self.padUsed(device)
           if self.steer(way) { return }
-          if stick && self.game.swinging || self.shell.paused { return }
-          self.shell.run { try self.game.direction(Int(way.dx + way.dy), at: time, size: self.bounds.size) }
+          if stick || self.shell.paused || !self.game.mayAim || self.game.swinging || self.game.lesson != nil { return }
+          // the D-pad: up and down pick ARC or TILT, left and right change it
+          if way.dy != 0 { InputMarks.shared.arc = way.dy < 0 }
+          else if way.dx != 0 { self.shell.run { try self.board.adjustPlan(arc: InputMarks.shared.arc, step: Int(way.dx)) } }
         }
       }
     }

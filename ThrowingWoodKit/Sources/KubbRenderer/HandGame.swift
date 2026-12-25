@@ -655,6 +655,20 @@ struct BaseballScore: Decodable, Equatable {
     try board.stepTarget(delta, size: size)
   }
 
+  /// The arrow keys and the left stick (INPUTS.md): the target a little that way, in points.
+  func nudge(_ by: CGVector) throws {
+    guard mayAim, !swinging, lesson == nil else { return }
+    hand = nil
+    try board.nudgeAim(by: by)
+  }
+
+  /// W A S D and the right stick: where the player stands, in metres (up is towards the pitch).
+  func stand(dx: Double, dy: Double) throws {
+    guard mayAim, !swinging, lesson == nil else { return }
+    hand = nil
+    try board.standStep(dx: dx, dy: dy)
+  }
+
   func aim(_ point: CGPoint, size: CGSize) throws {
     guard mayAim, !swinging, lesson == nil else { return }
     hand = nil

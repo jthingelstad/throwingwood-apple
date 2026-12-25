@@ -1,6 +1,7 @@
 #if targetEnvironment(macCatalyst)
 import GameController
 import KubbPitch
+import KubbRenderer
 import SwiftUI
 
 /// Buttons are edge triggered. Only directions repeat, with a neutral zone and a
@@ -14,7 +15,6 @@ import SwiftUI
 
   private weak var model: GameModel?
   private var controller: GCController?
-  var selectGlyph: String { controller?.extendedGamepad?.buttonA.sfSymbolsName ?? "a.circle" }
   var selectName: String { controller?.extendedGamepad?.buttonA.localizedName ?? "A" }
   private var held: [Axis: Action] = [:]
   private var repeats: [Axis: Task<Void, Never>] = [:]
@@ -84,7 +84,7 @@ import SwiftUI
       for axis in [pad.dpad, pad.leftThumbstick, pad.rightThumbstick] { axis.valueChangedHandler = nil }
     }
     controller = nil
-    model?.mac.usingPad = false
+    if model?.mac.usingPad == true { InputMarks.shared.use(nil) }
   }
 
   private func move(_ axis: Axis, x: Float, y: Float) {
@@ -113,7 +113,7 @@ import SwiftUI
           window.windowScene?.activationState == .foregroundActive,
           model.error == nil, model.notice == nil, model.update != .updateToKeepPlaying else { return }
     let input = model.mac
-    input.usingPad = true
+    InputMarks.shared.use(InputMarks.family(controller))
     if input.showControls {
       switch action {
       case .back, .menu: input.showControls = false
@@ -164,12 +164,7 @@ extension MacInput {
   /// or column. Use live window rectangles so resizing needs no second layout map.
   func moveFocus(dx: Int, dy: Int) {
     let choices = targets
-    guard let current = focused, choices.contains(current) else {
-      focus(choices.filter { $0.rect.intersects(window?.bounds ?? .zero) }.min {
-        ($0.rect.midY, $0.rect.midX) < ($1.rect.midY, $1.rect.midX)
-      })
-      return
-    }
+    guard let current = focused, choices.contains(current) else { return takeFocus() }
     let from = current.rect
     func score(_ target: MacButtonTarget) -> CGFloat {
       let rect = target.rect
@@ -181,6 +176,38 @@ extension MacInput {
       return ahead + across * 0.5 + max(0, across - room) * 4
     }
     if let target = choices.min(by: { score($0) < score($1) }), score(target).isFinite { focus(target) }
+  }
+
+  /// One button chosen with the keyboard or a controller, and still there.
+  var holds: Bool { focused.map { targets.contains($0) } ?? false }
+
+  /// The screen's own first button: its go button, else the topmost.
+  func takeFocus() {
+    guard !holds else { return }
+    let seen = targets.filter { $0.rect.intersects(window?.bounds ?? .zero) }.sorted { $0.before($1) }
+    focus(seen.first { $0.leads } ?? seen.first)
+  }
+
+  /// Tab: the next button down the screen, round the end.
+  func stepFocus(_ by: Int) {
+    guard let focused, holds else { return takeFocus() }
+    let all = targets.sorted { $0.before($1) }
+    guard let at = all.firstIndex(of: focused) else { return }
+    focus(all[(at + by + all.count) % all.count])
+  }
+
+  /// A screen has changed: the keys are heard again, and with a keyboard or a controller in
+  /// use its first button has the focus.
+  func settle() {
+    settling?.cancel()
+    settling = Task { @MainActor [weak self] in
+      for wait in [60, 300, 600] {
+        do { try await Task.sleep(for: .milliseconds(wait)) } catch { return }
+        guard let self else { return }
+        self.keys?.listen()
+        if InputMarks.shared.kind != nil, !self.free(), self.keys?.typing != true { self.takeFocus() }
+      }
+    }
   }
 
   func focus(_ target: MacButtonTarget?) {

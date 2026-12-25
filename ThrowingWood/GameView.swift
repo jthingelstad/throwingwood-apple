@@ -41,6 +41,8 @@ struct Plate: ViewModifier {
 /// screen, last in its row): display capitals at 20, 48 pt tall.
 struct WoodButton: GameButtonStyle {
   var accent = false
+  /// A card's go button has the focus first (the web's `takeFocus`).
+  var leads: Bool { accent }
   /// pt each side of the words (a button that must keep to a frame takes less)
   var side: CGFloat = 14
   /// White, on a tab's page (the web's `.lk-big`); a card's are paper.
@@ -236,7 +238,12 @@ struct GameView: View {
     .onChange(of: model.screen) {
       model.mac.resetFocus()
       model.mac.controller.stopRepeats()
+      model.mac.settle()
     }
+    .onChange(of: model.homePath.count) { model.mac.resetFocus(); model.mac.settle() }
+    .onChange(of: model.homeTab) { model.mac.settle() }
+    .onChange(of: model.settingsOver) { model.mac.resetFocus(); model.mac.settle() }
+    .onChange(of: model.modeLaunch == nil) { model.mac.settle() }
     .onChange(of: phase) { if phase != .active { model.mac.placement.save() } }
     #endif
     #if (targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)) && !KUBB_FIELD_PREVIEW
@@ -294,7 +301,7 @@ struct GameView: View {
             switch wanted {
             case .bot(let speed, let skip): AnyView(BotButtons(pitch: pitch, speed: speed, skip: skip))
             case .skip(let skip):
-              AnyView(Button(action: skip) { Text(gameText("SKIP")) }
+              AnyView(Button(action: skip) { HStack(spacing: 8) { InputMark(nil); Text(gameText("SKIP")) } }
                 .buttonStyle(WoodButton()).accessibilityLabel(gameText("Skip playback")))
             case .placing(let need, let bar, let run): AnyView(PlacingPanel(pitch: pitch, n: need, bar: bar, perform: run))
             case .placingOne(let team, let left, let bar, let place): AnyView(PlaceOnePanel(team: team, left: left, bar: bar, place: place))

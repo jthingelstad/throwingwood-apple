@@ -283,7 +283,7 @@ import UIKit
       pad.dpad.setValueForXAxis(0, yAxis: -1)
       try await Task.sleep(for: .milliseconds(100))
       pad.dpad.setValueForXAxis(0, yAxis: 0)
-      guard !input.planArc else { throw Failure.controller }
+      guard !InputMarks.shared.arc else { throw Failure.controller }
       try await press(pad.rightTrigger)
       guard model.throwStep == "power" else { throw Failure.trigger }
       try await press(pad.buttonMenu)
