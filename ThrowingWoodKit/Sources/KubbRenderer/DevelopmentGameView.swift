@@ -1846,7 +1846,7 @@ extension EnvironmentValues { @Entry var handMain = false }
     let targets = targets
     let current = chosen.flatMap { targets.contains($0) ? $0 : nil }
     // the first press on a card shows its own first button, as the web's does
-    if current == nil, card { return settle() }
+    if current == nil, card, InputMarks.shared.kind != nil { return settle() }
     guard let i = FocusStep.next(from: current?.rect, in: targets.map(\.rect), dx: dx, dy: dy) else { return }
     choose(targets[i])
   }
@@ -3477,6 +3477,10 @@ extension Notification.Name {
   }
 
   private func clearPad() {
+    #if !os(tvOS)
+    // a stick held as the controller went would aim or walk on for good
+    (padAim, padStand) = (.zero, .zero)
+    #endif
     if let inputs = pad?.extendedGamepad {
       inputs.buttonA.pressedChangedHandler = nil
       inputs.rightTrigger.pressedChangedHandler = nil
