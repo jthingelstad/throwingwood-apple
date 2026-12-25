@@ -15,6 +15,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
+import { webFile } from "./web-file.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -24,7 +25,7 @@ const web = resolve(
     ? process.argv[arg + 1]
     : (process.env.KUBB_WEB ?? join(root, "..", "throwingwood-web")),
 );
-const fromWeb = (p) => import(pathToFileURL(join(web, p)).href);
+const fromWeb = (p) => import(pathToFileURL(webFile(join(web, p))).href);
 const share = await fromWeb("src/net/share.js");
 const { Engine } = await fromWeb("src/engine/index.js");
 const { useRoomEngine, LOG_BUDGET } = await fromWeb("src/net/lobby.js");

@@ -10,10 +10,11 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { webFile } from "./web-file.mjs";
 
 const [web, out, ...only] = process.argv.slice(2);
 if (!web || !out) throw Error("usage: store-scenes.mjs <web checkout> <folder> [name ...]");
-const { Engine } = await import(pathToFileURL(join(resolve(web), "src/engine/index.js")));
+const { Engine } = await import(pathToFileURL(webFile(join(resolve(web), "src/engine/index.js"))));
 const engines = fileURLToPath(new URL("../ThrowingWoodKit/Sources/KubbEngine/Engines/", import.meta.url));
 const newest = readdirSync(engines).filter((n) => /^\d+\.\d+$/.test(n))
   .sort((a, b) => a.localeCompare(b, "en", { numeric: true })).at(-1);
