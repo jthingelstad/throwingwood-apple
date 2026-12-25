@@ -29,9 +29,21 @@ import SwiftUI
       guard let self, let scene, self.scene === scene else { return }
       if !scene.isFullScreen, let value = UserDefaults.standard.string(forKey: Self.frameKey) {
         let saved = NSCoder.cgRect(for: value)
-        if Self.usable(saved), saved != scene.effectiveGeometry.systemFrame {
-          // WindowServer accounts for unavailable displays and the visible work area.
-          scene.requestGeometryUpdate(.Mac(systemFrame: saved)) { _ in }
+        if Self.usable(saved) {
+          // The scene's own default size lands a moment after the first request and undoes it:
+          // asked for until it has held twice, two seconds at most. WindowServer accounts for
+          // unavailable displays and the visible work area, so it may never hold.
+          var held = 0
+          for _ in 0..<10 where held < 2 {
+            if scene.effectiveGeometry.systemFrame == saved {
+              held += 1
+            } else {
+              held = 0
+              scene.requestGeometryUpdate(.Mac(systemFrame: saved)) { _ in }
+            }
+            try? await Task.sleep(for: .milliseconds(200))
+            guard self.scene === scene, !scene.isFullScreen else { break }
+          }
         }
       }
       self.ready = true
