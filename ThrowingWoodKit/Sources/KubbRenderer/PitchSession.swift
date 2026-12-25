@@ -938,7 +938,8 @@ public final class PitchSession {
         onFeedback?(PitchFeedback(haptic: .win))
       }
       let keepCursor = keep && cursor != nil
-        && ((previous?.kind == "punish" && v.need.kind == "punish")
+        // (not across a turn of the view: the spot is in the frame it was given in)
+        && ((previous?.kind == "punish" && v.need.kind == "punish" && previous?.frame == v.need.frame)
           || (placeAsked != nil && previous?.variant?.baseball?.place == placeAsked))
       if !keepCursor {
         placement = nil

@@ -821,7 +821,9 @@ struct MatchScreen: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
               if cpuRowWidth != $0 { cpuRowWidth = $0 }
             }
-        } else if playing {
+        } else if playing, model.result == nil {
+          // gone once the verdict is up, as the web's: nothing is left to skip, and a long
+          // verdict's words reach its corner
           tool(gameText("SKIP"), label: gameText("Skip playback")) {
             if let online { try online.skip() } else { try pitch.skipPlayback() }
           }
@@ -1090,7 +1092,7 @@ struct MatchScreen: View {
         Spacer()
         BotButtons(pitch: pitch, speed: Bindable(model).cpuSpeed) { model.perform { try pitch.skipComputer() } }
       }
-    } else if playing {
+    } else if playing, model.result == nil {
       // the bottom corner at the right (the web's `.look-bar .skip-btn`)
       HStack {
         Spacer()
