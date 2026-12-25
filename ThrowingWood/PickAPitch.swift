@@ -812,7 +812,7 @@ struct TagChip: View {
 // MARK: - A wide window's cards
 
 /// A scene's picture across a card, 2:1, framed in ink.
-private struct CardPicture: View {
+struct CardPicture: View {
   let model: GameModel
   let scene: String
   var body: some View {
@@ -831,7 +831,7 @@ private struct CardPicture: View {
 
 /// A card's plate: white in a 3 pt ink line with a hard ink shadow (the web's wide
 /// `.pick-row`).
-private struct CardPlate: ViewModifier {
+struct CardPlate: ViewModifier {
   func body(content: Content) -> some View {
     content
       .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 6)

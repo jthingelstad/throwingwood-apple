@@ -108,6 +108,8 @@ import UIKit
   var headerBottom: CGFloat?
   /// The pitch whose look-around line has been said (FreeViewControls).
   var lookedAround: ObjectIdentifier?
+  /// When that hint first showed for a pitch: its time runs on while the view comes and goes.
+  @ObservationIgnored var lookHintSince: (pitch: ObjectIdentifier, at: Date)?
   /// The score strip's height on a wide screen (MatchScreen measures it): it places the
   /// parts under it (MatchLook.wide).
   var stripHeight: CGFloat?

@@ -16,31 +16,66 @@ import SwiftUI
 //                 to keep your games." SIGN IN keeps each of them for the new account
 //                 (`claimSeat`, the member key's proof, as the badge moment's SIGN IN does).
 
-/// A game as a row: the pitch's picture (faded with the pitch), its title, the people,
-/// and the day at the right.
+/// A game of the list (the web's .games-row): on a phone a white box with the pitch's
+/// picture, its title (or its tag), the people and the day at the right; on a wide page a
+/// card, the picture across its top. The picture is faded with the pitch.
 struct GameRow: View {
   let model: GameModel
   let game: PlayedGame
+  var card = false
+  private var scene: String { game.pitch?.scene ?? game.scene ?? "day" }
+  private var faded: Double { game.pitch?.faded == true ? 0.4 : 1 }
   var body: some View {
-    HStack(spacing: 12) {
-      PitchPicture(model: model, scene: game.pitch?.scene ?? game.scene ?? "day", size: CGSize(width: 64, height: 40))
-        .opacity(game.pitch?.faded == true ? 0.45 : 1)
-      VStack(alignment: .leading, spacing: 2) {
-        if game.pitch?.name == nil, let tag = game.pitch?.tag {
-          TagChip(tag: tag)
-        } else {
-          Text(game.pitchTitle).font(displayFont(20, relativeTo: .title3)).foregroundStyle(Color.woodInk)
-            .lineLimit(1).minimumScaleFactor(0.6)
+    Group {
+      if card {
+        VStack(alignment: .leading, spacing: 10) {
+          CardPicture(model: model, scene: scene).opacity(faded)
+          words(name: 22, ink: true)
+          Spacer(minLength: 0)
+          day.frame(maxWidth: .infinity, alignment: .trailing).padding(.bottom, 4)
         }
-        Text(game.rowWords).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
-          .fixedSize(horizontal: false, vertical: true)
+        .modifier(CardPlate())
+      } else {
+        HStack(spacing: 12) {
+          PitchPicture(model: model, scene: scene, size: PickLayout.square).opacity(faded)
+          words(name: 20, ink: false)
+          day
+        }
+        .modifier(PickRowPlate())
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      Text(GamesWords.day(ms: game.at)).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
     }
-    .frame(minHeight: TW.touch)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+
+  private func words(name: CGFloat, ink: Bool) -> some View {
+    VStack(alignment: .leading, spacing: ink ? 4 : 2) {
+      Text(game.pitch?.name == nil ? game.pitch?.tag ?? game.pitchTitle : game.pitchTitle)
+        .font(displayFont(name, relativeTo: .title3)).foregroundStyle(Color.woodInk)
+        .lineLimit(1).minimumScaleFactor(0.6)
+      Text(game.rowWords).font(bodyFont(14)).foregroundStyle(ink ? Color.woodInk : Color.woodMuted)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var day: some View {
+    Text(GamesWords.day(ms: game.at)).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
+  }
+}
+
+/// The games one under the other on a phone, two across on a wide page (the web's
+/// .games-list: 10 apart, 16 between cards).
+private struct GamesGrid<Rows: View>: View {
+  let wide: Bool
+  @ViewBuilder let rows: Rows
+  var body: some View {
+    if wide {
+      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 2), spacing: 16) { rows }
+        .padding(.trailing, 3)
+    } else {
+      LazyVStack(spacing: PickLayout.gap) { rows }
+    }
   }
 }
 
@@ -59,20 +94,22 @@ struct YourGamesPage: View {
   /// A first page asked for while another load is out (the refresh after SIGN IN's
   /// claims): asked again once that load ends, so the log is never the one from before.
   @State private var again = false
+  @Environment(\.screenGeometry) private var screen
+  private var wide: Bool { HomeTabs.wide(width: screen.size.width, height: screen.size.height) }
 
   private var signedIn: Bool { model.account.signedIn && model.socialOn(.accounts) }
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        Text(GamesWords.title).cardTitle(30).accessibilityAddTraits(.isHeader).padding(.bottom, 8)
+        Text(GamesWords.title).cardTitle(wide ? 41 : 30).accessibilityAddTraits(.isHeader).padding(.bottom, wide ? 22 : 16)
         if signedIn { log } else { guestLog }
         if !status.isEmpty {
           Text(status).helperText().padding(.vertical, 10).accessibilityIdentifier("games-status")
         }
       }
       .padding(.horizontal, PickLayout.side).padding(.vertical, 12)
-      .frame(maxWidth: PickLayout.width, alignment: .leading)
+      .frame(maxWidth: wide ? 716 : PickLayout.width, alignment: .leading)
       .frame(maxWidth: .infinity)
     }
     .background(Color.woodPaper.ignoresSafeArea())
@@ -98,16 +135,17 @@ struct YourGamesPage: View {
     } else if games.isEmpty {
       empty
     } else {
-      ForEach(Array(games.enumerated()), id: \.element.id) { n, g in
-        Group {
-          if g.tag != nil {
-            Button { model.push(.game(g)) } label: { GameRow(model: model, game: g) }.buttonStyle(.gamePlain)
-          } else {
-            GameRow(model: model, game: g)
+      GamesGrid(wide: wide) {
+        ForEach(games) { g in
+          Group {
+            if g.tag != nil {
+              Button { model.push(.game(g)) } label: { GameRow(model: model, game: g, card: wide) }.buttonStyle(.gamePlain)
+            } else {
+              GameRow(model: model, game: g, card: wide)
+            }
           }
+          .accessibilityIdentifier("games-row")
         }
-        .accessibilityIdentifier("games-row")
-        .hairlineRow(last: n == games.count - 1)
       }
       if next != nil {
         Button(GamesWords.more) { Task { await more(first: false) } }
@@ -205,16 +243,17 @@ struct YourGamesPage: View {
     if rows.isEmpty {
       empty
     } else {
-      ForEach(Array(rows.enumerated()), id: \.element.id) { n, r in
-        Group {
-          if let open = r.open {
-            Button(action: open) { GameRow(model: model, game: r.game) }.buttonStyle(.gamePlain)
-          } else {
-            GameRow(model: model, game: r.game)
+      GamesGrid(wide: wide) {
+        ForEach(rows, id: \.id) { r in
+          Group {
+            if let open = r.open {
+              Button(action: open) { GameRow(model: model, game: r.game, card: wide) }.buttonStyle(.gamePlain)
+            } else {
+              GameRow(model: model, game: r.game, card: wide)
+            }
           }
+          .accessibilityIdentifier("games-row")
         }
-        .accessibilityIdentifier("games-row")
-        .hairlineRow(last: n == rows.count - 1)
       }
     }
     // signing in keeps them: shown only while accounts are on
@@ -301,6 +340,7 @@ struct OneGamePage: View {
   @State private var status = ""
   @State private var follows: Bool?
   @State private var following = false
+  @Environment(\.screenGeometry) private var screen
 
   private var faded: Bool { game.pitch?.faded == true }
   private var code: String? { faded ? nil : game.pitch?.code }
@@ -311,7 +351,7 @@ struct OneGamePage: View {
         if let found {
           head
           VStack(alignment: .leading, spacing: 4) {
-            Text(GamesWords.result(found, mySide: mySide(found))).cardTitle(30)
+            Text(GamesWords.result(found, mySide: mySide(found))).cardTitle(HomeTabs.wide(width: screen.size.width, height: screen.size.height) ? 41 : 30)
               .accessibilityAddTraits(.isHeader)
               .accessibilityIdentifier("games-result")
             Text(GamesWords.line(found)).font(bodyFont(16)).foregroundStyle(Color.woodInk)
@@ -334,7 +374,7 @@ struct OneGamePage: View {
         }
       }
       .padding(.horizontal, PickLayout.side).padding(.vertical, 12)
-      .frame(maxWidth: PickLayout.width, alignment: .leading)
+      .frame(maxWidth: HomeTabs.wide(width: screen.size.width, height: screen.size.height) ? 716 : PickLayout.width, alignment: .leading)
       .frame(maxWidth: .infinity)
     }
     .background(Color.woodPaper.ignoresSafeArea())
@@ -349,16 +389,13 @@ struct OneGamePage: View {
     let line = [sceneWord(scene), record?.maker.map { GamesWords.madeBy($0.name) }].compactMap { $0 }
       .joined(separator: " · ")
     let top = HStack(spacing: 12) {
-      PitchPicture(model: model, scene: scene ?? "day", size: CGSize(width: 64, height: 40))
-        .opacity(faded ? 0.45 : 1)
+      PitchPicture(model: model, scene: scene ?? "day", size: CGSize(width: 88, height: 56))
+        .opacity(faded ? 0.4 : 1)
       VStack(alignment: .leading, spacing: 2) {
-        if game.pitch?.name == nil, let tag = game.pitch?.tag {
-          TagChip(tag: tag)
-        } else {
-          Text(game.pitchTitle).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
-            .lineLimit(1).minimumScaleFactor(0.6)
-        }
-        if !line.isEmpty { Text(line).font(bodyFont(14)).foregroundStyle(Color.woodMuted) }
+        Text(game.pitch?.name == nil ? game.pitch?.tag ?? game.pitchTitle : game.pitchTitle)
+          .font(displayFont(26, relativeTo: .title3)).foregroundStyle(Color.woodInk)
+          .lineLimit(1).minimumScaleFactor(0.6)
+        if !line.isEmpty { Text(line).font(bodyFont(14)).foregroundStyle(Color.woodInk) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -377,8 +414,6 @@ struct OneGamePage: View {
           .accessibilityIdentifier("games-follow")
       }
     }
-    .padding(.bottom, 4)
-    .overlay(alignment: .bottom) { Rectangle().fill(Color.woodInk).frame(height: TW.line).offset(y: 8) }
   }
 
   private func mine(_ g: TagGame) -> TagGame.Seat? {
@@ -396,7 +431,7 @@ struct OneGamePage: View {
         uniquingKeysWith: { a, _ in a })
       VStack(alignment: .leading, spacing: 0) {
         SectionHead(GamesWords.team(side)).padding(.bottom, 2)
-        ForEach(Array(seats.enumerated()), id: \.offset) { n, p in
+        ForEach(Array(seats.enumerated()), id: \.offset) { _, p in
           let isMe = me != nil && p == me
           let link = !p.bot && !p.gone && p.tag != nil && !isMe
           let row = PersonRow(
@@ -410,7 +445,7 @@ struct OneGamePage: View {
             }
           }
           .accessibilityIdentifier("games-person-\(side)")
-          .hairlineRow(last: n == seats.count - 1)
+          .hairlineRow()
         }
       }
     }
