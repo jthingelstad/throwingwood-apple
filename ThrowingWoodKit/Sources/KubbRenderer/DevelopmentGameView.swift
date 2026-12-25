@@ -3373,11 +3373,13 @@ extension Notification.Name {
   private func steer(_ way: CGVector) -> Bool {
     steer = .zero
     if way == .zero { game.up(.remoteDirection) }
-    if choosing {
+    // a kubb to place takes the directions, while its panel's button keeps the focus
+    if choosing, shell.paused || !game.placing {
       if way != .zero { shell.focus.move(dx: Int(way.dx), dy: Int(way.dy)) }
       return true
     }
     guard !shell.paused, game.placing else { return false }
+    shell.focus.settle()
     if way != .zero { shell.run { try board.nudgePunishment(by: CGVector(dx: way.dx * 5, dy: way.dy * 5)) } }
     steer = way
     return true
