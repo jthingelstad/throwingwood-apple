@@ -15,9 +15,9 @@ const only = (file, name) => {
 // A new place is a new entry here, and a `Decodable` in Swift read with `Places.read`.
 const places = {
   async ballpark() {
-    const { PARK, PAPER, INK } = await load("src/modes/baseball/paint.js");
+    const { PARK, PAPER, INK, FIRST_WOOD } = await load("src/modes/baseball/paint.js");
     const file = "src/modes/baseball/ballpark.js";
-    return { ...PARK, paper: PAPER, ink: INK, bulb: only(file, "lights"), cell: only(file, "board") };
+    return { ...PARK, paper: PAPER, ink: INK, bulb: only(file, "lights"), cell: only(file, "board"), first: FIRST_WOOD };
   },
   // Kubb 99: the lanes' colours, and the tints of a field that is full or nearly full
   async kubb99() {

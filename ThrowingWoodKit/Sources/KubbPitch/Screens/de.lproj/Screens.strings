@@ -103,7 +103,7 @@
 "A direct hit barely rocks the kubb. The shades come down and a smirk creeps in." = "Ein Volltreffer lässt den Kubb kaum wackeln. Die Sonnenbrille rutscht herunter und er grinst.";
 "A double" = "Ein Doppel";
 "A drilled kubb celebrates an early landing, then skips past the sideline stake in horror." = "Ein eingeworfener Kubb jubelt zu früh und hüpft entsetzt am Seitenpflock vorbei.";
-"A field kubb left standing joins the baseline you were attacking." = "Ein stehen gebliebener Feldkubb kommt auf die Grundlinie, die du angegriffen hast.";
+"A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "Ein stehen gebliebener Feldkubb wird jetzt von der Seite, die verteidigt hat, von Hand auf der Grundlinie platziert. Dein laufendes Spiel hat noch nach den alten Regeln begonnen und kann nicht fortgesetzt werden. Tippe für ein neues Spiel.";
 "A finished match" = "Ein beendetes Spiel";
 "A flash catches a winking kubb in an instant photo." = "Ein Blitz fängt einen zwinkernden Kubb auf einem Sofortbild ein.";
 "A furious baton blows a whistle and thrusts a red card above the bubble." = "Ein wütendes Wurfholz pfeift und hält eine rote Karte über die Blase.";
@@ -308,7 +308,6 @@
 "Ball game" = "Ballspiel";
 "Ballpark" = "Baseballstadion";
 "Bare hands" = "Bloße Hände";
-"Baseball Kubb now plays six innings or more, and an early king gives the other side a run. The game you had going began under the old rules, so it cannot go on. A new one is a tap away." = "Baseball Kubb dauert jetzt mindestens sechs Innings, und ein zu früh gefällter König gibt dem Gegner einen Run. Dein laufendes Spiel hat noch nach den alten Regeln begonnen und kann nicht fortgesetzt werden. Tippe für ein neues Spiel.";
 "Baseball Kubb was created by Andy Terveer." = "Andy Terveer hat Baseball Kubb erfunden.";
 "Bases Loaded" = "Alle Bases besetzt";
 "Bat first" = "Zuerst schlagen";
@@ -441,7 +440,7 @@
 "Clean turn" = "Fehlerfreier Zug";
 "Clear" = "Löschen";
 "Clear it all, king too, to mend a crack and send more." = "Räumst du alles ab, auch den König, schließt sich ein Riss und du schickst mehr.";
-"Clear the field kubbs first. A base that falls with the last one counts only if the baton hit the field kubb first." = "Wirf zuerst die Feldkubbs um. Fällt mit dem letzten auch ein Basiskubb, zählt er nur, wenn das Wurfholz zuerst den Feldkubb traf.";
+"Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first." = "Wirf zuerst die Feldkubbs um. Einer auf der Grundlinie ist rot und zählt nicht als Run. Fällt mit dem letzten auch ein Basiskubb, zählt er nur, wenn das Wurfholz zuerst den Feldkubb traf.";
 "Clear the field kubbs first. The base stands again" = "Zuerst alle Feldkubbs umwerfen. Der Basiskubb wird wieder aufgestellt";
 "Cleared" = "Geschafft";
 "Click any kubb to stand it up, nearer the end it should stand on." = "Klicke bei einem Kubb auf das Ende, auf dem er stehen soll, um ihn aufzustellen.";
@@ -562,6 +561,7 @@
 "Drag or arrows" = "Ziehen oder Pfeiltasten";
 "Drag or tap a spot clear of the circles." = "Ziehe oder tippe auf eine freie Stelle außerhalb der Kreise.";
 "Drag or tap a spot in your half, clear of the circles." = "Ziehe oder tippe außerhalb der Kreise auf eine Stelle in deiner Hälfte.";
+"Drag or tap along your baseline. It can’t touch another kubb." = "Ziehe oder tippe entlang deiner Grundlinie. Der Kubb darf keinen anderen berühren.";
 "Drag or use arrows to aim. Click or press Space for each step. Move with W A S D, adjust arc with R / F and tilt or spin with Q / E. Esc opens the menu." = "Ziehe oder nutze die Pfeiltasten zum Zielen. Klicke oder drücke die Leertaste bei jedem Schritt. Bewege dich mit W A S D, ändere den Bogen mit R / F und Neigung oder Drall mit Q / E. Esc öffnet das Menü.";
 "Drag to look around. Pinch to zoom." = "Ziehe, um dich umzusehen. Zoome mit zwei Fingern.";
 "Drag to look around. Scroll to zoom." = "Ziehe, um dich umzusehen. Scrolle zum Zoomen.";
@@ -756,6 +756,8 @@
 "Higher drops steeper. Lower drives harder." = "Höher fällt steiler. Tiefer trifft härter.";
 "Higher drops steeper. Lower skids in." = "Höher fällt steiler. Tiefer gleitet über den Boden.";
 "Hit" = "Treffer";
+"Hit the red kubb first" = "Triff zuerst den roten Kubb";
+"Hit the red kubbs first" = "Triff zuerst die roten Kubbs";
 "Hit!" = "Treffer!";
 "Hits its share and drops its kubbs in loose groups." = "Trifft immer wieder und wirft die Kubbs in lockeren Gruppen ein.";
 "Home" = "Start";
@@ -1189,7 +1191,7 @@
 "One by one the other five batons fly away. The last one freezes in the spotlight and sweats." = "Fünf Wurfhölzer fliegen nacheinander weg. Das letzte erstarrt schwitzend im Rampenlicht.";
 "One chuckle turns into three belly laughs. The kubb bounces right out of the bubble." = "Aus einem Kichern werden drei laute Lacher. Der Kubb hüpft aus der Blase.";
 "One crack left" = "Noch ein Riss";
-"One field kubb was left standing. It joins {0}’s baseline." = "Ein Feldkubb blieb stehen. Er kommt auf die Grundlinie von {0}.";
+"One field kubb was left standing. {0} places it on the baseline, then bats." = "Ein Feldkubb blieb stehen. {0} platziert ihn auf der Grundlinie und schlägt dann.";
 "One game" = "Ein Spiel";
 "One kubb too many cracks your pitch. {0} cracks and you are out." = "Ein Kubb zu viel lässt dein Spielfeld reißen. Bei {0} Rissen bist du raus.";
 "One more baton this turn" = "Ein zusätzliches Wurfholz in diesem Zug";
@@ -1929,6 +1931,7 @@
 "The server cannot be reached here." = "Der Server ist von hier aus nicht erreichbar.";
 "The server could not be reached." = "Server nicht erreichbar.";
 "The server did not answer." = "Der Server hat nicht geantwortet.";
+"The side that defended puts a field kubb left standing anywhere on its baseline." = "Die Seite, die verteidigt hat, platziert einen stehen gebliebenen Feldkubb beliebig auf ihrer Grundlinie.";
 "The signed-in player changed." = "Das angemeldete Spielerprofil hat sich geändert.";
 "The spectator baton slowly sips from a steaming cup without breaking eye contact." = "Ein zuschauendes Wurfholz nippt langsam an einer dampfenden Tasse und hält Blickkontakt.";
 "The standard game" = "Das Standardspiel";
@@ -2576,6 +2579,8 @@
 "you vs {0}" = "du gegen {0}";
 "your player" = "dein Spieler";
 "zero" = "null";
+"{0}  ONE KUBB TO PLACE" = "{0}  EIN KUBB ZU PLATZIEREN";
+"{0}  {1} KUBBS TO PLACE" = "{0}  {1} KUBBS ZU PLATZIEREN";
 "{0} BADGES" = "{0} ABZEICHEN";
 "{0} BASE {1}" = "{0} BASIS {1}";
 "{0} Blocked {1}" = "{0} Abgewehrt: {1}";
@@ -2609,7 +2614,7 @@
 "{0} degrees down" = "{0} Grad nach unten";
 "{0} degrees {1}" = "{0} Grad {1}";
 "{0} disconnected." = "Verbindung mit {0} getrennt.";
-"{0} field kubbs were left standing. They join {1}’s baseline." = "{0} Feldkubbs blieben stehen. Sie kommen auf die Grundlinie von {1}.";
+"{0} field kubbs were left standing. {1} places them on the baseline, then bats." = "{0} Feldkubbs blieben stehen. {1} platziert sie auf der Grundlinie und schlägt dann.";
 "{0} for {1} this half." = "{0} für {1} in dieser Hälfte.";
 "{0} friends ready" = "{0} Freunde bereit";
 "{0} full innings." = "{0} volle Innings.";

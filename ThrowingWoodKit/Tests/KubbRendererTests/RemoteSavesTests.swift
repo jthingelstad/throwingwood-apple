@@ -150,7 +150,7 @@ import Testing
                 }
               }
               try raiseAll(g)
-            case .place: try g.board.placePunishment()
+            case .place: try g.place()
             case .choose: try g.bat(first: false)
             case .moves: break
             case .aim:

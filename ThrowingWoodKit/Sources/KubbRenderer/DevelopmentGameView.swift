@@ -413,8 +413,10 @@ public struct ModeGameView: View {
       }
       }
       if kept == .changed || kept == .unread {
-        Text(gameText("This game cannot go on")).font(.headline)
-        Text(kept == .changed ? gameText("\(title) has changed since you started it. Start a new one to play by the rules as they are now.")
+        let placing = kept == .changed && game.beganBeforePlacing(mode)
+        Text(placing ? gameText("New rules, new game") : gameText("This game cannot go on")).font(.headline)
+        Text(placing ? gameText("A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it cannot go on. A new one is a tap away.")
+          : kept == .changed ? gameText("\(title) has changed since you started it. Start a new one to play by the rules as they are now.")
           : gameText("The game you had going could not be read on this device. Start a new one."))
       }
       if !saved && launch?.canStart == false {
@@ -1019,8 +1021,10 @@ public struct ModeGameView: View {
                   }
                 }
                 #endif
+            } else if let place = info.place {
+              PlaceCard(team: info.names[place.side] ?? "", left: place.left) { shell.run { try game.place() } }
             } else if info.punish {
-              Button(gameText("PLACE")) { shell.run { try game.board.placePunishment() } }
+              Button(gameText("PLACE")) { shell.run { try game.place() } }
             } else if info.canThrow {
               Button { stepAim(game, -1) } label: {
                 Image(systemName: "chevron.left")
@@ -1033,7 +1037,7 @@ public struct ModeGameView: View {
           }
           .buttonStyle(HandButton())
           .frame(maxWidth: 520 * HandScale.of)
-          .frame(maxWidth: .infinity, alignment: .leading)
+          .frame(maxWidth: .infinity, alignment: info.place == nil ? .leading : .center)
         }
       }
       .padding(10)
@@ -1234,6 +1238,41 @@ private struct HandCard<Content: View>: View {
   }
 }
 
+/// The kubb Baseball asks for, put down by hand (the web's placePanel): how many are left, and
+/// how it is moved.
+private struct PlaceCard: View {
+  let team: String, left: Int
+  let place: () -> Void
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .center, spacing: 16) { words.frame(minWidth: 380 * HandScale.of, alignment: .leading); button }
+      VStack(alignment: .trailing, spacing: 10) { words.frame(maxWidth: .infinity, alignment: .leading); button }
+    }
+    .foregroundStyle(.black)
+    .environment(\.colorScheme, .light)
+    .padding(14)
+    .background(RoundedRectangle(cornerRadius: 10).fill(handPaper)
+      .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: 4))
+    .overlay(RoundedRectangle(cornerRadius: 10).stroke(.black, lineWidth: 3))
+    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("hand.placing")
+  }
+  private var words: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(left > 1 ? gameText("\(team.uppercased())  \(left) KUBBS TO PLACE") : gameText("\(team.uppercased())  ONE KUBB TO PLACE"))
+        .font(.setup(13 * HandScale.of).weight(.heavy)).foregroundStyle(Color.rulesMuted)
+      Text(gameText("Drag or tap along your baseline. It can’t touch another kubb."))
+        .font(.setup(16 * HandScale.of).weight(.bold))
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+  private var button: some View {
+    Button(gameText("PLACE IT"), action: place).buttonStyle(HandButton(active: true, main: true)).fixedSize()
+      .accessibilityIdentifier("hand.place")
+  }
+}
+
 private var handPaper: Color { Color(red: 0.99, green: 0.97, blue: 0.91) }
 #if os(tvOS)
 /// The system moves the TV's focus.
@@ -1427,7 +1466,7 @@ private struct HandHeader: View {
       }
     } else
     if let score = info.score, !info.lesson {
-      BaseballHeader(score: score, status: info.title, note: info.detail, names: info.names, short: short)
+      BaseballHeader(score: score, status: info.title, note: info.detail, first: info.first, names: info.names, short: short)
     } else if let race = info.race, !info.lesson {
       RaceHeader(race: race, me: info.lane, note: info.away, short: short, room: room, play: play, clock: clock)
     } else { plain }
@@ -1455,6 +1494,9 @@ private struct HandInfo: Equatable {
   var title = "", detail: String?
   /// Baseball's score, and its sides' names.
   var score: BaseballScore?
+  /// "Hit the red kubb first", and the kubb this player is to put down.
+  var first: String?
+  var place: ModePlace?
   var names: [String: String] = [:]
   /// Power's score in Kubb's own strip, and a line under it: the move bought, who is away.
   var strip: ModeStrip?
@@ -1825,6 +1867,7 @@ private struct HandInfo: Equatable {
     state.misses = game.fumbles
     state.raising = game.raising
     state.punish = game.placing
+    state.place = game.placing ? board.placeAsked : nil
     if let race = game.race {
       state.lane = room == nil ? race.lane ?? "A" : room?.side
       let race = game.clock.told(race) // the other lanes as their pitches show them
@@ -1902,9 +1945,12 @@ private struct HandInfo: Equatable {
       state.detail = TurnWords.of(room: room?.online.turnLabel, bot: state.bot) + " · "
         + (score.unlimited == true ? "∞" : String(score.batonsLeft)) + " " + unit
         + " · " + gameText("Strikes") + " \(score.strikes)/3"
+      if score.phase == "place" { state.detail = baseball.status(board.need) }
+      if let first = baseball.firstLine(board.need) { state.detail! += "\n" + first }
       if score.unlimited == true { state.detail! += "\n" + gameText("The last inning never runs dry: batons keep coming until three strikes.") }
       #else
       state.title = baseball.status(board.need)
+      state.first = baseball.firstLine(board.need)
       if score.phase == "choose", !game.choosing {
         state.detail = gameText("\(state.names[score.chooser ?? "A"] ?? "") is choosing to bat first or last.")
       }

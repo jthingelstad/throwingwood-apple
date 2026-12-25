@@ -227,6 +227,9 @@ extension Painter {
     near marker: GroundMark? = nil, before: (([Projected]) -> Void)? = nil, baton sceneBaton: ((Solid, Double) -> Void)? = nil
   ) {
     var all = scene.items
+    if let first = scene.park?.first, !first.isEmpty {
+      for i in all.indices where first.contains(all[i].id) { all[i].first = true }
+    }
     if !all.contains(where: { $0.kind == "stake" }) {
       all += pitchStakes
     }
@@ -334,7 +337,7 @@ extension Painter {
     let paint = pp.isDay ? Paint(set) : nil
     let lit = pp.litOf?(item)
     let edge = lit?.ink ?? pp.outline
-    let tones = item.sent.map { .painted($0.colour) } ?? (stake ? pp.stake : (king ? pp.kingWood : pp.wood))
+    let tones = item.sent.map { .painted($0.colour) } ?? (item.first == true ? ParkPaint.read?.first.tones : nil) ?? (stake ? pp.stake : (king ? pp.kingWood : pp.wood))
     let light = pp.light
     let eye = projection.c.eye - item.center
     // Same cut across every face, including the inner walls seen from above.

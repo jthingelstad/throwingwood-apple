@@ -128,12 +128,12 @@ private struct BaseballRules: View {
         }
       }
       row(gameText("A baseline kubb is a run"),
-          gameText("Clear the field kubbs first. A base that falls with the last one counts only if the baton hit the field kubb first.")) { drawn(0) }
+          gameText("Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first.")) { drawn(0) }
       row(gameText("King: a run and a reset"),
           gameText("Once your targets are down, even on a rebound: a run, a king, the pitch stands again and your half goes on.")) { drawn(1) }
       row(gameText("An early king gives a run away"),
           gameText("Too soon, and the other side gets the run and the king. The pitch stands again and your half is over.")) { drawn(2) }
-      row(gameText("No advantage line"), gameText("A field kubb left standing joins the baseline you were attacking.")) { drawn(3) }
+      row(gameText("No advantage line"), gameText("The side that defended puts a field kubb left standing anywhere on its baseline.")) { drawn(3) }
       row(gameText("The last inning never runs dry"),
           gameText("Batons keep coming until three strikes. Tied after \(count)? Most kings wins, then a throw-off: one baton each, away first.")) {
         Text(BaseballWords.ordinal(innings)).font(.setupDisplay(34)).lineLimit(1).minimumScaleFactor(0.5)
@@ -272,6 +272,10 @@ private struct SpeedRules: View {
 
 private extension Color {
   static let rulesWood = Color(red: 236 / 255, green: 208 / 255, blue: 154 / 255)
+}
+
+extension Color {
+  /// The quiet ink on the game's paper cards.
   static let rulesMuted = Color(red: 91 / 255, green: 74 / 255, blue: 44 / 255)
 }
 #endif

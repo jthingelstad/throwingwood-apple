@@ -14,9 +14,9 @@ enum PitchPress {
 extension HandGame {
   /// This player stands the next kubb up.
   var raising: Bool { active && replay == nil && !board.playing && !board.saying && board.acceptsInput && board.raiseIsOurs }
-  /// This player puts a punishment kubb down.
+  /// This player puts a kubb down: a punishment kubb, or one Baseball asks for.
   var placing: Bool {
-    active && replay == nil && !board.playing && !board.saying && board.acceptsInput && board.need?.kind == "punish" && board.need?.cpu != true
+    active && replay == nil && !board.playing && !board.saying && board.acceptsInput && (board.need?.kind == "punish" || board.placeAsked != nil) && board.need?.cpu != true
   }
 
   /// The pitch takes a press as Kubb's own board does: a kubb is picked, then dragged or
@@ -61,7 +61,7 @@ extension HandGame {
     } else if raising {
       try board.raise()
     } else if placing {
-      try board.placePunishment()
+      try place()
     } else if online == nil, board.computerTurn {
       try board.skipComputer()
     } else {

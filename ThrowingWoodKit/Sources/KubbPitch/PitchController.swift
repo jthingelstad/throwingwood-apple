@@ -1548,16 +1548,18 @@ import KubbEngine
       if th?["cpu"]?.bool == true, let name = th?["name"]?.string, !name.isEmpty { return gameText("\(name) throws") }
       return gameText("Bot throws")  // the web's BOT_WORDS (2.1: "bot" for "computer")
     }
+    // a kubb a mode asks for is put down as a punishment kubb is
+    let kind = n["kind"]?.string == "variant" && n["variant"]?["place"]?["kubb"] != nil ? "punish" : n["kind"]?.string
     if mayAct {
-      switch n["kind"]?.string {
+      switch kind {
       case "raise": return gameText("Your raise")
       case "punish": return gameText("Place your kubb")
       default: return gameText("Your throw")
       }
     }
     let verb =
-      n["kind"]?.string == "raise"
-      ? gameText("raises") : n["kind"]?.string == "punish" ? gameText("places a kubb") : gameText("throws")
+      kind == "raise"
+      ? gameText("raises") : kind == "punish" ? gameText("places a kubb") : gameText("throws")
     return "\(nameOf(actor)) \(verb)"
   }
 

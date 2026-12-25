@@ -142,7 +142,7 @@ extension BaseballWords {
   func halfCard(_ event: BaseballScore.Event, need: MatchNeed?) -> BaseballHalf? {
     guard score.event("final") == nil else { return nil }
     let tied = score.event("throwoff") != nil, early = score.event("early")
-    let joined = score.event("joined")?.kubbs?.count ?? 0
+    let left = score.phase == "place" ? score.place?.left ?? 0 : 0
     let side = event.side ?? "A", bottom = side != score.away
     // the half just played: the bottom of an inning is over when the next one's top is on
     let inning = bottom && !tied ? score.inning - 1 : score.inning
@@ -161,15 +161,15 @@ extension BaseballWords {
       return .init(eyebrow: gameText("Tied after \(Self.count(score.innings))"), title: gameText("Throw-off"), rows: rows,
                    go: gameText("Throw-off"), long: true)
     }
-    if joined > 0 {
-      let line = name(Self.other(side))
-      rows.append(.init(mark: String(joined), tone: .wood, text: joined == 1
-        ? gameText("One field kubb was left standing. It joins \(line)’s baseline.")
-        : gameText("\(Self.cap(Self.count(joined))) field kubbs were left standing. They join \(line)’s baseline.")))
+    if left > 0 {
+      rows.append(.init(mark: String(left), tone: .next, text: left == 1
+        ? gameText("One field kubb was left standing. \(nextUp) places it on the baseline, then bats.")
+        : gameText("\(Self.cap(Self.count(left))) field kubbs were left standing. \(nextUp) places them on the baseline, then bats.")))
+    } else {
+      rows.append(.init(mark: String(inkast), tone: .next, text: inkast > 0
+        ? gameText("\(nextUp) inkasts \(Self.many(inkast, gameText("kubb"), gameText("kubbs"))), then bats.")
+        : gameText("Nothing to inkast. \(nextUp) bats right away.")))
     }
-    rows.append(.init(mark: String(inkast), tone: .next, text: inkast > 0
-      ? gameText("\(nextUp) inkasts \(Self.many(inkast, gameText("kubb"), gameText("kubbs"))), then bats.")
-      : gameText("Nothing to inkast. \(nextUp) bats right away.")))
     if score.unlimited == true, score.inning == score.innings, bottom == (score.half != "bottom") {
       rows.append(.init(mark: String(score.innings), tone: .note, text: score.half == "top"
         ? gameText("The last inning never runs dry: batons keep coming until three strikes.") : homeNeeds))
@@ -177,7 +177,7 @@ extension BaseballWords {
     return .init(
       eyebrow: early != nil ? gameText("Early king") : over(event.why), title: gameText("\(bottom ? gameText("End") : gameText("Middle")) of the \(Self.inning(inning))"), rows: rows,
       go: gameText("\(self.side) of the \(Self.inning(score.inning))"),
-      long: scored > 0 || joined > 0 || early != nil || score.inning == score.innings)
+      long: scored > 0 || left > 0 || early != nil || score.inning == score.innings)
   }
 
   /// What ended a half.
@@ -246,8 +246,13 @@ extension BaseballScore {
     cheerAge = nil
   }
 
-  func see(_ score: BaseballScore?, need: MatchNeed?) {
-    guard let score, score != seen else { return }
+  func see(_ given: BaseballScore?, need: MatchNeed?) {
+    guard var score = given else { return }
+    // the same moment seen from the other end is nothing new to say
+    if let seen, let place = score.place, let before = seen.place, place.kubb == before.kubb, place.left == before.left {
+      (score.place, score.first, score.frame) = (seen.place, seen.first, seen.frame)
+    }
+    guard score != seen else { return }
     let was = seen
     seen = score
     // a game opened part way does not play its last moment again

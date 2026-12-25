@@ -203,6 +203,7 @@ public enum PitchRenderer {
     p.kidCones(scene)
     if scene.park != nil { p.modeArc(scene) }
     p.pieces(scene)
+    if let handle = scene.handle { p.handle(handle) }
     if let arc = scene.arc, scene.park == nil { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 }

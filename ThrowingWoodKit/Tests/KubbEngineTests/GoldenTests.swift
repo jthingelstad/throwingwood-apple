@@ -190,7 +190,7 @@ let appleLibmProof = ProcessInfo.processInfo.environment["KUBB_APPLE_LIBM_PROOF"
     #expect(!EngineCatalog.bundled.carries("4.1"))
     let engine = try Engine(minor: nil, appVersion: testAppVersion, catalog: dev)
     let pin = GoldenPin.load(minor: engine.minor)
-    #expect(engine.engineVersion == "4.1.2")
+    #expect(engine.engineVersion == "4.1.3")
     #expect(pin.tag == "v" + engine.engineVersion)
     #expect(Corpus.load(minor: engine.minor).matches.count == pin.matches && pin.matches > 0)
   }
