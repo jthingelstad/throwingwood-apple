@@ -2377,7 +2377,7 @@ private struct HandInfo: Equatable {
     let watched = game.replay?.kept != nil
     state.choose = game.choosing
     state.bot = board.computerTurn && !state.held
-    state.skip = board.playing && !state.bot && game.race == nil && game.replay == nil
+    state.skip = board.playing && board.result == nil && !state.bot && game.race == nil && game.replay == nil
     state.speed = board.cpuSpeed
     state.misses = game.fumbles
     state.raising = game.raising
