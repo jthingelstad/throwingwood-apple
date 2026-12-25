@@ -1808,8 +1808,9 @@ private struct FreeViewControls: View {
   private var hintOver: Bool { model.lookedAround == ObjectIdentifier(pitch) }
   /// A replay's bar has the foot: under the strip there (the web's `.replaying .cam-bar`).
   private var atTop: Bool { model.replay != nil }
+  /// Wide: under both status pills, which stand one over the other below the header.
   private var top: CGFloat {
-    screen.wide ? screen.safe.top + 92 : (model.headerBottom ?? screen.safe.top + 92) + 10
+    screen.wide ? screen.safe.top + 146 : (model.headerBottom ?? screen.safe.top + 92) + 10
   }
   var body: some View {
     let safe = screen.safe
@@ -1836,7 +1837,12 @@ private struct FreeViewControls: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: atTop ? .topLeading : .bottomLeading)
     .ignoresSafeArea()
     .task {
-      do { try await Task.sleep(for: .seconds(FreeCam.hintTime)) } catch { return }
+      // each throw takes this view away and brings it back: the time counts from the first
+      let id = ObjectIdentifier(pitch)
+      let since = model.lookHintSince.flatMap { $0.pitch == id ? $0.at : nil } ?? .now
+      model.lookHintSince = (id, since)
+      let left = FreeCam.hintTime + since.timeIntervalSinceNow
+      if left > 0 { do { try await Task.sleep(for: .seconds(left)) } catch { return } }
       withAnimation { model.lookedAround = ObjectIdentifier(pitch) }
     }
   }
