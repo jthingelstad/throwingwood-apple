@@ -30,6 +30,8 @@ struct LanguageRow: View {
       } label: {
         SetRow(label: words.languageTitle, value: current, id: "language-row", rule: false, action: nil)
       }
+      // our row on the Mac too, not the system's grey pop-up button without its value
+      .menuStyle(.button).buttonStyle(.plain)
       .disabled(language.saving)
       .accessibilityLabel(words.languageTitle)
       .accessibilityValue(current)
