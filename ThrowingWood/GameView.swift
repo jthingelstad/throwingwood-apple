@@ -67,6 +67,7 @@ struct WoodButton: GameButtonStyle {
         .frame(minHeight: big ? TW.touch : TW.touch - 8).padding(.horizontal, side)
         .modifier(Plate(fill: page ? .white : nil, accent: accent, inset: 4))
         .offset(y: configuration.isPressed && enabled ? 2 : 0)
+        .compositingGroup()
         .opacity(enabled ? 1 : 0.55)
     }
   }

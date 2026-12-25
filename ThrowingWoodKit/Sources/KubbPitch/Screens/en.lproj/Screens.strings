@@ -711,6 +711,7 @@
 "Games" = "Games";
 "Games and replays" = "Games and replays";
 "Games you play or watch show here, with who was in them and where." = "Games you play or watch show here, with who was in them and where.";
+"Games you played stay in the other players' logs under your tag, {0}." = "Games you played stay in the other players' logs under your tag, {0}.";
 "Games: {0} to finish" = "Games: {0} to finish";
 "Germany Flag Bearer" = "Germany Flag Bearer";
 "Get a note when it is your turn." = "Get a note when it is your turn.";
@@ -1496,7 +1497,6 @@
 "SEE ALL {0}" = "SEE ALL {0}";
 "SEE IT IN THE LOCKER" = "SEE IT IN THE LOCKER";
 "SEND" = "SEND";
-"SEND A NEW CODE" = "SEND A NEW CODE";
 "SEND CODE" = "SEND CODE";
 "SEND FEEDBACK" = "SEND FEEDBACK";
 "SEND ONE" = "SEND ONE";
@@ -2249,6 +2249,7 @@
 "We could not see who you are" = "We could not see who you are";
 "We couldn’t verify approval. Check the game." = "We couldn’t verify approval. Check the game.";
 "We send a six-digit code to your email. No player ever sees your email." = "We send a six-digit code to your email. No player ever sees your email.";
+"We sent a code to {0}. Type it here." = "We sent a code to {0}. Type it here.";
 "We sent a six-digit code to {0}. It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app)." = "We sent a six-digit code to {0}. It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app).";
 "We will send a six-digit code to your email. No other player ever sees it." = "We will send a six-digit code to your email. No other player ever sees it.";
 "Web" = "Web";

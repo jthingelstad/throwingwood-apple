@@ -252,6 +252,7 @@ private struct RaceButton: PrimitiveButtonStyle {
             .opacity(down ? 0.6 : 1)
         }
       }
+      .compositingGroup()
       .opacity(enabled ? 1 : 0.55)
       .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }

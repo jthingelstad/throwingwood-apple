@@ -527,7 +527,7 @@ struct GuestNameRow: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settings-name-row")
   }
-  private var face: some View { AvatarPicture(king: nil, size: 40).accessibilityHidden(true) }
+  private var face: some View { FacePicture(face: .guest, size: 40).accessibilityHidden(true) }
   private var name: some View {
     Text(model.name).font(displayFont(26, relativeTo: .title2)).foregroundStyle(Color.woodInk)
       .fixedSize(horizontal: false, vertical: true)
@@ -660,7 +660,7 @@ struct SettingsOver: View {
       LanguageRow(language: model.account.language) { wrong = true }
     }
     if let account = model.account.account { signedIn(account) }
-    let line = said.isEmpty ? (model.signOutAllFailed ?? (model.account.endedElsewhere ? AccountWords.endedElsewhere : "")) : said
+    let line = said.isEmpty ? (model.accountSaid ?? (model.account.endedElsewhere ? AccountWords.endedElsewhere : "")) : said
     AccountStatus(text: line)
     SetRow(label: AboutWords.title, value: "", id: "settings-about", rule: false) { about = true }
       .modifier(SetSection())
@@ -744,7 +744,7 @@ struct SettingsOver: View {
     VStack(alignment: .leading, spacing: 0) {
       head(SettingsWords.nameForNow)
       HStack(spacing: 10) {
-        AvatarPicture(king: nil, size: 40).accessibilityHidden(true)
+        FacePicture(face: .guest, size: 40).accessibilityHidden(true)
         Text(model.name).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -754,7 +754,7 @@ struct SettingsOver: View {
             model.name = next
           }
         }
-        .buttonStyle(WoodButton(side: 10)).fixedSize()
+        .buttonStyle(WoodButton(side: 18, page: true)).fixedSize()
         .accessibilityLabel(gameText("Shuffle your name"))
         .accessibilityIdentifier("settings-name-shuffle")
       }

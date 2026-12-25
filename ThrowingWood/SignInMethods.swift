@@ -39,7 +39,7 @@ struct SignInMethodsCard: View {
           case .methods: methods(account)
           case .steamEntry:
             Text(gameText("Enter the code shown in the game on Steam.")).helperText()
-            TextField("STEAM-K7QM-3RXT", text: $steamInput).textFieldStyle(.roundedBorder)
+            TextField("STEAM-K7QM-3RXT", text: $steamInput).cardField()
               .keyboardType(.asciiCapable).textInputAutocapitalization(.characters)
               .autocorrectionDisabled().accessibilityLabel(gameText("Steam code")).accessibilityIdentifier("steam-code")
             Button(gameText("Next")) {
@@ -91,7 +91,7 @@ struct SignInMethodsCard: View {
           case .email:
             Text(gameText("Enter another address you can use without Apple. We’ll send a code to verify it. Your newsletter choice stays the same."))
               .helperText()
-            TextField(gameText("Recovery email"), text: $email).textFieldStyle(.roundedBorder)
+            TextField(gameText("Recovery email"), text: $email).cardField()
               .keyboardType(.emailAddress).textContentType(.emailAddress)
               .textInputAutocapitalization(.never).autocorrectionDisabled()
             Button(gameText("Send code")) {
@@ -104,7 +104,7 @@ struct SignInMethodsCard: View {
               .disabled(!AccountInput.validEmail(email) || account.email == email.trimmingCharacters(in: .whitespaces).lowercased())
           case .code:
             Text(gameText("Enter the six digits we sent to \(email).")).helperText()
-            TextField(gameText("Verification code"), text: $code).textFieldStyle(.roundedBorder)
+            TextField(gameText("Verification code"), text: $code).cardField()
               .keyboardType(.numberPad).textContentType(.oneTimeCode)
             Button(gameText("Verify email")) {
               run {
