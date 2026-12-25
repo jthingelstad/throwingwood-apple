@@ -148,6 +148,9 @@ public final class Engine {
   /// The engine's milliseconds a frame for a throw in flight: one budget for the whole
   /// frame, a quarter of a 60 Hz frame (docs/RENDER.md "Sliced throws"). Change it here.
   public static let sliceBudgetMs = 4.0
+  /// The same while a card stands over the pitch and nothing on it moves (a match arrived
+  /// at, made again from its log): most of the frame, so the card is up for less.
+  public static let coveredBudgetMs = 14.0
 
   /// `advance`'s argument for a slice of `ms` milliseconds on the host's clock.
   public static func budget(_ ms: Double = sliceBudgetMs) -> String {
