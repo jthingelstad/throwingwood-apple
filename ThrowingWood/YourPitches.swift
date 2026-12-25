@@ -294,7 +294,7 @@ struct PitchCardSheet: View {
         HStack(alignment: .top, spacing: 12) {
           VStack(alignment: .leading, spacing: 2) {
             Text(PitchCardWords.scene(scene)).font(bodyFont(16, .bold))
-            Text(PitchCardWords.sceneNote).font(bodyFont(14)).fixedSize(horizontal: false, vertical: true)
+            Text(PitchCardWords.sceneNote).font(bodyFont(14)).foregroundStyle(Color.woodMuted).fixedSize(horizontal: false, vertical: true)
             if !sceneSaid.isEmpty {
               Text(sceneSaid).font(bodyFont(14, .semibold)).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pitch-card-scene-said")
@@ -314,7 +314,7 @@ struct PitchCardSheet: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("pitch-card-pin")
       }
-      Text(PitchCardWords.fixed).font(bodyFont(14)).fixedSize(horizontal: false, vertical: true)
+      Text(PitchCardWords.fixed).font(bodyFont(14)).foregroundStyle(Color.woodMuted).fixedSize(horizontal: false, vertical: true)
       QuietButton(PitchCardWords.stakes) { asking = true }
         .accessibilityIdentifier("pitch-card-stakes")
     }
