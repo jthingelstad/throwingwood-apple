@@ -772,7 +772,7 @@ struct PitchListRow: View {
           model.push(.pitch(row.code))
         } label: {
           Image(systemName: "chevron.right").font(.system(size: 18, weight: .heavy)).foregroundStyle(Color.woodInk)
-            .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
+            .frame(width: TW.touch, height: TW.touch, alignment: .trailing).contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
         .accessibilityLabel(t.text)
@@ -938,7 +938,7 @@ struct PitchGridCard: View {
             model.push(.pitch(row.code))
           } label: {
             Image(systemName: "chevron.right").font(.system(size: 18, weight: .heavy)).foregroundStyle(Color.woodInk)
-              .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
+              .frame(width: TW.touch, height: TW.touch, alignment: .trailing).contentShape(Rectangle())
           }
           .buttonStyle(.gamePlain)
           .accessibilityLabel(t.text)
