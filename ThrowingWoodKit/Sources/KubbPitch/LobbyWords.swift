@@ -99,7 +99,7 @@ public enum LobbyWords {
   public static func followDenied(device: String) -> String {
     gameText("Following. Notifications are off for Throwing Wood in the \(device)'s Settings.")
   }
-  public static var followQuiet: String { gameText("Following. Find it under Following on Pick a pitch.") }
+  public static var followQuiet: String { gameText("Following. Find it under Following on Pitches.") }
   public static var followTooMany: String { gameText("You follow 50 pitches, the most there can be. Unfollow one first.") }
   public static var followFailed: String { gameText("Couldn't do that. Try again.") }
   public static var followPin: String { gameText("This pitch has a PIN. Play here first, then follow it.") }

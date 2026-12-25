@@ -100,7 +100,7 @@ public enum PitchCardWords {
   public static var following: String { gameText("Following") }
   public static var followingNote: String { gameText("Find it under Following.") }
   public static var notFollowing: String { gameText("Follow this pitch") }
-  public static var notFollowingNote: String { gameText("Find it under Following on Pick a pitch.") }
+  public static var notFollowingNote: String { gameText("Find it under Following on Pitches.") }
   public static var follow: String { gameText("FOLLOW") }
   public static var unfollow: String { gameText("UNFOLLOW") }
   public static var followTooMany: String { gameText("You follow 50 pitches, the most there can be. Unfollow one first.") }
