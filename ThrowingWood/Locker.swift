@@ -836,7 +836,9 @@ private struct LockerCard: View {
       if !still, let to = locker.backFrame, !stage.isEmpty {
         locker.flight = LockerFlight(e: e, cat: cat, from: stage, to: to)
       }
-      withAnimation(.easeOut(duration: 0.25)) { locker.open = nil }
+      // at once, as the web's: fading out it stayed, unseen, until the emote had landed, and
+      // its dim took the press on the way back
+      locker.open = nil
     }
   }
 }
