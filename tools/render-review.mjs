@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { webFile } from "./web-file.mjs";
 
 const web = resolve(process.argv[2] ?? "../throwingwood-web");
 const fixtures = "ThrowingWoodKit/Tests/KubbRendererTests/Fixtures";
@@ -14,7 +15,7 @@ const sources = Object.fromEntries(
   ]),
 );
 const { Engine } = await import(
-  pathToFileURL(join(web, "src/engine/index.js"))
+  pathToFileURL(webFile(join(web, "src/engine/index.js")))
 );
 const { chromium } = await import(
   pathToFileURL(join(web, "node_modules/playwright/index.mjs"))

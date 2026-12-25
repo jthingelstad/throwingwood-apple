@@ -14,6 +14,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
+import { webFile } from "./web-file.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -23,7 +24,7 @@ const web = resolve(
     ? process.argv[arg + 1]
     : (process.env.KUBB_WEB ?? join(root, "..", "throwingwood-web")),
 );
-const room = await import(pathToFileURL(join(web, "src/net/room.js")).href);
+const room = await import(pathToFileURL(webFile(join(web, "src/net/room.js"))).href);
 const { asciiJson, toFrames, Room } = room;
 let webCommit = "unknown";
 try {

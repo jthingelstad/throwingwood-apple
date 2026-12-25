@@ -12,8 +12,11 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
+import { webFile } from "./web-file.mjs";
 const web = resolve(process.argv[2] || "../throwingwood-web");
-const { Engine } = await import(pathToFileURL(join(web, "src/engine/index.js")));
+const { Engine } = await import(
+  pathToFileURL(webFile(join(web, "src/engine/index.js")))
+);
 const dir = fileURLToPath(new URL("../ThrowingWoodKit/Sources/KubbEngine/Engine/", import.meta.url));
 const manifest = JSON.parse(readFileSync(join(dir, "engine.json")));
 const sources = Object.fromEntries(Object.keys(manifest.files).map(p => [
