@@ -52,7 +52,8 @@ extension Painter {
     #endif
     let ring = 21 * scale, arrow = 7 * scale
     let c = CGPoint(x: foot.x, y: foot.y - 4 * scale) // its middle, not its foot
-    let paint = h.violet ? 0xb06fce : 0xf2b705
+    let team = h.violet ? SceneSkin.day.teamB : SceneSkin.day.teamA
+    let paint = Int((team.r * 255).rounded()) << 16 | Int((team.g * 255).rounded()) << 8 | Int((team.b * 255).rounded())
     let circle = CGPath(ellipseIn: CGRect(x: c.x - ring, y: c.y - ring, width: ring * 2, height: ring * 2), transform: nil)
     stroke(circle, ink, 6 * scale)
     stroke(circle, paint, 3 * scale)
