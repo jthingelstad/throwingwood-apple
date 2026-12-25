@@ -286,7 +286,7 @@ struct BackyardLobby: View {
           throwNow = v
           sheet = nil
         }
-        Text(BackyardWords.throwNote).font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
+        Text(BackyardWords.throwNote).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
           .fixedSize(horizontal: false, vertical: true)
       }
     case .options:
@@ -446,11 +446,13 @@ struct PickSheet<Content: View>: View {
   let id: String
   @ViewBuilder let content: () -> Content
   @Environment(\.dismiss) private var dismiss
+  /// What it holds, tall: the sheet is as tall as that, as the web's from the foot is.
+  @State private var tall: CGFloat = 0
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 10) {
         HStack(alignment: .firstTextBaseline) {
-          Text(kicker).labelStyle().foregroundStyle(Color.woodMuted)
+          Text(kicker).font(bodyFont(14, .bold, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
           Spacer(minLength: 8)
           QuietButton(quiet.uppercased()) { dismiss() }
             .accessibilityIdentifier("\(id)-close")
@@ -459,8 +461,10 @@ struct PickSheet<Content: View>: View {
         content()
       }
       .padding(TW.cardPadding)
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 }
     }
-    .presentationDetents([.medium, .large])
+    .scrollBounceBehavior(.basedOnSize)
+    .presentationDetents(tall > 0 ? [.height(tall)] : [.medium])
     .presentationBackground(Color.woodPaper)
     .accessibilityIdentifier(id)
   }
@@ -480,16 +484,16 @@ struct ChoiceRows: View {
   let id: String
   let pick: (String) -> Void
   var body: some View {
-    VStack(spacing: 8) {
+    VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
         let on = r.value == value
         Button { pick(r.value) } label: {
           HStack(spacing: 12) {
             if let face = r.face { FacePicture(face: face, size: 40) }
             VStack(alignment: .leading, spacing: 2) {
-              Text(r.name).font(bodyFont(17, .bold)).foregroundStyle(Color.woodInk)
+              Text(r.name).font(displayFont(20, relativeTo: .headline)).foregroundStyle(Color.woodInk)
               if let line = r.line {
-                Text(line).font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
+                Text(line).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
                   .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
               }
             }
@@ -497,11 +501,10 @@ struct ChoiceRows: View {
             Text(on ? "✓" : "").font(bodyFont(20, .bold)).foregroundStyle(Color.woodInk).frame(width: 24)
               .accessibilityHidden(true)
           }
-          .padding(.horizontal, 12).padding(.vertical, 8)
+          .padding(.vertical, 8)
           .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: .leading)
-          .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-          .overlay(
-            RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: on ? TW.line : TW.chipLine))
+          // a line under each but the last (the web's .choice-row)
+          .overlay(alignment: .bottom) { if i < rows.count - 1 { Color.woodLine.frame(height: 2) } }
           .contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
