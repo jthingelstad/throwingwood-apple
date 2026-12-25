@@ -590,6 +590,8 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// web's modes/other.js, PROTOCOL.md section 5 "move"). A display takes no place.
   struct MoveWait {
     var played = Duration.seconds(1), others = Duration.seconds(4)
+    /// The wait itself, which a test ends by hand.
+    var pause: @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     static let web = MoveWait()
   }
   var moveWait = MoveWait.web

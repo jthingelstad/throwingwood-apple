@@ -180,17 +180,29 @@ import Testing
 
     let new = pitch("baseball", code: next)
     new.refuseStart = "away"
-    let b = try await open(new, "baseball", there, late: true) { $0.moveWait = .init(played: .zero, others: .milliseconds(full ? 2000 : 300)) }
+    // the wait ends when the test says so: how long two players take to arrive is not measured
+    let (over, end) = AsyncStream.makeStream(of: Void.self)
+    var asked: Duration?
+    let b = try await open(new, "baseball", there, late: true) {
+      $0.moveWait.pause = { wait in
+        asked = wait
+        for await _ in over {}
+      }
+    }
     defer { b.close() }
-    #expect(b.side == nil)
+    try await soon { asked != nil }
+    #expect(b.side == nil && b.late && asked == .seconds(4))
     if full {
       let c = try await open(new, "baseball", there, as: .guest(name: "Lucky Larch"))
       let d = try await open(new, "baseball", there, as: .guest(name: "Merry Maple"))
       defer { c.close(); d.close() }
       #expect([c.side, d.side] == ["A", "B"])
-      try await Task.sleep(for: .milliseconds(2300))
+      end.finish()
+      try await soon { !b.late }
+      try await Task.sleep(for: .milliseconds(50))
       #expect(b.side == nil && [c.side, d.side] == ["A", "B"])
     } else {
+      end.finish()
       try await soon { b.side == "A" }
     }
   }

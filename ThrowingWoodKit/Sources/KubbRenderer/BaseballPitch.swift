@@ -203,11 +203,11 @@ import Observation
   /// The host who only watched the pitch they brought everybody from came first, to stay the
   /// host: the players sit first, and they take a place after that, if one is still free (the
   /// web's `seatsLate`).
-  private var late = false
+  private(set) var late = false
   private func sitLater() {
-    let wait = online.moveWait.others
+    let wait = online.moveWait
     Task { [weak self] in
-      try? await Task.sleep(for: wait)
+      await wait.pause(wait.others)
       guard let self, !closed else { return }
       late = false
       try? await takeSeat()
