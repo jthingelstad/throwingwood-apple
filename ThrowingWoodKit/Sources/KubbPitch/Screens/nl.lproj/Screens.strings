@@ -2567,6 +2567,7 @@
 "three" = "drie";
 "throw for first" = "openingsworp";
 "throws" = "gooit";
+"today" = "vandaag";
 "today only" = "alleen vandaag";
 "too long to send" = "te lang om te versturen";
 "triple" = "triple";
@@ -2586,6 +2587,7 @@
 "without a game" = "zonder partij";
 "won" = "gewonnen";
 "x{0} in {1} s" = "x{0} over {1} s";
+"yesterday" = "gisteren";
 "you" = "jij";
 "you play here too" = "jij speelt hier ook";
 "you played 1" = "je speelde er 1";

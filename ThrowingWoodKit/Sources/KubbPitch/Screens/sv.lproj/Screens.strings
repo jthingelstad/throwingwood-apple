@@ -2567,6 +2567,7 @@
 "three" = "tre";
 "throw for first" = "öppningskast";
 "throws" = "kastar";
+"today" = "i dag";
 "today only" = "bara i dag";
 "too long to send" = "för långt för att skickas";
 "triple" = "trippel";
@@ -2586,6 +2587,7 @@
 "without a game" = "utan spel";
 "won" = "vunna";
 "x{0} in {1} s" = "x{0} om {1} s";
+"yesterday" = "i går";
 "you" = "du";
 "you play here too" = "du spelar också här";
 "you played 1" = "du spelade 1";

@@ -2567,6 +2567,7 @@
 "three" = "trois";
 "throw for first" = "lancer d’ouverture";
 "throws" = "lance";
+"today" = "aujourd’hui";
 "today only" = "aujourd’hui seulement";
 "too long to send" = "trop long à envoyer";
 "triple" = "triplé";
@@ -2586,6 +2587,7 @@
 "without a game" = "sans partie";
 "won" = "gagnées";
 "x{0} in {1} s" = "x{0} dans {1} s";
+"yesterday" = "hier";
 "you" = "toi";
 "you play here too" = "tu joues ici aussi";
 "you played 1" = "tes parties : 1";

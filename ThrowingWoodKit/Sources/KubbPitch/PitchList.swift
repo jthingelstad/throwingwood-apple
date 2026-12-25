@@ -523,8 +523,8 @@ public enum PickDates {
   /// the year.
   public static func when(ms: Int, now: Date = Date(), calendar: Calendar = .current) -> String {
     let d = days(ms: ms, now: now, calendar: calendar)
-    if d <= 0 { return "today" }
-    if d == 1 { return "yesterday" }
+    if d <= 0 { return gameText("today") }
+    if d == 1 { return gameText("yesterday") }
     if d < 7 { return format(ms, "EEEE", calendar: calendar) }
     if d < 330 { return format(ms, "LLLL", calendar: calendar) }
     return format(ms, "yyyy", calendar: calendar)
@@ -532,8 +532,8 @@ public enum PickDates {
   /// "today", "yesterday", "3 days ago" within the week, else as `when`.
   public static func ago(ms: Int, now: Date = Date(), calendar: Calendar = .current) -> String {
     let d = days(ms: ms, now: now, calendar: calendar)
-    if d <= 0 { return "today" }
-    if d == 1 { return "yesterday" }
+    if d <= 0 { return gameText("today") }
+    if d == 1 { return gameText("yesterday") }
     if d < 7 { return gameText("\(d) days ago") }
     return when(ms: ms, now: now, calendar: calendar)
   }
