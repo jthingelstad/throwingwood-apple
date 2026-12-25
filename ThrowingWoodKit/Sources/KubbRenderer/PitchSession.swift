@@ -1424,6 +1424,13 @@ public final class PitchSession {
     return true
   }
 
+  /// Between two throws of a race. The race's own frame moves the aim, so only ARC's and
+  /// TILT's slide is sent here; the last throw's words still go in their time, as in Kubb.
+  func tickRace(_ dt: Double) throws {
+    if ageResult(dt) { revision += 1 }
+    _ = try applySlide()
+  }
+
   private func tickAim(_ dt: Double) throws -> Bool {
     // the verdict's time runs on behind a mode's own words, as on the web
     let aged = ageResult(dt)
