@@ -35,6 +35,13 @@ struct LobbyCard: View {
 
   var body: some View {
     ZStack {
+      // the pitch behind is a little darker at the top and the foot (`.lobby-scrim`)
+      LinearGradient(
+        stops: [
+          .init(color: Color.onLightInk.opacity(0.15), location: 0), .init(color: Color.onLightInk.opacity(0), location: 0.4),
+          .init(color: Color.onLightInk.opacity(0.2), location: 1),
+        ], startPoint: .top, endPoint: .bottom
+      ).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
       GeometryReader { geo in
         ScrollView {
           VStack(spacing: 12) {
@@ -469,8 +476,8 @@ struct LobbyCard: View {
         id: "lobby-options-sheet", width: 440, close: close
       ) {
         LobbyOptions(model: model, online: online, words: words)
-        Button(LobbyWords.done, action: close)
-          .buttonStyle(WoodButton(accent: true)).frame(maxWidth: .infinity)
+        Button(action: close) { Text(LobbyWords.done).frame(maxWidth: .infinity) }
+          .buttonStyle(WoodButton(accent: true))
           .accessibilityIdentifier("lobby-options-done")
       }
     case .watchers:

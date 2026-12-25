@@ -38,7 +38,7 @@ struct SharePitchSheet: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack(alignment: .firstTextBaseline) {
-        Text(words.shareTitle(name)).cardTitle().lineLimit(2).minimumScaleFactor(0.7)
+        Text(words.shareTitle(name)).cardTitle(26).lineLimit(2).minimumScaleFactor(0.7)
           .accessibilityAddTraits(.isHeader)
           .accessibilityIdentifier("share-title")
         Spacer(minLength: 8)
@@ -50,10 +50,11 @@ struct SharePitchSheet: View {
         Text(link.replacingOccurrences(of: #"^https?://"#, with: "", options: .regularExpression)).underline()
           .textSelection(.enabled)
       }
-      .font(bodyFont(16, relativeTo: .body)).foregroundStyle(Color.woodInk)
+      .font(bodyFont(15, relativeTo: .body)).foregroundStyle(Color.woodInk)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(12)
-      .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.woodInk, lineWidth: TW.line))
+      .padding(.horizontal, 14).padding(.vertical, 12)
+      .background(RoundedRectangle(cornerRadius: 8).fill(.white))
+      .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.woodInk, lineWidth: 2))
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier("share-message")
       if digits != nil {
@@ -71,11 +72,10 @@ struct SharePitchSheet: View {
       ShareLink(item: URL(string: shared) ?? online.link.url, message: Text(words.shareMessage(name))) {
         Text(words.share).frame(maxWidth: .infinity)
       }
-      .buttonStyle(WoodButton(accent: true))
+      .buttonStyle(WoodButton(accent: true, big: true))
       .disabled(!read)
       .accessibilityIdentifier("share-send")
     }
-    .padding(20)
     .task(id: online.link.code) {
       // the record says who owns it and its PIN (signed in, accounts on); a moment's wait
       // keeps SHARE from going before the owner's box can show
