@@ -75,7 +75,7 @@ public enum MatchLook {
     public var cornerW: CGFloat = 232
     /// The same row holding a watcher's view button alone.
     public var watchW: CGFloat = 95
-    public var cornerH: CGFloat = 46
+    public var cornerH: CGFloat = 51
     public var trayRight: CGFloat = 12
     public var verdictGap: CGFloat = 8
     public var verdictFootW: CGFloat = 420
