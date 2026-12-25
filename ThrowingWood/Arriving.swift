@@ -74,12 +74,14 @@ struct WelcomeCard: View {
       }
     }
   }
+  /// A Quick Pitch's head says so, never its tag, as its lobby's does (the web's `welcomePitch`).
+  @State private var quick = false
   private var line: String {
     WelcomeWords.line(scene: online.lobbySceneName, pin: online.pinOn, people: people, host: host)
   }
   var body: some View {
     ArrivingHead(
-      model: model, scene: online.lobbyScene, name: online.pitchTitle ?? online.pitchName ?? "",
+      model: model, scene: online.lobbyScene, name: quick ? LobbyWords.quick : online.pitchTitle ?? online.pitchName ?? "",
       line: line, back: model.home)
     WelcomeRows(
       model: model, pitch: online.pitchName, signing: signing, join: { model.welcomeCode = nil },
@@ -100,6 +102,10 @@ struct WelcomeCard: View {
         model.welcomeCode = nil
         model.enter(online.link.observing(true), create: false)
       }, howTo: model.openHowTo)
+      .task {
+        let record = (try? await model.account.api.pitchRecord(code: online.link.code)) ?? nil
+        quick = record?.quick == true
+      }
   }
 }
 
@@ -140,7 +146,7 @@ private struct WelcomeRows: View {
     HStack(spacing: 12) {
       FacePicture(face: model.account.account?.card.map { .card(king: $0.king) } ?? .guest, size: 44)
       VStack(alignment: .leading, spacing: 2) {
-        Text(mine ?? model.name).font(bodyFont(18, .bold)).foregroundStyle(Color.woodInk)
+        Text(mine ?? model.name).font(displayFont(18)).foregroundStyle(Color.woodInk)
         Text(mine == nil ? WelcomeWords.picked : WelcomeWords.yours).font(bodyFont(15))
           .foregroundStyle(Color.woodMuted)
       }

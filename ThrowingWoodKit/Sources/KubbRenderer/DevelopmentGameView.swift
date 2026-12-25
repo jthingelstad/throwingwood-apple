@@ -958,7 +958,11 @@ public struct ModeGameView: View {
       HandHeader(info: shell.info, short: shell.size.height < 640, room: shell.size.width - 24, clock: { shell.game?.raceMs ?? 0 }, strip: strip)
         .environment(\.racePage, shell.size)
         .allowsHitTesting(false)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shell.header = $0; shell.place() }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+          shell.header = $0
+          shell.place()
+          shell.game?.board.underBoard = shell.info.score == nil ? nil : Double($0.maxY)
+        }
         #if !os(tvOS)
         .frame(width: shell.info.plate == nil ? nil : wide?.header.width)
         #endif
@@ -1423,7 +1427,7 @@ public struct ModeGameView: View {
         tray(game.board, foot.plates) { act in shell.run { try act() }; shell.refresh() }
           .ignoresSafeArea()
       }
-      if let said, info.said != 0, !info.ended, !info.lesson, !info.card {
+      if let said, info.said != 0, !info.ended, !info.card {
         GeometryReader { all in
           let room = saidRoom(all.size, safe: all.safeAreaInsets)
           said(game.board, info.turnOwn, info.score != nil).environment(\.racePage, shell.size)
@@ -1458,7 +1462,12 @@ public struct ModeGameView: View {
             // (Kubb's strip stays, under the shade)
             .opacity(info.drawn && info.ended && info.strip == nil ? 0 : 1)
             .accessibilityHidden(info.drawn && info.ended)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { shell.header = $0; foot = $0.maxY; shell.place() }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+              shell.header = $0
+              foot = $0.maxY
+              shell.place()
+              game.board.underBoard = info.score == nil ? nil : Double($0.maxY)
+            }
             #if !os(tvOS)
             .frame(width: info.plate == nil ? nil : shell.foot?.wide?.header.width)
             // beside the score's own plate, as Kubb's is
@@ -1498,7 +1507,13 @@ public struct ModeGameView: View {
         .padding(.top, info.drawn ? shell.foot?.wide.map { $0.stacked ? $0.minimap.height + 8 : 0 } ?? 0 : 0)
         #endif
         Spacer()
-        if !info.swinging {
+        #if os(tvOS)
+        let stands = !info.swinging
+        #else
+        // the lesson can be left at any time, a swing under way too (the web's .hand-lesson)
+        let stands = !info.swinging || info.lesson
+        #endif
+        if stands {
           HStack(spacing: 6) {
             if info.lesson && info.canThrow {
               #if os(tvOS)
@@ -1571,7 +1586,7 @@ public struct ModeGameView: View {
       .disabled(info.canThrow)
       #endif
       #if !os(tvOS)
-      if let controls, !info.ended, !info.lesson, !info.card { footControls(game, info, controls) }
+      if let controls, !info.ended, !info.card { footControls(game, info, controls) }
       #endif
       if let thrown = info.thrown {
         Color.clear.frame(width: 2, height: 2).accessibilityElement()
@@ -2259,14 +2274,21 @@ private struct HandInfo: Equatable {
     strip.counts = need.standing.map {
       HeaderWords.counts(a: $0["A"] ?? 0, b: $0["B"] ?? 0, teamA: names["A"], teamB: names["B"])
     }
+    // a kubb stood up or placed by hand has its card, which names the side and the count:
+    // no pill says it again (the web's hud.ts). A TV has no card.
+    #if os(tvOS)
+    let carded = false
+    #else
+    let carded = board.engineRaising == nil && HeaderWords.handRaise(need) != nil
+    #endif
     let at: String? = switch need.kind {
     case "over", "togo": nil
-    default: need.side
+    default: carded ? nil : need.side
     }
     let who = at.map { $0 == me ? us : them }
     strip.pillName = who?.name ?? ""
     strip.pillFace = room == nil ? nil : who?.face
-    let line = if need.kind == "over" { "" }
+    let line = if need.kind == "over" || carded { "" }
       else if need.kind == "togo" { (board.togoToThrow ? TogoWords.yours : TogoWords.header) + HeaderWords.level(need.togoLevel) }
       else if let r = board.engineRaising { HeaderWords.engineRaise(turn: need.turn ?? 1, k: r.k, of: r.of, placed: r.placed) }
       else if let raise = HeaderWords.handRaise(need) { raise.line }
@@ -2529,7 +2551,7 @@ private struct HandInfo: Equatable {
     if board.canAim { state.plan = board.revision }
     // a race has no turns, and the ballpark says its own
     if board.result != nil || board.kingWarning || board.advantageLine != nil
-      || board.cueShows && game.race == nil && game.score == nil {
+      || board.cueShows && game.race == nil && game.score == nil && game.lesson == nil {
       state.said = board.revision
       state.turnOwn = room == nil ? board.need?.cpu != true : board.acceptsInput
     }
@@ -2768,7 +2790,8 @@ private struct HandInfo: Equatable {
     } else if !state.over, let room, room.many, room.side == nil, !room.online.observing, launch?.screen != true {
       state.away = gameText("THE RACE IS ON: YOU ARE WATCHING. YOU ARE IN THE NEXT ONE.")
     }
-    if !state.lesson, !state.ended, game.race == nil, game.replay == nil {
+    // (the lesson has its SLOW MOTION too, as on the web)
+    if !state.ended, game.race == nil, game.replay == nil {
       state.tab = state.choose ? TurnTab(gameText("YOUR CHOICE")) : room.map { $0.online.turnTab } ?? board.statusTab
     }
     state.strip?.tab = state.tab
@@ -3076,7 +3099,8 @@ extension Notification.Name {
                        words: shell.words, mono: SceneSkin.of(board.scene.look).mono)
     }
     guard running && !shell.paused else { return }
-    let seen = game.canThrow || board.need?.aims == true && !board.raiseShowing && !game.choosing && board.handoff == nil
+    // (the lesson keeps its map while the baton flies, as the web does)
+    let seen = game.canThrow || game.lesson != nil || board.need?.aims == true && !board.raiseShowing && !game.choosing && board.handoff == nil
     guard seen else { return }
     // Keep a full-pitch reference next to the zoomed aim. The hand still
     // covers only the lower third, away from the selected baseline.

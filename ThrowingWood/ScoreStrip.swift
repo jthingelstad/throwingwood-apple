@@ -53,6 +53,8 @@ struct ScoreStrip: View {
             VStack(alignment: .leading, spacing: 8) { StatusTab(tab, skin: skin); pill }
           }
         } else { pill }
+      } else if let tab {
+        StatusTab(tab, skin: skin)
       }
     }
     .dynamicTypeSize(.xSmall ... .accessibility1)

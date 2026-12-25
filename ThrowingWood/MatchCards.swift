@@ -765,13 +765,17 @@ struct MatchScreen: View {
   private func strip(_ n: MatchNeed, pill: Bool = true) -> some View {
     let online = self.online != nil
     let sides = stripSides(n)
+    // a kubb stood up or placed by hand has its card, which names the side and the count: no
+    // pill says it again, only whose raise it is (the web's hud.ts)
+    let carded = (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput && pitch.engineRaising == nil
+    let says = pill && !carded
     let counts: String? = n.standing.map { c in
       let t = SeatWords.shownTeams(n.teams, level: model.botLevel)
       return HeaderWords.counts(a: c["A"] ?? 0, b: c["B"] ?? 0, teamA: t?["A"], teamB: t?["B"])
     }
     return ScoreStrip(
-      us: sides.us, them: sides.them, pillFace: pill ? headerFace(n, online: online) : nil,
-      pillName: pill ? headerName(n, online: online) : "", pillLine: pill ? headerLine(n).uppercased() : "", counts: counts,
+      us: sides.us, them: sides.them, pillFace: says ? headerFace(n, online: online) : nil,
+      pillName: says ? headerName(n, online: online) : "", pillLine: says ? headerLine(n).uppercased() : "", counts: counts,
       tab: !pill ? nil : model.replay != nil ? pitch.replayTab : self.online.map(\.turnTab) ?? pitch.statusTab,
       said: model.result != nil || pitch.cueShows || self.online?.watchHandoff != nil
     ) { model.screen = .menu }

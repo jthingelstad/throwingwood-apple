@@ -358,6 +358,9 @@ struct PickAPitch: View {
         PickState(title: e.title, text: e.text, id: "pick-empty") {
           if e.make {
             Button(PickWords.newPitch.uppercased()) { model.startPitch() }.buttonStyle(WoodButton(page: true))
+          } else if e.code != nil {
+            Button(JoinWords.join) { Task { await go() } }.buttonStyle(WoodButton(accent: true))
+              .accessibilityIdentifier("pick-code-join")
           }
         }
       }
@@ -425,6 +428,8 @@ struct PickAPitch: View {
         }
       case .badTag:
         PickState(title: PickWords.badTag, text: nil, id: "pick-bad-tag") { EmptyView() }
+      case .noCode:
+        PickState(title: JoinWords.wrong, text: nil, id: "pick-no-code") { EmptyView() }
       case .signedOut:
         let e = PickEmpty.of(list.filter, signedIn: false)
         PickState(title: e.title, text: nil, id: "pick-signed-out") {
@@ -443,6 +448,9 @@ struct PickAPitch: View {
       PickState(title: e.title, text: e.text, id: "pick-empty") {
         if e.make {
           Button(PickWords.newPitch.uppercased()) { model.startPitch() }.buttonStyle(WoodButton(page: true))
+        } else if e.code != nil {
+          Button(JoinWords.join) { Task { await go() } }.buttonStyle(WoodButton(accent: true))
+            .accessibilityIdentifier("pick-code-join")
         }
       }
       ForEach(list.fallback) { r in

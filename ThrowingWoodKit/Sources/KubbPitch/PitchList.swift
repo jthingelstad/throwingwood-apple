@@ -429,6 +429,12 @@ public enum FieldIntent: Equatable, Sendable {
     return OpenGames.isCode(raw) ? raw : nil
   }
 
+  /// A code as the api makes them, twelve letters and digits: what the list offers to open
+  /// as it is typed (the web's `madeCode`). "Sunny Bay" could be a code and is likelier a name.
+  public static func madeCode(in text: String) -> String? {
+    code(in: text).flatMap { $0.count == 12 && $0.contains(where: \.isNumber) ? $0 : nil }
+  }
+
   /// A word that could be a code or a name is a code only when `rows` (the search's rows
   /// for it) is empty, so a name of eight letters still finds its pitch.
   public static func of(_ text: String, rows: [PitchRow]? = nil) -> FieldIntent {
@@ -460,12 +466,15 @@ public struct PickEmpty: Equatable, Sendable {
   public let text: String?
   public var signIn = false
   public var make = false
+  /// A friend's code typed in whole, with no pitch of that name: the pitch it opens.
+  public var code: String?
 
   public static func of(
     _ filter: PickFilter, q: String = "", signedIn: Bool = true, scene: String? = nil,
     sceneName: (String) -> String = { $0 }
   ) -> PickEmpty {
     typealias W = PickWords
+    if let code = FieldIntent.madeCode(in: q) { return PickEmpty(title: JoinWords.found(code), text: nil, code: code) }
     if !q.isEmpty { return PickEmpty(title: W.noMatch(q), text: W.noMatchMore) }
     if !signedIn && filter.needsSignIn {
       let title =

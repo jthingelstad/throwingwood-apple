@@ -134,10 +134,12 @@ public struct HitBurst {
   var anchorY: Double? = nil
   /// The room beside the rail the frame is fitted in (PitchScene.railRoom).
   var room: ClosedRange<Double>? = nil
+  /// The foot of the scoreboard the frame stands under (PitchScene.underBoard).
+  var board: Double? = nil
   public func point(size: CGSize, camera: Camera) -> CGPoint? {
     PitchProjection(
       size: size, camera: camera, focusX: focusX ?? 200, letterbox: wide || camera.fitted, anchorY: anchorY,
-      room: wide ? nil : room
+      room: wide ? nil : room, board: wide ? nil : board
     ).project(anchor)
   }
 }
@@ -356,6 +358,15 @@ public final class PitchSession {
       revision += 1
     }
   }
+  /// The foot of Baseball's scoreboard and its lines, pt down, as the page measured it: on a
+  /// phone on its side the far kubbs stand under it (PitchScene.underBoard).
+  public var underBoard: Double? {
+    didSet {
+      guard underBoard != oldValue else { return }
+      scene.underBoard = underBoard
+      revision += 1
+    }
+  }
   public var stillFloor: Double? {
     didSet {
       guard stillFloor != oldValue else { return }
@@ -559,6 +570,7 @@ public final class PitchSession {
         ).utf8))
     scene = PitchScene(surface: v.surface, set: v.set, items: v.items, look: v.scene)
     scene.railRoom = railRoom
+    scene.underBoard = underBoard
     scene.kubbChamfer = engine.kubbChamfer
     scene.geometry = engine.geometry
     scene.terrain = try engine.pitchGround()
@@ -889,6 +901,7 @@ public final class PitchSession {
     let wide = scene.wide, far = scene.farFrameY
     scene = PitchScene(surface: v.surface, set: v.set, items: v.items, look: v.scene)
     scene.railRoom = railRoom
+    scene.underBoard = underBoard
     scene.kubbChamfer = engine.kubbChamfer
     scene.geometry = engine.geometry
     scene.terrain = try engine.pitchGround()
@@ -1708,7 +1721,7 @@ public final class PitchSession {
       guard age < (b.kind == "double" ? 0.7 : 0.6) else { return nil }
       return HitBurst(
         kind: b.kind, age: age, anchor: b.anchor.vector, focusX: scene.focusX, wide: scene.wide, anchorY: scene.farFrameY,
-        room: scene.railRoom)
+        room: scene.railRoom, board: scene.park == nil ? nil : scene.underBoard)
     }
     p.realTime += dt
     _ = burn(dt)
