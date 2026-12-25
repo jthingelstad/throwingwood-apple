@@ -137,6 +137,7 @@ struct ReportCard: View {
           }
           HStack {
             Button(sending ? gameText("SENDING…") : gameText("SEND"), action: send).disabled(sending || !ready)
+              .buttonStyle(WoodButton(accent: true))
             Button(gameText("CANCEL"), action: close).disabled(sending)
           }.buttonStyle(WoodButton())
         }
@@ -277,8 +278,8 @@ private struct ReportField: View {
   @Environment(\.cardShort) private var short
 
   var body: some View {
-    VStack(alignment: .leading) {
-      Text(label).font(.subheadline.bold())
+    VStack(alignment: .leading, spacing: 4) {
+      Text(label).labelStyle()
       if let hint { Text(hint).font(bodyFont(14, relativeTo: .footnote)) }
       TextField("", text: $value, axis: .vertical).lineLimit(short ? 1...3 : lines)
         .cardField(bodyFont(16, relativeTo: .body), tall: short ? 48 : 72).focused(typing, equals: label).accessibilityLabel(label)

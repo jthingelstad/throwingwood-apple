@@ -129,15 +129,12 @@ extension Painter {
     // scenery the camera has come right up to (the impact camera's close shots) is left
     // out rather than filling the screen
     guard v.z > Self.sceneryNear else { return }
-    let up = projection.view(p + V3(0, 0, 1))
-    guard up.z > 0.05 else { return }
     let base = projection.screen(v)
-    let top = projection.screen(up)
     let u = unit(v.z)
     guard u > 0.8 else { return }
     ctx.saveGState()
     ctx.translateBy(x: base.x, y: base.y)
-    ctx.rotate(by: atan2(top.x - base.x, base.y - top.y))
+    ctx.rotate(by: roll)
     ctx.scaleBy(x: u, y: -u)
     body(u)
     ctx.restoreGState()

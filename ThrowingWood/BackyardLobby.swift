@@ -36,18 +36,21 @@ struct BackyardLobby: View {
   private var takesThrow: Bool { model.pitch?.options.throwLevels.isEmpty == false }
 
   var body: some View {
-    CardScreen(width: screen.columns ? 760 : 440) {
+    CardScreen(width: screen.columns ? 1040 : 440) {
       VStack(alignment: .leading, spacing: 12) {
         head
         Rectangle().fill(Color.woodInk).frame(height: TW.line).padding(.horizontal, -TW.cardPadding)
         if screen.columns {
-          HStack(alignment: .top, spacing: 20) {
-            teams.frame(maxWidth: .infinity)
+          // the web's .by-wide: 1.3 to 1, 28 between, a line before the rules
+          SharedColumns(first: 1.3 / 2.3, gap: 28) {
+            teams
             VStack(alignment: .leading, spacing: 12) {
               sides
               thisGameOpen
             }
             .frame(maxWidth: .infinity)
+            .padding(.leading, 26)
+            .overlay(alignment: .leading) { Color.woodLine.frame(width: 2) }
           }
         } else {
           teams
@@ -56,8 +59,12 @@ struct BackyardLobby: View {
         }
       }
     } buttons: {
-      Button(action: play) { Text(BackyardWords.play.uppercased()).frame(maxWidth: .infinity) }
-        .buttonStyle(WoodButton(accent: true))
+      // across the card, or 260 wide at its right on a wide window (the web's .by-play)
+      Button(action: play) {
+        Text(BackyardWords.play.uppercased()).frame(maxWidth: screen.columns ? 232 : .infinity)
+      }
+        .buttonStyle(WoodButton(accent: true, big: true, size: 22))
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityIdentifier("start")
     }
     .accessibilityElement(children: .contain)
@@ -133,7 +140,9 @@ struct BackyardLobby: View {
 
   private var teams: some View {
     let names = lineup.displayNames
-    return VStack(alignment: .leading, spacing: 12) {
+    let layout = screen.columns
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+    return layout {
       TeamBox(side: "A", title: BackyardWords.teamA) {
         BackyardSeat(face: youFace, name: model.playedName, you: BackyardWords.you, first: true) {
           if takesThrow {
@@ -514,5 +523,27 @@ struct BotRows: View {
     ChoiceRows(
       rows: BackyardWords.bots.map { .init(value: $0.level, name: $0.name, line: $0.line, face: .bot(level: $0.level)) },
       value: value, id: id, pick: pick)
+  }
+}
+
+/// Two columns sharing the width: the first takes `first` of what the gap leaves.
+private struct SharedColumns: Layout {
+  let first: CGFloat, gap: CGFloat
+
+  private func widths(_ width: CGFloat) -> [CGFloat] {
+    let room = max(0, width - gap), a = (room * first).rounded()
+    return [a, room - a]
+  }
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width ?? 1000
+    let tall = zip(subviews, widths(width)).map { $0.sizeThatFits(.init(width: $1, height: nil)).height }
+    return CGSize(width: width, height: tall.max() ?? 0)
+  }
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    var x = bounds.minX
+    for (view, w) in zip(subviews, widths(bounds.width)) {
+      view.place(at: CGPoint(x: x, y: bounds.minY), proposal: .init(width: w, height: nil))
+      x += w + gap
+    }
   }
 }

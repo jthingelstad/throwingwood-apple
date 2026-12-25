@@ -230,6 +230,13 @@ extension Painter {
   /// nearer than this is left out, so the low cameras never look through a tree.
   var middleDepth: Double { projection.view(V3(0, 4, 0)).z }
 
+  /// The camera's own roll, 0 with a level one. Scenery stands upright on the screen, as the
+  /// web draws it: only the wood and the stakes lean out with a camera that looks down.
+  var roll: Double {
+    let r = projection.c.right, up = simd_cross(r, projection.c.forward)
+    return up.z > 0.01 ? atan2(r.z, up.z) : 0
+  }
+
   /// The web's standAt: nil behind the camera, nearer than `nearest`, or wholly off the
   /// screen for a thing `size` metres across.
   func stand(_ x: Double, _ y: Double, nearest: Double, size: Double) -> Standing? {
@@ -241,12 +248,7 @@ extension Painter {
     let r = size * u
     let W = projection.size.width, H = projection.size.height
     if base.x + r < 0 || base.x - r > W || base.y - r * 2 > H || base.y + r < 0 { return nil }
-    let upV = projection.view(p + V3(0, 0, 1))
-    var a = 0.0
-    if upV.z > 0.05 {
-      let top = projection.screen(upV)
-      a = atan2(top.x - base.x, base.y - top.y)
-    }
+    let a = roll
     return Standing(base: base, u: u, depth: v.z, cos: Foundation.cos(a), sin: Foundation.sin(a))
   }
 
