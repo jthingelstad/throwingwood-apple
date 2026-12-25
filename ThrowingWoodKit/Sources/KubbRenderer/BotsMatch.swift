@@ -100,9 +100,11 @@ public enum BotsTune {
     } else if board.playing {
       fresh = true
     }
-    board.runsComputer = pause <= 0
+    // read before it runs down: the frame that ends the pause asks for the one that throws
+    let standing = pause > 0
+    board.runsComputer = !standing
     if still { pause = max(0, pause - dt) }
-    return try board.tick(dt) || pause > 0
+    return try board.tick(dt) || standing
   }
 
   /// How long the computer stands before this throw (the web's `zenPauseFor`), and the rest

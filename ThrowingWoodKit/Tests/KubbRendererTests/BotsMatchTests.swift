@@ -56,6 +56,20 @@ import Testing
     #expect(stood < 40)
   }
 
+  /// A screen that draws only while a frame is asked for (Reduce Motion, a still scene) never
+  /// stops short of a throw.
+  @Test func aFrameIsAskedForUntilTheThrow() throws {
+    let bots = try match(folder())
+    defer { bots.close() }
+    try bots.play()
+    var frames = 0
+    while !bots.board.playing, frames < 2_000 {
+      #expect(try bots.tick(0.05), "stopped after \(frames) frames")
+      frames += 1
+    }
+    #expect(bots.board.playing)
+  }
+
   /// The wide view marks where the thrower stands, and gives no aim away (the web's).
   @Test func theWideViewMarksTheThrower() throws {
     let bots = try match(folder())
