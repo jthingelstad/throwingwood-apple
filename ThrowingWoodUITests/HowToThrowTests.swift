@@ -7,6 +7,7 @@ import XCTest
 @MainActor final class HowToThrowTests: XCTestCase {
   private func launch(_ review: String = "practicemenu") -> XCUIApplication {
     let app = XCUIApplication()
+    app.launchEnvironment["HOME_MODE"] = "kubb" // whatever an earlier test left on this simulator
     app.launchEnvironment["MATCH_REVIEW"] = review
     app.launchEnvironment["REVIEW_SCENE"] = "day"
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
