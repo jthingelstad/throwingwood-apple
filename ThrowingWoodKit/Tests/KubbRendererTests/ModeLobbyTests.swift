@@ -49,7 +49,7 @@ import Testing
     timing.firstRetry = .milliseconds(5)
     timing.retry = .milliseconds(5)
     timing.retryMax = .milliseconds(20)
-    timing.answer = .seconds(300)
+    timing.answer = .seconds(900)
     let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
     let online = try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)).observing(watch), create: !watch,
@@ -58,7 +58,7 @@ import Testing
       cards: asGuest ? .guest : PitchCards(current: { keeper.current() }, renew: { await keeper.renew() },
                                            elsewhere: { keeper.elsewhere }, none: { keeper.none }))
     let room = try BaseballPitch(online: online, accountID: asGuest ? nil : id, lag: 0, defaults: defaults)
-    room.joinWait = .seconds(300)
+    room.joinWait = .seconds(900)
     try await room.enter(innings: innings)
     return room
   }

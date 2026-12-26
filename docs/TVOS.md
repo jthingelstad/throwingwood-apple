@@ -290,8 +290,8 @@ leaving; the next pitch has a new code, and an empty lobby goes back by itself. 
 stops the pitch server: no dead code, and a live one once it is back.
 
 ```sh
-# the web checkout's dependencies and a built site (node tools/build.mjs there)
-node tools/tv-crossplay.mjs /path/to/throwingwood-web 4482 8987 18593
+# the web checkout's dependencies and a built site with engine 4.1 (KUBB_STAGE_4=true npm run build there)
+KUBB_STAGE_4=true node tools/tv-crossplay.mjs /path/to/throwingwood-web 4482 8987 18593
 # in another terminal, with a booted Apple TV simulator
 TEST_RUNNER_TV_BROWSER_PEER=18593 \
   xcodebuild test -project ThrowingWood.xcodeproj -scheme ThrowingWoodTV \
