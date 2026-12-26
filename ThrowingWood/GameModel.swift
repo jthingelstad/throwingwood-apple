@@ -1180,6 +1180,9 @@ import UIKit
           }
           guard !Task.isCancelled else { return }
           if online != nil { leaveOnline() }
+          // what was open here is left as by HOME, so the mode's own HOME comes out on Home
+          // and not in the Kubb match behind it; Home offers that match again
+          if screen != .home { home() }
           showMode(mode, link: link)
         }
       } catch {
