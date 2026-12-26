@@ -533,7 +533,8 @@ struct LobbyCard: View {
           .buttonStyle(WoodButton(accent: !sit, page: sit))
           .accessibilityIdentifier("lobby-invite")
       }
-      if let tag = tellTag {
+      // only where the tag lets a friend in: an Invite pitch's page has no JOIN
+      if let tag = tellTag, mode != .invite {
         (Text(LobbyWords.tellTag + " ") + Text(tag).bold())
           .font(bodyFont(15)).foregroundStyle(Color.woodMuted)
           .accessibilityIdentifier("lobby-tell-tag")

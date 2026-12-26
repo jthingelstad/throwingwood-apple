@@ -102,6 +102,15 @@ struct GameView: View {
   @State private var model = GameModel()
   @Environment(\.scenePhase) private var phase
   @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// Home stands under the shown mode's own sky, not the scene's: the clock is light over
+  /// the Forge. A page or a sign-in card over it is on paper.
+  private var homeSky: ColorScheme? {
+    guard model.screen == .home, model.shownTab == .play, !model.settingsOver, model.homePath.isEmpty, model.accountSheet == nil
+    else { return nil }
+    let shown = model.homeMode.shown(in: HomeModes.list(access: model.modes, player: model.account.player)).id
+    return shown == "power" ? .dark : nil
+  }
   // Keep the game layers and the lifecycle listeners in separate expressions
   // so the extra Catalyst modifiers stay within the Swift type checker’s budget.
   private var gameLayers: some View {
@@ -384,7 +393,7 @@ struct GameView: View {
       model.online?.close()
     }
     // a scene skins the system's controls too: its menus and pickers go dark
-    .preferredColorScheme(SkinStore.shared.skin.light ? .light : .dark)
+    .preferredColorScheme(homeSky ?? (SkinStore.shared.skin.light ? .light : .dark))
     .tint(SkinStore.shared.skin.isDay ? nil : Color(SkinStore.shared.skin.accent))
     .alert(
       gameText("Pitch unavailable"),
