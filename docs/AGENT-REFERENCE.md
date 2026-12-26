@@ -71,8 +71,8 @@ review steps.
   suite's seconds alone on a Mac (`swift test --no-parallel`, its "Suite X passed after"
   line); one not listed costs 1 s, so measure again when a suite grows past a few seconds.
   **The apps** build on one runner, or two when all three do.
-  Every build starts from the one the `warm` workflow saves on each push to `main` and
-  `integration/**` (a pull request can read its base branch's caches and main's, not another
+  Every build starts from the one the `warm` workflow saves on each push to `main`
+  (a pull request can read its base branch's caches and main's, not another
   pull request's); `scripts/build-cache.sh pin` sets mtimes so that only the files changed
   since that commit recompile. A new long-lived base branch belongs in `warm.yml`'s list.
   Builds are for the runner's own architecture; the archives build every one. Changed kit
