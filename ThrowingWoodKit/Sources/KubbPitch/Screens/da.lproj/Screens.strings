@@ -371,7 +371,7 @@
 "CHOOSE" = "VÆLG";
 "CLEAR" = "RYD";
 "CLEAR PIN" = "RYD PINKODE";
-"CLICK ON THE SOLID MARK" = "KLIK PÅ DET FYLDTE MÆRKE";
+"CLICK AT THE GOLD" = "KLIK VED GULD";
 "CLOSE" = "LUK";
 "CLOSEST TO THE KING THROWS FIRST" = "TÆTTEST PÅ KONGEN KASTER FØRST";
 "CODE" = "KODE";
@@ -1779,7 +1779,7 @@
 "TURN {0}" = "TUR {0}";
 "TURN {0}  ·  THROW {1} OF {2}" = "TUR {0}  ·  KAST {1} AF {2}";
 "TV code" = "Tv-kode";
-"TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw." = "Tv'er viser billedet lidt forsinket. Klik otte gange, når prikken krydser det fyldte mærke, så trækker spillet tv'ets forsinkelse fra i hvert kast.";
+"TVs show the picture a little late. Click when the hand reaches gold, eight times, and the game will take this TV's lag off every throw." = "Tv'er viser billedet lidt forsinket. Klik otte gange, når hånden når guld, så trækker spillet tv'ets forsinkelse fra i hvert kast.";
 "TYPE A NAME" = "SKRIV ET NAVN";
 "Take a baton from their next turn" = "Tag en kastepind fra modstanderens næste tur";
 "Take off this pitch?" = "Fjern fra banen?";
@@ -1797,7 +1797,7 @@
 "Tap a word to choose another." = "Tryk på et ord for at vælge et andet.";
 "Tap again in the stripes. Lower throws farther." = "Tryk igen, når ringen er i striberne. Længere nede giver et længere kast.";
 "Tap again on the solid mark." = "Tryk igen, når ringen er ved det fyldte mærke.";
-"Tap on the solid mark" = "Tryk på det fyldte mærke";
+"Tap at the gold" = "Tryk ved guld";
 "Tap one of your kubbs to shield it" = "Tryk på en af dine kubber for at beskytte den";
 "Tap one to make it a favorite." = "Tryk på en for at gøre den til favorit.";
 "Tap or drag the pitch to aim. Tap or slide ARC and TILT. Two fingers step along your line. Or just throw." = "Tryk eller træk på banen for at sigte. Tryk eller træk på BUE og TILT. Flyt dig langs linjen med to fingre. Eller bare kast.";

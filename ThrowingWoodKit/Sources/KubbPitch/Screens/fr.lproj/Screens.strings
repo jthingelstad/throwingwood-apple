@@ -371,7 +371,7 @@
 "CHOOSE" = "CHOISIR";
 "CLEAR" = "EFFACER";
 "CLEAR PIN" = "EFFACER LE CODE PIN";
-"CLICK ON THE SOLID MARK" = "CLIQUE SUR LA MARQUE PLEINE";
+"CLICK AT THE GOLD" = "CLIQUE À LA BANDE DORÉE";
 "CLOSE" = "FERMER";
 "CLOSEST TO THE KING THROWS FIRST" = "LE PLUS PRÈS DU ROI LANCE EN PREMIER";
 "CODE" = "CODE";
@@ -1779,7 +1779,7 @@
 "TURN {0}" = "TOUR {0}";
 "TURN {0}  ·  THROW {1} OF {2}" = "TOUR {0}  ·  LANCER {1} SUR {2}";
 "TV code" = "Code de la télé";
-"TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw." = "Les télés affichent l’image avec un peu de retard. Clique huit fois, quand le curseur passe sur la marque pleine, et le jeu compensera le retard de cette télé à chaque lancer.";
+"TVs show the picture a little late. Click when the hand reaches gold, eight times, and the game will take this TV's lag off every throw." = "Les télés affichent l’image avec un peu de retard. Clique huit fois, quand la main arrive à la bande dorée, et le jeu compensera le retard de cette télé à chaque lancer.";
 "TYPE A NAME" = "SAISIR UN NOM";
 "Take a baton from their next turn" = "Prends-lui un bâton à son prochain tour";
 "Take off this pitch?" = "Retirer de ce terrain ?";
@@ -1797,7 +1797,7 @@
 "Tap a word to choose another." = "Touche un mot pour en choisir un autre.";
 "Tap again in the stripes. Lower throws farther." = "Touche encore quand l’anneau est dans les bandes. Plus il est bas, plus ça va loin.";
 "Tap again on the solid mark." = "Touche encore quand l’anneau est sur la marque pleine.";
-"Tap on the solid mark" = "Appuie sur la marque pleine";
+"Tap at the gold" = "Touche à la bande dorée";
 "Tap one of your kubbs to shield it" = "Touche un de tes kubbs pour le protéger";
 "Tap one to make it a favorite." = "Touches-en une pour l’ajouter aux favoris.";
 "Tap or drag the pitch to aim. Tap or slide ARC and TILT. Two fingers step along your line. Or just throw." = "Touche le terrain ou fais glisser pour viser. Touche ou fais glisser ARC et INCL. Avec deux doigts, déplace-toi le long de ta ligne. Ou lance, tout simplement.";

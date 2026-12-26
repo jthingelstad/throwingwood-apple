@@ -371,7 +371,7 @@
 "CHOOSE" = "CHOOSE";
 "CLEAR" = "CLEAR";
 "CLEAR PIN" = "CLEAR PIN";
-"CLICK ON THE SOLID MARK" = "CLICK ON THE SOLID MARK";
+"CLICK AT THE GOLD" = "CLICK AT THE GOLD";
 "CLOSE" = "CLOSE";
 "CLOSEST TO THE KING THROWS FIRST" = "CLOSEST TO THE KING THROWS FIRST";
 "CODE" = "CODE";
@@ -1779,7 +1779,7 @@
 "TURN {0}" = "TURN {0}";
 "TURN {0}  ·  THROW {1} OF {2}" = "TURN {0}  ·  THROW {1} OF {2}";
 "TV code" = "TV code";
-"TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw." = "TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw.";
+"TVs show the picture a little late. Click when the hand reaches gold, eight times, and the game will take this TV's lag off every throw." = "TVs show the picture a little late. Click when the hand reaches gold, eight times, and the game will take this TV's lag off every throw.";
 "TYPE A NAME" = "TYPE A NAME";
 "Take a baton from their next turn" = "Take a baton from their next turn";
 "Take off this pitch?" = "Take off this pitch?";
@@ -1797,7 +1797,7 @@
 "Tap a word to choose another." = "Tap a word to choose another.";
 "Tap again in the stripes. Lower throws farther." = "Tap again in the stripes. Lower throws farther.";
 "Tap again on the solid mark." = "Tap again on the solid mark.";
-"Tap on the solid mark" = "Tap on the solid mark";
+"Tap at the gold" = "Tap at the gold";
 "Tap one of your kubbs to shield it" = "Tap one of your kubbs to shield it";
 "Tap one to make it a favorite." = "Tap one to make it a favorite.";
 "Tap or drag the pitch to aim. Tap or slide ARC and TILT. Two fingers step along your line. Or just throw." = "Tap or drag the pitch to aim. Tap or slide ARC and TILT. Two fingers step along your line. Or just throw.";

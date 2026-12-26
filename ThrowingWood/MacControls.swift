@@ -157,7 +157,7 @@ private struct MacControlsCard: View {
             }
           }.frame(width: 300, height: 300)
           VStack(alignment: .leading, spacing: 16) {
-            Text(gameText("Tap on the solid mark")).cardTitle(26)
+            Text(gameText("Tap at the gold")).cardTitle(26)
             Text(gameText("Press Space, click TAP or use the bottom button on each of eight passes."))
               .font(bodyFont(17))
             Text(gameText("\(check.clicks) taps")).font(bodyFont(16, .bold))

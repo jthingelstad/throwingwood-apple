@@ -371,7 +371,7 @@
 "CHOOSE" = "VÄLJ";
 "CLEAR" = "RENSA";
 "CLEAR PIN" = "RENSA PIN";
-"CLICK ON THE SOLID MARK" = "KLICKA VID DEN FYLLDA MARKERINGEN";
+"CLICK AT THE GOLD" = "KLICKA VID GULD";
 "CLOSE" = "STÄNG";
 "CLOSEST TO THE KING THROWS FIRST" = "NÄRMAST KUNGEN KASTAR FÖRST";
 "CODE" = "KOD";
@@ -1779,7 +1779,7 @@
 "TURN {0}" = "OMGÅNG {0}";
 "TURN {0}  ·  THROW {1} OF {2}" = "OMGÅNG {0}  ·  KAST {1} AV {2}";
 "TV code" = "Tv-kod";
-"TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw." = "Tv:n visar bilden lite sent. Klicka åtta gånger när pricken passerar den fyllda markeringen, så kompenserar spelet för tv:ns fördröjning vid varje kast.";
+"TVs show the picture a little late. Click when the hand reaches gold, eight times, and the game will take this TV's lag off every throw." = "Tv:n visar bilden lite sent. Klicka åtta gånger när handen når guld, så kompenserar spelet för tv:ns fördröjning vid varje kast.";
 "TYPE A NAME" = "SKRIV ETT NAMN";
 "Take a baton from their next turn" = "Ta en pinne från motståndarnas nästa tur";
 "Take off this pitch?" = "Ta bort från planen?";
@@ -1797,7 +1797,7 @@
 "Tap a word to choose another." = "Tryck på ett ord för att välja ett annat.";
 "Tap again in the stripes. Lower throws farther." = "Tryck igen vid ränderna. Ju lägre ner, desto längre kast.";
 "Tap again on the solid mark." = "Tryck igen vid den fyllda markeringen.";
-"Tap on the solid mark" = "Tryck vid den fyllda markeringen";
+"Tap at the gold" = "Tryck vid guld";
 "Tap one of your kubbs to shield it" = "Tryck på en av dina kubbar för att skydda den";
 "Tap one to make it a favorite." = "Tryck på en för att göra den till favorit.";
 "Tap or drag the pitch to aim. Tap or slide ARC and TILT. Two fingers step along your line. Or just throw." = "Tryck eller dra på planen för att sikta. Tryck eller dra på BÅGE och LUTNING. Flytta längs linjen med två fingrar. Eller kasta direkt.";
