@@ -40,9 +40,17 @@ import Testing
     #expect(client.finalError?.code == "variant")
   }
 
-  @Test func cannotEnterAnOrdinaryOrUnsignedPitch() throws {
+  /// A mode needs no account: a card the pitch did not take leaves a guest, and the pitch open.
+  @Test func aGuestGetsIn() throws {
+    let client = try make(MockTransport(), watch: false)
+    client.receive(joined(doc: lobby, card: false))
+    #expect(client.status == .open)
+    #expect(client.finalError == nil)
+  }
+
+  @Test func cannotEnterAnOrdinaryPitch() throws {
     for frame in [
-      joined(doc: lobby, revision: 2), joined(doc: lobby, card: false), joined(doc: "{}"),
+      joined(doc: lobby, revision: 2), joined(doc: "{}"),
       joined(doc: #"{"variant":"baseball","settings":{"scene":"day"}}"#),
       joined(doc: #"{"variant":"speed","settings":{"scene":"ballpark"}}"#),
     ] {

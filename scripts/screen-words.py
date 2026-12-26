@@ -61,7 +61,7 @@ def screen_keys():
 
 def english(key):
     """What the English table says: the key itself, without its sense."""
-    return key.split(".", 1)[1] if re.match(r"heading\.\S", key) else key
+    return key.split(".", 1)[1] if re.match(r"(heading|baseball)\.[A-Z]", key) else key
 
 
 def dump(rows):
@@ -69,6 +69,11 @@ def dump(rows):
         return json.dumps(value, ensure_ascii=False)
 
     return "".join(f"{string(key)} = {string(rows[key])};\n" for key in sorted(rows))
+
+
+def shouts(text):
+    letters = [c for c in re.sub(r"\{\w+\}", "", text) if c.isalpha()]
+    return bool(letters) and all(c.isupper() for c in letters)
 
 
 def check(rows):
@@ -85,6 +90,10 @@ def check(rows):
                 raise ValueError(f"Bad translation for {source!r} ({tag}): {text!r}")
             if re.findall(edges, text) != re.findall(edges, source):
                 raise ValueError(f"Changed outer whitespace for {source!r} ({tag}): {text!r}")
+            # A view sets its own capitals, so a line in capitals stands for one in capitals
+            # (Danish, French and Dutch shouted 28 lines the others did not).
+            if shouts(text) and len(re.findall(r"[^\W\d_]", re.sub(tokens, "", text))) > 4 and not shouts(source):
+                raise ValueError(f"Capitals the English does not have for {source!r} ({tag}): {text!r}")
 
 
 def native():

@@ -2,11 +2,16 @@ import Foundation
 
 /// The lobby's words (3.1, the web's src/ui/lobby-words.js `LOBBY_TEXT`): the seats under
 /// Us and Them, the one pill of facts, a centred card for every seat, the pitch menu and
-/// PLAY. READY and Sides are the web's alone (Jamie, 2026-12-15): no words for them here.
+/// PLAY, everyone else's READY and the host's Sides (Jamie, 2026-12-24: "Follow the web on
+/// all of those").
 public enum LobbyWords {
   public static var back: String { gameText("Back") }
   public static var menu: String { gameText("Pitch menu") }
   public static var play: String { gameText("PLAY") }
+  /// Everyone's but the host's button under the seats; pressed it reads "READY ✓".
+  public static var ready: String { gameText("READY") }
+  public static var notReady: String { gameText("NOT READY") }
+  public static func readyButton(on: Bool) -> String { on ? "\(ready) ✓" : ready }
 
   // MARK: the note over PLAY (the LWait board)
 
@@ -17,6 +22,10 @@ public enum LobbyWords {
   public static func emptySide(_ side: String, _ bot: String) -> String { gameText("\(side): \(bot) plays") }
   public static func starts(_ host: String) -> String { gameText("\(host) starts the game") }
   public static var hostStarts: String { gameText("The host starts the game") }
+  /// The host's line once every seat is filled: how many have pressed READY.
+  public static func readyCount(_ n: Int) -> String {
+    n == 1 ? gameText("1 friend ready") : gameText("\(n) friends ready")
+  }
 
   // MARK: the head
 
@@ -42,6 +51,8 @@ public enum LobbyWords {
   public static var guest: String { gameText("guest") }
   public static var bot: String { gameText("bot") }
   public static var away: String { gameText("away") }
+  /// On the seat of someone who pressed READY.
+  public static var isReady: String { gameText("ready") }
   /// "Easy throw", "Standard throw", "Hard throw".
   public static func throwLine(_ level: String?) -> String {
     let word = ["easy": gameText("Easy"), "standard": gameText("Standard"), "hard": gameText("Hard")][level ?? "standard"] ?? gameText("Standard")
@@ -88,7 +99,7 @@ public enum LobbyWords {
   public static func followDenied(device: String) -> String {
     gameText("Following. Notifications are off for Throwing Wood in the \(device)'s Settings.")
   }
-  public static var followQuiet: String { gameText("Following. Find it under Following on Pick a pitch.") }
+  public static var followQuiet: String { gameText("Following. Find it under Following on Pitches.") }
   public static var followTooMany: String { gameText("You follow 50 pitches, the most there can be. Unfollow one first.") }
   public static var followFailed: String { gameText("Couldn't do that. Try again.") }
   public static var followPin: String { gameText("This pitch has a PIN. Play here first, then follow it.") }
@@ -131,6 +142,9 @@ public enum LobbyWords {
 
   public static var optionsTitle: String { gameText("This game") }
   public static var optionsSub: String { gameText("For the next game only") }
+  /// The card's first row: how many seats each side shows, "1 v 1" to "6 v 6".
+  public static var sides: String { gameText("Sides") }
+  public static func sidesChoice(_ n: Int) -> String { gameText("\(n) v \(n)") }
   public static func setBy(_ host: String) -> String { gameText("\(host) sets these.") }
   /// "Them plays as" over a side's team name.
   public static func teamName(_ side: String) -> String { gameText("\(side) plays as") }
@@ -199,17 +213,23 @@ public enum LobbyWords {
     if names.count <= 2 { return names.joined(separator: ", ") }
     return "\(names.prefix(2).joined(separator: ", ")) \(more(names.count - 2))"
   }
-  /// "2-4-6 · wind off · throw for first · kubb stacking" (the box's foot and the menu's
-  /// Options row); Kubb Stacking only when it is on.
-  /// `wind` is the wind row's own word for its value. The web leads with its Sides
-  /// ("2 v 2"), which the Apple apps do not have.
-  public static func gameLine(_ options: [String: String], wind: String?) -> String {
+  /// "2 v 2 · 2-4-6 · wind off · throw for first · kubb stacking" (the box's foot and the
+  /// menu's Options row); Kubb Stacking only when it is on. `wind` is the wind row's own
+  /// word for its value; `sides` the lobby's Sides, which leads the line where there is one.
+  /// A side with more on it than the host's Sides is counted as it sits, the viewer's own
+  /// first (`seated`): "2 v 1".
+  public static func gameLine(
+    _ options: [String: String], wind: String?, sides: Int? = nil, seated: [Int] = []
+  ) -> String {
     let opening = ["2-4-6": "2-4-6", "six": gameText("6 batons")][options["opening"] ?? ""]
     let raising = options["raising"] == "auto" ? gameText("raise auto") : nil
     let windWord = options["wind"] != nil ? gameText("wind \((wind ?? options["wind"] ?? "").lowercased())") : nil
     let togo = options["togo"] == "on" ? gameText("throw for first") : nil
     let stacking = options["stacking"] == "on" ? gameText("kubb stacking") : nil
-    return [opening, raising, windWord, togo, stacking].compactMap { $0 }.joined(separator: " · ")
+    let over = seated.count == 2 && (seated.max() ?? 0) > (sides ?? .max)
+    let size = over ? gameText("\(max(1, seated[0])) v \(max(1, seated[1]))") : sides.map(sidesChoice)
+    return [size, opening, raising, windWord, togo, stacking].compactMap { $0 }
+      .joined(separator: " · ")
   }
 
   // MARK: bots
@@ -229,7 +249,12 @@ public enum LobbyWords {
   }
   /// "Club Bot" (the web's `botLevelName`).
   public static func botName(_ level: String) -> String {
-    gameText("\(botLevels.first { $0.0 == level }?.1 ?? gameText("Club")) Bot")
+    // whole names: German and Swedish do not put them together from the level's word
+    switch level {
+    case "beginner": gameText("Beginner Bot")
+    case "pro": gameText("Pro Bot")
+    default: gameText("Club Bot")
+    }
   }
 }
 
@@ -262,16 +287,29 @@ public enum LobbyPlan {
     public subscript(side: String) -> [String?] { side == "A" ? A : B }
   }
 
-  /// The web's `seatPlan` at one seat a side (the Apple apps have no Sides): a side with
-  /// nobody shows one open seat; a viewer with no seat (`unseated`) gets a seat to tap on
-  /// any side with room, which never keeps PLAY off. The host gets no extra seat: only the
-  /// seats the mode has, as the web shows them without its Sides row (Jamie, 2026-12-15).
-  public static func seats(_ ids: [String: [String]], unseated: Bool) -> Plan {
+  /// The Sides the host may pick (the web's `SIDES`, the Backyard's own).
+  public static let sides = [1, 2, 3, 6]
+  /// How many seats a side shows: the host's Sides, the document's own top-level `sides`
+  /// (`PitchController.setSides`), else one (the web's `sidesOf`).
+  public static func sidesOf(_ kept: Int?) -> Int { kept.flatMap { sides.contains($0) ? $0 : nil } ?? 1 }
+  /// The Sides bar's parts: none smaller than a side already is (`off`; the web's
+  /// `sidesChoices`).
+  public static func sidesChoices(_ ids: [String: [String]]) -> [(n: Int, text: String, off: Bool)] {
+    let most = max(ids["A"]?.count ?? 0, ids["B"]?.count ?? 0)
+    return sides.map { ($0, LobbyWords.sidesChoice($0), $0 < most) }
+  }
+
+  /// The web's `seatPlan`: each side's players, then its open seats up to the host's
+  /// Sides. The open seats on a side someone sits on keep PLAY off (`open`); a side with
+  /// nobody is played by a bot, so its seats wait for nobody. A viewer with no seat
+  /// (`unseated`) gets a seat to tap on any side with room, which never keeps PLAY off.
+  public static func seats(_ ids: [String: [String]], sides: Int = 1, unseated: Bool) -> Plan {
     var plan = Plan()
     for side in ["A", "B"] {
       let list = ids[side] ?? []
       var row: [String?] = list
-      var free = max(0, 1 - list.count)
+      var free = max(0, min(teamMax, sides) - list.count)
+      if !list.isEmpty { plan.open += free }
       if list.isEmpty { plan.empty.append(side) }
       if unseated, free == 0, list.count < teamMax { free = 1 }
       row += Array(repeating: nil, count: free)
@@ -280,10 +318,15 @@ public enum LobbyPlan {
     return plan
   }
 
-  /// A person's line under their name: "you · host", "away", "Hard throw", "guest".
-  public static func personLine(you: Bool, host: Bool, away: Bool, throwLevel: String?, guest: Bool) -> String {
-    var words = [you ? LobbyWords.you : nil, host ? LobbyWords.host : nil, away ? LobbyWords.away : nil]
-      .compactMap { $0 }
+  /// A person's line under their name: "you · host", "ready", "away", "Hard throw",
+  /// "guest". The host is never ready: the host starts the game.
+  public static func personLine(
+    you: Bool, host: Bool, ready: Bool = false, away: Bool, throwLevel: String?, guest: Bool
+  ) -> String {
+    var words = [
+      you ? LobbyWords.you : nil, host ? LobbyWords.host : nil, ready && !host ? LobbyWords.isReady : nil,
+      away ? LobbyWords.away : nil,
+    ].compactMap { $0 }
     if words.count <= (you ? 1 : 0) {
       if let t = throwLevel {
         words.append(LobbyWords.throwLine(t))
@@ -300,10 +343,11 @@ public enum LobbyPlan {
     return named ? LobbyWords.bot : "\(LobbyWords.bot) · \(LobbyWords.levelWord(level))"
   }
 
-  /// The one line over PLAY (the web's `hintOf`, without READY).
+  /// The one line over PLAY or READY (the web's `hintOf`): for the host what keeps PLAY
+  /// off, then the empty side's bot, then how many seats are ready.
   public static func hint(
     host: Bool, mySide: String?, hostName: String?, players: Int, plan: Plan, words: [String: String],
-    emptyBot: String
+    emptyBot: String, ready: Int = 0
   ) -> String? {
     if !host {
       if mySide == nil { return LobbyWords.tapSeat }
@@ -312,7 +356,7 @@ public enum LobbyPlan {
     if players == 0 { return LobbyWords.tapSeat }
     if plan.open > 0 { return LobbyWords.openSeats(plan.open) }
     if let side = plan.empty.first { return LobbyWords.emptySide(words[side] ?? side, emptyBot) }
-    return nil
+    return ready > 0 ? LobbyWords.readyCount(ready) : nil
   }
 
   /// Watching's line: "You" when you are the only one watching, else the others' names.

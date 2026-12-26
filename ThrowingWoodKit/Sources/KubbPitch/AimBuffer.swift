@@ -48,7 +48,7 @@ public struct AimBuffer: Sendable {
   /// One cast's aim (`d.s`), with its sender, the pitch's `ts`, the sender's count `k`
   /// when it has one, and this device's clock when it came.
   public mutating func add(_ aim: JSONNode, from sender: String?, ts: Int?, k: Int?, now: Int) {
-    guard aim.kind == .object else { return }
+    guard Self.drawable(aim) else { return }
     let ts = ts ?? now
     gaps.append(now - ts)
     if gaps.count > Self.offsetSamples { gaps.removeFirst(gaps.count - Self.offsetSamples) }
@@ -60,6 +60,16 @@ public struct AimBuffer: Sendable {
     while i > 0 && samples[i - 1].ts > ts { i -= 1 }
     samples.insert(Sample(from: sender, ts: ts, k: k, aim: aim), at: i)
     if samples.count > Self.keep { samples.removeFirst(samples.count - Self.keep) }
+  }
+
+  /// The engine's own rule since 4.0.7 (session.lua `aimDrawable`). An older engine keeps a
+  /// field before it fails on it, so one bad cast would stop every later frame of the throw.
+  static func drawable(_ aim: JSONNode) -> Bool {
+    guard aim.kind == .object else { return false }
+    let finite = { (v: JSONNode?) in v.map { $0.kind == .number && abs($0.double ?? .infinity) < 1e6 } }
+    guard finite(aim["x"]) == true, finite(aim["y"]) == true else { return false }
+    for key in ["tx", "ty", "release", "tilt", "spin", "mix", "arm", "back", "seq"] where finite(aim[key]) == false { return false }
+    return ["phase", "on"].allSatisfy { aim[$0].map { $0.kind == .string } ?? true }
   }
 
   /// The render time for `now`, in the pitch's time.

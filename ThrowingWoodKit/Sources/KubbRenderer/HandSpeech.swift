@@ -97,7 +97,7 @@ extension PitchSession {
   public var spokenAim: String? {
     guard let m = scene.marker else { return HandSpeech.aim(metres: distance, x: 0) }
     // left and right as seen: the far side's thrower looks the other way down the pitch
-    let p = scene.projection(CGSize(width: 100, height: 100), camera)
+    let p = scene.projection(CGSize(width: 100, height: 100), shownCamera)
     let here = p.project(V3(m.x, m.y, 0)), across = p.project(V3(m.x + 1, m.y, 0))
     let turned = if let here, let across { across.x < here.x } else { false }
     return HandSpeech.aim(metres: distance, x: turned ? -m.x : m.x)

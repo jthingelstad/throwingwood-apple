@@ -13,13 +13,14 @@ public struct MatchLink: Equatable, Sendable {
   /// while the pitch is still on it (`staysOpen`).
   public let match: FinishedMatch?
   /// What COPY LINK copies: a shared match with a tag goes by its page, `/t/<TAG>` (3.0,
-  /// the web's CLIENT.md "Tags"); anything else by the pitch's, `/p/<code>`.
+  /// the web's CLIENT.md "Tags"); a pitch's match by the pitch's with its number, `/p/<code>#<n>` (the web's
+  /// `linkFor`); anything else by the pitch's own.
   public let link: URL
 
   public init(code: String, match: FinishedMatch? = nil, tag: String? = nil) {
     self.code = code
     self.match = match
-    link = Tags.link(tag) ?? PitchEndpoints.link(code)
+    link = Tags.link(tag) ?? match.map { PitchEndpoints.link(code, game: $0.n) } ?? PitchEndpoints.link(code)
   }
 
   /// Whether the card stays open as the pitch behind it changes (`OnlinePitch.changed`).

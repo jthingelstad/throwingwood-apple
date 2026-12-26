@@ -100,7 +100,7 @@ if CommandLine.arguments.dropFirst().first == "--tvos" {
   exit(0)
 }
 
-for icon in AppIconArt.icons {
+for icon in AppIconArt.icons where !icon.kept {
   let set = catalogue.appending(path: "\(icon.asset).appiconset")
   try? FileManager.default.removeItem(at: set)
   try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)

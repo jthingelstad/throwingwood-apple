@@ -24,9 +24,9 @@ struct JoinCodeRows: View {
       QuietButton(JoinWords.cancel) { model.screen = model.joinReturn }
     }
     Text(JoinWords.lead).fixedSize(horizontal: false, vertical: true)
-    TextField(JoinWords.label, text: $model.joinInput)
-      .font(.system(size: 18, design: .monospaced)).tracking(1.4)
-      .textFieldStyle(.roundedBorder).textInputAutocapitalization(.never)
+    TextField(JoinWords.label, text: $model.joinInput, prompt: fieldPrompt(JoinWords.label))
+      .tracking(1.4).cardField(.system(size: 18, design: .monospaced))
+      .textInputAutocapitalization(.never)
       .autocorrectionDisabled().submitLabel(.go)
       .focused($focused)
       .onSubmit(submit)
@@ -74,35 +74,18 @@ struct WelcomeCard: View {
       }
     }
   }
+  /// A Quick Pitch's head says so, never its tag, as its lobby's does (the web's `welcomePitch`).
+  @State private var quick = false
   private var line: String {
     WelcomeWords.line(scene: online.lobbySceneName, pin: online.pinOn, people: people, host: host)
   }
   var body: some View {
-    let mine = model.profileName
     ArrivingHead(
-      model: model, scene: online.lobbyScene, name: online.pitchTitle ?? online.pitchName ?? "",
+      model: model, scene: online.lobbyScene, name: quick ? LobbyWords.quick : online.pitchTitle ?? online.pitchName ?? "",
       line: line, back: model.home)
-    Text(mine == nil ? WelcomeWords.title : WelcomeWords.titleSignedIn).cardTitle()
-      .fixedSize(horizontal: false, vertical: true)
-      .accessibilityAddTraits(.isHeader)
-      .accessibilityIdentifier("welcome-title")
-    HStack(spacing: 12) {
-      FacePicture(face: model.account.account?.card.map { .card(king: $0.king) } ?? .guest, size: 44)
-      VStack(alignment: .leading, spacing: 2) {
-        Text(mine ?? model.name).font(bodyFont(18, .bold)).foregroundStyle(Color.woodInk)
-        Text(mine == nil ? WelcomeWords.picked : WelcomeWords.yours).font(bodyFont(15))
-          .foregroundStyle(Color.woodMuted)
-      }
-      .accessibilityElement(children: .combine)
-    }
-    .accessibilityIdentifier("welcome-you")
-    Button { model.welcomeCode = nil } label: {
-      Text(mine == nil ? WelcomeWords.join : WelcomeWords.joinSignedIn).frame(maxWidth: .infinity)
-    }
-    .buttonStyle(WoodButton(accent: true))
-    .accessibilityIdentifier("welcome-join")
-    if mine == nil, model.account.isOn {
-      Button {
+    WelcomeRows(
+      model: model, pitch: online.pitchName, signing: signing, join: { model.welcomeCode = nil },
+      signIn: {
         signing = true
         Task {
           // back here, signed in: the pitch hears the card at once, once the card is in
@@ -114,21 +97,80 @@ struct WelcomeCard: View {
           }
           signing = false
         }
-      } label: {
+      },
+      watch: {
+        model.welcomeCode = nil
+        model.enter(online.link.observing(true), create: false)
+      }, howTo: model.openHowTo)
+      .task {
+        let record = (try? await model.account.api.pitchRecord(code: online.link.code)) ?? nil
+        quick = record?.quick == true
+      }
+  }
+}
+
+/// The welcome on a game mode's pitch, over that mode's place (ModeGameView's `welcome`).
+/// SIGN IN leaves the mode and comes back to this pitch.
+struct ModeWelcomeCard: View {
+  let model: GameModel, welcome: ModeWelcome
+  @State private var lesson: ModeLaunch?
+  var body: some View {
+    CardScreen(width: 400) {
+      VStack(alignment: .leading, spacing: 12) {
+        ArrivingHead(
+          model: model, scene: "", name: welcome.mode.name, line: welcome.line, mode: welcome.mode.id, back: welcome.home)
+        WelcomeRows(
+          model: model, pitch: nil, join: welcome.join, signIn: welcome.signIn, watch: welcome.watch,
+          howTo: { lesson = model.lesson { lesson = nil } })
+      }
+    } buttons: {}
+    .environment(\.colorScheme, .light)
+    .handCard()
+    .modeLesson($lesson, model: model, over: welcome.board)
+  }
+}
+
+/// The welcome under the pitch's head: who comes on it, and the ways.
+private struct WelcomeRows: View {
+  let model: GameModel
+  /// A pitch that can be followed, by name.
+  let pitch: String?
+  var signing = false
+  let join: () -> Void, signIn: () -> Void, watch: () -> Void, howTo: () -> Void
+  var body: some View {
+    let mine = model.profileName
+    Text(mine == nil ? WelcomeWords.title : WelcomeWords.titleSignedIn).cardTitle()
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityIdentifier("welcome-title")
+    HStack(spacing: 12) {
+      FacePicture(face: model.account.account?.card.map { .card(king: $0.king) } ?? .guest, size: 44)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(mine ?? model.name).font(displayFont(18)).foregroundStyle(Color.woodInk)
+        Text(mine == nil ? WelcomeWords.picked : WelcomeWords.yours).font(bodyFont(15))
+          .foregroundStyle(Color.woodMuted)
+      }
+      .accessibilityElement(children: .combine)
+    }
+    .accessibilityIdentifier("welcome-you")
+    Button(action: join) {
+      Text(mine == nil ? WelcomeWords.join : WelcomeWords.joinSignedIn).frame(maxWidth: .infinity)
+    }
+    .buttonStyle(WoodButton(accent: true))
+    .accessibilityIdentifier("welcome-join")
+    if mine == nil, model.account.isOn {
+      Button(action: signIn) {
         Text(WelcomeWords.signIn).frame(maxWidth: .infinity)
       }
       .buttonStyle(WoodButton())
       .disabled(signing)
       .accessibilityIdentifier("welcome-signin")
-      Text(WelcomeWords.why(online.pitchName)).font(bodyFont(15)).foregroundStyle(Color.woodMuted)
+      Text(WelcomeWords.why(pitch)).font(bodyFont(15)).foregroundStyle(Color.woodMuted)
         .fixedSize(horizontal: false, vertical: true)
     }
     HStack(spacing: 16) {
-      QuietButton(WelcomeWords.watch) {
-        model.welcomeCode = nil
-        model.enter(online.link.observing(true), create: false)
-      }
-      QuietButton(WelcomeWords.howto, action: model.openHowTo)
+      QuietButton(WelcomeWords.watch, action: watch)
+      QuietButton(WelcomeWords.howto, action: howTo)
     }
   }
 }

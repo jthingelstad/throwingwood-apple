@@ -31,6 +31,9 @@ public struct MatchReceipt: Sendable {
   /// up. The game waits, for its day, and none of these is one of its two tries.
   static let passing: Set<String> = ["closed", "timeout", "unavailable", "failed", "slow-down"]
 
+  /// The api took a game, now or on a later visit: its player, the message, the api's id.
+  public var taken: ((_ owner: String, _ message: String, _ id: String) -> Void)?
+
   private let defaults: UserDefaults
   private let key = "pitch.pendingSolo"
   private var sending = Set<UUID>()
@@ -70,6 +73,7 @@ public struct MatchReceipt: Sendable {
     do {
       let result = try await call("game", "POST", body)
       games.removeAll { $0.token == game.token }
+      if let id = result["id"]?.string { taken?(game.owner, game.message, id) }
       return result
     } catch {
       var list = games

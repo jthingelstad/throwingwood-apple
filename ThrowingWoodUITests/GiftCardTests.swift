@@ -11,6 +11,7 @@ import XCTest
   private func launch(_ gifts: String, signedIn: Bool = true, accessibilitySize: Bool = false) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["GIFT_REVIEW"] = gifts
+    app.launchEnvironment["HOME_MODE"] = "kubb"
     if signedIn {
       app.launchEnvironment["SOCIAL"] = "accounts,badges,chips,emotes"
       app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"

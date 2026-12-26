@@ -125,6 +125,53 @@ private func quick() -> PitchClient.Timing {
     #expect(online.board.canAim)
   }
 
+  /// RESIGN on a shared pitch (Jamie, 2026-12-24: as the web has it): a player's, on their own
+  /// turn it ends the match for both, off it everyone is told and it waits.
+  @Test(arguments: [true, false]) func aSharedMatchCanBeResigned(_ own: Bool) async throws {
+    let fake = FakePitch()
+    let (host, online) = try await phonesTurn(on: fake)
+    defer {
+      host.close()
+      online.close()
+    }
+    if !own {
+      // the phone's throw, so that the turn may pass; then it resigns whoever's turn it is
+      while online.controller.mayAct {
+        _ = try releaseMeter(on: online)
+        for _ in 0..<6000 where online.board.playing || online.controller.inFlight || !online.controller.outstanding.isEmpty {
+          try online.tick(1.0 / 20)
+          await Task.yield()
+        }
+        for _ in 0..<600 where online.controller.mayAct && !online.board.canAim {
+          online.board.dismissHandoff()
+          try online.tick(1.0 / 20)
+          await Task.yield()
+        }
+      }
+    }
+    try #require(online.offersResign && !online.resigning)
+    try online.resign()
+    try await soon {
+      _ = try? online.tick(1.0 / 60)
+      return online.controller.outstanding.isEmpty && host.sequence == online.controller.sequence
+        && (online.board.need?.resignPending != nil || online.board.need?.kind == "over")
+    }
+    let theirs = try JSONNode.parse(host.need)
+    if own {
+      #expect(theirs["kind"]?.string == "over" && theirs["winner"]?["winner"]?.string == "B")
+      #expect(!online.offersResign && online.awayLine.isEmpty)
+    } else {
+      #expect(theirs["resignPending"]?.string == "A")
+      #expect(online.offersResign && online.resigning)
+      #expect(online.awayLine == "YOU RESIGNED. THE GAME ENDS ON YOUR TURN.")
+      #expect(host.resignLine().hasSuffix(" RESIGNED. THE GAME ENDS ON THEIR TURN."))
+      // asked for once
+      let sent = online.controller.sequence
+      try online.resign()
+      #expect(online.controller.sequence == sent)
+    }
+  }
+
   /// The other player shows their dial and goes away: the host throws for them, on its own
   /// dial. Engine 4.1.0 kept the last dial they showed, without the hand's marks, and THROW
   /// did nothing (4.1.1; the web's stand-in-client test).

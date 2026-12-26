@@ -475,6 +475,13 @@ import simd
     #expect(rest.on && rest.game)
   }
 
+  /// A race's throw settles fast from half a second after its baton first touches, so the next
+  /// aim opens (the web's racePlayRate); before that, and with no touch, at its own speed.
+  @Test func aRacesThrowSettlesFast() {
+    #expect(Pacing.raceRate(1.4, contact: 1) == 1 && Pacing.raceRate(1.5, contact: 1) == 3)
+    #expect(Pacing.raceRate(9, contact: nil) == 1)
+  }
+
   /// The web's lift.js pace: the first kubb lies 0.4 s, then half a second a kubb (its tip
   /// 70% of it), quicker with many so a whole raise never passes four seconds, never under
   /// 0.18 s a kubb.
@@ -825,6 +832,32 @@ import simd
       let f = need.choices?.first(where: { $0.which == i + 1 })?.pose ?? need.ends?[i].pose
     else { return false }
     return min(hypot(x - f.x, y - f.y), hypot(x + f.x, y - (8 - f.y))) < 0.005
+  }
+
+  /// Between two people the raise is said first, as the web's settle cue: whose kubbs, and
+  /// what to do with them. It goes at the first press, like the hand-off's.
+  @Test func aRaiseByHandIsSaidFirst() throws {
+    let acts = try realRaises(count: 40)
+    let prep = try Engine(appVersion: "test")
+    _ = try prep.call("new", json: realRaiseOptions(cpu: "[]", raising: "hand"))
+    var k = 0
+    while try JSONNode.parse(prep.call("view"))["need"]?["kind"]?.string == "throw" {
+      _ = try prep.call("apply", json: acts[k])
+      k += 1
+    }
+    let app = try PitchSession(appVersion: "test")
+    app.handoffCues = true
+    try app.restore(prep.call("snapshot"), save: nil)
+    app.cueAway()
+    try app.adopt(JSONDecoder().decode(ViewOutput.self, from: Data(prep.call("view").utf8)))
+    let settle = try #require(app.settleCue), need = try #require(app.need)
+    #expect(settle.toName == need.teams?[need.side ?? "A"])
+    #expect(HandoffWords.title(name: settle.toName, own: false) == "\(settle.toName)’s turn")
+    #expect(HandoffWords.line(settle, kind: "raise") == "Stand your kubbs up.")
+    #expect(HandoffWords.line(settle, kind: "punish").hasPrefix("Place "))
+    #expect(app.cue == nil && app.passCue == nil)
+    app.cueAway()
+    #expect(app.settleCue == nil)
   }
 
   @Test func raisingByTouchOnTheEnginesOwnRaises() throws {

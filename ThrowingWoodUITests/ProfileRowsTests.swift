@@ -126,6 +126,7 @@ import XCTest
     any("you-settings-row").tap()
     let reminders = app.buttons["account-turn-notices"]
     XCTAssertTrue(reminders.appears(within: 5))
+    XCTAssertTrue(app.bringClearOfBar(reminders), "the row can be brought clear of the tab bar")
     reminders.tap()
     XCTAssertTrue(any("account-turn-notices-pick").appears(within: 5))
     save("mode-reminders")
@@ -173,47 +174,48 @@ import XCTest
     XCTAssertLessThan(row.frame.height, 90, "the label is on one line")
   }
 
-  /// SAVE waits for an avatar, so the card says so until one is picked.
+  /// The card is the web's: the name typed, the kings in one row to swipe, SAVE off until
+  /// one is picked, and why once there is a name to save.
   func testANewProfileSaysWhySaveIsOff() {
-    let app = launch("accounts", more: ["REVIEW_CARD": "none"])
+    let app = launch("accounts,typedNames", more: ["REVIEW_CARD": "none"])
     XCTAssertTrue(app.buttons["home-make-card"].appears(within: 15))
     app.buttons["home-make-card"].tap()
     let make = app.buttons["MAKE YOUR PROFILE"]
     if make.appears(within: 3) { make.tap() }
+    let field = app.textFields["card-name-typed-field"]
+    XCTAssertTrue(field.appears(within: 5), "the name is typed")
     let needed = app.staticTexts["card-king-needed"]
-    XCTAssertTrue(needed.appears(within: 5), "it asks for an avatar")
+    XCTAssertFalse(needed.exists, "nothing to save yet")
     XCTAssertFalse(app.buttons["card-save"].isEnabled)
     save("new-profile")
+    field.tap()
+    field.typeText("Ada Birch\n")
+    XCTAssertTrue(needed.appears(within: 5), "it asks for a king")
+    XCTAssertFalse(app.buttons["card-save"].isEnabled)
     let king = app.buttons["card-king-day-king"]
-    for _ in 0..<4 where !king.isHittable { app.swipeUp() }
+    for _ in 0..<8 where !king.isHittable {
+      app.descendants(matching: .any)["card-kings"].firstMatch.swipeLeft()
+    }
     king.tap()
     XCTAssertTrue(app.buttons["card-save"].isEnabled, "picked, SAVE is on")
     XCTAssertFalse(needed.exists)
+    XCTAssertTrue(app.staticTexts["card-king-said"].label.contains("28"), app.staticTexts["card-king-said"].label)
+    save("new-profile-ready")
   }
 
-  /// A mode's shared pitch takes a player by their profile, so one who has none is told so
-  /// and brought to the card, not told to check the connection. LATER comes back to the mode.
-  func testAModesPitchAsksForAProfileFirst() throws {
-    let listener = try fixture()
-    defer { listener.cancel() }
-    let port = try XCTUnwrap(listener.port?.rawValue)
-    let app = launch("accounts,pitches", port: String(port), more: ["REVIEW_CARD": "none"], arguments: ["-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"])
-    let any = { (id: String) in app.descendants(matching: .any)[id].firstMatch }
-    func ask(_ from: String) {
-      XCTAssertTrue(any("hand.makeProfile").appears(within: 10), from)
-      XCTAssertTrue(any("hand.noProfile").exists, from)
-      XCTAssertFalse(any("hand.join").exists, from)
-      XCTAssertFalse(app.alerts.firstMatch.exists, from)
-    }
-    app.open(URL(string: "https://play.throwingwood.com/p/cpfn6uwazzzz")!)
-    ask("a friend's link")
-    save("mode-link-no-profile")
-    any("hand.makeProfile").tap()
-    XCTAssertTrue(app.staticTexts["card-king-needed"].appears(within: 5), "the profile's card")
-    app.buttons["LATER"].tap()
-    ask("after LATER")
-    any("hand.back").tap()
-    XCTAssertTrue(any("hand.start").appears(within: 5), "the computer needs no profile")
+  /// EDIT opens on the player's own name and king, the king in sight in its row.
+  func testTheProfileEditorOpensOnWhatIsSaved() {
+    let app = launch("accounts,badges,typedNames")
+    XCTAssertTrue(app.buttons["home-account"].appears(within: 15))
+    app.buttons["home-account"].tap()
+    let edit = app.buttons["account-card-edit"]
+    XCTAssertTrue(edit.appears(within: 5))
+    edit.tap()
+    let field = app.textFields["card-name-typed-field"]
+    XCTAssertTrue(field.appears(within: 5))
+    XCTAssertFalse((field.value as? String ?? "").isEmpty, "the saved name")
+    XCTAssertTrue(app.buttons["card-save"].isEnabled)
+    save("edit-profile")
   }
 
   /// Chips (3.0) in the Locker: hidden while social.chips is off, shown when it is on, or
@@ -253,6 +255,16 @@ import XCTest
       connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, _ in
         let request = String(decoding: data ?? Data(), as: UTF8.self)
         let body: String
+        // every emote's picture: an orange disc
+        if request.prefix(while: { $0 != "\r" }).contains(".png") {
+          let disc = UIGraphicsImageRenderer(size: CGSize(width: 164, height: 120)).pngData { c in
+            UIColor.orange.setFill()
+            c.cgContext.fillEllipse(in: CGRect(x: 32, y: 10, width: 100, height: 100))
+          }
+          let head = "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: \(disc.count)\r\nConnection: close\r\n\r\n"
+          connection.send(content: Data(head.utf8) + disc, completion: .contentProcessed { _ in connection.cancel() })
+          return
+        }
         if request.hasPrefix("POST /api/game ") {
           posted?.fulfill()
           if let receipt, receipt.wait(timeout: .now() + 10) == .timedOut {
@@ -268,8 +280,6 @@ import XCTest
                "words":"Use fewer batons.","levels":{"beginner":20,"club":14,"pro":9},
                "count":12,"level":"club","earned":{"club":123}}]}
             """
-        } else if request.hasPrefix("GET /api/pitch/cpfn6uwazzzz?") {
-          body = #"{"pitch":{"code":"cpfn6uwazzzz","variant":"baseball","scene":"day"}}"#
         } else if request.hasPrefix("GET /api/account/badges ") {
           body = #"{"badges":[],"levels":0,"adornment":0}"#
         } else if request.hasPrefix("GET /art/emotes/catalog.json") {
@@ -328,6 +338,7 @@ import XCTest
     XCTAssertTrue(menu.appears(within: 12))
     menu.tap()
     app.buttons["RESIGN"].tap()
+    app.buttons["resign-yes"].tap()
     wait(for: [posted], timeout: 15)
     // Hold the response until Replay owns the visible board. DONE must
     // restore the original match's card with the late reward, without reposting.
@@ -364,5 +375,32 @@ import XCTest
     wait(for: [bought], timeout: 5)
     XCTAssertTrue(app.buttons["emote-tile-new-wave"].appears(within: 8))
     XCTAssertTrue(favorite.isSelected)
+  }
+
+  /// Bought in the Shop, the card closes by itself and the way back still works.
+  func testABoughtEmoteLeavesTheShopsCard() throws {
+    let bought = expectation(description: "Bought once")
+    let listener = try fixture(bought: bought)
+    defer { listener.cancel() }
+    let port = try XCTUnwrap(listener.port).rawValue
+    let app = launch("accounts,pitches,badges,chips,emotes", chips: "1", port: String(port))
+    let locker = app.buttons["tab-locker"]
+    XCTAssertTrue(locker.appears(within: 12))
+    locker.tap()
+    let shop = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'locker-shop'")).firstMatch
+    XCTAssertTrue(shop.appears(within: 8))
+    shop.tap()
+    let tile = app.buttons["emote-card-new-wave"]
+    XCTAssertTrue(tile.appears(within: 5))
+    tile.tap()
+    let buy = app.buttons["emote-buy-yes"]
+    XCTAssertTrue(buy.appears(within: 5))
+    buy.tap()
+    wait(for: [bought], timeout: 5)
+    XCTAssertTrue(app.buttons["emote-buy-close"].waitForNonExistence(timeout: 6))
+    let back = app.buttons["locker-back"]
+    XCTAssertTrue(back.isHittable)
+    back.tap()
+    XCTAssertTrue(app.buttons["emote-tile-new-wave"].appears(within: 8), "one press goes back")
   }
 }

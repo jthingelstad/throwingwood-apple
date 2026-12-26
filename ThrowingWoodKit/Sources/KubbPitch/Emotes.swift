@@ -526,7 +526,7 @@ public enum LockerWords {
   public static var shop: String { gameText("SHOP") }
   public static var shopTitle: String { gameText("Shop") }
   public static var back: String { gameText("Back to the Locker") }
-  public static func chips(_ n: Int) -> String { n == 1 ? "chip" : "chips" }
+  public static func chips(_ n: Int) -> String { n == 1 ? gameText("chip") : gameText("chips") }
   /// How many of today's games still earn chips: "3 more chip games today", or "More at
   /// midnight" once all are paid.
   public static func today(left: Int, of: Int, paid: Int) -> String {
@@ -550,8 +550,8 @@ public enum LockerWords {
 
 /// The game's small moments (web 3.1.25, src/ui/motion.js; Jamie, 2026-12-15: "We need to
 /// add some animation and impact to certain game events"): how long a number counts to
-/// its new value, the web's `countMs`, and how long a bought emote's card says Yours!
-/// before it closes (`BOUGHT_MS`).
+/// its new value, the web's `countMs`, how long a bought emote's card says Yours! before it
+/// closes (`BOUGHT_MS`), and how the emote then flies (`flyTo`).
 public enum Moments {
   /// Seconds a count runs: none for no change, quick for a few chips, never past 1.4.
   public static func countSeconds(from: Int, to: Int) -> Double {
@@ -560,4 +560,23 @@ public enum Moments {
     return (min(1400, 450 + 180 * log10(1 + d))).rounded() / 1000
   }
   public static let boughtSeconds = 1.1
+  public static let flySeconds = 0.65
+
+  /// A picture `p` (0 to 1) of the way from `from` to `to`, moved from where it stood and
+  /// scaled about its middle: up a little and half shrunk at 0.4, then small in its place.
+  public static func flight(_ p: Double, from: CGRect, to: CGRect) -> (x: Double, y: Double, scale: Double, opacity: Double) {
+    guard from.width > 0, from.height > 0 else { return (0, 0, 1, 1) }
+    let dx = Double(to.midX - from.midX), dy = Double(to.midY - from.midY)
+    let small = max(0.12, min(Double(to.width / from.width), Double(to.height / from.height)))
+    let half = 0.5 + small / 2
+    let mid = (
+      x: dx * 0.35 - Double(from.width) * (1 - half) / 2, y: dy * 0.35 - 40 - Double(from.height) * (1 - half) / 2)
+    func way(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
+    if p < 0.4 {
+      let t = p / 0.4
+      return (way(0, mid.x, t), way(0, mid.y, t), way(1, half, t), 1)
+    }
+    let t = (p - 0.4) / 0.6
+    return (way(mid.x, dx, t), way(mid.y, dy, t), way(half, small, t), way(1, 0.6, t))
+  }
 }

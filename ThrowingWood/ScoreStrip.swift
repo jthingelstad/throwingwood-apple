@@ -27,18 +27,34 @@ struct ScoreStrip: View {
   var pillLine: String = ""
   /// The counts spoken ("Kubbs standing: Mighty Maple 5, Club Bot 5").
   var counts: String? = nil
-  /// Nil: no menu button (a mode has its own).
+  /// The pill before that one: WATCH, SLOW MOTION, whose turn it is (`TurnTab`).
+  var tab: TurnTab? = nil
+  /// Something is said beside the strip: the camera's key gives it the room.
+  var said = false
+  /// Nil: a mode's own menu button stands in its place.
   let menu: (() -> Void)?
+  @Environment(\.screenGeometry) private var geometry
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 6) {
         plate.frame(maxWidth: 312)
-        if let menu { menuButton(menu) }
+        if let menu {
+          // over the strip's own room: MENU stays where it is when the marks come and go
+          menuButton(menu).viewMark(geometry.size.width >= 1100 && !said)
+        } else { Color.clear.frame(width: 48, height: 1) }
         Spacer(minLength: 0)
       }
       if !pillName.isEmpty || !pillLine.isEmpty {
-        pill
+        if let tab {
+          // over the pill where the two are wider than the screen
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { StatusTab(tab, skin: skin); pill }
+            VStack(alignment: .leading, spacing: 8) { StatusTab(tab, skin: skin); pill }
+          }
+        } else { pill }
+      } else if let tab {
+        StatusTab(tab, skin: skin)
       }
     }
     .dynamicTypeSize(.xSmall ... .accessibility1)
@@ -57,6 +73,7 @@ struct ScoreStrip: View {
       .background(Circle().fill(Color.woodInk).offset(x: 3, y: 3))
       .frame(width: TW.touch, height: TW.touch)
       .contentShape(Circle())
+      .menuMark()
     }
     .buttonStyle(.gamePlain)
     .accessibilityLabel(HeaderWords.menuLabel)
@@ -121,11 +138,17 @@ struct ScoreStrip: View {
     .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
   }
 
+  /// The name as it is written, then what is on in capitals, spaced (the web's .rail-what).
+  private var pillText: AttributedString {
+    var what = AttributedString(pillName.isEmpty || pillLine.isEmpty ? pillLine : " · " + pillLine)
+    what.tracking = 15 * 0.04
+    return AttributedString(pillName) + what
+  }
   /// The ink pill under the strip (the web's .strip-pill): Londrina 15 on ink.
   private var pill: some View {
     HStack(spacing: 5) {
       if let pillFace { FacePicture(face: pillFace, size: 22) }
-      Text(pillName.isEmpty ? pillLine : pillLine.isEmpty ? pillName : "\(pillName) · \(pillLine)")
+      Text(pillText)
         .lineLimit(2).minimumScaleFactor(0.8)
     }
     .font(.custom("LondrinaSolid-Black", size: 15, relativeTo: .subheadline))
@@ -141,8 +164,8 @@ extension ScoreStrip {
   /// A mode's score, scored as Kubb is.
   init(_ s: ModeStrip) {
     func side(_ x: ModeStrip.Side) -> StripSide { StripSide(name: x.name, face: x.face, team: x.team, pips: x.pips) }
-    self.init(us: side(s.us), them: side(s.them), pillFace: s.pillFace, pillName: s.pillName, pillLine: s.pillLine,
-              counts: s.counts, menu: nil)
+    self.init(us: side(s.us), them: s.them.map(side), pillFace: s.pillFace, pillName: s.pillName, pillLine: s.pillLine,
+              counts: s.counts, tab: s.tab, menu: nil)
   }
 }
 
@@ -278,6 +301,7 @@ struct PracticeLook: View {
       pillName: gameText("Practice"), pillLine: Self.line(railAt: pitch.railAt, drill: pitch.drilling),
       counts: line.map { gameText("Practice. \($0)") }
     ) { model.screen = .practiceMenu }
+    .cueClear()
   }
 
   private var tall: some View {
@@ -299,6 +323,7 @@ struct PracticeLook: View {
         Color.clear.frame(height: t.cornerH)
         if let result = model.result {
           Verdict(result: result)
+            .cueClear()
             .frame(maxWidth: .infinity)
             .padding(.trailing, look.minimap.width + 8)
         }
@@ -330,6 +355,7 @@ struct PracticeLook: View {
         .offset(x: look.header.minX, y: look.header.minY)
       if let result = model.result {
         Verdict(result: result, row: verdict.box.width >= 300)
+          .cueClear()
           .frame(width: verdict.box.width, height: verdict.box.height, alignment: verdict.foot ? .bottom : .top)
           .offset(x: verdict.box.minX, y: verdict.box.minY)
       }
@@ -347,7 +373,7 @@ struct PracticeLook: View {
   @ViewBuilder private func parts(
     plates: TrayFrames, steps: CGRect?, emote: CGRect, row: Bool, corner: CGRect?
   ) -> some View {
-    if pitch.canAim, !model.playing {
+    if pitch.canAim, !model.playing, !model.handMoves {
       TrayView(model: model, pitch: pitch, revision: revision, tray: plates).ignoresSafeArea()
     }
     ZStack(alignment: .topLeading) {
@@ -362,12 +388,12 @@ struct PracticeLook: View {
           .frame(width: emote.width, height: emote.height)
           .offset(x: emote.minX, y: emote.minY)
       }
-      if let corner {
-        // the drawn row at `corner`, its 48 pt targets reaching 2 past it
-        let r = corner.insetBy(dx: -CornerPlate.reach, dy: -CornerPlate.reach)
+      // it gives its place to the words while the hand moves (the web's .look-swing .hand-tray)
+      if let corner, !model.handMoves {
         CornerRow(model: model, pitch: pitch, revision: revision)
-          .frame(width: r.width, height: r.height, alignment: .topLeading)
-          .offset(x: r.minX, y: r.minY)
+          .cueClear()
+          .frame(width: corner.width, height: corner.height, alignment: .topLeading)
+          .offset(x: corner.minX, y: corner.minY)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -381,13 +407,16 @@ struct PracticeLook: View {
 
   /// The pill's line in practice (the web's headerLine with "Batons", or "Kubbs" while
   /// drilling, and railCount): "BATONS · 5 BASE KUBBS", "BATONS · 2 FIELD KUBBS",
-  /// "KUBBS · AT THE KING". It says the same word as the corner row's pressed button.
+  /// "KUBBS · LANDING 2.3 M". It says the same word as the corner row's pressed button.
   static func line(railAt: String?, drill: Bool = false) -> String {
     var line = drill ? gameText("KUBBS") : gameText("BATONS")
     if let r = railAt, r.hasPrefix("BASE "), let n = Int(r.dropFirst(5)) {
       line += gameText(" · \(n) BASE \(n == 1 ? gameText("KUBB") : gameText("KUBBS"))")
     } else if let at = HeaderWords.aimsAt(railAt) {
       line += " · " + at.uppercased()
+    } else if let r = railAt, r.hasSuffix(" M"), Double(r.dropLast(2)) != nil {
+      // a drilled kubb: how far out it lands
+      line += " · " + gameText("LANDING \(ScreenWords.shared.decimal(r))")
     }
     return line
   }
@@ -396,9 +425,8 @@ struct PracticeLook: View {
 /// Practice's corner row (the web's startPractice tray, game.css .tray): what practice
 /// throws, BATONS or KUBBS, both shown and joined, the one in use pressed (ink, paper
 /// words), then RESET, which sets the pitch up again. Small buttons, the web's .btn.small:
-/// display capitals at 17, drawn 44 pt tall and 8 apart, each pressed over 48 pt (2 round
-/// it: CornerPlate), so the row's frame is the drawn row's with 2 more each way. A press while a throw plays skips it, then
-/// is made (PitchSession.practiceDrill, practiceReset).
+/// display capitals at 17, 48 pt tall and 8 apart (CornerPlate). A press while a throw plays
+/// skips it, then is made (PitchSession.practiceDrill, practiceReset).
 struct CornerRow: View {
   let model: GameModel, pitch: PitchSession
   /// The session's revision: a press changes nothing else this view stores, so without it
@@ -407,8 +435,8 @@ struct CornerRow: View {
 
   var body: some View {
     let on = pitch.drilling
-    HStack(alignment: .top, spacing: 8 - 2 * CornerPlate.reach) {
-      HStack(spacing: -TW.line - 2 * CornerPlate.reach) {
+    HStack(alignment: .top, spacing: 8) {
+      HStack(spacing: -TW.line) {
         Button(gameText("BATONS")) { act { try pitch.practiceDrill(false) } }
           .buttonStyle(CornerPlate(pressedOn: !on, edge: .leading))
           .accessibilityAddTraits(!on ? .isSelected : [])
@@ -435,10 +463,9 @@ struct CornerRow: View {
 }
 
 /// A small corner button (the web's .btn.small): `pressedOn` ink with paper words (the
-/// web's aria-pressed), `edge` the side it is joined on to its pair (nil: whole). Drawn
-/// 44 tall as the web's, pressed over `reach` more each way: 48 pt, a phone's least.
+/// web's aria-pressed), `edge` the side it is joined on to its pair (nil: whole). 48 tall,
+/// its line outside its 12 of room, as the web's.
 struct CornerPlate: GameButtonStyle {
-  static let reach: CGFloat = 2
   let pressedOn: Bool
   let edge: HorizontalEdge?
   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
@@ -448,16 +475,15 @@ struct CornerPlate: GameButtonStyle {
       bottomTrailingRadius: edge == .leading ? 0 : r, topTrailingRadius: edge == .leading ? 0 : r)
     let down = configuration.isPressed
     return configuration.label
-      .font(.custom("LondrinaSolid-Black", size: 17, relativeTo: .headline))
+      .font(.custom("LondrinaSolid-Black", size: 17, relativeTo: .headline)).tracking(17 * 0.02)
       .lineLimit(1).minimumScaleFactor(0.6)
       .foregroundStyle(pressedOn ? Color.woodPaper : Color.woodInk)
-      .padding(.horizontal, 12)
-      .frame(minWidth: 44, minHeight: 44)
+      .padding(.horizontal, 12 + TW.line)
+      .frame(minWidth: 48, minHeight: 48)
       .background(pressedOn ? Color.woodInk : Color.woodPaper, in: shape)
       .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
       .background(shape.fill(Color.woodDrop).offset(x: down ? 0 : TW.controlShadow, y: down ? 0 : TW.controlShadow))
       .offset(x: down ? TW.controlShadow : 0, y: down ? TW.controlShadow : 0)
-      .padding(Self.reach)
       .contentShape(Rectangle())
   }
 }

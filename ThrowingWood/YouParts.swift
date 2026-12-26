@@ -10,13 +10,16 @@ import SwiftUI
 struct SectionHead: View {
   let label: String
   var right: String? = nil
-  init(_ label: String, right: String? = nil) {
+  /// The label in ink rather than grey.
+  var ink = false
+  init(_ label: String, right: String? = nil, ink: Bool = false) {
     self.label = label
     self.right = right
+    self.ink = ink
   }
   var body: some View {
     HStack(alignment: .firstTextBaseline) {
-      Text(label).font(bodyFont(16, .semibold)).foregroundStyle(Color.woodMuted)
+      Text(label).font(bodyFont(16, .semibold)).foregroundStyle(ink ? Color.woodInk : Color.woodMuted)
         .accessibilityAddTraits(.isHeader)
       Spacer(minLength: 8)
       if let right { Text(right).font(bodyFont(14)).foregroundStyle(Color.woodMuted) }
@@ -75,7 +78,7 @@ struct YouPitchRow: View {
   var chevron = true
   var body: some View {
     HStack(spacing: 12) {
-      PitchPicture(model: model, scene: scene ?? "day", size: CGSize(width: 64, height: 40))
+      PitchPicture(model: model, scene: scene ?? "day", size: CGSize(width: 88, height: 56))
       VStack(alignment: .leading, spacing: 2) {
         HStack(alignment: .firstTextBaseline) {
           if let name {
@@ -98,6 +101,7 @@ struct YouPitchRow: View {
       }
     }
     .frame(minHeight: TW.touch)
+    .padding(.top, 2).padding(.bottom, 4)  // 8 over and 10 under with the row's own (the web's .you-row)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
@@ -115,12 +119,19 @@ extension YouPitchRow {
 struct TagCopy: View {
   let tag: String
   var id = "tag"
+  /// In a line of words (the web's .tag-text and .tag-copy), not a plate and a link.
+  var small = false
   @State private var copied = false
   @State private var timer: Task<Void, Never>?
   var body: some View {
     if let shown = Tags.read(tag) {
       HStack(spacing: 8) {
-        TagChip(tag: shown).textSelection(.enabled).accessibilityIdentifier(id)
+        if small {
+          Text(shown).font(bodyFont(14, .bold, relativeTo: .footnote).monospacedDigit()).tracking(0.5)
+            .foregroundStyle(Color.woodMuted).textSelection(.enabled).fixedSize().accessibilityIdentifier(id)
+        } else {
+          TagChip(tag: shown).textSelection(.enabled).accessibilityIdentifier(id)
+        }
         Button {
           UIPasteboard.general.string = shown
           copied = true
@@ -130,9 +141,18 @@ struct TagCopy: View {
             if !Task.isCancelled { copied = false }
           }
         } label: {
-          Text(copied ? Tags.copied : Tags.copy).font(displayFont(16, relativeTo: .callout)).underline()
-            .foregroundStyle(Color.woodInk).lineLimit(1).fixedSize()
-            .frame(minWidth: TW.touch, minHeight: TW.touch).contentShape(Rectangle())
+          if small {
+            Text(copied ? Tags.copied : Tags.copy).font(bodyFont(11, .bold, relativeTo: .caption2)).tracking(0.66)
+              .foregroundStyle(copied ? Color.woodInk : Color.woodMuted).lineLimit(1).fixedSize()
+              .padding(.horizontal, 8).padding(.vertical, 3)
+              .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(copied ? Color.woodInk : Color.woodHairline, lineWidth: 2))
+              // the plate is the web's; the touch reaches past it
+              .contentShape(Rectangle().inset(by: -12))
+          } else {
+            Text(copied ? Tags.copied : Tags.copy).font(displayFont(16, relativeTo: .callout)).underline()
+              .foregroundStyle(Color.woodInk).lineLimit(1).fixedSize()
+              .frame(minWidth: TW.touch, minHeight: TW.touch).contentShape(Rectangle())
+          }
         }
         .buttonStyle(.gamePlain)
         .accessibilityLabel(copied ? Tags.copied : Tags.copyLabel(shown))

@@ -8,7 +8,7 @@ final class StartTests: XCTestCase {
 
   @MainActor private func settings(_ app: XCUIApplication) {
     // the opening's first press only skips it
-    XCTAssertTrue(homeFocus(app), "the home has the focus")
+    XCTAssertTrue(startFocus(app), "the start screen has the focus")
     select(app.buttons["display-settings"], in: app)
   }
 
@@ -48,72 +48,91 @@ final class StartTests: XCTestCase {
     XCTAssertTrue(eventually(10) { !app.staticTexts["about-name"].exists && about.exists }, "Menu goes back to Settings")
   }
 
-  /// The start screen is Pick a pitch (the 3.0 polish, the TV board): the filters down the
-  /// left with NEW PITCH, Enter a code and PRACTICE under them; the Backyard to play a bot
-  /// first in the list; the gear. CHECK THE REMOTE is in Settings.
+  /// The start screen is the pitch's: PLAY ON THIS TV, CHANGE SCENE and Settings beside its
+  /// code, each a press away, and no list of pitches, sign-in or chips. With no service to make
+  /// a pitch it shows no code, never a dead one. CHECK THE REMOTE is in Settings.
   @MainActor func testStartScreen() {
-    let app = tvApp()
-    app.launch()
-    XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 20))
-    XCTAssertEqual(app.buttons["display-host"].label, "NEW PITCH")
-    XCTAssertTrue(app.staticTexts["pick-title"].exists)
-    XCTAssertTrue(app.buttons["pick-filter-all"].exists)
-    XCTAssertFalse(app.buttons["pick-filter-near"].exists, "Near me is never on a TV")
-    // the Backyard is the list's first row, which comes after the menu
-    XCTAssertTrue(app.buttons["tv-play-computer"].waitForExistence(timeout: 10))
-    XCTAssertTrue(app.buttons["tv-practice"].exists)
-    XCTAssertTrue(app.buttons["tv-enter-code"].exists)
-    XCTAssertFalse(app.buttons["tv-check-remote"].exists, "CHECK THE REMOTE is in Settings")
+    let app = started()
+    XCTAssertTrue(startFocus(app), "the start opens on PLAY ON THIS TV")
+    XCTAssertFalse(app.staticTexts["attract-code"].exists, "no pitch, no code")
+    for id in ["display-scene", "display-settings", "tv-play-here"] {
+      XCTAssertTrue(focus(app, on: app.buttons[id], tries: 4), id)
+    }
+    for id in ["tv-modes-now", "tv-tab-pitches", "display-host", "tv-check-remote"] {
+      XCTAssertFalse(app.buttons[id].exists, id)
+    }
     settings(app)
     XCTAssertTrue(app.buttons["tv-check-remote"].waitForExistence(timeout: 10))
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(eventually(10) { !app.buttons["tv-check-remote"].exists })
+    XCTAssertTrue(eventually(10) { focused(app.buttons["tv-play-here"], in: app) }, "Menu closes Settings")
   }
 
-  /// The review list (TV_REVIEW=home, invented pitches): the filters, the Backyard's PLAY,
-  /// a WATCH row and no JOIN anywhere; then Enter a code takes twelve letters and no more,
-  /// and WATCH waits for a whole code.
-  @MainActor func testPickAPitchAndEnterACode() {
-    let app = tvApp()
-    app.launchEnvironment["TV_REVIEW"] = "home"
-    app.launch()
-    XCTAssertTrue(app.buttons["pick-filter-playing"].waitForExistence(timeout: 20))
-    XCTAssertTrue(app.buttons["pick-filter-house"].exists && app.buttons["pick-filter-scene"].exists)
-    XCTAssertFalse(app.buttons["pick-filter-yours"].exists, "Yours only signed in")
-    let yard = app.buttons["tv-play-computer"]
-    XCTAssertTrue(yard.label.hasPrefix("Play, Backyard"), yard.label)
-    let row = app.buttons["pick-row-cpfn6uwazzzz"]
-    XCTAssertTrue(row.waitForExistence(timeout: 10))
-    XCTAssertTrue(row.label.hasPrefix("Watch, Cup Final"), row.label)
-    XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Join'")).count, 0, "the TV never joins")
+  /// The site's announcement stands on the start screen until its CLOSE, and is gone for good.
+  @MainActor func testTheAnnouncement() {
+    let said = "The 4.0 cup starts on Saturday. Everyone can join. \(Int.random(in: 1000...9999))"
+    var app = started(["ANNOUNCEMENT_REVIEW": said])
+    XCTAssertTrue(startFocus(app))
+    XCTAssertTrue(app.staticTexts[said].waitForExistence(timeout: 5))
+    select(app.buttons["close-announcement"], in: app)
+    XCTAssertTrue(app.staticTexts[said].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(startFocus(app), "back on PLAY ON THIS TV")
+    app.terminate()
+    app = started(["ANNOUNCEMENT_REVIEW": said])
+    XCTAssertTrue(startFocus(app))
+    XCTAssertFalse(app.staticTexts[said].exists)
+  }
 
-    let enter = app.buttons["tv-enter-code"]
-    XCTAssertTrue(enter.exists)
-    select(enter, in: app)
-    let field = app.textFields["tv-code-field"]
-    XCTAssertTrue(field.waitForExistence(timeout: 10))
-    let watch = app.buttons["tv-code-watch"]
-    XCTAssertTrue(watch.waitForExistence(timeout: 10))
-    XCTAssertFalse(watch.isEnabled, "no code yet")
-    XCTAssertTrue(eventually(5) { focused(field, in: app) })
-    XCUIRemote.shared.press(.select)
-    field.typeText("k7mp q2rs twxy abcd")
-    XCTAssertTrue(eventually(10) { (field.value as? String) == "k7mpq2rstwxy" }, String(describing: field.value))
-    // a whole code: WATCH is ready (its return would watch it, as RemoteTests does)
-    XCTAssertTrue(eventually(5) { watch.isEnabled })
+  /// CHANGE SCENE shows every scene as a picture, none over another; Menu changes nothing, and
+  /// a pick puts the pitch behind the code on that scene.
+  @MainActor func testChangeScene() {
+    let app = started()
+    let shown = app.staticTexts["attract-probe"], scene = { shown.label.split(separator: " ").first.map(String.init) }
+    XCTAssertTrue(startFocus(app))
+    XCTAssertEqual(scene(), "day")
+    select(app.buttons["display-scene"], in: app)
+    let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scene-' AND identifier != 'scene-go'"))
+    XCTAssertTrue(eventually { tiles.count >= 9 }, "\(tiles.count) scenes")
+    let frames = tiles.allElementsBoundByIndex.map(\.frame)
+    for i in frames.indices {
+      XCTAssertTrue(app.frame.contains(frames[i]), "scene \(i) on the screen")
+      for j in frames.indices where j > i { XCTAssertFalse(frames[i].intersects(frames[j]), "scenes \(i) and \(j) apart") }
+    }
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(startFocus(app), "Menu goes back")
+    XCTAssertEqual(scene(), "day")
+    select(app.buttons["display-scene"], in: app)
+    XCTAssertTrue(app.buttons["scene-beach"].firstMatch.waitForExistence(timeout: 10))
+    select(app.buttons["scene-beach"].firstMatch, in: app)
+    XCTAssertTrue(startFocus(app))
+    XCTAssertTrue(eventually(10) { scene() == "beach" }, shown.label)
   }
 
   /// The remote's arrows reach no recognizer, so a viewer browsing with them alone once got
-  /// the screensaver 20 s after their last click. A move of the focus keeps the menu.
-  @MainActor func testArrowsAloneKeepTheMenu() {
-    let app = tvApp()
-    app.launch()
-    XCTAssertTrue(app.buttons["display-host"].waitForExistence(timeout: 20))
-    XCTAssertTrue(homeFocus(app))
-    for press in 0..<10 {
-      XCUIRemote.shared.press(press.isMultiple(of: 2) ? .up : .down)
-      RunLoop.current.run(until: Date().addingTimeInterval(4))
-      XCTAssertFalse(app.buttons["screensaver"].exists, "the menu faded under the arrows, \(press)")
+  /// the screensaver under their hands. A move of the focus keeps the menu past its minute;
+  /// left alone it fades, and the press that wakes it lands on a button and presses nothing.
+  @MainActor func testTheArrowsKeepTheMenuAndAPressWakesIt() {
+    let app = started()
+    XCTAssertTrue(startFocus(app))
+    let cover = app.buttons["screensaver"]
+    for press in 0..<14 {
+      XCUIRemote.shared.press(press.isMultiple(of: 2) ? .right : .left)
+      RunLoop.current.run(until: Date().addingTimeInterval(5))
+      XCTAssertFalse(cover.exists, "the menu faded under the arrows, \(press)")
     }
+    XCTAssertTrue(cover.waitForExistence(timeout: 75), "left alone, it fades")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(5) { !cover.exists && focused(app.buttons["tv-play-here"], in: app) }, focusName(app))
+    XCTAssertFalse(app.buttons["tv-modes-now"].exists, "the press only woke it")
+  }
+
+  /// Every service out of reach, on the Park.
+  @MainActor private func started(_ env: [String: String] = [:]) -> XCUIApplication {
+    let app = tvApp()
+    app.launchArguments = ["-tv.scene", "day", "-AppleLanguages", "(en)"]
+    for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[service] = "1" }
+    app.launchEnvironment["TV_PITCH_PROBE"] = "1"
+    app.launchEnvironment.merge(env) { $1 }
+    app.launch()
+    return app
   }
 }

@@ -13,10 +13,10 @@ enum PitchPress {
 
 extension HandGame {
   /// This player stands the next kubb up.
-  var raising: Bool { active && replay == nil && !board.playing && board.acceptsInput && board.raiseIsOurs }
-  /// This player puts a punishment kubb down.
+  var raising: Bool { active && replay == nil && !board.playing && !board.saying && board.acceptsInput && board.raiseIsOurs }
+  /// This player puts a kubb down: a punishment kubb, or one Baseball asks for.
   var placing: Bool {
-    active && replay == nil && !board.playing && board.acceptsInput && board.need?.kind == "punish" && board.need?.cpu != true
+    active && replay == nil && !board.playing && !board.saying && board.acceptsInput && (board.need?.kind == "punish" || board.placeAsked != nil) && board.need?.cpu != true
   }
 
   /// The pitch takes a press as Kubb's own board does: a kubb is picked, then dragged or
@@ -55,12 +55,13 @@ extension HandGame {
   /// what Space does on Kubb's board. False when there is nothing.
   @discardableResult func proceed() throws -> Bool {
     guard active, replay == nil, lesson == nil else { return false }
+    if moments.skip() { return true }
     if board.raiseShowing {
       if let online { try online.skipRaise() } else { try board.skipRaise() }
     } else if raising {
       try board.raise()
     } else if placing {
-      try board.placePunishment()
+      try place()
     } else if online == nil, board.computerTurn {
       try board.skipComputer()
     } else {
@@ -110,6 +111,10 @@ enum HandScale {
 /// Moves between a card's buttons without a pointer. Live rectangles, so a resize or
 /// larger text needs no second map.
 enum FocusStep {
+  /// Reading order: down the screen, and from the left in a row.
+  static func before(_ a: CGRect, _ b: CGRect) -> Bool {
+    abs(a.midY - b.midY) > min(a.height, b.height) / 2 ? a.midY < b.midY : a.minX < b.minX
+  }
   /// The nearest rectangle that way, a common row or column first. With nothing chosen
   /// yet, the topmost. Nil when nothing lies that way.
   static func next(from current: CGRect?, in rects: [CGRect], dx: Int, dy: Int) -> Int? {

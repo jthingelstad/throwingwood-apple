@@ -134,7 +134,7 @@ jobs:
         run: scripts/vendor-engine.sh check
       # The avatars and badge icons must be the web's public/art/, byte for byte.
       - name: Vendored art matches its manifest
-        run: scripts/vendor-art.sh check
+        run: scripts/vendor-art.sh check && scripts/vendor-places.sh check
       # The web's words contract, at the web commit scripts/vendor-words.sh names.
       - name: Vendored words contract is the web's
         run: scripts/vendor-words.sh check
@@ -155,7 +155,7 @@ jobs:
           xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood
           -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest'
           -derivedDataPath build/dd -parallel-testing-enabled NO
-          -only-testing:ThrowingWoodUITests CODE_SIGNING_ALLOWED=NO test
+          -only-testing:ThrowingWoodUITests CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= test
       - name: Built app carries the pinned engine
         run: scripts/vendor-engine.sh check-artifact build/dd/Build/Products/Debug-iphonesimulator/ThrowingWood.app
 

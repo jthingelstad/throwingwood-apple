@@ -3,7 +3,7 @@ import Observation
 
 /// The list's asking, drawing and paging (the web's mountPickPitch), apart from the view.
 @MainActor @Observable public final class PickList {
-  public enum State: Equatable, Sendable { case loading, ready, failed, offline, nearAsk, signedOut, badTag }
+  public enum State: Equatable, Sendable { case loading, ready, failed, offline, nearAsk, signedOut, badTag, noCode }
 
   public private(set) var filter = PickFilter.all
   public private(set) var scene: String?
@@ -140,10 +140,11 @@ import Observation
         await ask()
         guard q == text, state == .ready || state == .signedOut else { return nil }
         let found = state == .ready ? rows : []
-        if case .code = FieldIntent.of(typed, rows: found) { return .code(code) }
-        return nil
+        guard case .code = FieldIntent.of(typed, rows: found) else { return nil }
+        return await known(code)
       }
-      return .code(code)
+      // a pasted link says it all, a watch link's and a game's too
+      return text.isEmpty ? .code(code) : await known(code)
     case .name(let name):
       if name != q {
         q = name
@@ -151,6 +152,18 @@ import Observation
       }
       return nil
     }
+  }
+
+  /// A typed code opens its pitch; one that names none says so under the field (the web's
+  /// `openTyped`): the pitch server opens any unused code, with no friend on it.
+  private func known(_ code: String) async -> Go? {
+    let n = asking
+    guard let api = api(), online() else { return .code(code) }
+    let known = await api.knows(code: code)
+    guard n == asking else { return nil }
+    if known { return .code(code) }
+    state = .noCode
+    return nil
   }
 
   // MARK: - asking

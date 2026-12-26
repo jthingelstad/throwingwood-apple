@@ -20,19 +20,19 @@ struct TonightLine: View {
 
 /// THIS PITCH'S GAMES, from one game (in place of the web's WATCH THE LAST MATCH).
 struct PitchGamesButton: View {
+  @Bindable var model: GameModel
   let online: OnlinePitch
   var record: PitchRecord? = nil
-  @State private var open = false
   var body: some View {
     if !online.games.isEmpty {
-      Button(PitchGames.open) { open = true }
+      Button(PitchGames.open) { model.gamesOpen = true }
         .buttonStyle(WoodButton())
         .accessibilityIdentifier("pitch-games-open")
-        .fullScreenCover(isPresented: $open) { PitchGamesSheet(online: online, record: record) { open = false } }
+        .fullScreenCover(isPresented: $model.gamesOpen) { PitchGamesSheet(model: model, online: online, record: record) { model.gamesOpen = false } }
         .onAppear {
           // the review pictures' sheet (simulator only)
           #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
-            if ProcessInfo.processInfo.environment["GAMES_REVIEW"] == "sheet" { open = true }
+            if ProcessInfo.processInfo.environment["GAMES_REVIEW"] == "sheet" { model.gamesOpen = true }
           #endif
         }
     }
@@ -42,13 +42,13 @@ struct PitchGamesButton: View {
 /// "<Pitch>'s games" with DONE, its scene and how long it stays open, then each evening
 /// under its heading, newest first: each game its number, who won (STREAK on the game that
 /// ends a run of three or more by one side), who played and how long, REPLAY and SHARE.
-/// REPLAY is the web's replay of that game in a Safari sheet, the game's own link (the
-/// app has no replay viewer; the coordinator, 2026-12-09); SHARE shares that link.
+/// REPLAY plays that game again in the app and comes back to this list (ReplayBar.swift);
+/// SHARE shares the game's own link.
 struct PitchGamesSheet: View {
+  let model: GameModel
   let online: OnlinePitch
   let record: PitchRecord?
   let close: () -> Void
-  @State private var replay: WebReplay?
   var body: some View {
     let now = Int(Date().timeIntervalSince1970 * 1000)
     let marks = PitchGames.streaks(online.games)
@@ -85,14 +85,12 @@ struct PitchGamesSheet: View {
       }
     }
     .presentationBackground(.clear)
-    .sheet(item: $replay) { WebReplaySheet(url: $0.url).ignoresSafeArea() }
+    .modifier(ReplayNotice(model: model, shows: true))
   }
 
   private func row(_ line: GameLine, streak: Int?, last: Bool) -> some View {
-    // REPLAY plays the web's replay in Safari (the embed, as Your games does); SHARE gives
-    // the game's page, /t/<TAG>, when it has a tag (3.0, the web's CLIENT.md "Tags"), else
-    // its own link, /p/<code>#<n>, which opens the app where it is installed
-    let url = PitchLink.replayURL(code: online.link.code, n: line.n)
+    // SHARE gives the game's page, /t/<TAG>, when it has a tag (3.0, the web's CLIENT.md
+    // "Tags"), else its own link, /p/<code>#<n>, which opens the app where it is installed
     let link = Tags.link(line.tag) ?? PitchLink.gameURL(code: online.link.code, n: line.n)
     let words = VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 6) {
@@ -117,7 +115,9 @@ struct PitchGamesSheet: View {
     }
     // REPLAY on the right as the board draws it, the game's own SHARE under it, quiet
     let buttons = VStack(alignment: .trailing, spacing: 0) {
-      Button(PitchGames.replay) { replay = WebReplay(url: url) }.buttonStyle(WoodButton())
+      Button(PitchGames.replay) { model.openGame(code: online.link.code, n: line.n, tag: line.tag) }.buttonStyle(WoodButton())
+        .disabled(model.replayLoading)
+        .accessibilityIdentifier("pitch-game-replay-\(line.n)")
         .accessibilityLabel(gameText("\(PitchGames.replay), game \(line.n)"))
       ShareLink(item: link) {
         Text(PitchGames.share).font(displayFont(18, relativeTo: .headline)).underline(true, color: .woodInk)

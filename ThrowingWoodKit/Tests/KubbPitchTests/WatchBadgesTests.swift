@@ -56,7 +56,7 @@ import Testing
     #expect(
       LobbyFollow.said(on: true, alerts: .denied, device: "iPad")
         == "Following. Notifications are off for Throwing Wood in the iPad's Settings.")
-    #expect(LobbyFollow.said(on: true, alerts: .quiet, device: "iPhone") == "Following. Find it under Following on Pick a pitch.")
+    #expect(LobbyFollow.said(on: true, alerts: .quiet, device: "iPhone") == "Following. Find it under Following on Pitches.")
     #expect(LobbyFollow.refused("too-many") == "You follow 50 pitches, the most there can be. Unfollow one first.")
     #expect(LobbyFollow.refused("closed") == "Couldn't do that. Try again.")
   }

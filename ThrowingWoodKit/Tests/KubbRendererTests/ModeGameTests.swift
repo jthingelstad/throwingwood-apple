@@ -67,6 +67,40 @@ import Testing
     }
   }
 
+  /// A game resumed keeps the setup it was made with, and so does the next one after it.
+  /// Club is what the engine leaves out of its options.
+  @Test(arguments: zip([HandGame.Mode.kubb, .baseball, .power, .kingrace, .many],
+                       ["club", "beginner", "pro", "club", "beginner"]))
+  func aRematchPlaysTheGameResumed(_ mode: HandGame.Mode, _ computer: String) throws {
+    try temporary { defaults, dir in
+      var game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      let name = try #require(game.board.names.roll(NameKind.player)?.text)
+      let made = HandGame.Setup(
+        mode: mode, name: name, level: mode.racing ? ThrowChoice.standard : "hard", computer: computer,
+        innings: mode == .baseball ? 9 : 6, seed: 7)
+      func same(_ setup: HandGame.Setup?) -> Bool {
+        setup?.mode == mode && setup?.name == made.name && setup?.level == made.level
+          && setup?.computer == made.computer && setup?.innings == made.innings
+      }
+      try game.begin(made)
+      try game.close()
+      game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      try game.resume(mode)
+      #expect(same(game.current))
+      if mode.racing { try game.clock.resign(game: game, side: "A") } else { try game.board.resign() }
+      let again = try #require(game.current?.again)
+      #expect(again.seed == nil && again.start == nil)
+      try game.close()
+      try game.begin(again, replacing: true)
+      try game.close()
+      // the options the new match was really made with
+      let opts = try JSONNode.parse(#require(try game.save(mode).read()))["opts"]
+      #expect(same(.init(mode: mode, saved: opts)))
+      #expect(opts?["teams"]?["A"]?["players"]?.items.first?["name"]?.string == name)
+      #expect(opts?["seed"]?.int != 7)
+    }
+  }
+
   @Test func aRaceNobodyWonIsADeadHeat() throws {
     func race(_ how: String) throws -> RaceScore {
       try JSONDecoder().decode(RaceScore.self, from: Data(
@@ -125,7 +159,7 @@ import Testing
         let scene = game.picture(selected: mode, aiming: false)
         #expect(game.venue(selected: mode).darkVenue == (mode == .power))
         #expect((scene.forge != nil) == (mode == .power))
-        #expect((scene.baseballAway != nil) == (mode == .baseball))
+        #expect((scene.park != nil) == (mode == .baseball))
         #expect((scene.speedLane != nil) == mode.racing)
         #expect(scene.arc == nil && scene.marker == nil && scene.thrower == nil)
       }
@@ -145,10 +179,10 @@ import Testing
       #expect(game.venue(selected: .baseball).darkVenue)
       try game.close()
       let next = game.picture(selected: .baseball, aiming: false)
-      #expect(next.baseballAway != nil && next.forge == nil)
+      #expect(next.park != nil && next.forge == nil)
       try game.begin(.init(mode: .baseball, seed: 7))
       try game.board.resign()
-      #expect(game.picture(selected: .power, aiming: true).baseballAway != nil)
+      #expect(game.picture(selected: .power, aiming: true).park != nil)
     }
   }
 
@@ -165,7 +199,7 @@ import Testing
       #expect(game.board.need?.variant == nil)
       let scene = game.picture(selected: .kubb, aiming: true)
       #expect((scene.forge != nil) == (variant == "power"))
-      #expect((scene.baseballAway != nil) == (variant == "baseball"))
+      #expect((scene.park != nil) == (variant == "baseball"))
       #expect((scene.speedLane != nil) == (variant == "speed"))
       #expect(scene.arc == nil && scene.marker == nil && scene.thrower == nil)
     }
@@ -221,10 +255,16 @@ import Testing
       // nothing heard yet
       #expect(ModeAccess.modes.allSatisfy(access.offers))
       #expect(!access.offers("kubb") && !access.offers("lesson"))
-      // a brand-new player sees Kubb alone
+      // a brand-new player sees them locked, and a paused one not at all
+      @MainActor func home() -> [ModeLaunch.Row] { ModeLaunch.home(access: access, player: player, defaults: defaults) }
+      #expect(home() == ModeAccess.modes.map { .init(id: $0, locked: true) })
+      access.update(Data(#"{"engine":"4.1","public":["speed"],"disabled":["speed"],"beta":[]}"#.utf8))
+      #expect(home() == [.init(id: "baseball", locked: true), .init(id: "power", locked: true)])
+      access.update(Data(#"{"engine":"4.1","public":["speed"],"disabled":[],"beta":[]}"#.utf8))
       #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults).isEmpty)
       #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults).isEmpty)
       access.finished()
+      #expect(home() == ModeAccess.modes.map { .init(id: $0, locked: false) })
       #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults) == ModeAccess.modes)
       #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults) == ModeAccess.modes)
       // not in `public` hides nothing; `disabled` does, for a signed-in player too
@@ -253,7 +293,7 @@ import Testing
   }
 
   /// A new player who opened a friend's link and left before throwing finds that game's mode
-  /// on Home; the others stay hidden.
+  /// on Home, open; the others stay locked.
   @Test func aFriendsGameKeepsItsModeInReach() throws {
     try temporary { defaults, _ in
       let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
@@ -262,12 +302,14 @@ import Testing
       let player = Account(id: "123", email: "local@test.invalid", newsletter: false, card: nil)
       defaults.set("k7mpq2rstwxy", forKey: "com.throwingwood.modes.baseball.123")
       #expect(ModeLaunch.choices(access: access, player: player, defaults: defaults) == ["baseball"])
+      #expect(ModeLaunch.home(access: access, player: player, defaults: defaults)
+        == [.init(id: "baseball", locked: false), .init(id: "power", locked: true), .init(id: "speed", locked: true)])
       #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults).isEmpty)
     }
   }
 
   /// A first run signed out with no network: nothing is kept and `GET modes` never answers.
-  /// Every mode still opens (a link, or Home after the first throw).
+  /// Every mode still opens (a link, or Home after the first match).
   @Test func aFirstRunOfflineOffersEveryMode() async throws {
     let suite = "mode-offline-\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
@@ -275,7 +317,7 @@ import Testing
     let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
                          session: MemoryAccountSession())
     let hand = HandMilestones(defaults: defaults) { _ in }
-    let access = ModeAccess(api: api, defaults: defaults, begun: { hand.begun })
+    let access = ModeAccess(api: api, defaults: defaults, before: { hand.played })
     await access.refresh()
     #expect(access.list == nil)
     for id in ModeAccess.modes {
@@ -284,34 +326,41 @@ import Testing
       #expect(launch.canStart, "\(id)")
     }
     _ = hand.released()
+    #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults).isEmpty)
+    hand.finished()
     #expect(ModeLaunch.choices(access: access, player: nil, defaults: defaults) == ModeAccess.modes)
   }
 
-  @Test func aFirstThrowLessonOrMatchShowsTheModes() throws {
+  @Test func onlyAFinishedMatchOpensTheModes() throws {
     let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0",
                          session: MemoryAccountSession())
     let ways: [(String, @MainActor (HandMilestones, UserDefaults) -> Void, Bool)] = [
       ("nothing", { _, _ in }, false),
       ("a lesson skipped", { m, _ in m.lesson(skipped: true) }, false),
-      ("a lesson finished", { m, _ in m.lesson(skipped: false) }, true),
-      ("a throw", { m, _ in _ = m.released() }, true),
+      ("a lesson finished", { m, _ in m.lesson(skipped: false) }, false),
+      ("a throw", { m, _ in _ = m.released() }, false),
       ("a match", { m, _ in m.finished() }, true),
     ]
     for (name, play, shown) in ways {
       try temporary { defaults, _ in
         defaults.removeObject(forKey: HandGame.learned)
         let hand = HandMilestones(defaults: defaults) { _ in }
-        let access = ModeAccess(api: api, defaults: defaults, begun: { hand.begun })
+        let access = ModeAccess(api: api, defaults: defaults, before: { hand.played })
         #expect(!access.returning)
         play(hand, defaults)
         #expect(access.returning == shown, "\(name)")
-        #expect(HandMilestones(defaults: defaults) { _ in }.begun == shown, "\(name), kept")
+        #expect(HandMilestones(defaults: defaults) { _ in }.played == shown, "\(name), kept")
+        // a throw is no first visit any more, and still opens nothing
+        #expect(hand.firstVisit == !["a throw", "a match"].contains(name), "\(name)")
       }
     }
     // thrown before 4.0
     try temporary { defaults, _ in
+      let running = HandMilestones(defaults: defaults) { _ in }
+      #expect(running.firstVisit)
       defaults.set(3, forKey: "pitch.throwsMade")
-      #expect(HandMilestones(defaults: defaults) { _ in }.begun)
+      #expect(!running.firstVisit, "throws on a 3.x pitch count before the app starts again")
+      #expect(HandMilestones(defaults: defaults) { _ in }.played)
     }
   }
 
@@ -319,7 +368,7 @@ import Testing
   func legacySavesResumeAndFinish(_ minor: String) throws {
     try temporary { _, dir in
       let catalog = try EngineCatalog.development()
-      #expect(catalog.versions == ["4.1.2", "3.3.4", "3.2.2"])
+      #expect(catalog.versions == ["4.1.6", "3.3.4", "3.2.2"])
       let old = try PitchSession(appVersion: "test", catalog: catalog)
       try old.useEngine(minor: minor)
       let save = MatchSave(file: dir.appending(path: "solo.json"))
@@ -458,6 +507,34 @@ import Testing
       #expect(replay.ended)
       #expect(try replay.board.engine.hash() == finished.finalHash)
       replay.close()
+    }
+  }
+
+  /// While a race counts to GO the aim and ARC may be set, as on the web, and nothing is
+  /// thrown; what was set is there at GO.
+  @Test(arguments: [HandGame.Mode.kingrace, .many])
+  func aimsBeforeGo(_ mode: HandGame.Mode) throws {
+    try temporary { defaults, dir in
+      let g = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
+      try g.begin(.init(mode: mode, seed: 7))
+      try g.tick(dt: 0.016, at: 0)
+      #expect(g.race?.phase == "countdown")
+      #expect(g.mayAim && !g.canThrow)
+      let arc = try #require(g.board.arcDegrees), kubb = g.board.scene.marker?.x
+      try g.board.tapPlate(.arc)
+      #expect(g.board.openPlate == .arc)
+      try g.board.adjustPlan(arc: true, step: 3)
+      try g.board.tapPlate(nil)
+      try g.step(-1, size: CGSize(width: 390, height: 844))
+      try g.down(.space, at: 1)
+      #expect(!g.swinging)
+      let set = try #require(g.board.arcDegrees), next = g.board.scene.marker?.x
+      #expect(set != arc)
+      #expect(next != kubb)
+      try g.tick(dt: 0.016, at: 5)
+      #expect(g.canThrow && g.race?.lanes["A"]?.batons == 0)
+      #expect(g.board.arcDegrees == set && g.board.scene.marker?.x == next)
+      try g.close()
     }
   }
 

@@ -70,6 +70,15 @@ public enum AttractTune {
     begun += 1
   }
 
+  /// The match put away for one on `id`: the scene somebody picked.
+  public func show(_ id: String) {
+    scene = id
+    do { try begin() } catch {
+      onError?(error)
+      next()
+    }
+  }
+
   /// The next scene's match, after an end or a failure.
   private func next() {
     scene = AttractTune.scene(after: scene)

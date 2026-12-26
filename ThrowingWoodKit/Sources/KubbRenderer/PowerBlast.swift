@@ -8,9 +8,13 @@ import simd
 /// engine says when and how wide (`recording.result.blast`); the place is where the baton
 /// stands on the screen at that moment. Presentation only.
 struct PowerBlast: Decodable, Equatable {
-  static let life = 1.25, scorch = 150.0, most = 8
-  static let fire = [0xe5482d, 0xff8a1f, 0xffd23f, 0xfbf6ea]
-  static let smoke = 0xd9d3c7, paper = 0xfbf6ea, ash = 0x1d1517, stone = 0x8d8390
+  static let most = 8
+  /// How long the fire burns and the scorch stays, s, and the colours: the web's, from
+  /// PowerArt/look.json (fx.js `LIFE`, `FIRE`, `SMOKE`), the fire's coolest first.
+  static let life = PowerLook.life("blast"), scorch = PowerLook.life("scorch")
+  static let fire: [Int] = (PowerLook.file?.fire ?? []).reversed().map { PowerLook.rgb($0).rgb }
+  static let smoke = PowerLook.rgb("smoke").rgb, paper = PowerLook.rgb("paper").rgb
+  static let ash = PowerLook.rgb("scorch").rgb, stone = PowerLook.rgb("stone").rgb
   /// On the pitch as Team A sees it, m.
   let x, y, r: Double
   var age = 0.0
@@ -71,11 +75,11 @@ extension Painter {
     for b in blasts where b.burning { fire(b, at: b.place(turned: turned), reduced: reduced) }
   }
 
-  private func star(_ c: CGPoint, _ r: Double, points: Int, seed: Int) -> CGPath {
+  func star(_ c: CGPoint, _ r: Double, points: Int, seed: Int, inner: Double = 0.62) -> CGPath {
     let p = CGMutablePath()
     for i in 0..<points * 2 {
       let t = Double(i) / Double(points * 2) * 2 * .pi - .pi / 2
-      let l = (i % 2 == 1 ? 0.62 : 0.85 + 0.3 * noise(seed + i)) * r
+      let l = (i % 2 == 1 ? inner : 0.85 + 0.3 * noise(seed + i)) * r
       let q = CGPoint(x: c.x + cos(t) * l, y: c.y + sin(t) * l * 0.88)
       if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
     }

@@ -67,10 +67,15 @@ public enum MatchLook {
     public var stripLeast: CGFloat = 218
     public var headerGap: CGFloat = 8
     public var skipW: CGFloat = 80
+    public var skipRowW: CGFloat = 140 // the bot's speed and skip, the wider of the two rows there
+    /// The strip's row holds the verdict and SKIP side by side only where the verdict keeps this.
+    public var verdictBesideW: CGFloat = 300
     /// The corner's row of plates (practice's BATONS | KUBBS and RESET), and its gap
     /// from the rail.
     public var cornerW: CGFloat = 232
-    public var cornerH: CGFloat = 46
+    /// The same row holding a watcher's view button alone.
+    public var watchW: CGFloat = 95
+    public var cornerH: CGFloat = 51
     public var trayRight: CGFloat = 12
     public var verdictGap: CGFloat = 8
     public var verdictFootW: CGFloat = 420
@@ -206,6 +211,10 @@ public enum MatchLook {
     public var side: MeterSide
   }
 
+  /// How far under the safe top the emote button stands on a wide screen whose rail is away
+  /// (the web's `.emote-bar`).
+  public static let raisedEmoteTop: CGFloat = 92
+
   /// The minimap's width on a wide screen: 8.5% of the width, 56 to 118, at most 16% of
   /// the height; it is 1.95 times as tall.
   public static func wideMapWidth(_ size: CGSize) -> CGFloat {
@@ -213,10 +222,11 @@ public enum MatchLook {
   }
 
   /// The parts of a wide screen: `side` the meter's, `stripHeight` the strip's as
-  /// measured (nil: before it is), `corner` practice's row of plates in the corner.
+  /// measured (nil: before it is), `corner` practice's row of plates in the corner, or a
+  /// watcher's view button there (`watch`).
   public static func wide(
     size: CGSize, safe: ScreenInsets, side: MeterSide, stripHeight: CGFloat? = nil, corner: Bool = false,
-    tune t: Tune = tune
+    watch: Bool = false, tune t: Tune = tune
   ) -> Wide {
     let W = size.width, H = size.height
     let phone = min(W, H) < 520
@@ -234,16 +244,17 @@ public enum MatchLook {
     let mw = wideMapWidth(size)
     let map = CGRect(x: x0 + t.plateEdge, y: safe.top + t.railTop, width: mw, height: mw * WideLayout.mapTall)
     let hx = map.maxX + t.mapGap
+    let cornerW = watch ? t.watchW : t.cornerW
     func cornerAt(_ header: CGRect) -> (CGRect, Bool) {
-      let x = x1 - t.trayRight - t.cornerW
+      let x = x1 - t.trayRight - cornerW
       if x < header.maxX + t.headerGap {
-        return (CGRect(x: header.minX, y: header.maxY + t.mapGap, width: t.cornerW, height: t.cornerH), true)
+        return (CGRect(x: header.minX, y: header.maxY + t.mapGap, width: cornerW, height: t.cornerH), true)
       }
-      return (CGRect(x: x, y: header.minY, width: t.cornerW, height: t.cornerH), false)
+      return (CGRect(x: x, y: header.minY, width: cornerW, height: t.cornerH), false)
     }
     var end = x1 - t.plateEdge
-    if corner {
-      let rowX = x1 - t.trayRight - t.cornerW
+    if corner || watch {
+      let rowX = x1 - t.trayRight - cornerW
       if rowX - t.headerGap - hx >= t.stripLeast { end = min(end, rowX - t.headerGap) }
     }
     let header: CGRect, stacked: Bool
@@ -256,7 +267,7 @@ public enum MatchLook {
       header = CGRect(x: hx, y: safe.top + t.railTop, width: max(t.stripLeast, min(t.stripW, end - hx)), height: railH)
       stacked = false
     }
-    let row = corner ? cornerAt(header) : nil
+    let row = corner || watch ? cornerAt(header) : nil
     // the rail's parts
     let cx = right ? rail.minX : safe.left
     let inside = CGRect(x: cx, y: 0, width: rw, height: H)
@@ -296,7 +307,7 @@ public enum MatchLook {
 extension MatchLook.Wide {
   /// Where SKIP (and the bot's speed and skip in its place) stands (the web's skipPlace):
   /// its top right corner beside the rail, or under the strip's right end where the strip
-  /// reaches over that corner, or under the corner's row where they meet. The frame is
+  /// reaches over that corner or leaves the verdict no room before it, or under the corner's row where they meet. The frame is
   /// `skipW` wide at the pitch's right, its top the y.
   /// `width`: the row's own width where it is wider than SKIP (the bot's speed and skip).
   public func skip(safe: ScreenInsets, width: CGFloat? = nil, tune t: MatchLook.Tune = MatchLook.tune)
@@ -305,7 +316,11 @@ extension MatchLook.Wide {
     let w = max(t.skipW, width ?? 0)
     let x0 = pitchX1 - t.plateEdge - w
     var y: CGFloat? = nil
-    if header.maxX + t.headerGap + w > pitchX1 - t.plateEdge { y = header.maxY + t.mapGap }
+    // The strip row's room for the verdict, with SKIP in it too (at the pitch's foot, where
+    // it is narrower than verdictCompactW, the two never meet).
+    let room = pitchX1 - t.plateEdge - (header.maxX + t.verdictGap)
+    let crowded = room >= t.verdictCompactW && room - t.skipRowW - t.verdictGap < t.verdictBesideW
+    if header.maxX + t.headerGap + w > pitchX1 - t.plateEdge || crowded { y = header.maxY + t.mapGap }
     if let row = corner {
       let top = y ?? safe.top + t.railTop
       if row.maxX + t.headerGap > x0 && row.minY < top + header.height && top < row.maxY { y = row.maxY + t.mapGap }
@@ -322,6 +337,8 @@ extension MatchLook.Wide {
     let a = header.maxX + t.verdictGap
     var b = pitchX1 - t.plateEdge
     if let row = corner, row.minX < b { b = min(b, row.minX - t.verdictGap) }
+    // short of SKIP and the bot's buttons, where they stand in the same row
+    if b - a >= t.verdictCompactW, !skip(safe: ScreenInsets()).under { b -= t.skipRowW + t.verdictGap }
     if b - a < t.verdictCompactW {
       let room = pitchX1 - pitchX0 - 2 * (t.plateEdge + t.skipW + t.verdictGap)
       let width = max(0, min(t.verdictFootW, room))

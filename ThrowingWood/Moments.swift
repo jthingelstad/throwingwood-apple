@@ -3,7 +3,8 @@ import SwiftUI
 
 // The game's small moments (web 3.1.25, src/ui/motion.js and count-up.jsx): a chips
 // balance counts to its new value (the end card from before the match to after, the top
-// bar, the Locker and the Shop), a row pops in, and a purchase flies chips off the price.
+// bar, the Locker and the Shop), a row pops in, a purchase flies chips off the price, and the
+// bought emote flies to the way back to the Locker (Locker.swift).
 // Under Reduce Motion a number is simply the new one and nothing moves.
 
 /// A number that counts to its new value. The first value shows as it is unless `from`
@@ -65,6 +66,20 @@ struct PopIn: ViewModifier {
         guard !still, once else { return }
         withAnimation(.spring(response: 0.38, dampingFraction: 0.55).delay(delay)) { on = true }
       }
+  }
+}
+
+/// Bumps each time `count` goes up: a little larger and back (the web's .moment-bump).
+struct Bump: ViewModifier {
+  let count: Int
+  @Environment(\.accessibilityReduceMotion) private var still
+  func body(content: Content) -> some View {
+    content.keyframeAnimator(initialValue: 1.0, trigger: count) { view, k in
+      view.scaleEffect(k)
+    } keyframes: { _ in
+      CubicKeyframe(still ? 1 : 1.12, duration: 0.18)
+      CubicKeyframe(1, duration: 0.18)
+    }
   }
 }
 

@@ -12,7 +12,7 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   public var n: Int
   /// When the game started, ms since 1970.
   public var at: Int
-  /// The side this device played, "A" or "B".
+  /// The side this device played, "A" or "B", or its lane in Kubb 99.
   public var side: String?
   public var names: [String: String]
   /// A series' length (1: one game) and this game's place in it.
@@ -21,12 +21,17 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   public var winner: String?
   /// When it ended, ms; nil while unfinished.
   public var end: Int?
+  /// The game mode it was played in, nil for Kubb.
+  public var variant: String?
+  /// A mode's game played with no card, which no account's list has.
+  public var guest: Bool?
+  /// The sides as the match's own screen named them (a bot by its level, a signed-in
+  /// friend by their card), for a guest's Your games: the web keeps these.
+  public var shown: [String: String]?
 
   public var id: String { "\(code)#\(n)" }
   /// The game's own link (the web's `gameLink`): its replay on the game's host.
   public var url: URL { PitchLink.gameURL(code: code, n: n) }
-  /// Its replay alone, as WATCH shows it.
-  public var replayURL: URL { PitchLink.replayURL(code: code, n: n) }
 
   public init(
     code: String, n: Int, at: Int, side: String?, names: [String: String], of: Int = 1,
@@ -47,13 +52,14 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   /// or one edited by hand): the web's `clean`.
   func cleaned() -> OnlineGame? {
     guard PitchLink(code)?.code == code, (1...9999).contains(n), at >= 0 else { return nil }
-    let sides: Set<String> = ["A", "B"]
+    let sides: Set<String> = ["A", "B", "C", "D", "E", "F", "G", "H"]  // a lane each in Kubb 99
     var g = self
     g.side = side.flatMap { sides.contains($0) ? $0 : nil }
     g.names = names.reduce(into: [:]) { out, kv in
       let t = kv.value.trimmingCharacters(in: .whitespacesAndNewlines)
       if sides.contains(kv.key), !t.isEmpty { out[kv.key] = String(t.prefix(40)) }
     }
+    g.shown = shown?.filter { sides.contains($0.key) && !$0.value.isEmpty }.mapValues { String($0.prefix(40)) }
     g.of = (1...9).contains(of) ? of : 1
     g.game = g.of > 1 ? game.flatMap { (1...g.of).contains($0) ? $0 : nil } : nil
     g.winner = winner.flatMap { sides.contains($0) ? $0 : nil }
@@ -82,17 +88,17 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   /// A game this device plays a side in; a reconnect or a second call keeps its start.
   public static func started(
     code: String, n: Int, side: String?, names: [String: String], of: Int = 1, game: Int? = nil,
-    now: Int? = nil, in d: UserDefaults = .standard
+    variant: String? = nil, guest: Bool? = nil, shown: [String: String]? = nil, now: Int? = nil,
+    in d: UserDefaults = .standard
   ) {
     let now = now ?? OnlinePitch.now()
     var all = list(d)
     let had = all.first { $0.code == code && $0.n == n }
-    guard
-      let line = OnlineGame(
-        code: code, n: n, at: had?.at ?? now, side: side, names: names, of: of, game: game,
-        winner: had?.winner, end: had?.end
-      ).cleaned()
-    else { return }
+    var made = OnlineGame(
+      code: code, n: n, at: had?.at ?? now, side: side, names: names, of: of, game: game,
+      winner: had?.winner, end: had?.end)
+    (made.variant, made.guest, made.shown) = (variant, guest, shown)
+    guard let line = made.cleaned() else { return }
     all.removeAll { $0.code == code && $0.n == n }
     keep([line] + all, d)
   }
@@ -120,14 +126,6 @@ extension PitchLink {
   /// One game of a pitch (the web's src/replay/games.js): the pitch's link with `#<n>`.
   public static func gameURL(code: String, n: Int) -> URL {
     PitchEndpoints.link(code, game: n)
-  }
-  /// One game's replay alone (the web's embed, `/e/<code>#<n>`): read only, never
-  /// joining the pitch, which is what WATCH opens in the app (the owner, 2026-12-04:
-  /// the web's replay in the app until the app has a replay viewer of its own). On the
-  /// game's host as `PitchEndpoints.game` gives it: this machine's on a simulator, never
-  /// production while testing.
-  public static func replayURL(code: String, n: Int, on origin: URL = PitchEndpoints.game) -> URL {
-    URL(string: "\(origin.absoluteString.trimmingSuffix("/"))/e/\(code)#\(n)")!
   }
   /// The game a link names by its fragment (`#2`), or nil.
   public static func game(in input: String) -> Int? {
@@ -166,11 +164,5 @@ public enum OnlineGameWords {
     parts.append(
       g.end == nil ? gameText("Not finished") : g.winner == nil ? gameText("Over") : g.winner == g.side ? gameText("You won") : gameText("You lost"))
     return parts.joined(separator: " · ")
-  }
-}
-
-extension String {
-  fileprivate func trimmingSuffix(_ suffix: String) -> String {
-    hasSuffix(suffix) ? String(dropLast(suffix.count)) : self
   }
 }

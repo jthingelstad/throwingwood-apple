@@ -20,56 +20,66 @@ import UIKit
 /// The words, in one place (the web's ACCOUNT_TEXT).
 enum AccountText {
   static var section: String { gameText("Account") }
-  static var signedOut: String { gameText("Optional. An account keeps your profile and your badges. Your email is never shown to other players.") }
+  static var signedOut: String { gameText("Sign in to use your own name, earn badges, keep your pitches and play as you on any device.") }
   static var signIn: String { gameText("SIGN IN") }
   static var sheetTitle: String { gameText("Sign in") }
-  static var sheetLead: String { gameText("We will send a six-digit code to your email. No other player ever sees it.") }
+  static var sheetLead: String { gameText("We send a six-digit code to your email. No player ever sees your email.") }
   static var email: String { gameText("Email") }
-  static var newsletter: String { gameText("Send me the Throwing Wood newsletter") }
-  static var send: String { gameText("SEND") }
+  static var newsletter: String { gameText("Send me the newsletter") }
+  static var send: String { gameText("SEND CODE") }
+  static var notNow: String { gameText("NOT NOW") }
   static var back: String { gameText("BACK") }
-  static var codeTitle: String { gameText("Check your mail") }
+  static var codeTitle: String { gameText("Check your email") }
   static func codeLead(_ email: String) -> String {
-    gameText("We sent a six-digit code to \(email). It works for 15 minutes. Type it here (the link in the mail signs in a browser, not this app).")
+    // the web's also offers the mail's link; that signs in a browser, not this app
+    gameText("We sent a code to \(email). Type it here.")
   }
   static var code: String { gameText("Six-digit code") }
   static var verify: String { gameText("SIGN IN") }
-  static var newCode: String { gameText("SEND A NEW CODE") }
+  static var codeWorks: String { gameText("The code works for 15 minutes.") }
+  static var newCode: String { gameText("Send a new one") }
+  static var newCodeNow: String { gameText("Send a new code") }
+  static var codeWrong: String { gameText("That code didn't work. Check the newest email.") }
   static func signedInAs(_ email: String) -> String { gameText("Signed in as \(email). No other player sees it.") }
   static var editCard: String { gameText("EDIT PROFILE") }
   static var makeCard: String { gameText("MAKE YOUR PROFILE") }
-  static var noCard: String { gameText("No profile yet.") }
+  static var noCard: String { gameText("No profile yet. Make one so players see your name and king.") }
   static var newsletterRow: String { gameText("Newsletter") }
   static var signOut: String { gameText("SIGN OUT") }
   static var signOutEverywhere: String { gameText("SIGN OUT EVERYWHERE") }
   static var download: String { gameText("DOWNLOAD MY DATA") }
   static var remove: String { gameText("DELETE ACCOUNT") }
   static var removeTitle: String { gameText("Delete your account?") }
-  static var removeLead: String {
-    gameText("This removes your email, your profile and everything kept with them, and takes your address off the newsletter. Matches you played stay, with no link to you. It cannot be undone.")
+  static var removeGoes: String { gameText("Your name, profile, badges and pitches go for good.") }
+  static func removeStays(_ tag: String) -> String {
+    gameText("Games you played stay in the other players' logs under your tag, \(tag).")
   }
-  static var keep: String { gameText("KEEP IT") }
+  static var removeFinal: String { gameText("This can't be undone.") }
+  static var cancel: String { gameText("CANCEL") }
   // SIGN OUT EVERYWHERE asks first, as DELETE ACCOUNT does (the web's #409)
   static var everywhereTitle: String { gameText("Sign out everywhere?") }
   static var everywhereLead: String {
-    gameText("This signs you out on every phone and browser, this one too. Your account and profile stay. Sign in again with your email.")
+    gameText("Every phone and browser signed in as you signs out. Your games and badges stay.")
   }
-  static var stay: String { gameText("STAY SIGNED IN") }
   static func everywhereFailed(_ why: String) -> String {
     gameText("Signed out here. Your other devices may still be signed in: sign in again and try SIGN OUT EVERYWHERE. \(why)")
   }
   static var cardTitle: String { gameText("Your profile") }
-  static var cardLead: String {
-    gameText("Everyone on a pitch with you sees your profile. Players who are not regulars on your pitches see only your country.")
+  static var cardLead: String { gameText("This is what other players see.") }
+  static var name: String { gameText("Your name") }
+  static var nameNote: String { gameText("Your real name or a nickname. We check every name is kind.") }
+  static var unkind: String { gameText("Pick another name. That one isn't kind.") }
+  static var king: String { gameText("Your king") }
+  static var kingNeeded: String { gameText("Pick a king to save.") }
+  static func kingNote(_ name: String?, _ n: Int) -> String {
+    guard let name else { return gameText("\(n) to pick from, swipe for more.") }
+    return gameText("\(name). \(n) to pick from, swipe for more.")
   }
-  static var name: String { gameText("Name") }
-  static var king: String { gameText("Avatar") }
-  static var kingNeeded: String { gameText("Pick one to save your profile.") }
   static var city: String { gameText("City") }
   static var cityPrompt: String { gameText("Search for your city") }
   static var cityNone: String { gameText("No city by that name. Try another spelling.") }
   /// The city is optional (2.1.2, the You board; the web's #353): REMOVE takes it off.
-  static var cityOptional: String { gameText("Optional.") }
+  static var cityOptional: String { gameText("(you can skip it)") }
   static var cityRemove: String { gameText("REMOVE") }
   static var save: String { gameText("SAVE") }
   static var later: String { gameText("LATER") }
@@ -84,7 +94,7 @@ enum AccountSheet: Equatable {
   /// The player card editor; `first` right after a first sign-in (LATER, not BACK).
   case card(first: Bool)
   case confirmDelete
-  /// SIGN OUT EVERYWHERE's question (the web's #409): STAY SIGNED IN is the default.
+  /// SIGN OUT EVERYWHERE's question (the web's #409): CANCEL leaves it.
   case confirmSignOutAll
 }
 
@@ -148,19 +158,11 @@ extension GameModel {
     return await withCheckedContinuation { signInWaiters.append($0) }
   }
 
-  /// What a mode's shared pitch still needs: the sign-in, or the profile of a player who has
-  /// none yet. True when signed in, with LATER too: the mode opens again and says it.
-  func signInOrMakeProfile() async -> Bool {
-    guard let player = account.account, player.card == nil else { return await signIn() }
-    accountSheet = .card(first: true)
-    return await withCheckedContinuation { signInWaiters.append($0) }
-  }
-
   /// The account cards close; anyone waiting on a sign-in is told how it went.
   func closeAccountSheet() {
     accountSheet = nil
     account.forgetEnded()
-    if account.signedIn { signOutAllFailed = nil }
+    if account.signedIn { accountSaid = nil }
     let waiting = signInWaiters
     signInWaiters.removeAll()
     for w in waiting { w.resume(returning: account.signedIn) }
@@ -240,9 +242,10 @@ struct AccountLayer: View {
 /// A status line under a card's rows, read out when it changes.
 struct AccountStatus: View {
   let text: String
+  var bold = false
   var body: some View {
     if !text.isEmpty {
-      Text(text).font(bodyFont(15, relativeTo: .callout)).foregroundStyle(Color.woodInk)
+      Text(text).font(bodyFont(15, bold ? .bold : .regular, relativeTo: .callout)).foregroundStyle(Color.woodInk)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.updatesFrequently)
         .onAppear { AccessibilityNotification.Announcement(text).post() }
@@ -302,23 +305,30 @@ struct ShareSheet: UIViewControllerRepresentable {
   func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
+/// DELETE ACCOUNT's question (the web's `confirmDelete`): what goes, what stays, CANCEL
+/// quiet and DELETE ACCOUNT plain, never marigold.
 struct DeleteAccountCard: View {
   let model: GameModel
   @State private var said = ""
   @State private var busy = false
+  private var lines: [String] {
+    [AccountText.removeGoes, model.account.account?.tag.map(AccountText.removeStays), AccountText.removeFinal].compactMap { $0 }
+  }
   var body: some View {
     CardScreen(width: 420) {
       VStack(alignment: .leading, spacing: 12) {
-        Text(AccountText.removeTitle).cardTitle()
-        Text(AccountText.removeLead).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+        Text(AccountText.removeTitle).cardTitle(28)
+        ForEach(lines, id: \.self) { line in
+          Text(line).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+        }
         AccountStatus(text: said)
       }
     } buttons: {
       ButtonRow {
+        QuietButton(AccountText.cancel) { model.backToProfile() }
+      } trailing: {
         Button(AccountText.remove) { remove() }.buttonStyle(WoodButton())
           .accessibilityIdentifier("account-delete-confirm")
-      } trailing: {
-        Button(AccountText.keep) { model.backToProfile() }.buttonStyle(WoodButton(accent: true))
       }
     }
     .disabled(busy)
@@ -329,6 +339,7 @@ struct DeleteAccountCard: View {
       defer { busy = false }
       do {
         try await model.account.remove()
+        model.accountSaid = gameText("Your account is deleted.")
         model.backToProfile()
       } catch {
         said = AccountWords.of(error)
@@ -337,8 +348,8 @@ struct DeleteAccountCard: View {
   }
 }
 
-/// SIGN OUT EVERYWHERE's question (the web's confirmSignOutAll, #409): STAY SIGNED IN the
-/// default, SIGN OUT EVERYWHERE the go.
+/// SIGN OUT EVERYWHERE's question (the web's confirmSignOutAll, #409): CANCEL quiet,
+/// SIGN OUT EVERYWHERE plain.
 struct SignOutAllCard: View {
   let model: GameModel
   @State private var said = ""
@@ -346,16 +357,16 @@ struct SignOutAllCard: View {
   var body: some View {
     CardScreen(width: 420) {
       VStack(alignment: .leading, spacing: 12) {
-        Text(AccountText.everywhereTitle).cardTitle()
+        Text(AccountText.everywhereTitle).cardTitle(28)
         Text(AccountText.everywhereLead).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
         AccountStatus(text: said)
       }
     } buttons: {
       ButtonRow {
-        Button(AccountText.stay) { model.backToProfile() }.buttonStyle(WoodButton())
+        QuietButton(AccountText.cancel) { model.backToProfile() }
           .accessibilityIdentifier("signout-all-no")
       } trailing: {
-        Button(AccountText.signOutEverywhere) { signOutAll() }.buttonStyle(WoodButton(accent: true))
+        Button(AccountText.signOutEverywhere) { signOutAll() }.buttonStyle(WoodButton())
           .accessibilityIdentifier("signout-all-yes")
       }
     }
@@ -370,7 +381,7 @@ struct SignOutAllCard: View {
       } catch {
         // this device is signed out whatever the api said, so the question has nothing
         // left to do; the other devices may not be: say so on Settings (Codex on #252)
-        model.signOutAllFailed = AccountText.everywhereFailed(AccountWords.of(error))
+        model.accountSaid = AccountText.everywhereFailed(AccountWords.of(error))
       }
       model.backToProfile()
     }
@@ -379,19 +390,52 @@ struct SignOutAllCard: View {
 
 // MARK: - Signing in
 
-/// Email (SEND stays off until the address looks right), the newsletter (unticked), then
+/// The code (the web's `.account-code-boxes`): six boxes over one real field, which takes a
+/// paste and the code the phone offers, the next box ringed in marigold.
+struct SignInCodeBoxes: View {
+  @Binding var code: String
+  let ringed: Bool
+  var body: some View {
+    let typed = Array(code.filter(\.isNumber).prefix(6))
+    HStack(spacing: 8) {
+      ForEach(0..<6, id: \.self) { i in
+        Text(i < typed.count ? String(typed[i]) : " ")
+          .font(displayFont(28, relativeTo: .title)).foregroundStyle(Color.woodInk)
+          .frame(maxWidth: .infinity).frame(height: 56)
+          .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+          .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+          .modifier(PickedRing(on: ringed && i == min(typed.count, 5), radius: TW.controlRadius, offset: 1))
+      }
+    }
+    .accessibilityHidden(true)
+    .overlay {
+      TextField(AccountText.code, text: $code, prompt: Text(verbatim: ""))
+        .textFieldStyle(.plain)
+        .keyboardType(.numberPad).textContentType(.oneTimeCode)
+        .foregroundStyle(.clear).tint(.clear)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .accessibilityIdentifier("signin-code")
+    }
+  }
+}
+
+/// An address no player uses asks before it makes one (CREATE PLAYER), always, as the web
+/// does: a mistyped address made a second, empty player.
+/// Email (SEND CODE stays off until the address looks right), the newsletter (unticked), then
 /// the six-digit code.
 struct SignInCardView: View {
   let model: GameModel
   @State private var email = ""
   @State private var newsletter = false
   @State private var code = ""
+  /// A wrong code and an old one get the same line, the boxes empty, and a new code is offered.
+  @State private var refused = false
   @State private var stage = Stage.email
   @State private var said = ""
   @State private var busy = false
   @State private var usingApple = false
   @State private var choice: EmailChoice?
-  @State private var existing = false
   @FocusState private var focus: Field?
   enum Stage { case email, code, create }
   enum Field { case email, code }
@@ -409,8 +453,7 @@ struct SignInCardView: View {
           if !usingApple {
             Text(AccountText.sheetLead).helperText()
             Text(AccountText.email).labelStyle().accessibilityHidden(true)
-            TextField(AccountText.email, text: $email)
-              .textFieldStyle(.roundedBorder).font(bodyFont(17, relativeTo: .body))
+            TextField(AccountText.email, text: $email, prompt: Text(verbatim: "")).cardField()
               .keyboardType(.emailAddress).textContentType(.emailAddress)
               .textInputAutocapitalization(.never).autocorrectionDisabled()
               .submitLabel(.send).onSubmit(send)
@@ -420,31 +463,39 @@ struct SignInCardView: View {
           }
         case .create:
           Text(gameText("Create a player?")).cardTitle()
-          Text(gameText("No player uses \(email).")).helperText()
+          Text(gameText("No player uses \(email).")).font(bodyFont(15, relativeTo: .body)).foregroundStyle(Color.woodInk)
+            .fixedSize(horizontal: false, vertical: true)
           Text(gameText("Already play? Go back and try the email you used before.")).helperText()
         case .code:
           Text(AccountText.codeTitle).cardTitle()
           Text(AccountText.codeLead(email.trimmingCharacters(in: .whitespaces))).helperText()
-          Text(AccountText.code).labelStyle().accessibilityHidden(true)
-          TextField(AccountText.code, text: $code)
-            .textFieldStyle(.roundedBorder).font(bodyFont(22, .bold, relativeTo: .title3))
-            .keyboardType(.numberPad).textContentType(.oneTimeCode)
+          SignInCodeBoxes(code: $code, ringed: focus == .code)
             .focused($focus, equals: .code)
-            .accessibilityIdentifier("signin-code")
             .onChange(of: code) { _, typed in
-              if AccountInput.validCode(typed), !busy { verify() }
+              if typed.count > 6 { code = String(typed.prefix(6)) }
+              if refused, !typed.isEmpty { said = "" }
+              // the digits as handed over: read back from the state, a fast burst can be behind
+              verify(typed)
             }
-          QuietButton(AccountText.newCode) {
-            stage = .email
-            code = ""
-            said = ""
+          if refused { AccountStatus(text: said, bold: true) }
+          HStack(alignment: .firstTextBaseline, spacing: 5) {
+            if !refused { Text(AccountText.codeWorks).helperText() }
+            Button {
+              stage = .email
+              code = ""
+              said = ""
+            } label: {
+              Text(refused ? AccountText.newCodeNow : AccountText.newCode).font(bodyFont(15, .bold, relativeTo: .footnote)).underline()
+                .foregroundStyle(Color.woodInk).fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 14).contentShape(Rectangle()).padding(.vertical, -14)
+            }.buttonStyle(.gamePlain)
           }
         }
-        AccountStatus(text: said)
+        if stage != .code || !refused { AccountStatus(text: said) }
       }
     } buttons: {
       ButtonRow {
-        QuietButton(AccountText.back) {
+        QuietButton(stage == .email ? AccountText.notNow : AccountText.back) {
           if stage != .email {
             stage = .email
             choice = nil
@@ -459,7 +510,7 @@ struct SignInCardView: View {
         case .email:
           if !usingApple {
             Button(action: send) { Text(AccountText.send).frame(minWidth: 96) }
-              .buttonStyle(WoodButton(accent: true))
+              .buttonStyle(WoodButton(accent: AccountInput.canSend(email: email)))
               .disabled(busy || !AccountInput.canSend(email: email))
               .accessibilityIdentifier("signin-send")
           }
@@ -467,7 +518,7 @@ struct SignInCardView: View {
           Button(gameText("CREATE PLAYER"), action: create).buttonStyle(WoodButton(accent: true))
             .disabled(busy || choice == nil).accessibilityIdentifier("player-create")
         case .code:
-          Button(action: verify) { Text(AccountText.verify).frame(minWidth: 96) }
+          Button { verify(code) } label: { Text(AccountText.verify).frame(minWidth: 96) }
             .buttonStyle(WoodButton(accent: true))
             .disabled(busy || !AccountInput.validCode(code))
             .accessibilityIdentifier("signin-verify")
@@ -479,16 +530,16 @@ struct SignInCardView: View {
 
   private func send() {
     guard !busy, !usingApple, AccountInput.canSend(email: email) else { return }
-    existing = model.appleSignIn || model.appleLink || model.socialOn(.steamPair)
     busy = true
     said = gameText("Sending...")
     Task { @MainActor in
       defer { busy = false }
       do {
-        try await model.account.api.start(email: email, newsletter: newsletter, existing: existing,
+        try await model.account.api.start(email: email, newsletter: newsletter, existing: true,
           language: ScreenWords.shared.language)
         said = ""
         code = ""
+        refused = false
         stage = .code
         focus = .code
       } catch {
@@ -497,14 +548,14 @@ struct SignInCardView: View {
     }
   }
 
-  private func verify() {
+  private func verify(_ code: String) {
     guard !busy, AccountInput.validCode(code) else { return }
     busy = true
     said = gameText("Signing in...")
     Task { @MainActor in
       defer { busy = false }
       do {
-        let (account, made) = try await model.account.api.verified(email: email, code: code, existing: existing)
+        let (account, made) = try await model.account.api.verified(email: email, code: code, existing: true)
         model.completeSignIn(account, made: made)
       } catch let proof as EmailChoice {
         choice = proof
@@ -512,8 +563,14 @@ struct SignInCardView: View {
         focus = nil
         said = ""
       } catch {
-        said = AccountWords.of(error)
-        if (error as? PitchError)?.code == "expired" { code = "" }
+        if ["bad-code", "expired"].contains((error as? PitchError)?.code) {
+          said = AccountText.codeWrong
+          self.code = ""
+          refused = true
+          focus = .code
+        } else {
+          said = AccountWords.of(error)
+        }
       }
     }
   }
@@ -536,17 +593,16 @@ struct SignInCardView: View {
 
 // MARK: - The player card
 
-/// The card: the name picker (the Names board; generated, never typed), the 28 avatars, a city picked
-/// from the api's search, if the player likes (REMOVE takes it off). SAVE is on once an
-/// avatar is picked.
+/// The card (the web's src/ui/account.js openCardEditor): the name typed (the picker of
+/// generated names while `social.typedNames` is off), the 28 avatars in one row to swipe,
+/// a city picked from the api's search, if the player likes (REMOVE takes it off). SAVE is
+/// on once an avatar is picked.
 struct PlayerCardEditor: View {
   let model: GameModel
   let first: Bool
-  /// The name picker, as Settings has it (the web's card uses its nameBuilder).
+  /// The name: the field, or the picker as Settings has it.
   @State private var row: NamePickerModel?
-  /// (3.0, `social.typedNames`) the typed name, and whether it shows in place of the picker.
   @State private var typed: TypedNameModel?
-  @State private var typing = false
   @State private var king: String?
   @State private var city: AccountCity?
   @State private var search = ""
@@ -555,6 +611,7 @@ struct PlayerCardEditor: View {
   @State private var none = false
   @State private var said = ""
   @State private var busy = false
+  @FocusState private var cityFocused: Bool
 
   var body: some View {
     CardScreen(width: 440) {
@@ -562,19 +619,18 @@ struct PlayerCardEditor: View {
         Text(AccountText.cardTitle).cardTitle()
         Text(AccountText.cardLead).helperText()
         Text(AccountText.name).labelStyle().accessibilityHidden(true)
-        if typing, let typed {
-          TypedNameField(model: typed, label: gameText("Your name"), id: "card-name-typed")
+        if let typed {
+          TypedNameField(model: typed, label: AccountText.name, id: "card-name-typed", focusFirst: false)
         } else if let row {
           NamePickerView(picker: row, size: 26)
         }
-        if typed != nil { TypedSwap(typing: $typing, id: "card-name-swap") }
-        Text(AccountText.king).labelStyle().accessibilityHidden(true)
-        // why SAVE is off: the player exists already, the profile needs a face
-        if king == nil { Text(AccountText.kingNeeded).helperText().accessibilityIdentifier("card-king-needed") }
+        Text(AccountText.king).labelStyle().padding(.top, 6).accessibilityHidden(true)
         kings
-        Text(AccountText.city).labelStyle().accessibilityHidden(true)
-        Text(AccountText.cityOptional).helperText()
-        cityPicker
+        Text(AccountText.kingNote(Art.avatarName(king), Art.avatarChoices.count)).helperText()
+          .accessibilityIdentifier("card-king-said")
+        cityRow.padding(.top, 6)
+        // why SAVE is off, once there is a name to save
+        if king == nil, name != nil { Text(AccountText.kingNeeded).helperText().accessibilityIdentifier("card-king-needed") }
         AccountStatus(text: said)
       }
     } buttons: {
@@ -583,9 +639,10 @@ struct PlayerCardEditor: View {
           if first { model.closeAccountSheet() } else { model.backToProfile() }
         }
       } trailing: {
-        Button(action: save) { Text(AccountText.save).frame(minWidth: 96) }
-          .buttonStyle(WoodButton(accent: true))
-          .disabled(busy || king == nil || row == nil)
+        Button(action: save) { Text(AccountText.save) }
+          // the go button once there is a name too; plain, it says what the name wants
+          .buttonStyle(WoodButton(accent: king != nil && name != nil))
+          .disabled(busy || king == nil || (typed == nil && row == nil))
           .accessibilityIdentifier("card-save")
       }
     }
@@ -593,20 +650,19 @@ struct PlayerCardEditor: View {
   }
 
   private func start() {
-    guard row == nil, let names = model.offline?.names else { return }
+    guard row == nil, typed == nil, let names = model.offline?.names else { return }
     let card = model.account.account?.card
-    // a typed card name (3.0) opens on the field; a generated one on the picker
-    let cardTyped = card.map { !names.passes(.player, $0.name) } ?? false
-    row = NamePickerModel(
-      names: names, kind: .player, text: cardTyped ? model.name : (card?.name ?? model.name), label: gameText("Your name"))
     if model.socialOn(.typedNames) {
-      typed = TypedNameModel(names: names, kind: .player, text: cardTyped ? card?.name ?? "" : "")
-      typing = cardTyped
+      typed = TypedNameModel(
+        names: names, kind: .player, text: card?.name ?? "", hint: AccountText.nameNote,
+        why: ["words": AccountText.unkind, "judged": AccountText.unkind, "never": AccountText.unkind])
+    } else {
+      let own = card.flatMap { names.passes(.player, $0.name) ? $0.name : nil } ?? model.name
+      row = NamePickerModel(names: names, kind: .player, text: own, label: AccountText.name)
     }
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       // the review pictures (TYPED_REVIEW typed or refused; invented names, no api asked)
       if let mode = ProcessInfo.processInfo.environment["TYPED_REVIEW"], let typed {
-        typing = true
         typed.text = mode == "refused" ? "Grumpy Gus" : "Sunny Sam"
         if mode == "refused" {
           _ = typed.refused(NameRefusal(why: "judged", suggestions: ["Sunny Gus", "Happy Gus", "Gus the Great"]))
@@ -617,42 +673,48 @@ struct PlayerCardEditor: View {
     city = card?.city
   }
 
-  /// Any of the 28 avatars (Jamie, 2026-12-09), three to a row: a scene's king, kubb and
-  /// baton, Techno's B kubb last (the web's king-picker.js, `Art.avatarChoices`).
+  /// Any of the 28 avatars (Jamie, 2026-12-09) in one row to swipe, pictures alone, the
+  /// picked one in a gold ring and in sight as the card opens (the web's `.you-kings`).
   private var kings: some View {
     let all = Array(Art.avatarChoices.enumerated())
-    return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-      ForEach(all, id: \.offset) { i, choice in
-        let on = king == choice.id
-        Button {
-          king = choice.id
-        } label: {
-          VStack(spacing: 4) {
-            AvatarPicture(king: choice.id, size: 72).padding(.top, 8)
-            Text(choice.name).font(bodyFont(14, .bold, relativeTo: .subheadline))
-              // two lines at 14 pt, off the tile's edges (QA 2026-12-10: "Camping kubb"
-              // touched them)
-              .lineLimit(2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-              .padding(.horizontal, 6)
-              .foregroundStyle(on ? Color.woodPaper : Color.woodInk)
-              .frame(maxWidth: .infinity, minHeight: 40)
-              .background(on ? Color.woodInk : Color.clear)
+    return ScrollViewReader { row in
+      ScrollView(.horizontal) {
+        HStack(spacing: 8) {
+          ForEach(all, id: \.element.id) { i, choice in
+            let on = king == choice.id
+            Button { king = choice.id } label: {
+              AvatarPicture(king: choice.id, size: 52).clipShape(Circle())
+                .frame(width: 56, height: 56)
+                .overlay { if on { Circle().strokeBorder(Color.woodGold, lineWidth: 3).padding(-2) } }
+                .contentShape(Circle())
+            }
+            .buttonStyle(.gamePlain)
+            .accessibilityLabel(choice.name)
+            .accessibilityValue(SegmentWords.value(index: i, count: all.count, selected: on))
+            .accessibilityIdentifier("card-king-\(choice.id)")
+            .id(choice.id)
           }
-          .frame(maxWidth: .infinity)
-          .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-          .clipShape(RoundedRectangle(cornerRadius: TW.controlRadius))
-          .overlay(
-            RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: on ? TW.line : TW.chipLine))
-          .contentShape(Rectangle())
         }
-        .buttonStyle(.gamePlain)
-        .accessibilityLabel(choice.name)
-        .accessibilityValue(SegmentWords.value(index: i, count: all.count, selected: on))
-        .accessibilityIdentifier("card-king-\(choice.id)")
+        .padding(3)
       }
+      .scrollIndicators(.hidden)
+      .onAppear { if let king { row.scrollTo(king, anchor: .center) } }
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(AccountText.king)
+    .accessibilityIdentifier("card-kings")
+  }
+
+  /// City, and its field under it.
+  private var cityRow: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(alignment: .firstTextBaseline, spacing: 5) {
+        Text(AccountText.city).labelStyle()
+        Text(AccountText.cityOptional).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
+      }
+      .accessibilityElement(children: .combine)
+      cityPicker
+    }
   }
 
   @ViewBuilder private var cityPicker: some View {
@@ -677,15 +739,28 @@ struct PlayerCardEditor: View {
             guard !places.isEmpty else { return }
             withAnimation { proxy.scrollTo("city-results", anchor: .bottom) }
           }
+          .onChange(of: none) { _, none in
+            guard none else { return }
+            withAnimation { proxy.scrollTo("city-results", anchor: .bottom) }
+          }
+          // the whole field over the keyboard, once that has taken its room
+          .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+            guard cityFocused else { return }
+            withAnimation { proxy.scrollTo("city-results", anchor: .bottom) }
+          }
       }
     }
   }
 
   @ViewBuilder private var citySearch: some View {
     VStack(alignment: .leading, spacing: 10) {
-      TextField(AccountText.cityPrompt, text: $search)
-        .textFieldStyle(.roundedBorder).font(bodyFont(17, relativeTo: .body))
+      TextField(AccountText.cityPrompt, text: $search, prompt: fieldPrompt(AccountText.cityPrompt))
+        .font(bodyFont(17, relativeTo: .body))
         .textContentType(.addressCity).autocorrectionDisabled()
+        .padding(.horizontal, 12).frame(minHeight: TW.touch)
+        .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+        .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+        .focused($cityFocused)
         .accessibilityIdentifier("card-city")
         .onChange(of: search) { _, text in look(text) }
       if none { Text(AccountText.cityNone).helperText() }
@@ -705,6 +780,9 @@ struct PlayerCardEditor: View {
       Color.clear.frame(height: 1).id("city-results")
     }
   }
+
+  /// The name to save, nil while there is none (as the web's SAVE).
+  private var name: String? { typed == nil ? row?.text : typed?.clean }
 
   /// The search, asked a moment after typing stops.
   private func look(_ text: String) {
@@ -731,8 +809,8 @@ struct PlayerCardEditor: View {
 
   private func save() {
     guard !busy, let king else { return }
-    if typing, let typed, !typed.check() { return }
-    guard let name = typing ? typed?.clean : row?.text else { return }
+    if let typed, !typed.check() { return }
+    guard let name else { return }
     busy = true
     said = gameText("Saving...")
     Task { @MainActor in
@@ -742,16 +820,9 @@ struct PlayerCardEditor: View {
         said = ""
         if first { model.closeAccountSheet() } else { model.backToProfile() }
       } catch let refusal as NameRefusal {
-        // a typed name the api refused: said under the field, with its suggestions; when
-        // it sends the player back to the picker, said here
-        if let typed, typing, typed.refused(refusal) {
-          typing = false
-          said = refusal.words
-        } else if !typing {
-          said = refusal.words
-        } else {
-          said = ""
-        }
+        // a typed name the api refused: said under the field, with its suggestions
+        typed?.refused(refusal)
+        said = typed == nil ? refusal.words : ""
       } catch {
         said = AccountWords.of(error)
       }

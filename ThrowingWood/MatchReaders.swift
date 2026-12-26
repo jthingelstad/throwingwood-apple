@@ -19,9 +19,17 @@ struct MeterReader: View {
   @Environment(\.screenGeometry) private var screen
 
   var body: some View {
-    let shown = !playing && !pitch.raiseShowing && need?.aims != false && pitch.handoff == nil && !pitch.wideOn && need?.winner == nil
+    // read, so that this runs again when only that turns
+    let aims = model.aims
+    let shown = (!playing || aims) && !pitch.playing && !pitch.raiseShowing && need?.aims != false && pitch.handoff == nil && !pitch.wideOn && need?.winner == nil
     ZStack(alignment: .topLeading) {
       Color.clear
+      // a UI test's count of the batons thrown here: there through a throw too, so that a
+      // count that is missing is never read as none
+      if TimedThrowInput.tested {
+        Color.clear.frame(width: 2, height: 2).accessibilityElement()
+          .accessibilityLabel(String(model.batonsThrown)).accessibilityIdentifier("hand.thrown")
+      }
       if shown {
         let meter = model.meter.layout(
           bounds: CGRect(origin: .zero, size: screen.size),

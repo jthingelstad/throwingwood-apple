@@ -284,12 +284,13 @@ final class PitchGroundTests: XCTestCase {
         let center = scene.fixtureCenter(box)
         let p = try XCTUnwrap(scene.projection(size, camera).project(center + V3(0, 0, box.hz)))
         let pixels = ctx.data!.assumingMemoryBound(to: UInt8.self)
-        let rgb = id == "mars" ? [209, 139, 99] : [194, 208, 204]
+        // the rock's top with its lit cap and its broken corner (the web's rockFace)
+        let tones = id == "mars" ? [[206, 159, 128], [230, 188, 147], [165, 117, 90]] : [[194, 208, 204]]
         var found = false
         for y in max(0, Int(p.y) - 4)...min(Int(size.height) - 1, Int(p.y) + 4) {
           for x in max(0, Int(p.x) - 4)...min(Int(size.width) - 1, Int(p.x) + 4) {
             let k = y * ctx.bytesPerRow + 4 * x
-            if (0..<3).allSatisfy({ abs(Int(pixels[k + $0]) - rgb[$0]) <= 12 }) { found = true }
+            if tones.contains(where: { rgb in (0..<3).allSatisfy { abs(Int(pixels[k + $0]) - rgb[$0]) <= 12 } }) { found = true }
           }
         }
         XCTAssertTrue(found, "\(id) side \(side) fixture at \(p)")

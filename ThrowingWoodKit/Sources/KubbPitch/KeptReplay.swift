@@ -29,6 +29,10 @@ public struct KeptReplay: Equatable, Sendable {
   /// The kept replay as the API sent it (its start or setup, snap, players, log), for the
   /// engine's `names.check({ replay })`: nil only for a stand-in made here.
   public let raw: JSONText?
+  /// The game's own tag, and the emotes sent during it: beside the replay in the answer,
+  /// never given to the engine.
+  public var tag: String? = nil
+  public var emotes: [KeptEmote] = []
   public init(
     v: Int, n: Int?, hash: String?, snap: String? = nil, engine: String? = nil, sealed: Bool = false,
     raw: JSONText? = nil
@@ -56,7 +60,54 @@ public struct KeptReplay: Equatable, Sendable {
     }
     guard reply["pitch"]?.string == code else { throw PitchError("unexpected-reply") }
     guard let v = reply["v"]?.int, v > 0, let r = reply["replay"], !r.isNull else { return nil }
-    return KeptReplay(v: v, n: r["n"]?.int, hash: hashText(r["hash"]), snap: r["snap"]?.string,
+    return KeptReplay(replay: r, v: v, beside: reply)
+  }
+
+  /// The replay itself, and what the answer that carried it says beside it.
+  init(replay r: JSONNode, v: Int, beside reply: JSONNode, tag: String? = nil) {
+    self.init(
+      v: v, n: r["n"]?.int, hash: Self.hashText(r["hash"]), snap: r["snap"]?.string,
       engine: r["engine"]?.string, sealed: reply["sealed"]?.bool == true, raw: r.raw)
+    self.tag = tag ?? Tags.read(reply["tag"]?.string)
+    emotes = KeptEmote.list(reply["emotes"])
+  }
+}
+
+/// An emote as the replay's answer keeps it (API.md "replay"): sent `d` ms after action
+/// `s` had played (0, the start), by a side or by a watcher.
+public struct KeptEmote: Equatable, Sendable {
+  public let s: Int, d: Double, by: String?, id: String
+  /// A replay waits at most this long for one (the web's `replayCapMs`).
+  static let capMs = 3000.0
+
+  /// Seconds to wait for it at a replay's speed.
+  public func wait(at speed: Double) -> Double { min(d / max(speed, 0.01), Self.capMs) / 1000 }
+
+  static func list(_ node: JSONNode?) -> [KeptEmote] {
+    (node?.items ?? []).compactMap { e in
+      guard let s = e["s"]?.int, s >= 0, let id = e["id"]?.string, EmoteCatalog.isId(id) else { return nil }
+      let by = e["by"]?.string
+      return KeptEmote(s: s, d: max(0, e["d"]?.double ?? 0), by: by == "A" || by == "B" ? by : nil, id: id)
+    }
+  }
+}
+
+/// What the api answers when asked for one game of a pitch to play again.
+public enum ReplayAnswer: Equatable, Sendable {
+  case kept(KeptReplay)
+  /// Past its 28 days: who won, where the api could verify it (a team's name).
+  case expired(winner: String?)
+  case none
+
+  /// `n`: the game asked for; an answer about another one is none. `variant`: the mode it
+  /// was asked in, which the answer must name too.
+  public static func read(_ reply: JSONNode, pitch code: String, n: Int, variant: String? = nil) throws -> ReplayAnswer {
+    let kept = try KeptReplay.read(reply, pitch: code)
+    guard variant == nil || reply["variant"]?.string == variant else { return .none }
+    if let kept { return kept.n == n ? .kept(kept) : .none }
+    guard reply["expired"]?.bool == true, reply["n"]?.int == n else { return .none }
+    let r = reply["result"], side = r?["winner"]?.string
+    let name = side == "A" || side == "B" ? r?["teams"]?[side ?? ""]?.string : nil
+    return .expired(winner: name.flatMap { $0.isEmpty || $0.count > 80 ? nil : $0 })
   }
 }

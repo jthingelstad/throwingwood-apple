@@ -157,6 +157,44 @@ import Testing
     }
   }
 
+  /// A game says why a swing was let down, and nothing while it waits: "Pick a target" is
+  /// Practice's, and Power's SPEND stands where it was.
+  @Test func aGameSaysNothingUntilASwingIsLetDown() throws {
+    try temporary { defaults, dir in
+      let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      try g.begin(.init(mode: .baseball, seed: 7))
+      try g.finishLesson()
+      let words = HandWords(languages: ["en"])
+      try #require(g.canThrow)
+      #expect(g.cue(at: 1, words: words) == nil)
+      try stroke(g, [2])
+      #expect(g.cue(at: 2.2, words: words) == words.message("timedHand.white"))
+      try g.tick(dt: 1 / 60, at: 20)
+      #expect(g.cue(at: 20.5, words: words) == words.message("timedHand.missedPower"))
+      #expect(g.cue(at: 24, words: words) == nil)
+      try g.close()
+    }
+  }
+
+  /// The two opening throws the Apple TV's tests ask for by name (ModeRemoteTests).
+  @Test(arguments: ["won", "lost"])
+  func aNamedOpeningThrowIsWonOrLost(_ name: String) throws {
+    let opening = try #require(HandGame.testThrow(name))
+    try temporary { defaults, dir in
+      defaults.set(true, forKey: HandGame.learned)
+      let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+      try g.begin(.init(mode: .baseball, seed: opening.seed))
+      #expect(g.board.togoToThrow)
+      let contact = try #require(g.board.beginMeterInput())
+      #expect(try g.board.applyHand(opening.hand(#require(g.board.dial.timing)), contact: contact, lesson: false))
+      try g.board.skipPlayback()
+      #expect(g.choosing == (name == "won"))
+      #expect(g.score?.chooser == (name == "won" ? "A" : "B"))
+      try g.close()
+    }
+    #expect(HandGame.testThrow(nil) == nil && HandGame.testThrow("else") == nil)
+  }
+
   @Test func guidedFieldBotAndRelaunch() throws {
     try temporary { defaults, dir in
       let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
@@ -180,7 +218,8 @@ import Testing
       try g.tick(dt: 1 / 60, at: 15)
       #expect(g.lesson == nil && defaults.bool(forKey: HandGame.learned))
       #expect(g.board.togoToThrow)
-      #expect(try g.board.engine.hash() == "e940983b")
+      let before = try g.board.engine.hash()
+      #expect(before == "0aed6eeb")
       try stroke(g, [20, 21.485, 22.069])
       try g.board.skipPlayback()
       #expect(g.choosing)
@@ -190,7 +229,7 @@ import Testing
       #expect(g.board.playing)
       try g.close()
       let hash = try g.board.engine.hash()
-      #expect(hash == "67e70c8c")
+      #expect(hash == "80c41a40")
       let trail = try #require(g.save(.baseball).readTrail()?.trail)
       #expect(trail.entries.count == 3)
       #expect(trail.lastHash == hash)

@@ -2,672 +2,224 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
-// Pick a pitch at TV size, scene first (Throwing Wood 3.0 polish, the canvas's TV board;
-// 2.1.2's Scenes board; docs/TVOS.md "The screens"). Shared by the Apple TV and the iPad's pitch display, never forked per app.
+// The pitch display's start screen (docs/TVOS.md "The screens"), shared by the Apple TV and
+// the iPad's and the Mac's pitch display, never forked per app.
 
-/// The start screen over the attract match: Pick a pitch (the TV board). The head is the
-/// title, then the profile (or a plain Sign in) and the gear; down the left the filters,
-/// NEW PITCH, Enter a code and PRACTICE; on the right the list: the Backyard first (the TV's
-/// own match against a bot), then the api's pitches, each WATCH, or HOST for the owner's
-/// own. The TV never joins a side. Enter a code takes the list's place. NEW PITCH, the
-/// Backyard and PRACTICE open the scene picker first. The kiosk's switches, the account
-/// and CHECK THE REMOTE are behind the gear.
+/// Asks for the focus until it has stayed for `seconds` on end, 15 s at most. `held` asks
+/// again where it has not got it (false), and is nil once the page is no longer there.
+@MainActor enum FocusHold {
+  static func until(_ seconds: Double, held: () -> Bool?) async {
+    var kept = 0
+    for _ in 0..<150 {
+      try? await Task.sleep(for: .milliseconds(100))
+      guard !Task.isCancelled, let now = held() else { return }
+      kept = now ? kept + 1 : 0
+      if kept >= Int(seconds * 10) { return }
+    }
+  }
+}
+
+/// The start screen over the attract match: this display's own pitch, its QR code big enough
+/// to scan from the couch, and a few small buttons. Scan it and the phones run everything:
+/// who plays, bots, START, another game. A TV can also be played on its own, with the remote.
 struct DisplayStart: View {
   @Bindable var model: DisplayModel
   @FocusState private var focus: Spot?
-  /// The viewer moved the focus since the menu came back (the arrows reach no recognizer,
-  /// so this is read from the focus itself).
-  @State private var moved = false
-  @Environment(\.isEnabled) private var enabled
   @State private var settingsOpen = false
-  /// The signed-in name's read-only profile card (3.1; TVProfileCard).
-  @State private var profileOpen = false
-  @State private var signingIn = false
-  @State private var codeOpen = false
-  @State private var code = ""
-  @Namespace private var namespace
-  private enum Spot: Hashable {
-    case host, enterCode, codeField, filter(PickFilter), row(String)
-    /// Every other control, by its identifier, so a move onto it is seen (`moved`).
-    case other(String)
-  }
-  private var list: PickList { model.pickList }
-  private var covered: Bool { model.picking != nil || settingsOpen || profileOpen || signingIn }
-  private var signedIn: Bool { model.accountsOn && model.account.signedIn }
-  /// versions.json's openGames switch: off, the list asks nothing and shows nothing (the
-  /// Backyard, NEW PITCH, Enter a code and PRACTICE stay)
-  private var listOn: Bool { model.isOn(.openGames) }
+  @State private var landed: Task<Void, Never>?
+  private enum Spot: Hashable { case play, scene, settings, home, closeAnnouncement }
+  private var covered: Bool { model.picking != nil || settingsOpen }
+  private var landing: Spot { DisplayDevice.isTV ? .play : .scene }
 
   var body: some View {
     ZStack {
-      menu
+      page
         .opacity(covered ? 0 : 1)
         .disabled(covered)
         .accessibilityHidden(covered)
       if let what = model.picking, let scenery = model.attract?.board.scene.scenery {
-        picker(what, scenery)
+        DisplayScenePicker(model: model, what: what, scenery: scenery)
       }
-      if settingsOpen {
-        DisplaySettingsCard(
-          model: model,
-          signIn: {
-            settingsOpen = false
-            beginSignIn()
-          }
-        ) {
-          settingsOpen = false
-          hostFocus()
-        }
-      }
-      if profileOpen {
-        TVProfileCard(model: model) {
-          profileOpen = false
-          hostFocus()
-        }
-      }
-      if signingIn {
-        TVSignInCard(account: model.account) {
-          model.account.endSignIn()
-          signingIn = false
-          hostFocus()
-        }
-      }
+      if settingsOpen { DisplaySettingsCard(model: model) { settingsOpen = false } }
     }
-    // a signed-in TV (3.0): who it is, from its kept session
-    .task(id: model.accountsOn) { if model.accountsOn { await model.account.refresh() } }
-    // the owner's lasting pitches, so their rows say HOST
-    .task(id: signedIn) { if signedIn { await model.account.loadPitches() } }
-    .onAppear {
-      listShown(model.menuShown)
-      #if targetEnvironment(simulator)
-        if DisplayModel.review == "picker" { model.pickScene(for: .bot) }
-        if DisplayModel.review == "signin" {
-          let m = TVSignInModel(api: model.account.api)
-          model.account.reviewSignIn(m)
-          m.review(code: "K7QM3RXT")
-          signingIn = true
-        }
-        if DisplayModel.review == "lobby" {
-          model.pickScene(for: .host)
-          model.picked("snow")
-        }
-        if DisplayModel.review == "code" {
-          codeOpen = true
-          code = "k7m"
-          Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            focus = .codeField
-          }
-        }
-      #endif
+    .onChange(of: covered) { _, now in if !now { land() } }
+    .onAppear { land() }
+    .onChange(of: model.menuShown) { _, shown in
+      if shown { land() } else { settingsOpen = false }
     }
-    .onDisappear { list.stop() }
-    .onChange(of: listOn) { _, _ in listShown(model.menuShown) }
-    .onChange(of: signedIn) { _, on in
-      list.setSignedIn(on)
-      if !on, list.filter.needsSignIn { list.press(.all) }
-    }
+    // the arrows reach no recognizer: a move of the focus is someone at the remote
+    .onChange(of: focus) { old, new in if old != nil, new != nil { model.someoneHere() } }
   }
 
-  /// The list asks only while the menu shows (an Apple TV may sit on its screensaver for
-  /// weeks).
-  private func listShown(_ shown: Bool) {
-    if shown && listOn {
-      #if os(tvOS)
-        list.level = model.playLevel
-      #endif
-      list.setSignedIn(signedIn)
-      list.start()
-    } else {
-      list.stop()
-    }
-  }
-
-  private func beginSignIn() {
-    model.account.beginSignIn()
-    signingIn = true
-  }
-
-  private var menu: some View {
-    DisplayPlate {
-      VStack(alignment: .leading, spacing: 18) {
-        head
-        HStack(alignment: .top, spacing: 40) {
-          left.frame(width: 340, alignment: .topLeading)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .remoteSection()
-          Group {
-            if codeOpen { codeEntry } else { rows }
-          }
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-          .remoteSection()
+  /// The page's own button, asked for until it has held the focus for a second: a page still
+  /// disabled takes no focus, and on a slow start the system's first choice, the
+  /// announcement's CLOSE, comes seconds after ours.
+  private func land() {
+    landed?.cancel()
+    focus = landing
+    guard DisplayDevice.isTV else { return }
+    landed = Task { @MainActor in
+      await FocusHold.until(1) {
+        guard !covered, model.menuShown else { return nil }
+        switch focus {
+        case landing: return true
+        case nil, .closeAnnouncement: focus = landing
+        default: return nil // somebody has moved it
         }
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-    .padding(.horizontal, 20).padding(.vertical, 10)
-    .remoteFocusScope(namespace)
-    // Menu closes Enter a code; on the list it is the system's
-    .onRemoteExitIf(codeOpen ? { closeCode() } : nil)
-    // The opening owns remote focus until it fades or the viewer skips it.
-    .onChange(of: enabled) { _, active in
-      if active, model.menuShown, !covered { focus = .host }
-    }
-    // back from the screensaver the focus is on NEW PITCH, once the menu takes it again
-    // (it is off for the remote until then, and the cover goes in the same change)
-    .onChange(of: focus) { old, new in
-      // the system's own picks come from nothing, or jump from NEW PITCH to the first
-      // filter (no arrow goes there from NEW PITCH: up is By scene). Every control is
-      // bound (`Spot.other`), so a viewer's move always comes from one and lands on one
-      // (Codex on #338)
-      guard let old, let new, new != .host else { return }
-      if old == .host, new == .filter(.all) { return }
-      moved = true
-      model.someoneHere()
-    }
-    .onChange(of: model.menuShown, initial: true) { _, shown in
-      listShown(shown)
-      guard shown, !covered else { return }
-      hostFocus()
-    }
-  }
-
-  /// NEW PITCH takes the focus, once the menu can give it. Under a card just closed, or
-  /// woken over a live kiosk pitch, the menu cannot at once: nothing had it for a moment
-  /// (about three seconds after a wake), then the first filter did. So NEW PITCH is asked
-  /// again for a few seconds, until the viewer presses something (`presses` counts the
-  /// wake's own press) or moves the focus (`moved`). A press while nothing has the focus
-  /// went nowhere, so it does not end the asking: a second press right after the wake once
-  /// left the menu with no button lit until the next one.
-  private func hostFocus() {
-    focus = .host
-    var pressed = model.presses
-    moved = false
-    Task { @MainActor in
-      for ms in [80, 300, 700, 1200, 2000, 3000, 4500] {
-        try? await Task.sleep(for: .milliseconds(ms))
-        guard model.menuShown, !covered, !codeOpen, !moved else { return }
-        if focus == nil { pressed = model.presses }
-        guard model.presses == pressed else { return }
-        if focus != .host { focus = .host }
+        return false
       }
     }
   }
 
-  // MARK: the head
-
-  /// "Pick a pitch" big on the left; on the right, with no box, the profile (or a plain
-  /// Sign in) and the gear.
-  private var head: some View {
-    HStack(alignment: .center, spacing: 28) {
-      Text(PickWords.title).font(bigDisplay(84)).foregroundStyle(Color.displayInk)
-        .lineLimit(1).minimumScaleFactor(0.7)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("pick-title")
+  private var page: some View {
+    HStack(alignment: .bottom, spacing: 40) {
+      DisplayJoinCard(code: model.kioskCode, why: model.noCode)
       Spacer(minLength: 0)
-      if model.accountsOn {
-        if let account = model.account.account {
-          // the profile: SELECT opens the read-only profile card (3.1); the account's
-          // sign-out stays in Settings, the gear beside it
-          Button { profileOpen = true } label: {
-            HeadItem {
-              HStack(spacing: 14) {
-                if let king = account.card?.king { FacePicture(face: .card(king: king), size: 56) }
-                Text(account.card?.name ?? PickWords.signIn).font(bigText(32, .bold))
-                  .foregroundStyle(Color.displayInk).lineLimit(1)
-              }
-            }
-          }
-          .buttonStyle(BareButton())
-          .focused($focus, equals: .other("tv-profile"))
-          .accessibilityIdentifier("tv-profile")
-        } else {
-          Button(action: beginSignIn) {
-            HeadItem { Text(PickWords.signIn).font(bigText(32, .bold)).foregroundStyle(Color.displayInk) }
-          }
-          .buttonStyle(BareButton())
-          .accessibilityLabel(PickWords.signIn)
-          .focused($focus, equals: .other("tv-signin-head"))
-          .accessibilityIdentifier("tv-signin-head")
-        }
-      }
-      Button { settingsOpen = true } label: {
-        HeadItem {
-          Image(systemName: "gearshape.fill").font(.system(size: 44, weight: .semibold))
-            .foregroundStyle(Color.displayInk)
-        }
-      }
-      .buttonStyle(BareButton())
-      .accessibilityLabel(TVHomeWords.settings.capitalized)
-      .focused($focus, equals: .other("display-settings"))
-          .accessibilityIdentifier("display-settings")
-    }
-    .remoteSection()
-  }
-
-  // MARK: the left column
-
-  private var filters: [PickFilter] { listOn ? PickFilter.tv.filter { !$0.needsSignIn || signedIn } : [] }
-
-  private var left: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      ForEach(filters) { f in
-        Button {
-          model.remote()
-          closeCode()
-          list.press(f)
-        } label: {
-          FilterPill(words: f.words, on: !codeOpen && list.filter == f)
-        }
-        .buttonStyle(BareButton())
-        .focused($focus, equals: .filter(f))
-        .accessibilityLabel(f.words)
-        .accessibilityAddTraits(!codeOpen && list.filter == f ? .isSelected : [])
-        .accessibilityIdentifier("pick-filter-\(f.rawValue)")
-      }
-      Spacer().frame(height: 18)
-      DisplayButton(title: TVHomeWords.newPitch, go: true, wide: true) { model.pickScene(for: .host) }
-        .focused($focus, equals: .host)
-        .remoteDefaultFocus(in: namespace)
-        .accessibilityIdentifier("display-host")
-        .padding(.bottom, 10)
-      Button {
-        model.remote()
-        model.notice = ""
-        codeOpen = true
-        focus = .codeField
-      } label: {
-        FilterPill(words: PickWords.enterCode, on: false, outlined: true)
-      }
-      .buttonStyle(BareButton())
-      .accessibilityLabel(PickWords.enterCode)
-      .focused($focus, equals: .enterCode)
-      .accessibilityIdentifier("tv-enter-code")
-      #if os(tvOS)
-        DisplayLink(title: TVHomeWords.practice) { model.pickScene(for: .practice) }
-          .focused($focus, equals: .other("tv-practice"))
-          .accessibilityIdentifier("tv-practice")
-          .padding(.top, 4)
-      #endif
-      if !DisplayDevice.isTV {
-        // the iPad's way back to the game (a TV's display is the whole app)
-        DisplayLink(title: DisplayWords.home) { model.home() }
-          .focused($focus, equals: .other("display-home"))
-          .accessibilityIdentifier("display-home")
-          .padding(.top, 4)
-      }
-    }
-  }
-
-  // MARK: the list
-
-  private func sceneName(_ id: String) -> String { SceneWords.info[id] != nil ? SceneID.entry(id).name : id }
-
-  private static let rowLift: CGFloat = 16
-  private var rows: some View {
-    ScrollView(.vertical) {
-      VStack(alignment: .leading, spacing: 14) {
+      VStack(alignment: .trailing, spacing: 26) {
         notices
-        if listOn && list.filter == .scene { sceneTiles }
-        #if os(tvOS)
-          if list.showsBackyard || !listOn {
-            PickRowButton(
-              scene: model.lastScene, scenery: model.attract?.board.scene.scenery, title: PickWords.backyard,
-              line: sceneName(model.lastScene) + " · " + PickWords.youVs(SeatWords.botName(model.playLevel)),
-              word: TVHomeWords.play
-            ) { model.pickScene(for: .bot) }
-            .focused($focus, equals: .other("tv-play-computer"))
-          .accessibilityIdentifier("tv-play-computer")
-          }
-          ForEach(ModeLaunch.choices(access: model.modes, player: model.account.player), id: \.self) { id in
-            DisplayLink(title: ModeLaunch.title(id)) { model.mode(id) }
-              .focused($focus, equals: .other("tv-" + id))
-              .accessibilityIdentifier("tv-" + id)
-          }
-        #endif
-        if listOn { states }
-      }
-      // room for a focused row: it lifts to 1.03 with a thick frame and a hard shadow, and
-      // the scroll view cuts at its edge (given back outside, so the rows stay in place)
-      .padding(.horizontal, 18 + Self.rowLift).padding(.vertical, 14)
-    }
-    .padding(.horizontal, -Self.rowLift)
-    #if targetEnvironment(simulator)
-      // the review picture's focus: on the first pitch after the Backyard (the board's)
-      .onChange(of: list.rows.first?.code, initial: true) { _, first in
-        guard DisplayModel.review == "home", let first else { return }
-        Task { @MainActor in
-          try? await Task.sleep(for: .milliseconds(400))
-          focus = .row(first)
+        Spacer(minLength: 0)
+        HStack(spacing: 26) {
+          #if os(tvOS)
+            DisplayButton(title: KioskWords.playHere, small: true) { model.playing = true }
+              .focused($focus, equals: .play)
+              .accessibilityIdentifier("tv-play-here")
+          #else
+            // the way back to the game (a TV's display is the whole app)
+            DisplayButton(title: DisplayWords.home, small: true) { model.home() }
+              .focused($focus, equals: .home)
+              .accessibilityIdentifier("display-home")
+          #endif
+          DisplayButton(title: KioskWords.changeScene, small: true) { model.pickScene(for: .pitch) }
+            .focused($focus, equals: .scene)
+            .accessibilityIdentifier("display-scene")
+          DisplayGear { settingsOpen = true }
+            .focused($focus, equals: .settings)
         }
+        .remoteSection()
       }
-    #endif
+    }
+    .padding(.horizontal, DisplayDevice.isTV ? 0 : 60).padding(.vertical, DisplayDevice.isTV ? 0 : 50)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("display-start")
   }
 
   @ViewBuilder private var notices: some View {
-    if !model.notice.isEmpty {
-      Text(model.notice).font(bigText(28, .bold)).foregroundStyle(Color.displayInk)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-    #if os(tvOS)
-      // versions.json's line, plain text, until this TV closes it
-      if let text = model.announcement {
-        HStack(spacing: 24) {
-          Text(verbatim: text).font(bigText(26)).foregroundStyle(Color.displayInk)
-            .fixedSize(horizontal: false, vertical: true)
-          DisplayButton(title: DisplayWords.closeAnnouncement, small: true) { model.closeAnnouncement() }
-            .focused($focus, equals: .other("close-announcement"))
-          .accessibilityIdentifier("close-announcement")
-        }
-      }
-    #endif
-  }
-
-  @ViewBuilder private var states: some View {
-    switch list.state {
-    case .loading:
-      stateText(PickWords.loading, nil).accessibilityIdentifier("pick-loading")
-    case .failed, .offline:
-      stateText(PickWords.failed, PickWords.failedMore).accessibilityIdentifier("pick-failed")
-      DisplayButton(title: PickWords.tryAgain.uppercased(), small: true) { list.retry() }
-        .focused($focus, equals: .other("pick-retry"))
-          .accessibilityIdentifier("pick-retry")
-    case .signedOut:
-      stateText(PickEmpty.of(list.filter, signedIn: false).title, nil).accessibilityIdentifier("pick-signed-out")
-      if model.accountsOn {
-        DisplayButton(title: PickWords.signIn.uppercased(), small: true, action: beginSignIn)
-          .focused($focus, equals: .other("pick-sign-in"))
-          .accessibilityIdentifier("pick-sign-in")
-      }
-    case .nearAsk, .badTag:
-      EmptyView()
-    case .ready:
-      ready
-    }
-  }
-
-  @ViewBuilder private var ready: some View {
-    if list.filter == .scene && list.scene == nil {
-      EmptyView()
-    } else if list.rows.isEmpty {
-      let e = PickEmpty.of(list.filter, scene: list.scene, sceneName: sceneName)
-      stateText(e.title, e.text).accessibilityIdentifier("pick-empty")
-      ForEach(list.fallback.filter(shown)) { pitchRow($0) }
-    } else {
-      ForEach(list.rows.filter(shown)) { pitchRow($0) }
-      if list.next != nil {
-        DisplayButton(title: PickWords.more.uppercased(), small: true) { list.more() }
-          .disabled(list.loadingMore)
-          .padding(.top, 6)
-          .focused($focus, equals: .other("pick-more"))
-          .accessibilityIdentifier("pick-more")
-      } else if let count = PickEmpty.count(list.filter, list.total ?? list.rows.count) {
-        Text(count).font(bigText(26)).foregroundStyle(Color.displayMuted).accessibilityIdentifier("pick-count")
-      }
-    }
-  }
-
-  /// The TV never types a PIN, so a pitch with one is left off, unless it is this
-  /// account's own to host (its PIN is carried as the maker's).
-  private func shown(_ row: PitchRow) -> Bool { !row.pin || row.mine }
-
-  private func stateText(_ title: String, _ text: String?) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      Text(title).font(bigText(32, .bold)).foregroundStyle(Color.displayInk)
-      if let text { Text(text).font(bigText(28)).foregroundStyle(Color.displayMuted) }
-    }
-    .fixedSize(horizontal: false, vertical: true)
-    .padding(.vertical, 10)
-  }
-
-  /// HOST on one of the owner's lasting pitches: its record (the fields and the PIN), from
-  /// the kept list, or asked again when the pitch is newer than it (made on a phone while
-  /// this screen showed, or the first ask failed).
-  private func host(_ row: PitchRow) async {
-    var own = model.account.pitches.first { $0.code == row.code }
-    if own == nil {
-      await model.account.loadPitches(fresh: true)
-      own = model.account.pitches.first { $0.code == row.code }
-    }
-    if let own { model.hostOwn(own) } else { model.notice = TVHomeWords.cannotHost }
-  }
-
-  /// A pitch's row: WATCH, or HOST for one of the owner's own lasting pitches (signed in).
-  /// Never JOIN: the TV is a screen, not a player.
-  private func pitchRow(_ r: PitchRow) -> some View {
-    let title = r.title(houseNames: model.houseNames).text
-    return PickRowButton(
-      scene: r.scene, scenery: model.attract?.board.scene.scenery, title: title,
-      line: r.lineText(sceneName: sceneName, filter: list.filter),
-      word: r.mine ? TVHomeWords.hostOwn : TVHomeWords.watch
-    ) {
-      if r.mine { Task { await host(r) } } else { model.watch(r.code) }
-    }
-    .focused($focus, equals: .row(r.code))
-    .accessibilityIdentifier("pick-row-\(r.code)")
-  }
-
-  /// By scene: the nine as picture tiles; one press picks.
-  private var sceneTiles: some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.fixed(300), spacing: 28), count: 3), alignment: .leading, spacing: 24) {
-      ForEach(PitchListQuery.sceneOrder, id: \.self) { id in
-        Button {
-          model.remote()
-          list.pick(scene: id)
-        } label: {
-          SceneTile(id: id, name: sceneName(id), scenery: model.attract?.board.scene.scenery, on: list.scene == id)
-        }
-        .buttonStyle(BareButton())
-        .accessibilityLabel(sceneName(id))
-        .accessibilityAddTraits(list.scene == id ? .isSelected : [])
-        .focused($focus, equals: .other("pick-scene-\(id)"))
-        .accessibilityIdentifier("pick-scene-\(id)")
-      }
-    }
-    .padding(.bottom, 8)
-  }
-
-  // MARK: Enter a code
-
-  private var readCode: String? { JoinCode.read(code) }
-
-  private func closeCode() {
-    guard codeOpen else { return }
-    codeOpen = false
-    focus = .enterCode
-  }
-
-  /// Twelve boxes in three fours showing what is typed, the TV's own keyboard (the field
-  /// behind the boxes; SELECT brings it up), then WATCH. No PIN step: the TV never asks for
-  /// one.
-  private var codeEntry: some View {
-    VStack(alignment: .leading, spacing: 28) {
-      Text(TVHomeWords.codeLabel).font(bigText(26, .bold)).tracking(1.5).foregroundStyle(Color.displayMuted)
-      ZStack(alignment: .topLeading) {
-        CodeBoxes(code: code, focused: focus == .codeField)
-        TextField(PickWords.enterCode, text: $code)
-          .textInputAutocapitalization(.never).autocorrectionDisabled()
-          .focused($focus, equals: .codeField)
-          .onSubmit { if readCode != nil { model.watch(code) } }
-          .foregroundStyle(.clear).tint(.clear)
-          .frame(width: CodeBoxes.width, height: CodeBoxes.height)
-          .opacity(0.02)
-          .accessibilityLabel(TVHomeWords.codeLabel)
-          .accessibilityValue(code)
-          .accessibilityIdentifier("tv-code-field")
-      }
-      Text(TVHomeWords.codeLine).font(bigText(30)).foregroundStyle(Color.displayInk)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: 1100, alignment: .leading)
-      DisplayButton(title: TVHomeWords.watch, go: true) { if readCode != nil { model.watch(code) } }
-        .disabled(readCode == nil)
-        .accessibilityIdentifier("tv-code-watch")
-      if !model.notice.isEmpty {
-        Text(model.notice).font(bigText(28, .bold)).foregroundStyle(Color.displayInk)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      Spacer(minLength: 0)
-    }
-    .padding(.top, 8)
-    .onChange(of: code) { _, typed in
-      // the code's own letters only, lower case, at most twelve
-      let kept = String(typed.lowercased().filter { CodeBoxes.letters.contains($0) }.prefix(CodeBoxes.count))
-      if kept != typed { code = kept }
-    }
-  }
-
-  private func picker(_ what: DisplayModel.PickFor, _ scenery: PitchScene) -> some View {
-    let go: (String) -> String =
-      switch what {
-      case .host: TVHomeWords.startOn
-      case .bot: SceneWords.play
-      case .practice: TVHomeWords.practiceOn
-      }
-    #if os(tvOS)
-      let level: Binding<String>? = what == .bot ? $model.playLevel : nil
-    #else
-      let level: Binding<String>? = nil
-    #endif
-    return ScenePicker(
-      scenery: scenery, row: .catalogueScenes, value: model.lastScene, go: go, level: level
-    ) { picked in
-      model.picked(picked)
-      if picked == nil { hostFocus() }
-    }
-  }
-}
-
-/// A plain thing in the head (the profile, Sign in, the gear): no box until the focus
-/// is on it, then marigold with the ink line, lifted.
-private struct HeadItem<Content: View>: View {
-  @ViewBuilder var content: Content
-  @Environment(\.isFocused) private var focused
-  var body: some View {
-    content
-      .padding(.horizontal, 16).padding(.vertical, 8)
-      .background(RoundedRectangle(cornerRadius: 10).fill(focused ? Color.displayGo : Color.clear))
-      .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.displayInk, lineWidth: focused ? 5 : 0))
-      .scaleEffect(focused ? 1.08 : 1)
-      .animation(.easeOut(duration: 0.15), value: focused)
-  }
-}
-
-/// A filter down the left: the chosen one an ink pill with paper words (the board), the
-/// focused one marigold with the ink line. Enter a code is the outlined one.
-private struct FilterPill: View {
-  let words: String
-  let on: Bool
-  var outlined = false
-  @Environment(\.isFocused) private var focused
-  var body: some View {
-    Text(words).font(bigText(30, .bold)).lineLimit(1).minimumScaleFactor(0.8)
-      .foregroundStyle(on && !focused ? Color.displayPaper : Color.displayInk)
-      .padding(.horizontal, 22).frame(height: 56)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Capsule().fill(focused ? Color.displayGo : on ? Color.displayInk : Color.clear))
-      .overlay(Capsule().strokeBorder(Color.displayInk, lineWidth: focused ? 5 : outlined ? 4 : 0))
-      .scaleEffect(focused ? 1.05 : 1)
-      .animation(.easeOut(duration: 0.15), value: focused)
-  }
-}
-
-/// One row of Pick a pitch at couch size: the scene's picture, the title, the muted line
-/// and the word on the right (PLAY, WATCH, HOST). Focus lifts it: a white card, a thick
-/// ink line and a hard shadow (the board).
-struct PickRowButton: View {
-  let scene: String
-  let scenery: PitchScene?
-  let title: String
-  let line: String
-  let word: String
-  let action: () -> Void
-  var body: some View {
-    Button(action: action) { Label(scene: scene, scenery: scenery, title: title, line: line, word: word) }
-      .buttonStyle(BareButton())
-      .accessibilityLabel("\(word.capitalized), \(title), \(line)")
-  }
-  private struct Label: View {
-    let scene: String, scenery: PitchScene?, title: String, line: String, word: String
-    @Environment(\.isFocused) private var focused
-    var body: some View {
-      HStack(spacing: 28) {
-        ScenePicture(id: scene, scenery: scenery)
-          .frame(width: 200, height: 112)
-          .clipShape(RoundedRectangle(cornerRadius: 8))
-          .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.displayInk, lineWidth: 4))
-        VStack(alignment: .leading, spacing: 6) {
-          Text(title).font(bigDisplay(42)).foregroundStyle(Color.displayInk).lineLimit(1).minimumScaleFactor(0.7)
-          Text(line).font(bigText(28)).foregroundStyle(Color.displayMuted).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        Spacer(minLength: 16)
-        Text(word).font(bigDisplay(36)).foregroundStyle(Color.displayInk)
-      }
-      .padding(.horizontal, 18).padding(.vertical, 12)
-      .background(RoundedRectangle(cornerRadius: 12).fill(focused ? Color.white : Color.clear))
-      .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.displayInk, lineWidth: focused ? 6 : 0))
-      .background(RoundedRectangle(cornerRadius: 12).fill(focused ? Color.displayInk : Color.clear).offset(x: 8, y: 8))
-      .scaleEffect(focused ? 1.03 : 1)
-      .animation(.easeOut(duration: 0.15), value: focused)
-    }
-  }
-}
-
-/// A scene's tile for By scene: its picture and name; the picked one marigold under it.
-private struct SceneTile: View {
-  let id: String, name: String
-  let scenery: PitchScene?
-  let on: Bool
-  @Environment(\.isFocused) private var focused
-  var body: some View {
-    VStack(spacing: 8) {
-      ScenePicture(id: id, scenery: scenery)
-        .frame(width: 300, height: 150)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.displayInk, lineWidth: focused ? 8 : on ? 6 : 3))
-      Text(name).font(bigText(26, .bold)).lineLimit(1)
-        .foregroundStyle(on ? Color.displayOnGo : Color.displayInk)
-        .padding(.horizontal, 14).padding(.vertical, 2)
-        .background(Capsule().fill(on ? Color.displayGo : Color.clear))
-    }
-    .scaleEffect(focused ? 1.06 : 1)
-    .animation(.easeOut(duration: 0.15), value: focused)
-  }
-}
-
-/// Enter a code's twelve boxes in three fours, the typed letters big in them; the next
-/// box marigold while the field has the focus.
-private struct CodeBoxes: View {
-  static let count = 12
-  static let letters = Set("abcdefghjkmnpqrstuvwxyz23456789")
-  static let box = CGSize(width: 84, height: 108)
-  static let gap: CGFloat = 12, groupGap: CGFloat = 36
-  static var width: CGFloat { CGFloat(count) * box.width + 9 * gap + 2 * groupGap }
-  static var height: CGFloat { box.height }
-  let code: String
-  let focused: Bool
-  var body: some View {
-    let letters = Array(code.uppercased())
-    HStack(spacing: Self.groupGap) {
-      ForEach(0..<3, id: \.self) { g in
-        HStack(spacing: Self.gap) {
-          ForEach(0..<4, id: \.self) { k in
-            let i = g * 4 + k
-            Text(i < letters.count ? String(letters[i]) : " ").font(bigDisplay(64))
-              .foregroundStyle(Color.displayInk)
-              .frame(width: Self.box.width, height: Self.box.height)
-              .background(
-                RoundedRectangle(cornerRadius: 8).fill(focused && i == min(letters.count, Self.count - 1) ? Color.displayGo : Color.white))
-              .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.displayInk, lineWidth: focused ? 6 : 4))
+    if !model.notice.isEmpty || model.announcement != nil {
+      DisplayPlate {
+        VStack(alignment: .leading, spacing: 18) {
+          if !model.notice.isEmpty {
+            Text(model.notice).font(bigText(28, .bold)).accessibilityIdentifier("tv-notice")
+          }
+          // versions.json's line, plain text, until this display closes it
+          if let text = model.announcement {
+            Text(verbatim: text).font(bigText(26)).accessibilityIdentifier("tv-announcement")
+            DisplayButton(title: DisplayWords.closeAnnouncement, small: true) {
+              model.closeAnnouncement()
+              land()
+            }
+            .focused($focus, equals: .closeAnnouncement)
+            .accessibilityIdentifier("close-announcement")
           }
         }
+        .foregroundStyle(Color.displayInk).fixedSize(horizontal: false, vertical: true)
       }
+      .frame(maxWidth: 640)
+      .remoteSection()
     }
-    .accessibilityHidden(true)
+  }
+}
+
+/// The code to scan, big: what to do, the QR code, and the address and the code for a phone
+/// that cannot. Until there is one, that it is on its way or why there is none.
+struct DisplayJoinCard: View {
+  let code: String?
+  var why: String?
+  /// The screensaver's: smaller, on paper rather than white, so a TV left on is spared.
+  var quiet = false
+  private var side: CGFloat { quiet ? 340 : 500 }
+  var body: some View {
+    DisplayPlate {
+      VStack(alignment: .leading, spacing: 16) {
+        Text(DisplayWords.scan).font(bigDisplay(quiet ? 56 : 88)).foregroundStyle(Color.displayInk)
+          .lineLimit(1).minimumScaleFactor(0.6)
+          .accessibilityAddTraits(.isHeader)
+        if !quiet {
+          Text(TVLobbyBoardWords.noAccount).font(bigText(28)).foregroundStyle(Color.displayInk)
+            .lineLimit(2).minimumScaleFactor(0.8)
+        }
+        if let code {
+          QRCode(text: (PitchLink(code)?.url ?? PitchEndpoints.link(code)).absoluteString, ground: quiet ? .displayPaper : .white)
+            .frame(width: side, height: side)
+            .accessibilityElement()
+            .accessibilityLabel(gameText("Join code for pitch \(code)"))
+            .accessibilityIdentifier("attract-qr")
+          Text(PitchEndpoints.shownLink(code)).font(bigText(quiet ? 21 : 28, .bold)).foregroundStyle(Color.displayInk)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .accessibilityIdentifier("attract-code").accessibilityLabel(code)
+        } else {
+          Text(why ?? gameText("Making a place to play…")).font(bigText(32, .bold)).foregroundStyle(Color.displayInk)
+            .multilineTextAlignment(.center).padding(30)
+            .frame(width: side, height: side)
+            .accessibilityIdentifier("no-code")
+        }
+      }
+      .frame(width: side)
+    }
+    .opacity(quiet ? 0.94 : 1)
+  }
+}
+
+/// The gear: SETTINGS.
+struct DisplayGear: View {
+  let action: () -> Void
+  var body: some View {
+    Button(action: action) { Face() }
+      .buttonStyle(BareButton())
+      .accessibilityLabel(TVHomeWords.settings.capitalized)
+      .accessibilityIdentifier("display-settings")
+  }
+  private struct Face: View {
+    @Environment(\.isFocused) private var focused
+    var body: some View {
+      Image(systemName: "gearshape").font(.system(size: 34, weight: .bold)).foregroundStyle(Color.displayInk)
+        .frame(width: 64, height: 64)
+        .background(Circle().fill(focused ? Color.displayGo : Color.displayPaper))
+        .overlay(Circle().stroke(Color.displayInk, lineWidth: focused ? 7 : 4))
+        .background(Circle().fill(Color.displayInk).offset(x: 5, y: 5))
+        .focusRim(Circle(), focused, 7.5)
+        .scaleEffect(focused ? 1.06 : 1)
+        .animation(.easeOut(duration: 0.15), value: focused)
+    }
+  }
+}
+
+/// The scene picker for the display's own pitch, a match against a bot or practice.
+struct DisplayScenePicker: View {
+  @Bindable var model: DisplayModel
+  let what: DisplayModel.PickFor
+  let scenery: PitchScene
+  var body: some View {
+    #if os(tvOS)
+      ScenePicker(
+        scenery: scenery, row: .catalogueScenes, value: model.lastScene, go: go,
+        level: what == .bot ? $model.playLevel : nil
+      ) { model.picked($0) }
+    #else
+      ScenePicker(scenery: scenery, row: .catalogueScenes, value: model.lastScene, go: go) { model.picked($0) }
+    #endif
+  }
+  private func go(_ name: String) -> String {
+    switch what {
+    case .pitch: TVHomeWords.startOn(name)
+    case .bot: SceneWords.play(name)
+    case .practice: TVHomeWords.practiceOn(name)
+    }
   }
 }
 
 /// A scene's postcard picture alone (`PitchScene.postcard`), drawn again only when its
-/// scene changes: a Pick a pitch row, the lobby's ground.
+/// scene changes: the lobby's ground.
 struct ScenePicture: View, @MainActor Equatable {
   let id: String
   let scenery: PitchScene?
@@ -714,17 +266,16 @@ struct DisplayLink: View {
 }
 
 /// SETTINGS (the gear): the kiosk's two switches (the 1.x start menu's), on a TV the
-/// remote's lag with CHECK THE REMOTE, and the TV's account.
+/// remote's lag with CHECK THE REMOTE.
 /// Menu or DONE closes it.
 struct DisplaySettingsCard: View {
   @Bindable var model: DisplayModel
-  /// SIGN IN THIS TV (3.0): the settings card gives way to the sign-in card.
-  var signIn: () -> Void = {}
   let close: () -> Void
   @FocusState private var doneFocused: Bool
   #if os(tvOS)
     /// About takes the card's place. An iPad's is in the app's own Settings.
     @State private var about = false
+    @State private var throwing = ThrowChoice.load(.standard)
   #endif
   var body: some View {
     #if os(tvOS)
@@ -754,6 +305,11 @@ struct DisplaySettingsCard: View {
             model.attractSound = $0 == "quiet"
           }
           #if os(tvOS)
+            // Easy, Standard or Hard, for every game thrown on this TV (the web's Settings)
+            setting(ThrowChoice.label, ThrowChoice.choices.map { ($0.id, $0.name) }, throwing) {
+              throwing = $0
+              ThrowChoice.keep($0, in: .standard)
+            }
             // the remote's lag, and CHECK THE REMOTE to measure it again (moved here from
             // the start screen in the 3.0 polish)
             HStack(spacing: 24) {
@@ -767,24 +323,6 @@ struct DisplaySettingsCard: View {
             }
             .remoteSection()
           #endif
-          if model.accountsOn {
-            // the TV's account (3.0): sign in by a code a phone confirms, or sign out
-            HStack(spacing: 24) {
-              Text(model.account.account.map { TVSignInWords.signedIn($0.card?.name) } ?? TVSignInWords.signedOut)
-                .font(bigText(24)).foregroundStyle(Color.displayInk)
-                .fixedSize(horizontal: false, vertical: true)
-              if model.account.signedIn {
-                DisplayButton(title: TVSignInWords.signOut, small: true) {
-                  Task { await model.account.signOut() }
-                }
-                .accessibilityIdentifier("tv-signout")
-              } else {
-                DisplayButton(title: TVSignInWords.signIn, small: true, action: signIn)
-                  .accessibilityIdentifier("tv-signin")
-              }
-            }
-            .remoteSection()
-          }
           HStack(spacing: 24) {
             DisplayButton(title: SceneWords.done, go: true, action: close)
               .focused($doneFocused)
@@ -833,7 +371,7 @@ struct DisplaySettingsCard: View {
   }
 
   private static func settingID(_ label: String) -> String {
-    label == KioskWords.stayOn ? "kiosk" : "sound"
+    label == KioskWords.stayOn ? "kiosk" : label == ThrowChoice.label ? "throw" : "sound"
   }
   private func setting(
     _ label: String, _ choices: [(String, String)], _ value: String, pick: @escaping (String) -> Void

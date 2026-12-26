@@ -15,7 +15,7 @@ struct FindTagForm: View {
     VStack(alignment: .leading, spacing: 6) {
       Text(TagWords.findLabel).labelStyle().accessibilityHidden(true)
       HStack(spacing: 10) {
-        TextField(TagWords.findPlaceholder, text: $text)
+        TextField(TagWords.findPlaceholder, text: $text, prompt: fieldPrompt(TagWords.findPlaceholder))
           .font(bodyFont(17))
           .textInputAutocapitalization(.characters)
           .autocorrectionDisabled()
@@ -71,7 +71,6 @@ struct TagSheet: View {
   }
   @State private var tag = ""
   @State private var stage = Stage.loading
-  @State private var watching: WebReplay?
 
   var body: some View {
     Group {
@@ -86,7 +85,6 @@ struct TagSheet: View {
     }
     .task(id: tag) { await load() }
     .onAppear { if tag.isEmpty { tag = start } }
-    .sheet(item: $watching) { WebReplaySheet(url: $0.url).ignoresSafeArea() }
   }
 
   private var own: some View {
@@ -119,6 +117,7 @@ struct TagSheet: View {
     }
     .safeAreaInset(edge: .bottom, spacing: 0) { foot }
     .background(Color.woodPaper)
+    .presentationBackground(Color.woodPaper)  // the whole sheet, wider than its column on an iPad
     .presentationDetents([.medium, .large])
     .presentationDragIndicator(.visible)
     .presentationCornerRadius(20)
@@ -180,9 +179,9 @@ struct TagSheet: View {
   @ViewBuilder private var foot: some View {
     if case .found(.game(let g)) = stage {
       HStack(spacing: 12) {
-        if g.replay, let url = Tags.page(g.tag) {
+        if let kept = g.kept {
           Spacer(minLength: 0)
-          Button { watching = WebReplay(url: url) } label: { Text(TagWords.watch).frame(minWidth: 120) }
+          Button { model.openKept(kept, link: Tags.link(g.tag)) } label: { Text(TagWords.watch).frame(minWidth: 120) }
             .buttonStyle(WoodButton(accent: true))
             .accessibilityIdentifier("tag-page-watch")
         } else {

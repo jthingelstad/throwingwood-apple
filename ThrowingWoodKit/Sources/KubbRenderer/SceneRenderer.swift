@@ -164,8 +164,7 @@ extension Painter {
       if scenery { arenaRidge() }
       neonFloor(g)
     }
-    fill(quad(-2.5, 0, 2.5, 8), g.pitch, alpha: g.pitchAlpha)
-    terrainPatches()
+    patchedPitch(pitch: g.pitch, rough: g.rough, stripe: nil, always: false, alpha: g.pitchAlpha)
     let fire = night ? projection.campfire(time: time) : nil
     if night {
       let light = projection.campfireLight()

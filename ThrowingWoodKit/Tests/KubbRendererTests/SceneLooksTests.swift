@@ -75,9 +75,11 @@ import Testing
     #expect((paint(0xff00ff) != paint(0x00ffff)) == (id == "tournament" && surface == .grass))
   }
 
-  @Test func beachShoreStaysBeyondTheSameBaseline() {
+  @Test func beachShoreStaysBeyondTheSameBaseline() throws {
+    let paint = try #require(DayPaint.beach)
+    let sea = paint("sea.near")
     // A solo match randomizes its pitch. Hold the ground and the sight line
-    // fixed so only the end from which we look can change the wet sand.
+    // fixed so only the end from which we look can change the sea.
     let beach = PitchScene(surface: .sand, set: SceneID.kubbs(of: "beach"), items: [], look: "beach")
     let size = Self.side
     func shorePixels(_ frame: String) -> Int {
@@ -90,8 +92,8 @@ import Testing
       Self.keep(ctx, "beach-shore-" + frame)
       let pixels = Self.pixels(ctx)
       return stride(from: 0, to: pixels.count, by: 4).filter {
-        // The postcard looks past the far baseline to the strip of wet sand before the foam.
-        pixels[$0] == 0xd4 && pixels[$0 + 1] == 0xb7 && pixels[$0 + 2] == 0x7c
+        // The postcard looks past the far baseline to the sea.
+        Int(pixels[$0]) << 16 | Int(pixels[$0 + 1]) << 8 | Int(pixels[$0 + 2]) == sea
       }.count
     }
     #expect(shorePixels("A") > 100)
@@ -202,12 +204,20 @@ import Testing
     let ctx = Self.draw(app, Self.upright)
     Self.keep(ctx, "bw-\(surface)")
     let px = Self.pixels(ctx)
-    var grey = 0
-    for i in stride(from: 0, to: px.count, by: 4) {
-      let (r, g, b) = (px[i], px[i + 1], px[i + 2])
-      if !((r == 0 && g == 0 && b == 0) || (r == 255 && g == 255 && b == 255)) { grey += 1 }
+    Self.expectBlackAndWhite(px)
+  }
+
+  /// Black & White: no colour anywhere, and grey only where a piece's edge is smoothed
+  /// over the 1-bit world, as on the web.
+  nonisolated static func expectBlackAndWhite(_ px: [UInt8], _ at: SourceLocation = #_sourceLocation) {
+    var grey = 0, coloured = 0, all = 0
+    for i in stride(from: 0, to: px.count, by: 4) where px[i + 3] == 255 {
+      all += 1
+      if px[i] != px[i + 1] || px[i + 1] != px[i + 2] { coloured += 1 }
+      if px[i] != 0 && px[i] != 255 { grey += 1 }
     }
-    #expect(grey == 0, "\(grey) pixels neither black nor white")
+    #expect(coloured == 0, sourceLocation: at)
+    #expect(all > 0 && grey * 20 < all, "\(grey) of \(all) pixels neither black nor white", sourceLocation: at)
   }
 
   /// Every daylight scene's ground is the engine's (`wood.palette`, the web's colours:

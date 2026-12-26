@@ -92,7 +92,7 @@ private struct OpeningScreen: View {
               .position(x: size.width / 2, y: middle)
           }
           Text(gameText("Setting out the pitch..."))
-            .font(.system(size: max(14, min(24, size.height * (wide ? 0.023 : 0.02))), weight: .bold))
+            .font(.custom("Inter", fixedSize: max(14, min(24, size.height * (wide ? 0.023 : 0.02)))).weight(.bold))
             .foregroundStyle(Color.black).lineLimit(1).minimumScaleFactor(0.7)
             .position(x: size.width / 2, y: size.height * 0.54)
           // a thin line under the words: how far the game's art is in (the web's `.opening i`)

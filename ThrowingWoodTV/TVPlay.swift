@@ -122,7 +122,12 @@ enum TVPressSource { case controller, window, command }
   /// The stroke: the ring dropping after THROW, or swinging after POWER.
   private(set) var timed: TimedThrow?
   private(set) var hand: HandThrow?
+  /// The last release: the arm it stopped at, and when.
+  private(set) var flown: (stop: Double, at: TimeInterval)?
   private var began: TimeInterval = 0
+  #if DEBUG
+    @ObservationIgnored private var pressedItself: TimeInterval = 0
+  #endif
   @ObservationIgnored var finished: (() -> Void)?
   /// The last release or let-down: its words stay 3 s, its arm 1.2 s (ThrowHud.tune).
   private(set) var timedLast: (words: String?, back: Double, stop: Double?, at: TimeInterval)?
@@ -145,11 +150,6 @@ enum TVPressSource { case controller, window, command }
   /// The header's words as last shown (`frame` bumps `revision` when they change).
   @ObservationIgnored private var overlayShown = ""
   @ObservationIgnored private var countedOpen = false
-  @ObservationIgnored var signedPlayer: () -> String? = { nil }
-  @ObservationIgnored var submitResult: ((String, String, @escaping (Int) -> Void) -> Void)?
-  @ObservationIgnored private var recording: CouchRecording?
-  @ObservationIgnored private var matchNumber = 0
-  private(set) var chipsEarned: Int?
   @ObservationIgnored private var controllers: [GCController] = []
   @ObservationIgnored private var connectObserver: NSObjectProtocol?
   @ObservationIgnored private let onLeave: () -> Void
@@ -194,7 +194,7 @@ enum TVPressSource { case controller, window, command }
     do {
       switch kind {
       case .practice(let scene):
-        try s.practice(scene: scene)
+        try s.practice(scene: scene, throw: ThrowChoice.load(.standard))
         AppCounter.shared.count(.action(.practiceStarted))
       case .match:
         try startMatch(s, name: name)
@@ -209,11 +209,7 @@ enum TVPressSource { case controller, window, command }
   private func startMatch(_ s: PitchSession, name: String) throws {
     switch kind {
     case .match(let scene, let level):
-      recording?.discard()
-      recording = signedPlayer().map { CouchRecording(owner: $0) }
-      chipsEarned = nil
-      matchNumber += 1
-      try s.startCouchSolo(name: name, scene: scene, level: level, throw: nil, save: recording?.save)
+      try s.startCouchSolo(name: name, scene: scene, level: level, throw: ThrowChoice.load(.standard))
       AppCounter.shared.count(.action(.matchStartedSolo))
     case .practice, nil:
       return
@@ -228,14 +224,6 @@ enum TVPressSource { case controller, window, command }
     if s.engine.minor == "4.1" { HandMilestones.shared.finished() }
     AppCounter.shared.count(.action(.matchFinishedSolo))
     bump()
-    guard let trail = recording else { return }
-    recording = nil
-    guard let message = trail.finish(current: signedPlayer()) else { return }
-    let number = matchNumber
-    submitResult?(trail.owner, message) { [weak self] amount in
-      guard let self, self.matchNumber == number, self.signedPlayer() == trail.owner else { return }
-      self.chipsEarned = amount
-    }
   }
 
   /// Off the TV's pitch: a throw in the air lands, the controllers are let go.
@@ -245,8 +233,6 @@ enum TVPressSource { case controller, window, command }
       do { try s.finishFlight() } catch { onError?(error, #fileID, #line) }
     }
     timed = nil
-    recording?.discard()
-    recording = nil
     for c in controllers {
       c.extendedGamepad?.rightTrigger.pressedChangedHandler = nil
       c.extendedGamepad?.rightShoulder.pressedChangedHandler = nil
@@ -321,6 +307,7 @@ enum TVPressSource { case controller, window, command }
       switch event {
       case .release(let value):
         hand = nil
+        flown = (value.stop, t)
         if canThrow, let contact = session.beginMeterInput() {
           do { _ = try session.applyHand(value, contact: contact) } catch { failed(error) }
         }
@@ -467,7 +454,7 @@ enum TVPressSource { case controller, window, command }
     // a let-down's half second (the web's timedRearmed)
     let downAt = timedLast.flatMap { $0.stop == nil ? $0.at : nil }
     guard TimedThrow.rearmed(letDownAt: downAt, now: Self.now()) else { return }
-    if let s = session, var next = HandThrow(dial: s.dial, lag: TVLatency.stored ?? 0) {
+    if let s = session, var next = HandThrow(dial: s.dial, guided: TimedThrowInput.tested, lag: TVLatency.stored ?? 0) {
       began = t
       _ = next.press(.remoteSelect, at: t)
       next.lift(.remoteSelect)
@@ -584,6 +571,13 @@ enum TVPressSource { case controller, window, command }
       bump()
     }
     guard let s = session else { return false }
+    #if DEBUG
+      // a whole match played for a look at it (TimedThrowInput.plays), as the iPhone's board
+      if let every = TimedThrowInput.plays, now > pressedItself + every, canThrow {
+        pressedItself = now
+        press(.select, at: now)
+      }
+    #endif
     // the player's own side's view (engine 1.4.0 `setView`, as the iPhone's board): the
     // computer's throws come from the TV camera (engine 1.13.2 `watch`, PitchSession's
     // `watchCamera`), or the end camera under Reduce Motion; sent again only on a change
@@ -642,6 +636,12 @@ enum TVPressSource { case controller, window, command }
   /// The meter and its words now: while a stroke is live, the release's arm a moment after
   /// it, and faintly on the person's turn, THROW (NEXT BATON or NEXT KUBB between two
   /// throws of a turn), so the click has somewhere to go.
+  /// The drawn hand: over the swing, and for a moment after it lets go.
+  func pose(at now: TimeInterval) -> HandPose? {
+    guard session != nil, check == nil else { return nil }
+    return HandPose(hand?.frame(at: now), stop: flown?.stop, at: flown?.at ?? 0, now: now)
+  }
+
   func hud(at now: TimeInterval) -> (dial: DialState, words: [String], alpha: Double)? {
     guard let s = session, check == nil else { return nil }
     let dial = s.dial
@@ -689,7 +689,7 @@ enum TVPressSource { case controller, window, command }
     guard let turn = n?.turn else { return "" }
     let setup = n?.setup
     return HeaderWords.line(
-      turn: turn, n: setup?.n, of: setup?.of, projectile: setup?.projectile, watching: false, at: s.railAt,
+      turn: turn, n: setup?.n, of: setup?.of, projectile: setup?.projectile, at: s.railAt,
       thrower: setup?.thrower)
   }
 

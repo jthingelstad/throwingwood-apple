@@ -30,6 +30,9 @@ public struct AccountCity: Equatable, Sendable, Identifiable {
 
   /// "Saint Paul, Minnesota, United States" (the web's cityText).
   public var text: String { [name, region, country].filter { !$0.isEmpty }.joined(separator: ", ") }
+
+  /// "Saint Paul, Minnesota": as a profile line says it (the web's `cityWords`).
+  public var line: String { [name, region].filter { !$0.isEmpty }.joined(separator: ", ") }
 }
 
 /// The player card: `{ name, king, city }`.

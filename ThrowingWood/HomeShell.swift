@@ -41,10 +41,11 @@ extension GameModel {
   }
 
   /// The tabs there are (the web's `tabsNow`): Badges with its switch; the Locker with
-  /// badges, the chips shown and emotes (or the account's preview).
+  /// badges, the chips shown and emotes (or the account's preview); Games for Pitches in a
+  /// mode.
   var homeTabs: [HomeTab] {
     let locker = shownChips.map { socialOn(.emotes) || $0.preview } ?? false
-    return HomeTabs.tabs(homeWho, badges: badgesShown, locker: locker)
+    return HomeTabs.tabs(homeWho, badges: badgesShown, locker: locker, games: gamesMode != nil)
   }
 
   /// The tab on the screen: the one asked for while it is there, else PLAY.
@@ -145,41 +146,59 @@ struct HomeShell: View {
   @State private var playedMode = false
   /// The Locker's state, here so its card dims the bars too.
   @State private var locker = LockerModel()
+  /// Every mode, or a mode's levels, over the home (HomeModesView.swift).
+  @State private var over: HomeOver?
+  /// The keyboard is up.
+  @State private var typing = false
+  /// A card stands over the tab's page.
+  @State private var cardUp = false
 
   var body: some View {
+    let modes = HomeModes.list(access: model.modes, player: model.account.player)
+    let now = model.homeMode.shown(in: modes), picked = now.isKubb || now.locked ? nil : now.id
     GeometryReader { g in
       let i = g.safeAreaInsets
-      #if targetEnvironment(macCatalyst)
-      let wide = g.size.width >= 960
-      #else
       let wide = HomeTabs.wide(width: g.size.width + i.leading + i.trailing, height: g.size.height + i.top + i.bottom)
-      #endif
       let tab = model.shownTab
+      // a phone on its side: two bars took 150 of its 390 pt, so the tabs stand in the top
+      // bar and the page has the rest (the web's look.css, 460 px and lower)
+      let full = CGSize(width: g.size.width + i.leading + i.trailing, height: g.size.height + i.top + i.bottom)
+      let side = !wide && full.height <= 460 && full.width >= 560
       VStack(spacing: 0) {
         if wide {
           WideBar(model: model, tab: tab)
         } else {
-          TopBar(model: model)
+          TopBar(model: model, side: side ? SidePill(model: model, tab: tab, words: full.width > 940, dimmed: cardUp) : nil)
         }
         Group {
           // Settings over the tab's page, the bars still showing (the web's shell)
           if model.settingsOver {
             SettingsOver(model: model, wide: wide)
           } else {
-            page(tab, wide: wide, height: g.size.height)
+            page(tab, modes: modes, wide: wide)
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        if !wide { GameBar(model: model, tab: tab, paperBehind: tab != .play || model.settingsOver) }
+        // under the keyboard, as in a browser, never lifted on top of it
+        if !wide, !side, !typing { GameBar(model: model, tab: tab, paperBehind: (tab != .play && tab != .games) || model.settingsOver)
+            .overlay { if cardUp { Color.woodInk.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {} } }
+            .accessibilityHidden(cardUp)
+        }
       }
-      .background { backdrop(tab, wide: wide, sky: model.settingsOver) }
+      .onPreferenceChange(OverCardUp.self) { cardUp = $0 }
+      .background { backdrop(tab, modes: modes, wide: wide, sky: model.settingsOver && !wide) }
       .accessibilityHidden(
-        showingOpening || (tab == .locker && locker.open != nil && !model.settingsOver)
+        showingOpening || (over != nil && tab == .play) || (tab == .locker && locker.open != nil && !model.settingsOver)
           || model.giftsShowable(opening: showingOpening, lockerCard: tab == .locker && locker.open != nil))
       .overlay {
         if tab == .locker && !model.settingsOver { LockerCardLayer(model: model, locker: locker, wide: wide) }
+      }
+      .overlay {
+        if tab == .play && !model.settingsOver, !modes.isEmpty, let over {
+          HomeOverLayer(over: over, model: model, modes: modes, wide: wide) { self.over = nil }
+        }
       }
       // the gift card over everything on the home, once nothing else is (GiftCard.swift)
       .overlay {
@@ -187,8 +206,18 @@ struct HomeShell: View {
       }
       .animation(.easeOut(duration: 0.2), value: model.giftsShowable(opening: showingOpening, lockerCard: tab == .locker && locker.open != nil))
     }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
     // another tab: the Locker opens as the Locker next time, no card
-    .onChange(of: model.shownTab) { _, now in if now != .locker { locker.leave() } }
+    .onChange(of: model.shownTab) { _, now in
+      if now != .locker { locker.leave() }
+      over = nil
+    }
+    .onChange(of: modes, initial: true) { _, now in model.homeMode.opened(now) }
+    .onChange(of: picked, initial: true) { _, now in model.gamesMode = now }
+    .task(id: GamesKey(player: model.account.player?.id, home: model.modeLaunch == nil, modes: modes)) {
+      if model.modeLaunch == nil { await model.loadModeGames(modes) }
+    }
     .accessibilityElement(children: .contain)
     .task(id: ChipsKey(model)) {
       await model.loadHomeChips()
@@ -218,6 +247,13 @@ struct HomeShell: View {
     .accessibilityIdentifier("home")
   }
 
+  /// When the modes' games are asked for: another player or modes, and Home again.
+  private struct GamesKey: Equatable {
+    let player: String?
+    let home: Bool
+    let modes: [HomeMode]
+  }
+
   /// What the chips' load depends on: the account and whether badges are on.
   private struct ChipsKey: Equatable {
     let account: String?
@@ -228,10 +264,12 @@ struct HomeShell: View {
     }
   }
 
-  /// PLAY stands on the Park at rest (lifted on a phone, so the King stands between the
+  /// PLAY stands on the shown mode's picture; with no modes on the Park at rest (lifted on a phone, so the King stands between the
   /// hello and the card); every other tab on the sky.
-  @ViewBuilder private func backdrop(_ tab: HomeTab, wide: Bool, sky: Bool = false) -> some View {
-    if tab == .play && !sky {
+  @ViewBuilder private func backdrop(_ tab: HomeTab, modes: [HomeMode], wide: Bool, sky: Bool = false) -> some View {
+    if tab == .play && !sky && !modes.isEmpty {
+      HomeScenery(mode: model.homeMode.shown(in: modes).id).ignoresSafeArea()
+    } else if tab == .play && !sky {
       GeometryReader { g in
         ParkStill()
           .frame(width: g.size.width, height: g.size.height)
@@ -244,23 +282,26 @@ struct HomeShell: View {
     }
   }
 
-  @ViewBuilder private func page(_ tab: HomeTab, wide: Bool, height: CGFloat) -> some View {
+  @ViewBuilder private func page(_ tab: HomeTab, modes: [HomeMode], wide: Bool) -> some View {
     switch tab {
     case .play:
-      PlayTab(model: model, wide: wide)
+      PlayTab(model: model, modes: modes, wide: wide, over: $over)
     case .pitches:
       TabPage(title: PickWords.title, wide: wide, titleID: "pick-title") {
         Button {
           model.startPitch()
         } label: {
-          Text(PickWords.newPitch.uppercased()).font(displayFont(18, relativeTo: .callout))
+          Text(PickWords.newPitch.uppercased()).font(displayFont(wide ? 22 : 18, relativeTo: .callout))
         }
-        .buttonStyle(WoodButton(side: 10))
+        // marigold and bigger on a wide page, as on the web
+        .buttonStyle(wide ? WoodButton(accent: true, big: true) : WoodButton(side: 10, page: true))
         .fixedSize()
         .accessibilityIdentifier("pick-new")
       } content: {
         PickAPitch(model: model, wide: wide)
       }
+    case .games:
+      ModeGamesTab(model: model, mode: model.homeMode.shown(in: modes))
     case .locker:
       LockerTab(model: model, locker: locker, wide: wide)
     case .badges:
@@ -310,6 +351,8 @@ struct TabPage<Action: View, Content: View>: View {
   var back: TabBack? = nil
   /// A head of its own in place of the title (You's face, name and tag).
   var head: AnyView? = nil
+  /// A wide page whose content carries its own head (You's, in its left column).
+  var bare = false
   @ViewBuilder let action: () -> Action
   @ViewBuilder let content: () -> Content
   @Environment(\.dynamicTypeSize) private var type
@@ -318,10 +361,7 @@ struct TabPage<Action: View, Content: View>: View {
     let shape = UnevenRoundedRectangle(topLeadingRadius: HomeLook.paperRadius, topTrailingRadius: HomeLook.paperRadius)
     if wide {
       VStack(alignment: .leading, spacing: 0) {
-        top.padding(.horizontal, 26).padding(.top, 22).padding(.bottom, 12)
-          // a head of its own (You) stands over the page's centred column
-          .frame(maxWidth: head == nil ? .infinity : 1100 + 20)
-          .frame(maxWidth: .infinity)
+        if !bare { top.padding(.horizontal, 26).padding(.top, 22).padding(.bottom, 12) }
         content().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .background(Color.woodPaper)
@@ -335,11 +375,15 @@ struct TabPage<Action: View, Content: View>: View {
         content()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .padding(.top, 4)
-          .background(Color.woodPaper)
-          .clipShape(shape)
-          .overlay(
+          // off the screen's sides and foot, as in a browser: a phone on its side has no bar there
+          .background { Color.woodPaper.ignoresSafeArea(edges: [.horizontal, .bottom]) }
+          .mask { shape.ignoresSafeArea(edges: [.horizontal, .bottom]) }
+          .overlay {
             shape.strokeBorder(Color.woodInk, lineWidth: TW.line)
-              .padding(EdgeInsets(top: 0, leading: -TW.line, bottom: -TW.line, trailing: -TW.line)))
+              .padding(EdgeInsets(top: 0, leading: -TW.line, bottom: -TW.line, trailing: -TW.line))
+              .ignoresSafeArea(edges: [.horizontal, .bottom])
+              .allowsHitTesting(false)
+          }
       }
     }
   }
@@ -367,9 +411,13 @@ struct TabPage<Action: View, Content: View>: View {
           Image(systemName: "chevron.left").font(.system(size: 20, weight: .heavy)).foregroundStyle(Color.woodInk)
             .frame(width: 44, height: 44)
             .modifier(InkPlate(shape: Circle()))
+            // the picture alone: a press on the button as it bumped was lost
+            .modifier(Bump(count: back.landed))
             .frame(width: TW.touch, height: TW.touch).contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { back.onFrame?($0) }
+        .onDisappear { back.onFrame?(nil) }
         .accessibilityLabel(back.label)
         .accessibilityIdentifier(back.id)
       }
@@ -388,6 +436,10 @@ struct TabPage<Action: View, Content: View>: View {
 struct TabBack {
   let label: String
   let id: String
+  /// How many pictures have flown to it: it bumps as each lands (the Shop's).
+  var landed = 0
+  /// Told where it stands on the screen, nil once it is gone.
+  var onFrame: ((CGRect?) -> Void)? = nil
   let action: () -> Void
 }
 
@@ -440,16 +492,11 @@ struct ChipPicture: View {
   }
 }
 
-/// The chip on its wooden coin.
+/// The chip in the bars and beside a count, with no disc under it, as the web's.
 struct ChipArt: View {
   var size: CGFloat = 34
   var body: some View {
-    ZStack {
-      Circle().fill(HomeLook.wood).overlay(Circle().strokeBorder(Color.woodInk, lineWidth: 2))
-      ChipPicture(size: size)
-    }
-    .frame(width: size, height: size)
-    .accessibilityHidden(true)
+    ChipPicture(size: size)
     // the emotes' catalog, asked as the home shows: the gift card and the Locker wait for it
     .task { await EmoteStore.shared.load() }
   }
@@ -533,10 +580,16 @@ private struct GearButton: View {
 /// The phone's top bar: the logo, your chips or SIGN IN, the gear.
 private struct TopBar: View {
   let model: GameModel
+  /// A phone on its side: the tabs, which stand here.
+  var side: SidePill?
   var body: some View {
     HStack(spacing: 10) {
       Logo(wide: false)
       Spacer(minLength: 0)
+      if let side {
+        side
+        Spacer(minLength: 0)
+      }
       if let chips = model.shownChips {
         ChipsPill(chips: chips.balance, wide: false, open: model.homeTabs.contains(.locker) ? { open(.locker) } : nil)
       }
@@ -567,6 +620,7 @@ private struct TopBar: View {
 
 @MainActor private func tabLabel(_ tab: HomeTab, _ model: GameModel) -> String {
   let words = tabWords(tab, model)
+  if tab == .games { return ModeGamesWords.label(model.gamesToFinish) }
   return tab == .you && model.homeWho == .signedIn ? BarWords.youLabel(words) : words
 }
 
@@ -582,6 +636,8 @@ private struct TabArt: View {
       AvatarPicture(king: "day-king", size: px).clipShape(Circle())
     case .pitches:
       PitchArt(height: px)
+    case .games:
+      GamesArt(height: px)
     case .locker:
       ChipArt(size: px)
     case .badges:
@@ -591,40 +647,6 @@ private struct TabArt: View {
         .clipShape(Circle())
         .overlay(Circle().stroke(Color.woodPaper, lineWidth: 2))
     }
-  }
-}
-
-/// The Pitches tab's picture (the web's `PitchArt`): a pitch from above, its lines, ten
-/// kubbs and the King.
-struct PitchArt: View {
-  let height: CGFloat
-  var body: some View {
-    Canvas { ctx, size in
-      let k = size.height / 36
-      func r(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
-        CGRect(x: x * k, y: y * k, width: w * k, height: h * k)
-      }
-      let field = Path(roundedRect: r(0.75, 0.75, 23, 34.5), cornerRadius: 4 * k)
-      ctx.fill(field, with: .color(Color(red: 0x4F / 255, green: 0x9A / 255, blue: 0x3B / 255)))
-      ctx.stroke(field, with: .color(.woodInk), lineWidth: 1.5 * k)
-      var lines = Path()
-      for y in [4.7, 18, 31.3] {
-        lines.move(to: CGPoint(x: 2.5 * k, y: y * k))
-        lines.addLine(to: CGPoint(x: 22 * k, y: y * k))
-      }
-      ctx.stroke(lines, with: .color(.woodPaper), lineWidth: k)
-      var pieces = Path()
-      for i in 0..<5 {
-        let x = 3.5 + Double(i) * 4.25
-        pieces.addRect(r(x, 3, 2.6, 3.4))
-        pieces.addRect(r(x, 29.6, 2.6, 3.4))
-      }
-      pieces.addRect(r(10.6, 15.4, 3.3, 5.2))
-      ctx.fill(pieces, with: .color(HomeLook.wood))
-      ctx.stroke(pieces, with: .color(.woodInk), lineWidth: 0.6 * k)
-    }
-    .frame(width: (height * 0.68).rounded(), height: height)
-    .accessibilityHidden(true)
   }
 }
 
@@ -662,7 +684,7 @@ private struct GameBar: View {
         .background(alignment: .top) {
           if paperBehind { Color.woodPaper.frame(height: 18) }
         }
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: [.bottom, .horizontal])
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(BarWords.main)
@@ -679,7 +701,8 @@ private struct GameBar: View {
       VStack(spacing: 2) {
         TabArt(tab: t, model: model, px: on ? 44 : 36)
         Text(tabWords(t, model)).font(displayFont(on ? 17 : 14, relativeTo: .caption))
-          .lineLimit(1).truncationMode(.tail)
+          // "Spielfelder" whole: a little smaller before it is cut
+          .lineLimit(1).truncationMode(.tail).minimumScaleFactor(0.8)
           .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
       }
       // a 60 pt plate holds "Pitches" only up to Large: past it the words were cut to
@@ -694,16 +717,80 @@ private struct GameBar: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.black).offset(y: 4))
         }
       }
+      .overlay(alignment: .top) {
+        if t == .games { GamesCount(n: model.gamesToFinish).frame(width: 0, alignment: .leading).offset(x: 6, y: -8) }
+      }
       .padding(.bottom, on ? 4 : 0)
+    }
+  }
+}
+
+/// A phone on its side: the tabs in an ink pill in the top bar (the web's look.css, a phone
+/// on its side). A signed-in player's do not all fit with their words: the open tab's alone
+/// shows, unless the window has the room (`words`).
+private struct SidePill: View {
+  let model: GameModel
+  let tab: HomeTab
+  let words: Bool
+  /// A card stands over the page: the tabs wait behind it.
+  let dimmed: Bool
+
+  var body: some View {
+    let tabs = model.homeTabs
+    HStack(spacing: 6) {
+      ForEach(tabs, id: \.self) { t in
+        let on = t == tab
+        Button {
+          model.showTab(t)
+        } label: {
+          plate(t, on: on, word: on || words || tabs.count == 2).contentShape(Capsule())
+        }
+        .buttonStyle(.gamePlain)
+        .accessibilityLabel(tabLabel(t, model))
+        .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+        .accessibilityIdentifier(tabID(t, model))
+        .accessibilityShowsLargeContentViewer()
+      }
+    }
+    .padding(.horizontal, 6)
+    .frame(height: 52)
+    .background(Capsule().fill(Color.woodInk).background(Capsule().fill(Color.black).offset(y: 4)))
+    .overlay { if dimmed { Capsule().fill(Color.woodInk.opacity(0.45)).accessibilityHidden(true) } }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(BarWords.main)
+    .accessibilityIdentifier("look-gamebar")
+    .allowsHitTesting(!dimmed)
+    .accessibilityHidden(dimmed)
+  }
+
+  @ViewBuilder private func plate(_ t: HomeTab, on: Bool, word: Bool) -> some View {
+    if t == .play {
+      TabArt(tab: .play, model: model, px: TW.touch)
+        .overlay(Circle().strokeBorder(Color.woodGold, lineWidth: on ? 3 : 0).padding(-3))
+    } else {
+      HStack(spacing: 6) {
+        TabArt(tab: t, model: model, px: 28)
+        if word {
+          Text(tabWords(t, model)).font(displayFont(16, relativeTo: .caption)).lineLimit(1).truncationMode(.tail)
+            .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
+        }
+      }
+      .dynamicTypeSize(...DynamicTypeSize.large)
+      .padding(.leading, word ? 8 : 0).padding(.trailing, word ? 12 : 0)
+      .frame(minWidth: TW.touch).frame(height: TW.touch)
+      .background {
+        if on { Capsule().fill(HomeLook.wood).overlay(Capsule().strokeBorder(Color.woodPaper, lineWidth: 3)) }
+      }
+      .overlay(alignment: .topTrailing) { if t == .games { GamesCount(n: model.gamesToFinish).offset(x: 2, y: -4) } }
     }
   }
 }
 
 /// The wide bar: the logo, the tabs in an ink pill, the chips, the gear. The pill stands
 /// in the middle of the window whatever each side holds, as the web's (`.lk-wide-side`),
-/// so it lines up with what is centred under it (the Mac's logo on PLAY; Jamie,
+/// so it lines up with what is centred under it (the mode's picture on PLAY; Jamie,
 /// 2026-12-20: "The bar should be centered in the window so it is center aligned with the
-/// logo"). A window too narrow for both sides beside the centred pill drops your chips and
+/// logo", which stood there then). A window too narrow for both sides beside the centred pill drops your chips and
 /// the gear below it at the right (CentredBar).
 private struct WideBar: View {
   let model: GameModel
@@ -711,11 +798,7 @@ private struct WideBar: View {
   var body: some View {
     CentredBar(spacing: 14, rowGap: 6) {
       HStack(spacing: 14) {
-        #if targetEnvironment(macCatalyst)
-          if tab != .play || model.settingsOver { Logo(wide: true) }
-        #else
-          Logo(wide: true)
-        #endif
+        Logo(wide: true)
       }
       pill
       HStack(spacing: 14) {
@@ -742,6 +825,7 @@ private struct WideBar: View {
             TabArt(tab: t, model: model, px: t == .play ? 44 : 36)
             Text(tabWords(t, model)).font(displayFont(19, relativeTo: .headline)).lineLimit(1)
               .frame(maxWidth: 160)
+            if t == .games { GamesCount(n: model.gamesToFinish) }
           }
           .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
           .padding(.leading, t == .play ? 4 : 8).padding(.trailing, t == .play ? 18 : 16)
@@ -762,6 +846,9 @@ private struct WideBar: View {
     .padding(.horizontal, 8)
     .frame(height: 64)
     .background(Capsule().fill(Color.woodInk).background(Capsule().fill(Color.black).offset(y: 4)))
+    #if targetEnvironment(macCatalyst)
+    .overlay { TabKeys() }
+    #endif
     .accessibilityElement(children: .contain)
     .accessibilityLabel(BarWords.main)
     .accessibilityIdentifier("look-pill")
@@ -846,119 +933,154 @@ struct CentredBar: Layout {
 
 // MARK: - PLAY
 
-/// PLAY (the web's `PlayScreen`): a word from the King, the Backyard card (CHANGE, PLAY,
-/// the day's chip line) and the ways more to play. A phone: the hello in a bubble near
-/// the top, the card and the tiles at the foot; wide: the hello as a pop title at the top
-/// left, the card at the bottom left, the ways in a column at the bottom right.
+/// PLAY (the web's `PlayScreen`): the shown mode's picture with an arrow either side, its
+/// card (Kubb's is the Backyard: CHANGE, PLAY, the day's chip line) and the ways more to
+/// play. A phone: the picture in the open middle, the card and the ways at the foot; on its
+/// side, the picture at the left of them. Wide: the hello as a pop title at the top left,
+/// the picture in the middle of the screen, the card at the bottom left, the ways in a
+/// column at the bottom right. With no modes the hello is a bubble over the Park.
 struct PlayTab: View {
   let model: GameModel
+  let modes: [HomeMode]
   let wide: Bool
+  @Binding var over: HomeOver?
+  @Environment(\.dynamicTypeSize) private var type
 
   var body: some View {
-    // "Back for more" is for somebody who has played before, not an account made just now
-    let hello = PlayWords.hello(
-      model.homeWho == .signedIn && model.modes.returning ? model.account.account?.card?.name : nil)
-    if wide {
-      #if targetEnvironment(macCatalyst)
-      // The desktop park has a centred play area below the account bar.
-      GeometryReader { room in
-        ScrollView {
-          VStack(spacing: 16) {
-            if let logo = ThrowingWoodLogo.image {
-              Image(decorative: logo, scale: 1).resizable().interpolation(.high).scaledToFit()
-                .frame(height: min(200, max(104, room.size.height * 0.25)))
-                .accessibilityLabel(BarWords.logo)
-            }
-            if model.homeWho == .signedIn {
-              PopTitle(text: hello, size: 32).accessibilityIdentifier("look-hello")
-            }
-            HStack(spacing: 20) {
-              BackyardCard(model: model, wide: true).frame(width: 420)
-              tiles(wide: true).frame(width: 340)
-            }.fixedSize(horizontal: false, vertical: true)
-            // no SETTINGS or HOW TO THROW here (Jamie, 2026-12-20): the bar's gear opens
-            // Settings, and How to throw is in Practice's menu, as on the web
+    let mode = model.homeMode.shown(in: modes)
+    GeometryReader { g in
+      let screen = CGSize(
+        width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom + (wide ? 84 : 0))
+      let art = WideArt(room: g.size, screen: screen)
+      if wide, art.fits, !type.isAccessibilitySize {
+        ZStack(alignment: .topLeading) {
+          VStack(alignment: .leading, spacing: 18) {
+            PopTitle(text: hello(mode), size: 44).accessibilityIdentifier("look-hello")
+            HomeNotices(model: model, wide: true).frame(maxWidth: 380, alignment: .leading)
           }
-          .frame(width: 780).padding(.vertical, 14)
+          .padding(.top, 28).padding(.horizontal, 40)
+          if !modes.isEmpty {
+            carousel(mode, art: art.width, wide: true).frame(width: 560)
+              .position(x: g.size.width / 2, y: art.middle)
+          }
+          HStack(alignment: .bottom) {
+            // narrower in a small window: a mode's line in the middle stays clear of it
+            // (the web's clamp(340px, 50vw - 210px, 420px))
+            card(mode, wide: true).frame(width: min(420, max(340, g.size.width / 2 - 210)))
+            Spacer(minLength: 20)
+            tiles(mode, wide: true).frame(width: 340)
+          }
+          .padding(.horizontal, 40).padding(.bottom, 40)
+          .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+      } else if !wide, !modes.isEmpty, screen.height <= 480, g.size.width >= 600, !type.isAccessibilitySize {
+        // a phone on its side: the modes at the left and the card beside them
+        ScrollView {
+          HStack(alignment: .top, spacing: 14) {
+            carousel(mode, art: min(210, screen.height * 0.26), wide: false, small: true).frame(maxWidth: .infinity)
+            foot(mode).frame(width: min(860, g.size.width - 32) * 6 / 11)
+          }
+          .frame(maxWidth: 860)
+          .padding(.horizontal, 16).padding(.vertical, 12)
           .frame(maxWidth: .infinity)
         }
-      }
-      .accessibilityElement(children: .contain)
-      .accessibilityIdentifier("look-play")
-      #else
-      ZStack(alignment: .topLeading) {
-        PopTitle(text: hello, size: 44).padding(.top, 28).padding(.leading, 40).padding(.trailing, 40)
-          .accessibilityIdentifier("look-hello")
-        HStack(alignment: .bottom) {
-          BackyardCard(model: model, wide: true).frame(width: 420)
-          Spacer(minLength: 20)
-          tiles(wide: true).frame(width: 340)
-        }
-        .padding(.horizontal, 40).padding(.bottom, 40)
-        .frame(maxHeight: .infinity, alignment: .bottom)
-      }
-      .accessibilityElement(children: .contain)
-      .accessibilityIdentifier("look-play")
-      #endif
-    } else {
-      GeometryReader { g in
+        .scrollBounceBehavior(.basedOnSize)
+      } else {
         ScrollView {
           VStack(spacing: 0) {
-            Bubble(text: hello).padding(.top, g.size.height * 0.06)
-              .accessibilityIdentifier("look-hello")
-            Spacer(minLength: 24)
-            VStack(spacing: 14) {
-              BackyardCard(model: model, wide: false)
-              tiles(wide: false)
+            if modes.isEmpty {
+              Bubble(text: hello(mode)).padding(.top, g.size.height * 0.06)
+                .accessibilityIdentifier("look-hello")
+              Spacer(minLength: 24)
+            } else {
+              Spacer(minLength: 0)
+              carousel(mode, art: min(210, screen.height * 0.26), wide: false).frame(maxWidth: 480)
+              Spacer(minLength: 20)
             }
-            .frame(maxWidth: 480)
+            foot(mode).frame(maxWidth: 480)
           }
           .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 16)
           .frame(maxWidth: .infinity, minHeight: g.size.height)
         }
         .scrollBounceBehavior(.basedOnSize)
       }
-      .accessibilityElement(children: .contain)
-      .accessibilityIdentifier("look-play")
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("look-play")
+  }
+
+  /// "Back for more" is for somebody who has played before, not an account made just now.
+  private func hello(_ mode: HomeMode) -> String {
+    mode.hello ?? PlayWords.hello(
+      model.homeWho == .signedIn && model.modes.returning ? model.account.account?.card?.name : nil)
+  }
+
+  private func carousel(_ mode: HomeMode, art: CGFloat, wide: Bool, small: Bool = false) -> some View {
+    ModeCarousel(modes: modes, mode: mode, art: art, wide: wide, small: small, keys: over == nil,
+                 pick: model.homeMode, onAll: { over = .modes })
+  }
+
+  private func foot(_ mode: HomeMode) -> some View {
+    VStack(spacing: 14) {
+      HomeNotices(model: model, wide: false)
+      card(mode, wide: false)
+      tiles(mode, wide: false)
+    }
+  }
+
+  @ViewBuilder private func card(_ mode: HomeMode, wide: Bool) -> some View {
+    if mode.isKubb {
+      BackyardCard(model: model, wide: wide)
+    } else {
+      ModeCard(model: model, mode: mode, wide: wide) { over = .levels(mode.id) }.id(mode.id)
     }
   }
 
   /// Play a friend (a pitch of your own: signed in it is made, signed out a Quick Pitch,
-  /// as NEW PITCH) and Practice. The web's third, Watch bots, comes with the app's watch
-  /// of the bots.
-  @ViewBuilder private func tiles(wide: Bool) -> some View {
-    let friend = PlayTile(
-      icon: "person.2", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide, action: model.startPitch)
-      .accessibilityIdentifier("look-friend")
-    let practice = PlayTile(
-      icon: "target", word: PlayWords.practice, line: PlayWords.practiceLine, wide: wide, action: model.openPractice)
-      .accessibilityIdentifier("look-practice")
-    if wide {
-      VStack(spacing: 10) { friend; practice }
-    } else {
-      HStack(spacing: 10) { friend; practice }
-    }
-    let variants = ModeLaunch.choices(access: model.modes, player: model.account.player)
-    if !variants.isEmpty {
-      VStack(spacing: 6) {
-        ForEach(variants, id: \.self) { id in
-          Button { model.showMode(id) } label: {
-            HStack {
-              Image(systemName: id == "speed" ? "timer" : id == "power" ? "bolt.fill" : "baseball.fill")
-                .frame(minWidth: 28)
-              Text(ModeLaunch.title(id)).font(.headline)
-              Spacer()
-              Image(systemName: "chevron.right")
-            }
-            .foregroundStyle(Color.woodInk)
-            .padding(.horizontal, 14).frame(minHeight: 46)
-            .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.woodInk, lineWidth: 2))
-          }
-          .accessibilityIdentifier("mode." + id)
-        }
+  /// as NEW PITCH; a mode's is its own), Practice and Watch bots; a mode's second is its rules.
+  @ViewBuilder private func tiles(_ mode: HomeMode, wide: Bool) -> some View {
+    if mode.isKubb {
+      let friend = PlayTile(
+        icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide, action: model.startPitch)
+        .accessibilityIdentifier("look-friend")
+      let practice = PlayTile(
+        icon: "practice", word: PlayWords.practice, line: PlayWords.practiceLine, wide: wide, action: model.openPractice)
+        .accessibilityIdentifier("look-practice")
+      let watch = PlayTile(icon: "watch", word: PlayWords.watch, line: PlayWords.watchLine, wide: wide, action: model.watchBots)
+        .accessibilityIdentifier("look-watch")
+      if wide {
+        VStack(spacing: 10) { friend; practice; watch }
+      } else {
+        HStack(spacing: 10) { friend; practice; watch }.fixedSize(horizontal: false, vertical: true)
+      }
+    } else if !mode.locked && !mode.resumeOnly {
+      let friend = PlayTile(icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide) { model.showMode(mode.id, friend: true) }
+        .accessibilityIdentifier("mode-friend")
+      let how = PlayTile(icon: "how", word: HomeModeWords.how, line: HomeModeWords.howLine, wide: wide) { over = .rules(mode.id) }
+        .accessibilityIdentifier("mode-how")
+      if wide {
+        VStack(spacing: 10) { friend; how }
+      } else {
+        HStack(spacing: 10) { friend; how }.fixedSize(horizontal: false, vertical: true)
       }
     }
+  }
+}
+
+/// Where the picture stands on a wide screen, and how big it is (the web's `.lk-wide
+/// .lk-modes`): in the middle of the screen's height, and where the corner cards reach
+/// under it its foot stays above them.
+struct WideArt {
+  let width: CGFloat
+  /// From the top of the room under the bar.
+  let middle: CGFloat
+  /// A window too low for it has the phone's column instead.
+  var fits: Bool { width >= 120 }
+  init(room: CGSize, screen: CGSize) {
+    let most = min(320, 0.36 * screen.height), half = room.height / 2 - 42
+    guard screen.width < 1500 else { (width, middle) = (most, half); return }
+    width = min(most, (screen.height - 508) * 4 / 3)
+    middle = min(half, room.height - 254 - (width * 3 / 4 + 94) / 2)
   }
 }
 
@@ -1003,13 +1125,11 @@ private struct Bubble: View {
 private struct BackyardCard: View {
   let model: GameModel
   let wide: Bool
-  @Environment(\.displayScale) private var scale
   @Environment(\.dynamicTypeSize) private var type
 
   var body: some View {
     let scene = SceneID.shown(model.selections["scene"])
     let yard = model.lineup
-    let who = model.homeWho
     let chips = model.shownChips
     // at the accessibility sizes the face, the words and CHANGE stack: in one row the words
     // had a third of the card and broke mid-word ("Backy / ard")
@@ -1018,7 +1138,7 @@ private struct BackyardCard: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
     VStack(spacing: 12) {
       head {
-        botFace(yard.computer)
+        BotFace(level: yard.computer)
         VStack(alignment: .leading, spacing: 4) {
           Text(PlayWords.backyard).font(displayFont(24, relativeTo: .title2)).foregroundStyle(Color.woodInk)
             .accessibilityAddTraits(.isHeader)
@@ -1036,49 +1156,85 @@ private struct BackyardCard: View {
         .accessibilityLabel(PlayWords.changeLabel)
         .accessibilityIdentifier("look-backyard-change")
       }
-      Button(action: model.playBackyard) {
-        Text(model.leftGame ? gameText("Resume").uppercased() : PlayWords.play)
-          .font(displayFont(wide ? 34 : 28, relativeTo: .title)).foregroundStyle(Color.woodOnGold)
-          .lineLimit(1).minimumScaleFactor(0.6)
-          .frame(maxWidth: .infinity, minHeight: wide ? 72 : 60)
-          .background(Color.woodGold, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-          .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-          .background(RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodInk).offset(x: 5, y: 5))
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(PressDown())
+      BigGo(word: model.leftGame ? gameText("Resume").uppercased() : PlayWords.play, wide: wide, action: model.playBackyard)
       .accessibilityLabel(model.leftGame ? gameText("Resume") + ", " + PlayWords.backyard : PlayWords.playLabel)
       .accessibilityIdentifier("look-backyard-play")
-      if let line = HomeTabs.chipLine(who, paid: chips?.paid, of: chips?.of) {
-        if who == .out {
-          Button {
-            model.accountSheet = .signIn
-          } label: {
-            Text(line).font(bodyFont(14, .bold, relativeTo: .footnote)).underline().foregroundStyle(Color.woodInk)
-              .multilineTextAlignment(.center)
-              .frame(minHeight: TW.touch).contentShape(Rectangle())
-          }
-          .buttonStyle(.gamePlain)
-          .accessibilityIdentifier("look-chipline")
-        } else {
-          HStack(spacing: 6) {
-            ChipArt(size: 22)
-            Text(line).font(bodyFont(14, .bold, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
-          }
-          .accessibilityElement(children: .combine)
-          .accessibilityIdentifier("look-chipline")
-        }
-      }
+      HomeChipLine(model: model, paid: chips?.paid, of: chips?.of)
     }
-    .padding(wide ? 18 : 16)
-    .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: wide ? 14 : TW.cardRadius))
-    .overlay(RoundedRectangle(cornerRadius: wide ? 14 : TW.cardRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-    .background(RoundedRectangle(cornerRadius: wide ? 14 : TW.cardRadius).fill(Color.woodInk).offset(x: 5, y: 5))
+    .modifier(HomeCard(wide: wide))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("look-backyard")
   }
+}
 
-  @ViewBuilder private func botFace(_ level: String) -> some View {
+/// The big gold button of Home's card.
+struct BigGo: View {
+  let word: String
+  let wide: Bool
+  let action: () -> Void
+  var body: some View {
+    Button(action: action) {
+      Text(word)
+        .font(displayFont(wide ? 34 : 28, relativeTo: .title)).foregroundStyle(Color.woodOnGold)
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity, minHeight: wide ? 72 : 60)
+        .background(Color.woodGold, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+        .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
+        .background(RoundedRectangle(cornerRadius: TW.controlRadius).fill(Color.woodInk).offset(x: 5, y: 5))
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(HomePress(leads: true))
+  }
+}
+
+/// The day's chip line at a card's foot.
+struct HomeChipLine: View {
+  let model: GameModel
+  let paid, of: Int?
+  var body: some View {
+    let who = model.homeWho
+    if let line = HomeTabs.chipLine(who, paid: paid, of: of) {
+      if who == .out {
+        Button {
+          model.accountSheet = .signIn
+        } label: {
+          Text(line).font(bodyFont(14, .bold, relativeTo: .footnote)).underline().foregroundStyle(Color.woodInk)
+            .multilineTextAlignment(.center)
+            .frame(minHeight: TW.touch).contentShape(Rectangle())
+        }
+        .buttonStyle(.gamePlain)
+        // a finger's height, on a line that stands as close as the web's
+        .padding(.vertical, -10)
+        .accessibilityIdentifier("look-chipline")
+      } else {
+        HStack(spacing: 6) {
+          ChipArt(size: 22)
+          Text(line).font(bodyFont(14, .bold, relativeTo: .footnote)).foregroundStyle(Color.woodInk)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("look-chipline")
+      }
+    }
+  }
+}
+
+/// The paper of Home's card.
+struct HomeCard: ViewModifier {
+  let wide: Bool
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: wide ? 14 : TW.cardRadius)
+    content
+      .padding(wide ? 18 : 16)
+      .background(Color.woodPaper, in: shape)
+      .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
+      .background(shape.fill(Color.woodInk).offset(x: 5, y: 5))
+  }
+}
+
+struct BotFace: View {
+  let level: String
+  @Environment(\.displayScale) private var scale
+  var body: some View {
     Group {
       if let image = Art.bot(level, points: 52, scale: scale) ?? Art.bot("club", points: 52, scale: scale) {
         Image(decorative: image, scale: 1).resizable().interpolation(.high)
@@ -1093,7 +1249,9 @@ private struct BackyardCard: View {
 }
 
 /// A pressed plate moves down into its shadow.
-private struct PressDown: GameButtonStyle {
+struct HomePress: GameButtonStyle {
+  /// Home's own PLAY has the focus first.
+  var leads = false
   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
     configuration.label.offset(x: configuration.isPressed ? 2 : 0, y: configuration.isPressed ? 2 : 0)
   }
@@ -1101,6 +1259,7 @@ private struct PressDown: GameButtonStyle {
 
 /// One way more to play: its icon and word (wide, its line too).
 private struct PlayTile: View {
+  /// friend, practice, watch or how: the web's Lucide line drawings (tile-<icon>)
   let icon: String
   let word: String
   let line: String
@@ -1119,11 +1278,7 @@ private struct PlayTile: View {
             Spacer(minLength: 0)
           }
           .padding(.horizontal, 14).padding(.vertical, 10)
-          #if targetEnvironment(macCatalyst)
-          .frame(maxWidth: .infinity, minHeight: 80, maxHeight: .infinity)
-          #else
           .frame(maxWidth: .infinity, minHeight: 64)
-          #endif
         } else {
           VStack(spacing: 6) {
             symbol
@@ -1131,7 +1286,8 @@ private struct PlayTile: View {
               .lineLimit(2).minimumScaleFactor(0.7)
           }
           .padding(.horizontal, 6).padding(.vertical, 10)
-          .frame(maxWidth: .infinity, minHeight: 88)
+          // a row's tiles are as tall as the one whose word takes two lines
+          .frame(maxWidth: .infinity, minHeight: 88, maxHeight: .infinity)
         }
       }
       .foregroundStyle(Color.woodInk)
@@ -1140,14 +1296,14 @@ private struct PlayTile: View {
       .background(RoundedRectangle(cornerRadius: TW.cardRadius).fill(Color.woodInk).offset(x: 3, y: 3))
       .contentShape(Rectangle())
     }
-    .buttonStyle(PressDown())
+    .buttonStyle(HomePress())
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(word)
     .accessibilityHint(line)
     .accessibilityAddTraits(.isButton)
   }
   private var symbol: some View {
-    Image(systemName: icon).font(.system(size: 24, weight: .semibold)).frame(width: 28, height: 28)
+    Image("tile-\(icon)").resizable().frame(width: 28, height: 28)
       .accessibilityHidden(true)
   }
 }

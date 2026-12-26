@@ -43,6 +43,22 @@ import Testing
     #expect(PickFilter.tv.contains(.near) == false && PickFilter.tv.count == 9)
   }
 
+  /// The web's `FILTERS` and `FILTERS_SHOWN` (src/net/pitch-list.js): three in the joined
+  /// bar, the rest in MORE's card, and MORE says the one of its own that is picked.
+  @Test func threeFiltersInTheBarAndTheRestUnderMore() {
+    #expect(PickFilter.allCases.map(\.rawValue) == ["all", "playing", "yours", "need", "following", "played", "house", "near", "new", "scene"])
+    #expect(PickFilter.bar == [.all, .playing, .yours])
+    #expect(PickFilter.more == [.need, .following, .played, .house, .near, .new, .scene])
+    #expect(PickFilter.bar.map(\.words) == ["All", "Playing", "Yours"])
+    #expect(PickFilter.more.map(\.words) == ["Need players", "Following", "Played on", "House", "Near me", "New", "By scene"])
+    #expect(PickFilter.bar.allSatisfy { !$0.isMore } && PickFilter.more.allSatisfy(\.isMore))
+    #expect(PickFilter.moreWords(.all) == "More" && PickFilter.moreWords(.yours) == "More")
+    #expect(PickFilter.moreWords(.near) == "Near me" && PickFilter.moreWords(.scene) == "By scene")
+    #expect(PickWords.moreTitle == "More filters")
+    // the TV's column keeps the same order without Near me
+    #expect(PickFilter.tv.prefix(4) == [.all, .playing, .yours, .need])
+  }
+
   @Test func aWideScreensCardSaysWhatTheLineLeavesOut() throws {
     func card(_ json: String) throws -> PitchRow.Card {
       try row(json).card(sceneName: Self.sceneName, now: now, calendar: cal)
@@ -95,8 +111,9 @@ import Testing
     #expect(try line(#""scene":"beach","pin":true,"why":"friends","players":2,"friends":[{"name":"Sam"}]"#) == "Beach · PIN · Sam playing")
     #expect(try line(#""scene":"day","house":"club","why":"house","players":1"#) == "Park · House · Club · 1 playing")
     #expect(try line(#""scene":"mars","why":"need","free":1,"mode":"open","players":1"#) == "Mars · needs 1 more · Open")
+    #expect(try line(#""scene":"mars","why":"need","free":10,"mode":"open","players":2,"state":"playing""#) == "Mars · 2 playing · Open")
     #expect(try line(#""scene":"day","why":"played","playedAt":\#(day(2))"#) == "Park · you played here · 2 days ago")
-    #expect(try line(#""scene":"tournament","why":"busy","watchers":40,"players":4"#) == "Tournament · 40 watching")
+    #expect(try line(#""scene":"tournament","why":"busy","watchers":40,"players":4"#) == "Tournament · 4 playing · 40 watching")
     let fades = Int((now.timeIntervalSince1970 + 8.5 * 86_400) * 1000)
     #expect(try line(#""scene":"mars","why":"yours","mine":true,"fadesAt":\#(fades)"#) == "Mars · fades in 9 days")
     let iso = ISO8601DateFormatter().string(from: now.addingTimeInterval(8.5 * 86_400))
@@ -142,6 +159,9 @@ import Testing
     #expect(PickEmpty.of(.playing).text == "A house pitch always has a seat.")
     #expect(PickEmpty.of(.yours).make)
     #expect(PickEmpty.of(.all, q: "zzq").title == "No pitch called \"zzq\".")
+    // a friend's code typed in whole offers its pitch; a name that could be one does not
+    #expect(PickEmpty.of(.all, q: "K7Q2 XBM4 9HFT") == PickEmpty(title: "Pitch K7Q2XBM49HFT", text: nil, code: "k7q2xbm49hft"))
+    #expect(PickEmpty.of(.all, q: "backyard 2").code == nil)
     for f in [PickFilter.yours, .following, .played] {
       let e = PickEmpty.of(f, signedIn: false)
       #expect(e.signIn && e.title.hasPrefix("Sign in"))
@@ -325,4 +345,11 @@ private actor PageCounter {
   #expect(await clock.until { list.total == 2 })
   let asked = await counter.count
   #expect(list.q == "map" && asked == 2)
+}
+
+@Test func aTypedCodeIsAHousesWhicheverCopyTheListNames() {
+  #expect(PitchList.sameHouse("kubbhaus2beg24", "kubbhaus2beg"))
+  #expect(PitchList.sameHouse("kubbhaus2beg", "kubbhaus2beg25"))
+  #expect(!PitchList.sameHouse("kubbhaus2cub", "kubbhaus2beg"))
+  #expect(!PitchList.sameHouse("kubbhaus2beg", "kubbhaus2beg2"))
 }

@@ -99,7 +99,7 @@ struct ReportCard: View {
     // an iPad's: the web's .report, min(560px, 100%), centred; a phone keeps its whole
     // width, as before. SEND and CANCEL are the card's pinned button row, so on a phone
     // on its side (about 390 pt tall) they stay in view while the rows above them scroll
-    CardScreen(width: UIDevice.current.userInterfaceIdiom == .pad ? 560 : 760) {
+    CardScreen(width: UIDevice.current.largeScreen ? 560 : 760) {
       VStack(alignment: .leading, spacing: 12) {
         Text(gameText("Send feedback")).cardTitle()
         if sent {
@@ -137,6 +137,7 @@ struct ReportCard: View {
           }
           HStack {
             Button(sending ? gameText("SENDING…") : gameText("SEND"), action: send).disabled(sending || !ready)
+              .buttonStyle(WoodButton(accent: true))
             Button(gameText("CANCEL"), action: close).disabled(sending)
           }.buttonStyle(WoodButton())
         }
@@ -277,11 +278,11 @@ private struct ReportField: View {
   @Environment(\.cardShort) private var short
 
   var body: some View {
-    VStack(alignment: .leading) {
-      Text(label).font(.subheadline.bold())
+    VStack(alignment: .leading, spacing: 4) {
+      Text(label).labelStyle()
       if let hint { Text(hint).font(bodyFont(14, relativeTo: .footnote)) }
       TextField("", text: $value, axis: .vertical).lineLimit(short ? 1...3 : lines)
-        .textFieldStyle(.roundedBorder).focused(typing, equals: label).accessibilityLabel(label)
+        .cardField(bodyFont(16, relativeTo: .body), tall: short ? 48 : 72).focused(typing, equals: label).accessibilityLabel(label)
         .accessibilityHint(hint ?? "").disabled(sending)
         .onChange(of: value) { _, text in
           if text.unicodeScalars.count > limit {
