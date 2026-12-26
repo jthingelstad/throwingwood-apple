@@ -275,8 +275,13 @@ public enum UpdateState: Equatable, Sendable {
 
   /// About four asks a day at most.
   public static let every: TimeInterval = 6 * 60 * 60
-  /// After an ask that failed (offline, or a file it could not read).
+  /// After an ask that failed (offline, or a file it could not read), once a file was read.
   public static let retry: TimeInterval = 30 * 60
+  /// How long the app waits before each new ask while no file was ever read: 15 s, twice
+  /// as long each time, `retry` at most.
+  public static func firstWait(_ failures: Int) -> TimeInterval {
+    min(retry, 15 * pow(2, Double(min(max(failures, 0), 10))))
+  }
   static let keptKey = "update.versions"
   static let askedKey = "update.askedAt"
   static let answeredKey = "update.answeredAt"
@@ -322,7 +327,9 @@ public enum UpdateState: Equatable, Sendable {
     let asked = store.double(forKey: Self.askedKey)
     // a clock set back makes every gap negative: ask again then
     let fresh = answered > 0 && t - answered >= 0 && t - answered < Self.every
-    let recent = asked > 0 && t - asked >= 0 && t - asked < Self.retry
+    // with no file ever read (a first launch offline) there is no wait: Sign in and the
+    // rest of the social parts show only once it is
+    let recent = settings != nil && asked > 0 && t - asked >= 0 && t - asked < Self.retry
     guard !asking, !fresh, !recent else { return false }
     asking = true
     defer { asking = false }

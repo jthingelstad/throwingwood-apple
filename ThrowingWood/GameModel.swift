@@ -147,6 +147,8 @@ import UIKit
       syncEmotes()
     }
   }
+  /// Asks for the settings file again while none was ever read (UpdateCards.swift).
+  @ObservationIgnored var firstSettings: Task<Void, Never>?
   /// The device's sign-in (Account.swift; 2.1), shown only while `social.accounts` is on.
   private static func sessionStore() -> any AccountSessionStore {
     #if DEBUG && targetEnvironment(macCatalyst)
