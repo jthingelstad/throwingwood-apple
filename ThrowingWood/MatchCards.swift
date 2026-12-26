@@ -731,7 +731,7 @@ struct MatchScreen: View {
       people = s.people
       me = s.me
     } else if let replay = model.replay {
-      let s = EndSides.watched(teams: SeatWords.shownTeams(n.teams, level: replay.botLevel))
+      let s = EndSides.watched(teams: n.teams, level: replay.botLevel)
       people = s.people
     } else if bots != nil {
       for x in ["A", "B"] { people[x] = [EndPerson(name: n.teams?[x] ?? "", face: .guest, kind: .member(id: x, card: nil))] }

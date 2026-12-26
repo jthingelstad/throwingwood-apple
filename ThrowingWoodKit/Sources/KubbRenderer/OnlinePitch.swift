@@ -1633,6 +1633,8 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// engine's names, never the "Club Bot" shown on screen, which history's name check
   /// would refuse.
   public func sideName(_ side: String) -> String { matchSideName(side, shown: false) }
+  /// A side's name as the match's screen shows it: "Club Bot" for the bot.
+  public func shownName(_ side: String) -> String { matchSideName(side) }
   /// The face beside a side's name: its first player's, or the bot's.
   func sideFace(_ side: String) -> PitchFace? {
     let m = controller.match
