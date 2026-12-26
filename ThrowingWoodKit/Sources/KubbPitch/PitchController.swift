@@ -2501,7 +2501,7 @@ import KubbEngine
     static func due(_ grant: JSONNode?, n: Int, seq: Int, now: Int, own: String?,
                         watching: Bool, kind: String?, turn: String?, attacker: String?) -> Recovery? {
       guard !watching, let own, own == "A" || own == "B", let turn, turn == (own == "A" ? "B" : "A"),
-        kind == "throw" || kind == "variant", attacker == turn, grant?["n"]?.int == n,
+        kind == "togo" || (kind == "throw" || kind == "variant") && attacker == turn, grant?["n"]?.int == n,
         grant?["seq"]?.int == seq, let at = grant?["claim"]?.int, at > 0, now >= at else { return nil }
       return .overdue(n: n, seq: seq, side: turn)
     }
@@ -2523,13 +2523,20 @@ import KubbEngine
       let n = matchNumber, let current = try? JSONNode.parse(need) else { return nil }
     let kind = current["kind"]?.string
     if kind == "togo" {
-      guard let side = playingSide, let round = current["round"]?.int,
+      guard let side = playingSide, current["resignPending"]?.string == nil else { return nil }
+      if let round = current["round"]?.int,
         current["blind"]?["committed"]?[side]?.bool == true, current["thrown"]?[side]?.bool != true,
-        current["resignPending"]?.string == nil,
         ["A", "B"].allSatisfy({ current["thrown"]?[$0]?.bool == true ||
           current["blind"]?["committed"]?[$0]?.bool == true || current["throwers"]?[$0]?["cpu"]?.bool == true }),
-        revealsMatch != n || (heldReveals[side] == nil && reveals[side] == nil) else { return nil }
-      return .lost(n: n, round: round, side: side)
+        revealsMatch != n || (heldReveals[side] == nil && reveals[side] == nil) {
+        return .lost(n: n, round: round, side: side)
+      }
+      // the throw for first is waited for like any other: the pitch gives a time only to the
+      // side that waits, and the one waited for has not thrown (the web's `longSide`)
+      let other = side == "A" ? "B" : "A"
+      guard current["thrown"]?[other]?.bool != true else { return nil }
+      return .due(pitch.lastJoin?["match"], n: n, seq: sequence, now: pitch.serverMS, own: side,
+                  watching: observing, kind: kind, turn: other, attacker: nil)
     }
     guard let grant = pitch.lastJoin?["match"], let at = grant["claim"]?.int, pitch.serverMS >= at,
       grant["n"]?.int == n, grant["seq"]?.int == sequence, let snap = match?["snap"]?.string,
@@ -2553,6 +2560,8 @@ import KubbEngine
       other = id
     }
     var fields: [(String, JS)] = [("type", .string("resign")), ("side", .string(side))]
+    // before the throw for first is decided only `now` ends the match at once (PROTOCOL §4e)
+    if other != nil, try call("need")["kind"]?.string == "togo" { fields.append(("now", .bool(true))) }
     if let at { fields.append(("at", at)) }
     let action = JS.object(fields).json
     let result = try call("applyFrom", checkedApply(action, from: other ?? pitch.you, check: false))
