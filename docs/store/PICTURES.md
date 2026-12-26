@@ -33,6 +33,9 @@ search result shows, so they are the new games.
 | 9 | Locker (**not play**) | | The new games' emotes in view | 18 new emotes, bought with chips the game pays | `locker` | 18 new emotes |
 | 10 | Badges (**not play**) | | The new games' badges in view | 26 new badges | `badges` | 26 new badges |
 
+Wanted beside these: **the tutorial** at a mark, with its words, in the Park (Jamie, 2026-12-25). Draft
+caption: "Learn the throw in a minute". The script has no shot of it yet. It would take the place of 6 or 9.
+
 Spares, for swapping in: `double-beach`, `double-neon`, `double-mars`, `double-snow`, `double-night`
 (Camping), `double-court`, `double-tournament`, `double-bw`, `double-day`, `power-power`,
 `baseball-power`, `race-run`, `many-run`.
