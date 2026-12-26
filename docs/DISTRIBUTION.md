@@ -118,6 +118,13 @@ App Store Connect processing separately. Submitting for review is a separate ste
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 4.0.0 build 1038 (2026-12-26)**: iPhone and iPad, Apple TV and the Mac, all from
+  `591e5045` (engine 4.1.6, with 3.3.4 and 3.2.2 beside it), after one full release suite with
+  Apple TV's tests required. What to Test set, added to the Beta group and submitted to Beta App
+  Review at 1:45 AM (iPhone and iPad), 1:48 AM (Apple TV) and 1:52 AM Central (the Mac), at the
+  owner's word. The first 4.0 for outside testers: 1034 (`e459ae90`, 2026-12-24) went to the
+  Internal group only, without Apple TV. `main` stays at this commit while it may become the
+  store build; fixes go to `integration/4`.
 - **TestFlight 3.3.0 build 962 (2026-12-20)**: iPhone and iPad, Apple TV and Vision Pro,
   from `671d9f7f` (engine 3.3.0 with 3.2 beside it), uploaded with
   `scripts/testflight.sh --all --external`, and the Mac with `--mac` (internal only), at the
