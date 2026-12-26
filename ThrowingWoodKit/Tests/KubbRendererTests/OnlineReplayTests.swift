@@ -42,6 +42,8 @@ import Testing
     try #require(replay.ended)
   }
 
+  // SoloReplay.reviewMatch is a Debug build's alone (SoloReplayReview.swift)
+  #if DEBUG
   @Test func aKeptGamePlaysToItsOwnEnd() async throws {
     let match = try SoloReplay.reviewMatch(appVersion: "test")
     let replay = try await open(answer(match))
@@ -70,15 +72,18 @@ import Testing
     try replay.back()
     #expect(replay.info.i == 0 && replay.playing && !replay.ended)
   }
+  #endif
 
   /// The UI test's local answer (ThrowingWoodUITests/Fixtures/online-replay.json) plays on
   /// an engine this build carries. When its engine is dropped, make it again:
   /// REPLAY_FIXTURES=<folder> swift test --filter "OnlineReplayTests|ModeReplayTests".
   @Test func theScreenTestsAnswerPlays() async throws {
+    #if DEBUG
     if let folder = ProcessInfo.processInfo.environment["REPLAY_FIXTURES"] {
       try answer(SoloReplay.reviewMatch(appVersion: "test"))
         .write(toFile: folder + "/online-replay.json", atomically: true, encoding: .utf8)
     }
+    #endif
     let file = URL(filePath: #filePath).deletingLastPathComponent()
       .appending(path: "../../../ThrowingWoodUITests/Fixtures/online-replay.json")
     let replay = try await open(String(contentsOf: file, encoding: .utf8))
@@ -86,6 +91,7 @@ import Testing
     replay.close()
   }
 
+  #if DEBUG
   @Test func whatDoesNotPlaySaysWhy() async throws {
     let match = try SoloReplay.reviewMatch(appVersion: "test")
     #expect(await refusal(try answer(match, engine: "0.1.0")) == .old)
@@ -131,4 +137,5 @@ import Testing
     #expect(emotes.places.isEmpty)
     replay.close()
   }
+  #endif
 }
