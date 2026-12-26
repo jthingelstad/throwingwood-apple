@@ -33,103 +33,113 @@ Kubb: Throwing Wood
 
 The lawn game, in your hand
 
-## iPhone and iPad, 3.2.0
+## iPhone and iPad, 4.0.0
 
-The iOS 3.2.0 version in App Store Connect holds these drafts, not submitted. It was the
-3.1.0 draft, renumbered on 2026-12-17 (Apple deletes only a platform's first version).
+The 4.0 text, led by the four games (Jamie, 2026-12-25: "This 4.0 release is all modes!!").
+Nothing here has been entered in App Store Connect. What 3.2.0 and 3.3.0 said is in git.
 
 ### Promotional text
 
-170 · 154 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
-**Check:** The version and throw refer to 3.2. Verify the offered modes on the release service.
+170 · 158 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 
-Throwing Wood 3.2: a new throw where timing is everything, emotes to send your friends and pitches of your own. Play a bot now, or send a friend the link.
+Four games now, in seven languages. Baseball Kubb, Speed Kubb and Power Kubb join Kubb, with a new three-tap throw. Play a bot or a friend. No account needed.
 
 ### Description
 
-4,000 · 2,089 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
-**Check:** The hand replaces the ring on new games. Check the first lesson, levels, scenes and the distinction between ordinary Quick Pitches and shared modes. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number.
+4,000 · 3,149 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+**Check:** Power Kubb is labelled Preview in the app (Jamie, 2026-12-26), and this text says its moves may change without using the word. The Mac is named: true once the Mac version is on sale.
 
-Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch in your hand. Slide to set your arc, from a high lob to a low, hard drive, and your tilt. Then tap THROW: the ring swings back on its own, tap in the stripes for power, and tap on the solid mark to let go. The game tells you if you were early, on time or late, and a drag on the pitch gives you a close look to aim between two kubbs. Timing makes the throw, and real physics does the rest.
+Four games. One throw. Kubb: Throwing Wood puts the lawn game in your hand, and now there are four ways to play it.
 
-Play a bot at Beginner, Club or Pro as much as you like, no account needed: the Backyard is one tap from PLAY. Start a Quick Pitch and send its link: friends join from an iPhone, an iPad, an Apple TV or a web browser at play.throwingwood.com, and every throw is the same on every screen. Fill out either team with bots at their own levels.
+KUBB is where you start: Six batons. Ten kubbs. One king. Knock down your opponent's wooden blocks before you topple the king.
 
-Sign in, if you like, for a profile, badges and pitches of your own. Make a pitch that lasts: pick its scene, who can join and an optional PIN, and name it. Your pitches keep their games, their regulars and a tag like #K7QM3RXT that finds them. Follow a pitch to hear when players arrive, see who is playing now, and find open pitches near you.
+BASEBALL KUBB is kubb in innings. You get six batons and three strikes. Every baseline kubb is a run, and the king is one more. Play six to nine innings at the Ballpark.
 
-Signed in, your first five matches each day earn chips. Spend them in the Shop on emotes, pick eight favorites in your Locker, and send them anytime in a match, each with its own sound. Chips are never bought.
+SPEED KUBB has no turns. In King Race, you and one opponent throw at the same time, each on your own pitch, and the first to topple the king wins. In Kubb 99, eight pitches play at once and every kubb you knock down flies to a rival. Three cracks and you are out. The last one standing wins.
 
-Nine scenes, each its own place, ground, kubb set and sounds: the Park, the Beach's loose sand, Camping under the full moon, a Tournament field with matches going on around you, the Court's foam mat inside low boards, Snow among the pines, the black and white of the original handheld game, Techno's grid of light and Mars, with its own gravity and rocks on the pitch. Raise your field kubbs, place the punishment kubbs, and read the finished game back on its score sheet in Planet Kubb notation.
+POWER KUBB turns good throws into power, and power into moves. Throw a baton twice as long, drop a boulder in their way, shield a kubb or set off a Bomb Baton. Power is earned in the game and never bought. This one is new, so its moves and prices may still change.
+
+A NEW THROW works in all four. Aim, then three taps: THROW, POWER at the white mark and RELEASE at the gold one. Timing makes the throw, and real physics does the rest.
+
+NEW TO KUBB? A short tutorial teaches the throw. The swing waits for you at each mark, then you make the same throw for real. Skip it if you like, and find it again in Practice.
+
+SEVEN LANGUAGES. The whole game, its rules and its tutorial speak English, Swedish, German, Spanish, Danish, French and Dutch. It follows your device, or choose your own in Settings.
+
+Play a bot at Beginner, Club or Pro as much as you like, no account needed. Finish your first game and the other three open.
+
+Or play with friends. Send a link and they join from an iPhone, an iPad, a Mac or a web browser at play.throwingwood.com, and every throw is the same on every screen. Up to six a side play Kubb, up to eight play Kubb 99, and bots fill the empty places. Done with one game? Play something else, and everyone comes along. With an Apple TV, the TV is the pitch: scan its code and throw from your phone.
+
+One account for every game. Sign in, if you like, with your email or with Apple, for a profile, badges and pitches of your own. Make a pitch that lasts: pick its scene, who can join and an optional PIN, and name it. Your pitches keep their games, their regulars and a tag like #K7QM3RXT that finds them.
+
+Signed in, every game pays chips and has badges to earn, 26 of them for the new games. Spend chips in the Shop on emotes, with 18 made for baseball, speed and power. Pick eight favorites in your Locker and send them anytime in a match, each with its own sound. Chips are never bought.
+
+Kubb has nine scenes, each with its own ground, kubbs and sounds: the Park, the Beach's loose sand, Camping under the full moon, a Tournament field, the Court's foam mat, Snow among the pines, the black and white of the original handheld game, Techno's grid of light and Mars, with its own gravity. The other games have places of their own: the Ballpark, the Speedway and the Forge.
 
 Names are made from the game's own words, or typed by a signed-in player and checked to keep the game family friendly. No ads, no tracking.
 
-
 ### Keywords
 
-100 · 92 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
+100 · 100 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 
-`kubb,lawn game,baton,king,viking chess,backyard,throw,timing,multiplayer,badges,pitch,emotes`
+`kubb,lawn game,baton,viking chess,backyard,throw,multiplayer,baseball,race,party,friends,family,bots`
 
-### What's New in 3.3.0
+### What's New in 4.0.0
 
-4,000 · 913 now · **Approved** by Jamie, 2026-12-23, as an agent drafted it at his request.
+4,000 · 2,007 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+**Check:** "Played before? All four are open" rests on a throw made before 4.0, or games on the account. Confirm it by updating a 3.3 install. The Mac paragraph is true only once the Mac version is on sale.
 
-Sign in with Apple. Make a player in a tap, or link Apple to the one you have in Settings. You can hide your email, and add a second address as another way back in.
+Four games now! Kubb is still where you start, and three more use the same wood and the same throw.
 
-Kubb Stacking. Turn it on in the options for the Backyard or a pitch of your own. When thrown kubbs touch in the opposing half, they stand together as a stack where they landed, so they are easier to knock down.
+Baseball Kubb. Kubb in innings: six batons, three strikes, and every baseline kubb is a run. The king is one more. Play six to nine innings at the Ballpark.
 
-A better look at your drill. The yellow spot shows where your kubb first lands, and dots show its flight.
+Speed Kubb. Nobody takes turns. Race one opponent to the king in King Race, or be the last one standing of eight in Kubb 99, where every kubb you knock down flies to a rival.
 
-Bots send emotes. They react to the big moments, and they answer yours.
+Power Kubb. Your throws earn power. Spend it on eight moves, like a baton twice as long, a boulder in their way or a baton that goes off where it stops. It is new, so moves and prices may still change.
 
-Steadier games online. A throw made just as your connection drops still counts when you are back, and the game tells you when it is reconnecting.
+Played before? All four are open. New here? Finish one game of Kubb and the others open.
 
-On iPad, Pitches is a grid of cards. Every badge has a new picture, larger text keeps every word, and VoiceOver can throw in practice.
+A whole new throw. A hand swings the baton. Tap THROW, tap POWER at the white mark, tap RELEASE at the gold one. It works the same in every game.
 
-Friends on 3.2 can still join you. Kubb Stacking needs everyone on 3.3.
+Learn to play. A new tutorial teaches the throw: the swing waits for you at each mark, then you make the same throw for real. It is in Practice whenever you want it again.
 
-### What's New in 3.2.0
+Seven languages. The game now speaks Swedish, German, Spanish, Danish, French and Dutch as well as English. It follows your device, or choose in Settings.
 
-4,000 · 1,438 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
-**Check:** The 3.2 features and online version list belong to that release. Confirm the modes, Power Beta label and available languages against the build.
+Play every game with friends, with or without an account. Send the link, and they can join in a browser too. When you are done, pick Play something else and everyone moves to the next game together.
 
-A fresh new look. The game opens on PLAY in the park, with a bot in the Backyard one tap away. Tabs take you to Pitches and PLAY, and once you sign in, your Locker, Badges and You.
+18 new emotes and 26 new badges. Strike three, walk-off, supercharged, false start: there is one for every big moment in the new games. Every game pays chips to spend on them.
 
-A new way to throw. Tap THROW and the ring swings back on its own. Tap in the stripes for power, then on the solid mark to let go, and the game tells you if you were early, on time or late. Slide ARC to set how high the baton leaves your hand, and TILT to set its angle. Drag on the pitch for a close look at the wood, then let go to keep your exact aim, even between two kubbs.
+One account for all of it. Sign in with your email or with Apple, and your player, chips, emotes and badges are the same in every game and on every device.
 
-Truer wood. The kubbs, the king and the batons have rounded edges, and a short throw drives low and hard into a group.
+Now on the Mac. The whole game, with a mouse, a trackpad or the keyboard, and the same account.
 
-Sign in with your email, if you like, for a profile, badges and pitches of your own. Make a pitch that lasts: its scene, who can join, an optional PIN and a name you can type. Follow a pitch to hear when players arrive. No account? Start a Quick Pitch and send the link.
+Apple TV is now the pitch for the whole room. Scan its code and throw from your phone.
 
-Chips and emotes. Signed in, your first five matches each day earn chips. Spend them in the Shop on emotes, pick eight favorites in your Locker, and send them anytime, with sound. Emotes take over from HOLLER.
-
-Every player, pitch and game has a tag like #K7QM3RXT. Topple the king and the pitch shakes: KING! Replay a match against the bots from its end card. New players start against the Beginner Bot. Kid mode is gone.
-
-To play online, everyone needs 3.2 or play.throwingwood.com.
+Kubb still plays with friends on 3.2 and 3.3. The other games need 4.0 or a browser.
 
 ### Notes for App Review
 
-4,000 · 2,637 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
-**Check:** The ring instructions are for 3.2. Check the two timing marks, the review account’s access to shared modes, sign-in and language settings. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number.
+4,000 · 2,883 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+**Check:** Walk through every step on the build that is submitted, signed out and signed in.
 
+Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. Version 4.0 adds three more games and a new way to throw.
 
+An account is optional. Every game can be played against a bot with no account. To see the account features, tap Sign in in the top bar and use Sign in with Apple, or any email address you can read: a six-digit code arrives in a few seconds. DELETE ACCOUNT, at the end of Settings (the gear in the top bar), deletes it.
 
-Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king.
+How to throw: drag on the pitch to aim. Tap THROW, tap again for POWER as the hand reaches the white mark, and again for RELEASE at the gold mark. The first game opens a short lesson, which you can skip.
 
-An account is optional. PRACTICE and PLAY against a bot (the Backyard, on the PLAY tab) work offline with no account. To see the account features, tap Sign in in the top bar and use any email address you can read: a six-digit code arrives in a few seconds. DELETE ACCOUNT, at the end of Settings (the gear in the top bar), deletes it.
+The other games: a new player sees them locked on the PLAY tab. Finish one game of Kubb and Baseball Kubb, Speed Kubb (King Race and Kubb 99) and Power Kubb open. Swipe between them on PLAY. Power Kubb is complete and playable. The app labels it Preview because its moves and their prices may still change.
 
-How to throw: tap THROW and the ring swings back on its own. Tap again in the stripes for power, and again on the solid mark to let go. Slide on ARC or TILT to change them. Two fingers move where you stand. Drag on the pitch for a close look to aim.
+Online play without an account: on the Pitches tab, tap NEW PITCH and start a Quick Pitch, then share its link. To play the other side yourself, open the link in a web browser (https://play.throwingwood.com) or on a second device, or add bots, so one device is enough for a whole match. In the lobby, Play something else moves everyone to another game.
 
-Online play without an account: on the Pitches tab, tap NEW PITCH. It is a Quick Pitch; share its link. To play the other side yourself, open the link in a web browser (https://play.throwingwood.com) or on a second device, or add bots to either team, so one device is enough for a whole match.
+Signed in, NEW PITCH makes a pitch that lasts: a scene, who can join, an optional PIN, and a name, which you may type. PULL UP STAKES on its card takes it down. FOLLOW a pitch to be told when players arrive (the app asks for notifications then, never at launch).
 
-Signed in, NEW PITCH makes a pitch that lasts: a scene, who can join, an optional PIN, and a name, which you may type. A pitch's card shows its games and regulars, and PULL UP STAKES takes it down. FOLLOW a pitch to be told when players arrive (the app asks for notifications on the first FOLLOW, never at launch). Badges are given at the end of a game. Every player, pitch and game has a tag like #K7QM3RXT: COPY copies it and Find by tag looks one up.
+Chips and emotes: a signed-in player earns chips, an in-game balance, by finishing games. Each game has its own number of matches a day that pay. There are no in-app purchases and chips cannot be bought. Chips buy emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a sound. Power in Power Kubb is a score inside one game: it is earned and spent there and is not kept.
 
-Chips and emotes: a signed-in player's first five matches a day earn chips, an in-game balance. There are no in-app purchases and chips cannot be bought. Chips buy emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a sound, sent from the emote button in a match.
-
-Player content: the only text a player writes that others see is a name, their own or a pitch's, and only when signed in. Each typed name is checked before it is kept: fixed rules (no links, emails or handles), a word list, then Claude, an AI from Anthropic, which is sent the name alone. A name that fails is refused, with names close to it offered. Guests and Quick Pitches have names made from the game's own words. Messages between players are emotes only, a fixed set of pictures. Send feedback goes privately to the developer.
+Player content: the only text a player writes that others see is a name, their own or a pitch's, and only when signed in. Each typed name is checked before it is kept: fixed rules (no links, emails or handles), a word list, then Claude, an AI from Anthropic, which is sent the name alone. A name that fails is refused. Guests and Quick Pitches have names made from the game's own words. Messages between players are emotes only, a fixed set of pictures. Feedback goes privately to the developer.
 
 Location: asked only when you tap USE MY LOCATION, for pitches near you; reduced accuracy, and rounded before it leaves the phone.
 
-This record also carries the Apple TV and Apple Vision Pro apps, each with notes of its own.
+This record also carries the Mac, Apple TV and Apple Vision Pro apps, each with notes of its own.
 
 Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/privacy/
 
@@ -137,83 +147,88 @@ Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/priva
 
 The Mac's first App Store version. The macOS record in App Store Connect still says 3.2.0
 and holds the iPhone's 3.2 promotional text, keywords and review notes, no description and
-no build. Nothing below has been entered there. Sentences that are true on a Mac are
-Jamie's from the iPhone listing. The rest, and the choice of what to say, is an agent's.
-What the release still needs is [MAC-RELEASE.md](MAC-RELEASE.md). The name and subtitle are
-the app's, shared with the other platforms.
+no build. Nothing below has been entered there. What the release still needs is
+[MAC-RELEASE.md](MAC-RELEASE.md). The name and subtitle are the app's, shared with the
+other platforms.
 
 ### Promotional text
 
-170 · 141 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve.
+170 · 169 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 
-Kubb on your Mac. Aim with the mouse or the arrow keys, throw on three clicks, and time the marks. Play a bot now, or send a friend the link.
+Four games on your Mac: Kubb, Baseball Kubb, Speed Kubb and Power Kubb. Aim with the mouse or the keys, and throw on three clicks. Play a bot, or send a friend the link.
 
 ### Description
 
-4,000 · 2,531 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve.
-**Check:** Before submission, confirm on the release service that every player gets Baseball, Speed and Power Kubb after a first finished game, that Power Kubb is still a beta, and that a paired controller works on the signed build. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number.
-**Check:** 4.0 also speaks Danish, French and Dutch. The line that lists the languages names four.
+4,000 · 3,374 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+**Check:** Confirm a paired controller on the signed build before the text names it. The word Preview is left out on purpose, as on the iPhone.
 
-Six batons. Ten kubbs. One king. Kubb is the lawn game of knocking down your opponent's wooden blocks before you topple the king, and Throwing Wood puts the pitch on your Mac. Drag or use the arrow keys to aim. Then click for THROW, click for POWER at the white mark, and click for RELEASE at the gold mark. Timing makes the throw, and real physics does the rest. A short first lesson shows you how, and you can skip it.
+Four games. One throw. Kubb: Throwing Wood puts the lawn game on your Mac, and there are four ways to play it.
 
-Play with a mouse, a trackpad, the keyboard or an extended game controller. Set the arc and the baton's tilt or spin, and step along the line to find your angle. Play in a window or in full screen. The Game menu has a shortcut for each command, and Controls & Timing has a timing check for the display you play on.
+KUBB is where you start: Six batons. Ten kubbs. One king. Knock down your opponent's wooden blocks before you topple the king.
 
-Play a bot at Beginner, Club or Pro as much as you like, no account needed: the Backyard is one click from PLAY. Start a Quick Pitch and send its link: friends join from a Mac, an iPhone, an iPad, an Apple TV or a web browser at play.throwingwood.com, and every throw is the same on every screen. Fill out either team with bots at their own levels.
+BASEBALL KUBB is kubb in innings. You get six batons and three strikes. Every baseline kubb is a run, and the king is one more. Play six to nine innings at the Ballpark.
 
-More ways to play open on PLAY after your first finished game. Baseball Kubb runs six to nine innings. Speed Kubb has King Race, against a bot or a friend, and Kubb 99, where you face seven bots. Power Kubb, in beta, has moves you pay for with Power you earn in that game.
+SPEED KUBB has no turns. In King Race, you and one opponent throw at the same time, each on your own pitch, and the first to topple the king wins. In Kubb 99, eight pitches play at once and every kubb you knock down flies to a rival. Three cracks and you are out. The last one standing wins.
 
-Sign in, if you like, with your email or with Apple, for a profile, badges and pitches of your own. Make a pitch that lasts: pick its scene, who can join and an optional PIN, and name it. Your pitches keep their games, their regulars and a tag like #K7QM3RXT that finds them. The same account works on your iPhone and iPad.
+POWER KUBB turns good throws into power, and power into moves. Throw a baton twice as long, drop a boulder in their way, shield a kubb or set off a Bomb Baton. Power is earned in the game and never bought. This one is new, so its moves and prices may still change.
 
-Signed in, your first five matches each day earn chips. Spend them in the Shop on emotes, pick eight favorites in your Locker, and send them anytime in a match, each with its own sound. Chips are never bought.
+A NEW THROW works in all four. Drag or use the arrow keys to aim. Then press three times: THROW, POWER at the white mark and RELEASE at the gold one. Timing makes the throw, and real physics does the rest.
 
-Nine scenes, each its own place, ground, kubb set and sounds: the Park, the Beach's loose sand, Camping under the full moon, a Tournament field with matches going on around you, the Court's foam mat inside low boards, Snow among the pines, the black and white of the original handheld game, Techno's grid of light and Mars, with its own gravity and rocks on the pitch. Read a finished game of Kubb back on its score sheet in Planet Kubb notation.
+NEW TO KUBB? A short tutorial teaches the throw. The swing waits for you at each mark, then you make the same throw for real. Skip it if you like, and find it again in Practice.
 
-Play in English, Swedish, German or Spanish.
+SEVEN LANGUAGES. The whole game, its rules and its tutorial speak English, Swedish, German, Spanish, Danish, French and Dutch. It follows your device, or choose your own in Settings.
+
+Play with a mouse, a trackpad, the keyboard or an extended game controller, in a window or in full screen. The Game menu has a shortcut for each command, and Controls & Timing has a timing check for the display you play on.
+
+Play a bot at Beginner, Club or Pro as much as you like, no account needed. Finish your first game and the other three open.
+
+Or play with friends. Send a link and they join from a Mac, an iPhone, an iPad or a web browser at play.throwingwood.com, and every throw is the same on every screen. Up to six a side play Kubb, up to eight play Kubb 99, and bots fill the empty places. Done with one game? Play something else, and everyone comes along.
+
+One account for every game. Sign in, if you like, with your email or with Apple, for a profile, badges and pitches of your own. Make a pitch that lasts: pick its scene, who can join and an optional PIN, and name it. Your pitches keep their games, their regulars and a tag like #K7QM3RXT that finds them. The same account works on your iPhone and iPad.
+
+Signed in, every game pays chips and has badges to earn, 26 of them for the new games. Spend chips in the Shop on emotes, with 18 made for baseball, speed and power. Pick eight favorites in your Locker and send them anytime in a match, each with its own sound. Chips are never bought.
+
+Kubb has nine scenes, each with its own ground, kubbs and sounds: the Park, the Beach's loose sand, Camping under the full moon, a Tournament field, the Court's foam mat, Snow among the pines, the black and white of the original handheld game, Techno's grid of light and Mars, with its own gravity. The other games have places of their own: the Ballpark, the Speedway and the Forge.
 
 Names are made from the game's own words, or typed by a signed-in player and checked to keep the game family friendly. No ads, no tracking.
 
 ### Keywords
 
-100 · 99 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve. The iPhone's 3.2 set without "badges" and "pitch", with "controller" and "baseball".
+100 · 96 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 
-`kubb,lawn game,baton,king,viking chess,backyard,throw,timing,multiplayer,controller,baseball,emotes`
+`kubb,lawn game,baton,viking chess,backyard,throw,multiplayer,baseball,race,party,controller,bots`
 
 ### What's New in 4.0.0
 
-4,000 · 647 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve.
-**Check:** Apple does not offer this field for a platform's first version, and refused it for the Apple TV's and Vision Pro's. Use these words for TestFlight's What to Test, or drop them.
-**Check:** 4.0 also speaks Danish, French and Dutch. The line that lists the languages names four.
+4,000 · 493 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+**Check:** Apple does not offer this field for a platform's first version. Kept for TestFlight, or drop it.
 
-Kubb: Throwing Wood comes to the Mac.
+Kubb: Throwing Wood comes to the Mac, with four games: Kubb, Baseball Kubb, Speed Kubb and Power Kubb.
 
-Play in a window or in full screen, with a mouse, a trackpad, the keyboard or an extended game controller. Drag or use the arrow keys to aim, then press three times: THROW, POWER at the white mark and RELEASE at the gold mark. A short first lesson shows you how.
+Play in a window or in full screen, with a mouse, a trackpad, the keyboard or an extended game controller. Aim, then press three times: THROW, POWER at the white mark and RELEASE at the gold one.
 
-Play the bots without an account, or start a Quick Pitch and send a friend the link. Sign in with your email or with Apple to use the same pitches, badges, chips and emotes as on your iPhone and iPad.
-
-After your first finished game, PLAY also shows Baseball Kubb, Speed Kubb and Power Kubb (Beta).
-
-Play in English, Swedish, German or Spanish.
+Play the bots or your friends, with or without an account. Sign in to use the same pitches, badges, chips and emotes as on your iPhone and iPad, with 18 emotes and 26 badges for the new games.
 
 ### Notes for App Review
 
-4,000 · 2,914 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve.
-**Check:** Try each step on the build that is submitted. The reviewer must see the other games after one finished game, with and without an account. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number. "How to throw" says to click the pitch three times. In 4.0 the first click must be on the THROW button (a click on the pitch only aims); the clicks for POWER and RELEASE may be anywhere.
+4,000 · 3,116 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+**Check:** Walk through every step on the build that is submitted, signed out and signed in.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. This is its first version for the Mac. It is a Mac Catalyst app with the same account and online pitches as the iPhone and iPad app.
 
-An account is optional. PRACTICE and PLAY against a bot (the Backyard, on the PLAY tab) need no account. To see the account features, click Sign in in the top bar and use Sign in with Apple, or any email address you can read: a six-digit code arrives in a few seconds. DELETE ACCOUNT, at the end of Settings (the gear in the top bar, or Command-comma), deletes it.
+An account is optional. Every game can be played against a bot with no account. To see the account features, click Sign in in the top bar and use Sign in with Apple, or any email address you can read: a six-digit code arrives in a few seconds. DELETE ACCOUNT, at the end of Settings (the gear in the top bar, or Command-comma), deletes it.
 
-How to throw: click the pitch, or press Space or Return, three times. The first press is THROW, the second is POWER at the white mark, and the third is RELEASE at the gold mark. Drag or use the arrow keys to aim. W A S D moves where you stand, R and F change the arc, and Q and E change the tilt or spin. Esc opens the game's menu. The first game opens a short lesson, which you can skip. No game controller is needed; an extended controller works too.
+How to throw: drag on the pitch, or use the arrow keys, to aim. Click the THROW button, or press Space or Return. Press again for POWER at the white mark and again for RELEASE at the gold mark; those two clicks may be anywhere. W A S D moves where you stand, R and F change the arc, and Q and E change the tilt or spin. Esc opens the game's menu. The first game opens a short lesson, which you can skip. No game controller is needed.
 
-Other games: Home opens with Kubb alone. After one finished game, the PLAY tab also shows Baseball Kubb, Speed Kubb (King Race and Kubb 99) and Power Kubb (Beta).
+The other games: a new player sees them locked on the PLAY tab. Finish one game of Kubb and Baseball Kubb, Speed Kubb (King Race and Kubb 99) and Power Kubb open. Power Kubb is complete and playable. The app labels it Preview because its moves and their prices may still change.
 
-Online play without an account: on the Pitches tab, click NEW PITCH. It is a Quick Pitch; share its link. To play the other side yourself, open the link in a web browser (https://play.throwingwood.com) or on a second device, or add bots to either team, so one Mac is enough for a whole match.
+Online play without an account: on the Pitches tab, click NEW PITCH and start a Quick Pitch, then share its link. To play the other side yourself, open the link in a web browser (https://play.throwingwood.com) or on a second device, or add bots, so one Mac is enough for a whole match.
 
 Signed in, NEW PITCH makes a pitch that lasts: a scene, who can join, an optional PIN, and a name, which you may type. PULL UP STAKES on its card takes it down. FOLLOW a pitch to be told when players arrive (the app asks for notifications then, never at launch).
 
-Chips and emotes: a signed-in player's first five matches a day earn chips, an in-game balance. There are no in-app purchases and chips cannot be bought. Chips buy emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a sound. Power in Power Kubb is earned and spent inside one game.
+Chips and emotes: a signed-in player earns chips, an in-game balance, by finishing games. Each game has its own number of matches a day that pay. There are no in-app purchases and chips cannot be bought. Chips buy emotes in the Shop (in the Locker tab), and an emote is a fixed animated picture with a sound. Power in Power Kubb is a score inside one game: it is earned and spent there and is not kept.
 
-Player content: the only text a player writes that others see is a name, their own or a pitch's, and only when signed in. Each typed name is checked before it is kept: fixed rules (no links, emails or handles), a word list, then Claude, an AI from Anthropic, which is sent the name alone. Guests and Quick Pitches have names made from the game's own words. Messages between players are emotes only. Send feedback goes privately to the developer.
+Player content: the only text a player writes that others see is a name, their own or a pitch's, and only when signed in. Each typed name is checked before it is kept: fixed rules (no links, emails or handles), a word list, then Claude, an AI from Anthropic, which is sent the name alone. A name that fails is refused. Guests and Quick Pitches have names made from the game's own words. Messages between players are emotes only, a fixed set of pictures. Feedback goes privately to the developer.
 
 Location: asked only when you click USE MY LOCATION, for pitches near you; reduced accuracy, and rounded before it leaves the Mac.
 
@@ -221,83 +236,91 @@ Files: saving a score sheet opens the standard save panel, and the app writes on
 
 Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/privacy/
 
-## Apple TV, 3.2.0
+## Apple TV, 4.0.0
 
-The tvOS 3.2.0 version in App Store Connect holds these drafts (entered 2026-12-17), not
-submitted. It was the 3.1.0 version, renumbered.
+The TV is a different app in 4.0: it opens on a pitch the room scans, and it has no sign-in, pitch
+list or chips. Every sentence of the 3.2 text about signing the TV in or hosting is gone.
+Nothing here has been entered in App Store Connect.
 
 ### Promotional text
 
-170 · 129 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
+170 · 167 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 
-The room's screen for a match of kubb. Start a Quick Pitch and throw from your phone, or sign the TV in to host your own pitches.
+Your TV is the pitch. Scan the code, take a place and throw from your phone, with no app or account needed. Four games: Kubb, Baseball Kubb, Speed Kubb and Power Kubb.
 
 ### Description
 
-4,000 · 1,268 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
-**Check:** TV uses the hand in new games. Check local play, shared mode watching and the separate Kubb kiosk.
+4,000 · 1,703 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 
-Put a kubb pitch on the big screen. Kubb: Throwing Wood on Apple TV is the room's screen for kubb, the lawn game of knocking down wooden kubbs before you topple the king.
+Your TV is the pitch, and everyone's phone throws the wood.
 
-Start a Quick Pitch, no sign-in needed, and everyone throws from their own phone while the TV shows every throw. Scan the QR code on the screen with an iPhone: Kubb: Throwing Wood opens the pitch, and without the app the same match plays in the phone's browser at play.throwingwood.com. Sign the TV in with a code you confirm on your phone, and it hosts your own lasting pitches. Add bots to either team at Beginner, Club or Pro. Each throw follows from the thrower's end to where it lands, and a throw that fells two kubbs or the king plays again, slower. You can also watch an open game others are playing, emotes and all.
+Kubb: Throwing Wood on Apple TV opens with a big code. Scan it with a phone, take a place and throw. Nobody needs the app or an account: without it, the game plays in the phone's browser. The TV shows every throw, from the thrower's end to where the wood lands, and a throw that fells two kubbs or the king plays again, slower. A small code stays in the corner for whoever comes late.
 
-Or play on the TV itself: practise, or play a bot, with the Siri Remote or a game controller. Click to throw and the ring swings back on its own. Click in the stripes for power, and click on the solid mark to let go.
+Four games to play together:
 
-Left on its own, the TV plays a bot against a bot, scene after scene, with a code in the corner to join.
+KUBB is the lawn game: knock down their wooden kubbs before you topple the king. Up to six a side, and bots fill the empty places.
 
-Nine scenes, each its own ground and kubb set: Park, Beach, Camping, Tournament, Court, Snow, Black & White, Techno and Mars. No ads, no tracking.
+BASEBALL KUBB is kubb in innings, one against one. Six batons, three strikes, and every baseline kubb is a run.
+
+SPEED KUBB has no turns. Race one opponent to the king, or play Kubb 99 with up to eight people, where every kubb you knock down flies to a rival and the last one standing wins.
+
+POWER KUBB turns good throws into power, and power into moves like a Giant Baton, a Boulder and a Bomb Baton. It is new, so its moves and prices may still change.
+
+SEVEN LANGUAGES: English, Swedish, German, Spanish, Danish, French and Dutch.
+
+Done with one game? Pick Play something else on the host's phone, and the TV and everyone on it move along.
+
+On your own? Choose PLAY ON THIS TV and throw with the Siri Remote or a game controller, against a bot at Beginner, Club or Pro. Click for THROW, click for POWER at the white mark and click for RELEASE at the gold one.
+
+Left alone, the TV plays bot against bot, with the code there to join.
+
+Kubb has nine scenes, each with its own ground and kubbs: Park, Beach, Camping, Tournament, Court, Snow, Black & White, Techno and Mars.
+
+No ads, no tracking.
 
 ### Keywords
 
-100 · 96 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft). The live tvOS 2.0.0 shows the Vision Pro's keywords ("life size", "tabletop", "immersive") by mistake; the 3.2.0 draft holds these.
+100 · 98 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 
-`kubb,lawn game,party game,living room,viking chess,backyard,multiplayer,family,remote,scoreboard`
+`kubb,lawn game,party game,living room,viking chess,backyard,multiplayer,family,baseball,race,couch`
 
-### What's New in 3.3.0
+### What's New in 4.0.0
 
-4,000 · 423 now · **Approved** by Jamie, 2026-12-23, as an agent drafted it at his request.
+4,000 · 820 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 
-Kubb Stacking. When a pitch plays with it and thrown kubbs touch in the opposing half, they stand together as a stack where they landed, so they are easier to knock down.
+Your TV is the pitch now. It opens with a big code: scan it with a phone, take a place and throw from the phone. Nobody needs the app or an account.
 
-Bots send emotes. They react to the big moments, and they answer the players.
+Four games. Baseball Kubb, Speed Kubb and Power Kubb join Kubb, and Kubb 99 takes up to eight people.
 
-Easier to follow. The screen names the bot that is throwing, and tells you when a pitch is reconnecting.
+Change games together. Pick Play something else on the host's phone, and the TV comes along.
 
-Phones on 3.2 can still join. Kubb Stacking needs everyone on 3.3.
+Seven languages. Swedish, German, Spanish, Danish, French and Dutch join English.
 
-### What's New in 3.2.0
+Come late? A small code stays in the corner during a match.
 
-4,000 · 637 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
-**Check:** The ring and version details describe 3.2. Confirm the local modes, Power Beta label and supported languages.
+Play on the TV itself with the Siri Remote or a game controller, with the new throw: THROW, POWER at the white mark, RELEASE at the gold one.
 
-A fresh new look, and a new way to throw. Click to throw and the ring swings back on its own. Click in the stripes for power, then on the solid mark to let go.
+The TV no longer needs signing in, so that is gone. Your account, chips and badges are on your phone.
 
-Start a Quick Pitch from the TV with no sign-in: scan the code and throw from your phone. Or sign the TV in with a code you confirm on your phone, host your own pitches on the big screen, and open your profile from your name.
-
-Emotes sent from the phones play on the big screen. The wood has rounded edges, and short throws drive low into a group. Topple the king and the screen shakes: KING!
-
-To join a pitch on the TV, phones need Throwing Wood 3.2 or play.throwingwood.com.
+Kubb still works with phones on 3.2 and 3.3. The other games need 4.0 or a browser.
 
 ### Notes for App Review
 
-4,000 · 1,849 now · **Jamie's** (2026-12-18: submitted 3.2.0 with the drafts and five fixes, his choice "Drafts + 5 small fixes"; first written as an agent's draft).
-**Check:** Verify Select during the hand lesson, local games and spectator entry. Confirm the account can open each offered mode.
+4,000 · 1,493 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+**Check:** Walk through every step on the build that is submitted, signed out and signed in.
 
-Kubb: Throwing Wood on Apple TV is the room's screen for kubb, the lawn game. It shows a shared match while the players throw on their own phones, and it plays on its own with the Siri Remote or a game controller.
+Kubb: Throwing Wood on Apple TV is the pitch for a room. The TV shows the match, and the players throw from their own phones. There is no sign-in on the TV.
 
-No sign-in is needed. Signing the TV in is optional: see the end.
+With one phone (Safari is enough, no app or account needed):
+1. Open the app. The TV shows a QR code and a link.
+2. Scan the code with an iPhone's Camera. The game opens on the same pitch, and the first phone in is the host.
+3. On the phone, take a place on a team, add a bot to the other team and start the match.
+4. Throw from the phone: tap THROW, tap POWER at the white mark, tap RELEASE at the gold mark. Each throw plays on the TV.
+5. Afterwards, choose Play something else on the phone to move to Baseball Kubb, Speed Kubb or Power Kubb. The TV follows.
 
-Playing on the TV alone: choose PRACTICE (under Enter a code) or PLAY on the Backyard row. Click to THROW and the ring swings back on its own; click in the stripes for power, and click on the solid mark to let go. With a game controller, A or the right trigger is the click.
+On the TV alone: choose PLAY ON THIS TV, then PLAY. Click the Siri Remote for THROW, again for POWER at the white mark and again for RELEASE at the gold mark. With a game controller, A or the right trigger is the click. A new player sees the other games locked until one game of Kubb is finished. Power Kubb is complete and playable. The app labels it Preview because its moves and their prices may still change.
 
-With your phone and the TV (Safari on the phone is enough):
-1. On the TV, choose NEW PITCH and a scene. It is a Quick Pitch: the TV shows a QR code and its address.
-2. Scan it with an iPhone's Camera. The game opens on the same pitch.
-3. On the phone, join Team A. Press START on the TV; a bot plays Team B.
-4. Throw from the phone. Each throw plays on the TV.
-
-Signing the TV in: in Settings choose SIGN IN THIS TV. The TV shows a QR code, the address play.throwingwood.com/tv and a code. Scan the QR code with a phone, or open that address in any browser, sign in there (any email address you can read; a six-digit code arrives in seconds), then confirm the TV's code on that page. The TV then lists that account's pitches to HOST, and the name at the top opens a read-only profile card. The code is confirmed on that web page, not in the iPhone app. SIGN OUT in Settings signs the TV out.
-
-Left alone, the TV plays a bot against a bot with a small QR code to join; any press brings the menu back.
+Left alone, the TV plays a bot against a bot with the code to join.
 
 Names on the TV are made from the game's own words, or are names signed-in players typed, each checked before it is kept. Emotes the phones send (a fixed set of pictures) show on the TV; the TV sends none.
 
