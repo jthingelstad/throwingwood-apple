@@ -91,6 +91,8 @@ struct SceneTiles: View {
   let scenery: PitchScene
   let row: MatchOption
   @Binding var value: String
+  /// The scene in use has the focus first (the picker), not the page's go button.
+  var leads = false
   @Environment(\.dynamicTypeSize) private var type
   var body: some View {
     let names = row.choices.map { (id: $0[0], name: $0[1]) }
@@ -149,7 +151,7 @@ struct SceneTiles: View {
       .modifier(PickedRing(on: on, radius: TW.controlRadius, offset: 1))
       .contentShape(Rectangle())
     }
-    .buttonStyle(.gamePlain)
+    .buttonStyle(GamePlain(leads: leads && on))
     .accessibilityLabel(scene.name)
     .accessibilityValue(SegmentWords.value(index: i, count: count, selected: on))
     .accessibilityAddTraits(on ? .isSelected : [])
@@ -209,7 +211,7 @@ struct PickAScene: View {
               set: {
                 picked = $0
                 preview?($0)
-              }))
+              }), leads: true)
           Text(SceneWords.lineFlat(picked, name))
             .font(bodyFont(15, relativeTo: .body)).foregroundStyle(Color.woodInk)
             .fixedSize(horizontal: false, vertical: true)
