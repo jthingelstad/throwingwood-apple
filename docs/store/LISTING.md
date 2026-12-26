@@ -10,8 +10,8 @@ release account and services before taking screenshots or submitting a build.
 
 | Area | What to verify |
 | --- | --- |
-| Throw | Practice and new games start on engine 4.1.2. Aim, press THROW, press POWER at the white mark, then RELEASE at the gold mark. The skippable lesson has a guided throw and a live repeat. Joins, watching and resuming bypass it. See [Hand control](../RENDER.md#hand-control-for-4x). |
-| Discovery | Kubb comes first. After a first throw, lesson or game, Home shows every game mode, signed in or not. A mode the server has paused is not shown. A shared pitch in a mode asks for an account. |
+| Throw | Practice and new games start on engine 4.1.6. Aim, press THROW, press POWER at the white mark, then RELEASE at the gold mark. The skippable lesson has a guided throw and a live repeat. Joins, watching and resuming bypass it. See [Hand control](../RENDER.md#hand-control-for-4x). |
+| Discovery | Kubb comes first. After a first throw, lesson or game, Home shows every game mode, signed in or not. A mode the server has paused is not shown. A shared pitch takes a guest in every mode. |
 | Modes | Baseball Kubb has six to nine innings. Speed Kubb has King Race against a bot or a friend and Kubb 99 at Home with seven bots. Races use Standard. Power Kubb carries a Beta label. Moves spend Power earned in that game. Chips cannot buy them. |
 | Devices | iPhone, iPad and Mac Catalyst can create and join shared mode games. Apple TV plays locally and watches shared modes. Verify TV kiosk play separately. The 4.0 project retires the dedicated visionOS target. The 3.2 Vision listing stays as released. |
 | Language | Automatic follows supported device languages. Players can select English, Swedish, German, Spanish, Danish, French or Dutch. A signed-in selection follows the account. Guest preferences stay local. In-game languages and App Store localizations are separate. |
@@ -108,13 +108,11 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
   Guests see emotes but cannot send them. New emotes arrive without an app update.
 
 **Apple TV**
-- No tab bar: Pick a pitch is home, with PLAY, WATCH and HOST.
-- NEW PITCH starts a Quick Pitch with no sign-in; phones scan the QR code and throw.
-- Sign the TV in with a code a phone confirms at play.throwingwood.com/tv; it then hosts
-  that account's pitches, and the name at the top opens a read-only profile card.
-- On the TV itself: PRACTICE (a link under Enter a code) or the Backyard row's PLAY (you
-  against a bot; its level is picked under the scenes), with the Siri Remote or a controller. Click to
-  throw, click in the stripes, click on the mark (the swipe-down of 3.0 is gone).
+- Opens on a pitch of its own with a QR code: phones scan it and throw, with the app or in a
+  browser, no account needed. The TV shows the match, in every mode people play together.
+- PLAY ON THIS TV: Kubb against a bot, practice and the other modes for one, with the Siri
+  Remote or a controller. Click to throw, click in the stripes, click on the mark.
+- No sign-in, no list of pitches and no chips on the TV.
 - Emotes from the phones show on the TV; the TV sends none. KING! plays on the TV.
 - Left alone, the TV plays a bot against a bot with a code to join.
 
@@ -145,7 +143,6 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 | Badges from the server; Win streak | `BadgeBoard` (PR 239); engine 2.1.2 |
 | Pick a pitch, pitches near me, Follow a pitch | `PickAPitch`, `BoardView`, `PushAlerts` |
 | New home, Play a bot scene first, iPad two columns | PRs 232, 233 |
-| TV: signs in by a code confirmed on play.throwingwood.com/tv in a phone's browser | `TVSignIn` (PR 244); the web's /tv/ (web PR 389) |
 | TV: completed solo matches earn chips and badges for the signed-in player. The profile draws new badge icons from the site. | docs/TVOS.md "Playing on the TV" |
 | TV: practice and solo with the Siri Remote or a controller; click to THROW | docs/TVOS.md "Playing on the TV" (the swipe-down pull of 3.0 is gone) |
 | TV: the profile card from the signed-in name; others' emotes shown, none sent | PR 312; docs/TVOS.md |

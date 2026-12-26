@@ -255,7 +255,7 @@ extension PitchSession {
   /// allowed end lit for its second.
   public var wantsFrames: Bool {
     held != nil || peekLeft > 0 || pendingSlide != nil || raiseShowing || raiseHint != nil
-      || standDrag != nil || standPeekLeft > 0 || effects?.active == true || freeCamera.easing
+      || standDrag != nil || standPeekLeft > 0 || swinging || effects?.active == true || freeCamera.easing
   }
 
   /// A kubb is in the hand (SPIN), not a baton (TILT).

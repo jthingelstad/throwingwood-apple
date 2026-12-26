@@ -5,13 +5,12 @@ import KubbRenderer
 import Observation
 import SwiftUI
 
-/// The pitch display's state: the Apple TV app's (docs/TVOS.md), and an iPad's opened from
-/// Play online (docs/ONLINE.md "An iPad as the pitch display"). On a pitch it is a watch-only
-/// client: the display never throws for a person (a TV's own practice and match, `play`,
-/// are off every pitch: docs/TVOS.md "Playing on the TV"). It either makes a pitch for the room (a player of the pitch with no
-/// side, so the pitch makes it host and the people on their phones play), or watches an
-/// open game as an observer. Everything about the pitch is the kit's `OnlinePitch`, as on
-/// the iPhone and the headset.
+/// The pitch display's state: the Apple TV app's (docs/TVOS.md), and an iPad's or a Mac's
+/// opened from Play online (docs/ONLINE.md "An iPad as the pitch display"). It opens on a
+/// pitch of its own, whose code the room scans, and only ever watches it: the first phone
+/// there is its host, and the phones start, change and end every game. Off every pitch a TV
+/// also plays practice and matches with the remote (`play`, docs/TVOS.md "Playing on the
+/// TV"). Everything about the pitch is the kit's `OnlinePitch`, as on the iPhone.
 @MainActor @Observable final class DisplayModel {
   /// `play`: the TV's own practice or match against the computer (TVPlay.swift), on a TV only.
   enum Screen: Equatable { case start, pitch, play }
@@ -19,12 +18,8 @@ import SwiftUI
   static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
   /// A Debug build's UI test reads the board's last action and hash (`pitch-probe`).
   static let probing = ProcessInfo.processInfo.environment["TV_PITCH_PROBE"] == "1"
-  /// The review pictures (simulator only, docs/TVOS.md "Review pictures"): TV_REVIEW=home
-  /// lists invented pitches on Pick a pitch; code opens Enter a code with "K7M" typed;
-  /// picker opens PLAY A BOT's scene picker;
-  /// lobby hosts a pitch on the local server on Snow and shows invented players with
-  /// kings and the PIN 4827 under the code; emotes shows one emote at each place over the
-  /// attract match. Nothing invented is ever sent.
+  /// The review pictures (simulator only, docs/TVOS.md "Review pictures"): TV_REVIEW=emotes
+  /// shows one emote at each place over the attract match. Nothing invented is ever sent.
   static let review: String? = {
     #if targetEnvironment(simulator)
       ProcessInfo.processInfo.environment["TV_REVIEW"]
@@ -32,35 +27,6 @@ import SwiftUI
       nil
     #endif
   }()
-  #if targetEnvironment(simulator)
-    /// TV_REVIEW=home's list in place of the api: invented pitches only.
-    nonisolated static func reviewPage(_ query: PitchListQuery) -> PitchListPage {
-      let all = """
-        [
-         {"code":"cbhs4uwazzzz","scene":"day","name":"Clubhouse Green","house":true,"level":"club","players":1,"why":"house"},
-         {"code":"rdds5uwazzzz","scene":"mars","name":"Red Dust Club","mode":"open","players":1,"free":1,"why":"need"},
-         {"code":"cpfn6uwazzzz","scene":"tournament","name":"Cup Final","players":4,"free":0,"watchers":40,"state":"playing","why":"busy"},
-         {"code":"fr2stkxazzzz","scene":"snow","name":"Frosty Lantern","players":2,"free":2,"why":"open"},
-         {"code":"kpcv3eqazzzz","scene":"beach","name":"Kelp Cove","games":12,"why":"open"}
-        ]
-        """
-      let text = query.filter == .all ? "{\"pitches\":\(all),\"next\":\"2\"}" : "{\"pitches\":\(all),\"total\":5}"
-      return (try? JSONNode.parse(text)).map(PitchListPage.read) ?? PitchListPage()
-    }
-    @ObservationIgnored private var lobbyReviewed = false
-    private func reviewLobby(_ game: OnlinePitch) {
-      guard Self.review == "lobby", !lobbyReviewed, game.stage == .lobby, game.isHost, pendingScene == nil else { return }
-      lobbyReviewed = true
-      game.reviewLobby(
-        [
-          PitchMember(
-            id: "review-a", name: "Brave Birch", connected: true, host: false, you: false, side: "A",
-            card: MemberCard(name: "Brave Birch", king: "tournament", country: "")),
-          PitchMember(id: "review-b", name: "Mighty Maple", connected: true, host: false, you: false, side: "A"),
-        ], name: "Frosty Lantern")
-      game.reviewPin("4827")
-    }
-  #endif
   /// A Debug build may replay any throw that knocks something down, for the review pictures.
   static let replayAny: Bool = {
     #if DEBUG
@@ -76,27 +42,20 @@ import SwiftUI
       countScreen()
     }
   }
-  /// The last screen counted and the last match counted finished (countScreen): in memory.
+  /// The last screen counted (countScreen): in memory.
   @ObservationIgnored private var countedScreen: CountedScreen?
-  @ObservationIgnored private var countedFinish: (pitch: ObjectIdentifier, n: Int)?
   private(set) var online: OnlinePitch? {
-    // PLAY AGAIN or NEXT GAME from any player (engine 1.13.1): this TV, the host, starts
-    // the next match as its START does, counted as one
     didSet {
-      online?.startAgain = { [weak self] in self?.startMatch() }
       // a pitch left (or another taken up): its emotes' sounds go with their pictures, as
       // `silence()` keeps them through a SKIP (Codex on #285)
       if oldValue !== online { audio?.emote(.stopAll) }
       syncEmotes()
     }
   }
-  /// This TV made the pitch (it is the pitch's first player, so its host while it is on).
-  private(set) var made = false
   private(set) var connecting = false
   var notice = ""
   /// The engine's wide view instead of the thrower's (the remote's Play/Pause).
   var wide = false
-
 
   /// What the broadcast shows over the pitch, read from the board after each frame.
   private(set) var show = Broadcast()
@@ -159,23 +118,9 @@ import SwiftUI
     #endif
     return settings?.socialOn(part) == true
   }
-  /// Revision 3 joins (2.1.2, while `social.pitches` is on), always as a guest: the TV
-  /// never signs in, so it sends no card, but it sees the players' cards (their kings),
-  /// a pitch's PIN, and may set one as host. Nil keeps every join the 2.0 app's revision 2.
-  private var guestCards: PitchCards? {
-    socialOn(.pitches) ? PitchCards(current: { nil }, renew: { nil }) : nil
-  }
-  /// A signed-in TV watches with its account's card, a watcher's: the pitch server sends
-  /// the group's next game only to a card that has the mode (PROTOCOL.md section 5 "move").
-  /// It never makes this TV the account's device in use. A pitch it hosts stays a guest's.
-  private func cards(for link: PitchLink) -> PitchCards? {
-    guard link.observe, accountsOn, account.signedIn, socialOn(.pitches) else { return guestCards }
-    let keeper = CardKeeper(api: account.api)
-    keeper.use(pitch: link.code, watch: true)
-    return PitchCards(
-      current: { keeper.current() }, renew: { await keeper.renew() }, ready: { @MainActor in await keeper.ensure() },
-      elsewhere: { keeper.elsewhere })
-  }
+  /// Every join is a guest's (no card): the display has no account, and sees the players'
+  /// cards for their kings.
+  private let cards = PitchCards(current: { nil }, renew: { nil })
   /// A caught error to the api's `report` (ErrorReporter: release device builds, within
   /// its caps, while versions.json's `errorReports` is on).
   private func reportError(_ error: Error, fileID: String = #fileID, line: Int = #line) {
@@ -197,26 +142,19 @@ import SwiftUI
 
   // MARK: - Attract mode and the kiosk (docs/TVOS.md "Attract mode")
 
-  /// The start menu is up; false: it has faded and the screensaver shows.
+  /// The start screen's buttons are up; false: they have faded and the screensaver shows.
   private(set) var menuShown = true
   /// The computer against the computer behind the start menu, on the TV's own engine.
   private(set) var attract: AttractMatch?
   private(set) var attractReplay: ShotReplay?
   @ObservationIgnored let attractRecorder = ShotRecorder()
-  /// The screensaver's pitch: an invite-only pitch this TV made and hosts, kept open while
-  /// the start screen shows, whose code the QR shows while it is live.
+  /// This display's own pitch, waiting for someone to scan its code: a Quick Pitch the api
+  /// made for it, which it watches from the first moment (`OnlinePitch` with `create`).
   private(set) var kioskPitch: OnlinePitch?
-  /// The code the screensaver shows: only the kiosk pitch's, only while it is live.
+  /// The code on the start screen: only this display's pitch's, only while it is live.
   private(set) var kioskCode: String?
-  /// The pitch on screen came from the screensaver (someone scanned its code): nobody
-  /// holds the remote, so it starts and ends by itself.
-  private(set) var kiosk = false
-  /// Seconds before the kiosk lobby's match starts by itself (nil: no countdown).
-  private(set) var countdownLeft: Int?
-  /// Seconds before a kiosk pitch goes back to the screensaver (nil: not counting).
+  /// Seconds before an empty pitch goes back to the start (nil: not counting).
   private(set) var backIn: Int?
-  /// The persons connected to the kiosk pitch on screen, other than this TV.
-  private(set) var kioskPeople = 0
   /// Where the screensaver's words stand now (KioskTune.driftAt), in points.
   private(set) var drift = CGSize.zero
   /// "Stay on as a kiosk": the screen never sleeps on the start screen. Off, the TV sleeps
@@ -242,23 +180,16 @@ import SwiftUI
   @ObservationIgnored private var lastFront = KioskFront.menu
   @ObservationIgnored private var idle = KioskIdle(now: DisplayModel.now())
   @ObservationIgnored private var keeper = KioskPitchKeeper()
-  @ObservationIgnored private var countdown = KioskCountdown()
   @ObservationIgnored private var watcher = KioskWatch()
   /// The kiosk pitch has been live (its trouble since is a reconnection, not a start).
   @ObservationIgnored private var kioskWasLive = false
   /// The kiosk pitch's connection is closed while another screen shows.
   @ObservationIgnored private var kioskSuspended = false
-  /// A match has been played on the kiosk pitch on screen (its lobby's countdown is the
-  /// rematch's).
-  @ObservationIgnored private var kioskPlayed = false
   @ObservationIgnored private var kioskLoop: Task<Void, Never>?
   @ObservationIgnored private var asked = false
-  /// The first settings check has answered (or failed): until then the kiosk makes no
-  /// pitch, since `social.pitches` decides its revision (Codex on #232).
+  /// The first settings check has answered (or failed): until then no pitch is made, since
+  /// the switches say whether there are any.
   @ObservationIgnored private var settled = false
-  /// Whether the kiosk's pitch was made as revision 3 (`social.pitches` on then).
-  @ObservationIgnored private var kioskSocial = false
-
   init() {
     NamesWordsCheck.shared.giveKept()
     let d = UserDefaults.standard
@@ -271,6 +202,10 @@ import SwiftUI
     #endif
     settings = updates.settings
     announcement = ClosedAnnouncements.shown(updates.settings?.announcement)
+    #if targetEnvironment(simulator)
+      // the screen tests' announcement: they read no file
+      if let said = ProcessInfo.processInfo.environment["ANNOUNCEMENT_REVIEW"] { announcement = ClosedAnnouncements.shown(said) }
+    #endif
     updates.onSettings = { [weak self] in self?.settings = $0 }
     #if os(tvOS)
       ErrorReporter.shared.isOn = { [weak self] in self?.isOn(.errorReports) ?? true }
@@ -284,59 +219,18 @@ import SwiftUI
 
     /// The TV's own practice or match, or the latency check alone, while `screen` is `.play`.
     private(set) var play: TVPlay?
-    var modeLaunch: ModeLaunch? {
-      didSet {
-        guard (modeLaunch == nil) != (oldValue == nil) else { return }
-        if modeLaunch != nil { suspendKiosk() }
-        remote()  // leaving it is someone here: the menu, not the screensaver
-        syncIdle()
-      }
+    /// The mode the start screen shows (TVModes.swift).
+    let homeMode = HomeModePick.launched()
+    /// PLAY ON THIS TV is open over the start (TVHome.swift).
+    var playing = false {
+      didSet { if playing != oldValue { remote() } }
     }
-    @ObservationIgnored lazy var modes: ModeAccess = {
-      let access = ModeAccess(api: account.api, begun: { HandMilestones.shared.begun })
-      // the TV keeps no games; its lag is measured before the first throw on it
-      access.upgraded(played: TVLatency.stored != nil, taught: HandMilestones.shared.taught)
-      return access
-    }()
-
-    var modeEmotes: ModeEmoteDisplay {
-      ModeEmoteDisplay(enabled: { [weak self] in self?.emotesShown == true }, configure: { [weak self] emotes in
-        emotes.soundOn = { [weak self] in self?.emoteSound == true }
-        emotes.soundOut = { [weak self] in self?.emote($0) }
-      }, layer: { emotes, _ in AnyView(EmotePlacesView(emotes: emotes, spots: .tv).displayScaled()) })
-    }
-
-    /// A mode's pitch by its code. The pitch server lets in only a signed-in player, to
-    /// watch too (PROTOCOL.md 4e), so that is said here. It refuses a paused mode itself.
-    private func watchMode(_ id: String, link: PitchLink) {
-      connecting = false
-      screen = .start
-      syncIdle()
-      guard accountsOn, account.player != nil else {
-        notice = gameText("Sign in on this TV to watch this pitch.")
-        return
-      }
-      mode(id, link: link)
-      // someone typed it: a pitch with nobody on it says so at once
-      modeLaunch?.followingHost = false
-    }
-
-    func mode(_ variant: String, link: PitchLink? = nil, after: TVPlay.Kind? = nil) {
-      // a watcher throws nothing, so this TV's lag does not matter
-      if link == nil, checkedFirst({ $0.mode(variant, after: after) }) { return }
-      remote()
-      let name = account.player?.card?.name ?? Names.playerDefault(1)
-      var launch = ModeLaunch(variant: variant, name: name, access: modes, account: nil, socket: server,
-                              link: link, lag: TVLatency.stored ?? 0) { [weak self] learned, _ in
-        self?.modeLaunch = nil
+    /// A mode's game with the remote.
+    func mode(_ variant: String, after: TVPlay.Kind? = nil) {
+      if checkedFirst({ $0.mode(variant, after: after) }) { return }
+      open(variant, lag: TVLatency.stored ?? 0) { [weak self] learned in
         if learned, let after { self?.startPlay(after) }
       }
-      launch.followingHost = link != nil
-      launch.display(api: account.api, language: account.language) { [weak self] in
-        guard let self, self.accountsOn else { return nil }
-        return self.account.player
-      }
-      modeLaunch = launch
     }
     /// The computer's level for PLAY THE COMPUTER, kept on this TV.
     var playLevel: String {
@@ -344,10 +238,13 @@ import SwiftUI
     }
     static let playLevelKey = "tv.level"
 
-    /// PRACTICE: throws at the kubbs alone, in the scene the attract match shows.
-    func practice() { startPlay(.practice(scene: attract?.scene ?? "day")) }
-    /// PLAY THE COMPUTER: a match against the computer at `playLevel`.
-    func playComputer() { startPlay(.match(scene: attract?.scene ?? "day", level: playLevel)) }
+    /// Home's PLAY: at once, as last time, in the scene last picked and against `playLevel`.
+    func playComputer() { startPlay(.match(scene: lastScene, level: playLevel)) }
+    /// Home's Watch bots: the match under the menu, which goes until a press.
+    func watchBots() {
+      remote()
+      menuShown = false
+    }
     /// CHECK THE REMOTE: the latency check on its own, then the start again.
     func calibrate() {
       afterCheck = nil
@@ -387,16 +284,6 @@ import SwiftUI
       }
       let p = TVPlay(kind: kind, session: session) { [weak self] in self?.endPlay() }
       p.finished = { [weak self] in self?.modes.finished() }
-      p.signedPlayer = { [weak self] in
-        guard let self, self.accountsOn, self.socialOn(.badges) else { return nil }
-        return self.account.account?.id
-      }
-      p.submitResult = { [weak self] owner, message, paid in
-        guard let self else { return }
-        self.account.submit(owner: owner, message: message) { [weak self] reward in
-          if reward.preview || self?.socialOn(.chips) == true { paid(reward.amount) }
-        }
-      }
       // the play's own mode and engine, `begin`'s errors included (before `play` is set)
       p.onError = { [weak p] error, fileID, line in
         ErrorReporter.shared.report(
@@ -423,76 +310,90 @@ import SwiftUI
     }
   #endif
 
+  // MARK: - The modes
+
+  /// A mode's game or, on a shared pitch, its picture, over the start.
+  var modeLaunch: ModeLaunch? {
+    didSet {
+      guard (modeLaunch == nil) != (oldValue == nil) else { return }
+      if modeLaunch != nil { suspendKiosk() }
+      syncLevel()
+      remote()  // leaving it is someone here: the menu, not the screensaver
+      syncIdle()
+    }
+  }
+  @ObservationIgnored lazy var modes: ModeAccess = {
+    let access = ModeAccess(api: api, before: { HandMilestones.shared.played })
+    #if os(tvOS)
+      // the TV keeps no games; its lag is measured before the first throw on it
+      access.upgraded(played: TVLatency.stored != nil, taught: HandMilestones.shared.taught)
+    #endif
+    return access
+  }()
+
+  var modeEmotes: ModeEmoteDisplay {
+    ModeEmoteDisplay(enabled: { [weak self] in self?.emotesShown == true }, configure: { [weak self] emotes in
+      emotes.soundOn = { [weak self] in self?.emoteSound == true }
+      emotes.soundOut = { [weak self] in self?.emote($0) }
+    }, layer: { emotes, _ in AnyView(EmotePlacesView(emotes: emotes, spots: .tv).displayScaled()) })
+  }
+
+  /// The mode's pitch the group went to, watched.
+  func watch(_ variant: String, _ link: PitchLink) {
+    watcher = KioskWatch()
+    open(variant, link: link)
+  }
+
+  /// `link`: a watcher throws nothing, so the screen's lag does not matter.
+  private func open(_ variant: String, link: PitchLink? = nil, lag: TimeInterval = 0, left: @escaping (_ learned: Bool) -> Void = { _ in }) {
+    remote()
+    var launch = ModeLaunch(variant: variant, name: Names.playerDefault(1), access: modes, account: nil, socket: server,
+                            link: link, lag: lag) { [weak self] learned, _ in
+      self?.modeLaunch = nil
+      left(learned)
+    }
+    launch.followingHost = link != nil
+    launch.screen = link != nil
+    launch.display(api: api, language: language) { nil }
+    modeLaunch = launch
+  }
+
   /// The kiosk's clock: seconds since the system started, never set back.
   static func now() -> Double { ProcessInfo.processInfo.systemUptime }
 
   // MARK: - Entering and leaving a pitch
 
-  /// "Start a pitch for this TV": the screensaver's pitch when it is live and nobody has
-  /// joined it (it is exactly such a pitch, made the same way), else a fresh code, made by
-  /// joining it as a player (`create`). Either way the TV hosts it by hand: no countdown.
-  func host() {
-    remote()
-    AppCounter.shared.count(.action(.pitchHosted))
-    let quick = socialOn(.pitches)
-    let scene = pendingScene ?? lastScene
-    // a Quick Pitch the TV hosts is anyone's in the room: the TV signs itself out first
-    // (Jamie, 2026-12-10: "if you enable the Quick Pitch mode where it hosts a pitch... it
-    // should sign you out... if you don't go into quick pitch... it leaves you logged in")
-    if quick, account.signedIn { Task { await account.signOut() } }
-    // a Quick Pitch's scene is fixed when it is made: the screensaver's serves only when it
-    // is the scene picked
-    if !updates.state.blocksOnline, let p = kioskPitch, p.stage == .lobby, p.isHost, Self.people(p) == 0,
-      kioskSocial == quick, !quick || kioskScene == scene
-    {
-      if quick { pendingScene = nil }
-      show(p, kiosk: false)
-      return
-    }
-    if quick {
-      // 3.0: the api makes the TV's pitch, a Quick Pitch in the picked scene (no sign-in);
-      // a code the TV made itself would be a 2.0 pitch
-      pendingScene = nil
-      enter(nil, create: true, quickScene: scene)
-      return
-    }
-    enter(.fresh(), create: true)
-  }
-
-  /// A Quick Pitch made by the api (`POST pitches` with `quick: true`, the web's guest
-  /// START A PITCH): no name (web #408), so it goes by its tag.
+  /// The pitch this display opens on, made by the api (`POST pitches` with `quick: true`,
+  /// no sign-in): no name (web #408), so it goes by its tag.
   private func makeQuick(scene: String) async throws -> (PitchLink, PitchMade) {
     let making = PitchMaking(name: nil, scene: scene, quick: true)
-    let api = AccountAPI(base: PitchEndpoints.api, appVersion: Self.version, session: MemoryAccountSession())
-    api.inUse = false
     let record = try await api.makePitch(making)
     guard let link = PitchLink(record.code) else { throw PitchError("make-failed") }
     return (link, PitchMade(record: record, making: making))
   }
 
   private(set) var groupWatcher: PitchMove.Watcher?
+  /// The Quick Pitches this display came to by a code or with a group, as the api has them.
+  private var quicks: Set<String> = []
+  func quick(_ game: OnlinePitch) -> Bool { game.made?.quick == true || quicks.contains(game.link.code) }
 
   func followGroup(_ watcher: PitchMove.Watcher) {
     remote()
-    enter(watcher.link, create: false, watcher: watcher)
+    enter(watcher)
   }
 
-  /// The host took the group to another game: this display goes too where it can, and says
-  /// so where it cannot (a signed-out TV, an iPad's or a Mac's display).
+  /// The host took the group to another game: this display goes too where it can (an iPad's
+  /// or a Mac's draws Kubb alone), and says so where it cannot.
   private func groupMoved(_ target: PitchMove?, from game: OnlinePitch) {
     guard online === game else { return }
-    let owner = account.account?.id
     Task {
-      #if os(tvOS)
-        let goes = await PitchMove.follows(
-          target, signedIn: accountsOn && account.signedIn, offers: { modes.offers($0) }, api: account.api)
-        guard online === game, screen == .pitch, owner == account.account?.id else { return }
-        if goes, let target, let id = target.variant {
-          off(toScreensaver: false)
-          mode(id, link: target.link)
-          return
-        }
-      #endif
+      let goes = await PitchMove.follows(target, offers: { modes.offers($0) }, api: api)
+      guard online === game, screen == .pitch else { return }
+      if goes, let target, let id = target.variant {
+        off()
+        watch(id, target.link)
+        return
+      }
       say(gameText("The others went to play something else"))
     }
   }
@@ -507,64 +408,39 @@ import SwiftUI
   }
 
   func retryGroup(_ game: OnlinePitch, next: PitchMove.Watcher) async {
-    let owner = account.account?.id
     do { try await Task.sleep(for: .seconds(3)) } catch { return }
-    guard !Task.isCancelled, online === game, screen == .pitch, owner == account.account?.id,
+    guard !Task.isCancelled, online === game, screen == .pitch,
           groupWatcher?.retry(game.link, stage: game.stage) == next else { return }
-    enter(next.link, create: false, watcher: next)
+    enter(next)
   }
 
-  /// "Watch": an open game, or a code, as an observer.
-  func watch(_ input: String) {
-    remote()
-    guard let link = PitchLink(Self.typed(input)) else {
-      notice = gameText("Enter a Throwing Wood pitch code or link.")
-      return
+  /// The api, as a guest: this display has no account.
+  let api: AccountAPI = {
+    let api = AccountAPI(base: PitchEndpoints.api, appVersion: DisplayModel.version, session: MemoryAccountSession())
+    api.inUse = false
+    return api
+  }()
+  #if os(tvOS)
+    /// A TV signed in before 4.0 signs out, once.
+    static func forgetAccount() async {
+      let old = AccountAPI(base: PitchEndpoints.api, appVersion: version, session: KeychainAccountSession.shared)
+      KeptAccount.save(nil)
+      guard old.holdsSession else { return }
+      try? await old.signOut()
     }
-    enter(link.observing(true), create: false, asks: true)
-  }
+  #endif
 
-  /// A code as someone types what a screen shows: in fours ("k7mp q2rs twxy", as the TV
-  /// shows it) or the address without its scheme ("play.throwingwood.com/p/<code>", as the TV
-  /// and the web show it). A full link is left to `PitchLink`.
-  static func typed(_ input: String) -> String {
-    let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !text.contains("://") else { return text }
-    for host in PitchEndpoints.typedLinkHosts.map({ $0 + "/p/" })
-    where text.lowercased().hasPrefix(host) {
-      return PitchEndpoints.linkPrefix + text.dropFirst(host.count).filter { !$0.isWhitespace }
-    }
-    return text.filter { !$0.isWhitespace }
-  }
-
-  /// YOUR PITCHES (3.0, a signed-in TV): host one of the owner's lasting pitches, its
-  /// fields fixed and its PIN carried as the maker's (PROTOCOL.md 4d).
-  func hostOwn(_ p: PitchRecord) {
-    remote()
-    guard let link = PitchLink(p.code) else { return }
-    AppCounter.shared.count(.action(.pitchHosted))
-    let fixed = PitchMade(scene: p.scene ?? "day", open: p.open ?? (p.mode != .invite), name: p.name)
-    enter(link, create: false, given: fixed, pin: p.pinCode)
-  }
-
-  /// The TV's account (3.0, the TV only; docs/TVOS.md "Signing in").
-  let account = DisplayAccount(appVersion: DisplayModel.version)
-  // The iPad display shares the game app's account. TV has its own session.
+  /// The iPad's or Mac's display speaks the app's language; a TV has its own.
   var sharedLanguage: LanguageSettings?
-  var language: LanguageSettings { sharedLanguage ?? account.language }
-  var accountsOn: Bool { DisplayDevice.isTV && socialOn(.accounts) }
+  @ObservationIgnored private lazy var ownLanguage = LanguageSettings(api: api)
+  var language: LanguageSettings { sharedLanguage ?? ownLanguage }
 
-  private func enter(
-    _ link: PitchLink?, create: Bool, quickScene: String? = nil, given: PitchMade? = nil, pin: String? = nil,
-    watcher: PitchMove.Watcher? = nil, asks: Bool = false
-  ) {
+  /// The group's next Kubb pitch, watched.
+  private func enter(_ watcher: PitchMove.Watcher) {
     request?.cancel()
     groupWatcher = watcher
     let previous = online
     online = nil
-    pinState = TVPinState()
-    made = create
-    kiosk = false
     wide = false
     replay = nil
     recorder.clear()
@@ -578,60 +454,45 @@ import SwiftUI
       guard !Task.isCancelled else { return }
       defer { connecting = false }
       guard !updates.state.blocksOnline else {
-        notice = DisplayWords.updateOnline
         screen = .start
         syncIdle()
         return
       }
       do {
-        var link = link
-        var made: PitchMade? = given
-        if let quickScene {
-          (link, made) = try await makeQuick(scene: quickScene)
-          guard !Task.isCancelled else { return }
-        }
-        guard let link else { throw PitchError("make-failed") }
-        if asks {
-          // a code says nothing of its game: the api does
-          let door = try await PitchDoor.find(link.code, api: account.api)
-          guard !Task.isCancelled else { return }
-          switch door {
-          case .kubb: break
-          case .none: throw PitchError("no-pitch")
-          case .mode(let id):
-            #if os(tvOS)
-              return watchMode(id, link: link)
-            #else
-              // this display draws Kubb alone; the pitch server would only say "update"
-              notice = gameText("This display shows Kubb only. Open \(ModeLaunch.title(id)) in the game to watch this pitch.")
-              screen = .start
-              syncIdle()
-              return
-            #endif
-          }
-        }
-        let game = try OnlinePitch(
-          url: server, link: link, create: create, name: try deviceName(),
-          appVersion: Self.version, api: PitchAPI(base: PitchEndpoints.api, appVersion: Self.version),
-          identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared, cards: cards(for: link),
-          made: made, madePin: pin)
-        if link.observe { game.onMove = { [weak self, weak game] target in game.map { self?.groupMoved(target, from: $0) } } }
-        // faces beside names (3.0, web #403)
-        game.facesOn = socialOn(.pitches)
+        let game = try watch(watcher.link)
         attachSound(game.board)
         online = game
+        self.watcher = KioskWatch()
         if active { game.connect() }
       } catch {
-        // LEAVE (or another flow) cancelled this one: its unwinding error is no failure,
-        // and the screen is the newer flow's now (the api's client reports a cancelled
-        // request as "closed")
+        // another flow cancelled this one: its unwinding error is no failure, and the
+        // screen is the newer flow's now (the api's client reports a cancelled request as
+        // "closed")
         guard !Task.isCancelled else { return }
         reportError(error)
-        notice = quickScene == nil ? error.localizedDescription : MakeWords.said(error)
+        notice = error.localizedDescription
         screen = .start
         syncIdle()
       }
     }
+  }
+
+  /// A pitch to watch, and (`made`) one the api made for this display, which it opens.
+  private func watch(_ link: PitchLink, made: PitchMade? = nil) throws -> OnlinePitch {
+    let game = try OnlinePitch(
+      url: server, link: link.observing(true), create: made != nil, name: try deviceName(),
+      appVersion: Self.version, api: PitchAPI(base: PitchEndpoints.api, appVersion: Self.version),
+      identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared, cards: cards,
+      made: made)
+    game.onMove = { [weak self, weak game] target in game.map { self?.groupMoved(target, from: $0) } }
+    if made == nil {
+      Task { if let record = try? await api.pitchRecord(code: link.code), record.quick { quicks.insert(link.code) } }
+    }
+    // nobody's name in the lobby's Watching
+    game.isScreen()
+    // faces beside names (3.0, web #403)
+    game.facesOn = true
+    return game
   }
 
   /// The TV's own generated name (PlayerName): what the lobby lists it as.
@@ -641,34 +502,19 @@ import SwiftUI
     return PlayerName.load(.standard, names: namesBoard!.names)
   }
 
-  /// This TV hosts the pitch on screen (it made it and is not watching).
-  var hostsPitch: Bool {
-    guard let game = online else { return false }
-    return game.isHost && !game.observing
-  }
+  /// The remote's Menu asks first ("Leave this pitch?", QA tvos 2) over a match under way,
+  /// until its winner card.
+  var asksBeforeLeaving: Bool { online?.stage == .match && show.winner == nil }
 
-  /// The remote's Menu asks first ("Leave this pitch?", QA tvos 2) where leaving loses
-  /// something: a pitch this TV hosts (the host passes to a phone, and the TV cannot take it
-  /// back), or a match under way, until its winner card. A status card (connecting, gone,
-  /// refused) and the start screen leave at once.
-  var asksBeforeLeaving: Bool {
-    guard let game = online else { return false }
-    switch game.stage {
-    case .lobby, .outOfStep: return hostsPitch
-    case .match: return hostsPitch || show.winner == nil
-    default: return false
-    }
-  }
-
-  /// Back to the start screen, off the pitch for good (`leave`: a host passes the pitch on).
+  /// Back to the start screen, off the pitch for good: the next is a fresh one.
   func leave() {
     remote()
-    off(toScreensaver: false)
+    off()
   }
 
-  /// Off the pitch on screen for good, to the start screen: with its menu up (someone
-  /// pressed LEAVE), or straight to the screensaver (a kiosk pitch nobody is on now).
-  private func off(toScreensaver: Bool) {
+  /// Off the pitch on screen, to the start. `keep`: nobody is in its lobby now, and its code
+  /// goes back on the start for them, or for the next.
+  private func off(keep: Bool = false) {
     request?.cancel()
     groupWatcher = nil
     let game = online
@@ -676,112 +522,42 @@ import SwiftUI
     replay = nil
     recorder.clear()
     connecting = false
-    kiosk = false
-    countdownLeft = nil
     backIn = nil
-    menuShown = !toScreensaver
     screen = .start
     show = Broadcast()
     syncIdle()
     audio?.silence()
+    if keep, let game, kioskPitch == nil {
+      kioskPitch = game
+      kioskScene = SceneID.shown(game.options["scene"] ?? game.lobbyScene)
+      kioskWasLive = true
+      kioskSuspended = false
+      syncEmotes()
+      return
+    }
     Task { await game?.leave() }
   }
 
-  /// `game` on screen as the pitch this TV hosts: the screensaver's, joined by someone
-  /// who scanned its code (`kiosk`), or taken over by START A PITCH.
-  private func show(_ game: OnlinePitch, kiosk: Bool) {
+  /// Someone is on this display's pitch: its lobby.
+  private func show(_ game: OnlinePitch) {
     request?.cancel()
-    groupWatcher = nil
     kioskPitch = nil
     kioskCode = nil
+    picking = nil
+    #if os(tvOS)
+      playing = false
+    #endif
     online = game
-    pinState = TVPinState()
-    made = true
-    self.kiosk = kiosk
     wide = false
     replay = nil
     recorder.clear()
     notice = ""
     connecting = false
-    countdown = KioskCountdown()
     watcher = KioskWatch()
-    kioskPlayed = false
-    countdownLeft = nil
     backIn = nil
     attachSound(game.board)
     screen = .pitch
     syncIdle()
-  }
-
-  // MARK: - The host's lobby (this TV made the pitch)
-
-  func startMatch() {
-    guard let game = online, game.isHost, game.canStart else { return }
-    countdownLeft = nil
-    Task {
-      do {
-        if try await game.start(seed: Int.random(in: 1...0x7fffffff), at: MatchClock.start().json) {
-          // a Kid pitch's match (a 1.13 pitch from a 2.0 host) counts nothing (docs/ANALYTICS.md)
-          if !Self.kid(game) { AppCounter.shared.count(.action(DisplayDevice.matchStarted)) }
-          return
-        }
-      } catch {
-        reportError(error)
-        game.note = gameText("Could not start the match.")
-      }
-      // not started (the lineup changed under it, a refusal): a kiosk counts down again
-      countdown = KioskCountdown()
-    }
-  }
-
-  /// A lobby option for the next match, by its key (the bot's level).
-  func pick(_ key: String, _ value: String) {
-    guard let game = online, game.isHost else { return }
-    Task { try? await game.option(key, value) }
-  }
-
-  /// The host's computer seats (the iPhone host's ADD COMPUTER, level, TO A / TO B and
-  /// REMOVE): the same lobby writes, through `OnlinePitch`, the engine's reducers deciding
-  /// every rule (six a team, people and computers together).
-  func addComputer(_ side: String) {
-    seat {
-      try await $0.addComputer(side)
-      AppCounter.shared.count(.action(.computerAdded))
-    }
-  }
-  func seatLevel(_ seat: LobbySeat, _ level: String) { self.seat { try await $0.seatLevel(seat.id, level) } }
-  func moveSeat(_ seat: LobbySeat, to side: String) { self.seat { try await $0.moveSeat(seat, .across(side)) } }
-  func removeSeat(_ seat: LobbySeat) { self.seat { try await $0.removeSeat(seat) } }
-  private func seat(_ change: @escaping (OnlinePitch) async throws -> Void) {
-    guard let game = online, game.isHost, !game.observing else { return }
-    Task {
-      do { try await change(game) } catch { game.note = gameText("Could not change the bots.") }
-    }
-  }
-
-  /// The winner card's PLAY AGAIN HERE, or NEXT GAME in a best-of series: the next match
-  /// with the same people, at once (engine 1.13.1: `again`, which this TV, the host,
-  /// answers with START; a lineup that cannot start waits in the lobby).
-  func playAgain() {
-    remote()
-    guard let game = online, game.isHost, !game.observing else { return }
-    if !Self.kid(game) { AppCounter.shared.count(.action(.playAgain)) }
-    replay = nil
-    recorder.clear()
-    Task {
-      do { try await game.playAgain(true) } catch { game.note = gameText("Could not go back to the lobby.") }
-    }
-  }
-
-  /// The out-of-step card's NEW MATCH: the pitch back to its lobby with the same people.
-  func newMatch() {
-    remote()
-    guard let game = online, game.isHost, !game.observing else { return }
-    replay = nil
-    recorder.clear()
-    Task {
-      do { try await game.rematch() } catch { game.note = gameText("Could not go back to the lobby.") }
-    }
   }
 
   func backToStart() {
@@ -790,121 +566,56 @@ import SwiftUI
     screen = .start
   }
 
-  // MARK: - Pick a pitch on the start screen (3.0 polish, the TV board)
+  // MARK: - Scenes
 
-  /// The start screen's list (the iPhone's PickList, the api's `GET pitches/list`), asked
-  /// while the menu shows. A TV is always taken to be online (a failed ask says so) and
-  /// never offers Near me, so it has no place to give.
-  @ObservationIgnored lazy var pickList: PickList = {
-    let list = PickList(
-      api: { [weak self] in self?.account.api }, online: { true }, locate: { throw PitchError("bad-place") })
-    #if targetEnvironment(simulator)
-      if Self.review == "home" || Self.review == "code" { list.review = Self.reviewPage }
-    #endif
-    return list
-  }()
-  /// The engine's house pitch names by level, read once from the attract match's engine.
-  @ObservationIgnored private var keptHouseNames: [String: String]?
-  var houseNames: [String: String] {
-    if let keptHouseNames { return keptHouseNames }
-    guard let attract else { return [:] }
-    let names = PitchNaming.houseNames(attract.board.engine)
-    if !names.isEmpty { keptHouseNames = names }
-    return names
-  }
-
-  // MARK: - Scene first (the Devices board: PLAY A BOT and START A PITCH HERE open the picker)
-
-  /// What the scene picker on the start screen was opened for.
-  enum PickFor: Equatable { case host, bot, practice }
+  /// What the scene picker on the start screen was opened for: this display's own pitch, or
+  /// a match or a practice with the remote.
+  enum PickFor: Equatable { case pitch, bot, practice }
   /// The start screen's scene picker is up, for this.
   private(set) var picking: PickFor?
-  /// The scene last picked on this TV, the picker's first focus next time.
-  var lastScene: String {
-    get { SceneID.shown(UserDefaults.standard.string(forKey: Self.sceneKey) ?? attract?.scene) }
-    set { UserDefaults.standard.set(newValue, forKey: Self.sceneKey) }
+  /// The scene last picked on this display: its pitch's, and the picker's first focus.
+  private(set) var lastScene = SceneID.shown(UserDefaults.standard.string(forKey: DisplayModel.sceneKey)) {
+    didSet { UserDefaults.standard.set(lastScene, forKey: Self.sceneKey) }
   }
   static let sceneKey = "tv.scene"
-  /// The scene START A PITCH HERE picked, set on the pitch once its lobby is this TV's.
-  @ObservationIgnored private var pendingScene: String?
 
   func pickScene(for what: PickFor) {
     remote()
     notice = ""
     picking = what
   }
-  /// The picker's answer: a scene to go on, or nil (Menu) for the start menu again.
+  /// The picker's answer: a scene to go on, or nil (Menu) for the start again.
   func picked(_ scene: String?) {
     remote()
     let what = picking
     picking = nil
     guard let scene, let what else { return }
+    // a pitch keeps the scene it was made in, so `keepKioskPitch` makes another
     lastScene = scene
-    switch what {
-    case .host:
-      pendingScene = scene
-      host()
-    case .bot:
-      #if os(tvOS)
-        startPlay(.match(scene: scene, level: playLevel))
-      #endif
-    case .practice:
-      #if os(tvOS)
-        startPlay(.practice(scene: scene))
-      #endif
-    }
-  }
-  /// The lobby has moved on (shown, hosted, its option rows in): the scene START A PITCH
-  /// HERE picked goes on it. Called by the lobby screen and each frame of the pitch.
-  func lobbySeen(_ game: OnlinePitch) {
-    applyPendingScene(game)
-    #if targetEnvironment(simulator)
-      reviewLobby(game)
+    #if os(tvOS)
+      switch what {
+      case .pitch: break
+      case .bot: startPlay(.match(scene: scene, level: playLevel))
+      case .practice: startPlay(.practice(scene: scene))
+      }
     #endif
-  }
-  /// The scene START A PITCH HERE picked, once the lobby takes options from this TV.
-  private func applyPendingScene(_ game: OnlinePitch) {
-    guard let scene = pendingScene, game.stage == .lobby, game.isHost, !game.observing,
-      game.optionRows.contains(where: { $0.id == "scene" })
-    else { return }
-    pendingScene = nil
-    if SceneID.shown(game.options["scene"]) != scene { pick("scene", scene) }
-  }
-
-  // MARK: - The PIN under the QR code (the Pin board's frame 5)
-
-  /// SHOW PIN / HIDE PIN, this TV's only (never sent).
-  var pinState = TVPinState()
-  /// ADD A PIN and NEW PIN: four numbers this TV picks (`TVPinState.fresh`), sent as the
-  /// host's `pin` (revision 3 only; `OnlinePitch.setPin` sends nothing otherwise).
-  func newPin() {
-    remote()
-    guard let game = online, game.isHost, !game.observing, game.pinRowNote != nil else { return }
-    pinState.shown = true
-    game.setPin(TVPinState.fresh(not: game.shownPinDigits))
-  }
-  func clearPin() {
-    remote()
-    guard let game = online, game.isHost, !game.observing else { return }
-    game.setPin(nil)
   }
 
   // MARK: - The app and the TV
 
   /// The iPad's HOME on the start screen: the pitch display closes and the app is the
-  /// game again. Off every pitch (a pitch this iPad hosted passes to a phone), the kiosk
-  /// pitch left, the attract match and the kiosk's clock stopped, and the screen free to
-  /// sleep. The model is done with: the app makes a new one next time. A TV's pitch
+  /// game again. Off every pitch, the attract match and the kiosk's clock stopped, and the
+  /// screen free to sleep. The model is done with: the app makes a new one next time. A TV's pitch
   /// display is the whole app and never closes.
   func close() {
     guard !closed else { return }
-    off(toScreensaver: false)
+    off()
     closed = true
     active = false
     kioskLoop?.cancel()
     kioskLoop = nil
+    modeLaunch = nil
     dropKioskPitch()
-    pickList.stop()
     attract = nil
     attractReplay = nil
     attractRecorder.clear()
@@ -952,18 +663,15 @@ import SwiftUI
     UIApplication.shared.isIdleTimerDisabled = active && (screen != .start || front.awake(kiosk: kioskOn))
   }
 
-  /// What stands in front of the start screen's menu.
+  /// What stands in front of the start screen.
   private var front: KioskFront {
-    #if os(tvOS)
-      if modeLaunch != nil { return .mode }
-    #endif
-    return account.signIn?.waiting == true ? .signIn : .menu
+    modeLaunch == nil ? .menu : .mode
   }
 
   /// The mix's level: the attract match's quiet (or silent) sound on the start screen, a
   /// pitch's match at full.
   private func syncLevel() {
-    audio?.level = screen == .start ? (attractSound ? Self.quietLevel : 0) : 1
+    audio?.level = screen == .start && !modeOpen ? (attractSound ? Self.quietLevel : 0) : 1
   }
 
   private func prepareSound() {
@@ -979,15 +687,18 @@ import SwiftUI
     }
   }
 
-  private func attachSound(_ board: PitchSession) {
+  /// Whether a mode's game is over the screen, and so what is heard.
+  private var modeOpen: Bool { modeLaunch != nil }
+
+  func attachSound(_ board: PitchSession, mode: Bool = false) {
     board.onFeedback = { [weak self, weak board] cue in
-      guard let self, active, replay == nil, let s = cue.sound else { return }
+      guard let self, active, replay == nil, mode == modeOpen, let s = cue.sound else { return }
       audio?.play(s, scene: board?.scene.look, calm: UIAccessibility.isReduceMotionEnabled)
     }
     board.cancelFeedback = { [weak self] in self?.audio?.silence() }
   }
 
-  // MARK: - Attract mode: the start menu, the screensaver and the kiosk pitch
+  // MARK: - The start screen, the screensaver and the pitch behind its code
 
   /// A press on the remote, anywhere (RemoteActivity, and every button): the menu's idle
   /// time and a kiosk pitch's waits start again.
@@ -1031,7 +742,7 @@ import SwiftUI
     }
   }
 
-  /// The screensaver's pitch lets go of its socket, and shows no code.
+  /// The waiting pitch lets go of its socket, and shows no code.
   private func suspendKiosk() {
     if let p = kioskPitch, !kioskSuspended {
       p.background()
@@ -1067,6 +778,7 @@ import SwiftUI
     let now = Self.now()
     switch screen {
     case .start:
+      if let launch = modeLaunch, launch.screen { watchMode(launch, now) }
       let front = front
       if front != lastFront { lastFront = front; syncIdle() }
       let faded = idle.idle(now, behind: front)
@@ -1075,107 +787,97 @@ import SwiftUI
       if menuShown, Self.review == nil, faded {
         menuShown = false
         picking = nil
+        #if os(tvOS)
+          playing = false
+        #endif
         KioskEvents.note(.attractStarted)
       }
       let d = KioskTune.driftAt(now)
       let next = CGSize(width: d.x, height: d.y)
       if next != drift { drift = next }
       keepKioskPitch(now)
-    case .pitch where kiosk:
-      superviseKiosk(now)
-    default:
-      break
+    case .pitch: watchOver(now)
+    case .play: break
     }
   }
 
-  /// The screensaver's pitch: made, kept, joined again and made anew (KioskPitchKeeper),
-  /// and someone on it takes the TV to its lobby.
+  /// Why the start screen has no code to show, once there is a reason.
+  private(set) var noCode: String?
+
+  /// The pitch behind the code: made, kept, joined again and made anew (KioskPitchKeeper),
+  /// and someone on it takes the display to its lobby.
   private func keepKioskPitch(_ now: Double) {
-    // a build the site says must update plays nothing online: no kiosk pitch at all (Codex
-    // on PR #135), as START A PITCH would refuse one
-    guard !updates.state.blocksOnline else {
+    // a build the site says must update plays nothing online (Codex on PR #135), nor does
+    // anybody while pitches are off
+    guard settled else { return }
+    let why = updates.state.blocksOnline ? DisplayWords.updateOnline : socialOn(.pitches) ? nil : DisplayWords.closed
+    guard why == nil else {
       if kioskPitch != nil { dropKioskPitch() }
       kioskCode = nil
+      if noCode != why { noCode = why }
       return
     }
-    guard settled else { return }
-    // the switch moved since the pitch was made and nobody is on it: make it again at the
-    // revision the switch now asks for
-    if let p = kioskPitch, kioskSocial != socialOn(.pitches), Self.people(p) == 0 {
-      dropKioskPitch()
-    }
+    // another scene was picked, and nobody is on the pitch: a pitch keeps the scene it was
+    // made in, so there is another
+    if kioskPitch != nil || kioskMaking != nil, kioskScene != lastScene { dropKioskPitch() }
     if let p = kioskPitch, kioskSuspended {
       kioskSuspended = false
       p.connect()
       p.pitch.retryNow()
     }
-    let health = Self.health(kioskPitch, wasLive: kioskWasLive)
-    switch keeper.step(health, now: now) {
+    switch keeper.step(Self.health(kioskPitch, wasLive: kioskWasLive), now: now) {
     case .make: makeKioskPitch()
-    case .drop: dropKioskPitch()
+    case .drop:
+      dropKioskPitch()
+      noCode = DisplayWords.noCode
     case .none: break
     }
     let live = KioskPitchKeeper.shows(Self.health(kioskPitch, wasLive: kioskWasLive))
-    if live { kioskWasLive = true }
+    if live {
+      kioskWasLive = true
+      if noCode != nil { noCode = nil }
+    }
     let code = live ? kioskPitch?.link.code : nil
     if code != kioskCode { kioskCode = code }
-    // someone scanned the code and is on the pitch: its lobby, with the countdown
+    // someone scanned the code and is on the pitch: its lobby
     if let p = kioskPitch, p.stage == .lobby || p.stage == .match, Self.people(p) > 0 {
-      show(p, kiosk: true)
+      show(p)
       KioskEvents.note(.kioskJoined)
     }
   }
 
+  /// A Quick Pitch in this display's scene. An api that refuses (thirty an hour from one
+  /// network) backs off as a dead pitch does.
   private func makeKioskPitch() {
-    if socialOn(.pitches) {
-      // 3.0: the screensaver's pitch is a Quick Pitch the api makes, in the TV's last scene;
-      // an api that refuses (thirty an hour from one network) backs off as a dead pitch does
-      guard kioskMaking == nil else { return }
-      let scene = lastScene
-      kioskMaking = Task { [weak self] in
-        do {
-          guard let made = try await self?.makeQuick(scene: scene) else { return }
-          self?.kioskMaking = nil
-          guard let self, !Task.isCancelled, self.kioskPitch == nil, self.socialOn(.pitches) else { return }
-          self.joinKioskPitch(made.0, made: made.1, scene: scene)
-        } catch {
-          // dropped while making (dropKioskPitch): no failure to back off from
-          guard !Task.isCancelled else { return }
-          self?.kioskMaking = nil
-          self?.keeper.makeFailed(now: Self.now())
-        }
+    guard kioskMaking == nil else { return }
+    let scene = lastScene
+    kioskScene = scene
+    kioskMaking = Task { [weak self] in
+      do {
+        guard let (link, made) = try await self?.makeQuick(scene: scene) else { return }
+        guard let self, !Task.isCancelled else { return }
+        self.kioskMaking = nil
+        let game = try self.watch(link, made: made)
+        self.kioskPitch = game
+        self.syncEmotes()
+        self.kioskWasLive = false
+        self.kioskSuspended = false
+        if self.active { game.connect() }
+      } catch {
+        // dropped while making (dropKioskPitch): no failure to back off from
+        guard !Task.isCancelled, let self else { return }
+        self.kioskMaking = nil
+        self.reportError(error)
+        self.noCode = MakeWords.said(error)
+        self.keeper.makeFailed(now: Self.now())
       }
-      return
     }
-    joinKioskPitch(.fresh(), made: nil, scene: nil)
   }
 
-  /// The pitch a Quick Pitch's make is waiting on the api for.
+  /// The pitch the api is making.
   @ObservationIgnored private var kioskMaking: Task<Void, Never>?
-  /// The scene the screensaver's Quick Pitch was made in (nil for a 2.0 pitch).
+  /// The scene the waiting pitch was made in.
   @ObservationIgnored private var kioskScene: String?
-
-  private func joinKioskPitch(_ link: PitchLink, made: PitchMade?, scene: String?) {
-    do {
-      let game = try OnlinePitch(
-        url: server, link: link, create: true, name: try deviceName(),
-        appVersion: Self.version, api: PitchAPI(base: PitchEndpoints.api, appVersion: Self.version),
-        identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared, cards: guestCards,
-        made: made)
-      game.facesOn = socialOn(.pitches)
-      kioskPitch = game
-      syncEmotes()
-      kioskScene = scene
-      kioskSocial = made != nil
-      kioskWasLive = false
-      kioskSuspended = false
-      if active { game.connect() }
-    } catch {
-      // the keeper tries again when the next is due (a network or pitch error is not
-      // reported; anything else once a launch)
-      reportError(error)
-    }
-  }
 
   private func dropKioskPitch() {
     let game = kioskPitch
@@ -1189,13 +891,11 @@ import SwiftUI
     Task { await game?.leave() }
   }
 
-  /// What the kiosk pitch is doing, for the keeper.
+  /// What the waiting pitch is doing, for the keeper.
   static func health(_ p: OnlinePitch?, wasLive: Bool) -> KioskPitchKeeper.Health {
     guard let p else { return .none }
     switch p.stage {
-    case .lobby: return p.isHost ? .live : .waiting
-    // someone else's match on it (the host passed while the TV slept): theirs to end
-    case .match: return .waiting
+    case .lobby, .match: return p.pitch.status == .open ? .live : .waiting
     case .connecting, .reconnecting, .unreachable:
       if p.pitch.finalError != nil { return .dead }
       return wasLive ? .waiting : .starting
@@ -1204,61 +904,38 @@ import SwiftUI
     }
   }
 
-  /// The persons on `game` now, other than this TV: connected players (watchers not
-  /// counted).
+  /// The players connected to `game` now (watchers not counted: this display is one).
   static func people(_ game: OnlinePitch) -> Int {
-    let you = game.pitch.you
-    return game.pitch.members.filter {
-      $0["id"]?.string != you && $0["connected"]?.bool == true && ($0["role"]?.string ?? "player") == "player"
+    game.pitch.members.filter {
+      $0["connected"]?.bool == true && ($0["role"]?.string ?? "player") == "player"
     }.count
   }
 
-  /// Who would play if START were pressed now, for the countdown.
-  static func lineup(_ game: OnlinePitch) -> KioskCountdown.Lineup {
-    var people: [String: [String]] = [:], seats: [String: [String]] = [:]
-    var away = 0
-    for side in ["A", "B"] {
-      people[side] = []
-      for entry in game.players(side) {
-        if let m = entry.member {
-          if m.connected { people[side, default: []].append(m.id) } else { away += 1 }
-        }
-        if let s = entry.seat { seats[side, default: []].append(s.id) }
-      }
-    }
-    return KioskCountdown.Lineup(people: people, seats: seats, away: away)
+  /// A pitch on screen everyone has left goes back to the start: its lobby at once, and
+  /// with the same code; a game after long enough for phones that only locked.
+  private func watchOver(_ now: Double) {
+    guard let game = online else { return }
+    // the group's next pitch, waited for (retryGroup)
+    if case .noGame = game.stage, groupWatcher?.retry(game.link, stage: game.stage) != nil { return }
+    let stage = Self.stage(game)
+    if watcher.update(now, stage: stage, people: Self.people(game)) { return off(keep: stage == .lobby) }
+    let left = stage == .lobby ? nil : watcher.left(now, stage: stage)
+    if left != backIn { backIn = left }
+  }
+  /// The same on a mode's pitch, whose screen covers the start.
+  private func watchMode(_ launch: ModeLaunch, _ now: Double) {
+    let stage = launch.pitch.map(Self.stage) ?? .lost
+    if watcher.update(now, stage: stage, people: launch.pitch.map(Self.people) ?? 0) { modeLaunch = nil }
   }
 
-  /// A pitch the screensaver let someone into: its countdown in the lobby, and back to
-  /// the screensaver when everyone has gone or nobody acts on the winner card.
-  private func superviseKiosk(_ now: Double) {
-    guard let game = online else { return off(toScreensaver: true) }
-    let stage: KioskWatch.Stage
+  private static func stage(_ game: OnlinePitch) -> KioskWatch.Stage {
     switch game.stage {
-    case .lobby: stage = .lobby
-    case .match: stage = game.board.need?.kind == "over" ? .over : .match
-    // the host's card, which nobody at a kiosk presses: a minute, as a winner card
-    case .outOfStep: stage = .over
-    case .connecting, .reconnecting, .unreachable: stage = game.pitch.finalError == nil ? .lost : .gone
-    default: stage = .gone
+    case .lobby: .lobby
+    case .match: game.board.need?.kind == "over" ? .over : .match
+    case .outOfStep: .over
+    case .connecting, .reconnecting, .unreachable: game.pitch.finalError == nil ? .lost : .gone
+    default: .gone
     }
-    if stage == .match || stage == .over { kioskPlayed = true }
-    let people = Self.people(game)
-    if people != kioskPeople { kioskPeople = people }
-    if watcher.update(now, stage: stage, people: people) { return off(toScreensaver: true) }
-    let left = watcher.left(now, stage: stage)
-    if left != backIn { backIn = left }
-    guard stage == .lobby, game.isHost, !game.observing else {
-      countdown = KioskCountdown()
-      if countdownLeft != nil { countdownLeft = nil }
-      return
-    }
-    let fire = countdown.update(
-      now, lineup: Self.lineup(game), startable: game.canStart && game.lineupRefusal == nil,
-      length: kioskPlayed ? KioskTune.rematchCountdown : KioskTune.countdown)
-    let shown = countdown.left(now)
-    if shown != countdownLeft { countdownLeft = shown }
-    if fire { startMatch() }
   }
 
   /// The attract match, made the first time it is wanted (its board's engine also gives
@@ -1275,7 +952,7 @@ import SwiftUI
       audio?.play(s, scene: board?.scene.look, calm: UIAccessibility.isReduceMotionEnabled)
     }
     board.cancelFeedback = { [weak self] in self?.audio?.silence() }
-    let a = AttractMatch(board: board)
+    let a = AttractMatch(board: board, scene: lastScene)
     a.onError = { [weak self] error in self?.reportError(error) }
     attract = a
     return a
@@ -1285,10 +962,17 @@ import SwiftUI
   var attractLook: String { SceneID.shown(attract?.board.scene.look ?? attract?.scene) }
 
   /// One frame of the attract match behind the start menu: it plays on, a notable throw
-  /// is played again (the match waits for its replay), and the next scene follows a
-  /// finished match. True when the picture changed.
+  /// is played again (the match waits for its replay). While the start screen shows, the
+  /// match is on this display's pitch's own scene; the screensaver goes round them all. True
+  /// when the picture changed.
   func attractFrame(_ dt: Double) -> Bool {
     guard screen == .start, active, let a = ensureAttract() else { return false }
+    if menuShown, a.begun > 0, a.scene != lastScene {
+      attractReplay = nil
+      attractRecorder.clear()
+      a.show(lastScene)
+      return true
+    }
     if let r = attractReplay {
       if !r.tick(dt) { attractReplay = nil }
       return true
@@ -1326,7 +1010,6 @@ import SwiftUI
   /// always wins over a replay. True when the picture changed.
   func frame(_ dt: Double, size: CGSize) -> Bool {
     guard let game = online else { return false }
-    lobbySeen(game)
     let board = game.board
     syncView(board, size: size)
     recorder.before(board)
@@ -1350,14 +1033,8 @@ import SwiftUI
       if board.playing || game.stage != .match || !r.tick(dt) { replay = nil }
       drew = true
     }
-    let next = Broadcast(game: game, replay: replay, made: made, handoff: handoffLine(game))
+    let next = Broadcast(game: game, replay: replay, handoff: handoffLine(game))
     if next != show {
-      if made, show.winner == nil, next.winner != nil, let n = game.controller.matchNumber,
-        countedFinish.map({ $0.pitch != ObjectIdentifier(game) || $0.n != n }) ?? true
-      {
-        countedFinish = (ObjectIdentifier(game), n)
-        if !Self.kid(game) { AppCounter.shared.count(.action(DisplayDevice.matchFinished)) }
-      }
       show = next
     }
     countScreen()
@@ -1369,7 +1046,7 @@ import SwiftUI
   }
 
   /// The screen shown, counted when it is another than the last counted (docs/ANALYTICS.md):
-  /// the start, the lobby of a pitch this TV made, a match watched.
+  /// the start, a lobby, a match watched.
   /// A Kid match: the lobby's option, or the engine's `need.kid` on the board (a match
   /// joined to watch after it started never saw the lobby).
   private static func kid(_ game: OnlinePitch) -> Bool { game.kidPitch || game.board.need?.kid == true }
@@ -1383,7 +1060,7 @@ import SwiftUI
         // nothing from a Kid match (docs/ANALYTICS.md)
         online?.stage == .match
           ? (online.map(Self.kid) == true ? nil : DisplayDevice.matchScreen)
-          : (made && online?.stage == .lobby ? DisplayDevice.lobbyScreen : nil)
+          : (online?.stage == .lobby ? DisplayDevice.lobbyScreen : nil)
       }
     guard let shown, shown != countedScreen else { return }
     countedScreen = shown
@@ -1439,10 +1116,12 @@ struct Broadcast: Equatable {
   /// WAIT on the out-of-step card: the match shown on its last good state, and it says so
   /// for as long as it is shown (TrustWords.status, docs/ONLINE.md).
   var stale: String?
+  /// What both sides are doing at once: the throw to go.
+  var both: String?
 
   init() {}
 
-  @MainActor init(game: OnlinePitch, replay: ShotReplay?, made: Bool, handoff: String?) {
+  @MainActor init(game: OnlinePitch, replay: ShotReplay?, handoff: String?) {
     let board = game.board
     look = SceneID.shown(board.scene.look)
     guard game.stage == .match, let need = board.need else { return }
@@ -1453,10 +1132,13 @@ struct Broadcast: Equatable {
     if let t = need.teams { teams = SeatWords.shownTeams(t, level: level) ?? t }
     standing = need.standing ?? [:]
     throwing = need.side
-    thrower = (need.setup?.thrower?.name ?? need.team).map { SeatWords.shown($0, level: need.setup?.thrower?.level ?? level) }
+    // (`need.team` is the side in capitals)
+    thrower = (need.setup?.thrower?.name ?? need.side.flatMap { need.teams?[$0] } ?? need.team).map { SeatWords.shown($0, level: need.setup?.thrower?.level ?? level) }
     line = HeaderWords.line(
       turn: need.turn ?? 1, n: need.setup?.n, of: need.setup?.of, projectile: need.setup?.projectile,
-      watching: false, thrower: need.setup?.thrower)
+      rethrow: need.setup?.rethrow, thrower: need.setup?.thrower)
+    // both sides throw for who goes first, so nobody's name is on it
+    if need.kind == "togo", replay == nil { both = TogoWords.header }
     if let r = board.result, !board.inFlight { flag = r.headline }
     self.handoff = handoff
     self.replay = replay.map { $0.headline ?? gameText("Replay") }

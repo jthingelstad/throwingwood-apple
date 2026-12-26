@@ -118,13 +118,39 @@ func fastTiming() -> PitchClient.Timing {
       guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
       t?.push(#"{"t":"ok","re":"move","id":"\#(id)","moved":2,"stayed":1}"#)
     }
-    try await pitch.moveEveryone(code: "k7mpq2rstwxy", variant: "baseball")
+    try await pitch.moveEveryone(code: "k7mpq2rstwxy", plays: PitchGame("baseball")!)
     #expect(t.sent.last?["variant"]?.string == "baseball")
     t.push(#"{"t":"host","host":"Another_Player","s":6}"#)
     try await eventually { pitch.host == "Another_Player" }
     await #expect(throws: PitchError("not-host")) {
-      try await pitch.moveEveryone(code: "k7mpq2rstwxy", variant: "speed")
+      try await pitch.moveEveryone(code: "k7mpq2rstwxy", plays: PitchGame("speed")!)
     }
+  }
+
+  /// PROTOCOL.md "Ask first": who could not come along, with nobody moved.
+  @Test func whoWouldStayIsAskedBeforeAMove() async throws {
+    let t = MockTransport()
+    let pitch = try makeClient({ _ in t }, store: MemoryID("Native_Member"))
+    defer { pitch.close() }
+    pitch.speaksCards = true
+    pitch.moves = true
+    pitch.connect()
+    try await eventually { !t.sent.isEmpty }
+    t.push(#"{"t":"joined","pitch":"abcdefghjk","you":"Native_Member","role":"player","host":"Native_Member","s":5,"ts":1,"members":[],"v":0,"by":null,"doc":null,"match":null,"rev":3,"key":"KeyOfNativeMemberKeyOfNativeMembe"}"#)
+    try await pitch.ready()
+    t.onSend = { [weak t] msg in
+      guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
+      t?.push(#"{"t":"ok","re":"move","id":"\#(id)","who":["Another_Player"]}"#)
+    }
+    #expect(try await pitch.whoStays(plays: PitchGame("power")!) == ["Another_Player"])
+    #expect(t.sent.last?["ask"]?.bool == true && t.sent.last?["to"] == nil && t.sent.last?["variant"]?.string == "power")
+    // an older pitch server refuses the question, and the pitch goes on
+    t.onSend = { [weak t] msg in
+      guard msg["t"]?.string == "move", let id = msg["id"]?.string else { return }
+      t?.push(#"{"t":"error","re":"move","id":"\#(id)","code":"bad-pitch","message":"no"}"#)
+    }
+    await #expect(throws: PitchError.self) { _ = try await pitch.whoStays(plays: .kubb) }
+    #expect(t.sent.last?["variant"]?.isNull == true && pitch.status == .open)
   }
 
   @Test func aCodeThatIsNotAPitchCodeIsRefusedBeforeAnySocket() {
@@ -200,6 +226,19 @@ func fastTiming() -> PitchClient.Timing {
     fake.handle(fake.links.last!, stale.raw.text)
     _ = try await cw.value
     #expect(try fake.v == 4 && (JSONNode.parse(fake.doc))["c"]?.bool == true)
+  }
+
+  /// The pitch takes an action whose id its match has for a repeat, and leaves it out: two
+  /// phones in a race, or one opened again, must never number their throws alike.
+  @Test func twoPhonesNeverSendOneActionId() throws {
+    let fake = FakePitch()
+    let ids = try (0..<2).flatMap { i -> [String] in
+      let pitch = try makeClient(fake.factory, store: MemoryID("Member_\(i)"))
+      defer { pitch.close() }
+      return (1...20).map { pitch.laneAct(n: 1, lane: "A", k: $0, action: JSONText("{}")) }
+    }
+    #expect(Set(ids).count == 40)
+    #expect(ids.allSatisfy { $0.wholeMatch(of: /[A-Za-z0-9_-]{1,64}/) != nil })
   }
 
   @Test(arguments: [true, false]) func aWriteWhoseAnswerWasLostIsSettledByTheNextJoin(landed: Bool) async throws {

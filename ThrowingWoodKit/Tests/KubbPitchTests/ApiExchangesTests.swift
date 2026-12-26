@@ -218,11 +218,6 @@ import Testing
       try await e.store().cancelSteam(player: player, code: SteamPairCode("STEAM-K7QM-3RXT")!)
       return "decoded"
     },
-    "POST /account/tv": { e in decoded(try await e.api.startTV().code.count == 8) },
-    "POST /account/tv/poll": { e in
-      let code = try #require(TVCode.read(try JSONNode.parse(#"{"code":"A8TAQTWE","poll":"YgR5yNPH15ywsaLxT9_80qR1IKTgO9MopuQ1ZEqNHH4","expires":1,"every":5}"#)))
-      return try await e.api.pollTV(code) == nil ? "nil" : "decoded"
-    },
     "POST /account/use-here": { e in try await e.api.useHere(); return "decoded" },
     "POST /account/verify": { e in
       if e.exchange.id.hasSuffix("-link") { return decoded(try await e.api.verify(token: "token").id.isEmpty == false) }
@@ -283,6 +278,8 @@ import Testing
     "POST /account/steam/pair/finish": "the Steam desktop's; the phone only approves and cancels",
     "POST /account/steam/pair/poll": "the Steam desktop's",
     "POST /account/steam/pair/start": "the Steam desktop's",
+    "POST /account/tv": "no display signs in since 4.0; the Apple TV apps before it do",
+    "POST /account/tv/poll": "the same",
     "POST /account/tv/confirm": "a phone confirms a TV's code on the web's /tv page; the app has no confirm screen",
     "POST /push": "the pitch server's call to the api",
     "POST /reel": "retired: the apps make no reels since 3.0",

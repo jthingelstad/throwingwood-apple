@@ -21,6 +21,18 @@ import Testing
     #expect(AimBuffer.linear == ["x", "y", "tx", "ty", "release", "tilt", "spin", "back", "mix"])
   }
 
+  @Test func aCastNoEngineCouldDrawIsLeftOut() throws {
+    let good = #"{"x":0.5,"y":0,"tx":1,"ty":8,"seq":3,"phase":"idle","on":"b1"}"#
+    #expect(try AimBuffer.drawable(JSONNode.parse(good)))
+    for bad in [#"{"x":"0.5","y":0}"#, #"{"y":0}"#, #"{"x":0,"y":1e9}"#, #"{"x":0,"y":0,"release":[]}"#, #"{"x":0,"y":0,"phase":4}"#, "[]"] {
+      let aim = try JSONNode.parse(bad)
+      #expect(!AimBuffer.drawable(aim), "\(bad)")
+      var buffer = AimBuffer()
+      buffer.add(aim, from: "m1", ts: 1, k: 1, now: 1)
+      #expect(buffer.isEmpty)
+    }
+  }
+
   @Test func straightLinesTheArmTheShortWayAndTheRestFromTheEarlier() throws {
     let a = aim(1, 0, #","back":0,"stanceSet":false,"arm":350"#)
     let b = aim(1, 10, #","back":1,"phase":"flick","stanceSet":true,"arm":10"#)

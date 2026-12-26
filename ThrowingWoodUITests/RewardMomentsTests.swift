@@ -83,7 +83,8 @@ import XCTest
   private func launch(_ api: Api, _ env: [String: String]) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
-    app.launchEnvironment = ["PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1", "API_DEV_PORT": api.port]
+    app.launchEnvironment = ["PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1", "API_DEV_PORT": api.port,
+                             "MODE_SAVES_REVIEW": UUID().uuidString]
     app.launchEnvironment.merge(env) { $1 }
     app.launch()
     return app
@@ -116,12 +117,13 @@ import XCTest
   /// Power Kubb from Home, resigned at once.
   private func losePower(_ app: XCUIApplication) {
     HomeAccountChipTests.pastTheOpening(app)
-    tap(app, "mode.power")
+    HomeModesTests.open(app, "power")
     tap(app, any(app, "hand.resume").exists ? "hand.resume" : "hand.start")
     XCTAssertTrue(any(app, "hand.menu").appears(within: 12))
     if any(app, "hand.skipBot").exists { tap(app, "hand.skipBot") }
     tap(app, "hand.menu")
     tap(app, "hand.resign")
+    tap(app, "hand.resign.yes")
   }
 
   func testAModesGameSaysItsBadgesAndHomeItsChips() throws {
@@ -134,13 +136,19 @@ import XCTest
     XCTAssertTrue(pill.appears(within: 10))
     XCTAssertTrue(pill.label.contains("100"), pill.label)
     losePower(app)
-    let said = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '+20 chips'")).firstMatch
-    XCTAssertTrue(said.waitForExistence(timeout: 20), "paid, on the end card")
-    XCTAssertTrue(said.label.contains("Shopper badge, Beginner"), said.label)
-    XCTAssertTrue(said.label.contains("Full charge badge, Club"), said.label)
+    let paid = any(app, "hand.paid")
+    let twenty = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '+20 chips'"), object: paid)
+    XCTAssertEqual(XCTWaiter.wait(for: [twenty], timeout: 20), .completed, "paid, on the end card")
+    // the badges' row under it, each with its level
+    let badges = any(app, "hand.badges")
+    XCTAssertTrue(badges.appears(within: 5), "the new badge levels")
+    for (name, level) in [("Shopper", "Beginner"), ("Full charge", "Club")] {
+      let badge = badges.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", name, level))
+      XCTAssertTrue(badge.firstMatch.exists, "\(name), \(level)")
+    }
     XCTAssertFalse(any(app, "hand.guestSignIn").exists)
     save("mode-end-paid")
-    app.buttons["Home"].firstMatch.tap()
+    app.buttons.matching(NSPredicate(format: "label ==[c] 'home'")).firstMatch.tap()
     let now = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '120'"), object: pill)
     XCTAssertEqual(XCTWaiter.wait(for: [now], timeout: 6), .completed, "the new balance on Home")
     save("mode-home-chips")
@@ -180,8 +188,11 @@ import XCTest
     let asked = app.textFields["signin-email"]
     XCTAssertFalse(asked.waitForExistence(timeout: 6), "signed in already")
     save("alert-cold")
-    XCTAssertTrue(app.staticTexts["Baseball Kubb"].firstMatch.exists, "the mode's own screen")
+    // the setup card writes the mode's name in capitals
+    XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Baseball Kubb'")).firstMatch.exists, "the mode's own screen")
+    XCTAssertTrue(any(app, "hand.exit").exists, "the mode's own screen")
     XCTAssertFalse(any(app, "hand.makeProfile").exists)
-    XCTAssertFalse(app.alerts.firstMatch.exists, "no error over it")
+    // the setup card is modal, and so counts as an alert itself
+    XCTAssertFalse(app.alerts["Error"].exists || app.buttons["OK"].exists, "no error over it")
   }
 }

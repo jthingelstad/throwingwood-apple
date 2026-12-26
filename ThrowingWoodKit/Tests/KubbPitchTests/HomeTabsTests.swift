@@ -29,6 +29,15 @@ import Testing
     #expect(HomeTabs.shown(.locker, in: HomeTabs.tabs(.signedIn, locker: false)) == .play)
   }
 
+  /// In a game mode its Games stand where Pitches do, and either name leads there.
+  @Test func gamesStandInPitchesPlace() {
+    #expect(HomeTabs.tabs(.out, games: true) == [.games, .play])
+    #expect(HomeTabs.tabs(.signedIn, games: true) == [.games, .locker, .play, .badges, .you])
+    #expect(HomeTabs.shown(.pitches, in: HomeTabs.tabs(.out, games: true)) == .games)
+    #expect(HomeTabs.shown(.games, in: HomeTabs.tabs(.out)) == .pitches)
+    #expect(HomeTabs.shown(.games, in: HomeTabs.tabs(.signedIn, games: true)) == .games)
+  }
+
   @Test func theChipLine() {
     #expect(HomeTabs.chipLine(.out, paid: nil, of: nil) == "Sign in to earn chips and badges")
     #expect(HomeTabs.chipLine(.unknown, paid: nil, of: nil) == nil)
@@ -57,7 +66,7 @@ import Testing
   }
 
   @Test func theWordsAreTheWebs() {
-    #expect(HomeTab.allCases.map(BarWords.tab) == ["Pitches", "Locker", "PLAY", "Badges", "You"])
+    #expect(HomeTab.allCases.map(BarWords.tab) == ["Pitches", "Locker", "PLAY", "Badges", "You", "Games"])
     #expect(PlayWords.hello("Brave Stick") == "Back for more, Brave Stick?")
     #expect(PlayWords.hello(nil) == "Hej! Want a game?")
     #expect(PlayWords.hello("") == "Hej! Want a game?")

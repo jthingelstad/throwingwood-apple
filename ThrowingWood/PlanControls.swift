@@ -167,6 +167,7 @@ struct ArcSlider: View {
           })
     }
     .heldSliderCancels(touching: touching, dragging: $dragging) { slide(0, .cancel) }
+    .compositingGroup()
     .opacity(enabled ? 1 : 0.5)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(gameText("Arc"))
@@ -265,6 +266,7 @@ struct SideSlider: View {
     }
     .heldSliderCancels(touching: touching, dragging: $dragging) { slide(0, .cancel) }
     .animation(.easeOut(duration: 0.12), value: held == nil)
+    .compositingGroup()
     .opacity(enabled ? 1 : 0.5)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(kubb ? gameText("Spin") : gameText("Tilt"))
@@ -363,6 +365,7 @@ struct StandPlate: View {
           })
     }
     .heldSliderCancels(touching: touching, dragging: $dragging) { stand(0, 0, .cancel) }
+    .compositingGroup()
     .opacity(enabled ? 1 : 0.5)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(gameText("Where you stand"))

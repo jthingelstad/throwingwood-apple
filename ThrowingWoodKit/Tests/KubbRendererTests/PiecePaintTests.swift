@@ -23,11 +23,10 @@ import Testing
     // the app's Minnesota is the palette's snow, and a look this build does not draw is Park's
     #expect(PiecePaint.of("minnesota").stake == PiecePaint.of("snow").stake)
     #expect(PiecePaint.of("forest").stake == day.stake && PiecePaint.of("forest").outline == day.outline)
-    // Black & White: one bit, a baton's shaded side its own, no team bands
+    // Black & White: one bit, a baton's shaded side its own
     let bw = PiecePaint.of("bw")
     #expect(bw.wood.top == 0xffffff && bw.wood.shade == 0 && bw.wood.grain == 0)
     #expect(bw.stake.endShade == 0 && bw.outline == 0 && bw.kingMark == 0 && bw.batonShade == 0)
-    #expect(!bw.teamBands)
     // Camping: the engine's tones; its gold king is the app's (the engine has no king wood)
     let night = PiecePaint.of("night")
     #expect(night.wood.top == 0xf4fffc && night.stake.light == 0xc4ecff && night.outline == 0x060a13)

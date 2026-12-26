@@ -17,6 +17,9 @@ public struct TimedThrowInput: Equatable, Sendable {
     public let back: Double
     public let stop: Double?
     public let at: TimeInterval
+    /// Why the hand was let down. ThrowTeacher says it over the pitch, and the button
+    /// stays THROW.
+    public var miss: HandThrow.Miss?
   }
   /// What a tap while the ring runs did.
   public enum Tap: Equatable, Sendable {
@@ -42,6 +45,21 @@ public struct TimedThrowInput: Equatable, Sendable {
 
   public init() {}
 
+  /// Under a UI test (`TW_TEST_THROW`, a Debug build only) the hand waits at each mark, in
+  /// Kubb as in the modes, so a press that comes late throws too.
+  @MainActor public static var tested: Bool { HandGame.tested }
+  /// The throw button presses itself this often (HandGame.plays).
+  @MainActor public static var plays: Double? { HandGame.plays }
+  /// When it presses next on engine 3's stroke, whose ring waits for nobody: a full
+  /// backswing, then the middle of the release. Nil when none runs.
+  public func nextPlay(at time: TimeInterval, dial: DialState) -> Double? {
+    guard let s = stroke else { return nil }
+    if s.phase == .descent { return max(0, s.t0 + 90 / s.descent - time) }
+    guard let from = s.swingAt else { return nil }
+    let lo = dial.releaseLo ?? 40, hi = dial.releaseHi ?? 60, middle = (lo + hi) / 2
+    return max(0, from + (s.back + middle) / s.sweep - time)
+  }
+
   public var running: Bool { stroke != nil || hand?.aimLocked == true }
   /// The step for the emotes to dim (the web's look-swing): "power" while the ring drops,
   /// "release" while it sweeps, nil otherwise.
@@ -56,8 +74,8 @@ public struct TimedThrowInput: Equatable, Sendable {
 
   /// THROW, at the touch's `time`, on the meter contact the pitch gave: the ring starts
   /// down and the last words go.
-  public mutating func start(at time: TimeInterval, level: String?, contact: UInt64, dial: DialState? = nil) {
-    hand = dial.flatMap { HandThrow(dial: $0) }
+  public mutating func start(at time: TimeInterval, level: String?, contact: UInt64, dial: DialState? = nil, guided: Bool = false) {
+    hand = dial.flatMap { HandThrow(dial: $0, guided: guided) }
     if hand != nil {
       _ = hand?.press(.primaryClick, at: time)
       hand?.lift(.primaryClick)
@@ -75,7 +93,7 @@ public struct TimedThrowInput: Equatable, Sendable {
       hand?.lift(.primaryClick)
       switch event {
       case .letDown(let why):
-        end(Last(words: HandWords.selected.cue(why), back: 0, stop: nil, at: now))
+        end(Last(words: nil, back: 0, stop: nil, at: now, miss: why))
         return .letDown(contact: contact)
       case .release(let measured):
         end(Last(words: nil, back: measured.back, stop: measured.stop, at: now))
@@ -110,7 +128,7 @@ public struct TimedThrowInput: Equatable, Sendable {
   /// (TOO LATE). Returns the contact to let go.
   public mutating func late(at time: TimeInterval, now: TimeInterval) -> UInt64? {
     if let contact, case .letDown(let reason) = hand?.expire(through: time) {
-      end(Last(words: HandWords.selected.cue(reason), back: 0, stop: nil, at: now))
+      end(Last(words: nil, back: 0, stop: nil, at: now, miss: reason))
       return contact
     }
     guard let s = stroke, let contact, s.late(at: time) else { return nil }

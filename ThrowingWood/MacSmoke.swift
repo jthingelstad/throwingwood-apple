@@ -50,6 +50,12 @@ import UIKit
       try await Task.sleep(for: .seconds(2))
       return try await take(name, 60)
     }
+    if name != "home" {
+      // the match kept for this picture, as its card's RESUME opens it: never Home, nor a new one
+      model.solo()
+      try await Task.sleep(for: .seconds(2))
+      guard model.screen == .match, board(window) != nil else { throw Failure.resume }
+    }
     guard env["TW_MAC_STORE_THROW"] == "1" else { return try await take(name, name == "home" ? 1 : 60) }
     guard let view = board(window), let timing = view.pitch.dial.timing else { throw Failure.board }
     try await take(name + "-aim")
@@ -172,6 +178,27 @@ import UIKit
       try await press(pad.leftShoulder)
       guard model.shownTab == .play else { throw Failure.bumper }
       try await Task.sleep(for: .milliseconds(400))
+      // the modes on Home: the pad's Left and Right change them, round the end
+      func pushRight() async throws {
+        pad.dpad.setValueForXAxis(1, yAxis: 0)
+        try await Task.sleep(for: .milliseconds(100))
+        pad.dpad.setValueForXAxis(0, yAxis: 0)
+        try await Task.sleep(for: .milliseconds(900))
+      }
+      let modes = HomeModes.list(access: model.modes, player: nil)
+      model.homeMode.choose(modes[0])
+      for next in modes.dropFirst() + modes.prefix(1) {
+        try await pushRight()
+        guard model.homeMode.shown(in: modes).id == next.id else { throw Failure.modes }
+        try capture("home-" + next.id)
+      }
+      // and the keyboard's arrows
+      for (by, id) in [(1, modes[1].id), (1, modes[2].id), (-1, modes[1].id)] {
+        _ = tester.perform(NSSelectorFromString("arrow:"), with: NSNumber(value: by))
+        try await Task.sleep(for: .milliseconds(300))
+        guard model.homeMode.shown(in: modes).id == id else { throw Failure.modeKeys }
+      }
+      model.homeMode.choose(modes[0])
       _ = tester.perform(NSSelectorFromString("settings"))
       try await Task.sleep(for: .milliseconds(400))
       guard model.settingsOver else { throw Failure.settings }
@@ -256,7 +283,7 @@ import UIKit
       pad.dpad.setValueForXAxis(0, yAxis: -1)
       try await Task.sleep(for: .milliseconds(100))
       pad.dpad.setValueForXAxis(0, yAxis: 0)
-      guard !input.planArc else { throw Failure.controller }
+      guard !InputMarks.shared.arc else { throw Failure.controller }
       try await press(pad.rightTrigger)
       guard model.throwStep == "power" else { throw Failure.trigger }
       try await press(pad.buttonMenu)
@@ -324,7 +351,7 @@ import UIKit
 
   private enum Failure: Error {
     case endpoints, home, signIn, account, signOut, board, throwing, menu
-    case stance, restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger, scroll
+    case modes, modeKeys, stance, restore, fullScreen, window, controller, focus, bumper, settings, controls, calibration, resume, trigger, scroll
   }
 }
 #endif

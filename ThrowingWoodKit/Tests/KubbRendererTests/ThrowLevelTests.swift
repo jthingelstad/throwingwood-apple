@@ -93,11 +93,14 @@ import Testing
     #expect(ThrowChoice.sent("standard") == nil && ThrowChoice.sent("hard") == "hard")
     #expect(ThrowChoice.sent("pro") == nil && ThrowChoice.name("odd") == "Standard")
     let d = try #require(UserDefaults(suiteName: "throw-\(UUID().uuidString)"))
+    // nobody has picked: Easy, as the web's 4.0; a pick of before 4.0 stays
+    #expect(ThrowChoice.load(d) == "easy")
+    d.set("standard", forKey: ThrowChoice.key)
     #expect(ThrowChoice.load(d) == "standard")
-    ThrowChoice.keep("easy", in: d)
-    #expect(ThrowChoice.load(d) == "easy")
+    ThrowChoice.keep("hard", in: d)
+    #expect(ThrowChoice.load(d) == "hard")
     ThrowChoice.keep("beginner", in: d)
-    #expect(ThrowChoice.load(d) == "easy")
+    #expect(ThrowChoice.load(d) == "hard")
   }
 
   /// What you do shows: since engine 3.1.1 Easy aims on Standard's bars (it swings slower

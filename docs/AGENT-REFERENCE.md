@@ -56,7 +56,9 @@ review steps.
 - Simulator: `cd ThrowingWoodKit && xcodebuild test -scheme ThrowingWoodKit-Package
   -destination 'platform=iOS Simulator,name=iPhone 17'`.
 - The app: `xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWood
-  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`.
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`. For the
+  screen tests, `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=` in place of
+  `CODE_SIGNING_ALLOWED=NO`: an unsigned app has no Keychain, and the lobby's test needs it.
 - The pull request jobs verify the vendored files and version arithmetic on a Linux
   runner. The sync rollback test (BSD sed) runs in the kit job when the sync script, the
   vendored engines, the golden corpus or Package.swift change. Swift changes also exercise the affected targets in
@@ -97,7 +99,10 @@ review steps.
   kit change, `fullMatch` plays whole matches. A
   `// ci-reads: PitchController` line above a suite runs it when that kit source changes;
   a `// ci-screens: HomeShell` line in a UI test file runs that file's suites when that
-  app file changes. Otherwise a source runs its declared `<stem>Tests`, then its whole
+  app file changes, and a kit source with that in its name. `KubbRenderer` in that line stands for
+  every drawing file no suite names. A kit suite that reads the app's own files (through `#filePath`, as
+  `SettingsScopesTests` does) runs when a file in that app folder changes; the planner finds
+  those by itself. Otherwise a source runs its declared `<stem>Tests`, then its whole
   test module. Use the manual test workflow with broad enabled for all kit suites and
   every app's build, and the manual nightly workflow for the screen tests. A kit run is one parallel pass over its
   selection: no suite waits on the host's time (`KitClock`, below), so none
@@ -128,7 +133,7 @@ review steps.
   answer, keep-alive and log waits), OnlinePitch (its `now`, the card wait, the
   unreachable timeout, the throw hold and the games look), PitchController (its presence
   tick and aim stamps, through its client's clock), PinGate, PickList, PitchEmotes (bots
-  and the sweep), CardKeeper and `previewSound`. Chips, Badges and TVSignIn keep their own
+  and the sweep), CardKeeper and `previewSound`. Chips and Badges keep their own
   injected waits. A test's remaining real-time sleeps wait for a message that must not
   arrive or stand in for a fake's latency; none waits on a kit timer.
 - For a control expected to appear, `appears(within:)` checks the current screen first and
@@ -142,9 +147,9 @@ review steps.
   optimized build and tests, the phone and iPad, and the TV lane run side by side, each UI lane one
   simulator at a time by UDID through `scripts/ui-lane.sh`, shut down when it ends;
   `LOCAL_CHECK_DISPLAYS=after` runs the TV after the phone instead). The TV's
-  cross-play, kiosk, remote, lobby-computer and scene-picker suites each start `tools/tv-crossplay.mjs` from a
+  kiosk suite starts `tools/tv-crossplay.mjs` from a
   built throwingwood-web checkout beside this one (`WEB_CHECKOUT`), read only; without one
-  the run lists them as skipped. The TV lane is advisory: its failures are
+  the run lists it as skipped. The TV lane is advisory: its failures are
   printed as ADVISORY and do not stop the release, because the TV's focus tests failed when
   first run here (2026-12-21); `LOCAL_CHECK_DISPLAYS=required` makes them count. The run keeps the
   log under `build/testflight/` and posts `release-tests` on the SHA. A failed phase stops
@@ -226,6 +231,35 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
   `PitchField.swift`), each scene's ground colours and the flat pieces' tones
   (`wood.palette`, `ScenePalette.swift`, `PiecePaint.of`), the web's values (Jamie,
   2026-12-05), and the king's crown depth (`kingNotch`, measured from the engine's king). Never keep a copy in Swift: a colour, line or model changes in kubb-engine.
+- **Power Kubb's moves** are the web's `src/modes/power/hud.js`: the meter is a button
+  (`PowerDock`, `hand.shop`) that slides a tray of moves out beside it over the pitch
+  (`PowerTray.swift`; one column, two on a low screen), and a move that is put on the
+  pitch is aimed by a tap on it (`PowerAim.swift`) through the web's whole-pitch camera
+  (`WholePitch.swift`, the web's `game/pitch-view.js`, drawing only). The engine says
+  which moves there are, what each costs, whether it may be bought and where it may go;
+  a refused spot says the engine's reason. The icons, the tray's colours and its timings
+  are the web's own, written by `scripts/vendor-power-art.sh sync` from a pinned web
+  commit into `KubbRenderer/PowerArt/` (`look.json` lists each file's hash;
+  `PowerTrayTests` checks them): never type one in Swift. Apple TV and VoiceOver keep
+  the card of buttons (`shopCard`): the remote has no pointer, and the card is the list
+  VoiceOver reads. Pictures for a look: `PowerTrayLookTests` (on request).
+- **Power Kubb's moves on the pitch and the meter's moments** are the web's
+  `src/modes/power/fx.js` and `hud.js`. `PowerMarks.swift` reads the Power view's
+  `effects` and `events` (`PitchSession.adopt`, `scene.marks`): a boulder's place until
+  its turn, then the rock coming down and standing (a fixture in `Wood.swift`); a shield
+  under and before its kubb; a shield flying apart, a healed kubb standing; the same on
+  the small map. `PowerMoments.swift` (`PowerCalls`) is over the pitch: a throw's amounts
+  from what paid them to the meter, DOUBLE and TRIPLE, a purchase called out, the move
+  on the baton beside the hand, and the moves an earning brought within reach. A
+  picture only: what a shield stops is the engine's. A throw's events are shown when its
+  playback ends. Colours, sizes and timings come from `PowerArt/look.json`.
+- **The Forge** (`ForgeScene.swift`) is the web's `src/modes/power/forge.js`: floor,
+  rim, lava, crater wall, storm sky, embers, banners, and a furnace at each end whose
+  window fills with its side's fire as its meter does (`PitchScene.Furnace.levels`).
+  Its colours and sizes are `PowerArt/look.json`'s `forge` (forge.js `PAINT` and `tune`,
+  palette.js `TEAM`); the file holds the shapes only. `ForgeSceneTests` keeps its
+  pictures with `TW_FORGE_SHOTS=<folder>`. The pieces there are still the match's set,
+  not the web's iron one.
 - **The 1.0 design** (`ThrowingWood/Design.swift`, the day's `SceneSkin`): ink `#16130f`,
   paper, marigold the one go colour per screen, violet Team B; 3 pt ink lines, radius 6
   on controls and 8 on cards; Londrina Solid for titles, buttons and flags, Inter for the
@@ -257,7 +291,8 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
 - The share card and the link card keep the web's docs/CHECKS.md words; the share `g`
   matches the web byte for byte but for `client: "ios"`. Nothing is sent before GET THE
   LINK. There are no highlight reels (Jamie, 2026-12-14: "remove reels entirely and just
-  focus on replay on the web"): a shared match gets a link to its replay on the web.
+  focus on replay on the web"): a shared match gets a link to its
+  replay on the web, and the app plays a finished match itself (docs/MATCH.md "REPLAY").
 - The app reads the site's `/versions.json` to tell a player to update (`UpdateCheck`);
   every version must keep it, and tests stub every fetch. From 2.1 it reads the whole file
   (`RemoteSettings`, the web's docs/VERSIONS.md "What the Apple apps mirror"): each

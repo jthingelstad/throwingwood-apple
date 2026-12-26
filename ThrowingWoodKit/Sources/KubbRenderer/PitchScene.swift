@@ -24,7 +24,7 @@ public enum Surface: String, Codable, CaseIterable, Sendable {
   }
 }
 
-public struct Camera: Decodable, Sendable {
+public struct Camera: Decodable, Sendable, Equatable {
   let px, py, pz, fx, fy, fz, rx, ry, rz, ux, uy, uz, f, cx, cy: Double
   /// The point looked at (core/camera's lookAt keeps it; the free camera turns about it).
   var lx, ly, lz: Double?
@@ -34,7 +34,7 @@ public struct Camera: Decodable, Sendable {
   /// (its `shot`, the angle, is not needed to draw it). All three are fitted to the `setView` box and drawn in the
   /// letterbox fit (`fitted`).
   var kind: String? = nil
-  var fitted: Bool { kind == "end" || kind == "raise" || kind == "watch" }
+  var fitted: Bool { kind == "end" || kind == "raise" || kind == "watch" || kind == WholePitch.kind }
   var eye: V3 { V3(px, py, pz) }
   var forward: V3 { V3(fx, fy, fz) }
   var right: V3 { V3(rx, ry, rz) }
@@ -63,6 +63,12 @@ public struct Piece: Decodable, Sendable {
   }
   /// Populated from the active session when preparing the wood for drawing.
   var chamfer: Double? = nil
+  /// Kubb 99: a kubb a rival sent here is painted whole in their colour, with their number
+  /// over it while it stands.
+  struct Sent: Decodable, Sendable { let from: String, colour: Int; var tag: String? = nil }
+  var sent: Sent? = nil
+  /// Baseball: a field kubb on the baseline, which must fall first, is painted red.
+  var first: Bool? = nil
   func placed(in projection: PitchProjection) -> Piece {
     guard aboveGround ?? (kind == "stake") else { return self }
     var shown = self
@@ -80,6 +86,8 @@ public struct GroundMark: Decodable, Sendable {
     let x, y, z: Double
   }
   var blocker: Blocker? = nil
+  /// The piece it stands on.
+  var on: String? = nil
   let x, y: Double
   let r, angle: Double?
   let chosen, allowed, shown: Bool?
@@ -144,6 +152,8 @@ public struct PitchScene: Decodable, Sendable {
   /// (`MatchLook.fitRoom`, the web's railFit; set by the app through
   /// `PitchSession.railRoom`).
   var railRoom: ClosedRange<Double>? = nil
+  /// The foot of Baseball's scoreboard over the pitch, pt down (`PitchSession.underBoard`).
+  var underBoard: Double? = nil
   /// The match's scene (the engine view's `scene`, since 0.9), carried as given:
   /// nil or an id this build does not draw is the day (SceneID.shown).
   public internal(set) var look: String? = nil
@@ -155,26 +165,41 @@ public struct PitchScene: Decodable, Sendable {
   /// every adopt (never in the engine's view). The live neighbours turn with the field
   /// while it is Team B's (Neighbours.swift).
   var frameSide: String? = nil
-  var baseballAway: String? = nil
+  /// Baseball Kubb's ballpark round the pitch, and how long ago its crowd had something to
+  /// cheer for (s).
+  var park: ParkBoard? = nil
+  var cheered: Double? = nil
   var speedLane: String?
   var speedBoard: SpeedBoard? = nil
+  /// The pieces on the pitches beside yours in the race hall, by where each stands (1: to
+  /// your right); one left out stands set up and still. nil draws none.
+  var sidePitches: [Int: [Piece]]? = nil
+  /// Kubb 99: your own field, under its kubbs (ManyPlay.swift).
+  var speedField: SpeedField? = nil
   /// The venue can be visible before the engine has a score to display.
   struct Furnace: Decodable {
     let opponent: String
     let heat: Double
+    /// How full each side's meter is, 0 to 1: its furnace burns that high.
+    let levels: [String: Double]
 
     init(_ power: PowerScore?) {
       opponent = power?.frame == "B" ? "A" : "B"
-      if let power {
-        heat = Double(power.power[opponent] ?? 0) / Double(max(power.cap, 1))
-      } else {
-        heat = 0
-      }
+      let cap = Double(max(power?.cap ?? 1, 1))
+      levels = (power?.power ?? [:]).mapValues { max(0, min(1, Double($0) / cap)) }
+      heat = levels[opponent] ?? 0
     }
   }
   var forge: Furnace?
   /// Bomb Batons gone off, and their scorches.
   var blasts: [PowerBlast]? = nil
+  /// Power's moves on the pitch: a shield on its kubb, the boulder (PowerMarks.swift).
+  var marks: PowerMarks? = nil
+  /// The powered baton in the air (PowerFlight.swift).
+  var flight: PowerFlight? = nil
+  /// King Race from the side: the pitch the other racer plays on is beyond yours, where the
+  /// picture has it. It stands to your right, which that camera has below its picture.
+  var rivalAcross: Bool { wide && speedBoard.map { $0.still == nil } == true }
   /// The neighbours are drawn turned half round: the board draws in Team B's frame. The
   /// watcher's wide view is the world frame (Team A's), except a raise or punishment
   /// scene (`stillZoom`, or the engine's held raise camera), which keeps its own camera on
@@ -219,9 +244,11 @@ public struct PitchScene: Decodable, Sendable {
     if camera.fitted { return PitchProjection(size: size, camera: camera, lift: lift, letterbox: true, room: railRoom) }
     return PitchProjection(
       size: size, camera: camera, focusX: focusX ?? 200, stillZoom: stillZoom, lift: lift, anchorY: farFrameY,
-      room: railRoom)
+      room: railRoom, board: park != nil && stillZoom == nil && stillLowest == nil ? underBoard : nil)
   }
   var footprints, keepOut: [GroundMark]?
+  /// Round the kubb a mode has a player put down.
+  var handle: PlaceHandle? = nil
   /// The pieces turning faster than the frames can show, by id (Spin.swift): set by the
   /// playback each shown frame, never by the engine.
   var spins: [String: Spin]? = nil
@@ -257,21 +284,30 @@ public struct PitchProjection {
   /// The far baseline's frame y when no aim camera gave one (a throw from the baseline's).
   public static let anchorY = 96.0
 
-  /// The far baseline's frame y in `camera` (the 400 x 240 frame), held to 40...180.
+  /// A phone on its side under Baseball's scoreboard (the web's layout.ts boardFit): pt from
+  /// the board's foot to the far baseline, a kubb's height there, and the least of its size
+  /// the frame keeps.
+  static let farClear = 20.0, boardZoom = 0.7
+
+  /// The far baseline's frame y in `camera` (the 400 x 240 frame): above it for a near aim.
   static func farFrame(_ camera: Camera) -> Double? {
     guard let p = PitchProjection(size: CGSize(width: 400, height: 240), camera: camera).project(V3(0, 8, 0)),
       p.y.isFinite
     else { return nil }
-    return max(40, min(180, Double(p.y)))
+    return Double(p.y)
   }
 
   /// `lift`: pt a wide screen's frame moves up, the same scale (WideLayout.stillLift).
   /// `anchorY`: the far baseline's frame y in the aim camera (`farFrame`).
   /// `room`: on a wide screen, the xs the frame is fitted in beside the rail
   /// (`MatchLook.fitRoom`, the web's railFit).
+  /// `board`: the foot of a tall scoreboard, pt down. Aimed at a near kubb, the camera has the
+  /// far baseline as high as the board, which hid the kubbs on it: on a phone on its side the
+  /// frame keeps its foot and shrinks until that line stands clear.
   public init(
     size: CGSize, camera: Camera, focusX: Double = 200, stillZoom: Double? = nil, lift: Double = 0,
-    letterbox: Bool = false, anchorY: Double? = nil, raiseBounds: CGRect? = nil, room: ClosedRange<Double>? = nil
+    letterbox: Bool = false, anchorY: Double? = nil, raiseBounds: CGRect? = nil, room: ClosedRange<Double>? = nil,
+    board: Double? = nil
   ) {
     c = camera
     self.size = size
@@ -290,8 +326,16 @@ public struct PitchProjection {
         let room = half - 40
         let pan = max(focusX - room, min(focusX + room, 200))
         let center = max(half, min(400 - half, pan))
-        origin = V2(size.width / 2 - center * k, size.height * Self.anchorAt - (anchorY ?? Self.anchorY) * k)
+        let line = max(40, min(180, anchorY ?? Self.anchorY))
+        origin = V2(size.width / 2 - center * k, size.height * Self.anchorAt - line * k)
       }
+    } else if let board, let line = anchorY, WideLayout.isShort(size),
+      case let whole = min(size.width / 400, size.height / 240),
+      (size.height - 240 * whole) / 2 + line * whole < board + Self.farClear
+    {
+      let left = room?.lowerBound ?? 0, right = room?.upperBound ?? Double(size.width)
+      k = max(whole * Self.boardZoom, (size.height - board - Self.farClear) / (240 - line))
+      origin = V2((left + right) / 2 - 200 * k, size.height - 240 * k)
     } else if let room, room.upperBound - room.lowerBound > 0 {
       let w = room.upperBound - room.lowerBound
       k = min(w / 400, size.height / 240)

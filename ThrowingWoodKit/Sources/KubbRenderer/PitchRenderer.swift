@@ -145,15 +145,29 @@ public enum PitchRenderer {
     let scene = shown == SceneID.shown(scene.look) ? scene : scene.dressed(shown)
     let p = Painter(ctx: context, projection: scene.projection(size, camera))
     if scene.speedLane != nil {
-      p.speedway(scene.speedBoard, turned: scene.neighboursTurned)
+      p.speedway(scene.speedBoard, turned: scene.neighboursTurned, across: scene.rivalAcross)
+      p.sidePitches(scene)
+      if let field = scene.speedField { p.speedField(field, turned: scene.neighboursTurned) }
       p.finishMode(scene)
+      if scene.speedField != nil { p.sentTags(scene.items) }
       return
     }
     if let power = scene.forge {
-      p.forge(power)
+      let t = reduced ? 0 : time
+      p.forgeGround(scene, time: t)
+      p.forgeScenery(power.levels, near: power.opponent == "A" ? "B" : "A", time: t)
       let blasts = scene.blasts ?? [], turned = scene.neighboursTurned
       p.scorches(blasts, turned: turned)
+      if let marks = scene.marks { p.powerUnder(marks, items: scene.items, turned: turned) }
+      var scene = scene
+      if reduced { scene.marks?.still() }
       p.finishMode(scene)
+      if scene.marks?.armed == "lowg" || scene.flight?.move == "lowg" { p.powerMotes(time: t, reduced: reduced) }
+      if let marks = scene.marks {
+        p.powerOver(marks, items: scene.items, turned: turned)
+        p.powerMoments(marks, items: scene.items, turned: turned, reduced: reduced)
+      }
+      if let flight = scene.flight { p.powerFlight(flight, items: scene.items, time: t) }
       p.fires(blasts, turned: turned, reduced: reduced)
       return
     }
@@ -187,17 +201,21 @@ public enum PitchRenderer {
     }
     if scenery {
       let t = reduced ? 0 : time
-      p.ground(scene, sky: { l, r in p.parkSky(l, r, time: t, still: reduced) })
-      p.parkThings()
-      if let away = scene.baseballAway { p.ballpark(away: away, scene: scene) }
+      if let park = scene.park, ParkPaint.read != nil {
+        p.ballpark(park, scene: scene, time: t, still: reduced, cheered: scene.cheered)
+      } else {
+        p.ground(scene, sky: { l, r in p.parkSky(l, r, time: t, still: reduced) })
+        p.parkThings()
+      }
     } else {
       p.ground(scene)
     }
     p.marks(scene)
     p.kidCones(scene)
-    if scene.baseballAway != nil { p.modeArc(scene) }
+    if scene.park != nil { p.modeArc(scene) }
     p.pieces(scene)
-    if let arc = scene.arc, scene.baseballAway == nil { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
+    if let handle = scene.handle { p.handle(handle) }
+    if let arc = scene.arc, scene.park == nil { p.trajectory(arc, ground: false, spot: scene.landingSpot) }
   }
 }
 
@@ -291,7 +309,8 @@ extension Painter {
   /// the rough before its texture: the sea, distant ground). The day passes none.
   func ground(
     _ scene: PitchScene, colors: GroundColors? = nil, sky: ((CGPoint, CGPoint) -> Void)? = nil,
-    beyond: (() -> Void)? = nil, specksBetween: ClosedRange<Double>? = nil
+    beyond: (() -> Void)? = nil, specksBetween: ClosedRange<Double>? = nil,
+    bare: Bool = false, striped: Bool = false
   ) {
     let g = colors ?? GroundColors(scene.surface)
     let c = projection.c
@@ -336,16 +355,12 @@ extension Painter {
     }
     beyond?()
 
-    if scene.surface != .foam {
+    if scene.surface != .foam, !bare {
       specks(scene.surface, g.speck, inside: specksBetween.map { (-400, 400, $0.lowerBound, $0.upperBound) })
     }
-    fill(quad(-2.5, 0, 2.5, 8), g.pitch)
-    if scene.surface == .foam {
-      courtPaint(g)
-    } else if scene.look == "tournament" && scene.surface == .grass {
-      for x in [-2.5, -0.5, 1.5] { fill(quad(x, 0, x + 1, 8), g.stripe) }
-    }
-    terrainPatches()
+    let mown = scene.look == "tournament" && scene.surface == .grass
+    patchedPitch(pitch: g.pitch, rough: g.rough, stripe: striped || mown ? g.stripe : nil, always: mown)
+    if scene.surface == .foam { courtPaint(g) }
     pitchLines(scene, paint: g.line)
   }
 
@@ -353,10 +368,12 @@ extension Painter {
     // the lines are the engine's (`wood.field`, 1.13.8): the sidelines, the baselines, the
     // centre line's dashes, the advantage line's and a Kid match's
     let field = PitchField.field(advantageY: scene.advantageY, kidY: scene.shownKidY)
-    let w = field.lineWidth / 2
+    // the Court's are tape: wider, never finer than two thirds of a frame's point
+    let court = scene.surface == .foam
+    let w = court ? 0.017 : field.lineWidth / 2, least = court ? 0.68 : 0.6
     func stripe(_ x: Double, _ y: Double, _ X: Double, _ Y: Double) {
       fill(quad(x - w, y - w, X + w, Y + w), paint)
-      stroke(groundLine(V3(x, y, 0), V3(X, Y, 0)), paint, 0.6 * projection.k)
+      stroke(groundLine(V3(x, y, 0), V3(X, Y, 0)), paint, least * projection.k)
     }
     let plain = PitchField.plain.lines.count
     for (i, l) in field.lines.enumerated() {
@@ -364,7 +381,13 @@ extension Painter {
       if scene.surface == .foam && i < plain && l.y0 == field.center && l.y1 == field.center { continue }
       stripe(l.x0, l.y0, l.x1, l.y1)
     }
-    if scene.surface == .foam { stripe(-field.halfWidth, field.center, field.halfWidth, field.center) }
+    if court {
+      stripe(-field.halfWidth, field.center, field.halfWidth, field.center)
+      for y in 1..<8 {
+        stripe(-2.68, Double(y), -2.5, Double(y))
+        stripe(2.5, Double(y), 2.68, Double(y))
+      }
+    }
   }
 
   /// The rough's texture: tufts on grass, grains on sand and snow; `inside`: only
@@ -375,6 +398,7 @@ extension Painter {
     let c = projection.c
     let bounds = CGRect(origin: .zero, size: projection.size)
     let grass = surface == .grass
+    let tuftMin = c.kind == WholePitch.kind ? WholePitch.tuftMin : 1.2
     // Short batches of straight-sided ink marks avoid Quartz constructing a
     // rounded stroke outline for every blade on every display tick.
     ctx.saveGState()
@@ -396,7 +420,7 @@ extension Painter {
       if grass {
         let h = (0.035 + m.z * 0.03) * unit
         let w = h * 0.45
-        guard h >= 1.2 else { continue }
+        guard h >= tuftMin else { continue }
         ctx.move(to: CGPoint(x: x - w - 0.45, y: y - h * 0.8))
         ctx.addLine(to: CGPoint(x: x - 0.45, y: y + 0.4))
         ctx.addLine(to: CGPoint(x: x + 0.45, y: y + 0.4))

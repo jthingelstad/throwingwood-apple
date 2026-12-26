@@ -173,6 +173,26 @@ import Testing
     #expect(replay.board.playbackProgress == at, "a paused throw does not move")
   }
 
+  /// Paused while the engine still computes a throw, NEXT THROW goes on all the same.
+  @Test func nextThrowWhileAThrowIsComputed() throws {
+    let replay = try SoloReplay(match: try finished(), appVersion: "test")
+    replay.board.sliceBudgetMs = 0.5  // keep it in the engine even on a fast host
+    var n = 0
+    while !replay.stepping, n < 100_000 {
+      try replay.tick(1.0 / 30)
+      n += 1
+    }
+    try #require(replay.stepping)
+    replay.setPlaying(false)
+    let at = replay.info.thrown
+    try replay.nextThrow()
+    for _ in 0..<20_000 where replay.stepping || replay.board.playing || replay.info.thrown < at + 2 { try replay.tick(1.0 / 30) }
+    let held = replay.info
+    #expect(held.thrown == at + 2 && !replay.playing, "that throw and the next")
+    for _ in 0..<120 { try replay.tick(1.0 / 30) }
+    #expect(replay.info == held, "and it holds there")
+  }
+
   @Test func nextThrowDuringARaiseEndsItAndKeepsTheMatch() throws {
     let match = try finished()
     let replay = try SoloReplay(match: match, appVersion: "test")
@@ -194,5 +214,18 @@ import Testing
     let text = match.json.text.replacingOccurrences(of: "\"engine\":\"\(match.engine)\"", with: "\"engine\":\"0.1.0\"")
     let old = try #require(FinishedSoloMatch(json: text))
     #expect(throws: OldMatch.self) { try SoloReplay(match: old, appVersion: "test") }
+  }
+
+  /// A side of several: the end card says each player's batons (Codex on #502: they were never read).
+  @Test func theWinnersCardHasEachPlayersBatons() throws {
+    func winner(_ players: String) throws -> MatchNeed.Winner {
+      try JSONDecoder().decode(MatchNeed.Winner.self, from: Data("""
+        {"winner":"A","winnerName":"Team A","turns":5,"hits":7,"thrown":20,"minutes":6\(players)}
+        """.utf8))
+    }
+    let two = try winner(#","players":[{"name":"Birch","hits":4,"thrown":10},{"name":"Moss","hits":3,"thrown":10}]"#)
+    #expect(two.players?.map(\.name) == ["Birch", "Moss"] && two.players?.map(\.hits) == [4, 3])
+    #expect(try winner(#","players":{}"#).players == nil, "an empty Lua table")
+    #expect(try winner("").players == nil, "an older engine")
   }
 }

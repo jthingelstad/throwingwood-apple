@@ -61,7 +61,9 @@ import Testing
     #expect(ledger.signed, "signed in before the api has answered")
     let line = await ledger.receipt(
       solo: nil, code: "k7mpq2rstwxy", n: 1, showing: { true }, waits: [0, 0.01], badgesAfter: 0)
-    #expect(line == "+20 chips\nFirst swing badge, Club")
+    #expect(line?.said == "+20 chips\nFirst swing badge, Club")
+    #expect(line?.chips == 20 && line?.words == nil)
+    #expect(line?.badges == [.init(id: "firstSwing", name: "First swing", level: "club")])
   }
 
   /// The list is by when each game began: one begun long ago is on a later page.
@@ -70,7 +72,7 @@ import Testing
     let (ledger, defaults, name) = try ledger(api)
     defer { defaults.removePersistentDomain(forName: name) }
     let line = await ledger.receipt(solo: nil, code: "k7mpq2rstwxy", n: 1, showing: { true }, waits: [0])
-    #expect(line == "+20 chips")
+    #expect(line?.said == "+20 chips")
     #expect(api.calls == ["games?variant=power", "games?variant=power&cursor=older"])
   }
 

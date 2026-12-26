@@ -36,6 +36,7 @@ import XCTest
     guard wrong.appears(within: 5) else { return XCTFail("The wrong-translation row is missing") }
     XCTAssertEqual(app.buttons["settings-language"].label, "Langue")
     keep(app, "fr-settings")
+    XCTAssertTrue(app.bringClearOfBar(wrong), "the row can be brought clear of the tab bar")
     wrong.tap()
     let send = app.buttons["settings-wrong-send"]
     XCTAssertTrue(send.appears(within: 5))

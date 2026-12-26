@@ -6,15 +6,17 @@ import Foundation
 /// pitches"); the app never reorders a row. The Backyard, the device's own pitch, is the
 /// client's row, first under All only (`Backyard`).
 public enum PickFilter: String, CaseIterable, Sendable, Identifiable {
-  case all, playing, need, yours, following, played, house, near, new, scene
+  // the board's order (the web's `FILTERS`): the first `shown` in the joined bar, the
+  // rest in MORE's card
+  case all, playing, yours, need, following, played, house, near, new, scene
   public var id: String { rawValue }
-  /// The chip's words, in the board's order (`FILTERS`).
+  /// The filter's words, as the web's `FILTERS` says them.
   public var words: String {
     switch self {
     case .all: gameText("All")
-    case .playing: gameText("Playing now")
-    case .need: gameText("Need players")
+    case .playing: gameText("Playing")
     case .yours: gameText("Yours")
+    case .need: gameText("Need players")
     case .following: gameText("Following")
     case .played: gameText("Played on")
     case .house: gameText("House")
@@ -25,6 +27,18 @@ public enum PickFilter: String, CaseIterable, Sendable, Identifiable {
   }
   /// Signed out these ask to sign in instead of asking the api (its 401 signed-out).
   public var needsSignIn: Bool { self == .yours || self == .following || self == .played }
+  /// How many stand in the joined bar (the web's `FILTERS_SHOWN`): All, Playing, Yours.
+  public static let shown = 3
+  /// The joined bar's filters, and the ones in MORE's card.
+  public static let bar = Array(allCases.prefix(shown))
+  public static let more = Array(allCases.dropFirst(shown))
+  /// In MORE's card, not in the bar: MORE is pressed and wears this filter's words.
+  public var isMore: Bool { !Self.bar.contains(self) }
+  /// What the MORE button says while `picked` is the filter: "More", or the picked
+  /// filter's own words when it is one from the card (the web's `pressFilter`).
+  public static func moreWords(_ picked: PickFilter) -> String {
+    picked.isMore ? picked.words : PickWords.moreFilters
+  }
   /// The Apple TV's filters (the TV board): never Near me.
   public static let tv: [PickFilter] = allCases.filter { $0 != .near }
 }
@@ -40,6 +54,9 @@ public enum PickWords {
   public static var join: String { gameText("Join") }
   public static var watch: String { gameText("Watch") }
   public static var more: String { gameText("Show 20 more") }
+  /// The button beside the joined bar, and its card's title.
+  public static var moreFilters: String { gameText("More") }
+  public static var moreTitle: String { gameText("More filters") }
   public static var yourGames: String { gameText("Your games") }
   public static let pin = "PIN"
   public static var house: String { gameText("House") }
@@ -68,7 +85,7 @@ public enum PickWords {
   public static var waiting: String { gameText("Waiting") }
   public static func seatsFree(_ n: Int) -> String { n == 1 ? gameText("1 seat free") : gameText("\(n) seats free") }
   public static func noMatch(_ q: String) -> String { gameText("No pitch called \"\(q)\".") }
-  public static var noMatchMore: String { gameText("A pitch with a PIN opens from its link or #tag. Ask its maker.") }
+  public static var noMatchMore: String { gameText("A pitch with a PIN opens from its link. Ask its maker.") }
   public static var badTag: String { gameText("That is not a tag. A tag is # and 8 letters and numbers.") }
   public static var nearAsk: String { gameText("Share your location to see pitches near you.") }
   public static var nearAskMore: String { gameText("Allow it for this app, or add a city to your profile, then try again.") }
@@ -219,10 +236,14 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
     case .friends:
       why = !friends.isEmpty ? [W.playing(friends.map(\.name).joined(separator: ", "))] : playing ? [W.playingCount(players)] : []
     case .need:
-      why = [W.needs(max(1, free ?? 1))]
+      // seats free beside a match under way: who plays, not how many it "needs"
+      let on = playing && (state == "playing" || state == "match")
+      why = [on ? W.playingCount(players) : W.needs(max(1, free ?? 1))]
       if house == nil, let mode { why.append(Self.modeWord(mode)) }
     case .busy:
-      why = watchers > 0 ? [W.watching(watchers)] : playing ? [W.playingCount(players)] : []
+      // who plays, then who watches: "1 watching" alone read as nobody playing
+      why = [playing ? W.playingCount(players) : nil, watchers > 0 ? W.watching(watchers) : nil]
+        .compactMap { $0 }
     case .played:
       why = [W.playedHere] + (playedAt.map { [PickDates.ago(ms: $0, now: now, calendar: calendar)] } ?? [])
     case .yours, .following:
@@ -319,6 +340,14 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
   }
 }
 
+public enum PitchList {
+  /// The list names one copy of each house, the one a newcomer should open: any copy is the
+  /// house's twelve letters, and two more past the first (the web's `sameHouse`).
+  static func sameHouse(_ listed: String, _ code: String) -> Bool {
+    listed == code || ((code.count == 12 || code.count == 14) && listed.prefix(12) == code.prefix(12))
+  }
+}
+
 /// The list's answer, checked: rows the screen cannot use are dropped, never the answer.
 public struct PitchListPage: Equatable, Sendable {
   public var pitches: [PitchRow]
@@ -408,6 +437,12 @@ public enum FieldIntent: Equatable, Sendable {
     return OpenGames.isCode(raw) ? raw : nil
   }
 
+  /// A code as the api makes them, twelve letters and digits: what the list offers to open
+  /// as it is typed (the web's `madeCode`). "Sunny Bay" could be a code and is likelier a name.
+  public static func madeCode(in text: String) -> String? {
+    code(in: text).flatMap { $0.count == 12 && $0.contains(where: \.isNumber) ? $0 : nil }
+  }
+
   /// A word that could be a code or a name is a code only when `rows` (the search's rows
   /// for it) is empty, so a name of eight letters still finds its pitch.
   public static func of(_ text: String, rows: [PitchRow]? = nil) -> FieldIntent {
@@ -439,12 +474,15 @@ public struct PickEmpty: Equatable, Sendable {
   public let text: String?
   public var signIn = false
   public var make = false
+  /// A friend's code typed in whole, with no pitch of that name: the pitch it opens.
+  public var code: String?
 
   public static func of(
     _ filter: PickFilter, q: String = "", signedIn: Bool = true, scene: String? = nil,
     sceneName: (String) -> String = { $0 }
   ) -> PickEmpty {
     typealias W = PickWords
+    if let code = FieldIntent.madeCode(in: q) { return PickEmpty(title: JoinWords.found(code), text: nil, code: code) }
     if !q.isEmpty { return PickEmpty(title: W.noMatch(q), text: W.noMatchMore) }
     if !signedIn && filter.needsSignIn {
       let title =
@@ -506,8 +544,8 @@ public enum PickDates {
   /// the year.
   public static func when(ms: Int, now: Date = Date(), calendar: Calendar = .current) -> String {
     let d = days(ms: ms, now: now, calendar: calendar)
-    if d <= 0 { return "today" }
-    if d == 1 { return "yesterday" }
+    if d <= 0 { return gameText("today") }
+    if d == 1 { return gameText("yesterday") }
     if d < 7 { return format(ms, "EEEE", calendar: calendar) }
     if d < 330 { return format(ms, "LLLL", calendar: calendar) }
     return format(ms, "yyyy", calendar: calendar)
@@ -515,8 +553,8 @@ public enum PickDates {
   /// "today", "yesterday", "3 days ago" within the week, else as `when`.
   public static func ago(ms: Int, now: Date = Date(), calendar: Calendar = .current) -> String {
     let d = days(ms: ms, now: now, calendar: calendar)
-    if d <= 0 { return "today" }
-    if d == 1 { return "yesterday" }
+    if d <= 0 { return gameText("today") }
+    if d == 1 { return gameText("yesterday") }
     if d < 7 { return gameText("\(d) days ago") }
     return when(ms: ms, now: now, calendar: calendar)
   }

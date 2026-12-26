@@ -152,8 +152,8 @@ import Testing
     let large = HandScale.button(1.5)
     #expect(large.width == ThrowHud.button.width * 1.5)
     let button = ThrowHud.throwButton(size: size, safe: safe, button: large)
-    let box = HandOverlay.bounds(size: size, safe: safe, button: large)
-    #expect(box.maxY < button.minY)
+    let box = HandOverlay.place(size: size, safe: safe, over: button, scale: 1.5).box
+    #expect(box.maxY < button.minY && box.minX > size.width / 2 && box.maxX <= size.width - safe.right)
     #expect(button.maxX <= size.width - safe.right && button.maxY <= size.height - safe.bottom)
   }
 }

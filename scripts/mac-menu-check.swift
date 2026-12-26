@@ -35,6 +35,17 @@ import AppKit
     return true
   }
 
+  /// An arrow key into this app's own window: -1 Left, 1 Right.
+  @objc func arrow(_ by: NSNumber) {
+    guard let window else { return }
+    for down in [true, false] {
+      guard let e = CGEvent(keyboardEventSource: nil, virtualKey: by.intValue < 0 ? 123 : 124, keyDown: down) else { return }
+      e.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
+      guard let event = NSEvent(cgEvent: e) else { return }
+      window.sendEvent(event)
+    }
+  }
+
   /// A scroll over the middle of the window, sent through AppKit as the trackpad's or a
   /// mouse's would be: `style` 0 a trackpad's two fingers scrolling right (pixels, in
   /// phases; the web's positive deltaX), 1 shift and a mouse's wheel down (lines), 2 a

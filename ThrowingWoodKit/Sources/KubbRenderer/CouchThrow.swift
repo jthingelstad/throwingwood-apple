@@ -152,7 +152,7 @@ extension PitchSession {
   /// no standing target: its ring moves `CouchTune.kubbStep` across.
   public func stepTarget(_ step: Int, size: CGSize) throws {
     guard canAim, step != 0, size.width > 0 else { return }
-    let p = scene.projection(size, camera)
+    let p = scene.projection(size, shownCamera)
     if need?.setup?.projectile == "kubb" {
       guard let m = scene.marker,
         let here = p.project(V3(m.x, m.y, p.height(m.x, m.y))),
@@ -193,32 +193,5 @@ extension PitchSession {
     }
     let t = targets[next]
     try replan("setTarget", #"{"x":\#(t.x),"y":\#(t.y),"snap":true}"#)
-  }
-}
-
-/// A TV can be shared. Only the account present at both ends of a complete
-/// couch match may submit its recording. Nothing on this pitch is resumable.
-@MainActor public final class CouchRecording {
-  public let owner: String
-  public let save: MatchSave
-  private let folder: URL
-  private var closed = false
-
-  public init(owner: String) {
-    self.owner = owner
-    folder = FileManager.default.temporaryDirectory.appendingPathComponent("tv-solo-" + UUID().uuidString)
-    save = MatchSave(file: folder.appendingPathComponent("match.json"))
-  }
-
-  public func finish(current: String?) -> String? {
-    guard !closed else { return nil }
-    defer { discard() }
-    guard owner == current, let match = save.finishedMatch(), match.complete, match.finalHash != nil else { return nil }
-    return match.game(client: "tvos").ascii
-  }
-
-  public func discard() {
-    closed = true
-    try? FileManager.default.removeItem(at: folder)
   }
 }

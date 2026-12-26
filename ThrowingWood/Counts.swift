@@ -26,7 +26,7 @@ extension GameModel {
       switch screen {
       case .home: .home
       case .practice: .practice
-      case .match: sealed != nil ? .replay : online != nil ? .onlineMatch : .solo
+      case .match: replay != nil ? .replay : bots != nil ? .watch : sealed != nil ? .replay : online != nil ? .onlineMatch : .solo
       case .pitch: .onlineLobby
       case .settings: .settings
       default: nil

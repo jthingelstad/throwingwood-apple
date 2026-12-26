@@ -83,6 +83,7 @@ extension GameModel {
   /// the guest strip at once. A signed-in player's solo match is sent with the session
   /// first (`POST game`), so it earns Throws and Matches.
   func matchEnded() {
+    guard bots == nil else { return }  // the bots' own match pays nobody
     countMatchFinished()
     if let w = pitch?.need?.winner?.winner { endOnlineGame(winner: w) }
     keepGuestGame()

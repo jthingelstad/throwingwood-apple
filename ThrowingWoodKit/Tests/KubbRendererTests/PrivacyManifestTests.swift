@@ -5,9 +5,10 @@ import Testing
 @testable import KubbRenderer
 
 /// The three apps' privacy manifests (`PrivacyInfo.xcprivacy`) against what each does and
-/// the App Privacy worksheet (docs/DISTRIBUTION.md): no tracking; the two required-reason
+/// the App Privacy worksheet (docs/DISTRIBUTION.md): no tracking; the three required-reason
 /// categories each app's code and the kit use (UserDefaults for its own settings, `CA92.1`;
-/// system boot time for elapsed time on the device, `35F9.1`); and the collected types of
+/// system boot time for elapsed time on the device, `35F9.1`; when a kept game's file was
+/// last written, `C617.1`); and the collected types of
 /// each app, every one linked to the user but the anonymous counts' Product Interaction
 /// (docs/ANALYTICS.md). The source scan fails when an app starts using an API category it
 /// does not declare, so the manifest is changed with it.
@@ -66,16 +67,16 @@ import Testing
     let m = try manifest(app)
     #expect(m["NSPrivacyTracking"] as? Bool == false)
     #expect((m["NSPrivacyTrackingDomains"] as? [String])?.isEmpty == true)
-    #expect(try reasons(m) == ["UserDefaults": ["CA92.1"], "SystemBootTime": ["35F9.1"]])
-    // the app and the kit it links use both (the iPhone's clock is the kit's PitchAudio):
+    #expect(try reasons(m) == ["UserDefaults": ["CA92.1"], "SystemBootTime": ["35F9.1"], "FileTimestamp": ["C617.1"]])
+    // the app and the kit it links use all three (the iPhone's clock is the kit's PitchAudio):
     // the declarations are not stale
     let all = try source([app] + Self.kit)
     #expect(all.contains("UserDefaults"), "\(app)")
     #expect(all.contains("systemUptime"), "\(app)")
-    // and neither uses a category it does not declare: file timestamps, disk space or the
-    // active keyboards
+    #expect(all.contains("[.modificationDate]"), "\(app)")
+    // and neither uses a category it does not declare: disk space or the active
+    // keyboards
     for api in [
-      "creationDate", "modificationDate", "contentModificationDate", "attributesOfItem", "getattrlist",
       "volumeAvailableCapacity", "volumeTotalCapacity", "attributesOfFileSystem", "systemFreeSize", "statfs",
       "activeInputModes", "mach_absolute_time",
     ] {

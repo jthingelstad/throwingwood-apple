@@ -136,6 +136,12 @@ import Testing
     #expect(g.dx == -40 && g.dy == 70)
   }
 
+  /// The Mac's wheel, at the web's rate: a scroll down goes farther, one event no more than 200.
+  @Test func theWheelGoesCloserAndFarther() {
+    #expect(abs(FreeCam.wheel(-100) - exp(0.15)) < 1e-12 && FreeCam.wheel(100) < 1 && FreeCam.wheel(0) == 1)
+    #expect(FreeCam.wheel(-900) == FreeCam.wheel(-200))
+  }
+
   @Test func resetEasesBackOrJumpsWithReduceMotion() {
     let cam = FreeCamera()
     cam.setLens(FreeCam.lookAt(px: 0, py: -9, pz: 4, tx: 0, ty: 4, tz: 0, f: 900, cx: 200, cy: 120))

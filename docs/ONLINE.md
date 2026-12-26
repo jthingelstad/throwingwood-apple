@@ -38,6 +38,11 @@ docs/UNIVERSAL-LINKS.md), and the web game in a browser where it is not.
   observer) and HOW TO THROW. The host who made the pitch, an observer and a device that
   has thrown go straight to the lobby; arriving mid-match, the match takes the screen. A
   simulator review shows it with `FIRST_VISIT=1`.
+  A game mode's pitch has it too (`ModeWelcomeCard`, given to `ModeGameView`): the mode's
+  picture, name and place at its head, and no side is taken until PLAY
+  (`BaseballPitch.welcoming`). SIGN IN leaves the mode and comes back to the same pitch.
+  Whoever a host brings along with PLAY SOMETHING ELSE is not welcomed again, in Kubb or
+  a mode.
 - **Sharing** (`SharePitchSheet`, `SharePitch`; the Join board, "The owner shares"; the
   web's src/ui/share-pitch.js): SHARE in the lobby opens a short sheet, "Share Kelp Cove"
   ("Share this pitch" for a Quick Pitch or one with no name), the message as it goes
@@ -72,12 +77,28 @@ faded or house pitch, or to a watcher; `LobbyFollow.offered`), FOLLOW / FOLLOWIN
 (`LobbyFollowToggle`, the web's 3.2.24 `lb-follow`) and the line a tap leaves under it
 ("Follow a pitch" below). Then one paper box: the two sides under Us and Them (your side first and marigold; a
 watcher sees the team names), each seat a card (face ringed in its side's colour, name,
-"you · host", "Hard throw", "guest", "bot · Club"), an open seat dashed, "+" and "Tap to
-fill" ("Tap to sit" while you have no seat). Under the seats "This game: …" and, while
+"you · host", "ready", "Hard throw", "guest", "bot · Club"), an open seat dashed, "+" and
+"Tap to fill" ("Tap to sit" while you have no seat). Each side shows as many seats as the
+host's Sides. Under the seats "This game: …" and, while
 anyone watches, "Watching: …" ("Watching: You" when only you do; hidden when nobody
-does). The engine line, the note, then the host's PLAY across the
-foot (UPDATE when this app is the one behind) or the hint over it ("Waiting for <host>
-to start."). The web's READY and Sides are the web's alone.
+does). The engine line, the note, the one line over the button ("2 seats open: tap to
+fill", "Them: Club Bot plays", "1 friend ready"; a guest's "<host> starts the game"), then
+the host's PLAY across the foot (UPDATE when this app is the one behind) or everyone
+else's READY.
+
+**READY and Sides** (Jamie, 2026-12-24: "Follow the web on all of those"; the web's
+src/net/pitch.js `setReady` and `setSides`, src/ui/lobby.js). READY is a member's own
+`me.ready` (PROTOCOL.md "me": `{ "t": "me", "me": { "ready": true } }`, `null` to take it
+away; `OnlinePitch.ready`), for everyone but the host and only with a seat. The button is
+marigold, then paper with "READY ✓"; the seat reads "ready" on every lobby, the Apple TV's
+too. Nothing waits on it: the host still starts the game. It goes off when the member
+leaves its seat and as the match starts. Sides is the host's first row on the options
+card, 1 v 1, 2 v 2, 3 v 3 or 6 v 6, never fewer than a side already has (those parts are
+off), kept as the document's own top-level `sides` (`PitchController.setSides`; the
+engine's reducers keep it as they keep `teamNames`). Only the lobby reads it:
+`LobbyPlan.seats` lays out that many seats a side, the open ones on a side someone sits on
+keep PLAY off, and a match plays whoever sits. "This game:" leads with it ("2 v 2 ·
+2-4-6 · wind off"). `LobbyWordsTests`, `LobbyReadyTests`.
 
 Every seat opens a centred card (`OverCard`, never a sheet): yours (a guest's SETTINGS,
 where the name changes; your throw, which is locked with "Locked until this game ends."
@@ -91,8 +112,7 @@ level). The pitch menu (`LobbyMenu`) holds the rest: Share, Options (the host's 
 side of several's team name; everyone else reads them), Change scene for the owner, the
 PIN, Shuffle teams for the host (`OnlinePitch.shuffleTeams`: everyone off, the bots
 dealt by `moveComputer`, the people by `joinTeam`, each side keeping its size, in one
-`pitch.update`), Last game and This pitch (the pitch's card). The host gets one more open
-seat on a side with room than the web shows, because the Apple apps have no Sides row.
+`pitch.update`), Last game and This pitch (the pitch's card).
 Who can join and the PIN are fixed when the pitch is made.
 
 Review: `LOBBY_REVIEW=seats` (or `menu`, `options`, `watchers`, `open`, `you`, `player`,
@@ -217,8 +237,8 @@ none on a Quick Pitch), each `games` line's and `share`'s.
   tag and JOIN only for an Open pitch that has not faded (the answer carries its code then
   alone), and a game as who won (`TagGameWords`, bots by their level), "Game 3 · 14 turns ·
   8 Dec 2026", PLAYERS with their tags, PLAYED ON (the pitch opens its own tag here) or "A
-  shared match, on no pitch", and WATCH while the replay is kept: the app has no replay
-  viewer, so WATCH opens the web's `/t/<TAG>` in a Safari sheet. Nothing found offers Find
+  shared match, on no pitch", and WATCH while the replay is kept, which plays it in the
+  app (`GameModel.openKept`). Nothing found offers Find
   by tag again.
 - `TagsTests`, `TagLookupTests`; `MATCH_REVIEW=account` (with `SOCIAL=accounts` and
   `REVIEW_ACCOUNT`) shows the profile, `TAG_REVIEW=game|nothing` (with `ONLINE_REVIEW=entry`)
@@ -364,13 +384,21 @@ n's replay on that link; the api's `GET replay?pitch=&n=`).
   `sendGuestGames` takes the list, forgets it, and sends each `g` once with the session
   (`POST game`), one sending at a time, and only while that account stays signed in, with the pitch games' claims above; a game that fails is
   dropped, as on the web.
-- **WATCH** (the owner, 2026-12-04: the web's replay in the app until the app has a
-  replay viewer): the game's replay alone, the web's embed `/e/<code>#<n>` on
-  `PitchEndpoints.game` (play.throwingwood.com; this machine's preview on a simulator)
-  (`PitchLink.replayURL`), in an SFSafariViewController sheet (`WebReplaySheet`). The
-  embed never joins the pitch.
+- **REPLAY** (Jamie, 2026-12-24, as on the web; until 4.0 it was the web's page in a Safari
+  sheet): the game plays again in the app, on the match's own screen under the bar of
+  docs/MATCH.md "REPLAY". `GameModel.openGame` asks `GET replay?pitch=&n=`, `ReplayAnswer`
+  reads it and `OnlineReplay` sets it out on the engine it was played on, its names checked
+  by the engine. It never joins the pitch, and a pitch joined already stays so under it:
+  its news waits until BACK TO THE PITCH, which goes back to where the replay was opened. A
+  game that cannot play says why in the web's words (`ReplayRefusal`): an engine this build
+  does not carry, a name the game did not make, a replay the pitch no longer keeps or never
+  kept. Tests: `OnlineReplayTests`, `ReplayCallTests`.
+- **A mode's games** ask the same call with `&variant=<mode>`, and an answer for another mode
+  is none (`OnlineReplay.open(pitch:n:mode:...)`). They play in the mode's own screen under
+  the same bar, from the Games tab (every finished game with other people) and from
+  the mode's history, and go back there.
 - **A game's link opened on the phone** (`/p/<code>#<n>`, from Messages or a universal
-  link): that game's replay in the same sheet, never a join (`GameModel.join`). A pitch
+  link): that game's replay in the same way, never a join (`GameModel.join`). A pitch
   link without `#<n>` joins as before.
 
 ## Watch a pitch and badges (2.1)
@@ -618,7 +646,8 @@ reactions.
   VoiceOver's adjustable action turns it); one tap sends and closes, a tap anywhere else
   closes it. Your own plays at once (the pitch sends no echo); another
   member's plays far (the other team), near (yours) or crowd (watchers, or a member with
-  no seat) with the sender's name (`EmotePlacesView`, `EmoteSpots.phone`). A watcher's
+  no seat) with the sender's name (`EmotePlacesView`, `EmoteSpots.phone`). Upright the
+  far place stands at the left edge: the kubb aimed at is in the middle. A watcher's
   enters the crowd from the left or the right of the screen, the side its member id
   gives (`CrowdSide.of`, the web's `crowdSide`, PROTOCOL.md section 12 item 20), so
   every screen puts one watcher's on the same side; it slides in with a small turn (none
@@ -639,9 +668,9 @@ reactions.
   practice have the same button, picker and favorites for a signed-in player while emotes
   are shown (`GameModel.localEmotes`, a `PitchEmotes` with no pitch and a `local` place).
   A send plays here only, at your place (near), with its sound by the same rules; it is
-  sent nowhere, not counted in Most used, and the bots do not answer. The phone has no
-  match replays, so none is kept. A shared match opened by its code (`sealed`) has no
-  emotes. The phone has no watch-the-computer mode; the crowd place a watcher would use is
+  sent nowhere, not counted in Most used, and the bots do not answer. None is kept
+  with the match, so its replay shows none. A shared match opened by its code (`sealed`)
+  plays the emotes its replay kept. The phone has no watch-the-computer mode; the crowd place a watcher would use is
   in `PitchEmotes.local` for when it does. A guest still has no button.
 - **The Locker** (`LockerTab`, the Locker tab, and the page Emotes on your profile pushes;
   iPhone and iPad; the web's 3.1 Locker): the chips card (the balance, "chips · N more chip
@@ -705,8 +734,8 @@ reactions.
 
 The owner, 2026-12-04: "I do also want to bring the kiosk option to iPad so friends could
 use a spare iPad as the pitch display while they are playing." An iPad shows a pitch the way
-the Apple TV does (docs/TVOS.md): the iPad hosts it, the players join with their phones and
-throw there, and the iPad shows the match broadcast-style. It is the TV's own code, not a
+the Apple TV does (docs/TVOS.md): the iPad makes it, the players scan its code and throw on
+their phones, and the iPad shows the match broadcast-style. It is the TV's own code, not a
 copy: the TV app's screens and model are in `PitchDisplay/` at the top of the repository,
 a folder built into both the TV app and the iPhone and iPad app (`DisplayModel`, the views,
 the attract match's board), and `DisplayPlatform.swift` holds what differs.
@@ -717,12 +746,11 @@ the attract match's board), and `DisplayPlatform.swift` holds what differs.
   `GameView`). HOME on the display's start screen closes it (`DisplayModel.close`: every
   pitch and the kiosk pitch left, the attract match let go) and Pick a pitch is back. A
   pitch link opened while it shows closes it first.
-- **What it shows.** Everything the TV's does, in the TV's words with "iPad" for "TV": the
-  start menu over the computer's attract match, START A PITCH FOR THIS IPAD and WATCH AN
-  OPEN GAME, the screensaver after 20 s with the kiosk pitch's QR code, the kiosk's
-  countdown that starts a match by itself once a phone takes a side, ADD COMPUTER and the
-  seats, the broadcast, the instant replay and the winner card, and its two settings,
-  Stay on as a kiosk (the iPad never sleeps on the start screen) and Screensaver sound.
+- **What it shows.** Everything the TV's does: the start with its pitch's QR code over the
+  computer's attract match, CHANGE SCENE, the screensaver after a minute, the lobby the phones
+  run, the broadcast, the instant replay and the winner card, and its two settings, Stay on as
+  a kiosk (the iPad never sleeps on the start screen) and Screensaver sound. HOME stands where
+  the TV has PLAY ON THIS TV.
 - **A finger for the remote.** Every button is pressed where it is. A tap on the
   screensaver brings the menu back and presses nothing. A tap on the match shows two
   controls at the top for 5 s: WIDE VIEW (or THROWER’S VIEW), the TV's Play/Pause, and

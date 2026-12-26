@@ -113,10 +113,12 @@ struct PiecePaint {
   var shadowFill: Int
   let shadowAlpha: Double
   var litOf: (@Sendable (Piece) -> Lit)?
-  /// The teams' bands on the kubbs (the Playdate draws none: Black & White).
-  var teamBands = true
   /// A plain baton's shaded side (Black & White's `batonShade`); the outline when nil.
   var batonShade: Int? = nil
+  /// A mode's own set, painted instead of the match's (the Forge's iron).
+  var own: Paint? = nil
+  /// The batons' wood where it is not the kubbs' (the Forge: plain wood beside iron).
+  var batonWood: Tones? = nil
 
   static let dayWood = Tones(
     top: 0xf6e4bf, light: 0xecd2a0, shade: 0xb88a4f, end: 0xe2bf86, endShade: 0xa87a42,
@@ -161,11 +163,22 @@ struct PiecePaint {
       litOf: Neon.litOf)
   }()
 
-  /// Black & White: the day's drawing with no team bands, made 1-bit by the painter
+  /// Snow: the low sun is behind the pitch and to the right, so the shadows fall long and
+  /// slate blue toward the thrower's left and the near faces are in shade (the web's
+  /// minnesota.js light).
+  static let snow: PiecePaint = {
+    var p = day
+    p.shadowX = -0.78
+    p.shadowY = -0.52
+    p.light = simd_normalize(V3(0.78, 0.52, 1))
+    p.shadowFill = DayPaint.snow?("shadow") ?? p.shadowFill
+    return p
+  }()
+
+  /// Black & White: the day's drawing made 1-bit by the painter
   /// (`Painter.mono`): white faces, black where they face away, black shadows and stakes.
   static let mono: PiecePaint = {
     var p = day
-    p.teamBands = false
     return p
   }()
 
@@ -175,6 +188,7 @@ struct PiecePaint {
     case "night": night
     case "neon": neon
     case "bw": mono
+    case "minnesota", "snow": snow
     default: day
     }
   }

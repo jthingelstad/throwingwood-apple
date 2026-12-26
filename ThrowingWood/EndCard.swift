@@ -86,7 +86,7 @@ struct EndCard<Foot: View>: View {
     .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 14))
     .clipShape(RoundedRectangle(cornerRadius: 14))
     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.woodInk, lineWidth: TW.line))
-    .background(RoundedRectangle(cornerRadius: 14).fill(Color.woodDrop).offset(x: 6, y: 6))
+    .background(CardDrop(radius: 14, offset: 6))
     .padding(.trailing, 6).padding(.bottom, 6)  // the shadow
     .padding(.leading, 8 + screen.safe.left)
     .padding(.trailing, (beside ? 8 : 2) + screen.safe.right)
@@ -291,5 +291,78 @@ struct EndCard<Foot: View>: View {
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("end-badges")
+  }
+}
+
+/// What a mode's finished game paid (the web's modes/paid.js): Kubb's chips row without the
+/// balance, its badge levels, or a guest's wood strip.
+struct ModePaidView: View {
+  let paid: ModePaid
+  let signIn: () -> Void
+
+  var body: some View {
+    VStack(spacing: 10) {
+      if paid.guest {
+        VStack(alignment: .leading, spacing: 8) {
+          Text(paid.words ?? "").font(bodyFont(15, .bold)).fixedSize(horizontal: false, vertical: true)
+          Button(EndWords.signIn, action: signIn).buttonStyle(WoodButton()).fixedSize()
+            .accessibilityIdentifier("hand.guestSignIn")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(Strip(fill: EndPlace.wood))
+      } else {
+        HStack(spacing: 10) {
+          if let words = paid.words {
+            Text(words).font(bodyFont(15, .bold)).fixedSize(horizontal: false, vertical: true)
+          } else {
+            ChipArt(size: 40)
+            Text(ChipsWords.paid(paid.chips)).font(displayFont(21)).lineLimit(1).minimumScaleFactor(0.8)
+          }
+        }
+        .modifier(Strip(fill: EndPlace.wood))
+        .modifier(PopIn()).id(paid.words ?? "chips")
+        .accessibilityElement(children: .combine).accessibilityIdentifier("hand.paid")
+      }
+      if !paid.badges.isEmpty { levels }
+    }
+  }
+
+  private var levels: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        Text(EndWords.newLevels).font(bodyFont(15, .bold))
+        Spacer(minLength: 10)
+        Text(verbatim: "\(paid.badges.count)").font(bodyFont(14))
+      }
+      .foregroundStyle(Color.onLightMuted)
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 10, alignment: .top)], spacing: 10) {
+        ForEach(Array(paid.badges.enumerated()), id: \.element.id) { i, badge in
+          VStack(spacing: 3) {
+            BadgeIcon(badge: badge.id, level: badge.level, size: 60, modeBadge: true)
+            Text(ScreenWords.shared.label(badge.name)).font(bodyFont(14, .bold)).multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+            Text(Badges.levelNames[badge.level] ?? badge.level).font(bodyFont(14)).foregroundStyle(Color.onLightMuted)
+          }
+          .modifier(PopIn(delay: 0.5 + 0.16 * Double(min(i, 5))))
+          .accessibilityElement(children: .combine)
+        }
+      }
+      // the box is the page's width; a few badges stand in the middle of it
+      .frame(maxWidth: CGFloat(paid.badges.count) * 92).frame(maxWidth: .infinity)
+    }
+    .frame(maxWidth: .infinity)
+    .modifier(Strip(fill: .white))
+    .accessibilityElement(children: .contain).accessibilityIdentifier("hand.badges")
+  }
+
+  private struct Strip: ViewModifier {
+    let fill: Color
+    func body(content: Content) -> some View {
+      content.foregroundStyle(Color.onLightInk)
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(fill, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
+        .environment(\.colorScheme, .light)
+    }
   }
 }

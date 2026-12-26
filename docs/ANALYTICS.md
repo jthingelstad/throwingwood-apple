@@ -87,6 +87,7 @@ The four first-hit bins are mutually exclusive. A later first hit sends nothing.
 | screen | `/home` | Home is shown. |
 | screen | `/practice` | Practice is shown. |
 | screen | `/solo` | A match against the computer is shown. |
+| screen | `/watch` | Watch bots is shown (the web's name). |
 | screen | `/online/lobby` | A pitch's screen (connecting or its lobby) is shown. |
 | screen | `/online/match` | A match on a pitch is shown, played or watched. |
 | screen | `/replay` | A shared match is shown from its kept replay. |
@@ -94,6 +95,7 @@ The four first-hit bins are mutually exclusive. A later first hit sends nothing.
 | action | `match_started_solo` | A match against the computer starts. |
 | action | `match_started_online` | A pitch's match starts for a player on it (once a match). |
 | action | `practice_started` | PRACTICE opens the practice pitch. |
+| action | `watch_started` | Watch bots opens, once however many matches are watched (the web's name). |
 | action | `match_finished_solo` | The winner card of a solo match this device played. |
 | action | `match_finished_online` | The winner card of a pitch's match this device played in. |
 | action | `match_resigned` | RESIGN. |
@@ -116,24 +118,19 @@ The four first-hit bins are mutually exclusive. A later first hit sends nothing.
 
 | Kind | Name | When |
 | --- | --- | --- |
-| screen | `/tv/start` | The start screen, its menu or the screensaver behind it. |
-| screen | `/tv/lobby` | The lobby of a pitch this TV made, the screensaver's kiosk pitch included. |
-| screen | `/tv/match` | A match shown on the TV, its own pitch's or one watched. |
-| action | `pitch_hosted` | START A PITCH HERE. |
-| action | `match_started_online` | The TV's START, or a kiosk lobby's countdown, once the match on the TV's own pitch has started (`tv_match_started` until 1.11). |
-| action | `match_finished_online` | The winner card of a match on the TV's own pitch (`tv_match_finished` until 1.11). |
-| action | `play_again` | PLAY AGAIN on the end card (NEXT GAME in 2.1.2, PLAY AGAIN HERE before). |
-| action | `computer_added` | ADD COMPUTER in the TV's lobby, once it is added. |
-| action | `attract_started` | The start menu fades and the screensaver begins (each time; `KioskEvents`). |
-| action | `kiosk_joined` | Someone scans the screensaver's code and the TV takes them to the pitch's lobby (`KioskEvents`). |
-| action | `practice_started` | PRACTICE on the TV (docs/TVOS.md "Playing on the TV"). |
+| screen | `/tv/start` | The start screen with its pitch's code, or the screensaver behind it. |
+| screen | `/tv/lobby` | The lobby of the TV's pitch, once someone is on it. |
+| screen | `/tv/match` | A match shown on the TV. The phone that hosts it counts its start and finish. |
+| action | `attract_started` | The start screen's buttons fade and the screensaver begins (each time; `KioskEvents`). |
+| action | `kiosk_joined` | Someone scans the code and the TV shows the pitch's lobby (`KioskEvents`). |
+| action | `practice_started` | PRACTICE on the TV's PLAY ON THIS TV page (docs/TVOS.md "Playing on the TV"). |
 | action | `match_started_solo`, `match_finished_solo` | PLAY THE COMPUTER on the TV starts a match, and it ends (or PLAY AGAIN starts the next); no screen is counted while the TV plays. |
 
 ## An iPad as the pitch display (`PitchDisplay`, in `ThrowingWood`)
 
 The Apple TV's screens on an iPad (docs/ONLINE.md "An iPad as the pitch display"), sent as
-`iPadOS`. Its own screens and match counts, and the TV's other actions under the TV's
-names (`pitch_hosted`, `play_again`, `computer_added`, `attract_started`, `kiosk_joined`), with the same meanings on the iPad.
+`iPadOS`. Its own screens, and the TV's other actions under the TV's
+names (`attract_started`, `kiosk_joined`), with the same meanings on the iPad.
 
 | Kind | Name | When |
 | --- | --- | --- |

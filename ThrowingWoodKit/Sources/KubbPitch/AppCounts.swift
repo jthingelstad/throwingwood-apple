@@ -48,6 +48,7 @@ public enum CountedScreen: String, CaseIterable, Sendable {
   case home = "/home"
   case practice = "/practice"
   case solo = "/solo"
+  case watch = "/watch"
   case onlineLobby = "/online/lobby"
   case onlineMatch = "/online/match"
   case replay = "/replay"
@@ -74,6 +75,7 @@ public enum CountedAction: String, CaseIterable, Sendable {
   case matchStartedSolo = "match_started_solo"
   case matchStartedOnline = "match_started_online"
   case practiceStarted = "practice_started"
+  case watchStarted = "watch_started"
   case matchFinishedSolo = "match_finished_solo"
   case matchFinishedOnline = "match_finished_online"
   case matchResigned = "match_resigned"
@@ -115,9 +117,6 @@ public enum CountedAction: String, CaseIterable, Sendable {
   // a sign-in that made the account (the api's `made`; iPhone and iPad, the web's name)
   case accountCreated = "account_created"
   // Apple TV
-  case pitchHosted = "pitch_hosted"
-  case playAgain = "play_again"
-  case computerAdded = "computer_added"
   case attractStarted = "attract_started"
   case kioskJoined = "kiosk_joined"
   // an iPad as the pitch display (with the Apple TV's actions above, told apart by platform)

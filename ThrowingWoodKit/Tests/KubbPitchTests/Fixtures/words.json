@@ -2001,6 +2001,14 @@
       "fr": "9 manches",
       "nl": "9 innings"
     },
+    "A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it cannot go on. A new one is a tap away.": {
+      "sv": "En fältkubb som blir stående placeras nu för hand på baslinjen av laget som försvarade. Ditt pågående spel följer de gamla reglerna och kan inte fortsätta. Tryck för att börja om.",
+      "de": "Ein stehen gebliebener Feldkubb wird jetzt von der Seite, die verteidigt hat, von Hand auf der Grundlinie platziert. Dein laufendes Spiel hat noch nach den alten Regeln begonnen und kann nicht fortgesetzt werden. Tippe für ein neues Spiel.",
+      "es": "Ahora el equipo que defendía coloca a mano en la línea de fondo cada kubb de campo que quede en pie. Tu partida empezó con las reglas anteriores y ya no puede continuar. Toca para empezar otra.",
+      "da": "En feltkubb, der bliver stående, placeres nu i hånden på baglinjen af holdet, der forsvarede. Dit igangværende spil begyndte efter de gamle regler og kan ikke fortsætte. Tryk for at starte et nyt.",
+      "fr": "Un kubb de champ resté debout est maintenant placé à la main sur la ligne de fond par le camp qui défendait. Ta partie a commencé avec les anciennes règles et ne peut pas continuer. Touche pour en commencer une autre.",
+      "nl": "Een veldkubb die blijft staan, wordt nu met de hand op de basislijn geplaatst door de kant die verdedigde. Jouw partij begon onder de oude regels en kan dus niet verder. Met één tik begin je een nieuwe."
+    },
     "A Minnesota kubb loses its grip on the ice, skids off and peeks back in under a snowdrift.": {
       "sv": "En kubb från Minnesota halkar iväg på isen och kikar fram under en snödriva.",
       "de": "Ein Kubb aus Minnesota rutscht auf dem Eis davon und schaut unter einer Schneewehe hervor.",
@@ -2224,14 +2232,6 @@
       "da": "En indkastet kubb jubler for tidligt og hopper så rædselsslagen forbi pinden ved sidelinjen.",
       "fr": "Un kubb relancé fête trop tôt son atterrissage, puis file, horrifié, au-delà du piquet.",
       "nl": "Een teruggeworpen kubb juicht te vroeg en stuitert dan vol afschuw langs het paaltje aan de zijlijn."
-    },
-    "A field kubb left standing joins the baseline you were attacking.": {
-      "sv": "En fältkubb som står kvar flyttas till baslinjen du kastade mot.",
-      "de": "Ein stehen gebliebener Feldkubb kommt auf die Grundlinie, die du angegriffen hast.",
-      "es": "Un kubb de campo que quede en pie se suma a la línea de fondo que atacabas.",
-      "da": "En feltkubb, der bliver stående, flyttes til den baglinje, du angreb.",
-      "fr": "Un kubb de champ resté debout rejoint la ligne de fond que tu attaquais.",
-      "nl": "Een veldkubb die blijft staan, gaat naar de basislijn die je aanviel."
     },
     "A finished match": {
       "sv": "En avslutad match",
@@ -2665,13 +2665,13 @@
       "fr": "Un terrain avec code PIN",
       "nl": "Een veld met een pincode"
     },
-    "A pitch with a PIN opens from its link or #tag. Ask its maker.": {
-      "sv": "Öppna en plan med PIN-kod via länken eller #taggen. Fråga den som skapat planen.",
-      "de": "Öffne ein Spielfeld mit PIN über den Link oder das #Tag. Frag den Ersteller.",
-      "es": "Un campo con PIN se abre con su enlace o #etiqueta. Pide los datos a quien lo creó.",
-      "da": "En bane med pinkode åbnes med sit link eller #tag. Spørg den, der lavede den.",
-      "fr": "Un terrain avec code PIN s’ouvre par son lien ou son #tag. Demande-le à qui l’a créé.",
-      "nl": "Een veld met een pincode open je via de link of #tag. Vraag die aan de maker."
+    "A pitch with a PIN opens from its link. Ask its maker.": {
+      "sv": "Öppna en plan med PIN-kod via länken. Fråga den som skapat planen.",
+      "de": "Öffne ein Spielfeld mit PIN über den Link. Frag den Ersteller.",
+      "es": "Un campo con PIN se abre con su enlace. Pídeselo a quien lo creó.",
+      "da": "En bane med pinkode åbnes med sit link. Spørg den, der lavede den.",
+      "fr": "Un terrain avec code PIN s’ouvre par son lien. Demande-le à qui l’a créé.",
+      "nl": "Een veld met een pincode open je via de link. Vraag die aan de maker."
     },
     "A pitch with friends needs the internet. You can still play a bot or practice.": {
       "sv": "Du behöver internet för att spela med vänner. Du kan fortfarande spela mot en bot eller träna.",
@@ -3145,6 +3145,14 @@
       "fr": "Égalité. Encore un bâton chacun",
       "nl": "Gelijk. Weer elk één werpstok"
     },
+    "All the places are taken": {
+      "sv": "Alla platser är tagna",
+      "de": "Alle Plätze sind vergeben",
+      "es": "No quedan plazas",
+      "da": "Alle pladser er taget",
+      "fr": "Toutes les places sont prises",
+      "nl": "Alle plaatsen zijn bezet"
+    },
     "All three levels": {
       "sv": "Alla tre nivåer",
       "de": "Alle drei Stufen",
@@ -3601,14 +3609,6 @@
       "fr": "À mains nues",
       "nl": "Met blote handen"
     },
-    "Baseball Kubb now plays six innings or more, and an early king gives the other side a run. The game you had going began under the old rules, so it cannot go on. A new one is a tap away.": {
-      "sv": "Baseball Kubb spelas nu i minst sex omgångar. En kung som faller för tidigt ger motståndarna en poäng. Ditt pågående spel följer de gamla reglerna och kan inte fortsätta. Tryck för att börja om.",
-      "de": "Baseball Kubb dauert jetzt mindestens sechs Innings, und ein zu früh gefällter König gibt dem Gegner einen Run. Dein laufendes Spiel hat noch nach den alten Regeln begonnen und kann nicht fortgesetzt werden. Tippe für ein neues Spiel.",
-      "es": "Ahora Baseball Kubb se juega a seis entradas o más, y derribar al rey antes de tiempo le da una carrera al rival. Tu partida empezó con las reglas anteriores y ya no puede continuar. Toca para empezar otra.",
-      "da": "Baseball Kubb spilles nu i mindst seks innings, og en konge, der falder for tidligt, giver modstanderne et point. Dit igangværende spil begyndte efter de gamle regler og kan ikke fortsætte. Tryk for at starte et nyt.",
-      "fr": "Baseball Kubb se joue maintenant en six manches ou plus, et un roi renversé trop tôt donne un point à l’autre équipe. Ta partie a commencé avec les anciennes règles et ne peut pas continuer. Touche pour en commencer une autre.",
-      "nl": "Baseball Kubb duurt nu zes innings of meer, en een te vroege koning geeft het andere team een punt. Jouw partij begon onder de oude regels en kan dus niet verder. Met één tik begin je een nieuwe."
-    },
     "Baseball Kubb was created by Andy Terveer.": {
       "sv": "Andy Terveer skapade Baseball Kubb.",
       "de": "Andy Terveer hat Baseball Kubb erfunden.",
@@ -3720,6 +3720,14 @@
       "da": "Begynder-bot",
       "fr": "Bot Débutant",
       "nl": "Beginnerbot"
+    },
+    "Beginner computers": {
+      "sv": "Nybörjardatorer",
+      "de": "Computer: Anfänger",
+      "es": "Máquina: principiante",
+      "da": "Computere: begynder",
+      "fr": "Ordinateur : débutant",
+      "nl": "Computers: beginner"
     },
     "Belgium Flag Bearer": {
       "sv": "Belgisk fanbärare",
@@ -3993,6 +4001,14 @@
       "fr": "EFFACER",
       "nl": "WISSEN"
     },
+    "Clear the field kubbs first. One on the baseline is red, and is no run. A base that falls with the last one counts only if the baton hit the field kubb first.": {
+      "sv": "Fäll fältkubbarna först. En på baslinjen är röd och ger ingen poäng. En baskubb som faller med den sista räknas bara om pinnen träffade fältkubben först.",
+      "de": "Wirf zuerst die Feldkubbs um. Einer auf der Grundlinie ist rot und zählt nicht als Run. Fällt mit dem letzten auch ein Basiskubb, zählt er nur, wenn das Wurfholz zuerst den Feldkubb traf.",
+      "es": "Derriba primero los kubbs de campo. Uno en la línea de fondo es rojo y no vale carrera. Si un kubb de base cae junto con el último kubb de campo, solo cuenta si el palo golpeó primero al de campo.",
+      "da": "Vælt feltkubberne først. En på baglinjen er rød og giver ikke point. Vælter en basekubb i samme kast som den sidste, tæller den kun, hvis pinden ramte feltkubben først.",
+      "fr": "Renverse d’abord les kubbs de champ. Un kubb de champ sur la ligne de fond est rouge et ne rapporte pas de point. Un kubb de base qui tombe avec le dernier ne compte que si le bâton a touché le kubb de champ en premier.",
+      "nl": "Gooi eerst de veldkubbs om. Een op de basislijn is rood en telt niet als punt. Valt er een basiskubb samen met de laatste, dan telt die alleen als de werpstok eerst de veldkubb raakte."
+    },
     "CLOSE": {
       "sv": "STÄNG",
       "de": "SCHLIESSEN",
@@ -4105,13 +4121,13 @@
       "fr": "Annulé",
       "nl": "Geannuleerd"
     },
-    "Cannot come along: {0}. That takes the newest version of the game and being signed in.": {
-      "sv": "Kan inte följa med: {0}. Det kräver den senaste versionen av spelet och att man är inloggad.",
-      "de": "Nicht dabei: {0}. Dafür braucht man die neueste Version des Spiels und muss angemeldet sein.",
-      "es": "No pueden venir: {0}. Hace falta la última versión del juego y haber iniciado sesión.",
-      "da": "Kan ikke komme med: {0}. Det kræver den nyeste version af spillet, og at man er logget ind.",
-      "fr": "Impossible d’emmener {0}. Pour venir, il faut avoir la dernière version du jeu et être connecté à son compte.",
-      "nl": "Kan niet mee: {0}. Wie meegaat, heeft de nieuwste versie van het spel nodig en moet ingelogd zijn."
+    "Cannot come along: {0}. That takes the newest version of the game.": {
+      "sv": "Kan inte följa med: {0}. Det kräver den senaste versionen av spelet.",
+      "de": "Nicht dabei: {0}. Dafür braucht man die neueste Version des Spiels.",
+      "es": "No pueden venir: {0}. Hace falta la última versión del juego.",
+      "da": "Kan ikke komme med: {0}. Det kræver den nyeste version af spillet.",
+      "fr": "Impossible d’emmener {0}. Pour venir, il faut avoir la dernière version du jeu.",
+      "nl": "Kan niet mee: {0}. Wie meegaat, heeft de nieuwste versie van het spel nodig."
     },
     "Cannot continue this match": {
       "sv": "Matchen kan inte fortsätta",
@@ -4369,14 +4385,6 @@
       "fr": "Renverse tout, roi compris, pour réparer une fissure et envoyer plus de kubbs.",
       "nl": "Gooi alles om, ook de koning. Dat herstelt een barst en je stuurt meer kubbs."
     },
-    "Clear the field kubbs first. A base that falls with the last one counts only if the baton hit the field kubb first.": {
-      "sv": "Fäll fältkubbarna först. En baskubb som faller med den sista räknas bara om pinnen träffade fältkubben först.",
-      "de": "Wirf zuerst die Feldkubbs um. Fällt mit dem letzten auch ein Basiskubb, zählt er nur, wenn das Wurfholz zuerst den Feldkubb traf.",
-      "es": "Derriba primero los kubbs de campo. Si un kubb de base cae junto con el último kubb de campo, solo cuenta si el palo golpeó primero al de campo.",
-      "da": "Vælt feltkubberne først. Vælter en basekubb i samme kast som den sidste, tæller den kun, hvis pinden ramte feltkubben først.",
-      "fr": "Renverse d’abord les kubbs de champ. Un kubb de base qui tombe avec le dernier ne compte que si le bâton a touché le kubb de champ en premier.",
-      "nl": "Gooi eerst de veldkubbs om. Valt er een basiskubb samen met de laatste, dan telt die alleen als de werpstok eerst de veldkubb raakte."
-    },
     "Clear the field kubbs first. The base stands again": {
       "sv": "Fäll fältkubbarna först. Baskubben ställs upp igen",
       "de": "Zuerst alle Feldkubbs umwerfen. Der Basiskubb wird wieder aufgestellt",
@@ -4481,6 +4489,14 @@
       "fr": "Bot Club",
       "nl": "Clubbot"
     },
+    "Club computers": {
+      "sv": "Klubbdatorer",
+      "de": "Computer: Verein",
+      "es": "Máquina: club",
+      "da": "Computere: klub",
+      "fr": "Ordinateur : club",
+      "nl": "Computers: club"
+    },
     "Cold Snap": {
       "sv": "Köldknäpp",
       "de": "Kälteeinbruch",
@@ -4528,6 +4544,22 @@
       "da": "Computerens tempo",
       "fr": "Vitesse de l’ordinateur",
       "nl": "Tempo van de computer"
+    },
+    "Computers": {
+      "sv": "Datorn",
+      "de": "Computer",
+      "es": "Máquina",
+      "da": "Computere",
+      "fr": "Ordinateur",
+      "nl": "Computers"
+    },
+    "Computers take the empty places.": {
+      "sv": "Datorn tar de tomma platserna.",
+      "de": "Computer übernehmen die freien Plätze.",
+      "es": "La máquina ocupa las plazas libres.",
+      "da": "Computere tager de tomme pladser.",
+      "fr": "L’ordinateur prend les places libres.",
+      "nl": "Computers nemen de lege plaatsen in."
     },
     "Connecting again…": {
       "sv": "Ansluter igen…",
@@ -4904,6 +4936,14 @@
       "da": "HENT MINE DATA",
       "fr": "TÉLÉCHARGER MES DONNÉES",
       "nl": "MIJN GEGEVENS DOWNLOADEN"
+    },
+    "Drag or tap along your baseline. It can’t touch another kubb.": {
+      "sv": "Dra eller tryck längs din baslinje. Kubben får inte röra en annan.",
+      "de": "Ziehe oder tippe entlang deiner Grundlinie. Der Kubb darf keinen anderen berühren.",
+      "es": "Arrastra o toca a lo largo de tu línea de fondo. No puede tocar otro kubb.",
+      "da": "Træk eller tryk langs din baglinje. Kubben må ikke røre en anden.",
+      "fr": "Fais glisser ou touche le long de ta ligne de fond. Il ne peut pas toucher un autre kubb.",
+      "nl": "Sleep of tik langs je basislijn. De kubb mag geen andere raken."
     },
     "DRIVE": {
       "sv": "LÅGT",
@@ -5569,13 +5609,13 @@
       "fr": "Chercher par tag",
       "nl": "Zoeken op tag"
     },
-    "Find it under Following on Pick a pitch.": {
-      "sv": "Du hittar den under Följer i Välj plan.",
-      "de": "Du findest es unter „Gefolgt“ in der Spielfeldauswahl.",
-      "es": "Lo encontrarás en «Siguiendo», en «Elige un campo».",
-      "da": "Find den under Følger på Vælg en bane.",
-      "fr": "Retrouve-le sous Suivis dans Choisir un terrain.",
-      "nl": "Je vindt het onder Gevolgd bij Kies een veld."
+    "Find it under Following on Pitches.": {
+      "sv": "Du hittar den under Följer i Planer.",
+      "de": "Du findest es unter „Gefolgt“ bei „Spielfelder“.",
+      "es": "Lo encontrarás en «Siguiendo», en «Campos».",
+      "da": "Find den under Følger på Baner.",
+      "fr": "Retrouve-le sous Suivis dans Terrains.",
+      "nl": "Je vindt het onder Gevolgd bij Velden."
     },
     "Find it under Following.": {
       "sv": "Du hittar den under Följer.",
@@ -5616,6 +5656,14 @@
       "da": "Gør et spil færdigt i forskellige spiltyper.",
       "fr": "Finis une partie dans des modes différents.",
       "nl": "Speel een partij uit in verschillende spelvormen."
+    },
+    "Finish a game of Kubb to open this mode.": {
+      "sv": "Spela klart ett parti kubb för att öppna det här spelläget.",
+      "de": "Beende eine Partie Kubb, um diesen Modus zu öffnen.",
+      "es": "Termina una partida de kubb para abrir este modo.",
+      "da": "Gør et spil kubb færdigt for at åbne denne spiltype.",
+      "fr": "Finis une partie de kubb pour ouvrir ce mode.",
+      "nl": "Speel een partij kubb uit om deze spelvorm te openen."
     },
     "Finish a game with one person in different modes.": {
       "sv": "Spela klart med samma person i olika spellägen.",
@@ -5761,13 +5809,13 @@
       "fr": "Suivis",
       "nl": "Gevolgd"
     },
-    "Following. Find it under Following on Pick a pitch.": {
-      "sv": "Du följer planen. Hitta den under Följer i Välj plan.",
-      "de": "Du folgst diesem Spielfeld. Es steht unter „Gefolgt“ in der Spielfeldauswahl.",
-      "es": "Ya sigues este campo. Lo encontrarás en «Siguiendo», en «Elige un campo».",
-      "da": "Du følger banen. Find den under Følger på Vælg en bane.",
-      "fr": "Terrain suivi. Retrouve-le sous Suivis dans Choisir un terrain.",
-      "nl": "Je volgt dit veld. Je vindt het onder Gevolgd bij Kies een veld."
+    "Following. Find it under Following on Pitches.": {
+      "sv": "Du följer planen. Hitta den under Följer i Planer.",
+      "de": "Du folgst diesem Spielfeld. Es steht unter „Gefolgt“ bei „Spielfelder“.",
+      "es": "Ya sigues este campo. Lo encontrarás en «Siguiendo», en «Campos».",
+      "da": "Du følger banen. Find den under Følger på Baner.",
+      "fr": "Terrain suivi. Retrouve-le sous Suivis dans Terrains.",
+      "nl": "Je volgt dit veld. Je vindt het onder Gevolgd bij Velden."
     },
     "Following. Notifications are blocked for this site in your browser's settings.": {
       "sv": "Du följer planen. Webbläsaren blockerar notiser för den här webbplatsen.",
@@ -6169,9 +6217,25 @@
       "fr": "HAUT",
       "nl": "HOOG"
     },
+    "Hit the red kubb first": {
+      "sv": "Träffa den röda kubben först",
+      "de": "Triff zuerst den roten Kubb",
+      "es": "Dale primero al kubb rojo",
+      "da": "Ram den røde kubb først",
+      "fr": "Touche d’abord le kubb rouge",
+      "nl": "Raak eerst de rode kubb"
+    },
+    "Hit the red kubbs first": {
+      "sv": "Träffa de röda kubbarna först",
+      "de": "Triff zuerst die roten Kubbs",
+      "es": "Dale primero a los kubbs rojos",
+      "da": "Ram de røde kubber først",
+      "fr": "Touche d’abord les kubbs rouges",
+      "nl": "Raak eerst de rode kubbs"
+    },
     "HOME": {
       "sv": "HEM",
-      "de": "START",
+      "de": "STARTSEITE",
       "es": "INICIO",
       "da": "HJEM",
       "fr": "ACCUEIL",
@@ -6315,7 +6379,7 @@
     },
     "Home": {
       "sv": "Hem",
-      "de": "Start",
+      "de": "Startseite",
       "es": "Inicio",
       "da": "Hjem",
       "fr": "Accueil",
@@ -9321,6 +9385,38 @@
       "fr": "Ouverture du terrain…",
       "nl": "Veld wordt geopend…"
     },
+    "Pro computers": {
+      "sv": "Proffsdatorer",
+      "de": "Computer: Profi",
+      "es": "Máquina: profesional",
+      "da": "Computere: pro",
+      "fr": "Ordinateur : pro",
+      "nl": "Computers: pro"
+    },
+    "Start when everyone is here": {
+      "sv": "Starta när alla är här",
+      "de": "Starte, wenn alle da sind",
+      "es": "Empieza cuando estén todos",
+      "da": "Start, når alle er her",
+      "fr": "Commence quand tout le monde est là",
+      "nl": "Start als iedereen er is"
+    },
+    "THE RACE IS ON: YOU ARE WATCHING. YOU ARE IN THE NEXT ONE.": {
+      "sv": "LOPPET PÅGÅR. DU TITTAR PÅ. DU ÄR MED I NÄSTA.",
+      "de": "DAS RENNEN LÄUFT. DU SCHAUST ZU. BEIM NÄCHSTEN BIST DU DABEI.",
+      "es": "LA CARRERA ESTÁ EN CURSO. LA ESTÁS VIENDO. ESTARÁS EN LA SIGUIENTE.",
+      "da": "LØBET ER I GANG, OG DU SER MED. DU ER MED I DET NÆSTE.",
+      "fr": "LA COURSE EST EN COURS : TU REGARDES. TU SERAS DANS LA SUIVANTE.",
+      "nl": "DE RACE IS BEZIG: JE KIJKT MEE. JE DOET MEE MET DE VOLGENDE."
+    },
+    "The side that defended puts a field kubb left standing anywhere on its baseline.": {
+      "sv": "Laget som försvarade placerar en kvarstående fältkubb var som helst på sin baslinje.",
+      "de": "Die Seite, die verteidigt hat, platziert einen stehen gebliebenen Feldkubb beliebig auf ihrer Grundlinie.",
+      "es": "El equipo que defendía coloca un kubb de campo que quede en pie donde quiera de su línea de fondo.",
+      "da": "Holdet, der forsvarede, placerer en feltkubb, der bliver stående, hvor som helst på sin baglinje.",
+      "fr": "Le camp qui défendait place un kubb de champ resté debout où il veut sur sa ligne de fond.",
+      "nl": "De kant die verdedigde plaatst een veldkubb die blijft staan ergens op de eigen basislijn."
+    },
     "Used up for this turn": {
       "sv": "Redan använt den här omgången",
       "de": "Für diesen Zug verbraucht",
@@ -11705,14 +11801,6 @@
       "fr": "Connecte-toi pour créer un terrain qui dure.",
       "nl": "Log in om een veld te maken dat blijft."
     },
-    "Sign in to play with a friend.": {
-      "sv": "Logga in för att spela med en vän.",
-      "de": "Melde dich an, um mit jemandem zu spielen.",
-      "es": "Inicia sesión para jugar con un amigo.",
-      "da": "Log ind for at spille med en ven.",
-      "fr": "Connecte-toi pour jouer avec un ami.",
-      "nl": "Log in om met een vriend te spelen."
-    },
     "Sign in to put this pitch in Pitches near me.": {
       "sv": "Logga in för att visa planen i Planer nära mig.",
       "de": "Melde dich an, um das Feld unter „Spielfelder in meiner Nähe“ zu zeigen.",
@@ -13209,13 +13297,21 @@
       "fr": "La partie s’affichera ici dès qu’elle commencera.",
       "nl": "Je ziet de partij hier zodra die begint."
     },
-    "The game starts when they open it and sign in. Leave any time: it waits in Games.": {
-      "sv": "Spelet börjar när de öppnar länken och loggar in. Du kan gå när du vill. Spelet väntar under Spel.",
-      "de": "Das Spiel beginnt, sobald dein Freund den Link öffnet und sich anmeldet. Du kannst jederzeit gehen. Es wartet unter „Spiele“ auf dich.",
-      "es": "La partida empieza cuando abran el enlace e inicien sesión. Puedes salir cuando quieras: te estará esperando en Partidas.",
-      "da": "Spillet begynder, når din ven åbner linket og logger ind. Du kan gå, når du vil. Spillet venter under Dine spil.",
-      "fr": "La partie commence dès que ton ami ouvre le lien et se connecte. Pars quand tu veux : elle t’attend dans Parties.",
-      "nl": "De partij begint zodra je vriend de link opent en inlogt. Je kunt altijd weggaan: de partij blijft klaarstaan onder Partijen."
+    "The game starts when they open it. Leave any time: it waits in Games.": {
+      "sv": "Spelet börjar när de öppnar länken. Du kan gå när du vill. Spelet väntar under Spel.",
+      "de": "Das Spiel beginnt, sobald dein Freund den Link öffnet. Du kannst jederzeit gehen. Es wartet unter „Spiele“ auf dich.",
+      "es": "La partida empieza cuando abran el enlace. Puedes salir cuando quieras: te estará esperando en Partidas.",
+      "da": "Spillet begynder, når din ven åbner linket. Du kan gå, når du vil. Spillet venter under Dine spil.",
+      "fr": "La partie commence dès que ton ami ouvre le lien. Pars quand tu veux : elle t’attend dans Parties.",
+      "nl": "De partij begint zodra je vriend de link opent. Je kunt altijd weggaan: de partij blijft klaarstaan onder Partijen."
+    },
+    "The game starts when they open it. The link ends a day after everyone leaves.": {
+      "sv": "Spelet börjar när de öppnar länken. Länken slutar gälla ett dygn efter att alla lämnat planen.",
+      "de": "Das Spiel beginnt, sobald dein Freund den Link öffnet. Der Link endet einen Tag, nachdem alle gegangen sind.",
+      "es": "La partida empieza cuando abran el enlace. El enlace deja de funcionar un día después de que todos se vayan.",
+      "da": "Spillet begynder, når din ven åbner linket. Linket slutter en dag efter, at alle er gået.",
+      "fr": "La partie commence dès que ton ami ouvre le lien. Le lien disparaît un jour après le départ de tout le monde.",
+      "nl": "De partij begint zodra je vriend de link opent. De link stopt een dag nadat iedereen weg is."
     },
     "The game stopped": {
       "sv": "Spelet stannade",
@@ -15329,14 +15425,6 @@
       "fr": "Spectateurs ",
       "nl": "Meekijken "
     },
-    "We could not look up your account just now. Check your connection and try again.": {
-      "sv": "Kunde inte hämta ditt konto just nu. Kontrollera anslutningen och försök igen.",
-      "de": "Dein Konto konnte gerade nicht abgerufen werden. Prüfe die Verbindung und versuche es erneut.",
-      "es": "No pudimos consultar tu cuenta en este momento. Revisa tu conexión e inténtalo de nuevo.",
-      "da": "Vi kunne ikke slå din konto op lige nu. Tjek forbindelsen, og prøv igen.",
-      "fr": "Impossible de consulter ton compte pour l’instant. Vérifie ta connexion et réessaie.",
-      "nl": "We konden je account nu niet opzoeken. Controleer je verbinding en probeer het opnieuw."
-    },
     "We could not see who you are": {
       "sv": "Vi kunde inte se vem du är",
       "de": "Wir konnten dich nicht erkennen",
@@ -15969,6 +16057,14 @@
       "fr": "Tu envoies celles-ci pendant une partie. Touches-en une pour l’enlever.",
       "nl": "Deze stuur je tijdens een partij. Tik er een aan om die weg te halen."
     },
+    "You watch this one.": {
+      "sv": "Du tittar på den här gången.",
+      "de": "Diesmal schaust du zu.",
+      "es": "Esta vez la ves.",
+      "da": "Denne gang ser du med.",
+      "fr": "Cette fois, tu regardes.",
+      "nl": "Deze keer kijk je mee."
+    },
     "You were signed out. Sign in again to make this pitch.": {
       "sv": "Du loggades ut. Logga in igen för att skapa planen.",
       "de": "Du wurdest abgemeldet. Melde dich erneut an, um dieses Feld zu erstellen.",
@@ -16323,7 +16419,7 @@
     },
     "a player": {
       "sv": "en spelare",
-      "de": "ein Spieler",
+      "de": "einen Spieler",
       "es": "un jugador",
       "da": "en spiller",
       "fr": "un joueur",
@@ -16825,14 +16921,6 @@
       "fr": "· RECONNEXION",
       "nl": "· OPNIEUW VERBINDEN"
     },
-    "You need a free account to play together.": {
-      "sv": "Du behöver ett gratiskonto för att spela tillsammans.",
-      "de": "Zum gemeinsamen Spielen brauchst du ein kostenloses Konto.",
-      "es": "Necesitas una cuenta gratuita para jugar con otras personas.",
-      "da": "Du skal have en gratis konto for at spille sammen.",
-      "fr": "Il faut un compte gratuit pour jouer ensemble.",
-      "nl": "Je hebt een gratis account nodig om samen te spelen."
-    },
     "Does a translation sound wrong? Tell us.": {
       "sv": "Låter en översättning fel? Berätta för oss.",
       "de": "Klingt eine Übersetzung falsch? Sag es uns.",
@@ -16888,7 +16976,7 @@
     "followOff": "The host took you off this pitch, so you can't follow it.",
     "followOn": "Following. You'll get a notification when a player comes.",
     "followPin": "This pitch has a PIN. Play here first, then follow it.",
-    "followQuiet": "Following. Find it under Following on Pick a pitch.",
+    "followQuiet": "Following. Find it under Following on Pitches.",
     "followTooMany": "You follow 50 pitches, the most there can be. Unfollow one first.",
     "following": "FOLLOWING",
     "game": "This game",
@@ -17785,7 +17873,7 @@
     },
     "none": "This pitch was made before pitches kept a record, so there is nothing to show.",
     "notFollowing": "Follow this pitch",
-    "notFollowingNote": "Find it under Following on Pick a pitch.",
+    "notFollowingNote": "Find it under Following on Pitches.",
     "on": {
       "cases": [
         {

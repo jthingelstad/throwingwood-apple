@@ -1,0 +1,227 @@
+{
+  "commit": "64334e67558e16fbd4423de8d7059b740f334f96",
+  "sha256": "53036bead35a7dcdb583d7689c52e80af3f09ea0a342696658cb7ac12a5ba3e1",
+  "places": {
+    "ballpark": {
+      "sky": {
+        "top": "#86c3e6",
+        "low": "#d8eef6"
+      },
+      "cloud": {
+        "face": "#ffffff",
+        "shade": "#dcebf1"
+      },
+      "ground": {
+        "haze": "#6fae52",
+        "line": "#ffffff",
+        "pitch": "#66ad45",
+        "stripe": "#70b84e",
+        "rough": "#5a9d3a",
+        "sky": "#d8eef6",
+        "speck": "#3c7a28",
+        "noSpeck": true
+      },
+      "mown": "#529434",
+      "dirt": "#c79a58",
+      "dirtEdge": "#8d6535",
+      "track": "#bd8d4b",
+      "chalk": "#fbf6ea",
+      "bag": "#fbf6ea",
+      "bagSide": "#cfc6b0",
+      "wall": "#2f6b2a",
+      "wallShade": "#275a23",
+      "dugout": "#1d2b1a",
+      "cap": "#f2b705",
+      "bench": "#c79a58",
+      "benchLine": "#8d6535",
+      "back": "#7a5530",
+      "roof": "#8f2f28",
+      "roofShade": "#6f231e",
+      "post": "#4c4438",
+      "board": "#17351a",
+      "oak": {
+        "ink": "#16130f",
+        "leaf": "#4a8642",
+        "lit": "#5c9a52",
+        "trunk": "#6b4a33"
+      },
+      "shirts": [
+        "#fbf6ea",
+        "#fbf6ea",
+        "#f2b705",
+        "#e2483d",
+        "#8e44ad",
+        "#ecd09a",
+        "#2f6fb0",
+        "#fbf6ea"
+      ],
+      "skin": [
+        "#f0c9a0",
+        "#d9a273",
+        "#a9713f",
+        "#6f4526"
+      ],
+      "paper": "#fbf6ea",
+      "ink": "#16130f",
+      "bulb": "#fff6d0",
+      "cell": "#0f2412",
+      "first": {
+        "top": "#ff8a78",
+        "light": "#e2483d",
+        "shade": "#a92d26",
+        "end": "#ff8a78",
+        "endShade": "#c93a30",
+        "grain": "#c93a30",
+        "grainShade": "#8c241e",
+        "ring": "#c93a30",
+        "bevel": "#ffb3a6"
+      }
+    },
+    "kubb99": {
+      "mine": "#ffd23f",
+      "rivals": [
+        "#3b82f6",
+        "#f08a24",
+        "#8b5cf6",
+        "#12a5a0",
+        "#e64f9c",
+        "#8a5a3c",
+        "#64748b"
+      ],
+      "full": "#d8321f",
+      "nearly": "#f2a51a"
+    },
+    "maps": {
+      "night": {
+        "grass": {
+          "rough": "#1a3329",
+          "pitch": "#284a3b",
+          "line": "#e6f8ff"
+        },
+        "sand": {
+          "rough": "#554c3e",
+          "pitch": "#6e6452",
+          "line": "#fff3dc"
+        },
+        "snow": {
+          "rough": "#61779c",
+          "pitch": "#9fb4d3",
+          "line": "#1f5fd0"
+        }
+      },
+      "neon": {
+        "grass": {
+          "rough": "#02070b",
+          "pitch": "#0a2a33",
+          "line": "#c8fdff"
+        },
+        "sand": {
+          "rough": "#070502",
+          "pitch": "#30200a",
+          "line": "#fff0c8"
+        },
+        "snow": {
+          "rough": "#03060d",
+          "pitch": "#1c2a48",
+          "line": "#ffffff"
+        }
+      }
+    },
+    "hand": {
+      "contact": {
+        "fill": "#efae28",
+        "edge": "#271d15"
+      },
+      "ink": "#17140f",
+      "release": "#ffd23f",
+      "good": "#3fae4a",
+      "bad": "#e0402b",
+      "skin": {
+        "across": [
+          "#ffdfb8",
+          "#f3c79c",
+          "#dba377"
+        ],
+        "shade": "#dba377"
+      },
+      "sleeve": {
+        "across": [
+          "#ffdd75",
+          "#f2b705",
+          "#d39a00"
+        ],
+        "shade": "#d39a00"
+      },
+      "wood": {
+        "shade": "#b88a4f",
+        "top": "#f6e4bf",
+        "light": "#ecd2a0",
+        "endShade": "#a87a42",
+        "end": "#e2bf86",
+        "ring": "#c0935a",
+        "grain": "#c79d63",
+        "bevel": "#fff3d8",
+        "under": "#46240a",
+        "underAlpha": 0.24,
+        "lines": "M-5 39Q-2 48 -5 69Q-4 52 -5 39M3 46Q6 62 3 76Q4 65 3 46"
+      },
+      "parts": {
+        "arm": {
+          "d": "M-13 -62C-12 -44 -10 -34 -10 -24C-15 -18 -20 -10 -20 2L-19 26C-18 34 -10 37 -2 36L12 34C18 32 20 24 20 14L20 -4C20 -14 14 -20 11 -26C11 -36 13 -46 14 -62Z",
+          "by": "M4 -64H24V40H8C12 20 10 0 6 -14C2 -26 5 -44 4 -64Z"
+        },
+        "thumb": {
+          "d": "M13 -23C20 -17 22 -8 18 -1C15 5 9 9 3 8C-2 7 -2 0 3 -1C7 -2 8 -5 6 -9C5 -14 7 -20 13 -23Z",
+          "by": "M22 -20C20 -4 12 2 0 4V14H26V-20Z"
+        },
+        "sleeve": {
+          "d": "M-18 -56C-20 -78 21 -78 19 -56L17 -36H-16Z",
+          "by": "M7 -84H24V-32H8Z"
+        },
+        "cuff": {
+          "d": "M-18 -44C-6 -40 8 -40 19 -44L18 -33C8 -29 -6 -29 -17 -33Z"
+        },
+        "baton": {
+          "d": "M-9 0H9V81C9 90 -9 90 -9 81Z",
+          "by": "M3 -2H12V92H3Z"
+        },
+        "kubb": {
+          "d": "M-16 0H16V76H-16Z",
+          "by": "M8 -2H19V78H8Z"
+        }
+      },
+      "fingers": [
+        [
+          27,
+          -17,
+          9
+        ],
+        [
+          16.5,
+          -20,
+          12
+        ],
+        [
+          6,
+          -21.5,
+          13
+        ],
+        [
+          -4.5,
+          -20,
+          11
+        ]
+      ],
+      "button": {
+        "baton": [
+          "#e8a154",
+          "#f6cc91"
+        ],
+        "stripes": [
+          "#ffffff",
+          "#e2e0d9"
+        ]
+      }
+    }
+  }
+}

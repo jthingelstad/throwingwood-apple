@@ -37,9 +37,9 @@ import Testing
     })
   }
 
-  private func pitch(_ variant: String) -> FakePitch {
+  private func pitch(_ variant: String, before71: Bool = false) -> FakePitch {
     let fake = FakePitch()
-    fake.isMode = true
+    fake.wantsCards = before71
     fake.doc = JSONText(#"{"variant":"\#(variant)","settings":{"scene":"\#(PitchClient.modeScenes[variant]!)"}}"#)
     fake.v = 1
     return fake
@@ -91,10 +91,25 @@ import Testing
     #expect(fake.live.count == 2)
   }
 
+  /// Back after an hour: in their seat at once, and then with a new card.
+  @Test func anOldCardKeepsNobodyOut() async throws {
+    let fake = pitch("power"), cards = Cards("Brave")
+    let (a, b) = try await match(fake, cards, Cards("Lucky"))
+    defer { a.close(); b.close() }
+    a.background()
+    let old = try #require(cards.keeper.current())
+    fake.cardRefusal = { $0 == old ? "expired" : nil }
+    a.foreground()
+    try await soon { open(a) && a.online.pitch.cardStatus?.taken == true && cards.keeper.current() != old }
+    #expect(a.online.stage == .match && a.side == "A")
+  }
+
+  // MARK: A pitch server before 71, which plays a mode only with a card
+
   /// Back after an hour with the api out of reach: it goes on trying, and is on the pitch
   /// as soon as there is a card.
   @Test func anOldCardIsRenewedUntilTheApiAnswers() async throws {
-    let fake = pitch("power"), cards = Cards("Brave")
+    let fake = pitch("power", before71: true), cards = Cards("Brave")
     let (a, b) = try await match(fake, cards, Cards("Lucky"))
     defer { a.close(); b.close() }
     a.background()
@@ -113,7 +128,7 @@ import Testing
 
   /// The same when the connection went by itself, the app in front all along.
   @Test func aDropWithAnOldCardIsNoEnd() async throws {
-    let fake = pitch("power"), cards = Cards("Brave")
+    let fake = pitch("power", before71: true), cards = Cards("Brave")
     let (a, b) = try await match(fake, cards, Cards("Lucky"))
     defer { a.close(); b.close() }
     let old = try #require(cards.keeper.current())
@@ -125,7 +140,7 @@ import Testing
   }
 
   @Test func aNewCardRefusedThreeTimesIsTheEnd() async throws {
-    let fake = pitch("power"), cards = Cards("Brave")
+    let fake = pitch("power", before71: true), cards = Cards("Brave")
     let (a, b) = try await match(fake, cards, Cards("Lucky"))
     defer { a.close(); b.close() }
     fake.cardRefusal = { $0.contains("Brave") ? "expired" : nil }
@@ -138,7 +153,7 @@ import Testing
   }
 
   @Test func anotherDeviceInUseIsSaidAndNotRetried() async throws {
-    let fake = pitch("power"), cards = Cards("Brave")
+    let fake = pitch("power", before71: true), cards = Cards("Brave")
     let (a, b) = try await match(fake, cards, Cards("Lucky"))
     defer { a.close(); b.close() }
     fake.cardRefusal = { $0.contains("Brave") ? "expired" : nil }
@@ -150,6 +165,8 @@ import Testing
     try await Task.sleep(for: .milliseconds(100))
     #expect(cards.asks == asks)
   }
+
+  // MARK: Who is away
 
   /// A race starts once both are here, and by itself when the one away is back.
   @Test func aRaceWaitsForTheRacerWhoLeft() async throws {

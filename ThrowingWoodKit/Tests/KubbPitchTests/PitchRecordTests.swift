@@ -56,6 +56,33 @@ import Testing
         == #"{"name":null,"scene":"night","mode":"nearby","point":{"lat":44.99,"lon":-93.27},"pin":"4071"}"#)
   }
 
+  /// The card's words are the web's `MAKE_WORDS` (src/ui/make-pitch.js).
+  @Test func theCardsWordsAreTheWebs() {
+    #expect(MakeWords.title == "Make your pitch")
+    #expect(MakeWords.lead == "Who can find it and the PIN are set for good. The scene can change later.")
+    #expect(MakeWords.skip == "(you can skip it)" && MakeWords.namePlaceholder == "Like Lakeside Lawn")
+    #expect(MakeWords.nameNote == "Leave it empty and the pitch goes by its tag. We check every name is kind.")
+    #expect(PitchVisibility.allCases.map(MakeWords.modeWords) == ["Invite", "Open", "Nearby"])
+    #expect(MakeWords.modeNote(.invite) == "Only people with the link can join.")
+    #expect(MakeWords.modeNote(.open) == "Listed for everyone. Anyone can find it and join.")
+    #expect(MakeWords.modeNote(.nearby) == "Open, and listed near its place. Anyone close by can find it and join.")
+    #expect(MakeWords.pinOff == "Off" && MakeWords.pinOn == "On")
+    #expect(MakeWords.pinNote == "Anyone new needs the link and the PIN to play or watch, like a lock on the gate.")
+    #expect(MakeWords.badPin == "A PIN is four numbers. Or turn it off.")
+    #expect(MakeWords.said(PitchError("bad-pin")) == MakeWords.badPin)
+    #expect(MakeWords.make == "MAKE THE PITCH" && MakeWords.quickGo == "START A QUICK PITCH")
+  }
+
+  /// The PIN's bar: Off sends none whatever was typed; On needs all four numbers.
+  @Test func thePinIsOffOrFourNumbers() {
+    #expect(MakeWords.pin(on: false, typed: "") == .none)
+    #expect(MakeWords.pin(on: false, typed: "4071") == .none, "Off sends no PIN, whatever the boxes hold")
+    #expect(MakeWords.pin(on: true, typed: "4071") == .pin("4071"))
+    #expect(MakeWords.pin(on: true, typed: "") == .bad && MakeWords.pin(on: true, typed: "407") == .bad)
+    #expect(MakeWords.pin(on: true, typed: "40a1") == .bad)
+    #expect(PinWords.typed(0) == "Empty" && PinWords.typed(1) == "1 number typed" && PinWords.typed(3) == "3 numbers typed")
+  }
+
   /// The web's `makeError`, and what the card says.
   @Test func refusalsAreTheCardsWords() {
     let code = { (c: String) in MakeWords.error(PitchError(c)).code }

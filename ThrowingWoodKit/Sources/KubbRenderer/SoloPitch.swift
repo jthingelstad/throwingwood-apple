@@ -250,6 +250,7 @@ extension PitchSession {
   public func dismissHandoff() {
     handoff = nil
     cue = nil
+    (passCue, settleCue) = (nil, nil)
     revision += 1
   }
   public func sheet() throws -> ScoreSheet { try read("sheet") }
@@ -314,12 +315,12 @@ extension PitchSession {
   }
 
   public func stancePoint(in size: CGSize) -> CGPoint? {
-    let p = scene.projection(size, camera)
+    let p = scene.projection(size, shownCamera)
     return scene.thrower.flatMap { p.project(p.surfacePoint($0.point)) }
   }
 
   public func stance(at point: CGPoint, size: CGSize) throws {
-    guard canAim, let g = scene.projection(size, camera).ground(point) else { return }
+    guard canAim, let g = scene.projection(size, shownCamera).ground(point) else { return }
     try replan("setStance", #"{"x":\#(g.x),"y":\#(g.y)}"#)
   }
 
@@ -354,12 +355,30 @@ extension PitchSession {
 
   public func movePunishment(to point: CGPoint, size: CGSize) throws {
     guard let g = scene.projection(size, camera).ground(point) else { return }
+    if let place = placeAsked { return try slide(to: place.onLine(g.x)) }
     try moveCursor(x: g.x, y: g.y)
   }
 
+  /// The kubb a mode asks to be put down by hand, on the line it names.
+  var placeAsked: ModePlace? {
+    guard need?.kind == "variant", let place = need?.variant?.baseball?.place, !place.free.isEmpty else { return nil }
+    return place
+  }
+
+  private func slide(to spot: ModePlace.Spot) throws {
+    guard acceptsInput else { return }
+    cursor = GroundMark(x: spot.x, y: spot.y)
+    try settleScene()
+    revision += 1
+  }
+
   public func nudgePunishment(by delta: CGVector) throws {
-    guard need?.kind == "punish", let cursor else { return }
+    guard need?.kind == "punish" || placeAsked != nil, let cursor else { return }
     let d = AimDrag.groundDelta(delta, camera: camera)
+    if let place = placeAsked {
+      guard d.x != 0 else { return }
+      return try slide(to: place.onLine(cursor.x + d.x, from: cursor.x))
+    }
     try moveCursor(x: cursor.x + d.x, y: cursor.y + d.y)
   }
 

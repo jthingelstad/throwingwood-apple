@@ -83,7 +83,7 @@ public enum ErrorContext {
       let device: String
       switch UIDevice.current.userInterfaceIdiom {
       case .phone: device = "phone"
-      case .pad: device = "tablet"
+      case .pad, .mac: device = "tablet"
       case .tv: device = "tv"
       case .vision: device = "vision"
       default: device = "other"

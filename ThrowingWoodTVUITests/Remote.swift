@@ -4,6 +4,8 @@ import XCTest
 @MainActor func tvApp() -> XCUIApplication {
   let app = XCUIApplication()
   app.launchEnvironment["TV_FOCUS_PROBE"] = "1"
+  // the start screen on Kubb, whatever mode the last test left it on
+  app.launchEnvironment["HOME_MODE"] = "kubb"
   return app
 }
 
@@ -18,6 +20,12 @@ import XCTest
   }
   let now = app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
   return now.exists ? now.frame : nil
+}
+
+/// What has the focus, for a failure's message: its frame and its type.
+@MainActor func focusName(_ app: XCUIApplication) -> String {
+  let probe = app.staticTexts["focus-probe"].firstMatch
+  return probe.exists ? probe.label : "no probe"
 }
 
 /// `target` has the focus: XCTest says so, or the focused item is where `target` is, at
@@ -36,16 +44,26 @@ import XCTest
 /// goes nowhere (the gear above the left column, Enter a code below the rows), it goes
 /// across first.
 @MainActor func focus(_ app: XCUIApplication, on target: XCUIElement, tries: Int = 40) -> Bool {
-  var last: CGRect?
-  for _ in 0..<tries {
+  var last: CGRect?, before: CGRect?
+  let screen = app.frame, ways: [XCUIRemote.Button] = [.down, .up, .right, .left]
+  for i in 0..<tries {
     if focused(target, in: app) { return true }
     guard let a = focusedFrame(app), target.exists else {
       XCUIRemote.shared.press(.down)
       last = nil
       continue
     }
+    // something as big as the screen lies in no direction from the target: every arrow
+    if a.width >= screen.width * 0.9 && a.height >= screen.height * 0.9 {
+      XCUIRemote.shared.press(ways[i % 4])
+      last = nil
+      _ = eventually(0.4) { focusedFrame(app) != a }
+      continue
+    }
     let b = target.frame
-    let stuck = a == last
+    // no further up or down, or up and down between the same two: the way is across
+    let stuck = a == last || a == before
+    before = last
     last = a
     let dy = b.midY - a.midY, dx = b.midX - a.midX
     let across = abs(dx) > max(a.width, b.width) / 2
@@ -60,27 +78,37 @@ import XCTest
   return focused(target, in: app)
 }
 
-/// The home with NEW PITCH focused, as a launch leaves it. The opening plays first and a
-/// press only skips it; the menu fades into the screensaver after about 20 s and a press
-/// only wakes it. Down does either and presses nothing. It is pressed only for those, or
-/// where nothing has the focus: a focus on another of the menu's buttons is a failure, not
-/// something to walk to NEW PITCH.
+/// The start screen (the pitch's code) with PLAY ON THIS TV focused, as a launch leaves it. The
+/// opening plays first and a press only skips it; the menu fades into the screensaver after a
+/// minute and a press only wakes it. Down does either and presses nothing. It is pressed only
+/// for those, or where nothing has the focus.
+@MainActor func startFocus(_ app: XCUIApplication) -> Bool {
+  settles(app, on: [app.buttons["tv-play-here"]])
+}
+
+/// PLAY ON THIS TV's page with its big button focused (a locked mode's picture), from the
+/// start screen or from a game left.
 @MainActor func homeFocus(_ app: XCUIApplication) -> Bool {
-  let host = app.buttons["display-host"]
-  guard host.waitForExistence(timeout: 30) else { return false }
+  let now = app.buttons["tv-modes-now"], here = app.buttons["tv-play-here"]
+  guard eventually(30, { now.exists || here.exists }) else { return false }
+  if !now.exists {
+    guard startFocus(app) else { return false }
+    XCUIRemote.shared.press(.select)
+    guard now.waitForExistence(timeout: 10) else { return false }
+  }
+  return settles(app, on: ["tv-play-computer", "tv-mode-play", "tv-modes-now"].map { app.buttons[$0] })
+}
+
+/// The first of `buttons` there is has the focus.
+@MainActor private func settles(_ app: XCUIApplication, on buttons: [XCUIElement]) -> Bool {
+  guard eventually(30, { buttons.contains { $0.exists } }), let big = buttons.first(where: { $0.exists }) else { return false }
   for _ in 0..<3 {
-    if eventually(8, { focused(host, in: app) }) { return true }
+    if eventually(8, { focused(big, in: app) }) { return true }
     let covered = app.buttons["opening-skip"].exists || app.buttons["screensaver"].exists
     if !covered, focusedFrame(app) != nil { return false }
     XCUIRemote.shared.press(.down)
   }
-  return focused(host, in: app)
-}
-
-/// The lobby's computer seats on the TV, as buttons (the host's), on `side`'s card when
-/// one is named.
-@MainActor func seats(_ app: XCUIApplication) -> XCUIElementQuery {
-  app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'seat-cpu:'"))
+  return focused(big, in: app)
 }
 
 /// Waits until `test` holds, up to `seconds`.
@@ -93,22 +121,27 @@ import XCTest
   return test()
 }
 
-/// The computer players to add before START, from `TV_COMPUTERS` ("B,B", "A,B"): each a
-/// focus move to that team's ADD COMPUTER and a press of SELECT.
-@MainActor func addComputers(_ app: XCUIApplication, _ sides: [String], file: StaticString = #filePath, line: UInt = #line) {
-  for side in sides {
-    let before = seats(app).count
-    let add = app.buttons["add-computer-\(side)"].firstMatch
-    XCTAssertTrue(add.waitForExistence(timeout: 20), file: file, line: line)
-    XCTAssertTrue(focus(app, on: add), "ADD COMPUTER on Team \(side) takes the focus", file: file, line: line)
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually { seats(app).count == before + 1 }, "a computer seat on Team \(side)", file: file, line: line)
+/// One throw in a mode with Select: THROW, POWER, RELEASE, until the engine has taken a
+/// baton (`hand.thrown`, under `TW_TEST_THROW`, where the swing waits at each mark). False
+/// when none left the hand: a test that throws must say so, never count its own presses.
+@MainActor func throwBaton(_ app: XCUIApplication, within seconds: TimeInterval = 20) -> Bool {
+  let count = app.descendants(matching: .any)["hand.thrown"].firstMatch
+  let board = app.descendants(matching: .any)["hand.board"].firstMatch
+  let end = Date().addingTimeInterval(seconds)
+  // a count that is missing is a fault of its own, never none
+  func thrown() -> Int? { count.exists ? Int(count.label) : nil }
+  guard eventually(seconds, { thrown() != nil }), let before = thrown() else {
+    XCTFail("the app counts no batons: is TW_TEST_THROW set?")
+    return false
   }
+  while Date() < end {
+    if board.exists { XCUIRemote.shared.press(.select) }
+    if eventually(0.6, { (thrown() ?? before) > before }) { return true }
+  }
+  return false
 }
 
-/// Scene first (2.1.2): START A PITCH HERE, PLAY A BOT and PRACTICE open the scene picker,
-/// its last scene focused; SELECT on that tile goes on with it.
-@MainActor func takeTheFocusedScene(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-  XCTAssertTrue(app.buttons["scene-go"].firstMatch.waitForExistence(timeout: 20), "the scene picker", file: file, line: line)
-  XCUIRemote.shared.press(.select)
+/// The header at a match's first throw, whatever it goes on to say of the throw.
+@MainActor func firstBaton(_ app: XCUIApplication) -> XCUIElement {
+  app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Turn 1 · baton 1 of 1'")).firstMatch
 }

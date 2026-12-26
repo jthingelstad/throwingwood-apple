@@ -27,8 +27,8 @@ public enum YourPitchesWords {
   public static func dayWords(ms: Int, now: Date = Date(), calendar: Calendar = .current) -> String {
     let at = Date(timeIntervalSince1970: Double(ms) / 1000)
     let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: at), to: calendar.startOfDay(for: now)).day ?? 0
-    if days <= 0 { return "today" }
-    if days == 1 { return "yesterday" }
+    if days <= 0 { return gameText("today") }
+    if days == 1 { return gameText("yesterday") }
     let f = DateFormatter()
     f.calendar = calendar
     f.timeZone = calendar.timeZone
@@ -100,7 +100,7 @@ public enum PitchCardWords {
   public static var following: String { gameText("Following") }
   public static var followingNote: String { gameText("Find it under Following.") }
   public static var notFollowing: String { gameText("Follow this pitch") }
-  public static var notFollowingNote: String { gameText("Find it under Following on Pick a pitch.") }
+  public static var notFollowingNote: String { gameText("Find it under Following on Pitches.") }
   public static var follow: String { gameText("FOLLOW") }
   public static var unfollow: String { gameText("UNFOLLOW") }
   public static var followTooMany: String { gameText("You follow 50 pitches, the most there can be. Unfollow one first.") }
@@ -310,8 +310,8 @@ public enum YouWords {
     guard ms > 0 else { return "" }
     let at = Date(timeIntervalSince1970: Double(ms) / 1000)
     let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: at), to: calendar.startOfDay(for: now)).day ?? 0
-    if days <= 0 { return "today" }
-    if days == 1 { return "yesterday" }
+    if days <= 0 { return gameText("today") }
+    if days == 1 { return gameText("yesterday") }
     let f = DateFormatter()
     f.calendar = calendar
     f.timeZone = calendar.timeZone

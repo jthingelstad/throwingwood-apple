@@ -522,7 +522,7 @@ public enum MeterLayout: Equatable, Sendable {
 extension PitchSession {
   /// Would a tap at `point` put the target circle there? (`target(tap: true)`'s rule.)
   public func tapCouldAim(_ point: CGPoint, size: CGSize) -> Bool {
-    guard canAim, let g = scene.projection(size, camera).ground(point) else { return false }
+    guard canAim, let g = scene.projection(size, shownCamera).ground(point) else { return false }
     return g.y > 0.5
   }
 }

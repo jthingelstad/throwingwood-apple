@@ -168,7 +168,7 @@ struct PaintPicture: View {
       c.translateBy(x: at.x, y: at.y)
       if !f.upright { c.rotate(by: .degrees(-90)) }
       c.draw(
-        Text(text).font(bodyFont(14, .bold)).foregroundStyle(Color.white.opacity(0.85)), at: .zero,
+        Text(text).font(bodyFont(11, .bold)).foregroundStyle(Color.white.opacity(0.85)), at: .zero,
         anchor: .center)
     }
     if bounds.y0 < -gap { label(gameText("YOUR BASELINE"), CGPoint(x: 0, y: -gap)) }

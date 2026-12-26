@@ -1,18 +1,18 @@
 # Throwing Wood on Apple TV
 
-The Apple TV app does two things. On a shared pitch it shows the match while the players
-throw on their own phones with the iPhone app or the web (the owner, 2026-12-01: "The show
-on tv and throw with your phone is exactly right!" and "don't even try the phone as a
-controller step. Just make it an observer for the pitch and the players play on their
-phone."). That pitch mode, the kiosk and the screensaver's QR code are unchanged: on a
-pitch the TV never throws for a person. And the TV plays on its own: practice, and a match
-against the computer, thrown with the timed throw from the Siri Remote or a game
-controller (the owner, 2026-12-03: "I still want to multiplayer pitch mode (kiosk) but we
-can also play on Apple TV"; "Playing on the TV", below). No phone-motion controller. It
-changes nothing about how the iPhone app throws.
+The Apple TV app is the pitch for a room (the owner, 2026-12-25: "it was actually a pitch
+that was on your tv. You set the pitch and then scanned QR code to join from the couch").
+It opens on a pitch of its own with a big QR code; everybody in the room scans it, with the
+app, an account, or neither, and throws from their own phone while the TV shows the match,
+in every mode. On a pitch the TV never throws, hosts or starts: the first phone in is the
+host. It has no pitch browser, no sign-in, no chips and no code to type (4.0 took them off).
+
+PLAY ON THIS TV, one small button, is the TV's own game for one: practice, Kubb against the
+computer and the other modes, thrown with the timed throw from the Siri Remote or a game
+controller (the owner, 2026-12-03; "Playing on the TV", below). No phone-motion controller.
 
 The start menu gets the same one-time opening as the phone (docs/RENDER.md).
-Select, Back or Play/Pause skips it. Focus returns to NEW PITCH.
+Select, Back or Play/Pause skips it. The focus lands on PLAY ON THIS TV.
 
 It is the `ThrowingWoodTV` target and scheme in the iPhone project, tvOS 26 and later,
 bundle id `com.throwingwood.app` like the iPhone and visionOS apps (one App Store record).
@@ -26,73 +26,29 @@ what differs (the device's name in the words, the remote's commands, the iPad's 
 
 ## The screens
 
-- **Start: Pick a pitch** (3.0, the TV's Pick a pitch board). One plate over a match of
-  the computer against the computer. The head says "Pitches" big; on its right, with
-  no box, your face and name when signed in (it opens Settings) or a plain "Sign in"
-  (the code card, "Signing in" below), both only while `social.accounts` is on, then the
-  gear, which opens Settings (the kiosk's two settings, "Attract mode" below, SOUND, and on
-  a TV CHECK THE REMOTE with the lag it last measured). The left column is the filters as a
-  list (`PickFilter.tv`: All, By scene and the rest; Yours, Following and Played on only
-  when signed in; never Near me), the chosen one an ink pill, then NEW PITCH (the go
-  button, focused first), "Enter a code" and, on a TV, PRACTICE. On the right, the list:
-  the Backyard row first (a TV only; PLAY, you against the bot at the level kept on the
-  TV, "Playing on the TV" below), then the api's pitches (`PickList`, the iPhone's, owned
-  by `DisplayModel` and polled only while the menu shows), couch-size rows, each the
-  scene's picture, a bold name, a muted line and its word: HOST on a pitch you made
-  (signed in, one of the account's lasting pitches), WATCH on every other. The TV never
-  joins a pitch as a player from the list. SHOW 20 MORE pages on; loading, failed (Try
-  again), empty and signed-out states say so in the list. By scene shows the scenes as
-  tiles. There is no search field on the TV. Focus lifts a row: a white fill, a thick ink
-  line, a hard shadow and a slight scale. The remote moves the focus; SELECT presses.
-  After 20 s with no press the menu fades to the screensaver (and an open scene picker
-  closes with it).
-  versions.json's `openGames` switch off hides the filters and the list and stops its
-  requests (the web's docs/VERSIONS.md): the Backyard, NEW PITCH, Enter a code and
-  PRACTICE stay, and a code still watches.
-- **Scene first.** NEW PITCH, the Backyard's PLAY and PRACTICE each open the scene picker
-  before anything else: the nine scenes as pictures in three labelled rows (Everyday,
-  Demanding, Unreal), the last scene picked on this TV focused, the scene's line beside them
-  and the go button with its name ("START ON SNOW", "PLAY SNOW", "PRACTICE ON SNOW"). PLAY
-  carries WHO YOU PLAY, the bot's level (Beginner, Club, Pro Bot; kept on the TV, Beginner at
-  first, as on the web and the iPhone; a Kid level kept by an older build reads as Beginner). SELECT on a picture goes on with
-  it; Menu goes back to the start. A pitch started here takes the picked scene as soon as
-  its lobby is the TV's (`DisplayModel.pendingScene`).
-- **Hosting** (the lobby, the Devices board). The TV takes the screensaver's pitch when it
-  is live and nobody has joined it (it is exactly such a pitch), else makes a fresh pitch
-  (a 12 character code, `PitchLink.fresh`) by joining it as a player with `create`, as the
-  other clients make one. **3.0, while `social.pitches` is on:** the pitch is a Quick Pitch
-  the api makes (`POST pitches` with `quick: true`, no sign-in; `DisplayModel.makeQuick`),
-  in the picked scene with no name (it goes by its tag; web #408), as the web's guest START
-  A PITCH; a code the TV made itself would be a 2.0 pitch. Its scene is fixed when it is
-  made, so the screensaver's pitch is taken only when it is in the scene picked. An api
-  that will not make one says why on the start screen (`MakeWords.said`). Over the scene's own picture, the left plate is the web's 3.1 lobby (`LobbyWords`): the
-pitch's name big (a revision 3 pitch's generated name), one ink pill of facts ("Snow ·
-Invite only · PIN · #TAG"), and Team A on marigold and Team B on violet (the TV is nobody's
-Us). Each seat is a card, two a row: a person's king ringed in its side's colour (a
-signed-in player's avatar from their card, a guest an outline), name, "host", "away" or
-their throw; a bot as "Club Bot" with its level's king and "bot"; an empty side's "<Level>
-Bot" with "plays if nobody joins" (the bot that will play it; SELECT picks its level). An
-open seat is dashed: the host's "Add a bot", else "Open seat" where a side has no people.
-"Watching: …" names who watches, and is not there when nobody does. The host's open seat on each team adds a bot ("Computer players", below); the link LEAVE PITCH, with START (the go button)
-  bottom right, which takes the focus as soon as a match can start; the line above it says
-  what START will do. The right plate is the join card: the QR code, the code in fours and
-  "Scan to join with your phone", then the PIN (below).
-- **The PIN** (2.1.2, the Pin board's frame 5). Under the QR code: "FROSTY LANTERN · JOIN
-  ON YOUR PHONE", "PIN 4827" big and "Scan the code, then type the PIN.", with SHOW PIN /
-  HIDE PIN for the host (this TV's alone, never sent; hidden it reads "PIN · · · ·" and
-  "Scan the code, then ask for the PIN."). The TV has no keyboard worth typing on, so ADD A
-  PIN and NEW PIN pick four numbers on the TV (`TVPinState.fresh`: never the last PIN, never
-  all one digit or a run), sent as the host's `pin`; CLEAR PIN takes it off. They show only where the lobby may
-  change the PIN (`OnlinePitch.canSetPin`), so never on a 3.0 pitch, whose PIN is fixed when
-  it is made: every pitch NEW PITCH makes now. All three are
-  revision 3 only (`OnlinePitch.setPin` sends nothing on revision 2). The TV never asks for a
-  PIN: a pitch with one that it is asked to watch says "This pitch has a PIN. Watch it from
-  a phone." and goes back.
-- **The TV joins as a guest.** Even signed in, the TV is a screen, not a player: on a
-  revision 3 pitch (only once `social.pitches` is on, `DisplayModel.socialOn`) it joins
-  with no card (`PitchCards` that never return one), so it can read the pitch's name, the
-  players' cards and the PIN. With the switch off it joins as revision 2, byte for byte as
-  2.0.0 does.
+- **The start** (`DisplayStart`, DisplayHome.swift). Over a match of the computer against the
+  computer on the picked scene: the join card (`DisplayJoinCard`: "Scan to join", "No app or
+  account needed.", the QR code and the link under it) and, bottom right, PLAY ON THIS TV,
+  CHANGE SCENE and the gear. The card shows a code only while its pitch is live; until then,
+  and with pitches off or a build that must update, it says why. The site's announcement
+  stands above the buttons until its CLOSE. An iPad's or a Mac's pitch display has HOME where
+  the TV has PLAY ON THIS TV.
+- **CHANGE SCENE.** The nine scenes as pictures in three labelled rows (Everyday, Demanding,
+  Unreal), the last one picked focused. SELECT makes the code's pitch anew there and puts the
+  match behind it on that scene; Menu changes nothing.
+- **Settings.** The kiosk's two settings ("Attract mode"), SOUND, the language, CHECK THE
+  REMOTE with the lag it last measured, and About with the version and Baseball's credit.
+- **PLAY ON THIS TV** (`TVPlayPage`, TVHome.swift). The shown mode's scenery, its picture with
+  an arrow either side, its card at the bottom left and the ways more to play at the bottom
+  right. Kubb's PLAY starts at once in the last scene against the last bot, and CHANGE opens
+  the scene picker with the bot's level; another mode's PLAY opens its setup card, and CHANGE
+  its bot. Kubb's tiles are Practice and Watch bots; a mode's is How it plays. Left and Right
+  on the picture change the mode, round the end; Select on it lists every mode. A brand-new
+  player's locked mode has the lock and no PLAY. BACK and Menu go to the start.
+- **The lobby.** Read only: the pitch's name, who hosts, the two teams' seats (a player's king
+  and name, "away", a bot by its level, "Open seat"), the scene, tonight's score, and the code
+  again for whoever comes next. The host's phone does everything else. The TV is in the pitch
+  as a watcher marked `screen` in its `me`, and no client lists it among the watchers.
 - **The match.** The pitch full screen through the engine's own cameras: the thrower's
   view, which follows each throw from the thrower's end to where it lands, and the end and
   raise cameras between throws (Play/Pause on the remote switches to the engine's wide view
@@ -126,21 +82,23 @@ open seat is dashed: the host's "Add a bot", else "Open seat" where a side has n
   in yet or fails a check. It goes through the display's mix, so the start screen's kiosk
   pitch is at the screensaver's level, or silent with Screensaver sound Off. The TV has no
   SOUND setting; an iPad's display follows the app's.
-- **The winner card.** "<Team> wins" with the engine's line, LEAVE PITCH, and, when this
-  TV is the pitch's host, NEXT GAME, which starts the next match with the same
-  people on the same teams at once (`backToLobby` with `again`, which the TV, the host,
-  answers with its START; docs/ONLINE.md "Play again, and a pitch's games"). A phone's PLAY AGAIN
-  or NEXT GAME does the same. The lobby shows tonight's score; there is no games list or
-  REPLAY on the TV, which has no browser.
-- **A mode's code** opens in its game, to watch: the TV asks the api what a code plays
-  (`PitchDoor`, the phone's too), and an api that does not answer opens Kubb. Only a
-  signed-in player with the mode may watch one (the pitch server's rule), so the TV says
-  what is missing. A TV that was thrown on before 4.0 lists the modes from the start.
-- **Enter a code.** Twelve boxes in three fours over a hidden field (the TV keyboard comes
-  up underneath), "The twelve letters on a friend's pitch card.", and WATCH, which lights
-  once the code reads (`JoinCode.read`). There is no PIN step; Menu closes it. WATCH, here
-  or on a row, joins as an observer (`role: "observer"`, a member id of its own), sees the
-  lobby read-only between matches and the match as above.
+- **The winner card.** "<Team> wins" with the engine's line and LEAVE PITCH. A phone's PLAY
+  AGAIN starts the next match here too, and the lobby shows tonight's score.
+- **Every mode.** When the phones choose "Play something else" the TV goes with them: to the
+  mode's own screen (`ModeGameView`, as a watcher, `ModeLaunch.screen`), and back to Kubb.
+  A mode's lobby shows its players and its code as Kubb's does (`LobbyCode`, ModeLobby.swift).
+  The code that a room scans is always the pitch on the screen.
+  Its match has `ModeBroadcast`: Kubb's score plate and lower third with the power bars for
+  Power Kubb, the line score for Baseball Kubb, the clock and both racers for King Race.
+  Every match, Kubb's too, keeps a small QR code and the link in a bottom corner (`RoomCode`:
+  right, and left in a race, whose kubbs fall at the right), and a mode's end card has it as
+  well: the code is a new one after each move, so somebody who comes late or lost their page
+  scans the one on the screen. Play/Pause shows the whole pitch; a race opens on it, with the other racer's pitch
+  beyond (`PitchScene.rivalAcross`). Menu asks before it leaves. No account is needed for any
+  of it.
+- **Who comes first keeps a place.** Following the host to another pitch, a display goes at
+  once, whoever had a place a second later and everybody else after four (`OnlinePitch.MoveWait`,
+  the web's PROTOCOL.md "move"), so the players keep playing.
 
 Scenes look and sound as the other Apple clients draw them (the renderer's scene, skin and
 effects; Black & White one bit). The TV draws no wear, craters or footprints of its own.
@@ -157,12 +115,7 @@ menu's COMPUTER level, in the scene the attract match is showing. All run on the
 engine through the same `PitchSession` a solo match on the iPhone and the headset plays on
 (`startCouchSolo`, the iPhone's solo options with `raising: "auto"`, so raises and
 punishment kubbs settle by themselves and the remote never picks an end or places a kubb).
-A signed-in solo match keeps a temporary recording for badges and chips. At the
-end, only the account present when that match began can receive its result.
-The TV sends the complete match through the phone's solo recording queue, with
-client `tvos` and `forAccount`. Each rematch starts a fresh recording. A failed
-send can retry when that account returns. Practice, watching, guest games and
-abandoned matches earn nothing. There is no resume on the TV.
+Nothing it plays is sent or kept: the TV has no account. There is no resume of Kubb.
 
 Leaving a match takes two presses. Menu once says "Press Menu again to leave", a second press within
 3 s goes back to the start. Practice leaves on the first Menu. These screens are the TV's
@@ -235,73 +188,41 @@ playing, it just turns into like a kubb screensaver, and we can put the QR code 
 like the lower left portion of the screen ... you could imagine like a kubb kiosk sitting
 there that you can just come up and start playing a game as you wish."
 
-**From launch to a kiosk match and back:**
+**From launch to a match and back:**
 
-1. **Launch.** The start menu over a match of the computer against the computer, full screen
-   (`AttractMatch`, KubbRenderer AttractMatch.swift): the engine on the TV, no server, Pro
-   against Pro (`AttractTune.level`), raising automatic, no throw to go, ended by the engine's
-   turn limit after 8 turns at the latest. It is a `PitchSession` as a solo match is, watched as
-   the TV watches a pitch, so it has the same thrower's and end cameras, the instant replay
-   of a notable throw (the match waits for the replay) and the scene's own sounds, quiet
-   (the mix at 0.35, `TVModel.quietLevel`). A finished match rests 4 s and the next starts on
-   the next scene, Park, Beach, Camping, Tournament, Court, Snow, Black & White, Techno, Mars
-   and round again. A match runs one to eight minutes, about five (eight seeds measured: without the
-   limit biting, Pro against Pro ran up to 24 minutes, so it is 8 turns). At the same time the TV
-   makes the kiosk's pitch (below).
-2. **The screensaver.** After 20 s with no press on the remote (`KioskTune.idle`), never while the
-   sign-in code waits for a phone (`KioskFront`), the menu
-   fades out over 0.8 s, and only the match remains, with in the lower left a small paper card:
-   "Play now", the pitch's QR code and `play.throwingwood.com/p/<code>` under it; the game's name
-   small in the top right; a quiet REPLAY in the top left while a replay plays; nothing else.
-   The card and the name move a few points every three minutes (`KioskTune.drift`), are on
-   the paper colour rather than white, and every scene in turn takes the screen. Any press
-   (SELECT, a direction, Play/Pause, Menu) brings the menu back at once, and only that: the
-   screensaver's cover holds the focus, so the first press never presses a menu button. Reduce
-   Motion: no fades and no replays.
-3. **The kiosk's pitch.** While the start screen shows the TV keeps one invite-only pitch
-   open, made as START A PITCH FOR THIS TV makes one (a fresh 12 character code, joined as a
-   player with `create`, so the TV is its host with no side; with `social.pitches` on, a
-   Quick Pitch the api makes in the TV's last scene, and an api that refuses, thirty an hour
-   from one network, is waited out as a pitch that died, `KioskPitchKeeper.makeFailed`;
-   a Quick Pitch ends 24 hours after the last person leaves). Its code is shown only while
-   the pitch is live (its lobby, the TV its host); while it connects or reconnects the card is
-   not there, so a dead code is never on the screen. The same pitch is kept across fades and
-   matches for as long as it lives (the TV's connection keeps it: the pitch server wipes a
-   pitch only 30 days after everyone has gone). When it dies (not found after the server
-   forgot it, refused, a connection that has not come back in 60 s) the TV leaves it and makes
-   another, never two within 15 s, and after each failure waiting 15, 30, 60, 120, then 300 s
-   (`KioskPitchKeeper`), far under the server's 30 new pitches a minute from one address; a
-   server that wants a newer build is asked again after half an hour. On another screen (an
-   open game, a pitch by hand) the kiosk pitch's socket is closed and it is joined again as
-   the same member on the way back.
-4. **Someone scans.** A phone with the app opens the pitch in the app (the universal link);
-   a phone without it opens the web game at `play.throwingwood.com/p/<code>` (see "A phone without
-   the app" below). As soon as a person is on the pitch the TV shows its lobby, the QR code
-   still on it for a second player.
-5. **The match starts by itself.** Nobody holds the remote at a kiosk: once a person has
-   taken a side, "The match starts in 20" counts down over the lobby (`KioskCountdown`). It
-   starts again from 20 whenever the lineup changes (someone joins, changes side or leaves, a
-   computer player is added), waits while someone on a side is away, and is gone while nobody
-   is on a side. START on the remote starts it at once. At 0 the TV presses START: an
-   empty side plays the computer at the lobby's level (Club unless the host picked another),
-   and a second person who took the other side plays it instead. Phones may add computer
-   players from their lobby where the app allows it.
-6. **After the match.** The winner card, with NEXT GAME from the remote, and PLAY
-   AGAIN and LOBBY on every player's phone (engine 1.13.1): PLAY AGAIN starts the next match
-   at once, LOBBY goes back to the lobby, where the 30 s rematch countdown runs. With nobody
-   pressing anything, a minute after the winner card the TV goes back to the screensaver
-   (`KioskWatch`); the line on the card says when.
-7. **Everyone leaves.** With no person connected, the TV goes back to the screensaver after
-   two minutes mid-match ("Everyone has left. Back to the screensaver in 1:45.") and after
-   15 s in the lobby or on the winner card. Going back, the TV leaves that pitch (a phone still
-   on it becomes its host) and the screensaver gets a fresh one, so the next person never
-   finds someone else's teams. A kiosk pitch whose connection is lost for two minutes is given
-   up the same way.
+1. **Launch.** The start over a match of the computer against the computer (`AttractMatch`,
+   KubbRenderer AttractMatch.swift): the engine on the TV, no server, Pro against Pro
+   (`AttractTune.level`), raising automatic, no throw to go, ended by the engine's turn limit
+   after 8 turns at the latest (about five minutes). It has the thrower's and end cameras, the
+   instant replay of a notable throw and the scene's own sounds, quiet. While the start shows
+   it stays on the picked scene; a finished match rests 4 s.
+2. **The screensaver.** After a minute with no press or move (`KioskTune.idle`) the buttons
+   fade over 0.8 s and the matches go round every scene, with a smaller join card in the lower
+   left, the game's name in the top right and a quiet REPLAY while one plays. The card and the
+   name move a few points every three minutes (`KioskTune.drift`). Any press brings the start
+   back and only that: the screensaver's cover holds the focus, and PLAY ON THIS TV has it
+   after. Reduce Motion: no fades and no replays.
+3. **The code's pitch** (`KioskPitchKeeper`). While the start shows, the TV keeps one Quick
+   Pitch the api made (`POST pitches`, `quick: true`, no sign-in) and is its watcher from the
+   first moment (an observer's `create`, PROTOCOL.md): it has no host until a phone joins. An
+   api that refuses is waited out. Its code shows only while it is live, so a dead code is
+   never on the screen. When it dies (not found, refused, not back in 60 s) the TV makes
+   another, never two within 15 s, and after each failure waits 15, 30, 60, 120, then 300 s.
+   On another screen its socket is closed, and it is joined again on the way back.
+4. **Someone scans.** With the app the link opens the pitch in it; without, the web game at
+   `play.throwingwood.com/p/<code>` joins in the browser ("A phone without the app"). The
+   first person takes the TV to the lobby, the code still on it. They host, and START is on
+   their phone.
+5. **Everyone leaves.** With nobody connected the TV goes back to the start after 15 s in a
+   lobby, five minutes on a winner card and fifteen mid-match (phones lock, and people come
+   back), with the time left on the screen; and after two minutes of a lost connection. The
+   same holds on a mode's pitch (`DisplayModel.watchMode`). An empty lobby's code is kept; a
+   pitch that was played on is left, and the start has a fresh one.
 
 Every time is in `KioskTune` (Kiosk.swift); `KioskTests` holds each clock with one of its own
 and `AttractMatchTests` plays a whole attract match and the next scene's start.
 
-**The settings**, on the start menu under the buttons (the device's, kept on the TV):
+**The settings** (the device's, kept on the TV):
 
 - **Stay on as a kiosk**, On by default (the owner's wish): the screen never sleeps on the start
   screen. Off: attract mode still plays behind the menu and fades to the screensaver, but tvOS
@@ -315,138 +236,23 @@ like the rest (docs/ANALYTICS.md).
 
 ### A phone without the app
 
-Today (web 1.22.1, 2026-12-02): `throwingwood.com/.well-known/apple-app-site-association`
-answers with the app's id and `/p/*`, so an iPhone with the app opens it on the pitch.
-An iPhone without the app gets the web game at `/p/<code>`, which joins the pitch in the
-browser and offers its lobby (join Team A or B), and so can play there and then. The page
-has no Smart App Banner (`apple-itunes-app`) and no App Store link or line: nothing on it
-tells an iPhone owner the app exists. That is a change for the web repository.
-
-## Signing in
-
-From 3.0, while versions.json's `social.accounts` is on, the TV signs in by a code a phone
-confirms (Jamie, 2026-12-10: "bring accounts to Apple TV which we should do"; the web's
-backend/api/API.md "Signing in a TV"). SETTINGS, SIGN IN THIS TV asks the api for a code
-(`POST account/tv`) and shows it in two fours with a QR code of
-`play.throwingwood.com/tv/#<code>`; a signed-in phone opens that page and confirms. The
-TV polls (`POST account/tv/poll`, every 5 seconds with a secret only it holds) and takes a
-session of its own, kept in the Keychain (`DisplayAccount`, `TVSignInModel`). A code lasts
-ten minutes; SHOW A NEW CODE asks for another. SETTINGS then says whom it is signed in as,
-with SIGN OUT (this TV only). About, beside DONE at its foot, has the version and
-Baseball's credit (`AboutWords`).
-
-The TV has no tab bar: Pick a pitch stays its home (Jamie, 2026-12-15, the 3.1 leftovers).
-Selecting the signed-in name in the head opens a read-only profile card (`TVProfileCard`):
-the face, the name, the tag, the three numbers (games, won, pitches; `YouTabWords.numbers`)
-and the badges' strip of the newest coins, as the iPhone's You tab shows them.
-The TV uses the same served badge list and icon fallback as the phone. It has no
-Locker, Shop, EDIT or SHARE; DONE or Menu closes it, and SIGN OUT stays in SETTINGS.
-
-Signed in, Pick a pitch shows Yours, Following and Played on, and a lasting pitch the
-account made is a HOST row (a PIN does not leave it off). SELECT takes its record from the
-account's pitches, asking for them again when the pitch is newer than the TV's copy (made
-on a phone while the screen showed, or the first ask failed), and hosts it here: the TV joins first, so it hosts, with the pitch's fields
-fixed and its PIN carried as the maker's (PROTOCOL.md 4d). The TV still joins as a guest
-(no card: it is a screen, not a player), and it makes only Quick Pitches. Hosting a Quick
-Pitch signs the TV out first, since a Quick Pitch is anyone's in the room; hosting one of
-your own keeps it signed in (Jamie, 2026-12-10). One sign-in at a time: a TV signed in
-somewhere else ends this one's session, and its next call (`401 signed-out`) signs it out.
-An iPad's pitch display never shows any of this: the iPad app signs in its own way.
-
-## Hosting against the protocol as written
-
-Nothing in the protocol or the server changes. The pitch server makes the first **player**
-on a pitch its host, and an **observer** can neither make a pitch (an observer's join to a
-code nobody has used is refused `no-pitch`) nor ever be host (PROTOCOL.md sections 3, 3a
-and 4). So the TV that starts a pitch joins as a player and never takes a side: a member
-with no team. That makes it the host, which is what the room needs:
-
-- The host starts matches. START on the TV is the lobby's START, with the lineup and
-  checks the engine makes (`lineup`, `startCheck`). The host runs no engine check on itself,
-  so the match plays on the TV's engine; every phone must carry the same major.minor, as on
-  any pitch.
-- A lineup with one team empty plays the computer on that side (the engine's lineup `cpu`),
-  so one phone is enough for a match: one person on Team A and nobody on Team B starts a
-  match against the computer, and the TV throws for it. The computer's throws are the
-  host's, as for any computer side: the TV makes them, through the kit's controller,
-  exactly as an iPhone host does. That and the computer players below are the only acting
-  the TV ever does, and they need no input.
-- NEXT GAME is `backToLobby` with `again`, which the TV answers with START.
-  Computer players stay in their seats.
-
-## Computer players
-
-The owner, 2026-12-02, after hosting on a real Apple TV: "we need the apple tv app to have
-the ability to add computer players to a side so it works even for a person to do 1 player
-versus computer ... Allow it multiple times so you could add multiple computer players to
-either side." The TV host has the iPhone host's computer seats (AGENTS.md "Computer
-players", docs/ONLINE.md), through the same kit calls (`OnlinePitch.addComputer`,
-`seatLevel`, `moveSeat`, `removeSeat`) and so the same lobby writes and engine reducers.
-Nothing in the protocol or the server changes, and the TV decides no rule of its own.
-
-- **Add a bot**, the dashed open seat last on each team: a computer player last in that
-  team's order, at Club, shown as "Club Bot" with its level's king (the Words board's
-  "<Level> Bot"). Press it again for another. A team holds six, people and computers
-  together (the engine's `TEAM_MAX`); a full team has no open seat.
-- **A seat's card.** Move the focus onto a computer player and press SELECT: Play at
-  Beginner, Club or Pro (the engine's seat levels; the one it plays at says "(now)"), Move to
-  Team A or B while that team has room, Remove, Cancel. On a Kid pitch (an engine 1.13
-  pitch a 2.0 host made) the levels are not offered, as on the iPhone (every computer plays
-  as Kid).
-- **The Computer row**, under Scene, is the iPhone's: "An empty side plays as" (Beginner,
-  Club, Pro) while one side has nobody, else no row. Since 2.1 a pitch never offers Kid and
-  has no Kid match switch: Kid mode is gone from the apps.
-- **What START does**, in the line beside it (`TVLobbyWords.startLine`, held by the kit's
-  tests): "The computer plays Team B at Club." for an empty side; "The TV throws for the
-  computer players. Everyone else throws from their phone." with computer players on the
-  teams; "Everyone throws from their phone." with people only. A match needs at least one
-  person (the engine's `startCheck`, "A match needs at least one person."): computers on
-  both sides with only watchers is not a match the engine starts, so START stays off
-  and the line says so, with "Join a team on your phone." (`OnlinePitch.lineupRefusal`).
-- Phones that join later take a side as on any pitch, beside the computers, while it has
-  room.
-
-The remote: the teams are focus sections, so the focus moves within a team before it leaves
-it, and DOWN from either team's last seat lands on START (its row is a focus
-section the screen's width). A computer player's card draws its own focus (a thicker ink
-line and a lift) instead of the system's halo, which covered the rows round it. So does every other
-button on the TV: none uses `.buttonStyle(.plain)`, whose focus is the system's glass lift,
-which looked foreign over the game's own drawing (the owner, 2026-12-04). They take
-`BareButton`, and each draws its focus in the game's style (a thicker ink line, the hard
-shadow, a small lift).
-
-The pitch server's host rule (the hardened server of 2026-12-02: a host who plays no side may
-act only while some side is the computer's or has none of its people connected, a computer
-seat beside people counting) lets the TV throw for a computer player on a side whose people
-are all connected: a match with any computer seat in it is always open to the host.
-
-Notes for the web repository (nothing here needs a change; these are what a sideless host
-makes awkward):
-
-- If the TV sleeps or loses its connection for more than the host grace (15 s), the host
-  passes to the earliest-joined connected phone, as PROTOCOL.md section 4 says; the TV comes
-  back as the same member, a player with no side, and is no longer host. START and PLAY
-  AGAIN HERE are then on the new host's phone.
-- The host acts for players who have gone. A sideless TV cannot throw for an absent phone
-  (it has no controls), so a match with a player away waits for them to come back, or for
-  the host to pass to a phone.
-- Phones list the TV as a lobby member with no team (its own generated name, "host"). The
-  web's lobby could one day word a sideless host as "the screen", but nothing breaks.
+`play.throwingwood.com/.well-known/apple-app-site-association` names the app and `/p/*`, so
+an iPhone or iPad with the app opens the pitch in it. Without the app the same link is the web
+game on that pitch, where a guest can sit and throw at once; in Safari the page offers the app
+above the game (`apple-itunes-app` with the pitch's link, on Kubb's Quick Pitches; on a mode's
+once the App Store's app plays them). Android opens its app where it is installed
+(`assetlinks.json`) and the web game elsewhere, as every other phone, tablet and computer does.
 
 ## Staying connected
 
 The TV may sit for hours. The screen never dims or sleeps while a pitch is shown
 (`isIdleTimerDisabled`), nor on the start screen while "Stay on as a kiosk" is on. When the Apple TV sleeps or the app goes to the background the
 pitch connection closes (`OnlinePitch.background`), and on return the app reconnects as the
-same member: the same player id and key (Keychain) for a pitch it made, the same observer id
-for a pitch it watches. The kit's client reconnects through a dropped connection with the
+same watcher. The kit's client reconnects through a dropped connection with the
 web's timings. A pitch that ends or expires shows what happened ("No game here", "Taken off
-this pitch") with BACK. The remote's Menu leaves the pitch, but first asks "Leave this
-pitch?" (STAY focused, so SELECT or Menu again stays; LEAVE PITCH leaves) where leaving loses
-something: a pitch this TV hosts, in its lobby or match (the host passes to a phone and the TV
-cannot take it back), and any match under way until its winner card (`TVModel.asksBeforeLeaving`).
-A status card leaves at once; the start screen and the screensaver never ask. Where this build
-must update, the TV says where: "Update it in the App Store on this Apple TV." (`TVWords`).
+this pitch") with BACK. The remote's Menu leaves the pitch, but in a match first asks "Leave
+this pitch?" (STAY focused, so SELECT or Menu again stays; LEAVE PITCH leaves). A lobby, a
+winner card and a status card leave at once.
 
 ## Run it
 
@@ -467,46 +273,35 @@ xcodebuild -project ThrowingWood.xcodeproj -scheme ThrowingWoodTV \
 The UI tests ask what has the focus of the app's own focus system (`TV_FOCUS_PROBE`,
 `ThrowingWoodTV/FocusProbe.swift`, Debug only) as well as XCTest, whose `hasFocus` on some
 launches says nothing has it, on every element. Start the app with `tvApp()` and read the
-focus with `focused(_:in:)`, `focus(_:on:)` and `homeFocus(_:)` (Remote.swift), never by
+focus with `focused(_:in:)`, `focus(_:on:)`, `startFocus(_:)` and `homeFocus(_:)` (PLAY ON
+THIS TV's page; Remote.swift), never by
 pressing blind from an edge: a focus that is missing, or on the wrong button, must fail.
 
 The kit's tests (`swift test --package-path ThrowingWoodKit --filter ShotReplayTests`) pin
 which throws are replayed and that a replay is the throw that was shown, frame for frame,
 slower, ending on the recording's last pose, with the match untouched.
 
-The cross-play test plays a real match on this machine. The TV hosts a pitch on the web
-checkout's in-memory pitch server and api, a Playwright browser joins Team A and throws
-every throw of its side with an honest swing, and the TV plays the computer's side as the
-host. After each action the browser commits, the TV's board must show the very same hash.
-Midway the test sends the app to the background for five seconds (the remote's Home, as
-the Apple TV sleeping) and brings it back: it must rejoin as the same member and show the
-next action at the browser's hash. At the winner card it presses NEXT GAME and
-expects the lobby. Everything is on 127.0.0.1.
+`KioskTests` is what the TV is for, on this machine: the web checkout's in-memory pitch server
+and api, and Playwright browsers as the phones (`tools/tv-crossplay.mjs`). The TV opens on its
+code, read off a screenshot as a camera would; two guests join by it, take a side each, start
+and throw with honest swings, and after each action they commit the TV's board must show the
+very same hash, across the app going to the background for five seconds; Menu asks before
+leaving; the next pitch has a new code, and an empty lobby goes back by itself. Its second test
+stops the pitch server: no dead code, and a live one once it is back.
 
 ```sh
 # the web checkout's dependencies and a built site (node tools/build.mjs there)
-node tools/tv-crossplay.mjs /path/to/throwingwood-web 4422 8897 18553 [--resign-after 16]
-# in another terminal, with the Apple TV 4K (4th generation) simulator
-TEST_RUNNER_TV_BROWSER_PEER=18553 TEST_RUNNER_TV_SITE_PORT=4422 TEST_RUNNER_TV_ACTIONS=12 \
+node tools/tv-crossplay.mjs /path/to/throwingwood-web 4482 8987 18593
+# in another terminal, with a booted Apple TV simulator
+TEST_RUNNER_TV_BROWSER_PEER=18593 \
   xcodebuild test -project ThrowingWood.xcodeproj -scheme ThrowingWoodTV \
-  -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -parallel-testing-enabled NO \
-  -only-testing:ThrowingWoodTVUITests/CrossplayTests
+  -destination 'platform=tvOS Simulator,id=<udid>' -parallel-testing-enabled NO \
+  -only-testing:ThrowingWoodTVUITests/KioskTests
 ```
 
-One helper lasts about 30 launches in a clock hour: the api makes 30 Quick Pitches an hour
-for one network, the local one too, and each launch takes one for the screensaver. After
-that the screensaver has no join code and NEW PITCH says it couldn't make the pitch. Start
-the helper again before a long repeat (`scripts/ui-lane.sh` starts one for each suite).
-
-`TEST_RUNNER_TV_COMPUTERS=B,B` (or `A,B,B`) has the TV add those computer players with the
-remote once the browser is on Team A, so the browser plays against (or beside) computers the
-TV runs, every action still at the browser's hash. `LobbyComputersTests` needs only the
-helper's pitch server: it adds a computer to Team A and six to Team B with the remote,
-checks that the sixth takes the Add a bot seat away and that START stays off with computers alone,
-opens a seat's card, sets Pro and removes it. The kit's `ComputerSeatLobbyTests` hold the
-same rules without a simulator (a sideless host to six a team, the seventh refused, a
-sideless host running computers on both sides beside one phone, hash for hash, and the
-seats kept through `backToLobby`).
+`scripts/ui-lane.sh tvOS` starts the helper itself. `TEST_RUNNER_TV_SHOTS=<dir>` keeps
+pictures as it goes. The phones here are guests in a browser; before a release, scan the code
+with a real iPhone and an Android phone too ("Living-room playtest").
 
 `TVMatchTests` needs no helper: it plays the TV's own match against each bot (Beginner on
 the Park, Club on Snow, Pro on Mars) to its winner, clicking on, and practises six throws in
@@ -515,31 +310,13 @@ each other scene. XCUITest's presses cannot time a swing, so the Debug build's
 backswing and RELEASE on the solid mark's middle; `CouchSoloFirstThrowTests` time the real
 clicks. Each match takes one to two minutes on the simulator, the practice about five.
 
-`TEST_RUNNER_TV_SHOTS=<dir>` saves screenshots as it goes (start, hosting, the match every
-few seconds, a replay, the winner card); with `--resign-after N` and
-`TEST_RUNNER_TV_UNTIL_OVER=1` the browser resigns after N actions so the winner card shows.
 A Debug build's `TV_REPLAY_ANY=1` replays any throw that knocks something down, for review
-pictures only. Stop the browser helper with Ctrl-C and start it again for every run.
+pictures only.
 
-Attract mode and the kiosk run on the same helper (its pitch server and browsers; the
-browser half takes more phones, `POST /join?code=&side=B&slot=2`, `POST /leave?slot=`, a pitch
-server that dies and comes back, `POST /restart`, and a pitch of its own to watch, `POST
-/host`). Each test below launches the app on its own; give each the helper's peer port as
-above (`TEST_RUNNER_TV_BROWSER_PEER`), and restart the helper between runs:
-
-- `KioskTests`: the menu fades after about 20 s; the screensaver's QR code, read from a
-  screenshot, is the live pitch's link; a press brings the menu back and presses nothing; a
-  phone on Team A takes the TV to the lobby, the countdown starts the match, the computer
-  plays Team B, every action at the browser's hash; the phone leaves and two minutes later
-  the screensaver has a new code; two phones, the second joining during the countdown, which
-  starts again, and plays Team B; the pitch server stopped and started empty: the code goes
-  within seconds and a new one comes back, and a phone joins it. About 8 minutes.
-- `RemoteTests`: from the screensaver, hosting by hand (the screensaver's pitch, no countdown,
-  START from the remote), the open games list, and watching a pitch by its code.
 - `AttractTests` with `TEST_RUNNER_TV_ATTRACT_MINUTES=20` (and `TEST_RUNNER_TV_PITCH_PORT`, the
   helper's pitch port, so the kiosk pitch is local): attract mode left alone, its probe
   logged every minute; from 15 minutes it must have played two matches to their end and
-  changed scene, with none given up.
+  changed scene, with none given up. It is long and runs only when asked for.
 
 Regenerate the layered icon and the Top Shelf picture with
 `swift run --package-path ThrowingWoodKit make-app-icons --tvos`.
@@ -547,31 +324,13 @@ Regenerate the layered icon and the Top Shelf picture with
 ### Review pictures (simulator only)
 
 A Debug simulator build reads `TV_REVIEW` and makes a screen with invented names, sending
-nothing it would not send anyway: `home` (Pick a pitch with five invented
-pitches, the first row focused), `code` (Enter a code with "K7M" typed), `picker` (PLAY's
-scene picker), `lobby` (NEW PITCH on Snow with two people on Team A, a pitch name
-and PIN 4827; needs a local pitch server through `PITCH_DEV_PORT` and `SOCIAL=pitches`) and
-`emotes` (one at each
-place over the attract match, the art from the web's `public/` served on 127.0.0.1:4322). For example:
-
-```sh
-SIMCTL_CHILD_TV_REVIEW=lobby SIMCTL_CHILD_SOCIAL=pitches SIMCTL_CHILD_PITCH_DEV_PORT=8897 \
-  xcrun simctl launch <udid> com.throwingwood.app
-xcrun simctl io <udid> screenshot /tmp/tv-lobby.png
-```
-
-The lobby's people, name and PIN are the kit's review hooks (`OnlinePitch.reviewLobby`,
-`reviewPin`), which change only what this TV shows.
+nothing it would not send anyway: `emotes` puts one at each place over the attract match, the
+menu put away (the art from the web's `public/` served on 127.0.0.1:4322).
 
 ## Distribution
 
 `scripts/testflight.sh --tvos` (DISTRIBUTION.md "The Apple TV build"). Uploads, tester
 groups and review submissions are the owner's.
-
-The review notes and What to Test for 1.8.0 are [store/REVIEW-NOTES.md](store/REVIEW-NOTES.md):
-how a reviewer plays with only their own phone and the TV (the address typed into Safari,
-so an older iPhone app on the phone does not take the link), the computer on the empty
-side, and why the start screen stays awake.
 
 The team has no Apple TV registered, so there is no tvOS development profile: the TV
 archive is built unsigned and signed for the App Store at export, which needs no device,
@@ -581,51 +340,26 @@ entitlement the target declares) before it uploads. The target declares no entit
 are in its asset catalog (`App Icon & Top Shelf Image`), and its Info.plist is
 `Config/Info-TV.plist`.
 
-## Living-room playtest (TV and two phones)
+## Living-room playtest (TV and phones)
 
-About fifteen minutes. One Apple TV with the TestFlight build, two iPhones with the iPhone
-app (or one phone and a laptop browser).
+About twenty minutes: one Apple TV with the TestFlight build, an iPhone with the app, a phone
+without it, and an Android phone or a laptop.
 
-1. On the TV, choose **New pitch**, then a scene. Check from the couch that the QR code,
-   the code and the address are readable. (The TV's lobby does not list the TV itself; the
-   phones' lobbies show it as a member with no team.)
-2. Scan the QR code with the first phone. It opens the pitch in the app; pick Team A. Watch
-   the name appear on the TV. Press **Start match** with only one phone in: the computer
-   plays Team B. (Or first press **Add computer** on Team B once or twice: the TV runs each
-   computer player.) Throw a few batons and watch each throw follow on the TV, and the score bug
-   change when a base kubb falls. Is the TV's picture clear across the room?
-3. Leave the match (the phone's menu, Resign) and on the TV choose **Next game**. Join
-   with the second phone on Team B. Start. Hand the phones back and forth between turns:
-   does the TV make it clear whose turn it is and who throws?
-4. Try for a double. When two kubbs go down at once, the TV should play the throw again,
-   slower, under REPLAY. Is the replay worth the wait, and too long or too short?
-5. Put the Apple TV to sleep mid-match from the remote (hold the TV button, Sleep), throw
-   once on a phone, and wake the TV. It should come back to the match on its own within a
-   few seconds. Note whether the phones had to start the next match themselves.
-6. Leave the TV on the winner card for ten minutes. The screen should not dim.
+1. Open the app and put the remote down. From the couch: is the code readable, and does each
+   camera find it at once?
+2. Scan with every phone. With the app it opens the pitch in the app; without it the web game
+   opens on the pitch, and Safari offers the app above it. Nobody should need an account.
+3. The first phone starts the match. Does the TV make it clear whose turn it is and who throws?
+   Try for a double: it should play again, slower, under REPLAY.
+4. On the host's phone choose Play something else and try each mode, and Kubb again. The TV and
+   every phone should arrive together.
+5. Lock a phone mid-match, then open it: it should be back in its seat. Scan the TV's code with
+   somebody new mid-match: they should be watching.
+6. Put the Apple TV to sleep mid-match, throw once, and wake it. It should come back to the
+   match by itself.
+7. Leave it alone on the start for five minutes: the buttons fade, the matches go round the
+   scenes, and the code still scans. With Stay on as a kiosk Off it should sleep as tvOS
+   decides.
 
-Tell the owner's notes which camera moments felt wrong, which words were hard to read from
-the couch, and anything that made a player look at the TV for help and not find it.
-
-## Kiosk playtest (TV and two phones, one without the app if you can)
-
-About twenty minutes, on the real TV.
-
-1. Launch Throwing Wood and put the remote down. Watch the menu fade after about 20 s. Is the
-   fade too soon, too late, too slow? Is the match behind it worth watching from the couch,
-   and is the quiet sound right for a room (Screensaver sound: Quiet or Off)?
-2. Watch for five minutes or more: a match should end, rest a moment and the next start on
-   another scene. Do the replays read without a label bigger than the small REPLAY? Does
-   anything on the screen look like it would mark the panel if left for a day?
-3. Scan the QR code from where people would stand. Does the camera find it quickly at that
-   distance? With the app: does it open the pitch? Without the app (Safari): note what the page
-   offers, and whether you would have known to get the app.
-4. Pick Team A on the phone and put it down. The TV should show the lobby and "The match
-   starts in 20", then start with the computer on Team B. Throw a few batons.
-5. Start again from the screensaver with two phones: the second joins during the countdown and
-   picks Team B. The countdown should start again from 20 and the match have no computer.
-6. Mid-match, put both phones away (lock them). After two minutes the TV should go back to the
-   screensaver with a new code. Scan it: it must work.
-7. Play a match to its end and do nothing: a minute on the winner card, then the screensaver.
-8. With the menu up, set Stay on as a kiosk to Off and leave the TV: it should sleep as
-   tvOS decides. Set it back On.
+Note which camera moments felt wrong, which words were hard to read from the couch, and
+anything that made a player look at the TV for help and not find it.

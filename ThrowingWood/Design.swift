@@ -2,6 +2,12 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
+extension UIDevice {
+  /// An iPad, or a Mac, which draws the iPad's layout at the Mac's own scale (device family
+  /// 6): a point is a point on the screen there, as a pixel of the web's page is.
+  var largeScreen: Bool { userInterfaceIdiom == .pad || userInterfaceIdiom == .mac }
+}
+
 // The Throwing Wood 1.0 system on the iPhone and iPad (kubb-sources design: the build
 // list's "Shared by every client" and "iPhone and iPad", design/system/tokens.json).
 // Ink outlines and hard ink shadows on flat paper; Londrina Solid Black for titles
@@ -44,6 +50,9 @@ enum TW {
   /// The line between rows of a group (2.1.2 "Fewer boxes", the web's `--hairline`): ink
   /// at 20%. Outlines are for what you press; a group is rows with hairlines between them.
   static var woodHairline: Color { woodInk.opacity(0.2) }
+  /// The wood line between the rows of a page or a card (the web's 2 px #ecd09a); the
+  /// hairline where a scene has its own colours (1-bit, night).
+  static var woodLine: Color { skin.isDay ? HomeLook.wood : woodHairline }
 }
 
 // MARK: - Type
@@ -65,10 +74,7 @@ extension View {
     font(bodyFont(14, .bold, relativeTo: .subheadline)).tracking(14 * 0.06).textCase(.uppercase)
   }
   /// A card's title: Londrina at 34, sentence case.
-  func cardTitle(_ size: CGFloat = 34) -> some View {
-    font(displayFont(size, relativeTo: .largeTitle)).foregroundStyle(Color.woodInk)
-      .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-  }
+  func cardTitle(_ size: CGFloat? = nil) -> some View { modifier(CardTitle(size: size)) }
   /// Helper text: Inter 14 in the muted colour.
   func helperText() -> some View {
     font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
@@ -111,12 +117,14 @@ struct QuietButton: View {
 /// solo card, the lobby, the menu's Raising, the score sheet's positions). VoiceOver
 /// reads the bar by its label and each part as "Clock, selected, 1 of 2"
 /// (`SegmentWords`). `full`: the parts share the width given (a row whose control has
-/// dropped under its label).
+/// dropped under its label). `off`: parts that cannot be picked now (the lobby's Sides
+/// smaller than a side already is), dimmed.
 struct Segmented<Value: Hashable>: View {
   let label: String
   let choices: [(value: Value, text: String)]
   @Binding var value: Value
   var full = false
+  var off: [Value] = []
   @Environment(\.isEnabled) private var enabled
   @Environment(\.dynamicTypeSize) private var type
   var body: some View {
@@ -128,6 +136,7 @@ struct Segmented<Value: Hashable>: View {
     .clipShape(RoundedRectangle(cornerRadius: TW.controlRadius))
     .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
     .fixedSize(horizontal: !full, vertical: false)
+    .compositingGroup()
     .opacity(enabled ? 1 : 0.55)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
@@ -150,8 +159,9 @@ struct Segmented<Value: Hashable>: View {
   private func parts(even: Bool = false) -> some View {
     ForEach(Array(choices.enumerated()), id: \.offset) { i, c in
       let on = c.value == value
-      Button {
-        if !on { value = c.value }
+      let isOff = off.contains(c.value)
+      let part = Button {
+        if !on, !isOff { value = c.value }
       } label: {
         ZStack {
           if even { ForEach(Array(choices.enumerated()), id: \.offset) { Text($0.element.text).hidden() } }
@@ -164,13 +174,25 @@ struct Segmented<Value: Hashable>: View {
         .frame(minWidth: 52, maxWidth: full ? .infinity : nil, minHeight: TW.touch)
         .background(on ? Color.woodInk : Color.woodField)
         .contentShape(Rectangle())
+        // an off part: the whole part at 40% over the bar's field (the web's
+        // `.seg-btn[disabled]` on `.seg`'s `--field`)
+        .opacity(isOff ? 0.4 : 1)
+        .background(Color.woodField)
       }
-      .buttonStyle(.gamePlain)
+      Group {
+        // the system's plain style dims a disabled label again, so an off part has none
+        if isOff { part.buttonStyle(OffPart()).disabled(true) } else { part.buttonStyle(.gamePlain) }
+      }
       .accessibilityLabel(c.text)
       .accessibilityValue(SegmentWords.value(index: i, count: choices.count, selected: on))
       .accessibilityIdentifier("seg-\(label)-\(i)")
     }
   }
+}
+
+/// An off part of a segmented bar: drawn as given, since nothing presses it.
+private struct OffPart: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
 
 extension Segmented where Value == Bool {
@@ -220,7 +242,7 @@ struct FormRow<Control: View>: View {
 
 /// The hairline between a card's groups of rows (2.1.2 "Fewer boxes": ink at 20%).
 struct Rule: View {
-  var body: some View { Rectangle().fill(Color.woodHairline).frame(height: TW.hairline).accessibilityHidden(true) }
+  var body: some View { Rectangle().fill(Color.woodLine).frame(height: TW.hairline).accessibilityHidden(true) }
 }
 
 extension View {
@@ -266,12 +288,13 @@ struct CardScreen<Rows: View, Buttons: View>: View {
   var body: some View {
     let upright = !screen.wide
     let phone = UIDevice.current.userInterfaceIdiom == .phone
-    let top = upright ? TW.cardTop : WideLayout.edge
+    // the web's `.scrim`: a card stands in the middle; one that fills keeps the cards' top edge
+    let top = !upright ? WideLayout.edge : fill ? TW.cardTop : TW.cardSide
     let pinned =
       fill
       || FitHeightRule.pinsButtons(
         room: Double(room - top - TW.cardSide - 2 * TW.cardPadding), buttons: Double(buttonsHeight))
-    ZStack(alignment: .top) {
+    ZStack(alignment: fill ? .top : .center) {
       if dim { SkinDim().ignoresSafeArea().accessibilityHidden(true) }
       VStack(alignment: .leading, spacing: 14) {
         if fill {
@@ -288,12 +311,17 @@ struct CardScreen<Rows: View, Buttons: View>: View {
                   .environment(\.cardShort, !pinned)
                 if !pinned { buttonRow(upright: upright) }
               }
-              .padding(.trailing, barRoom)
+              // room for a wide button's hard shadow and a picked tile's ring, which the
+              // scroll view would cut
+              .padding(.leading, TW.controlShadow)
+              .padding(.trailing, barRoom + TW.controlShadow).padding(.bottom, TW.controlShadow)
             }
-            .padding(.trailing, -barRoom)
             .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(Self.anchor)
             // no fade where the rows are short: it would fall on the line being typed
+            // (inside the room for the shadow, which its mask would cut)
             .modifier(MoreBelow(fades: pinned))
+            .padding(.leading, -TW.controlShadow)
+            .padding(.trailing, -barRoom - TW.controlShadow).padding(.bottom, -TW.controlShadow)
           }
           // the rows are offered all the height the button row leaves (a VStack
           // would offer them a share), so a card that fits is shown whole
@@ -302,14 +330,15 @@ struct CardScreen<Rows: View, Buttons: View>: View {
         if pinned { buttonRow(upright: upright) }
       }
       .padding(TW.cardPadding)
-      .frame(maxWidth: upright && phone ? .infinity : width, alignment: .leading)
+      // the web's cards are 460 wide, or wider where they hold more
+      .frame(maxWidth: upright && phone ? .infinity : max(460, width), alignment: .leading)
       .modifier(CardFace())
       .padding(.horizontal, TW.cardSide)
       .padding(.top, top)
       .padding(.bottom, TW.cardSide)
       .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .top)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: fill ? .top : .center)
     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
   }
 
@@ -320,6 +349,21 @@ struct CardScreen<Rows: View, Buttons: View>: View {
     buttons().fixedSize(horizontal: false, vertical: true)
       .dynamicTypeSize(upright ? .xSmall ... .accessibility5 : .xSmall ... .accessibility1)
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonsHeight = $0 }
+  }
+}
+
+/// A card's title. Where no size is given it is the web's `.card h2`: 32 pt on a phone,
+/// growing with the window to 42 on an iPad or a Mac, 30 on a phone on its side.
+private struct CardTitle: ViewModifier {
+  let size: CGFloat?
+  @Environment(\.screenGeometry) private var screen
+  private var web: CGFloat {
+    if screen.size.height > 0 && screen.size.height <= 460 { return 30 }
+    return min(42, max(32, screen.size.width * 0.07))
+  }
+  func body(content: Content) -> some View {
+    content.font(displayFont(size ?? web, relativeTo: .largeTitle)).foregroundStyle(Color.woodInk)
+      .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
   }
 }
 
@@ -479,7 +523,7 @@ struct MoreBelow: ViewModifier {
 /// the end of the scrolling rows where room is short (a phone on its side, the
 /// accessibility text sizes), so the pinned button row stays small enough to show.
 struct FootInRows {
-  static func at(_ type: DynamicTypeSize, wide: Bool) -> Bool { wide || type.isAccessibilitySize }
+  static func at(_ type: DynamicTypeSize, short: Bool) -> Bool { short || type.isAccessibilitySize }
 }
 
 /// A card's face: paper, the ink line, radius 8, the 5 pt hard shadow.
@@ -488,9 +532,24 @@ struct CardFace: ViewModifier {
     content.foregroundStyle(Color.woodInk)
       .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.cardRadius))
       .overlay(RoundedRectangle(cornerRadius: TW.cardRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-      .background(
-        RoundedRectangle(cornerRadius: TW.cardRadius).fill(Color.woodDrop)
-          .offset(x: TW.cardShadow, y: TW.cardShadow))
+      .background(CardDrop(radius: TW.cardRadius, offset: TW.cardShadow))
+  }
+}
+
+/// What a card throws behind it (the web's `--shadow`): the hard ink shadow, or in Camping
+/// and Techno a glow round the card.
+struct CardDrop: View {
+  let radius: CGFloat
+  let offset: CGFloat
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: radius)
+    if let glow = skin.cardGlow {
+      shape.fill(Color(skin.paper))
+        .shadow(color: Color(glow.light), radius: 8)
+        .overlay(RoundedRectangle(cornerRadius: radius + 1).stroke(Color(glow.ring), lineWidth: 1).padding(-0.5))
+    } else {
+      shape.fill(Color.woodDrop).offset(x: offset, y: offset)
+    }
   }
 }
 
@@ -545,5 +604,21 @@ struct Chip: ViewModifier {
       .padding(.horizontal, 8).padding(.vertical, 2)
       .background(fill, in: RoundedRectangle(cornerRadius: TW.controlRadius))
       .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.chipLine))
+  }
+}
+
+/// What an empty field says, dark enough to read on white (the system's grey is not; the
+/// web's is the browser's #757575).
+func fieldPrompt(_ words: String) -> Text { Text(words).foregroundStyle(Color(white: 0x75 / 255)) }
+
+extension View {
+  /// A card's text field (the web's `.account-field`): white, the 3 pt ink outline, 48 tall
+  /// at least, the words 10 in. The system's rounded one has no outline here, and on the
+  /// Mac it is a control 22 tall.
+  func cardField(_ font: Font = bodyFont(17, relativeTo: .body), tall: CGFloat = 48) -> some View {
+    textFieldStyle(.plain).font(font).foregroundStyle(Color.woodInk)
+      .padding(.horizontal, 13).padding(.vertical, 8).frame(minHeight: tall)
+      .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
+      .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
   }
 }

@@ -25,7 +25,7 @@ import Testing
   /// kept; then the pitch rests and the Beach's match begins.
   @Test func aMatchPlaysToItsEndAndTheNextSceneBegins() throws {
     let board = try PitchSession(appVersion: "test")
-    var seeds = [11, 12]
+    var seeds = [11, 12, 13]
     let a = AttractMatch(board: board, seed: { seeds.removeFirst() })
     let dt = 1.0 / 60
     a.tick(dt)
@@ -58,6 +58,9 @@ import Testing
     #expect(a.begun == 2)
     #expect(a.scene == "beach")
     #expect(board.scene.look == "beach")
+    // a scene picked on the start screen shows at once
+    a.show("mars")
+    #expect(a.scene == "mars" && board.scene.look == "mars" && a.finished == 1)
     #expect(board.need?.kind == "throw")
   }
 }

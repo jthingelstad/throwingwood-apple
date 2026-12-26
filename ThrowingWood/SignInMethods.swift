@@ -30,124 +30,156 @@ struct SignInMethodsCard: View {
   @State private var active = false
 
   var body: some View {
-    CardScreen(width: 420) {
+    OverCard(title: title, id: "account-methods-card", closer: !busy, close: close) {
       VStack(alignment: .leading, spacing: 12) {
-        Text(gameText("Sign-in methods")).cardTitle()
         if let account = model.account.account, account.id == id {
-          Text([account.card?.name, account.tag].compactMap { $0 }.joined(separator: " ")).helperText()
-          switch step {
-          case .methods: methods(account)
-          case .steamEntry:
-            Text(gameText("Enter the code shown in the game on Steam.")).helperText()
-            TextField("STEAM-K7QM-3RXT", text: $steamInput).textFieldStyle(.roundedBorder)
-              .keyboardType(.asciiCapable).textInputAutocapitalization(.characters)
-              .autocorrectionDisabled().accessibilityLabel(gameText("Steam code")).accessibilityIdentifier("steam-code")
-            Button(gameText("Next")) {
-              guard let code = SteamPairCode(steamInput) else {
-                message = gameText("Use the Steam code with two groups of four letters or numbers.")
-                return
-              }
-              message = ""
-              step = .steamReview(code)
-            }.buttonStyle(WoodButton(accent: true)).disabled(steamInput.isEmpty)
-          case .steamReview(let code):
-            Text(verbatim: code.value).font(.headline.monospaced())
-            Text(gameText("Check that the code matches the Steam game in front of you. Only approve a request you started.")).helperText()
-            Text(gameText("Once linked, that Steam user can sign in as this player again.")).helperText()
-            QuietButton(gameText("Switch player")) {
-              run {
-                guard model.account.account?.id == id else { throw PitchError("account-changed") }
-                try? await model.account.signOut()
-                if !model.account.signedIn { model.accountSheet = .signIn }
-              }
-            }
-            if account.linked.contains("steam") || account.tag == nil {
-              Text(gameText("Check your player and Steam link in Settings before trying again.")).helperText()
-            }
-            Button(gameText("Approve")) { approve(code) }
-              .buttonStyle(WoodButton(accent: true)).accessibilityIdentifier("steam-approve")
-              .disabled(!model.socialOn(.steamPair) || account.linked.contains("steam") || account.tag == nil)
-          case .steamPending(let code, let expiry):
-            Text(verbatim: code.value).font(.headline.monospaced())
-            if let expiry {
-              Text(gameText("Approved on this device. Finish by \(expiry.formatted(date: .omitted, time: .shortened)).")).helperText()
-            } else {
-              Text(gameText("We couldn’t verify approval. Check the game.")).helperText()
-            }
-            Text(gameText("Check the player and Steam user on your game screen. Choose Link Steam there to finish.")).helperText()
-            Button(gameText("Cancel request")) {
-              run {
-                try await model.account.cancelSteam(player: id, code: code)
-                steamInput = ""
-                step = .methods
-                message = gameText("Request cancelled. No link was made.")
-              }
-            }.buttonStyle(WoodButton()).accessibilityIdentifier("steam-cancel")
-          case .apple:
-            AppleAccess(model: model, player: account, active: $active) {
-              step = .methods
-              message = gameText("Apple linked.")
-            }
-          case .email:
-            Text(gameText("Enter another address you can use without Apple. We’ll send a code to verify it. Your newsletter choice stays the same."))
-              .helperText()
-            TextField(gameText("Recovery email"), text: $email).textFieldStyle(.roundedBorder)
-              .keyboardType(.emailAddress).textContentType(.emailAddress)
-              .textInputAutocapitalization(.never).autocorrectionDisabled()
-            Button(gameText("Send code")) {
-              run {
-                try await model.account.recovery(player: id, email: email)
-                code = ""
-                step = .code
-              }
-            }.buttonStyle(WoodButton(accent: true))
-              .disabled(!AccountInput.validEmail(email) || account.email == email.trimmingCharacters(in: .whitespaces).lowercased())
-          case .code:
-            Text(gameText("Enter the six digits we sent to \(email).")).helperText()
-            TextField(gameText("Verification code"), text: $code).textFieldStyle(.roundedBorder)
-              .keyboardType(.numberPad).textContentType(.oneTimeCode)
-            Button(gameText("Verify email")) {
-              run {
-                try await model.account.recovery(player: id, email: email, code: code)
-                code = ""
-                step = .methods
-                message = gameText("Recovery email verified.")
-              }
-            }.buttonStyle(WoodButton(accent: true)).disabled(!AccountInput.validCode(code))
-          case .disconnect(let method):
-            Text(gameText("Disconnect \(method.capitalized)? This signs out devices that use \(method.capitalized). Your games, card and chips stay with this player."))
-              .helperText()
-            Button(gameText("Disconnect \(method.capitalized)")) {
-              run {
-                try await model.account.disconnect(player: id, method: method)
-                step = .methods
-                message = gameText("\(method.capitalized) disconnected.")
-              }
-            }.buttonStyle(WoodButton())
-          }
+          steps(account)
           AccountStatus(text: message)
         } else {
-          Text(gameText("The signed-in player changed.")).helperText()
-        }
-      }.disabled(busy)
-    } buttons: {
-      QuietButton(backLabel) {
-        if step == .methods || model.account.account?.id != id { model.closeAccountSheet() }
-        else {
-          step = step == .code ? .email : .methods
-          steamInput = ""
-          active = false
-          message = ""
+          line(gameText("The signed-in player changed."))
         }
       }.disabled(busy)
     }
   }
 
-  private var backLabel: String {
+  private var title: String {
     switch step {
-    case .methods, .steamPending: gameText("Done")
-    case .steamEntry, .steamReview: gameText("Cancel")
-    default: gameText("Back")
+    case .methods: gameText("Sign-in methods")
+    case .apple: gameText("Link Apple")
+    case .email: gameText("Recovery email")
+    case .code: gameText("Check your email")
+    case .disconnect(let method): gameText("Disconnect \(method.capitalized)") + "?"
+    case .steamEntry, .steamReview, .steamPending: gameText("Link Steam")
+    }
+  }
+
+  private func close() {
+    guard !busy else { return }
+    model.closeAccountSheet()
+  }
+
+  /// Back to the step before; from a code sent, to the address.
+  private func back() {
+    step = step == .code ? .email : .methods
+    steamInput = ""
+    active = false
+    message = ""
+  }
+
+  /// The card's words: 16 in ink (the web's `.lk-recovery p`).
+  private func line(_ words: String) -> some View {
+    Text(words).font(bodyFont(16, relativeTo: .body)).foregroundStyle(Color.woodInk)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// A button across the card (the web's `BigButton`), the card's go one in gold.
+  private func big(_ words: String, go: Bool = false, id: String = "", action: @escaping () -> Void) -> some View {
+    Button(action: action) { Text(words).frame(maxWidth: .infinity) }
+      .buttonStyle(WoodButton(accent: go, page: !go)).accessibilityIdentifier(id)
+  }
+
+  /// A field under its label (the web's `.lk-recovery label`).
+  private func field(_ label: String, _ text: Binding<String>, id: String, prompt: String = "") -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(label).font(bodyFont(16, .bold, relativeTo: .body)).foregroundStyle(Color.woodInk).accessibilityHidden(true)
+      TextField(label, text: text, prompt: fieldPrompt(prompt)).cardField().accessibilityIdentifier(id)
+    }
+  }
+
+  @ViewBuilder private func steps(_ account: Account) -> some View {
+    switch step {
+    case .methods:
+      line([account.card?.name, account.tag].compactMap { $0 }.joined(separator: " "))
+      methods(account)
+    case .steamEntry:
+      line(gameText("Enter the code shown in the game on Steam."))
+      field(gameText("Steam code"), $steamInput, id: "steam-code", prompt: "STEAM-K7QM-3RXT")
+        .keyboardType(.asciiCapable).textInputAutocapitalization(.characters).autocorrectionDisabled()
+      big(gameText("Cancel"), action: back)
+      big(gameText("Next"), go: true) {
+        guard let code = SteamPairCode(steamInput) else {
+          message = gameText("Use the Steam code with two groups of four letters or numbers.")
+          return
+        }
+        message = ""
+        step = .steamReview(code)
+      }.disabled(steamInput.isEmpty)
+    case .steamReview(let code):
+      Text(verbatim: code.value).font(.headline.monospaced())
+      line(gameText("Check that the code matches the Steam game in front of you. Only approve a request you started."))
+      line(gameText("Once linked, that Steam user can sign in as this player again."))
+      if account.linked.contains("steam") || account.tag == nil {
+        line(gameText("Check your player and Steam link in Settings before trying again."))
+      }
+      big(gameText("Switch player")) {
+        run {
+          guard model.account.account?.id == id else { throw PitchError("account-changed") }
+          try? await model.account.signOut()
+          if !model.account.signedIn { model.accountSheet = .signIn }
+        }
+      }
+      big(gameText("Cancel"), action: back)
+      big(gameText("Approve"), go: true, id: "steam-approve") { approve(code) }
+        .disabled(!model.socialOn(.steamPair) || account.linked.contains("steam") || account.tag == nil)
+    case .steamPending(let code, let expiry):
+      Text(verbatim: code.value).font(.headline.monospaced())
+      if let expiry {
+        line(gameText("Approved on this device. Finish by \(expiry.formatted(date: .omitted, time: .shortened))."))
+      } else {
+        line(gameText("We couldn’t verify approval. Check the game."))
+      }
+      line(gameText("Check the player and Steam user on your game screen. Choose Link Steam there to finish."))
+      big(gameText("Cancel request"), id: "steam-cancel") {
+        run {
+          try await model.account.cancelSteam(player: id, code: code)
+          steamInput = ""
+          step = .methods
+          message = gameText("Request cancelled. No link was made.")
+        }
+      }
+      big(gameText("Done"), action: back)
+    case .apple:
+      AppleAccess(model: model, player: account, active: $active) {
+        step = .methods
+        message = gameText("Apple linked.")
+      }
+      big(gameText("Back"), action: back)
+    case .email:
+      line(gameText("Enter another address you can use without Apple. We’ll send a code to verify it. Your newsletter choice stays the same."))
+      field(gameText("Recovery email"), $email, id: "recovery-email")
+        .keyboardType(.emailAddress).textContentType(.emailAddress)
+        .textInputAutocapitalization(.never).autocorrectionDisabled()
+      big(gameText("Back"), action: back)
+      big(gameText("Send code"), go: true) {
+        run {
+          try await model.account.recovery(player: id, email: email)
+          code = ""
+          step = .code
+        }
+      }.disabled(!AccountInput.validEmail(email) || account.email == email.trimmingCharacters(in: .whitespaces).lowercased())
+    case .code:
+      line(gameText("Enter the six digits we sent to \(email)."))
+      field(gameText("Verification code"), $code, id: "recovery-code")
+        .keyboardType(.numberPad).textContentType(.oneTimeCode)
+      big(gameText("Back"), action: back)
+      big(gameText("Verify email"), go: true) {
+        run {
+          try await model.account.recovery(player: id, email: email, code: code)
+          code = ""
+          step = .methods
+          message = gameText("Recovery email verified.")
+        }
+      }.disabled(!AccountInput.validCode(code))
+    case .disconnect(let method):
+      line(gameText("Disconnect \(method.capitalized)? This signs out devices that use \(method.capitalized). Your games, card and chips stay with this player."))
+      big(gameText("Cancel"), action: back)
+      big(gameText("Disconnect \(method.capitalized)")) {
+        run {
+          try await model.account.disconnect(player: id, method: method)
+          step = .methods
+          message = gameText("\(method.capitalized) disconnected.")
+        }
+      }
     }
   }
 
@@ -165,52 +197,64 @@ struct SignInMethodsCard: View {
   }
 
   @ViewBuilder private func methods(_ account: Account) -> some View {
-    if account.emailDisabled { Text(gameText("Email forwarding is off for this player.")).helperText() }
-    else { address(gameText("Sign-in email"), account.email) }
-    if let backup = account.recoveryEmail { address(gameText("Recovery email"), backup) }
-    if account.appleInactive { Text(gameText("Apple sign-in is paused.")).helperText() }
     if let pending = model.account.pendingSteam {
-      Button(gameText("Review Steam request")) {
+      big(gameText("Review Steam request"), go: true, id: "review-steam") {
         message = ""
         step = .steamPending(pending.code, pending.expires)
-      }.buttonStyle(WoodButton()).accessibilityIdentifier("review-steam")
+      }
     } else if model.socialOn(.steamPair) && !account.linked.contains("steam") {
-      Button(gameText("Link Steam")) {
+      big(gameText("Link Steam"), go: true, id: "link-steam") {
         message = ""
         steamInput = ""
         step = .steamEntry
-      }.buttonStyle(WoodButton()).accessibilityIdentifier("link-steam")
+      }
     }
     if model.appleLink && !account.linked.contains("apple") {
-      Button(gameText("Link Apple")) { message = ""; step = .apple }
-        .buttonStyle(WoodButton()).accessibilityIdentifier("link-apple")
+      big(gameText("Link Apple"), go: true, id: "link-apple") { message = ""; step = .apple }
     }
-    if model.socialOn(.accountRecovery) && account.recoveryEmail == nil {
-      Button(gameText("Add recovery email")) { message = ""; step = .email }
-        .buttonStyle(WoodButton()).accessibilityIdentifier("recovery-add")
+    if account.emailDisabled {
+      line(gameText("Email forwarding is off for this player."))
+    } else {
+      address(gameText("Sign-in email"), account.email)
     }
+    if let backup = account.recoveryEmail {
+      address(gameText("Recovery email"), backup)
+    } else if model.socialOn(.accountRecovery) {
+      line(gameText("Keep a way back to this player if you lose access to your sign-in email."))
+      big(gameText("Add recovery email"), go: true, id: "recovery-add") { message = ""; step = .email }
+    }
+    if account.appleInactive { line(gameText("Apple sign-in is paused.")) }
     ForEach(account.manageable(model.socialOn), id: \.self) { method in
-      Button(gameText("Manage \(method.capitalized)")) {
+      big(gameText("Manage \(method.capitalized)"), id: "manage-\(method)") {
         run {
           try await model.account.checkDisconnect(player: id, method: method)
           step = .disconnect(method)
         }
-      }.buttonStyle(WoodButton()).accessibilityIdentifier("manage-\(method)")
+      }
     }
   }
 
+  /// An address in its box, with Copy beside its name (the web's `.lk-recovery-mail`).
   private func address(_ label: String, _ value: String) -> some View {
-    VStack(alignment: .leading) {
-      HStack {
-        Text(label).labelStyle()
-        Spacer()
-        QuietButton(gameText("Copy")) {
+    let shape = RoundedRectangle(cornerRadius: 12)
+    return VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: 8) {
+        Text(label).font(bodyFont(16, .bold, relativeTo: .body)).foregroundStyle(Color.woodInk)
+        Spacer(minLength: 0)
+        Button {
           UIPasteboard.general.string = value
           message = gameText("Email copied.")
-        }
+        } label: {
+          Text(gameText("Copy")).font(bodyFont(16, .bold, relativeTo: .body)).underline().foregroundStyle(Color.woodInk)
+            .padding(.horizontal, 6).frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.gamePlain)
       }
-      Text(verbatim: value).helperText().textSelection(.enabled)
+      Text(verbatim: value).font(bodyFont(16, relativeTo: .body)).foregroundStyle(Color.woodInk)
+        .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
     }
+    .padding(.horizontal, 15).padding(.bottom, 13).padding(.top, 1)
+    .background(Color.woodField, in: shape)
+    .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
   }
 
   private func run(_ action: @escaping @MainActor () async throws -> Void) {

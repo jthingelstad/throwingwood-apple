@@ -54,7 +54,7 @@ import Testing
 
   /// "Turn N · baton n of m" where "2 batons left" was; the counts' spoken label.
   @Test func theHeaderCountsTheSameWayEverywhere() throws {
-    #expect(HeaderWords.line(turn: 4, n: 2, of: 6, projectile: "baton", watching: false) == "Turn 4 · baton 2 of 6")
+    #expect(HeaderWords.line(turn: 4, n: 2, of: 6, projectile: "baton") == "Turn 4 · baton 2 of 6")
     // a computer's throw: the tail only for a pitch's computer seat (the web's isSeatKey);
     // a solo match's computer side is already "Club Bot" beside the line (3.2 play testing:
     // "Club Bot · TURN 2 · KUBB 1 OF 2 · BOT · CLUB")
@@ -64,15 +64,16 @@ import Testing
         MatchNeed.Setup.Player.self, from: Data(#"{"name":"\#(name)","cpu":true,"level":"club"\#(k)}"#.utf8))
     }
     #expect(
-      HeaderWords.line(turn: 2, n: 1, of: 2, projectile: "kubb", watching: true, thrower: try cpu("Computer", key: nil))
-        == "Watch · turn 2 · kubb 1 of 2")
+      HeaderWords.line(turn: 2, n: 1, of: 2, projectile: "kubb", thrower: try cpu("Computer", key: nil))
+        == "Turn 2 · kubb 1 of 2")
     #expect(
-      HeaderWords.line(turn: 2, n: 1, of: 2, projectile: "kubb", watching: true, thrower: try cpu("Bold Birch", key: "cpu:1"))
-        == "Watch · turn 2 · kubb 1 of 2 · bot · club")
+      HeaderWords.line(turn: 2, n: 1, of: 2, projectile: "kubb", thrower: try cpu("Bold Birch", key: "cpu:1"))
+        == "Turn 2 · kubb 1 of 2 · bot · club")
     #expect(SeatWords.isSeatKey("cpu:12") && !SeatWords.isSeatKey("cpu:0") && !SeatWords.isSeatKey("m-abc"))
-    #expect(HeaderWords.line(turn: 3, n: 1, of: 4, projectile: "kubb", watching: false) == "Turn 3 · kubb 1 of 4")
-    #expect(HeaderWords.line(turn: 5, n: 6, of: 6, projectile: "baton", watching: true) == "Watch · turn 5 · baton 6 of 6")
-    #expect(HeaderWords.line(turn: 1, n: nil, of: nil, projectile: nil, watching: false) == "Turn 1")
+    #expect(HeaderWords.line(turn: 3, n: 1, of: 4, projectile: "kubb") == "Turn 3 · kubb 1 of 4")
+    #expect(HeaderWords.line(turn: 3, n: 1, of: 1, projectile: "kubb", rethrow: true) == "Turn 3 · rethrow 1 of 1")
+    #expect(HeaderWords.line(turn: 5, n: 6, of: 6, projectile: "baton") == "Turn 5 · baton 6 of 6")
+    #expect(HeaderWords.line(turn: 1, n: nil, of: nil, projectile: nil) == "Turn 1")
     #expect(
       HeaderWords.counts(a: 5, b: 4, teamA: "Mighty Maple", teamB: "Computer")
         == "Kubbs standing: Mighty Maple 5, Computer 4")
@@ -84,7 +85,7 @@ import Testing
   /// line starts with "·" (QA 2.0: "baton 2 of 4 · 1 / field kubb", "/ · computer").
   @Test func theHeaderLineBreaksOnlyBetweenItsParts() {
     let nb = "\u{00A0}"
-    let line = HeaderWords.line(turn: 2, n: 2, of: 4, projectile: "baton", watching: false, at: "FIELD 1")
+    let line = HeaderWords.line(turn: 2, n: 2, of: 4, projectile: "baton", at: "FIELD 1")
     let shown = HeaderWords.wrapped(line)
     #expect(shown.replacingOccurrences(of: nb, with: " ") == line)
     // the only ordinary spaces are the ones after a "·"
@@ -212,7 +213,7 @@ import Testing
     }
     #expect(order.allSatisfy { $0 != nil })
     #expect(zip(order, order.dropFirst()).allSatisfy { $0! < $1! })
-    #expect(body.contains("BackyardWords.play.uppercased()") && body.contains("WoodButton(accent: true)"))
+    #expect(body.contains("BackyardWords.play.uppercased()") && body.contains("WoodButton(accent: true, big: true"))
   }
 
   @Test func sceneColumnsFollowTheCardWidthAndSceneCount() {

@@ -168,6 +168,25 @@ import Testing
     #expect(c.versions == nil)
   }
 
+  /// Sign in waits for the file: a first launch offline does not wait half an hour.
+  @Test func withNoFileEverReadItAsksAgainAtOnce() async {
+    let site = Site()
+    let store = freshStore()
+    let t = Date(timeIntervalSince1970: 1_800_000_000)
+    site.answer = .failure(URLError(.notConnectedToInternet))
+    #expect(await check(site: site, store: store, clock: { t }).ask())
+    // the app opened again a moment later, the site back
+    site.answer = Site().answer
+    let c = check(site: site, store: store, clock: { t })
+    #expect(await c.ask())
+    #expect(c.settings != nil)
+    #expect(await !c.ask())
+    #expect(site.asks == 2)
+    #expect(UpdateCheck.firstWait(0) == 15)
+    #expect(UpdateCheck.firstWait(1) == 30)
+    #expect(UpdateCheck.firstWait(50) == UpdateCheck.retry)
+  }
+
   @Test func aClockSetBackAsksAgain() async {
     let site = Site()
     var t = Date(timeIntervalSince1970: 1_800_000_000)

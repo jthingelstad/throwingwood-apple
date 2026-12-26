@@ -55,7 +55,7 @@ TAG=v3.3.4
 OLDER=(v3.2.2)
 # Development solo only. Not advertised by the normal catalog or used to
 # migrate a saved game. The resource and corpus use the same checks as OLDER.
-DEVELOPMENT=v4.1.2
+DEVELOPMENT=v4.1.6
 beside=(${OLDER[@]+"${OLDER[@]}"})
 if [[ -n $DEVELOPMENT ]]; then beside+=("$DEVELOPMENT"); fi
 

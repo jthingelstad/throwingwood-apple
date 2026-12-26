@@ -197,7 +197,7 @@ Play in English, Swedish, German or Spanish.
 ### Notes for App Review
 
 4,000 · 2,914 now · **Agent's draft** (2026-12-23), for Jamie to rewrite or approve.
-**Check:** Try each step on the build that is submitted. The reviewer must see the other games after one finished game, with and without an account. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number.
+**Check:** Try each step on the build that is submitted. The reviewer must see the other games after one finished game, with and without an account. In 4.0 the five matches a day that earn chips are Kubb's alone; Baseball, Power and Speed Kubb each have their own number. "How to throw" says to click the pitch three times. In 4.0 the first click must be on the THROW button (a click on the pitch only aims); the clicks for POWER and RELEASE may be anywhere.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. This is its first version for the Mac. It is a Mac Catalyst app with the same account and online pitches as the iPhone and iPad app.
 

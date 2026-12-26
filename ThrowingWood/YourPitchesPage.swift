@@ -23,14 +23,16 @@ struct YourPitchesPage: View {
         VStack(alignment: .leading, spacing: 6) {
           Text(YouWords.yourTitle).cardTitle(30).accessibilityAddTraits(.isHeader)
           if loaded {
-            Text(YouWords.yourLead(pitches.count)).font(bodyFont(16)).foregroundStyle(Color.woodInk)
+            Text(YouWords.yourLead(pitches.count)).font(bodyFont(14)).foregroundStyle(Color.woodMuted)
               .accessibilityIdentifier("your-pitches-lead")
           }
         }
         .padding(.bottom, 10)
-        group(.made, YouWords.madeByYou, g.made)
-        group(.played, YouWords.playedOn, g.played)
-        group(.following, YouWords.followingGroup, g.following)
+        // a line under every row but the page's last
+        let end = (g.following.last ?? g.played.last ?? g.made.last)?.code
+        group(.made, YouWords.madeByYou, g.made, end)
+        group(.played, YouWords.playedOn, g.played, end)
+        group(.following, YouWords.followingGroup, g.following, end)
       }
       .padding(.horizontal, PickLayout.side).padding(.vertical, 12)
       .frame(maxWidth: PickLayout.width, alignment: .leading)
@@ -46,11 +48,11 @@ struct YourPitchesPage: View {
   }
 
   @ViewBuilder
-  private func group(_ which: YouWords.Group, _ label: String, _ list: [PitchRecord]) -> some View {
+  private func group(_ which: YouWords.Group, _ label: String, _ list: [PitchRecord], _ end: String?) -> some View {
     if !list.isEmpty {
       let shown = opened.contains(which) ? list : Array(list.prefix(YouWords.groupShows))
       Section {
-        ForEach(Array(shown.enumerated()), id: \.element.code) { n, p in
+        ForEach(shown, id: \.code) { p in
           let line = YouWords.yourLine(p, group: which, sceneName: sceneWord(p.scene))
           Button {
             model.push(.pitch(p.code))
@@ -59,7 +61,7 @@ struct YourPitchesPage: View {
           }
           .buttonStyle(.gamePlain)
           .accessibilityIdentifier("your-pitches-row")
-          .hairlineRow(last: n == shown.count - 1)
+          .hairlineRow(last: p.code == end)
         }
         if shown.count < list.count {
           Button(YouWords.showMore(list.count - shown.count)) { opened.insert(which) }
@@ -69,7 +71,7 @@ struct YourPitchesPage: View {
             .accessibilityIdentifier("your-pitches-more-\(which.rawValue)")
         }
       } header: {
-        SectionHead(label, right: String(list.count))
+        SectionHead(label, right: String(list.count), ink: true)
           .padding(.vertical, 8)
           .background(Color.woodPaper)
           .accessibilityIdentifier("your-pitches-group-\(which.rawValue)")

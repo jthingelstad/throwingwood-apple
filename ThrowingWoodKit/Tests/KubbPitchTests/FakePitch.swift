@@ -20,6 +20,8 @@ import Foundation
     /// (server 36) Its join said `emotes: 1`: it is sent `emote` frames. When its last
     /// emote went (ms), for `emoteMs`.
     var emotes = false
+    /// Its join said `moves: 1`.
+    var moves = false
     var lastEmote: Int?
     /// What the client sent on this socket (parsed; the literal keep-alive as `{t:"ping"}`).
     var sent: [JSONNode] = []
@@ -113,6 +115,8 @@ import Foundation
     let ts: Int
     let over: Bool
     let c: String?
+    /// A race's: which one of its lane's it is.
+    var k: Int? = nil
   }
   struct Match {
     var n: Int
@@ -144,6 +148,8 @@ import Foundation
   var match: Match?
   var open: JSONText?
   var fresh = true
+  /// The api made it as a Quick Pitch.
+  var quick = false
   var now = 1_795_280_000_000
   var resumeMax = 64
   /// The next `act` is refused with this reason whatever it is.
@@ -172,9 +178,10 @@ import Foundation
   /// `tw1.<name>.<king>.<country>` (`tw1.expired...` is out of date); a real pitch checks
   /// a mac. Nil: taken; else the refusal's `why`.
   var cardRefusal: (String) -> String? = { $0.hasPrefix("tw1.expired") ? "expired" : nil }
-  /// A game mode's pitch (section 4e): a join with no card, or one `cardRefusal` names, is
-  /// refused `variant` with `why`, and no member is made.
-  var isMode = false
+  /// A game mode's pitch as a server before 71 has it (section 4e): a join with no card, or
+  /// one `cardRefusal` names, is refused `variant` with `why`, and no member is made. Since
+  /// then a mode's pitch takes everybody, as Kubb's does.
+  var wantsCards = false
   /// The PIN (PROTOCOL.md section 4c; the Worker's `PITCH_PIN` switch, on here): the
   /// pitch's PIN (a real pitch keeps only a salted hash), wrong tries from this one place,
   /// and when a place that tried five times may try again.
@@ -252,6 +259,7 @@ import Foundation
       ("id", .string(r.id)), ("n", .int(n)), ("seq", .int(r.seq)), ("a", .raw(r.a)), ("h", .string(r.h)),
     ]
     if r.over { f.append(("over", .bool(true))) }
+    if let k = r.k { f.append(("k", .int(k))) }
     return .object(f)
   }
   func matchView(n: Int?, seq: Int?, full force: Bool = false) -> JS {
@@ -366,6 +374,7 @@ import Foundation
         ]), except: link)
       link.push(.object([("t", .string("ok")), ("re", .string("start")), ("id", .raw(msg["id"]!.raw)), ("v", .int(v)), ("n", .int(n)), ("s", .int(s)), ("ts", .int(ts))]))
     case "act": act(link, id, msg)
+    case "end": laneEnd(link, id, msg)
     case "cast":
       let frame = JS.object([("t", .string("cast")), ("m", .string(id)), ("s", .int(s)), ("ts", .int(tick())), ("d", .raw(msg["d"]?.raw ?? .null))])
       broadcast(frame, except: link, role: "player")
@@ -402,6 +411,21 @@ import Foundation
         l.push(.object([("t", .string("error")), ("code", .string("replaced")), ("message", .string("replaced")), ("why", .string("kicked"))]))
         l.close()
       }
+    case "move":
+      // section 5 "move": the host takes everybody who can come to another pitch
+      guard id == host else { return error(link, "not-host", re: "move", id: msg["id"]) }
+      guard match?.over != false else { return error(link, "playing", re: "move", id: msg["id"]) }
+      let others = joinedLinks(except: link), staying = others.filter { !$0.moves }.compactMap(\.member)
+      var answer: [(String, JS)] = [("t", .string("ok")), ("re", .string("move")), ("id", .string(msg["id"]?.string ?? "")),
+                                    ("moved", .int(others.count - staying.count)), ("stayed", .int(staying.count))]
+      if msg["ask"]?.bool == true { answer.append(("who", .array(staying.map(JS.string)))) }
+      else {
+        for l in others where l.moves {
+          l.push(.object([("t", .string("move")), ("m", .string(id)), ("to", .string(msg["to"]?.string ?? "")),
+                          ("variant", msg["variant"]?.string.map(JS.string) ?? .null)]))
+        }
+      }
+      link.push(.object(answer))
     case "leave":
       if let key = members[id]?.key { retired[id] = key }
       members[id] = nil
@@ -468,7 +492,7 @@ import Foundation
           ("pitch", .object([("name", .string(faded.name)), ("scene", .string(faded.scene))])),
         ]))
     }
-    if isMode, let why = msg["card"]?.string.map(cardRefusal) ?? "card" {
+    if wantsCards, let why = msg["card"]?.string.map(cardRefusal) ?? "card" {
       return link.push(.object([
         ("t", .string("error")), ("code", .string("variant")), ("why", .string(why)), ("message", .string(why)), ("re", .string("join")),
       ]))
@@ -476,7 +500,9 @@ import Foundation
     if kicked.contains(id) {
       return link.push(.object([("t", .string("error")), ("code", .string("replaced")), ("message", .string("replaced")), ("re", .string("join")), ("why", .string("kicked"))]))
     }
-    if fresh && role == "observer" { return error(link, "no-pitch", re: "join", id: nil) }
+    // (server 71) the display that made a Quick Pitch opens it, with nobody on it
+    let opens = quick && msg["create"]?.bool == true
+    if fresh && role == "observer" && !opens { return error(link, "no-pitch", re: "join", id: nil) }
     // revision 2 (section 3a): a member with a key is joined only with it
     if let want = members[id]?.key ?? retired[id], msg["key"]?.string != want {
       return error(link, "bad-key", re: "join", id: nil)
@@ -544,6 +570,7 @@ import Foundation
     }
     link.rev = rev
     link.emotes = rev == 3 && msg["emotes"]?.int == 1
+    link.moves = rev == 3 && msg["moves"]?.int == 1
     let old = members[id]!.link
     members[id]!.link = link
     members[id]!.since = now
@@ -589,7 +616,62 @@ import Foundation
     for l in joinedLinks(except: link) where l.emotes { l.push(frame) }
   }
 
+  /// One lane's action of a race (section 5b): in its own order, from whoever has the lane,
+  /// or from the host for a computer's and for somebody who has gone.
+  private func laneAct(_ link: Link, _ who: String, _ msg: JSONNode) {
+    guard let id = msg["id"]?.string, let lane = msg["lane"]?.string, let k = msg["k"]?.int, let a = msg["a"], var M = match
+    else { return error(link, "bad-message", re: "act", id: msg["id"]) }
+    // stored already: said to be so again, whoever sends it
+    if let r = M.acts.first(where: { $0.id == id }) {
+      return link.push(.object([
+        ("t", .string("ok")), ("re", .string("act")), ("id", .string(id)), ("n", .int(M.n)), ("seq", .int(r.seq)),
+        ("s", .int(r.s)), ("ts", .int(r.ts)), ("dup", .bool(true)),
+      ]))
+    }
+    let racer = (try? JSONNode.parse(M.meta))?["players"]?[lane]?.items.first
+    let mine = racer?["id"]?.string == who
+    let hosts = who == host && (racer?["cpu"]?.bool == true || a["act"]?.string == "leave")
+    let last = M.acts.filter { (try? JSONNode.parse($0.a))?["lane"]?.string == lane }.count
+    guard mine || hosts, k == last + 1, !M.over else {
+      return link.push(.object([
+        ("t", .string("refused")), ("id", .string(id)), ("n", .int(M.n)), ("why", .string(k == last + 1 ? "sender" : "lane")),
+      ]))
+    }
+    let (s, ts) = stamp()
+    let r = Act(id: id, m: who, seq: M.seq + 1, a: a.raw, h: "", s: s, ts: ts, over: false, c: nil, k: k)
+    M.acts.append(r)
+    M.seq += 1
+    match = M
+    broadcast(relay(M.n, r), except: link)
+    link.push(.object([("t", .string("ok")), ("re", .string("act")), ("id", .string(id)), ("n", .int(M.n)), ("seq", .int(r.seq)), ("s", .int(s)), ("ts", .int(ts))]))
+  }
+
+  /// The end of a race every lane is done in (section 5b): a racer's to say, or the host's.
+  private func laneEnd(_ link: Link, _ who: String, _ msg: JSONNode) {
+    guard let id = msg["id"]?.string, let n = msg["n"]?.int, let seq = msg["seq"]?.int, let h = msg["h"]?.string,
+      let snap = msg["snap"]?.string, var M = match else { return error(link, "bad-message", re: "end", id: msg["id"]) }
+    let again = M.over && n == M.n && seq == M.seq && h == M.h
+    let races = (try? JSONNode.parse(M.meta))?["players"].map { players in
+      "ABCDEFGH".contains { players[String($0)]?.items.contains { $0["id"]?.string == who } == true }
+    } == true
+    let why = again ? nil : n != M.n ? "match" : M.over ? "over" : !races && who != host ? "sender" : seq != M.seq ? "seq" : nil
+    var answer: [(String, JS)] = [("t", .string(why == nil ? "ok" : "refused")), ("re", .string("end")), ("id", .string(id)), ("n", .int(n)), ("seq", .int(seq))]
+    if let why { return link.push(.object(answer + [("why", .string(why))])) }
+    if again { return link.push(.object(answer + [("dup", .bool(true))])) }
+    M.h = h
+    M.snap = snap
+    M.over = true
+    match = M
+    let (s, ts) = stamp()
+    answer += [("s", .int(s)), ("ts", .int(ts))]
+    broadcast(
+      .object([("t", .string("end")), ("m", .string(who)), ("n", .int(n)), ("seq", .int(seq)), ("h", .string(h)), ("s", .int(s)), ("ts", .int(ts))]),
+      except: link)
+    link.push(.object(answer))
+  }
+
   private func act(_ link: Link, _ who: String, _ msg: JSONNode) {
+    if msg["lane"] != nil { return laneAct(link, who, msg) }
     guard let id = msg["id"]?.string, let n = msg["n"]?.int, let seq = msg["seq"]?.int, let a = msg["a"],
       let h = msg["h"]?.string, let snap = msg["snap"]?.string
     else { return error(link, "bad-message", re: "act", id: msg["id"]) }

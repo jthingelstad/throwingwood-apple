@@ -68,6 +68,16 @@ import XCTest
     app.terminate()
     app.launch()
     tap("mode.baseball")
+    // where it stands, and a way to a new game, which takes nothing away by itself
+    XCTAssertTrue(app.staticTexts["The lag · 9 innings"].waitForExistence(timeout: 12))
+    picture("kept")
+    tap("fresh")
+    XCTAssertTrue(element("start").waitForExistence(timeout: 8))
+    XCTAssertFalse(element("resume").exists)
+    picture("kept-new")
+    app.terminate()
+    app.launch()
+    tap("mode.baseball")
     tap("resume")
     XCTAssertTrue(element("board").waitForExistence(timeout: 8))
     XCTAssertFalse(element("skipLesson").exists)
@@ -88,6 +98,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchArguments = ["-TW4", "-pitch.handTaught", "YES", "-AppleLanguages", "(\(language))"]
     if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
+    app.launchEnvironment["TW_TEST_THROW"] = "best"
     app.launchEnvironment["TW4_TEST_GAME"] = UUID().uuidString
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)["hand." + id].firstMatch }
@@ -109,21 +120,16 @@ import XCTest
     XCTAssertTrue(element("board").waitForExistence(timeout: 12))
     picture("lag")
     XCTAssertTrue(element("status").waitForExistence(timeout: 12))
-    // Batting needs a throw's three presses on time, which a hosted runner cannot promise:
-    // one waited half a minute there. On request, with the pictures.
+    XCTAssertTrue(app.throwBaton(), "a baton left the hand")
+    // Until this side bats takes a minute: on request, with the pictures.
     if ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] != nil {
       // Throw and pass over the computer's throws until this side bats.
       let end = Date().addingTimeInterval(120)
       while Date() < end, !(element("board").exists && element("status").label.contains(batting)) {
         if element("batFirst").exists { picture("choose"); tap("batFirst") }
         else if element("skipBot").exists { element("skipBot").tap() }
-        else if element("board").exists {
-          element("board").tap()
-          Thread.sleep(forTimeInterval: 2.1)
-          if element("board").exists { element("board").tap() }
-          Thread.sleep(forTimeInterval: 0.8)
-          if element("board").exists { element("board").tap() }
-        } else { Thread.sleep(forTimeInterval: 0.5) }
+        else if element("board").exists { XCTAssertTrue(app.throwBaton(), "a baton left the hand") }
+        else { Thread.sleep(forTimeInterval: 0.5) }
       }
       XCTAssertTrue(element("status").label.contains(batting), element("status").label)
       picture("bat")
@@ -133,6 +139,11 @@ import XCTest
     }
     tap("menu")
     tap("resign")
+    tap("resign.no")
+    XCTAssertTrue(element("menu").waitForExistence(timeout: 5), "KEEP PLAYING goes on")
+    tap("menu")
+    tap("resign")
+    tap("resign.yes")
     XCTAssertTrue(element("endTitle").waitForExistence(timeout: 12))
     XCTAssertTrue(final.split(separator: "|").contains { word in
       app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", String(word))).firstMatch.exists
@@ -151,6 +162,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.handTaught", "NO", "-AppleLanguages", "(en)"]
     app.launchEnvironment["SOCIAL"] = "accounts,pitches"
+    app.launchEnvironment["HOME_MODE"] = "kubb"
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
@@ -172,7 +184,8 @@ import XCTest
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     app.launchEnvironment = [
       "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": String(port ?? 1),
-      "SOCIAL": "accounts,pitches,emotes", "REVIEW_ACCOUNT": "Maple", "EMOTES_REVIEW": "full"
+      "SOCIAL": "accounts,pitches,emotes", "REVIEW_ACCOUNT": "Maple", "EMOTES_REVIEW": "full",
+      "MODE_SAVES_REVIEW": UUID().uuidString
     ]
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
     func tap(_ id: String) {
@@ -181,11 +194,18 @@ import XCTest
       if !element.isHittable { app.swipeUp() }
       element.tap()
     }
+    if ProcessInfo.processInfo.environment["TW_MODE_TURNED"] != nil { XCUIDevice.shared.orientation = .landscapeLeft }
+    defer { XCUIDevice.shared.orientation = .portrait }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
-    tap("mode.speed")
-    tap(control("hand.resume").exists ? "hand.resume" : "hand.start")
+    HomeModesTests.open(app, "speed")
+    tap(control("hand.resume").waitForExistence(timeout: 3) ? "hand.resume" : "hand.game.kingrace")
+    XCTAssertTrue(control("emote-button").waitForExistence(timeout: 10))
+    Thread.sleep(forTimeInterval: 5)  // past GO, with the whole foot up
+    let foot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    foot.name = "mode-foot-emotes"
+    foot.lifetime = .keepAlways
+    add(foot)
     tap("emote-button")
     XCTAssertTrue(control("emote-picker").waitForExistence(timeout: 6))
     if port != nil {
@@ -211,6 +231,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     app.launchEnvironment["SOCIAL"] = "accounts"
+    app.launchEnvironment["MODE_SAVES_REVIEW"] = UUID().uuidString
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     func control(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
     func picture(_ label: String) {
@@ -227,16 +248,16 @@ import XCTest
     }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
-    XCTAssertTrue(control("look-practice").waitForExistence(timeout: 16))
-    if !control("mode.power").isHittable { app.swipeUp() }
     picture("home")
     for mode in ["speed", "many", "power"] {
-      tap(mode == "many" ? "mode.speed" : "mode." + mode)
-      if mode == "many" { tap("hand.mode.many") }
+      HomeModesTests.open(app, mode == "many" ? "speed" : mode)
+      XCTAssertTrue(control("hand.exit").waitForExistence(timeout: 30))
+      if mode == "many", control("hand.mode.many").exists { tap("hand.mode.many") } // the race before it is waiting
       if mode == "power" { XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Beta'")).firstMatch.exists) }
       picture(mode + "-setup")
       if mode == "power" { app.typeKey(" ", modifierFlags: []) } // the setup's main button
-      else { tap(control("hand.resume").exists ? "hand.resume" : "hand.start") }
+      else if control("hand.resume").exists { tap("hand.resume") }
+      else { tap(mode == "speed" ? "hand.game.kingrace" : "hand.game.many") }
       XCTAssertTrue(control("hand.menu").waitForExistence(timeout: 8))
       if control("hand.skipBot").exists { tap("hand.skipBot") }
       XCTAssertTrue(control("hand.board").waitForExistence(timeout: 10))
@@ -264,6 +285,8 @@ import XCTest
       }
       tap("hand.close")
     }
+    // Practice is Kubb's
+    HomeModesTests.list(app, "kubb").tap()
     tap("look-practice")
     tap("throw-button")
     picture("ordinary-hand")

@@ -43,6 +43,9 @@ import Testing
         == "2-4-6 · throw for first · kubb stacking")
     #expect(!LobbyWords.gameLine(["opening": "2-4-6", "stacking": "off"], wind: nil).contains("stacking"))
     #expect(!LobbyWords.gameLine(["opening": "2-4-6"], wind: nil).contains("stacking"))
+    // more on a side than the host's Sides: as they sit
+    #expect(LobbyWords.gameLine(["opening": "2-4-6"], wind: nil, sides: 1, seated: [2, 1]) == "2 v 1 · 2-4-6")
+    #expect(LobbyWords.gameLine(["opening": "2-4-6"], wind: nil, sides: 2, seated: [2, 0]) == "2 v 2 · 2-4-6")
   }
 
   /// On: the match is a stacking match (`stacking: true` to newMatch, kept in the

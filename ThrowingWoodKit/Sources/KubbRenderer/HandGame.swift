@@ -12,7 +12,7 @@ struct ModeView: Decodable {
     id = try decoder.container(keyedBy: Keys.self).decode(String.self, forKey: .id)
     baseball = id == "baseball" ? try BaseballScore(from: decoder) : nil
     power = id == "power" ? try PowerScore(from: decoder) : nil
-    race = id == "speed" ? try RaceScore(from: decoder) : nil
+    race = id == "speed" ? try RaceScore(from: decoder).toldApart() : nil
   }
 }
 
@@ -63,6 +63,10 @@ struct PowerScore: Decodable {
     }
   }
   var totals: Totals?
+  /// What stands on the pitch, what the last action caused, and the boulder's size (PowerMarks.swift).
+  var effects: PowerList<PowerEffect>?
+  var events: PowerList<PowerEvent>?
+  var boulder: PowerBoulder?
 }
 
 /// Read from need().variant, never reconstructed from hits in the client.
@@ -90,6 +94,15 @@ struct BaseballScore: Decodable, Equatable {
   /// Who won the lag, while they choose; how the game ended.
   var chooser, how: String?
   var throwoff: ThrowOff?
+  /// What the last throw or choice caused (BaseballMoments).
+  var events: Events?
+  /// A kubb left standing that the defender puts on its baseline by hand (phase "place").
+  var place: ModePlace?
+  /// The field kubbs on the baseline at bat, which must fall first: painted red.
+  struct First: Decodable, Equatable { let id: String }
+  var first: [First]?
+  /// The frame a place's x is in.
+  var frame: String?
 }
 
 /// Solo 4.x play. The same session used by the normal pitch owns the scene,
@@ -118,6 +131,12 @@ struct BaseballScore: Decodable, Equatable {
     var innings = 6
     var seed: Int?
     var start: JS?
+    /// The same game again: a new seed, and a start of its own.
+    var again: Setup {
+      var next = self
+      (next.seed, next.start) = (nil, nil)
+      return next
+    }
   }
 
   let board: PitchSession
@@ -126,13 +145,19 @@ struct BaseballScore: Decodable, Equatable {
   let defaults: UserDefaults
   let directory: URL
   private(set) var current: Setup?
+  /// The game its pitch plays: of Speed's two, known once the pitch has said.
+  func followPitch() {
+    guard let online else { return }
+    let plays = online.pitch.plays
+    current = Setup(mode: plays.isMany ? .many : plays.variant == "speed" ? .kingrace : Mode(rawValue: plays.id) ?? .kubb)
+  }
   private(set) var lesson: Lesson?
   private var awaitingLanding = false
   private(set) var fumbles = 0
   /// What to change after a lesson throw that knocked nothing down, a `timedHand` word:
   /// the web's `correction` (src/game/hand.js), nil where no one thing would put it right.
   private(set) var correction: String?
-  static func correction(_ result: ThrowResult) -> String? {
+  nonisolated static func correction(_ result: ThrowResult) -> String? {
     guard (result.down ?? 0) == 0, result.legal != false, result.hit == nil,
       let v = result.verdicts, let power = v.powerV, let release = v.releaseV else { return nil }
     if power != 0 { return release != 0 ? nil : power < 0 ? "short" : "long" }
@@ -144,10 +169,14 @@ struct BaseballScore: Decodable, Equatable {
   private var contact: UInt64?
   private var held: Set<HandThrow.Button> = []
   private(set) var hand: HandThrow?
+  /// The last release: the arm it stopped at, and when. The empty hand shows a moment more.
+  private(set) var flown: (stop: Double, at: TimeInterval)?
+  /// The last swing was let down (the web's timedLast.letDown).
+  private var letDown = false
   private var miss: (reason: HandThrow.Miss, at: TimeInterval)?
   private let lag: TimeInterval
   static let learned = "pitch.handTaught"
-  static let levelKey = "pitch.handLevel"
+  nonisolated static let levelKey = "pitch.handLevel"
   var active: Bool { current != nil || replay != nil }
   var swinging: Bool { hand?.aimLocked == true }
   var score: BaseballScore? { board.need?.variant?.baseball }
@@ -157,8 +186,16 @@ struct BaseballScore: Decodable, Equatable {
     return online.stage == .match && online.controller.state == .match && online.pitch.status == .open
       && !online.observing && board.need?.variant?.id == online.pitch.variant
   }
-  let clock = RaceClock()
+  let clock: RaceClock
+  /// Baseball's words over the pitch and its card between halves: the game waits for them.
+  let moments = BaseballMoments()
+  private var saying: Bool {
+    if !board.playing { moments.see(score, need: board.need) }
+    return moments.holding
+  }
   var race: RaceScore? { board.need?.variant?.race }
+  /// The race's time on the screen: a replay's is that of the last throw it has played.
+  var raceMs: Int { race.map { clock.raced($0, replaying: replay != nil) } ?? clock.ms }
 
   func venue(selected: Mode) -> Mode {
     lesson == nil ? current?.mode ?? selected : .practice
@@ -172,21 +209,42 @@ struct BaseballScore: Decodable, Equatable {
     let mode = venue(selected: selected)
     let live = active && (online == nil || online?.stage == .match)
     let status = live ? board.need?.variant : nil
-    scene.baseballAway = mode == .baseball ? status?.baseball?.away ?? "B" : nil
+    scene.park = mode == .baseball ? status?.baseball.map { ParkBoard($0) } ?? ParkBoard() : nil
+    scene.cheered = moments.cheerAge
     scene.forge = mode == .power ? PitchScene.Furnace(status?.power) : nil
     scene.speedLane = mode.racing ? status?.race?.lane ?? "A" : nil
-    scene.speedBoard = mode.racing ? status?.race.map { SpeedBoard($0, at: clock.raced($0, replaying: replay != nil)) } : nil
+    scene.speedBoard = mode.racing ? status?.race.map { clock.board($0, replaying: replay != nil) } : nil
+    scene.sidePitches = mode.racing ? (status?.race == nil ? [:] : clock.beside) : nil
+    if mode.racing, status?.race != nil, let watched = clock.watched { scene.items = watched }
+    if mode == .many, let race = status?.race { clock.dress(&scene, race, reduced: board.reduceMotion, replaying: replay != nil) }
     if !aiming || !live || board.need?.kind == "over" {
       scene.arc = nil
       scene.marker = nil
       scene.thrower = nil
     }
-    return scene
+    return board.aimed(scene, device: lesson == nil ? level : "easy", swinging: swinging)
   }
 
-  var canThrow: Bool { active && playable && board.canAim && !awaitingLanding && clock.canThrow(race) }
+  /// Power's tray is out, or a bought move is being put on the pitch (PowerPick): no throw
+  /// starts meanwhile.
+  var spotting = false
+  /// Power may be spent: this player's throw, not yet swung.
+  var canSpend: Bool { ready && !swinging && board.need?.kind == "throw" }
+  /// Why the engine refused the last action, in its own word (Power's `why`).
+  private(set) var refusal: String?
+  var canThrow: Bool { ready && !spotting }
+  private var ready: Bool { open && clock.canThrow(race) }
+  private var open: Bool { active && playable && board.canAim && !awaitingLanding }
+  /// The aim, ARC and TILT may be set: before a race's GO too, when nothing can be thrown.
+  var mayAim: Bool {
+    #if os(tvOS)
+    canThrow
+    #else
+    open && clock.canAim(race) && !spotting
+    #endif
+  }
   var choosing: Bool {
-    playable && board.acceptsInput && !board.playing && board.need?.kind == "variant" && board.need?.cpu == false
+    playable && board.acceptsInput && !board.playing && !board.saying && board.need?.kind == "variant" && board.need?.cpu == false && score?.place == nil
   }
 
   init(
@@ -197,12 +255,51 @@ struct BaseballScore: Decodable, Equatable {
     self.replay = replay
     board = try replay?.board ?? online?.board ?? PitchSession(appVersion: appVersion, catalog: catalog ?? .development())
     guard replay != nil || board.dial.timing != nil else { throw Failure.unsupported }
-    if let online { current = Setup(mode: online.pitch.variant == "speed" ? .kingrace : Mode(rawValue: online.pitch.variant ?? "kubb") ?? .kubb) }
     board.handoffCues = true
     board.cpuSpeed = CpuSpeed.load(defaults)
+    clock = RaceClock(defaults: defaults)
     self.defaults = defaults
     self.directory = directory
     self.lag = lag
+    if replay == nil { board.holds = { [weak self] in self?.saying == true } }
+    followPitch()
+  }
+
+  /// Where the kept game stands, in a few words (the web's `brief`), beside its save.
+  private func briefFile(_ mode: Mode) -> URL { directory.appending(path: mode.rawValue + ".brief") }
+  func brief(_ mode: Mode) -> String? {
+    guard let words = try? String(contentsOf: briefFile(mode), encoding: .utf8), !words.isEmpty else { return nil }
+    return words
+  }
+  private var briefed: String?
+  func keepBrief() {
+    guard online == nil, replay == nil, lesson == nil, let mode = current?.mode, mode != .practice else { return }
+    let words = briefNow ?? ""
+    if board.need?.kind == "over" { listFinished(mode, words) }
+    guard words != briefed, (try? words.write(to: briefFile(mode), atomically: true, encoding: .utf8)) != nil else { return }
+    briefed = words
+  }
+  /// The finished game goes on this device's list for Games, once.
+  private var listed = false
+  private func listFinished(_ mode: Mode, _ words: String) {
+    guard !listed, let variant = mode.variant, let now = try? board.engine.hash(),
+      save(mode).finishedMatch()?.finalHash == now else { return }
+    listed = true
+    let rivals = race?.many == nil ? nil : race.map { $0.lanes.count - 1 }
+    let game = FinishedModeGame(id: now, at: Date(), brief: words, level: current?.computer, rivals: rivals)
+    ModeGamesStore.add(game, to: variant, in: directory)
+  }
+  private var briefNow: String? {
+    if let score {
+      let words = BaseballWords(score: score) { _ in "" }.brief
+      return score.innings == 6 ? words : words + " · " + ScreenWords.shared.label("\(score.innings) innings")
+    }
+    if power != nil, board.need?.kind == "over" {
+      guard let won = board.need?.winner?.winner else { return nil }
+      return won == "A" ? GamesWords.youWon : GamesWords.youLost
+    }
+    if let power { return gameText("Power \(power.power["A"] ?? 0) to \(power.power["B"] ?? 0)") }
+    return race?.brief
   }
 
   func save(_ mode: Mode) -> MatchSave {
@@ -229,6 +326,14 @@ struct BaseballScore: Decodable, Equatable {
     guard opts?["variantRev"]?.int == now["rev"]?.int else { return .changed }
     let rules = now["games"]?.items.first { $0["id"]?.string == opts?["game"]?.string }?["rules"]?.int
     return made?["rules"]?.int == rules ? .resumable : .changed
+  }
+
+  /// A Baseball game kept from before a kubb left standing was placed by hand (rules 4): the
+  /// card says what changed in its own words (the web's `changed` in modes/baseball/index.js).
+  func beganBeforePlacing(_ mode: Mode) -> Bool {
+    guard mode == .baseball, let text = try? save(mode).read(),
+      let rev = (try? JSONNode.parse(text))?["opts"]?["variantRev"]?.int else { return false }
+    return rev < 4
   }
 
   /// `replacing`: a kept game that turned out not to open gives way too.
@@ -274,6 +379,8 @@ struct BaseballScore: Decodable, Equatable {
 
   private func launch(_ setup: Setup) throws {
     board.clearBlasts()
+    moments.reset()
+    listed = false
     switch setup.mode {
     case .practice:
       try board.practice(throw: setup.level)
@@ -287,7 +394,7 @@ struct BaseballScore: Decodable, Equatable {
       if !setup.mode.racing, let level = ThrowChoice.sent(setup.level) { person.append(("throw", .string(level))) }
       var options: [(String, JS)] = [
         ("mode", .string("match")), ("variant", .string(setup.mode.variant ?? "")),
-        ("seed", .int(setup.seed ?? Int.random(in: 0..<2_147_483_648))),
+        ("seed", .int(setup.seed ?? Self.testThrow?.seed ?? Int.random(in: 0..<2_147_483_648))),
         ("first", .string("B")), ("cpu", .string("B")), ("computer", .string(setup.computer)),
         ("start", setup.start ?? MatchClock.start()),
         ("teams", .object([
@@ -307,6 +414,10 @@ struct BaseballScore: Decodable, Equatable {
       if setup.mode == .baseball && setup.innings != 6 { options.append(("variantOptions", .object([("innings", .int(setup.innings))]))) }
       try board.openMatch("new", json: JS.object(options).ascii, save: save(setup.mode))
       try board.checkpoint()
+      // one game waits in a mode, the newest: a new Kubb 99 takes the place of a King Race
+      if setup.mode.racing {
+        for other in Mode.allCases where other.racing && other != setup.mode && kept(other) != .none { try? save(other).clear() }
+      }
     }
     lesson = nil
     awaitingLanding = false
@@ -319,9 +430,11 @@ struct BaseballScore: Decodable, Equatable {
       snap["opts"]?["variant"]?.string == mode.variant,
       !mode.racing || (snap["race"]?["game"]?.string == mode.rawValue)
     else { throw Failure.unsupported }
+    moments.reset()
+    listed = false
     try board.restore(text, save: save(mode))
     clock.reset()
-    current = Setup(mode: mode)
+    current = Setup(mode: mode, saved: snap["opts"])
     lesson = nil
     awaitingLanding = false
   }
@@ -333,8 +446,18 @@ struct BaseballScore: Decodable, Equatable {
     try apply(action)
   }
 
+  /// PLACE IT: a punishment kubb, or the kubb Baseball asks for.
+  func place() throws {
+    guard placing else { return }
+    guard let place = board.placeAsked else { return try board.placePunishment() }
+    guard let c = board.cursor else { return }
+    try apply(JS.object([("type", .string("variant")), ("act", .string("place")), ("x", .number(c.x)),
+                         ("kubb", .string(place.kubb)), ("frame", .string(score?.frame ?? "A"))]).json)
+  }
+
   func buy(_ id: String, kubb: String? = nil, at point: CGPoint? = nil) throws {
-    guard playable, canThrow, !swinging, power?.moves.contains(where: { $0.id == id && $0.ok }) == true
+    refusal = nil
+    guard playable, ready, !swinging, power?.moves.contains(where: { $0.id == id && $0.ok }) == true
     else { throw Failure.refused }
     var fields: [(String, JS)] = [("type", .string("variant")), ("act", .string("buy")), ("move", .string(id))]
     if let kubb { fields.append(("kubb", .string(kubb))) }
@@ -345,22 +468,46 @@ struct BaseballScore: Decodable, Equatable {
   }
 
   private func apply(_ action: JSONText) throws {
-    if let online { return try online.act(JSONText(board.stamped(action.text))) }
+    if let online {
+      // an online game's board refuses as a solo one does: its reason is kept the same way
+      do { return try online.act(JSONText(board.stamped(action.text))) } catch {
+        refusal = online.refusedWhy
+        throw error
+      }
+    }
     let out = try JSONNode.parse(board.engine.call("apply", json: action.text))
-    guard out["ok"]?.bool == true else { throw Failure.refused }
+    guard out["ok"]?.bool == true else {
+      refusal = out["why"]?.string
+      throw Failure.refused
+    }
     try board.committed(action)
     try board.adopt(board.read("view"))
   }
 
   func tick(dt: Double, at now: TimeInterval) throws {
-    if let replay { try replay.tick(dt); return }
+    if let replay {
+      try replay.tick(dt)
+      clock.look(board, race: race, flying: false, now: now)
+      return
+    }
     guard active else { return }
+    moments.tick(dt)
     if race != nil {
       // Lanes use their own frame pump instead of OnlinePitch.tick.
       if let online { online.emotes.frame(now: online.clock.ms) }
+      // the race made again, after a line that dropped: nothing in it moves until it stands
+      if let online, online.controller.inFlight {
+        try interrupt()
+        try online.tick(dt)
+        return
+      }
       if let event = hand?.expire(through: now) { try handle(event, at: now) }
       if let online, online.stage != .match || online.pitch.status != .open { try interrupt(); return }
       try clock.advance(game: self, dt: dt, now: now)
+      clock.many.quiet = swinging
+      clock.many.shared = online != nil
+      clock.many.away = { [weak online] in online?.awayLanes ?? [] }
+      clock.look(board, race: race, now: now)
       if swinging && !canThrow { try interrupt() }
       return
     }
@@ -371,7 +518,7 @@ struct BaseballScore: Decodable, Equatable {
       return
     }
     if let event = hand?.expire(through: now) { try handle(event, at: now) }
-    if !board.playing, board.need?.kind == "variant", board.need?.cpu == true {
+    if !board.playing, !board.saying, board.need?.kind == "variant", board.need?.cpu == true {
       let result = try JSONNode.parse(board.engine.call("frame", json: board.stamped("{}")))
       guard let action = result["action"], action["type"]?.string == "variant" else { throw Failure.refused }
       try board.committed(action.raw)
@@ -389,13 +536,21 @@ struct BaseballScore: Decodable, Equatable {
     }
   }
 
+  /// The words that teach the throw, when the web has them (game/hand.js handCue and its
+  /// caller): the two taps as they come and why a swing was let down. None on Hard, nor in a
+  /// race until a swing was let down, nor while the king's own warning stands there. "Pick a
+  /// target" is Practice's.
   func cue(at now: TimeInterval, words: HandWords) -> String? {
     guard canThrow else { return nil }
+    if lesson == nil {
+      if board.kingWarning || (race != nil && !letDown) { return nil }
+      if hand?.aimLocked == true, (current?.level ?? level) == "hard" { return nil }
+    }
     if let frame = hand?.frame(at: now) { return words.cue(frame) }
     if let miss, now < miss.at + 3 { return words.cue(miss.reason) }
     if lesson == .guided { return words.message("timedHand.ready") }
     if lesson == .repeatField { return words.message("timedHand." + (correction ?? "moving")) }
-    return words.message("timedHand.aim")
+    return nil
   }
 
   func down(_ button: HandThrow.Button, at time: TimeInterval, onButton: Bool = false) throws {
@@ -403,7 +558,12 @@ struct BaseballScore: Decodable, Equatable {
     // A new aim gets a new dial, but does not skip the let-down pause.
     if let miss, time < miss.at + TimedThrow.tune.rearm { return }
     if hand == nil {
-      hand = HandThrow(dial: board.dial, guided: lesson == .guided, lag: lag)
+      // the last throw's words go as the next one starts, as in Kubb (BoardView.throwPress)
+      if board.result != nil { board.verdictAway() }
+      // an open ARC or TILT closes, and its last place counts
+      if board.openPlate != nil { try board.tapPlate(nil) }
+      // a UI test's swing waits at each mark, as the lesson's does: its presses come late
+      hand = HandThrow(dial: board.dial, guided: lesson == .guided || Self.testThrow != nil, lag: lag)
     }
     if let event = hand?.press(button, at: time, onThrowButton: onButton) { try handle(event, at: time) }
   }
@@ -411,6 +571,36 @@ struct BaseballScore: Decodable, Equatable {
     held.remove(button)
     hand?.lift(button)
   }
+  /// A UI test says how a throw goes, however it was timed (`TW_TEST_THROW`, a Debug build
+  /// only): `won` or `lost`, the opening throw of a new game; `best` or `short`, every throw.
+  /// `pull` is the part of the meter's best pull the baton gets.
+  struct TestThrow {
+    let pull: Double, every: Bool
+    var seed: Int { 7 }
+    func hand(_ best: HandTiming) -> HandThrow.Hand { .init(back: best.back * pull, stop: best.stop) }
+  }
+  static func testThrow(_ name: String?) -> TestThrow? {
+    switch name {
+    case "won": .init(pull: 1, every: false)
+    case "lost": .init(pull: 0.6, every: false)
+    case "best": .init(pull: 1, every: true)
+    case "short": .init(pull: 0.6, every: true)
+    default: nil
+    }
+  }
+  /// The batons this device threw that the engine took, for a UI test to read ("hand.thrown").
+  private(set) var thrown = 0
+  static var tested: Bool { testThrow != nil }
+  #if DEBUG
+  private static let testThrow = testThrow(ProcessInfo.processInfo.environment["TW_TEST_THROW"])
+  /// To look at a whole game in the simulator (`TW_TEST_PLAYS`, a Debug build only): the
+  /// throw button presses itself this often, in seconds. With `TW_TEST_THROW`.
+  static let plays = tested ? ProcessInfo.processInfo.environment["TW_TEST_PLAYS"].flatMap(Double.init) : nil
+  #else
+  private static let testThrow: TestThrow? = nil
+  static let plays: Double? = nil
+  #endif
+
   private func handle(_ event: HandThrow.Event, at time: TimeInterval) throws {
     switch event {
     case .started:
@@ -420,22 +610,29 @@ struct BaseballScore: Decodable, Equatable {
     case .swinging: break
     case .letDown(let why):
       fumbles += 1
+      letDown = true
       if board.handCounts != nil && lesson == nil && race == nil && board.need?.kid != true { AppCounter.shared.count(.action(.handLetDown)) }
       miss = (why, time)
       contact = nil
       try board.cancelInput()
-    case .release(let value):
+    case .release(let measured):
+      let test = Self.testThrow.flatMap { $0.every || board.togoToThrow ? $0 : nil }
+      let value = test.flatMap { t in board.dial.timing.map(t.hand) } ?? measured
       hand = nil
+      flown = (value.stop, time)
+      letDown = false
       defer { contact = nil }
       guard let contact else { throw Failure.refused }
       if race != nil {
         guard board.isMeterContact(contact) else { throw Failure.refused }
         board.resetContact()
         try clock.advance(game: self, dt: 1.0 / 60, now: time, hand: value)
+        thrown += 1
         return
       }
-      let thrown = try online?.applyHand(value, contact: contact) ?? board.applyHand(value, contact: contact, lesson: lesson != nil)
-      guard thrown else { throw Failure.refused }
+      let accepted = try online?.applyHand(value, contact: contact) ?? board.applyHand(value, contact: contact, lesson: lesson != nil)
+      guard accepted else { throw Failure.refused }
+      thrown += 1
       awaitingLanding = lesson != nil
     }
   }
@@ -444,7 +641,7 @@ struct BaseballScore: Decodable, Equatable {
   /// direction measures the arm. Rolling into a diagonal never presses twice.
   func direction(_ delta: Int, at time: TimeInterval, size: CGSize) throws {
     guard delta != 0 else { up(.remoteDirection); return }
-    guard canThrow else { return }
+    guard mayAim else { return }
     if swinging {
       try down(.remoteDirection, at: time)
     } else if held.insert(.remoteDirection).inserted, held.count == 1 {
@@ -453,13 +650,27 @@ struct BaseballScore: Decodable, Equatable {
   }
 
   func step(_ delta: Int, size: CGSize) throws {
-    guard canThrow, !swinging, lesson == nil else { return }
+    guard mayAim, !swinging, lesson == nil else { return }
     hand = nil
     try board.stepTarget(delta, size: size)
   }
 
+  /// The arrow keys and the left stick (INPUTS.md): the target a little that way, in points.
+  func nudge(_ by: CGVector) throws {
+    guard mayAim, !swinging, lesson == nil else { return }
+    hand = nil
+    try board.nudgeAim(by: by)
+  }
+
+  /// W A S D and the right stick: where the player stands, in metres (up is towards the pitch).
+  func stand(dx: Double, dy: Double) throws {
+    guard mayAim, !swinging, lesson == nil else { return }
+    hand = nil
+    try board.standStep(dx: dx, dy: dy)
+  }
+
   func aim(_ point: CGPoint, size: CGSize) throws {
-    guard canThrow, !swinging, lesson == nil else { return }
+    guard mayAim, !swinging, lesson == nil else { return }
     hand = nil
     try board.target(point, size: size, snap: true, tap: true)
   }
@@ -484,8 +695,24 @@ struct BaseballScore: Decodable, Equatable {
     try pause()
     online?.close()
     replay?.close()
+    moments.reset()
+    listed = false
     lesson = nil
     current = nil
     awaitingLanding = false
+  }
+}
+
+extension HandGame.Setup {
+  /// The setup a saved match was made with, from its options, so that a rematch plays the
+  /// game resumed (the web's src/modes/solo.js). The engine leaves out what is its own
+  /// default: a Club computer, the Standard throw. A race has no throw level.
+  init(mode: HandGame.Mode, saved opts: JSONNode?) {
+    self.init(mode: mode)
+    let me = opts?["teams"]?["A"]?["players"]?.items.first
+    if let kept = me?["name"]?.string { name = kept }
+    level = me?["throw"]?.string ?? ThrowChoice.standard
+    computer = opts?["computer"]?.string ?? "club"
+    innings = opts?["variantOptions"]?["innings"]?.int ?? innings
   }
 }
