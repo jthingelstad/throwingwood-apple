@@ -66,7 +66,7 @@ import Testing
       let trail = try #require(save.readTrail()?.trail)
       let app = try PitchSession(appVersion: "4.0.0")
       try app.restore(snapshot, save: save)
-      #expect(app.engine.minor == version && !app.throwsHand)
+      #expect(app.engine.minor == version && app.dial.timing == nil)
       #expect(app.trailComplete && !trail.entries.isEmpty)
       #expect(try app.engine.hash() == trail.lastHash)
       try app.resign()

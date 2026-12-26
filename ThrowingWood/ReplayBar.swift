@@ -95,7 +95,7 @@ extension GameModel {
   /// (a link, a notification, HOME) ends it.
   func leaveReplay() {
     switch screen {
-    case .match, .menu, .sheet, .settings, .howTo: return
+    case .match, .menu, .sheet, .settings: return
     default: dropReplay()
     }
   }

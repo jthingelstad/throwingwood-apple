@@ -1,5 +1,5 @@
 import XCTest
-// ci-screens: HowToCard HowToThrow
+// ci-screens: HowToThrow
 
 /// HOW TO THROW (the web's src/ui/howto.js): the guided hand and a live repeat,
 /// opened from the practice menu and closed back to the field. `TEST_RUNNER_TW_SHOTS_DIR=<folder>`

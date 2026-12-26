@@ -78,7 +78,7 @@ extension GameModel {
     case .menu: return live || atPitchMenu
     case .back:
       return atPitchMenu || live || (screen == .home && !home) || screen == .options ||
-        screen == .settings || screen == .sheet || screen == .howTo
+        screen == .settings || screen == .sheet
     }
   }
 
@@ -92,15 +92,10 @@ extension GameModel {
     case .pitches: showTab(.pitches)
     case .score: showSheet()
     case .howTo:
-      if pitch?.engine.minor == "4.1" {
-        // over the pause menu, so a match waits and a practice opens again after the lesson
-        if screen == .match { screen = .menu }
-        if screen == .practice { screen = .practiceMenu }
-        openHowTo()
-      } else {
-        howToReturn = screen
-        screen = .howTo
-      }
+      // over the pause menu, so a match waits and a practice opens again after the lesson
+      if screen == .match { screen = .menu }
+      if screen == .practice { screen = .practiceMenu }
+      openHowTo()
     case .controls:
       mac.showControls = true
     case .menu, .back:
@@ -114,7 +109,6 @@ extension GameModel {
       case .home:
         if !homePath.isEmpty { popPage() } else { closeSettingsOver() }
       case .options: home()
-      case .howTo: screen = howToReturn
       case .settings: screen = settingsReturn
       case .sheet: screen = sheetReturn
       default: break

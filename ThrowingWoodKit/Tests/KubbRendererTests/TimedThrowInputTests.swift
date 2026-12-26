@@ -46,9 +46,27 @@ import Testing
     #expect(input.hudAlpha(now: at) == 1)
     #expect(input.dial(dial, now: at + 0.5).dial.phase == "swinging")
     #expect(input.dial(dial, now: at + TimedThrowInput.armHold).dial == dial)
-    #expect(input.buttonWords(now: at + 1) == last.words)
-    #expect(input.live(now: at + 2.9) && !input.live(now: at + 3) && input.buttonWords(now: at + 3) == nil)
+    // drawn as the hand, whose button goes straight back to THROW and which says no timing
+    #expect(last.words == nil && last.miss == nil && input.buttonWords(now: at + 1) == nil)
+    #expect(input.frame(at: at + 0.1, dial: dial) == nil && HandPose(nil, stop: last.stop, at: last.at, now: at + 0.1) != nil)
     #expect(input.mayStart(now: at), "a thrown tap never waits to rearm")
+  }
+
+  /// The hand on a 3.x stroke (Jamie, 2026-12-26: "used always"): that engine's own marks
+  /// and speeds, back to POWER and forward to RELEASE.
+  @Test func anOlderEnginesStrokeIsDrawnAsTheHand() throws {
+    let dial = try dial()
+    var input = TimedThrowInput()
+    #expect(input.frame(at: 100, dial: dial) == nil)
+    input.start(at: 100, level: "standard", contact: 7)
+    let down = try #require(input.frame(at: 100.5, dial: dial))
+    #expect(down.step == .power && abs(down.arm + 45) < 1e-6 && down.back == 0 && !down.guided)
+    #expect(down.timing.powerLo == dial.powerLo && down.timing.releaseHi == dial.releaseHi)
+    let (swinging, s) = powered(dial)
+    let at = try #require(s.swingAt)
+    let up = try #require(swinging.frame(at: at + 0.1, dial: dial))
+    #expect(up.step == .release && abs(up.arm - (40 - s.back)) < 1e-6 && up.back == s.back)
+    #expect(ThrowTeacher().cue(swinging, at: at, level: "standard", practice: false) == .gold)
   }
 
   @Test func powerTooSoonLetsTheThrowDownAndTheNextHalfSecondStartsNothing() throws {
@@ -57,7 +75,7 @@ import Testing
     input.start(at: 100, level: "standard", contact: 3)
     #expect(input.tap(at: 100.001, dial: dial, now: 100.001) == .letDown(contact: 3))
     #expect(!input.running && input.last?.stop == nil)
-    #expect(input.buttonWords(now: 100.1) == TimedThrow.words(.early, offMs: nil))
+    #expect(input.buttonWords(now: 100.1) == nil && input.last?.miss == .start)
     #expect(input.hudAlpha(now: 100.1) == nil, "no arm to hold after a let-down")
     #expect(!input.mayStart(now: 100.4))
     #expect(input.mayStart(now: 100.001 + TimedThrow.tune.rearm))
@@ -70,7 +88,7 @@ import Testing
     #expect(input.late(at: swingAt + 0.01, now: swingAt + 0.01) == nil, "still on the sweep")
     let past = swingAt + (s.back + TimedThrow.tune.cap + 1) / s.sweep
     #expect(input.late(at: past, now: past) == 7)
-    #expect(!input.running && input.buttonWords(now: past) == TimedThrow.words(.late, offMs: nil))
+    #expect(!input.running && input.buttonWords(now: past) == nil && input.last?.miss == .missedRelease)
     #expect(input.late(at: past + 1, now: past + 1) == nil, "said once")
     #expect(!input.mayStart(now: past + 0.1))
   }
@@ -81,6 +99,7 @@ import Testing
     let bottom = 100 + TimedThrow(descentAt: 100, level: "standard").descentTime
     #expect(input.late(at: bottom - 0.01, now: bottom) == nil)
     #expect(input.late(at: bottom + 1e-6, now: bottom) == 9)
+    #expect(input.last?.miss == .missedPower)
   }
 
   @Test func aDropSaysNothingAndForgetClearsTheWords() throws {
