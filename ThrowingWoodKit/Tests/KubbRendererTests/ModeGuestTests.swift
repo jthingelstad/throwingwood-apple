@@ -65,11 +65,11 @@ import Testing
                     _ role: BaseballPitch.Role = .join, seats: Seats = Seats(), welcomes: Bool = false, late: Bool = false, configure: (@MainActor (OnlinePitch) -> Void)? = nil) async throws -> BaseballPitch {
     // CI runs many suites on this one actor: an answer can wait for minutes there
     var timing = PitchClient.Timing()
-    timing.answer = .seconds(300)
+    timing.answer = .seconds(900)
     return try await BaseballPitch.open(
       socket: URL(string: "ws://127.0.0.1:1")!, api: api, version: "0.0-test", player: player, role: role,
       link: role == .host ? nil : PitchLink(fake.code), welcomes: welcomes, late: late, innings: 6, variant: variant, level: "easy", lag: 0, defaults: defaults,
-      identities: seats, reveals: MemoryPitchReveals(), factory: fake.factory, timing: timing, joinWait: .seconds(300), configure: configure)
+      identities: seats, reveals: MemoryPitchReveals(), factory: fake.factory, timing: timing, joinWait: .seconds(900), configure: configure)
   }
 
   @Test(arguments: ["baseball", "power", "speed"]) func aGuestMakesJoinsAndWatches(_ mode: String) async throws {

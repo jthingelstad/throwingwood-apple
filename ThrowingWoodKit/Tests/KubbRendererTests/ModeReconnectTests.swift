@@ -54,7 +54,7 @@ import Testing
     timing.retry = .milliseconds(5)
     timing.retryMax = .milliseconds(20)
     // CI runs many suites on this one actor: an answer can wait for minutes there
-    timing.answer = .seconds(300)
+    timing.answer = .seconds(900)
     let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
     let online = try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: true, name: cards.name,
@@ -63,7 +63,7 @@ import Testing
       cards: PitchCards(current: { keeper.current() }, renew: { await keeper.renew() },
                         elsewhere: { keeper.elsewhere }, none: { keeper.none }))
     let room = try BaseballPitch(online: online, accountID: id, lag: 0, defaults: defaults)
-    room.joinWait = .seconds(300)
+    room.joinWait = .seconds(900)
     try await room.enter()
     return room
   }
