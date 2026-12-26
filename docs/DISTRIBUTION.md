@@ -63,8 +63,9 @@ App Store Connect and Jamie still owe it, and the screenshot plan.
 - `scripts/testflight.sh --mac --external` makes a build the App Store and outside
   testers can take. An internal build can never be promoted, so the release needs this one.
 
-Click the pitch or press Space or Return for THROW, POWER and RELEASE. Drag or
-use arrows to aim. W A S D move stance, and so does a sideways scroll (a trackpad's
+Click THROW or press Space or Return, then click anywhere or press again for POWER
+and RELEASE. A click on the pitch only aims (Jamie, 2026-12-25). Drag or use arrows
+to aim. W A S D move stance, and so does a sideways scroll (a trackpad's
 two fingers, a mouse's tilt wheel, or shift and the wheel; the web's rule, the
 window's width the whole line, an iPad with a trackpad too). R and F adjust arc,
 Q and E adjust side.
