@@ -42,6 +42,25 @@ extension GameModel {
       await updates.ask()
       update = updates.state
       if settings != updates.settings { settings = updates.settings }
+      askForFirstSettings()
+    }
+  }
+
+  /// No file was ever read (a first launch with no network): Sign in is not on Home until
+  /// one is, so the app goes on asking, ever more slowly, instead of waiting for a return.
+  private func askForFirstSettings() {
+    guard updates.settings == nil, firstSettings == nil else { return }
+    firstSettings = Task { [weak self] in
+      var failures = 0
+      while self?.updates.settings == nil {
+        guard (try? await Task.sleep(for: .seconds(UpdateCheck.firstWait(failures)))) != nil else { break }
+        await self?.updates.ask()
+        failures += 1
+      }
+      guard let self else { return }
+      firstSettings = nil
+      update = updates.state
+      if settings != updates.settings { settings = updates.settings }
     }
   }
 
