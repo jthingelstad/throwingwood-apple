@@ -16,7 +16,9 @@ import UIKit
   /// contents with nothing of the desktop. The matches are the ones kept before the launch.
   private static func store(_ model: GameModel, to folder: String, named name: String) async throws {
     let env = ProcessInfo.processInfo.environment
-    try await Task.sleep(for: .seconds(4))
+    // a match between computers opens at launch and plays on: its first throw is the picture
+    let running = name.hasPrefix("double-")
+    try await Task.sleep(for: .seconds(running ? 0.8 : 4))
     guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
       let scene = window.windowScene else { throw Failure.window }
     var frame = scene.effectiveGeometry.systemFrame
@@ -24,7 +26,7 @@ import UIKit
     frame.size = CGSize(width: 1440, height: frame.height * 1440 / frame.width + 900 - points)
     for _ in 0..<3 {
       scene.requestGeometryUpdate(.Mac(systemFrame: frame)) { _ in }
-      try await Task.sleep(for: .seconds(1))
+      try await Task.sleep(for: .seconds(running ? 0.3 : 1))
       let real = scene.effectiveGeometry.systemFrame, scale = real.width / window.bounds.width
       let short = 900 - window.bounds.height * scale
       if abs(real.width - 1440) < 1, abs(short) < 1 { break }
@@ -52,8 +54,8 @@ import UIKit
     }
     if name != "home" {
       // the match kept for this picture, as its card's RESUME opens it: never Home, nor a new one
-      model.solo()
-      try await Task.sleep(for: .seconds(2))
+      if model.screen != .match { model.solo() }
+      if !running { try await Task.sleep(for: .seconds(2)) }
       guard model.screen == .match, board(window) != nil else { throw Failure.resume }
     }
     guard env["TW_MAC_STORE_THROW"] == "1" else { return try await take(name, name == "home" ? 1 : 60) }

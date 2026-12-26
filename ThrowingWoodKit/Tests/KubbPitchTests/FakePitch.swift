@@ -154,6 +154,8 @@ import Foundation
   var resumeMax = 64
   /// The next `act` is refused with this reason whatever it is.
   var refuseNext: String?
+  /// From when the side that waits may end the match for the other (section 4e), given with a whole match.
+  var claimAt: Int?
   /// This many more document writes are lost on the way (a line that drops as they go).
   var losesWrites = 0
   /// Revision 2 (PROTOCOL.md section 3a): ids bound to a key after their member went, and
@@ -273,6 +275,7 @@ import Foundation
         ("full", .bool(true)), ("at", .int(M.at)), ("h0", .string(M.h0)), ("meta", .raw(M.meta)),
         ("snap", .string(M.snap)),
       ]
+      if let claimAt { f.append(("claim", .int(claimAt))) }
       if !withholdsLog {
         if logBusy > 0 {
           logBusy -= 1
@@ -695,7 +698,10 @@ import Foundation
       return link.push(
         .object([("t", .string("refused")), ("id", .string(id)), ("n", .int(n)), ("seq", .int(seq)), ("why", .string(why)), ("head", head)]))
     }
-    let r = store(from: who, id: id, seq: seq, a: a.raw, h: h, snap: snap, over: msg["over"]?.bool == true, c: msg["c"]?.string, except: link)
+    // a claim goes to everybody as the absent player's own
+    let absent = msg["claim"]?.bool == true
+      ? ["A", "B"].compactMap { players?[$0]?.items.first?["id"]?.string }.first { $0 != who } : nil
+    let r = store(from: absent ?? who, id: id, seq: seq, a: a.raw, h: h, snap: snap, over: msg["over"]?.bool == true, c: msg["c"]?.string, except: link)
     link.push(.object([("t", .string("ok")), ("re", .string("act")), ("id", .string(id)), ("n", .int(match!.n)), ("seq", .int(seq)), ("s", .int(r.s)), ("ts", .int(r.ts))]))
   }
 

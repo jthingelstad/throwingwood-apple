@@ -45,11 +45,11 @@ import SwiftUI
 
   static var checkTitle: String { gameText("Check the remote") }
   static var checkIntro: String {
-    gameText("TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw.")
+    gameText("TVs show the picture a little late. Click when the hand reaches gold, eight times, and the game will take this TV's lag off every throw.")
   }
   static var checkStart: String { gameText("Click to begin.") }
   static func checkPass(_ n: Int, of: Int) -> String { gameText("\(n) of \(of)") }
-  static var checkClick: String { gameText("CLICK ON THE SOLID MARK") }
+  static var checkClick: String { gameText("CLICK AT THE GOLD") }
   static func checkDone(_ s: Double) -> String { gameText("This TV's lag: \(ms(s)).") }
   static var checkWide: String {
     gameText("Your clicks were uneven: the TV may be smoothing its picture. Turning on its game mode (in the TV's picture settings) helps.")
@@ -625,10 +625,10 @@ enum TVPressSource { case controller, window, command }
     return true
   }
 
-  /// The check's meter now: the arm sweeping past the mark, or nil between passes.
-  func checkDial(at now: TimeInterval) -> DialState? {
-    guard case .running(let c) = check else { return nil }
-    return LatencyCheck.dial(arm: c.arm(at: now) ?? LatencyCheck.tune.from)
+  /// The check's hand now: sweeping past the mark, or waiting at the back.
+  func checkFrame(at now: TimeInterval) -> HandThrow.Frame {
+    guard case .running(let c) = check else { return LatencyCheck.frame(arm: LatencyCheck.tune.from) }
+    return c.frame(at: now)
   }
 
   // MARK: - What the overlay shows

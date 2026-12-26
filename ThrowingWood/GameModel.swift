@@ -19,7 +19,7 @@ import UIKit
   #endif
   enum Screen {
     case home, options, practice, match, menu, sheet, onlineEntry, join, pitch, report, invalidLink,
-      link, share, sealed, settings, howTo, practiceMenu, display,
+      link, share, sealed, settings, practiceMenu, display,
       /// 3.0: the making card, before a pitch is made through the api (MakePitch.swift)
       makePitch
 
@@ -32,7 +32,7 @@ import UIKit
 
     var usesFeedback: Bool {
       switch self {
-      case .options, .practice, .match, .pitch, .menu, .howTo, .practiceMenu: true
+      case .options, .practice, .match, .pitch, .menu, .practiceMenu: true
       default: false
       }
     }
@@ -419,7 +419,7 @@ import UIKit
   /// how to throw, settings from inside it, a throw report).
   var inMatch: Bool {
     switch screen {
-    case .practice, .match, .menu, .practiceMenu, .howTo, .sheet, .report: true
+    case .practice, .match, .menu, .practiceMenu, .sheet, .report: true
     case .settings: settingsReturn != .home && settingsReturn != .settings
     default: false
     }
@@ -496,7 +496,7 @@ import UIKit
   /// The batons thrown here that the pitch took, for a UI test to read (MatchReaders).
   var batonsThrown = 0
   /// The hand swings: ARC, TILT and Practice's buttons are away (the web's handLocked).
-  var handMoves: Bool { throwStep != nil && pitch?.throwsHand == true }
+  var handMoves: Bool { throwStep != nil }
   /// What the throw says over the pitch now (BoardView, ThrowTeacher), and the foot of
   /// its plate while it shows.
   var throwCue: ThrowTeacher.Cue?
@@ -585,16 +585,10 @@ import UIKit
   }
   /// How to throw, from a menu's grid; DONE goes back to the menu it came from.
   func openHowTo() {
-    if pitch?.engine.minor == "4.1" {
-      showMode("lesson") { [weak self] in
-        if self?.screen == .practiceMenu { self?.openPractice() }
-      }
-      return
+    showMode("lesson") { [weak self] in
+      if self?.screen == .practiceMenu { self?.openPractice() }
     }
-    howToReturn = screen == .practiceMenu ? .practiceMenu : screen == .pitch ? .pitch : .menu
-    screen = .howTo
   }
-  var howToReturn = Screen.menu
   /// Where Settings goes back to.
   var settingsReturn = Screen.home
   /// Settings opened from home (the web's /settings/ page), not over a match: in a window
@@ -992,7 +986,7 @@ import UIKit
     case .home: return .home
     case .settings: return .settings
     case .practice, .practiceMenu: return .practice
-    case .options, .match, .menu, .sheet, .share, .link, .howTo: return .solo
+    case .options, .match, .menu, .sheet, .share, .link: return .solo
     default: return .other
     }
   }
@@ -1112,16 +1106,10 @@ import UIKit
           // Settings opened from the lobby stays open when another player starts
           // the match; its BACK then goes to the match, not to a lobby that is gone
           if screen == .settings, settingsReturn == .pitch { settingsReturn = .match }
-          // so does HOW TO THROW opened from the welcome: its DONE goes to the match
-          if screen == .howTo, howToReturn == .pitch { howToReturn = .match }
           if screen == .report, reportReturn == .pitch { reportReturn = .match }
         } else if screen == .settings {
           // and back to the lobby when the match it would return to is over
           if settingsReturn == .match { settingsReturn = .pitch }
-        } else if screen == .howTo, howToReturn == .pitch || howToReturn == .match {
-          // HOW TO THROW from the welcome stays open while the lobby changes, and goes
-          // back to the lobby once the match it would return to is over
-          howToReturn = .pitch
         } else if screen == .report, reportReturn == .pitch || reportReturn == .match {
           // feedback being written stays through a reconnect (a look at another app is one)
           // and the match's end: what was typed is only in the card

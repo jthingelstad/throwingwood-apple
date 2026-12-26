@@ -245,7 +245,7 @@ struct TVHome: View {
     .background(Plate(shape: RoundedRectangle(cornerRadius: 16), fill: .displayPaper))
     .overlay(alignment: .topLeading) {
       if mode.beta && !mode.locked {
-        Text(gameText("Beta")).font(bigText(24, .bold)).foregroundStyle(Color.displayInk)
+        Text(gameText("Preview")).font(bigText(24, .bold)).foregroundStyle(Color.displayInk)
           .padding(.horizontal, 12).padding(.vertical, 3)
           .background(RoundedRectangle(cornerRadius: 8).fill(Color.displayPaper))
           .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.displayInk, lineWidth: 3))

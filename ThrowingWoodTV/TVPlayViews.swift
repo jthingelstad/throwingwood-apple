@@ -125,12 +125,9 @@ struct TVSetupList: View {
   }
 }
 
-/// The iPhone's light meter (`ThrowHud`) at television size, its words beside it.
+/// The hand and its words at television size.
 struct TVPlayHud: View {
   let play: TVPlay
-  static let box = CGRect(x: 0, y: 0, width: LinearMeter.tune.widthMax, height: LinearMeter.tune.heightMax)
-  static let bar = LinearMeter(box: box, side: .right)
-  static let scale: CGFloat = 1.5
   /// The hand's own growth from picture to picture.
   @MainActor private final class Grown { var hand = HandGrowth() }
   @State private var grown = Grown()
@@ -152,8 +149,7 @@ struct TVPlayHud: View {
             }
           }
           .opacity(shown.alpha)
-          if shown.dial.timing == nil { TVMeter(dial: shown.dial, alpha: shown.alpha) }
-          else if let pose { hand(pose, place) }
+          if let pose { hand(pose, place) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(shown.words.joined(separator: ", "))
@@ -171,19 +167,6 @@ struct TVPlayHud: View {
                          words: .selected, mono: play.session.map { SceneSkin.of($0.scene.look).mono } ?? false)
       }
     }.frame(width: 400, height: 400)
-  }
-}
-
-/// One meter drawing, at the HUD's scale.
-struct TVMeter: View {
-  let dial: DialState
-  let alpha: Double
-  var body: some View {
-    Canvas { ctx, _ in
-      ctx.scaleBy(x: TVPlayHud.scale, y: TVPlayHud.scale)
-      ctx.withCGContext { cg in ThrowHud.draw(cg, TVPlayHud.bar, dial, alpha: CGFloat(alpha)) }
-    }
-    .frame(width: TVPlayHud.box.width * TVPlayHud.scale, height: TVPlayHud.box.height * TVPlayHud.scale)
   }
 }
 
@@ -226,7 +209,12 @@ struct TVCheckCard: View {
       VStack(spacing: 24) {
         TimelineView(.animation) { context in
           let _ = context.date
-          TVMeter(dial: play.checkDial(at: TVPlay.now()) ?? LatencyCheck.dial(arm: LatencyCheck.tune.from), alpha: 1)
+          let frame = play.checkFrame(at: TVPlay.now())
+          Canvas { context, _ in
+            context.withCGContext {
+              HandOverlay.draw(in: $0, at: HandOverlay.Place(x: 230, y: 230, k: 1.25), pose: .swinging(frame), words: .selected)
+            }
+          }.frame(width: 460, height: 460)
         }
         Text(TVPlayWords.checkClick).font(bigDisplay(36)).foregroundStyle(.white)
           .shadow(color: .black.opacity(0.5), radius: 3, y: 1)

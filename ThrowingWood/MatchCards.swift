@@ -634,7 +634,7 @@ struct MatchScreen: View {
       // under the throw's steps while they show at its left (lookParts), and under the
       // away line and the watchers' faces
       let lines = underFoot.map { CGRect(x: whole.minX, y: whole.minY, width: whole.width, height: max(1, $0 - whole.minY)) }
-      let band = WideLayout.verdictBand(whole, under: stepsShown(n) ? tallSteps : lines)
+      let band = WideLayout.verdictBand(whole, under: lines)
       captions(n, room: band.size)
         .frame(maxWidth: .infinity, maxHeight: band.height, alignment: .top)
         .padding(.top, band.minY - whole.minY)
@@ -653,22 +653,6 @@ struct MatchScreen: View {
     model.replay == nil && n.kind != "raise" && n.kind != "punish" && !pitch.raiseShowing && !pitch.wideOn
   }
 
-  /// The throw's steps show while this player's throw is aimed and nothing is said over it:
-  /// not under the turn's cue, which stands where they do (on the web the cue covers them).
-  private func stepsShown(_ n: MatchNeed) -> Bool {
-    pitch.showsSteps && pitch.canAim && pitch.acceptsInput && !playing && model.result == nil && pitch.held == nil
-      && !pitch.standHeld && !pitch.cueShows && trayShown(n)
-  }
-
-  /// The steps' column upright (MatchLook.tall), nil where it is too narrow to show.
-  /// They go under the away line and the watchers' faces while those stand under the strip.
-  private var tallSteps: CGRect? {
-    let t = MatchLook.tall(
-      size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom,
-      cornerFoot: underFoot)
-    return t.steps.width >= 100 ? t.steps : nil
-  }
-
   /// A watcher's emote button upright in the wide view, under the view's own button (the
   /// web's); the thrower's view has it at the tray's end.
   @ViewBuilder private var watcherEmote: some View {
@@ -684,29 +668,19 @@ struct MatchScreen: View {
   @ViewBuilder private func lookParts(_ n: MatchNeed) -> some View {
     // upright in the throw tray (MatchLook.tall), on its side in the rail (MatchLook.wide:
     // the steps a row at its top, only on a screen tall enough)
-    let parts: (steps: CGRect?, emote: CGRect) = {
-      if screen.wide {
-        let w = model.wideLook(size: screen.size, safe: screen.safe)
-        return (w.steps, w.emote)
-      }
-      let t = MatchLook.tall(
-        size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom)
-      return (tallSteps, t.emote)
-    }()
+    let emoteFrame: CGRect = screen.wide
+      ? model.wideLook(size: screen.size, safe: screen.safe).emote
+      : MatchLook.tall(
+        size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom).emote
     ZStack(alignment: .topLeading) {
       Color.clear
-      if stepsShown(n), let steps = parts.steps {
-        ThrowSteps(now: model.throwStep ?? "throw", row: screen.wide)
-          .frame(width: screen.wide ? steps.width : nil, alignment: .topLeading)
-          .offset(x: steps.minX, y: steps.minY)
-      }
       if trayShown(n), let emotes = model.emotes, model.emoteMay {
         EmoteButton(
           model: model, emotes: emotes, round: true,
           tapped: { if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } } }
         )
-          .frame(width: parts.emote.width, height: parts.emote.height)
-          .offset(x: parts.emote.minX, y: parts.emote.minY)
+          .frame(width: emoteFrame.width, height: emoteFrame.height)
+          .offset(x: emoteFrame.minX, y: emoteFrame.minY)
       } else if !screen.wide, (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput, model.replay == nil,
         let emotes = model.emotes, model.emoteMay {
         // the raising panel has the foot: under the strip, as on the web

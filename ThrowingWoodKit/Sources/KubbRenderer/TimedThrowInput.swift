@@ -109,17 +109,16 @@ public struct TimedThrowInput: Equatable, Sendable {
         stroke = s
         return .swing
       case .early, .pull:
-        end(Last(words: TimedThrow.words(.early, offMs: nil), back: 0, stop: nil, at: now))
+        end(Last(words: nil, back: 0, stop: nil, at: now, miss: .start))
         return .letDown(contact: contact)
       }
     }
     let r = s.release(at: time)
     guard case .thrown(let back, let at) = r else {
-      end(Last(words: TimedThrow.words(r, offMs: nil), back: s.back, stop: nil, at: now))
+      end(Last(words: nil, back: s.back, stop: nil, at: now, miss: r == .late ? .missedRelease : .soon))
       return .letDown(contact: contact)
     }
-    let off = s.offMs(stop: at, releaseLo: dial.releaseLo, releaseHi: dial.releaseHi)
-    end(Last(words: TimedThrow.words(r, offMs: off), back: s.back, stop: at, at: now))
+    end(Last(words: nil, back: s.back, stop: at, at: now))
     return .thrown(back: back, stop: dial.timedSampleStop(at), contact: contact)
   }
 
@@ -132,7 +131,7 @@ public struct TimedThrowInput: Equatable, Sendable {
       return contact
     }
     guard let s = stroke, let contact, s.late(at: time) else { return nil }
-    end(Last(words: TimedThrow.words(.late, offMs: nil), back: s.back, stop: nil, at: now))
+    end(Last(words: nil, back: s.back, stop: nil, at: now, miss: s.phase == .descent ? .missedPower : .missedRelease))
     return contact
   }
 
@@ -159,11 +158,22 @@ public struct TimedThrowInput: Equatable, Sendable {
 
   // MARK: What is drawn
 
+  /// The hand's swing now, on every engine: a 3.x stroke is drawn as the hand too, on that
+  /// engine's own marks (Jamie, 2026-12-26: "make sure the new throwing hand visual is used
+  /// always"; the web's Game.handLook).
+  public func frame(at time: TimeInterval, dial: DialState) -> HandThrow.Frame? {
+    if let hand { return hand.frame(at: time) }
+    guard let s = stroke, let timing = HandTiming(dial, s) else { return nil }
+    let down = s.phase == .descent
+    return HandThrow.Frame(timing: timing, step: down ? .power : .release, arm: s.arm(at: time), back: down ? 0 : s.back,
+                           guided: false, atMark: false)
+  }
+
   /// The button's words while the ring runs or the last tap's words still show (POWER,
   /// RELEASE, TOO EARLY, the timing); nil: the button's own words.
   public func buttonWords(now: TimeInterval) -> String? {
     if let step = hand?.step { return HandWords.selected.button(step) }
-    if let s = stroke { return s.phase == .descent ? gameText("POWER") : gameText("RELEASE") }
+    if let s = stroke { return HandWords.selected.button(s.phase == .descent ? .power : .release) }
     if let last, let words = last.words, now - last.at < ThrowHud.tune.words { return words }
     return nil
   }

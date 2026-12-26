@@ -127,6 +127,9 @@ import Testing
     #expect(claim(123000, attacker: "A") == nil)
     #expect(claim(123000) == .overdue(n: 3, seq: 42, side: "B"))
     #expect(claim(123001, kind: "variant") == .overdue(n: 3, seq: 42, side: "B"))
+    // nobody attacks before the throw for first is decided
+    #expect(claim(123000, kind: "togo", attacker: "A") == .overdue(n: 3, seq: 42, side: "B"))
+    #expect(claim(122999, kind: "togo") == nil)
   }
 
   @Test func switchingRoomsKeepsOneCoverWithNewBoardIdentities() throws {
@@ -378,16 +381,13 @@ import Testing
       let snapshot = try #require(try save.read())
       try current.restore(snapshot, save: save)
       #expect(current.engine.minor == minor)
-      #expect(!current.throwsHand)
-      #expect(current.showsSteps)
+      #expect(current.dial.timing == nil)
       try current.resign()
       try current.finishFlight()
       #expect(current.need?.kind == "over")
       #expect(try !save.holdsUnfinished())
       try current.practice()
       #expect(current.engine.minor == "4.1")
-      #expect(current.throwsHand)
-      #expect(!current.showsSteps)
       #expect(current.dial.timing != nil)
     }
   }
