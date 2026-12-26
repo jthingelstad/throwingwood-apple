@@ -36,17 +36,17 @@ The lawn game, in your hand
 ## iPhone and iPad, 4.0.0
 
 The 4.0 text, led by the four games (Jamie, 2026-12-25: "This 4.0 release is all modes!!").
-Nothing here has been entered in App Store Connect. What 3.2.0 and 3.3.0 said is in git.
+Entered in App Store Connect on 2026-12-26. What 3.2.0 and 3.3.0 said is in git.
 
 ### Promotional text
 
-170 · 158 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+170 · 158 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 
 Four games now, in seven languages. Baseball Kubb, Speed Kubb and Power Kubb join Kubb, with a new three-tap throw. Play a bot or a friend. No account needed.
 
 ### Description
 
-4,000 · 3,149 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 3,149 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 **Check:** Power Kubb is labelled Preview in the app (Jamie, 2026-12-26), and this text says its moves may change without using the word. The Mac is named: true once the Mac version is on sale.
 
 Four games. One throw. Kubb: Throwing Wood puts the lawn game in your hand, and now there are four ways to play it.
@@ -79,13 +79,13 @@ Names are made from the game's own words, or typed by a signed-in player and che
 
 ### Keywords
 
-100 · 100 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+100 · 100 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 
 `kubb,lawn game,baton,viking chess,backyard,throw,multiplayer,baseball,race,party,friends,family,bots`
 
 ### What's New in 4.0.0
 
-4,000 · 2,007 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 1,990 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 **Check:** "Played before? All four are open" rests on a throw made before 4.0, or games on the account. Confirm it by updating a 3.3 install. The Mac paragraph is true only once the Mac version is on sale.
 
 Four games now! Kubb is still where you start, and three more use the same wood and the same throw.
@@ -114,11 +114,11 @@ Now on the Mac. The whole game, with a mouse, a trackpad or the keyboard, and th
 
 Apple TV is now the pitch for the whole room. Scan its code and throw from your phone.
 
-Kubb still plays with friends on 3.2 and 3.3. The other games need 4.0 or a browser.
+Playing with friends? Everyone needs the new version, or a browser.
 
 ### Notes for App Review
 
-4,000 · 2,883 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 2,883 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 **Check:** Walk through every step on the build that is submitted, signed out and signed in.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. Version 4.0 adds three more games and a new way to throw.
@@ -145,21 +145,19 @@ Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/priva
 
 ## Mac, 4.0.0
 
-The Mac's first App Store version. The macOS record in App Store Connect still says 3.2.0
-and holds the iPhone's 3.2 promotional text, keywords and review notes, no description and
-no build. Nothing below has been entered there. What the release still needs is
-[MAC-RELEASE.md](MAC-RELEASE.md). The name and subtitle are the app's, shared with the
-other platforms.
+The Mac's first App Store version. Entered in App Store Connect on 2026-12-26. The name and
+subtitle are the app's, shared with the other platforms. What the release needed is in
+[MAC-RELEASE.md](MAC-RELEASE.md).
 
 ### Promotional text
 
-170 · 169 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+170 · 169 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 
 Four games on your Mac: Kubb, Baseball Kubb, Speed Kubb and Power Kubb. Aim with the mouse or the keys, and throw on three clicks. Play a bot, or send a friend the link.
 
 ### Description
 
-4,000 · 3,374 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 3,374 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 **Check:** Confirm a paired controller on the signed build before the text names it. The word Preview is left out on purpose, as on the iPhone.
 
 Four games. One throw. Kubb: Throwing Wood puts the lawn game on your Mac, and there are four ways to play it.
@@ -194,13 +192,13 @@ Names are made from the game's own words, or typed by a signed-in player and che
 
 ### Keywords
 
-100 · 96 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+100 · 96 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 
 `kubb,lawn game,baton,viking chess,backyard,throw,multiplayer,baseball,race,party,controller,bots`
 
 ### What's New in 4.0.0
 
-4,000 · 493 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 493 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 **Check:** Apple does not offer this field for a platform's first version. Kept for TestFlight, or drop it.
 
 Kubb: Throwing Wood comes to the Mac, with four games: Kubb, Baseball Kubb, Speed Kubb and Power Kubb.
@@ -211,7 +209,7 @@ Play the bots or your friends, with or without an account. Sign in to use the sa
 
 ### Notes for App Review
 
-4,000 · 3,116 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 3,116 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 **Check:** Walk through every step on the build that is submitted, signed out and signed in.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. This is its first version for the Mac. It is a Mac Catalyst app with the same account and online pitches as the iPhone and iPad app.
@@ -240,17 +238,17 @@ Help: https://throwingwood.com/support/  Privacy: https://throwingwood.com/priva
 
 The TV is a different app in 4.0: it opens on a pitch the room scans, and it has no sign-in, pitch
 list or chips. Every sentence of the 3.2 text about signing the TV in or hosting is gone.
-Nothing here has been entered in App Store Connect.
+Entered in App Store Connect on 2026-12-26.
 
 ### Promotional text
 
-170 · 167 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+170 · 167 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 
 Your TV is the pitch. Scan the code, take a place and throw from your phone, with no app or account needed. Four games: Kubb, Baseball Kubb, Speed Kubb and Power Kubb.
 
 ### Description
 
-4,000 · 1,703 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 1,703 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 
 Your TV is the pitch, and everyone's phone throws the wood.
 
@@ -280,13 +278,13 @@ No ads, no tracking.
 
 ### Keywords
 
-100 · 98 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+100 · 98 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 
 `kubb,lawn game,party game,living room,viking chess,backyard,multiplayer,family,baseball,race,couch`
 
 ### What's New in 4.0.0
 
-4,000 · 820 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 795 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 
 Your TV is the pitch now. It opens with a big code: scan it with a phone, take a place and throw from the phone. Nobody needs the app or an account.
 
@@ -302,11 +300,11 @@ Play on the TV itself with the Siri Remote or a game controller, with the new th
 
 The TV no longer needs signing in, so that is gone. Your account, chips and badges are on your phone.
 
-Kubb still works with phones on 3.2 and 3.3. The other games need 4.0 or a browser.
+Phones need the new version of the app, or just a browser.
 
 ### Notes for App Review
 
-4,000 · 1,493 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 1,493 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
 **Check:** Walk through every step on the build that is submitted, signed out and signed in.
 
 Kubb: Throwing Wood on Apple TV is the pitch for a room. The TV shows the match, and the players throw from their own phones. There is no sign-in on the TV.
