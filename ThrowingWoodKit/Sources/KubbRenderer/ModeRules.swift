@@ -1,3 +1,18 @@
+import CoreGraphics
+
+/// Power Kubb's Earn beside Spend: on a page wide enough for two of the web's 270 px columns (a
+/// phone on its side), never on its 600 px card. A television's card is wide and cannot scroll.
+enum RulesColumns {
+  #if os(tvOS)
+    static let television = true
+  #else
+    static let television = false
+  #endif
+  static func two(card: Bool, width: CGFloat, television: Bool = television) -> Bool {
+    television || !card && width >= 600
+  }
+}
+
 #if os(iOS) || os(tvOS)
 import ImageIO
 import KubbPitch
@@ -11,7 +26,7 @@ public struct ModeRules<Go: View>: View {
   let id: String
   let card: Bool
   @ViewBuilder let go: Go
-  @State private var tall: CGFloat = 0
+  @State private var size: CGSize = .zero
 
   /// `card`: there is room for one (the web's 700 by 600).
   public init(id: String, card: Bool, @ViewBuilder go: () -> Go) {
@@ -74,11 +89,11 @@ public struct ModeRules<Go: View>: View {
       ScrollView {
         rules.padding(.horizontal, id == "power" ? 18 : 16).padding(.vertical, 14)
           .frame(maxWidth: .infinity, alignment: .leading)
-          .onGeometryChange(for: CGFloat.self, of: \.size.height) { tall = $0 }
+          .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
       }
       .scrollBounceBehavior(.basedOnSize)
       // a card is as high as its rules, where they fit
-      .frame(maxHeight: card ? max(tall, 1) : .infinity)
+      .frame(maxHeight: card ? max(size.height, 1) : .infinity)
       go.padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 16)
     }
     .foregroundStyle(Color.setupInk)
@@ -92,7 +107,7 @@ public struct ModeRules<Go: View>: View {
   @ViewBuilder private var rules: some View {
     switch id {
     case "baseball": BaseballRules(innings: ModeSetupCard.innings())
-    case "power": PowerRules(columns: card)
+    case "power": PowerRules(columns: RulesColumns.two(card: card, width: size.width))
     default: SpeedRules()
     }
   }
