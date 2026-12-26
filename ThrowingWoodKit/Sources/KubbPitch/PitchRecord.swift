@@ -204,14 +204,15 @@ extension AccountAPI {
     }
   }
   /// Whether a typed code names a pitch, any mode's: it has a record, or is a house's, which
-  /// has none. An api that does not answer says yes, and the pitch itself has the last word.
+  /// has none. A pitch from before 3.0 has none either: its link opens it, a typed code does
+  /// not. An api that does not answer says yes, and the pitch itself has the last word.
   public func knows(code: String) async -> Bool {
     do {
       _ = try await send("pitch/\(code)", query: [URLQueryItem(name: "variant", value: "any")], notFound: "no-pitch")
       return true
     } catch let error as PitchError where error.code == "no-pitch" {
       guard let houses = try? await pitchList(PitchListQuery(filter: .house)) else { return true }
-      return houses.pitches.contains { $0.code == code }
+      return houses.pitches.contains { PitchList.sameHouse($0.code, code) }
     } catch { return true }
   }
   /// `GET account/pitches`: the pitches the player made, plays on and follows, the most

@@ -375,11 +375,15 @@ struct TabPage<Action: View, Content: View>: View {
         content()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .padding(.top, 4)
-          .background(Color.woodPaper)
-          .clipShape(shape)
-          .overlay(
+          // off the screen's sides and foot, as in a browser: a phone on its side has no bar there
+          .background { Color.woodPaper.ignoresSafeArea(edges: [.horizontal, .bottom]) }
+          .mask { shape.ignoresSafeArea(edges: [.horizontal, .bottom]) }
+          .overlay {
             shape.strokeBorder(Color.woodInk, lineWidth: TW.line)
-              .padding(EdgeInsets(top: 0, leading: -TW.line, bottom: -TW.line, trailing: -TW.line)))
+              .padding(EdgeInsets(top: 0, leading: -TW.line, bottom: -TW.line, trailing: -TW.line))
+              .ignoresSafeArea(edges: [.horizontal, .bottom])
+              .allowsHitTesting(false)
+          }
       }
     }
   }

@@ -340,6 +340,14 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
   }
 }
 
+public enum PitchList {
+  /// The list names one copy of each house, the one a newcomer should open: any copy is the
+  /// house's twelve letters, and two more past the first (the web's `sameHouse`).
+  static func sameHouse(_ listed: String, _ code: String) -> Bool {
+    listed == code || ((code.count == 12 || code.count == 14) && listed.prefix(12) == code.prefix(12))
+  }
+}
+
 /// The list's answer, checked: rows the screen cannot use are dropped, never the answer.
 public struct PitchListPage: Equatable, Sendable {
   public var pitches: [PitchRow]
