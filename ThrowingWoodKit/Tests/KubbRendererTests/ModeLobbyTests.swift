@@ -42,7 +42,7 @@ import Testing
 
   private func room(_ fake: FakePitch, _ id: String, _ name: String, _ variant: String, innings: Int = 6,
                     watch: Bool = false, asGuest: Bool = false, kept: Kept? = nil) async throws -> BaseballPitch {
-    let source = try EngineCatalog.development()
+    let source = EngineCatalog.bundled
     let keeper = CardKeeper(ask: { _, _ in ("tw1.\(name).snow.SE", Date().addingTimeInterval(3600)) })
     _ = await keeper.ensure()
     var timing = PitchClient.Timing()

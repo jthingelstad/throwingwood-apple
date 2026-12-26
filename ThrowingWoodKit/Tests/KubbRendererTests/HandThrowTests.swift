@@ -56,11 +56,9 @@ import Testing
     return fixture.strokes
   }
 
-  /// The 3.x Practice dial does not opt in. Only supply timing from the
-  /// shared 4.x fixture, keeping all the old dial's unrelated bands.
+  /// The Practice dial with the shared fixture's timing.
   private func make(_ row: Fixture.Stroke) throws -> HandThrow {
     var dial = try PracticePitch(appVersion: "test").dial
-    #expect(HandThrow(dial: dial) == nil)
     #expect(dial.deadDeg == row.deadDeg)
     dial.timing = row.timing
     return try #require(HandThrow(dial: dial, guided: row.guided, lag: row.lagMs / 1000))

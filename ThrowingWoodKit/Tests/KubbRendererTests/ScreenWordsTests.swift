@@ -69,7 +69,7 @@ import Testing
     }
   }
 
-  /// About, Baseball's maker, and an app told to update (the web says to reload), in every language.
+  /// About, its credits, and an app told to update (the web says to reload), in every language.
   @Test func aboutAndTheUpdateLineAreInEveryLanguage() {
     let words = ScreenWords()
     ScreenWords.$shared.withValue(words) {
@@ -82,10 +82,26 @@ import Testing
       for (language, title, credit, update) in said {
         words.use(language)
         #expect(AboutWords.title == title)
-        #expect(AboutWords.credit == credit)
+        #expect(AboutWords.blocks.contains { $0.plain.contains(credit) })
         #expect(RefusalWords.start(PitchError("options"))?.hasPrefix(update) == true)
       }
     }
+  }
+
+  /// The credits are the web's in every language the app speaks: as many blocks, the same links.
+  @Test func aboutsCreditsAreInEveryLanguage() throws {
+    let english = try #require(AboutBlock.languages["en"])
+    let links = { (blocks: [AboutBlock]) in blocks.map { $0.parts.compactMap(\.href) } }
+    #expect(english.first?.kind == .lede)
+    #expect(links(english).joined().count > 20)
+    for language in GameLanguage.allCases {
+      let blocks = try #require(AboutBlock.languages[language.rawValue])
+      #expect(blocks.map(\.kind) == english.map(\.kind))
+      #expect(links(blocks) == links(english))
+      #expect(blocks.contains { $0.plain.contains("Tom Keekley") })
+    }
+    #expect(AboutWords.sections.flatMap { $0 } == AboutWords.blocks)
+    #expect(AboutWords.sections.dropFirst().allSatisfy { $0.first?.kind == .heading })
   }
 
   /// "Throw" over Easy, Standard and Hard is a noun; the step on the dial is a verb.

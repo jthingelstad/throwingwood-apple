@@ -40,7 +40,10 @@ import Testing
     #expect(me["engines"]?.items.compactMap(\.string) == [Engine.newest, Self.old])
     // engine 3.0.3: the whole version and the botNames mark (kubb-engine docs/CLIENTS.md)
     #expect(Engine.majorMinor(me["engine"]?.string) == Engine.newest && me["engine"]?.string?.hasSuffix("+engines") == true)
-    #expect(me["features"]?.items.compactMap(\.string) == ["botNames"])
+    // the names, and every additional game with its rules' number (kubb-engine docs/PITCH.md)
+    let features = try #require(me["features"]).items.compactMap(\.string)
+    #expect(features.contains("botNames") && features.contains("resignNow"))
+    #expect(["baseball", "power", "speed"].allSatisfy { mode in features.contains { $0.hasPrefix("variant:\(mode):") } })
     // only the newest is started until a match asks for the older
     #expect(p.engines.loaded == [Engine.newest])
   }
@@ -220,57 +223,5 @@ import Testing
     #expect(meta["players"]?["B"]?.items.first?["name"]?.string == Self.themed)
     #expect(meta["players"]?["A"]?.items.first?["name"]?.string == Self.themed)
     #expect(sentNames(fake, "Native_Member").last == Self.themed)
-  }
-}
-
-extension TwoEnginesTests {
-  @Test func replayTheWebTransitionOnBothBundledEngines() throws {
-    let url = try #require(Bundle.module.url(forResource: "pitch-transition", withExtension: "json", subdirectory: "Fixtures"))
-    let fixture = try JSONNode.parse(String(contentsOf: url, encoding: .utf8))
-    let engines = try EngineShelf(appVersion: "0.0-test")
-    let setup = try #require(fixture["start"]?.raw.text)
-    let games = try #require(fixture["games"]?.items)
-    #expect(games.compactMap { $0["minor"]?.string } == ["3.2", "3.3"])
-    for game in games {
-      let minor = try #require(game["minor"]?.string)
-      let engine = try engines.engine(minor)
-      _ = try engine.call("new", json: setup)
-      #expect(try engine.hash() == game["initial"]?.string)
-      let actions = try #require(game["actions"]?.items)
-      #expect(actions.count == 2)
-      for step in actions {
-        let action = try #require(step["action"]?.raw.text)
-        let out = try JSONNode.parse(engine.call("apply", json: action))
-        #expect(try engine.hash() == step["hash"]?.string)
-        #expect(out["need"]?["turn"]?.int == step["turn"]?.int)
-        #expect(out["need"]?["side"]?.string == step["side"]?.string)
-      }
-    }
-  }
-
-  @Test func mixedRoomResumesOneLostAcknowledgementWithALateWatcher() async throws {
-    let fake = FakePitch()
-    let host = try await player(fake, "Native_Member")
-    defer { host.close() }
-    try await host.joinTeam("A")
-    let older = try await seat(
-      host, fake, "Guest_Old",
-      me: [("name", .string("Lucky Larch")), ("engine", .string("3.2+engines")), ("engines", .array([.string("3.2")]))],
-      side: "B")
-    defer { older.close() }
-    #expect(try await host.start(seed: 1001, at: startAt))
-    #expect(host.engine.minor == "3.2")
-    let link = try #require(fake.links(of: "Native_Member").last)
-    link.deaf = true
-    let first = try #require(try honestThrow(host))
-    #expect(try await host.take(first))
-    try await eventually { fake.match?.seq == 1 }
-    link.drop()
-    let watcher = try await player(fake, "Member_W1", observing: true)
-    defer { watcher.close() }
-    try await eventually { host.pitch.status == .open && host.outstanding.isEmpty && watcher.sequence == 1 }
-    #expect(fake.match?.acts.count == 1)
-    #expect(watcher.engine.minor == "3.2")
-    #expect(try host.engine.hash() == watcher.engine.hash())
   }
 }

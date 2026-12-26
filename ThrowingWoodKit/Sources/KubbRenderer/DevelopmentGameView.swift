@@ -2354,7 +2354,7 @@ private struct HandInfo: Equatable {
 
   func replay(_ mode: HandGame.Mode) throws {
     guard let solo, !solo.active, let match = solo.save(mode).finishedMatch() else { return }
-    let player = try SoloReplay(match: match, appVersion: version, catalog: .development())
+    let player = try SoloReplay(match: match, appVersion: version, catalog: .bundled)
     replaying = try HandGame(appVersion: version, defaults: solo.defaults, directory: solo.directory, replay: player)
   }
 

@@ -57,30 +57,21 @@ import Testing
     }
   }
 
-  /// The unfinished match goes on where it stopped, on the engine it began on, and can
-  /// be finished; the one finished before it still replays.
-  @Test(arguments: ["3.2", "3.3"]) func theMatchGoesOn(_ version: String) throws {
+  /// 4.0 carries 4.1 alone (Jamie, 2026-12-26: "Drop both, then upload"): their matches are
+  /// old matches. Neither the unfinished one nor the finished one's replay opens, and once
+  /// dropped a new match is kept in their place.
+  @Test(arguments: ["3.2", "3.3"]) func theirMatchIsAnOldMatch(_ version: String) throws {
     try kept(version) { _, save in
       let snapshot = try #require(try save.read())
-      #expect(try save.holdsUnfinished())
-      let trail = try #require(save.readTrail()?.trail)
       let app = try PitchSession(appVersion: "4.0.0")
-      try app.restore(snapshot, save: save)
-      #expect(app.engine.minor == version && app.dial.timing == nil)
-      #expect(app.trailComplete && !trail.entries.isEmpty)
-      #expect(try app.engine.hash() == trail.lastHash)
-      try app.resign()
-      if app.playing { try app.skipPlayback() }
-      #expect(app.need?.kind == "over")
-      let finished = try #require(save.finishedMatch())
-      #expect(finished.complete && finished.entries.count > trail.entries.count)
-      #expect(Engine.majorMinor(finished.engine) == version)
-    }
-    try kept(version) { _, save in
+      #expect(throws: OldMatch(engine: version)) { try app.restore(snapshot, save: save) }
+      #expect(VersionWords.oldKept(snapshot) == VersionWords.oldSave)
       let before = try #require(save.finishedMatch())
-      #expect(before.complete && before.winner == "B")
-      let replay = try SoloReplay(match: before, appVersion: "4.0.0")
-      #expect(replay.board.engine.minor == version)
+      #expect(throws: OldMatch(engine: version)) { try SoloReplay(match: before, appVersion: "4.0.0") }
+      save.dropOld(engine: version)
+      #expect(try save.read() == nil)
+      try app.startSolo(name: "Mighty Maple", selections: [:], throw: "easy", save: save, seed: 41)
+      #expect(PitchSession.engineOf(try #require(try save.read())) == Engine.newest)
     }
   }
 }

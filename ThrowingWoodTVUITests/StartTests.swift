@@ -31,7 +31,7 @@ final class StartTests: XCTestCase {
     XCTAssertTrue(eventually(5) { automatic.isSelected })
   }
 
-  /// About, at the foot of Settings: the name, the version and Baseball's credit.
+  /// About, at the foot of Settings: the name, the version and the credits, down to the last with the remote.
   @MainActor func testAboutOpensFromTheFootOfSettings() {
     let app = tvApp()
     app.launchArguments = ["-AppleLanguages", "(en)"]
@@ -43,7 +43,9 @@ final class StartTests: XCTestCase {
     select(about, in: app)
     XCTAssertTrue(app.staticTexts["about-name"].waitForExistence(timeout: 10), "About opens")
     XCTAssertTrue(app.staticTexts["about-version"].exists)
-    XCTAssertEqual(app.staticTexts["about-credit"].label, "Baseball Kubb was created by Andy Terveer.")
+    let last = app.descendants(matching: .any)["about-part-6"]
+    for _ in 0..<8 where !last.hasFocus { XCUIRemote.shared.press(.down) }
+    XCTAssertTrue(last.hasFocus && last.label.contains("Kubb Engine"), "the remote reaches the last part")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(eventually(10) { !app.staticTexts["about-name"].exists && about.exists }, "Menu goes back to Settings")
   }
