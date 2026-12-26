@@ -395,6 +395,11 @@ public enum LobbyEntry: Identifiable, Equatable {
             name: name, short: short, face: faceOf(id, level: p["level"]?.string) ?? .guest,
             kind: id == you ? .me : .member(id: id ?? "", card: card)))
       }
+      // the bot that took a side nobody sat on is in the match's `cpu` alone
+      if ps.isEmpty, m?["cpu"]?.string == side {
+        out.people[side, default: []].append(
+          EndPerson(name: SeatWords.botName(faceBotLevel), face: .bot(level: faceBotLevel), kind: .bot(level: faceBotLevel)))
+      }
       out.names[side] = matchSideName(side)
     }
     if observing { out.me = nil }
