@@ -4,6 +4,7 @@ import XCTest
 @MainActor final class SceneTilesTests: XCTestCase {
   private func options(accessibilitySize: Bool = false) -> XCUIApplication {
     let app = XCUIApplication()
+    app.launchEnvironment["HOME_MODE"] = "kubb" // whatever an earlier test left on this simulator
     // PLAY A BOT opens on the scene picker (scene first, 2.1.2): its nine tiles in
     // one flat grid
     app.launchEnvironment["MATCH_REVIEW"] = "scenes"

@@ -11,9 +11,14 @@ tested engine and commit. The script checks the release checkout three times (be
 suite, after it and after the archive), so do not touch that checkout while it runs: no
 pull, checkout, edit or new file there. Merging pull requests to main meanwhile is fine;
 the commit is pinned.
-The full suite is locked and recorded in `build/testflight/shared/<commit>/` with its
-log digest, toolchain and SDKs. A failed or interrupted check leaves no passing record.
+The full suite is locked and recorded in `build/testflight/shared/<tree>/` of the main
+checkout with its log digest, toolchain and SDKs. It belongs to the files, not the commit, so it can
+run on a release pull request while CI does, from a worktree at that commit
+(`scripts/check-release.py`), and the release from main reuses it after a rebase merge. A failed or interrupted check leaves no passing record.
 To force a fresh suite run `python3 scripts/check-release.py "$(git rev-parse HEAD)" --fresh`.
+On a Mac with 48 GB, `LOCAL_CHECK_WORKERS=3` in front of either command shares the screen tests
+over five simulators at once, three for the phone and two for the Apple TV. A failed lane is
+printed when it fails, and the others go on.
 The platform flags still work alone. Check the upload records and processing state before
 promotion. Submissions, tester changes and releases remain separate decisions.
 
@@ -118,6 +123,10 @@ App Store Connect processing separately. Submitting for review is a separate ste
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 4.0.0 build 1041 (2026-12-26)**: iPhone and iPad, Apple TV and the Mac, all from
+  `d50f5bca` (engine 4.1.7 alone), after one full release suite with Apple TV's tests required. What
+  to Test set, added to the Beta group and submitted to Beta App Review at 12:04 PM (iPhone and
+  iPad, Apple TV) and 12:10 PM Central (the Mac), at the owner's word. There is no 1040.
 - **TestFlight 4.0.0 build 1039 (2026-12-26)**: iPhone and iPad, Apple TV and the Mac, all from
   `c2a8d0f7` (engine 4.1.6, with 3.3.4 and 3.2.2 beside it), after one full release suite. What to
   Test set; in the Internal group only. It has the aim, zoom circle and hand fixes, and not the

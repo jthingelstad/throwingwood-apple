@@ -11,6 +11,7 @@ import XCTest
                       modeBadges: Bool = false, linked: String? = nil, more: [String: String] = [:],
                       arguments: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
+    app.launchEnvironment["HOME_MODE"] = "kubb" // whatever an earlier test left on this simulator
     app.launchArguments += arguments
     app.launchEnvironment["SOCIAL"] = social
     app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"

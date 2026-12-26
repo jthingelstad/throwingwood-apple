@@ -16,7 +16,7 @@ import XCTest
     }
 
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
-    app.launchEnvironment = [
+    app.launchEnvironment = ["HOME_MODE": "kubb",
       "SOCIAL": "accounts", "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1",
       "KEPT_MATCH_REVIEW": own.uuidString,
     ]
