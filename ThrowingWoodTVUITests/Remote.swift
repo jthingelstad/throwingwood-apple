@@ -44,7 +44,7 @@ import XCTest
 /// goes nowhere (the gear above the left column, Enter a code below the rows), it goes
 /// across first.
 @MainActor func focus(_ app: XCUIApplication, on target: XCUIElement, tries: Int = 40) -> Bool {
-  var last: CGRect?
+  var last: CGRect?, before: CGRect?
   let screen = app.frame, ways: [XCUIRemote.Button] = [.down, .up, .right, .left]
   for i in 0..<tries {
     if focused(target, in: app) { return true }
@@ -61,7 +61,9 @@ import XCTest
       continue
     }
     let b = target.frame
-    let stuck = a == last
+    // no further up or down, or up and down between the same two: the way is across
+    let stuck = a == last || a == before
+    before = last
     last = a
     let dy = b.midY - a.midY, dx = b.midX - a.midX
     let across = abs(dx) > max(a.width, b.width) / 2
