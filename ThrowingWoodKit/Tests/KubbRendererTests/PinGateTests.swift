@@ -98,7 +98,10 @@ private func quick() -> PitchClient.Timing {
     for _ in 0..<4 { gate.press(.delete) }
     gate.press(.delete)
     #expect(gate.digits.isEmpty && gate.spokenValue == "Empty")
+    type(gate, "1111")
+    // a number typed over a PIN that was wrong starts it over
     type(gate, "4071")
+    #expect(gate.digits == "4071")
     gate.join()
     try await soon { guest.stage == .lobby }
     #expect(guest.pinGate == nil && guest.pinOn)

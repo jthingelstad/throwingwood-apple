@@ -162,7 +162,7 @@
 "A pitch" = "En plan";
 "A pitch that is different at the end of the match from the start." = "En plan som ser annorlunda ut i slutet av matchen än i början.";
 "A pitch with a PIN" = "En plan med PIN-kod";
-"A pitch with a PIN opens from its link or #tag. Ask its maker." = "Öppna en plan med PIN-kod via länken eller #taggen. Fråga den som skapat planen.";
+"A pitch with a PIN opens from its link. Ask its maker." = "Öppna en plan med PIN-kod via länken. Fråga den som skapat planen.";
 "A pitch with friends needs the internet. You can still play a bot or practice." = "Du behöver internet för att spela med vänner. Du kan fortfarande spela mot en bot eller träna.";
 "A pitch with friends needs the internet. You can still play the computer or practice." = "Du behöver internet för att spela med vänner. Du kan fortfarande spela mot datorn eller träna.";
 "A player" = "En spelare";

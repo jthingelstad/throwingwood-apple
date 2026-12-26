@@ -162,7 +162,7 @@
 "A pitch" = "A pitch";
 "A pitch that is different at the end of the match from the start." = "A pitch that is different at the end of the match from the start.";
 "A pitch with a PIN" = "A pitch with a PIN";
-"A pitch with a PIN opens from its link or #tag. Ask its maker." = "A pitch with a PIN opens from its link or #tag. Ask its maker.";
+"A pitch with a PIN opens from its link. Ask its maker." = "A pitch with a PIN opens from its link. Ask its maker.";
 "A pitch with friends needs the internet. You can still play a bot or practice." = "A pitch with friends needs the internet. You can still play a bot or practice.";
 "A pitch with friends needs the internet. You can still play the computer or practice." = "A pitch with friends needs the internet. You can still play the computer or practice.";
 "A player" = "A player";

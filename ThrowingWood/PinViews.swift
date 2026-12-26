@@ -89,7 +89,7 @@ struct PinGateCard: View {
       VStack(alignment: .leading, spacing: 14) {
         ArrivingHead(model: model, scene: gate.scene, name: gate.title, line: gate.line, back: model.home)
         VStack(alignment: .leading, spacing: 8) {
-          Text(PinWords.label).labelStyle().foregroundStyle(Color.woodMuted)
+          Text(PinWords.label).labelStyle().foregroundStyle(Color.woodInk)
           PinBoxes(digits: gate.digits, spoken: gate.spokenValue)
             .modifier(Shake(times: CGFloat(gate.wrongs)))
             .animation(still ? nil : .linear(duration: 0.4), value: gate.wrongs)
@@ -145,12 +145,14 @@ struct PinBoxes: View {
     HStack(spacing: 10) {
       ForEach(0..<4, id: \.self) { i in
         Text(i < typed.count ? String(typed[i]) : " ")
-          .font(displayFont(34, relativeTo: .largeTitle))
-          .frame(width: 56, height: 64)
-          .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-          .overlay(
-            RoundedRectangle(cornerRadius: TW.controlRadius)
-              .strokeBorder(i == typed.count ? Color.woodInk : Color.woodInk.opacity(0.6), lineWidth: TW.line))
+          .font(displayFont(28, relativeTo: .title))
+          .frame(width: 50, height: 58)
+          .background(alignment: .bottom) {
+            // the box the next number goes in
+            if i == typed.count { Color.woodGold.frame(height: 4).padding(TW.line) }
+          }
+          .background(Color.woodField, in: RoundedRectangle(cornerRadius: 6))
+          .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.woodInk, lineWidth: TW.line))
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -172,13 +174,13 @@ struct PinPad: View {
     [nil, .digit(0), .delete],
   ]
   var body: some View {
-    Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+    Grid(horizontalSpacing: 12, verticalSpacing: 12) {
       ForEach(0..<rows.count, id: \.self) { r in
         GridRow {
           ForEach(0..<3, id: \.self) { c in
             if let key = rows[r][c] {
               Button { press(key) } label: { label(key) }
-                .buttonStyle(WoodButton())
+                .buttonStyle(KeyStyle())
                 .accessibilityLabel(key == .delete ? PinWords.delete : name(key))
             } else {
               Color.clear.frame(minHeight: TW.touch).accessibilityHidden(true)
@@ -193,12 +195,22 @@ struct PinPad: View {
   @ViewBuilder private func label(_ key: PinGate.Key) -> some View {
     Group {
       if case .digit(let d) = key {
-        Text(String(d))
+        Text(String(d)).font(displayFont(26, relativeTo: .title2))
       } else {
-        Text(PinWords.deleteKey)
+        Text(PinWords.deleteKey).font(displayFont(16, relativeTo: .body)).lineLimit(1).minimumScaleFactor(0.6)
       }
     }
-    .frame(maxWidth: .infinity, minHeight: TW.touch - 8)
+    .frame(maxWidth: .infinity, minHeight: 56)
+  }
+  /// A key lies flat on the card, unlike the buttons that lead somewhere (the web's `.pin-key`).
+  private struct KeyStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+      let shape = RoundedRectangle(cornerRadius: TW.controlRadius)
+      configuration.label.foregroundStyle(Color.woodInk)
+        .background(configuration.isPressed ? Color.woodInk.opacity(0.15) : Color.woodPaper, in: shape)
+        .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
+        .contentShape(shape)
+    }
   }
   private func name(_ key: PinGate.Key) -> String {
     if case .digit(let d) = key { return String(d) }

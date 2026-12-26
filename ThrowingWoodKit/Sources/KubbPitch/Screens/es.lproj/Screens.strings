@@ -162,7 +162,7 @@
 "A pitch" = "Un campo";
 "A pitch that is different at the end of the match from the start." = "Un campo que cambia entre el inicio y el final de la partida.";
 "A pitch with a PIN" = "Un campo con PIN";
-"A pitch with a PIN opens from its link or #tag. Ask its maker." = "Un campo con PIN se abre con su enlace o #etiqueta. Pide los datos a quien lo creó.";
+"A pitch with a PIN opens from its link. Ask its maker." = "Un campo con PIN se abre con su enlace. Pídeselo a quien lo creó.";
 "A pitch with friends needs the internet. You can still play a bot or practice." = "Para jugar con amigos en un campo necesitas internet. Puedes jugar contra un bot o practicar.";
 "A pitch with friends needs the internet. You can still play the computer or practice." = "Para jugar con amigos en un campo necesitas internet. Puedes jugar contra la computadora o practicar.";
 "A player" = "Un jugador";

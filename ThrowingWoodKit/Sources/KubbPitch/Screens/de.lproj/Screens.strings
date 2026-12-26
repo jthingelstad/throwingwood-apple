@@ -162,7 +162,7 @@
 "A pitch" = "Ein Spielfeld";
 "A pitch that is different at the end of the match from the start." = "Ein Spielfeld, das am Ende anders aussieht als zu Beginn.";
 "A pitch with a PIN" = "Ein Spielfeld mit PIN";
-"A pitch with a PIN opens from its link or #tag. Ask its maker." = "Öffne ein Spielfeld mit PIN über den Link oder das #Tag. Frag den Ersteller.";
+"A pitch with a PIN opens from its link. Ask its maker." = "Öffne ein Spielfeld mit PIN über den Link. Frag den Ersteller.";
 "A pitch with friends needs the internet. You can still play a bot or practice." = "Für ein Spiel mit Freunden brauchst du Internet. Du kannst weiter gegen einen Bot spielen oder üben.";
 "A pitch with friends needs the internet. You can still play the computer or practice." = "Für ein Spiel mit Freunden brauchst du Internet. Du kannst weiter gegen den Computer spielen oder üben.";
 "A player" = "Ein Spieler";

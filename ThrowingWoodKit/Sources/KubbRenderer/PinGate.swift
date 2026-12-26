@@ -24,6 +24,8 @@ import Observation
   /// `wait`: JOIN stays off until then.
   public private(set) var waitUntil: Date?
   private var waitTimer: Task<Void, Never>?
+  /// The four a wrong answer left in the boxes.
+  private var refused = ""
   /// The time it reads and waits on: the system's, or a test's (`KitClock`).
   @ObservationIgnored private let clock: any KitClock
   /// Told the digits when JOIN is pressed (OnlinePitch: `PitchClient.joinWithPin`).
@@ -58,7 +60,10 @@ import Observation
   public func press(_ key: Key) {
     switch key {
     case .delete: if !digits.isEmpty { digits.removeLast() }
-    case .digit(let d): if (0...9).contains(d), digits.count < 4 { digits += String(d) }
+    case .digit(let d):
+      // delete corrects a PIN that was wrong; a number starts it over
+      if !refused.isEmpty, digits == refused { digits = "" }
+      if (0...9).contains(d), digits.count < 4 { digits += String(d) }
     }
     // JOIN stays off until the pitch answers the attempt it has (Codex on #229): a key
     // pressed meanwhile must not let the same PIN go twice and spend the tries
@@ -80,6 +85,7 @@ import Observation
     case .needed: break
     case .wrong:
       said = PinWords.wrong(host)
+      refused = digits
       wrongs += 1
     case .wait:
       let ms = ask.retry ?? 600_000
