@@ -338,8 +338,8 @@ struct BaseballOverlay: View {
   /// A wide screen draws the pitch off its own middle: the words stand over the king (the
   /// web's flashEl).
   private func aside(_ size: CGSize) -> CGFloat {
-    guard size.width > size.height, let king = board.scene.projection(size, board.shownCamera).project(V3(0, 4, 0)) else { return 0 }
-    return king.x - size.width / 2
+    guard let king = board.scene.projection(size, board.shownCamera).project(V3(0, 4, 0)) else { return 0 }
+    return BaseballWords.aside(king: king.x, in: size)
   }
 
   private func words(_ shown: BaseballMoments.Shown) -> BaseballWords {

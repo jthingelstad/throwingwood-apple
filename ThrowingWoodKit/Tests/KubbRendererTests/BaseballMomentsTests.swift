@@ -26,6 +26,15 @@ import Testing
     return (s.events?.list ?? []).compactMap { words(s).flash($0) }.map { [$0.word, $0.sub] }
   }
 
+  @Test func aWordStandsOverTheKingAndNeverLeavesTheScreen() {
+    let tv = CGSize(width: 1920, height: 1080), phone = CGSize(width: 402, height: 874)
+    #expect(BaseballWords.aside(king: 1100, in: tv) == 140)
+    // a close view on a TV: the king far to a side, or out of the picture
+    #expect(BaseballWords.aside(king: 1850, in: tv) == 0)
+    #expect(BaseballWords.aside(king: -700, in: tv) == 0)
+    #expect(BaseballWords.aside(king: 260, in: phone) == 0)
+  }
+
   @Test func eachThrowHasItsWord() throws {
     #expect(try said([["kind": "run", "side": "A", "count": 1]]) == [["Run!", "+1 · 4 this inning"]])
     #expect(try said([["kind": "run", "side": "A", "count": 4]]) == [["4 runs!", "Brave Birch +4"]])

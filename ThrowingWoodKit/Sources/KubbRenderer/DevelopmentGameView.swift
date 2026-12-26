@@ -1310,7 +1310,7 @@ public struct ModeGameView: View {
     return ZStack {
       if !info.ended, let room = shell.room {
         ModeBroadcast(
-          strip: info.strip, power: game.power, throwing: board.need?.side,
+          strip: info.strip, power: game.power, names: info.names, still: !board.playing, throwing: board.need?.side,
           baseball: info.score.map {
             BaseballHeader(score: $0, status: info.title, note: info.detail, first: info.first, names: info.names, tab: info.tab)
           },

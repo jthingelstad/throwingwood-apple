@@ -197,17 +197,6 @@ struct PowerCalls: View {
   @State private var moments = PowerMoments()
   @Environment(\.accessibilityReduceMotion) private var reduced
 
-  /// What tells one action's events from the last's, though they read the same.
-  private struct Key: Equatable {
-    let events: [PowerEvent]
-    let earned, spent: [Int]
-  }
-  private var key: Key {
-    Key(
-      events: power.events?.list ?? [], earned: ["A", "B"].map { power.totals?[$0]?.earned ?? 0 },
-      spent: ["A", "B"].map { power.totals?[$0]?.spent ?? 0 })
-  }
-
   var body: some View {
     GeometryReader { area in
       let size = area.size, box = area.frame(in: .global)
@@ -234,7 +223,7 @@ struct PowerCalls: View {
           let x = max(150, min(size.width - 110, (hand?.x ?? size.width / 2) - 64))
           let y = max(120, min(size.height - under, (hand?.y ?? size.height) - 30))
           TimelineView(.animation(paused: reduced)) { time in
-            armed(id).position(x: x, y: y + 45 + (reduced ? 0 : sin(time.date.timeIntervalSinceReferenceDate * 2.6) * 3))
+            PowerArmed(id: id, moves: power.moves).position(x: x, y: y + 45 + (reduced ? 0 : sin(time.date.timeIntervalSinceReferenceDate * 2.6) * 3))
           }
           .transition(reduced ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
         }
@@ -251,7 +240,7 @@ struct PowerCalls: View {
           }
         }
         if let call = moments.call {
-          called(call, wide: size.width)
+          PowerCalled(call: call, wide: size.width)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
             .padding(.top, shape == .tall ? max(size.height * 0.27, 268) : size.height * (shape == .low ? 0.30 : 0.27))
@@ -263,7 +252,7 @@ struct PowerCalls: View {
       .animation(reduced ? nil : .spring(duration: 0.3, bounce: 0.35), value: moments.call)
       .animation(reduced ? nil : .easeOut(duration: 0.25), value: moments.got)
       .animation(reduced ? nil : .spring(duration: 0.42, bounce: 0.4), value: power.armed)
-      .onChange(of: key) { _, _ in
+      .onChange(of: PowerAction(power)) { _, _ in
         let scene = game.board.scene
         let projection = scene.projection(size, game.board.shownCamera)
         moments.release(power, me: me, size: size, tall: shape == .tall, low: shape == .low, name: { names[$0] }) { amount in
@@ -319,23 +308,45 @@ struct PowerCalls: View {
     .fixedSize()
     .accessibilityHidden(true)
   }
+}
 
-  /// A disc with the move's icon over its name.
-  private func armed(_ id: String) -> some View {
-    let move = power.moves.first { $0.id == id }
+/// What tells one action's events from the last's, though they read the same.
+struct PowerAction: Equatable {
+  let events: [PowerEvent]
+  let earned, spent: [Int]
+  init(_ power: PowerScore) {
+    events = power.events?.list ?? []
+    earned = ["A", "B"].map { power.totals?[$0]?.earned ?? 0 }
+    spent = ["A", "B"].map { power.totals?[$0]?.spent ?? 0 }
+  }
+}
+
+/// A disc with the icon of the move the baton in hand carries, over its name.
+struct PowerArmed: View {
+  let id: String
+  let moves: [PowerScore.Move]
+  var scale: CGFloat = HandScale.of
+  var body: some View {
+    let move = moves.first { $0.id == id }
     return VStack(spacing: 2) {
       PowerIcon(id: id, size: 48)
         .padding(6)
         .background(PowerLook.paper, in: Circle())
         .overlay(Circle().strokeBorder(PowerLook.ink, lineWidth: 3))
-      PowerInk(text: move.map { ScreenWords.shared.label($0.name) } ?? gameText("Power"), font: powerFlying(21 * HandScale.of), edge: 2.5)
+      PowerInk(text: move.map { ScreenWords.shared.label($0.name) } ?? gameText("Power"), font: powerFlying(21 * scale), edge: 2.5)
     }
     .fixedSize()
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("hand.power.armed")
   }
+}
 
-  private func called(_ call: PowerMoments.Call, wide: CGFloat) -> some View {
+/// A purchase called out: the move's icon in its side's colour, who spent what, its name.
+struct PowerCalled: View {
+  let call: PowerMoments.Call
+  let wide: CGFloat
+  var scale: CGFloat = HandScale.of
+  var body: some View {
     let tone = powerTeam(call.side)
     let type = min(56, max(34, wide * 0.11))
     let disc = PowerIcon(id: call.move, size: 66)
@@ -349,7 +360,7 @@ struct PowerCalls: View {
       if !call.small.isEmpty {
         PowerInk(text: call.small, font: .setup(16, .bold), edge: 2, lines: 3)
       }
-      PowerInk(text: call.name, font: powerFlying(type * HandScale.of), edge: 4.5).minimumScaleFactor(0.6)
+      PowerInk(text: call.name, font: powerFlying(type * scale), edge: 4.5).minimumScaleFactor(0.6)
     }
     // the two are as wide as their words, so they stand in the middle; words too long for
     // the screen take what there is and wrap

@@ -49,6 +49,14 @@ struct BaseballHalf: Equatable {
 }
 
 extension BaseballWords {
+  /// How far a big word stands from the screen's middle, to be over the king. A close view, as
+  /// on a TV, can have the king far to a side or out of the picture: the word would go with
+  /// it, so there it stays in the middle.
+  static func aside(king x: CGFloat, in size: CGSize) -> CGFloat {
+    let off = x - size.width / 2
+    return size.width > size.height && abs(off) <= size.width / 4 ? off : 0
+  }
+
   /// An inning's number, "3rd", as the web's languages number it; `half`: after the word for
   /// a half ("Bottom 3rd"), where some languages need a word between.
   static func inning(_ n: Int, half: Bool = false) -> String {

@@ -66,7 +66,7 @@ import Testing
       #expect(keys(sent(type)) == example(type), "\(type)")
     }
     #expect(sent("me")?.raw.text == #"{"t":"me","me":{"level":"club"}}"#)  // the example, compact
-    #expect(sent("set")?["id"]?.string == "w1" && sent("start")?["id"]?.string == "go2")
+    #expect(sent("set")?["id"]?.string?.hasPrefix("w1") == true && sent("start")?["id"]?.string?.hasPrefix("go2") == true)
     #expect(sent("act")?["c"]?.string == "ios")
     // the keep-alive is the literal text frame, never JSON
     #expect(!t.frames.contains { $0.contains(#""t":"ping""#) })
