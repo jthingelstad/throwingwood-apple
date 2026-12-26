@@ -41,7 +41,9 @@ import Testing
   /// A solo match (the throw to go off), played by the person to the computer's first throw.
   private func atComputersTurn(_ save: MatchSave? = nil) throws -> PitchSession {
     let app = try PitchSession(appVersion: "test")
-    try app.startSolo(name: "Mighty Maple", selections: app.options.withoutTogo, save: save)
+    // one match every time: in about 1 random match of 100 the computer misses its timing here
+    // and swings again, which takes twice as long
+    try app.startSolo(name: "Mighty Maple", selections: app.options.withoutTogo, save: save, seed: 7)
     for _ in 0..<20000 {
       app.dismissHandoff()
       if app.need?.kind == "throw", app.need?.cpu == true, !app.playing, !app.raiseShowing { break }
