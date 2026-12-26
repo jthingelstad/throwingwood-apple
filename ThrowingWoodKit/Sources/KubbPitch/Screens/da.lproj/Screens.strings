@@ -334,7 +334,6 @@
 "Best of friends" = "Bedste venner";
 "Best of {0}" = "Bedst af {0}";
 "Best · {0} batons" = "Bedst · {0} kastepinde";
-"Beta" = "Beta";
 "Big Stretch" = "Et godt stræk";
 "Big inning" = "Stor inning";
 "Black & White" = "Sort-hvid";
@@ -1408,6 +1407,7 @@
 "Press Space, click TAP or use the bottom button on each of eight passes." = "Tryk på mellemrum, klik på TRYK, eller brug den nederste knap, hver gang prikken krydser mærket. Det sker otte gange.";
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Tryk en gang for KAST, igen for KRAFT og en gang til for SLIP.";
 "Pretty Please" = "Åh, vær nu sød";
+"Preview" = "Forhåndsversion";
 "Previous emotes" = "Forrige reaktioner";
 "Previous mode: {0}" = "Forrige spiltype: {0}";
 "Privacy policy" = "Privatlivspolitik";

@@ -98,7 +98,7 @@ extension Optional where Wrapped == ModeLaunch {
     switch id {
     case "baseball": "Baseball Kubb"
     case "speed": "Speed Kubb"
-    case "power": "Power Kubb · " + gameText("Beta")
+    case "power": "Power Kubb · " + gameText("Preview")
     default: gameText("How to throw")
     }
   }
@@ -162,6 +162,6 @@ extension Optional where Wrapped == ModeLaunch {
 }
 
 extension ModeAccess {
-  /// Power Kubb is a beta in this release whatever the api says (the web's betaOnRelease).
+  /// Power Kubb is a preview in this release whatever the api says (the web's betaOnRelease).
   func isBeta(_ id: String) -> Bool { id == "power" || list?.beta.contains(id) == true }
 }

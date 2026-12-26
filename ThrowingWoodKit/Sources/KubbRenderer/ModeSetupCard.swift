@@ -210,7 +210,7 @@ struct BeforeCard<Content: View, Foot: View>: View {
       ModeScenery(id: mode.id).ignoresSafeArea()
       ScrollView {
         VStack(alignment: .leading, spacing: 10) {
-          Text((mode.beta ? mode.name + " · " + gameText("Beta") : mode.name).uppercased())
+          Text((mode.beta ? mode.name + " · " + gameText("Preview") : mode.name).uppercased())
             .font(.setup(14, .heavy)).tracking(1.1).foregroundStyle(Color.setupMuted)
           Text(title).font(.setupDisplay(32)).padding(.bottom, 2)
             .fixedSize(horizontal: false, vertical: true)

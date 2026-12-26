@@ -253,7 +253,7 @@ import XCTest
       HomeModesTests.open(app, mode == "many" ? "speed" : mode)
       XCTAssertTrue(control("hand.exit").waitForExistence(timeout: 30))
       if mode == "many", control("hand.mode.many").exists { tap("hand.mode.many") } // the race before it is waiting
-      if mode == "power" { XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Beta'")).firstMatch.exists) }
+      if mode == "power" { XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Preview'")).firstMatch.exists) }
       picture(mode + "-setup")
       if mode == "power" { app.typeKey(" ", modifierFlags: []) } // the setup's main button
       else if control("hand.resume").exists { tap("hand.resume") }

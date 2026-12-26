@@ -308,7 +308,7 @@ struct ModeLobbyCard: View {
       ModeCard(width: join == nil ? 460 : 860) { size in
        HStack(alignment: .top, spacing: 28 * HandScale.of) {
         VStack(alignment: .leading, spacing: 0) {
-        Kicker(text: [mode.name, state.many ? "Kubb 99" : nil, mode.beta ? gameText("Beta") : nil]
+        Kicker(text: [mode.name, state.many ? "Kubb 99" : nil, mode.beta ? gameText("Preview") : nil]
           .compactMap { $0 }.joined(separator: " · "))
         if mode.beta { Line(text: gameText("Moves and balance may change.")).padding(.bottom, 8) }
         Heading(text: join != nil && !state.full ? gameText("Scan to join") : state.title, size: size).accessibilityIdentifier("hand.lobby.title")
@@ -569,7 +569,7 @@ struct ModeOtherCard: View {
                 Image(decorative: image, scale: scale).resizable().scaledToFit().frame(width: 64 * HandScale.of, height: 48 * HandScale.of)
               }
               VStack(alignment: .leading, spacing: 0) {
-                Text(mode.beta ? words.name + " · " + gameText("Beta") : words.name).font(.setup(16, .bold))
+                Text(mode.beta ? words.name + " · " + gameText("Preview") : words.name).font(.setup(16, .bold))
                 Text(words.line).font(.setup(16))
               }
               Spacer(minLength: 0)

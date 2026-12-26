@@ -334,7 +334,6 @@
 "Best of friends" = "Bästa vänner";
 "Best of {0}" = "Bäst av {0}";
 "Best · {0} batons" = "Bäst · {0} kastpinnar";
-"Beta" = "Beta";
 "Big Stretch" = "Stor sträckning";
 "Big inning" = "Stor omgång";
 "Black & White" = "Svartvitt";
@@ -1408,6 +1407,7 @@
 "Press Space, click TAP or use the bottom button on each of eight passes." = "Tryck på mellanslag, klicka på TRYCK eller använd den nedre knappen vid varje av de åtta försöken.";
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Tryck en gång för att KASTA, igen för KRAFT och en gång till för att SLÄPPA.";
 "Pretty Please" = "Snälla, snälla";
+"Preview" = "Förhandsversion";
 "Previous emotes" = "Föregående reaktioner";
 "Previous mode: {0}" = "Föregående läge: {0}";
 "Privacy policy" = "Integritetspolicy";

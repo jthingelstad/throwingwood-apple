@@ -76,7 +76,7 @@ public struct HomeMode: Identifiable, Equatable, Sendable {
   }
   /// What the list of all modes says under it.
   public func status(shown: Bool) -> String {
-    locked ? ModeLaunch.lockedLine : beta ? gameText("Beta") : shown ? gameText("PLAYING NOW") : ""
+    locked ? ModeLaunch.lockedLine : beta ? gameText("Preview") : shown ? gameText("PLAYING NOW") : ""
   }
 }
 
