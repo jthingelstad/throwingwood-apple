@@ -39,7 +39,7 @@ struct GoneCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      QuietButton(GoneWords.back, action: model.home)
+      QuietButton(GoneWords.back, action: model.back)
         .padding(.leading, -8)
         .accessibilityIdentifier("gone-back")
       Group {
@@ -85,7 +85,8 @@ struct GoneCard: View {
         }
         .accessibilityIdentifier("gone-list")
         Button {
-          model.home()
+          model.back()
+          model.showTab(.pitches)
         } label: {
           Text(GoneWords.pick).frame(maxWidth: .infinity)
         }

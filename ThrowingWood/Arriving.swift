@@ -82,7 +82,7 @@ struct WelcomeCard: View {
   var body: some View {
     ArrivingHead(
       model: model, scene: online.lobbyScene, name: quick ? LobbyWords.quick : online.pitchTitle ?? online.pitchName ?? "",
-      line: line, back: model.home)
+      line: line, back: model.back)
     WelcomeRows(
       model: model, pitch: online.pitchName, signing: signing, join: { model.welcomeCode = nil },
       signIn: {
