@@ -145,7 +145,7 @@ if [[ $platform != iOS ]]; then build_dir=$build_dir/$platform; fi
 mkdir -p "$build_dir"
 out=$(mktemp -d "$build_dir/run.XXXXXX")
 python3 scripts/check-release.py "$sha"
-cp "build/testflight/shared/$sha/suite.log" "$out/release-tests.log"
+cp "$(python3 scripts/check-release.py "$sha" --log)" "$out/release-tests.log"
 if [[ $(git rev-parse HEAD) != "$sha" || -n $(git status --porcelain) ]]; then
   echo "The checkout changed during the full suite. Start the release again." >&2
   exit 1

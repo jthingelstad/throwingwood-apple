@@ -6,6 +6,7 @@ import XCTest
 @MainActor final class SettingsTextTests: XCTestCase {
   func testAutomaticSpanishInSettings() {
     let app = XCUIApplication()
+    app.launchEnvironment["HOME_MODE"] = "kubb" // whatever an earlier test left on this simulator
     app.launchArguments = ["-AppleLanguages", "(es-MX, en-US)", "-AppleLocale", "es_MX"]
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
@@ -25,6 +26,7 @@ import XCTest
   /// A phone in French plays in French, and its Settings asks about wrong translations.
   func testAWrongFrenchTranslationHasAForm() {
     let app = XCUIApplication()
+    app.launchEnvironment["HOME_MODE"] = "kubb" // whatever an earlier test left on this simulator
     app.launchArguments = ["-AppleLanguages", "(fr-FR, en-US)", "-AppleLocale", "fr_FR"]
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
@@ -57,6 +59,7 @@ import XCTest
 
   func testStandardIsWhole() {
     let app = XCUIApplication()
+    app.launchEnvironment["HOME_MODE"] = "kubb" // whatever an earlier test left on this simulator
     app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
     app.launchEnvironment["MATCH_REVIEW"] = "practicemenu"
     app.launchEnvironment["REVIEW_SCENE"] = "day"

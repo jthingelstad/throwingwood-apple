@@ -4,18 +4,23 @@
 #   LOCAL_CHECK_SECONDS                whole-run timeout, default 3600
 #   LOCAL_CHECK_DISPLAYS               after: the TV after the phone; required: its
 #                                      failures fail the suite (else advisory)
+#   LOCAL_CHECK_WORKERS                simulators for the phone lane, default 1; above 1 the TV
+#                                      lane takes 2, so 3 is five simulators at once
 #   WEB_CHECKOUT                       built throwingwood-web for the TV's cross-play suites
 # A developer run reports to the terminal. The upload script retains the
 # release log and records success on GitHub after Apple accepts the upload.
 set -uo pipefail
 
 limit=${LOCAL_CHECK_SECONDS:-3600}
+workers=${LOCAL_CHECK_WORKERS:-1}
 here=$(cd "$(dirname "$0")/.." && pwd)
 started=$SECONDS
 
+exec 3>&2 # the terminal, for a lane whose own output goes to its log
 say() { printf '%s\n' "$*" >&2; }
 die() { say "local-check: $*"; exit 2; }
 
+[[ $workers =~ ^[1-6]$ ]] || die "LOCAL_CHECK_WORKERS is 1 to 6, not $workers"
 command -v timeout >/dev/null || die "timeout (coreutils) is needed"
 
 sha=$(git -C "$here" rev-parse --verify --quiet "${1:-HEAD}^{commit}") || die "no commit ${1:-HEAD}"
@@ -70,7 +75,11 @@ phase() { # <lane> <name> <command...>; a lane stops at its first failure
   (cd "$work" && timeout "$left" "$@")
   code=$?
   echo "$name: $(( SECONDS - t0 ))s$( (( code )) && echo ", FAILED ($code)")" >> "$lanes/$lane.times"
-  (( code )) && echo "$name" > "$lanes/$lane.failed"
+  if (( code )); then
+    echo "$name" > "$lanes/$lane.failed"
+    echo "local-check: FAILED $name after $(( SECONDS - started ))s; the other lanes go on" >&3
+    grep -E ": error: |✘ .*recorded an issue" "$lanes/$lane.log" | tail -n 5 >&3
+  fi
   return $code
 }
 
@@ -91,8 +100,8 @@ phase checks "engine calls" python3 scripts/engine_calls.py >> "$lanes/checks.lo
   phase optimized "kit tests, optimized" env WATCH_SECONDS=900 scripts/test-watch.sh swift test --skip-build -c release \
     -Xswiftc -enable-testing --package-path ThrowingWoodKit --scratch-path "$release"
 ) > "$lanes/optimized.log" 2>&1 &
-# The UI lanes take one simulator at a time each, chosen by UDID and shut down when the
-# lane ends (scripts/ui-lane.sh). The phone lane runs the iPhone UI tests, then the iPad's
+# The UI lanes take one simulator at a time each (LOCAL_CHECK_WORKERS shares a lane's test
+# classes over several), chosen by UDID and shut down when the lane ends (scripts/ui-lane.sh). The phone lane runs the iPhone UI tests, then the iPad's
 # own tests on the same build. The TV lane runs beside it unless
 # LOCAL_CHECK_DISPLAYS=after, which waits for the phone lane: one simulator at a time.
 # The TV lane is advisory: its failures are reported but do not fail the suite (the
@@ -102,13 +111,13 @@ phase checks "engine calls" python3 scripts/engine_calls.py >> "$lanes/checks.lo
 # default the one beside this repository); without one they are skipped and logged.
 export WEB_CHECKOUT=${WEB_CHECKOUT:-$(cd "$here/.." && pwd)/throwingwood-web}
 displays() {
-  phase tv "Apple TV UI tests" scripts/ui-lane.sh tvOS build/tv > "$lanes/tv.log" 2>&1
+  phase tv "Apple TV UI tests" env UI_WORKERS=$(( workers > 1 ? 2 : 1 )) scripts/ui-lane.sh tvOS build/tv > "$lanes/tv.log" 2>&1
 }
 : > "$lanes/tv.times"; : > "$lanes/tv.log"
 (
-  phase app "iPhone UI tests" scripts/ui-lane.sh iOS build/dd
+  phase app "iPhone UI tests" env UI_WORKERS="$workers" scripts/ui-lane.sh iOS build/dd
   phase app "app engine bundle" scripts/vendor-engine.sh check-artifact build/dd/Build/Products/Debug-iphonesimulator/ThrowingWood.app
-  phase app "iPad UI tests" scripts/ui-lane.sh iPadOS build/dd
+  phase app "iPad UI tests" env UI_WORKERS=$(( workers > 1 ? 2 : 1 )) scripts/ui-lane.sh iPadOS build/dd
   if [[ ${LOCAL_CHECK_DISPLAYS:-} == after ]]; then displays; fi
 ) > "$lanes/app.log" 2>&1 &
 if [[ ${LOCAL_CHECK_DISPLAYS:-} != after ]]; then displays & fi

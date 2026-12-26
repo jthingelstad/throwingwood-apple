@@ -12,6 +12,9 @@
 # fresh helper when WEB_CHECKOUT names a throwingwood-web checkout with its dependencies
 # and a built dist/ (both read only: nothing here builds or installs there); without one
 # they are skipped and the lane says so. Everything stays on 127.0.0.1.
+# UI_WORKERS=<n> shares the whole bundle over n simulators, a test class at a time: Xcode
+# clones the lane's device and removes the clones. The default is one. The cross-play suites
+# always run alone on the device itself.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ ${1:-} == changed ]]; then shift; exec python3 -B scripts/ui_record.py "$@"; fi
@@ -27,6 +30,8 @@ esac
 signing=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
 if [[ $target == tvOS ]]; then signing=(CODE_SIGNING_ALLOWED=NO); fi
 say() { printf 'ui-lane %s: %s\n' "$target" "$*"; }
+workers=${UI_WORKERS:-1}
+[[ $workers =~ ^[1-8]$ ]] || { say "UI_WORKERS is 1 to 8, not $workers"; exit 64; }
 # The TV plays with its phones on an engine both carry, so a built site without the app's is
 # refused now and not after half an hour of tests (2026-12-26: a plain build has no 4.1).
 web=${WEB_CHECKOUT:-}
@@ -52,8 +57,9 @@ trap finish EXIT
 trap 'exit 130' INT TERM HUP
 
 # Boot during the build: about 45% of a UI run was waiting for the simulator.
-say "device $device"
-if [[ $was_booted != True ]]; then xcrun simctl boot "$device" >/dev/null 2>&1 & fi
+say "device $device, $workers at a time"
+# Clones are made from a device that is not running.
+if [[ $was_booted != True && $workers == 1 ]]; then xcrun simctl boot "$device" >/dev/null 2>&1 & fi
 xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
   -destination "generic/platform=$platform Simulator" -derivedDataPath "$dd" \
   "${signing[@]}" build-for-testing
@@ -73,7 +79,7 @@ with open(sys.argv[1], "wb") as file:
     plistlib.dump(run, file)
 PY
 fi
-xcrun simctl bootstatus "$device" -b >/dev/null
+if [[ $workers == 1 ]]; then xcrun simctl bootstatus "$device" -b >/dev/null; fi
 wait 2>/dev/null || true
 
 # <name> [flags...]: one test-without-building pass, held to its result bundle. A failed
@@ -83,8 +89,10 @@ pass() {
   local name=$1 result="$dd/$target-$1.xcresult"
   shift
   rm -rf "$result"
+  local parallel=(-parallel-testing-enabled NO)
+  if [[ $workers != 1 ]]; then parallel=(-parallel-testing-enabled YES -parallel-testing-worker-count "$workers"); fi
   xcodebuild test-without-building -xctestrun "${runs[0]}" \
-    -destination "platform=$platform Simulator,id=$device" -parallel-testing-enabled NO \
+    -destination "platform=$platform Simulator,id=$device" "${parallel[@]}" \
     -resultBundlePath "$result" "$@" || true
   local summary
   if ! summary=$(xcrun xcresulttool get test-results summary --path "$result" 2>/dev/null); then
@@ -124,6 +132,7 @@ if [[ -z $web || ! -d $web/node_modules/playwright || ! -f $web/dist/index.html 
 fi
 site=${TV_SITE_PORT:-4482} worker=${TV_PITCH_PORT:-8987} peer=${TV_PEER_PORT:-18593}
 log="$dd/tv-crossplay.log"
+workers=1 # one helper, one TV
 : > "$log"
 for suite in "${crossplay[@]}"; do
   node tools/tv-crossplay.mjs "$web" "$site" "$worker" "$peer" >> "$log" 2>&1 &

@@ -8,6 +8,7 @@ import XCTest
 @MainActor final class PitchCardPageTests: XCTestCase {
   private func launch(_ env: [String: String], signedIn: Bool = true) -> XCUIApplication {
     let app = XCUIApplication()
+    app.launchEnvironment["HOME_MODE"] = "kubb" // whatever an earlier test left on this simulator
     app.launchEnvironment["SOCIAL"] = "accounts,pitches"
     if signedIn { app.launchEnvironment["REVIEW_ACCOUNT"] = "Brave Birch" }
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
