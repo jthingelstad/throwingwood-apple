@@ -24,7 +24,7 @@ import Testing
 /// How a shared game of a mode ends: given up at any moment, or a race nobody can call.
 @Suite(.tags(.fullMatch)) @MainActor struct ModeEndsTests {
   private func player(_ fake: FakePitch, _ id: String, _ variant: String?) throws -> PitchController {
-    let catalog = try EngineCatalog.development()
+    let catalog = EngineCatalog.bundled
     let client = try PitchClient(
       url: URL(string: "ws://127.0.0.1:1")!, pitch: fake.code, appVersion: "0.0-test",
       store: EndsID(id), variant: variant, factory: fake.factory)
@@ -78,7 +78,7 @@ import Testing
     defer { a.close(); b.close(); withExtendedLifetime(fake) {} }
     #expect(try need(a)["kind"]?.string == "togo")
     // A throws, sealed until B has thrown too
-    let e = try EngineShelf(appVersion: "0.0-test", catalog: .development()).engine(a.engine.minor)
+    let e = try EngineShelf(appVersion: "0.0-test", catalog: .bundled).engine(a.engine.minor)
     _ = try e.call("restore", json: a.engine.call("snapshot"))
     _ = try e.call("setControl", json: a.control.text)
     _ = try swing(e, whole: true)

@@ -71,7 +71,7 @@ import Testing
       let match = try played(game, mode, throwing: throwing, throwsMade: mode == .many ? 30 : 12)
       let lanes = Set(match.actions.compactMap { (try? JSONNode.parse($0.text))?["lane"]?.string })
       #expect(match.throwCount > 3 && (!mode.racing || lanes.count >= (mode == .many ? 8 : 2) - (throwing ? 0 : 1)))
-      let replay = try SoloReplay(match: match, appVersion: "test", catalog: .development())
+      let replay = try SoloReplay(match: match, appVersion: "test", catalog: .bundled)
       let shown = try HandGame(appVersion: "test", defaults: defaults, directory: dir, replay: replay)
       var frames = 0
       while !replay.ended, frames < 40_000 {
@@ -111,7 +111,7 @@ import Testing
       try body.write(toFile: folder + "/mode-replay.json", atomically: true, encoding: .utf8)
     }
     let answer = try JSONNode.parse(body)
-    let replay = try await OnlineReplay.open(pitch: "abcdefgh23", n: 1, appVersion: "test", catalog: .development()) {
+    let replay = try await OnlineReplay.open(pitch: "abcdefgh23", n: 1, appVersion: "test", catalog: .bundled) {
       try ReplayAnswer.read(answer, pitch: "abcdefgh23", n: 1, variant: mode.variant)
     }
     replay.setSpeed(4)
@@ -120,7 +120,7 @@ import Testing
     replay.close()
     // another mode's name gets nothing
     await #expect(throws: ReplayRefusal.missing(1)) {
-      try await OnlineReplay.open(pitch: "abcdefgh23", n: 1, appVersion: "test", catalog: .development()) {
+      try await OnlineReplay.open(pitch: "abcdefgh23", n: 1, appVersion: "test", catalog: .bundled) {
         try ReplayAnswer.read(answer, pitch: "abcdefgh23", n: 1, variant: "other")
       }
     }

@@ -176,7 +176,7 @@ private func quick() -> PitchClient.Timing {
   /// dial. Engine 4.1.0 kept the last dial they showed, without the hand's marks, and THROW
   /// did nothing (4.1.1; the web's stand-in-client test).
   @Test func theHostsHandThrowsForAPlayerWhoWentAway() async throws {
-    let fake = FakePitch(), catalog = try EngineCatalog.development()
+    let fake = FakePitch(), catalog = EngineCatalog.bundled
     let host = try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: true,
       name: "Brave Birch", appVersion: "0.0-test", store: FlightID("Host_Member"), timing: quick(),
