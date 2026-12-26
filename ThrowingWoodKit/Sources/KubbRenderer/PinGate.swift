@@ -24,7 +24,8 @@ import Observation
   /// `wait`: JOIN stays off until then.
   public private(set) var waitUntil: Date?
   private var waitTimer: Task<Void, Never>?
-  /// The four a wrong answer left in the boxes.
+  /// The PIN last sent, and the one a wrong answer left in the boxes.
+  private var sent = ""
   private var refused = ""
   /// The time it reads and waits on: the system's, or a test's (`KitClock`).
   @ObservationIgnored private let clock: any KitClock
@@ -73,6 +74,7 @@ import Observation
   public func join(now: Date? = nil) {
     guard canJoin(now: now) else { return }
     waiting = true
+    sent = digits
     onJoin?(digits)
   }
 
@@ -85,7 +87,7 @@ import Observation
     case .needed: break
     case .wrong:
       said = PinWords.wrong(host)
-      refused = digits
+      refused = sent
       wrongs += 1
     case .wait:
       let ms = ask.retry ?? 600_000
