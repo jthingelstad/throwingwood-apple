@@ -10,7 +10,7 @@ release account and services before taking screenshots or submitting a build.
 
 | Area | What to verify |
 | --- | --- |
-| Throw | Practice and new games start on engine 4.1.6. Aim, press THROW, press POWER at the white mark, then RELEASE at the gold mark. The skippable lesson has a guided throw and a live repeat. Joins, watching and resuming bypass it. See [Hand control](../RENDER.md#hand-control-for-4x). |
+| Throw | Practice and new games start on engine 4.1.7. Aim, press THROW, press POWER at the white mark, then RELEASE at the gold mark. The skippable lesson has a guided throw and a live repeat. Joins, watching and resuming bypass it. See [Hand control](../RENDER.md#hand-control-for-4x). |
 | Discovery | Kubb comes first. After a first throw, lesson or game, Home shows every game mode, signed in or not. A mode the server has paused is not shown. A shared pitch takes a guest in every mode. |
 | Modes | Baseball Kubb has six to nine innings. Speed Kubb has King Race against a bot or a friend and Kubb 99 at Home with seven bots. Races use Standard. Power Kubb carries a Beta label. Moves spend Power earned in that game. Chips cannot buy them. |
 | Devices | iPhone, iPad and Mac Catalyst can create and join shared mode games. Apple TV plays locally and watches shared modes. Verify TV kiosk play separately. The 4.0 project retires the dedicated visionOS target. The 3.2 Vision listing stays as released. |
