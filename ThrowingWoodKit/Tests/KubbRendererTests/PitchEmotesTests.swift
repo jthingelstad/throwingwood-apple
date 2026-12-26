@@ -369,15 +369,21 @@ private func quick() -> PitchClient.Timing {
     var signedIn = true
     emotes.signedIn = { signedIn }
     var asked = 0
+    var chosen = ["my-bad"]
     emotes.loadMine = {
       asked += 1
-      return MyEmotes(owned: [], fav: ["ready", "my-bad"])
+      return MyEmotes(owned: [], fav: chosen)
     }
     emotes.turn(true)
     try await soon { emotes.mine != nil }
-    #expect(asked == 1 && emotes.picker == ["ready", "my-bad"])
+    #expect(asked == 1 && emotes.picker == ["my-bad"])
     #expect(!emotes.may, "no match on the screen")
+    // chosen on another device since: the match starting here takes them
+    chosen = ["ready", "my-bad"]
     emotes.local = .near
+    #expect(emotes.picker == ["my-bad"], "the old ones until the account answers")
+    try await soon { emotes.picker == ["ready", "my-bad"] }
+    #expect(asked == 2)
     #expect(emotes.may && emotes.buttonShown)
     signedIn = false
     #expect(!emotes.may, "a guest has no button")
@@ -409,7 +415,7 @@ private func quick() -> PitchClient.Timing {
     emotes.favSaved(MyEmotes(owned: [], fav: ["my-bad"]))
     #expect(emotes.picker == ["my-bad"])
     emotes.bought()
-    try await soon { asked == 2 }
+    try await soon { asked == 3 }
     try await soon { emotes.picker == ["ready", "my-bad"] }
     // emotes off: none
     emotes.local = .near

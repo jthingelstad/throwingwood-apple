@@ -71,7 +71,11 @@ public struct EmoteShowing: Equatable, Sendable {
   /// plays then goes). They play here with their sound, are never sent or counted in Most
   /// used; a bot may answer (`onPersonEmote`, `bot`).
   public var local: EmotePlace? {
-    didSet { if local == nil, oldValue != nil { clear() } }
+    didSet {
+      if local == nil, oldValue != nil { clear() }
+      // a match starting takes the favorites another device chose
+      if local != nil, oldValue == nil { again() }
+    }
   }
   /// A signed-in account (the app's): a guest has no button. Asked only with no pitch;
   /// on a pitch the card says it.
@@ -189,6 +193,12 @@ public struct EmoteShowing: Equatable, Sendable {
   public func accountChanged() {
     mine = nil
     loadMineNow()
+  }
+
+  /// The favorites may have changed on another device (a match starting here, the app back
+  /// in front): asked again once there is an answer to replace, which stays until then.
+  public func again() {
+    if mine != nil { loadMineNow() }
   }
 
   /// The review pictures only (a simulator's, over a solo match with no pitch): shown,

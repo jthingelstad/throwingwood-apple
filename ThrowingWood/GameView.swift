@@ -368,6 +368,7 @@ struct GameView: View {
         Task { await model.modes.refresh(); await model.modes.history(api: model.account.api) { model.account.account?.id } }
         model.checkForUpdate()  // at launch and on return; a few asks a day at most
         model.refreshAccount()  // who this device is signed in as (2.1, while accounts are on)
+        model.localEmotes.again()  // the favorites, chosen perhaps on another device
         model.online?.foreground()
       }
     }
