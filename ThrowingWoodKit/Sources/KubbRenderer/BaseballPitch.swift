@@ -173,6 +173,8 @@ import Observation
       case .lobby, .match:
         if online.pitch.status == .open { return }
       case .connecting, .reconnecting: break
+      // said while the client keeps trying (OnlinePitch.reconnectingFor): `joinWait` decides
+      case .unreachable where online.pitch.finalError == nil && [.connecting, .reconnecting].contains(online.pitch.status): break
       case .update: throw PitchError("version")
       case .elsewhere: throw PitchError("active-elsewhere")
       default: throw online.pitch.finalError ?? PitchError("join")

@@ -101,6 +101,22 @@ import Testing
     #expect(ModeLobbyState(a)?.places.first??.name == "Brave Birch")
   }
 
+  /// "Unreachable" is said while the connection is still tried: a join waits its whole time.
+  @Test func aSlowConnectionIsWaitedFor() async throws {
+    let fake = pitch("power")
+    var slow: OnlinePitch?, came: BaseballPitch?
+    fake.nextDeaf = true
+    let opening = Task { came = try await open(fake, "power", api(host, "power"), .host) { slow = $0 } }
+    try await soon { fake.links.first?.sent("join").isEmpty == false }
+    slow?.stage = .unreachable
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(came == nil)
+    fake.links[0].drop()
+    try await opening.value
+    defer { came?.close() }
+    #expect(came?.side == "A")
+  }
+
   /// A device that has never thrown sees who plays before it takes a side.
   @Test func aVisitorIsWelcomedFirst() async throws {
     let fake = pitch("power"), guest = api(host, "power"), seats = Seats()
