@@ -16,8 +16,8 @@
 set -euo pipefail
 
 # the web commit whose contract files are vendored, and each file's sha256
-REF=b981ab7012ef3ead5b146576561b5a2d7296cdd6
-SHA256=616c18d51096130f86d99e0db7bc1176d52f30e3b207b576e2cf8976607aa54e
+REF=edfb6bf65d61c8522f359b5b5629850d575c5607
+SHA256=867f83785dbc98f9fac679e1b455c263dd3c63f788168f2a5f5f662b799d2157
 EXCHANGES_SHA256=f86adb48159621e4db39874499382f094bcadbcd62e53342cd3571ef094dfc69
 
 root=$(cd "$(dirname "$0")/.." && pwd)
