@@ -179,15 +179,18 @@ struct ModeEnd<Content: View, Paid: View>: View {
           raceWords
           ScrollView { raceWords }.scrollIndicators(.hidden)
         }
-        .frame(maxHeight: .infinity, alignment: .bottom)
+        .frame(maxHeight: roomy ? nil : .infinity, alignment: .bottom)
         ViewThatFits(in: .horizontal) {
           HStack(spacing: 18) { rematch; HStack(spacing: 18) { raceLinks } }
           VStack(spacing: 4) { rematch; ViewThatFits(in: .horizontal) { HStack(spacing: 18) { raceLinks }; VStack(spacing: 0) { raceLinks } } }
         }
       }
       .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 18)
-      .frame(maxWidth: 560 * HandScale.of)
+      .frame(maxWidth: (roomy ? 640 : 560) * HandScale.of, maxHeight: .infinity)
   }
+  /// A big window has it in its middle, a narrow screen at the foot (the web's `.sp-end-in`
+  /// from 900 by 560).
+  private var roomy: Bool { size.width >= 900 && size.height >= 560 }
   private var raceWords: some View {
     VStack(spacing: beside == nil ? 8 : 2) {
       InkWord(text: title, size: beside != nil ? 34 : min(46, max(34, size.width * 0.12)) * HandScale.of, color: won ? RaceLook.me : RaceLook.paper, edge: 4, wraps: true)
