@@ -127,6 +127,9 @@ import Testing
     #expect(claim(123000, attacker: "A") == nil)
     #expect(claim(123000) == .overdue(n: 3, seq: 42, side: "B"))
     #expect(claim(123001, kind: "variant") == .overdue(n: 3, seq: 42, side: "B"))
+    // nobody attacks before the throw for first is decided
+    #expect(claim(123000, kind: "togo", attacker: "A") == .overdue(n: 3, seq: 42, side: "B"))
+    #expect(claim(122999, kind: "togo") == nil)
   }
 
   @Test func switchingRoomsKeepsOneCoverWithNewBoardIdentities() throws {
