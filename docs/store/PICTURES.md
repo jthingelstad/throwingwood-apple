@@ -7,8 +7,8 @@ is chosen or uploaded, and no picture from 3.x goes back in.
 
 - **Captions are Jamie's.** The ones here are an agent's drafts of 2026-12-25, to rewrite. "The
   fact" is what the picture shows, to write from.
-- **Power Kubb's Beta label** shows only on Home in the app. The drafts leave the word out: Apple's
-  guideline 2.2 is about beta versions. Jamie decides.
+- **Power Kubb's Preview label** (it said Beta until 2026-12-26) shows on Home in the app. Take its
+  pictures from a build that says Preview.
 - **Gameplay first** (Jamie, 2026-11-22: "highlight some of the different scenes in the
   screenshots. no scoresheet -- show gameplay"). The pictures marked **not play** carry the four
   games, the moves, the emotes and the badges, and break that rule, so each is an offer.
