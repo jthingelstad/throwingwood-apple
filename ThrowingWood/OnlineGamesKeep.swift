@@ -13,7 +13,8 @@ extension GameModel {
     OnlineGames.started(
       code: online.link.code, n: n, side: side,
       names: ["A": online.sideName("A"), "B": online.sideName("B")],
-      of: sr?.of ?? 1, game: sr?.game)
+      of: sr?.of ?? 1, game: sr?.game,
+      shown: ["A": online.shownName("A"), "B": online.shownName("B")])
   }
 
   func endOnlineGame(winner: String) {

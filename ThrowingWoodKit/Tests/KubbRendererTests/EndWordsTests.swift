@@ -72,6 +72,12 @@ import Testing
     #expect(s.names["B"] == "Pro Bot, Club Bot & Club Bot 2")
   }
 
+  @Test func aReplaysBotHasItsLevel() {
+    let teams = ["A": "Mossy Fern", "B": "Computer"]
+    #expect(EndSides.watched(teams: teams, level: "pro").people["B"]?.first?.kind == .bot(level: "pro"))
+    #expect(EndSides.watched(teams: teams).people["B"]?.first?.kind == .bot(level: "club"))
+  }
+
   @Test func aSharedMatchHasNoYou() {
     let sides = EndSides.watched(teams: ["A": "Mossy Fern", "B": "Pro Bot"])
     #expect(sides.me == nil)

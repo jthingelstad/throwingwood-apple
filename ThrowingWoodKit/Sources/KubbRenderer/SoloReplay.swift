@@ -131,7 +131,8 @@ public final class SoloReplay {
     let start = g?["start"]?.string.flatMap { try? JSONNode.parse($0) } ?? g?["setup"]
     let o = start?["opts"]?.kind == .object ? start?["opts"] : start
     for side in ["A", "B"] where o?["teams"]?[side]?["name"]?.string == "Computer" {
-      return o?["teams"]?[side]?["players"]?.items.first?["level"]?.string
+      // the bot a pitch lets in for an empty side has no level of its own there: Club, as the web's
+      return o?["teams"]?[side]?["players"]?.items.first?["level"]?.string ?? o?["computer"]?.string ?? "club"
     }
     return o?["computer"]?.string
   }

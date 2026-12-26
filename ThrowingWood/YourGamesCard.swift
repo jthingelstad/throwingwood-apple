@@ -313,12 +313,12 @@ struct YourGamesPage: View {
     return GuestBackyardGames().today(now: now)
   }
 
-  /// A kept game as a Your games row: "Won vs Brave Birch" (the other side's team name,
-  /// judged again by the engine's `passes`; one that fails is the side's default,
+  /// A kept game as a Your games row: "Won vs Brave Birch" (the other side as the match
+  /// showed it; a game kept before 4.0 has its team name alone, judged again by the engine's `passes`; one that fails is the side's default,
   /// "Team B", as `OnlineGameWords.teams` says it).
   static func row(_ g: OnlineGame, passes: (String) -> Bool) -> PlayedGame {
     let other = g.side == "A" ? "B" : g.side == "B" ? "A" : nil
-    let them = other.map { k in [PlayedGame.Person(name: g.names[k].flatMap { passes($0) ? $0 : nil } ?? gameText("Team \(k)"))] } ?? []
+    let them = other.map { k in [PlayedGame.Person(name: g.shown?[k] ?? g.names[k].flatMap { passes($0) ? $0 : nil } ?? gameText("Team \(k)"))] } ?? []
     let won: Bool? = g.winner == nil || g.side == nil ? nil : g.winner == g.side
     return PlayedGame(tag: nil, at: g.end ?? g.at, kind: .pitch, won: won, vs: them)
   }
