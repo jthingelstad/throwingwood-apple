@@ -207,9 +207,12 @@ import Foundation
 
   init(code: String = "abcdefghjk") { self.code = code }
 
+  /// The next socket's answers are lost, from its first.
+  var nextDeaf = false
   var factory: PitchClient.Factory {
     { [weak self] request in
       let link = Link(self!, request)
+      (link.deaf, self!.nextDeaf) = (self!.nextDeaf, false)
       self!.links.append(link)
       return link
     }
