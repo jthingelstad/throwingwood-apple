@@ -132,12 +132,12 @@ private struct BaseballRules: View {
       row(gameText("Six batons, three strikes"), gameText("A half ends after six batons, or sooner on three misses.")) {
         VStack(spacing: 6) {
           HStack(spacing: 3) {
-            ForEach(0..<6, id: \.self) { _ in RoundedRectangle(cornerRadius: 2).fill(Color.rulesWood).frame(width: 8, height: 14) }
+            ForEach(0..<6, id: \.self) { _ in RoundedRectangle(cornerRadius: 2).fill(Color.rulesWood).strokeBorder(Color.setupInk, lineWidth: 2).frame(width: 8, height: 14) }
           }
           HStack(spacing: 3) {
             ForEach(0..<3, id: \.self) { _ in
               Circle().fill(Color(red: 226 / 255, green: 72 / 255, blue: 61 / 255))
-                .strokeBorder(Color(red: 1, green: 106 / 255, blue: 94 / 255), lineWidth: 2).frame(width: 13, height: 13)
+                .strokeBorder(Color.setupInk, lineWidth: 2).frame(width: 13, height: 13)
             }
           }
         }

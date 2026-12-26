@@ -222,6 +222,11 @@ import Testing
     #expect(mac.place == 72 && mac.tile == 60 && mac.plate == 456)
     let less = RaceHeader.Sizes.of(CGSize(width: 1180, height: 820))
     #expect(less.clock == 84 && less.place == 64 && less.tile == 44)
+    // Kubb 99 on a phone: larger upright, beside the map, than on its side
+    let small = RaceHeader.Sizes.of(CGSize(width: 320, height: 568)), side = RaceHeader.Sizes.of(CGSize(width: 852, height: 393))
+    #expect(phone.plate == 289 && phone.tag == 19 && phone.call == 24 && phone.slot.width == 23)
+    #expect(abs(phone.tile * 7 + 18 - 289) < 0.01 && small.plate == 216)
+    #expect(side.plate == 249 && side.tile == 33 && side.call == 19)
   }
 }
 

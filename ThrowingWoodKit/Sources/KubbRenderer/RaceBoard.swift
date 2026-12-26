@@ -366,7 +366,7 @@ private struct Cracks: View {
 /// both lanes under it, or Kubb 99's place, rivals and field.
 struct RaceHeader: View {
   /// The web's sizes (speed/style.css) by the page: a phone's, from 900 x 560 a computer's,
-  /// and Kubb 99's largest from 1280 x 780. A phone's are this app's own, a little smaller.
+  /// and Kubb 99's largest from 1280 x 780. King Race's on a phone are this app's own, a little smaller.
   struct Sizes: Equatable {
     var clock = 54.0, gap = 19.0, mine = 16.0, theirs = 14.0, minePip = 24.0, theirPip = 18.0
     var place = 42.0, of = 18.0, time = 22.0, press = 17.0, next = 17.0, warn = 16.0
@@ -389,6 +389,15 @@ struct RaceHeader: View {
       var s = Sizes()
       guard page.width >= 900, page.height >= 560 else {
         if page.width > 0 { s.clock = min(78, max(50, page.width * 0.15)) }
+        // upright, Kubb 99's board is as wide as the map beside it leaves room for, and its
+        // words are larger (the web's `orientation: portrait`)
+        if page.width > 0, page.height > page.width {
+          let plate = min(330, page.width - 104)
+          s.plate = plate
+          (s.place, s.tile, s.tag, s.tagLine, s.tileCrack) = (44, (plate - 18) / 7, 19, 22, 7)
+          (s.pip, s.crack, s.slot, s.slotTag, s.slotGap) = (27, 17, CGSize(width: 23, height: 25), 19, 3)
+          (s.coming, s.across, s.down, s.rows, s.call) = (18, 9, 6, 6, 24)
+        }
         return s
       }
       (s.clock, s.gap, s.mine, s.minePip, s.theirPip) = (84, 20, 20, 33, 25)

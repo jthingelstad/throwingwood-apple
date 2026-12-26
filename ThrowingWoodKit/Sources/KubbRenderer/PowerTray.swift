@@ -219,7 +219,7 @@ struct PowerLayer: View {
               pick.close(game)
               bought(move.id)
             }
-          }, mark: mark, quiet: (panelled && shape != .wide) || game.board.need?.kind == "over", tip: tip
+          }, mark: mark, quiet: pick.naming || (panelled && shape != .wide) || game.board.need?.kind == "over", tip: tip
         )
         .padding(.leading, lead).padding(.bottom, low)
       }
@@ -256,7 +256,7 @@ struct PowerLayer: View {
     let top = max(0, foot - box.minY) + 4
     let pill: CGFloat = 36, number: CGFloat = 44
     let low: CGFloat = switch shape {
-    case .tall: 70 + (panelled ? 136 : 0)
+    case .tall: 96 + (panelled ? 136 : 0)
     case .low: 6 + (panelled ? 74 : 0)
     case .wide: 0
     }

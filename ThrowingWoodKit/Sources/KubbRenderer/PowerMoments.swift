@@ -194,6 +194,8 @@ struct PowerCalls: View {
   let names: [String: String]
   /// Nothing is in the air: the baton in hand shows the move it carries, to both sides.
   let still: Bool
+  /// Told while moves are named, as the next one's disc makes way for them.
+  let pick: PowerPick
   @State private var moments = PowerMoments()
   @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -252,6 +254,7 @@ struct PowerCalls: View {
       .animation(reduced ? nil : .spring(duration: 0.3, bounce: 0.35), value: moments.call)
       .animation(reduced ? nil : .easeOut(duration: 0.25), value: moments.got)
       .animation(reduced ? nil : .spring(duration: 0.42, bounce: 0.4), value: power.armed)
+      .onChange(of: moments.got.isEmpty, initial: true) { _, none in pick.naming = !none }
       .onChange(of: PowerAction(power)) { _, _ in
         let scene = game.board.scene
         let projection = scene.projection(size, game.board.shownCamera)
