@@ -131,7 +131,7 @@ Worth showing, gameplay only (Jamie, 2026-11-22: "show gameplay"), best first:
 5. The Beach.
 6. Kubb 99, with the seven bots.
 7. Mars.
-8. Power Kubb, if its beta label stays in the picture.
+8. Power Kubb, if its Preview label stays in the picture.
 9. Camping.
 10. An online match with friends, with invented names.
 
