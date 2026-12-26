@@ -112,8 +112,10 @@ import XCTest
       has("tv-mode-play", "GOT IT goes back to PLAY")
     }
     XCTAssertTrue(focus(app, on: app.buttons["tv-modes-now"]))
-    // two quick presses are two modes
+    // two quick presses are two modes, the first of them the moment the picture has the focus
     for name in ["Kubb", "Power Kubb", "Kubb", "Power Kubb", "Kubb"] {
+      XCTAssertTrue(focus(app, on: app.buttons["tv-change"]))
+      XCTAssertTrue(focus(app, on: app.buttons["tv-modes-now"]))
       remote.press(.right)
       remote.press(.right)
       shows(name)
@@ -134,6 +136,42 @@ import XCTest
     // and Menu goes back to the code
     remote.press(.menu)
     has("tv-play-here", "Menu goes back to the start")
+  }
+
+  /// One press sideways is one mode, never none and never two: with the picture still, and at
+  /// several moments of its slide. Up and Down leave the picture and change no mode.
+  func testAPressIsOneMode() {
+    start()
+    let names = ["Kubb", "Baseball Kubb", "Power Kubb", "Speed Kubb"], picture = app.buttons["tv-modes-now"]
+    var at = 0
+    func settled(_ why: String) {
+      Thread.sleep(forTimeInterval: 1)
+      let label = picture.label
+      XCTAssertTrue(label.hasPrefix(names[at] + "."), "\(why): \(names[at]), not \(label)")
+    }
+    XCTAssertTrue(focus(app, on: picture))
+    settled("the start")
+    for (way, by) in [(XCUIRemote.Button.right, 1), (.left, 3)] {
+      for n in 1...4 {
+        remote.press(way)
+        at = (at + by) % 4
+        settled("press \(n), the picture still")
+      }
+      for wait in [0, 0.05, 0.1, 0.2, 0.3, 0.45] {
+        remote.press(way)
+        if wait > 0 { Thread.sleep(forTimeInterval: wait) }
+        remote.press(way)
+        at = (at + 2 * by) % 4
+        settled("a second press \(wait) s after the first")
+      }
+    }
+    remote.press(.down)
+    has("tv-play-computer", "Down leaves the picture")
+    settled("Down")
+    XCTAssertTrue(focus(app, on: picture))
+    remote.press(.up)
+    XCTAssertTrue(eventually(5) { !focused(picture, in: app) }, "Up leaves the picture")
+    settled("Up")
   }
 
   /// A mode's rules with GOT IT focused, and no line of them under it: the arrows cannot scroll.
