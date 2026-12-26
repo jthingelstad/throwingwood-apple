@@ -147,6 +147,20 @@ extension SoloOptions {
     #expect(app.togoToThrow && app.canAim)
   }
 
+  /// "Your turn" goes once this device's baton is in, and is not said a second time.
+  @Test func theCardGoesWhenTheOtherSidesBatonIsAwaited() throws {
+    let app = try PitchSession(appVersion: "test")
+    app.handoffCues = true
+    try app.startSolo(name: "Mighty Maple", selections: app.options.defaults, save: nil)
+    #expect(app.togoToThrow && app.togoCue)
+    _ = try app.engine.call("setControl", json: #"{"sides":[],"cpu":false}"#)
+    try app.controlChanged()
+    #expect(app.togoWaiting && !app.togoCue && !app.cueShows)
+    _ = try app.engine.call("setControl", json: #"{"sides":["A"],"cpu":true}"#)
+    try app.controlChanged()
+    #expect(app.togoToThrow && !app.togoCue)
+  }
+
   /// A match with the throw to go is kept and reopened on it, and its replay holds it.
   @Test func aKeptMatchReopensOnTheThrowToGo() throws {
     let app = try PitchSession(appVersion: "test")
