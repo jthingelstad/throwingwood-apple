@@ -871,7 +871,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// How long the screen says CONNECTING, never connected yet, before it says the pitch
   /// cannot be reached (the web's stuckMs). The client keeps trying either way, and the
   /// pitch comes back when it answers; a drop after joining stays RECONNECTING.
-  public static let reconnectingFor: Duration = .seconds(8)  // the web's pitch.js stuckMs
+  public nonisolated static let reconnectingFor: Duration = .seconds(8)  // the web's pitch.js stuckMs
   private func receive(_ event: PitchClient.Event) {
     guard !suspended, !ended else { return }
     do {
@@ -918,6 +918,8 @@ public enum LobbyEntry: Identifiable, Equatable {
           closePinGate()
           if everOpen { pinDigits = nil }
           everOpen = true
+          // answered after all: the lobby or the match follows, for a long one a moment later
+          if stage == .unreachable { stage = .connecting }
           changed?()
           return
         case .replaced: finish(pitch.elsewhere ? .elsewhere : pitch.kicked ? .kicked : .replaced)
@@ -946,8 +948,10 @@ public enum LobbyEntry: Identifiable, Equatable {
           // never connected yet: after a while say so (the client keeps trying)
           timeout = Task { [weak self, clock] in
             do { try await clock.sleep(for: Self.reconnectingFor) } catch { return }
-            self?.stage = .unreachable
-            self?.changed?()
+            // the sleep may have ended just before the pitch answered, and this run after it
+            guard let self, pitch.status == .connecting else { return }
+            stage = .unreachable
+            changed?()
           }
         }
       case .state:

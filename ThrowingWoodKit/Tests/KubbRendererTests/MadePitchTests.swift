@@ -38,12 +38,33 @@ private func quick() -> PitchClient.Timing {
     }
   }
 
-  private func maker(_ fake: FakePitch, made: PitchMade?, pin: String? = nil) throws -> OnlinePitch {
+  private func maker(_ fake: FakePitch, made: PitchMade?, pin: String? = nil, clock: (any KitClock)? = nil) throws -> OnlinePitch {
     try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: true,
       name: "Brave Birch", appVersion: "0.0-test", store: TestID("Host_Member"), timing: quick(),
       defaults: UserDefaults(suiteName: "made-\(UUID().uuidString)")!, factory: fake.factory,
-      cards: PitchCards(current: { nil }, renew: { nil }), made: made, madePin: pin, clock: clock)
+      cards: PitchCards(current: { nil }, renew: { nil }), made: made, madePin: pin, clock: clock ?? self.clock)
+  }
+
+  /// The timer that says "cannot reach the pitch", over at the moment the pitch answers: its
+  /// task was cancelled too late to stop it.
+  private struct LateClock: KitClock {
+    let base: ManualClock
+    var ms: Int { base.ms }
+    func sleep(for duration: Duration) async throws {
+      if duration == OnlinePitch.reconnectingFor { try? await base.sleep(for: duration) } else { try await base.sleep(for: duration) }
+    }
+  }
+
+  @Test func anAnswerBeatsTheUnreachableTimer() async throws {
+    let fake = FakePitch()
+    let online = try maker(fake, made: nil, clock: LateClock(base: clock))
+    defer { online.close() }
+    var said = false
+    online.changed = { if online.stage == .unreachable { said = true } }
+    online.connect()
+    try await soon { online.stage == .lobby }
+    #expect(!said && fake.live.count == 1)
   }
 
   @Test func theMakerWritesTheRecordsFields() async throws {
