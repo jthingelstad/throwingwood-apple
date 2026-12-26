@@ -97,12 +97,11 @@ struct TVPlayPage: View {
     }
   }
 
-  /// A sideways move off the picture turns the mode and gives the picture its focus back;
-  /// Down from it is the big button.
+  /// A sideways move off the picture gives it its focus back (the picture turned the mode,
+  /// TVCarousel); Down from it is the big button.
   private func turned(_ old: Spot?, _ new: Spot) {
     switch new {
-    case .edge(let by):
-      if old == .picture, let next = HomeModes.beside(mode.id, by: by, in: modes) { model.homeMode.choose(next) }
+    case .edge:
       focus = .picture
     case .tile, .change:
       if old == .picture { focus = .play }
@@ -308,15 +307,15 @@ struct TVHome: View {
   }
 }
 
-/// The mode's picture, name and line, an arrow either side. The arrows are where a sideways
-/// move ends: the start screen turns the mode there and gives the picture its focus back.
+/// The mode's picture, name and line, an arrow either side. The picture turns the
+/// mode; the arrows are where a sideways move ends, and the start screen gives it back its focus.
 private struct TVCarousel: View {
   let modes: [HomeMode]
   let mode: HomeMode
   let focus: FocusState<TVPlayPage.Spot?>.Binding
   let choose: (HomeMode) -> Void
   let all: () -> Void
-  @State private var turn = 0
+  @State private var turns = 0
   @State private var from: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var still
 
@@ -329,9 +328,18 @@ private struct TVCarousel: View {
         .accessibilityValue(mode.locked ? mode.line + ". " + ModeLaunch.lockedLine : mode.line)
         .focused(focus, equals: .picture)
         // a card with two lines of words stands up beside the picture: nothing is under it then
-        .onMoveCommand { if $0 == .down, !mode.locked { focus.wrappedValue = .play } }
+        // and a sideways press turns the mode here, not by the focus's own move: while the
+        // picture slides the focus finds no arrow, and the press would be lost
+        .onMoveCommand { d in
+          switch d {
+          case .down: if !mode.locked { focus.wrappedValue = .play }
+          case .left: turn(-1)
+          case .right: turn(1)
+          default: break
+          }
+        }
         .accessibilityIdentifier("tv-modes-now")
-        .keyframeAnimator(initialValue: 0.0, trigger: turn) { view, x in
+        .keyframeAnimator(initialValue: 0.0, trigger: turns) { view, x in
           view.offset(x: x)
         } keyframes: { _ in
           MoveKeyframe(still ? 0 : from * 1400)
@@ -345,11 +353,15 @@ private struct TVCarousel: View {
     .remoteSection()
     .onChange(of: mode.id) { was, now in
       from = HomeModes.beside(was, by: 1, in: modes)?.id == now ? 1 : HomeModes.beside(was, by: -1, in: modes)?.id == now ? -1 : 0
-      turn += 1
+      turns += 1
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(HomeModeWords.region(mode.name))
     .accessibilityIdentifier("tv-modes")
+  }
+
+  private func turn(_ by: Int) {
+    if let next = HomeModes.beside(mode.id, by: by, in: modes) { choose(next) }
   }
 
   @ViewBuilder private func edge(_ by: Int) -> some View {
