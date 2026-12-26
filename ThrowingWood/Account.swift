@@ -38,6 +38,8 @@ enum AccountText {
   static var verify: String { gameText("SIGN IN") }
   static var codeWorks: String { gameText("The code works for 15 minutes.") }
   static var newCode: String { gameText("Send a new one") }
+  static var newCodeNow: String { gameText("Send a new code") }
+  static var codeWrong: String { gameText("That code didn't work. Check the newest email.") }
   static func signedInAs(_ email: String) -> String { gameText("Signed in as \(email). No other player sees it.") }
   static var editCard: String { gameText("EDIT PROFILE") }
   static var makeCard: String { gameText("MAKE YOUR PROFILE") }
@@ -240,9 +242,10 @@ struct AccountLayer: View {
 /// A status line under a card's rows, read out when it changes.
 struct AccountStatus: View {
   let text: String
+  var bold = false
   var body: some View {
     if !text.isEmpty {
-      Text(text).font(bodyFont(15, relativeTo: .callout)).foregroundStyle(Color.woodInk)
+      Text(text).font(bodyFont(15, bold ? .bold : .regular, relativeTo: .callout)).foregroundStyle(Color.woodInk)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.updatesFrequently)
         .onAppear { AccessibilityNotification.Announcement(text).post() }
@@ -426,6 +429,8 @@ struct SignInCardView: View {
   @State private var email = ""
   @State private var newsletter = false
   @State private var code = ""
+  /// A wrong code and an old one get the same line, the boxes empty, and a new code is offered.
+  @State private var refused = false
   @State private var stage = Stage.email
   @State private var said = ""
   @State private var busy = false
@@ -467,22 +472,26 @@ struct SignInCardView: View {
           SignInCodeBoxes(code: $code, ringed: focus == .code)
             .focused($focus, equals: .code)
             .onChange(of: code) { _, typed in
-              if AccountInput.validCode(typed), !busy { verify() }
+              if typed.count > 6 { code = String(typed.prefix(6)) }
+              if refused, !typed.isEmpty { said = "" }
+              // the digits as handed over: read back from the state, a fast burst can be behind
+              verify(typed)
             }
+          if refused { AccountStatus(text: said, bold: true) }
           HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Text(AccountText.codeWorks).helperText()
+            if !refused { Text(AccountText.codeWorks).helperText() }
             Button {
               stage = .email
               code = ""
               said = ""
             } label: {
-              Text(AccountText.newCode).font(bodyFont(15, .bold, relativeTo: .footnote)).underline()
+              Text(refused ? AccountText.newCodeNow : AccountText.newCode).font(bodyFont(15, .bold, relativeTo: .footnote)).underline()
                 .foregroundStyle(Color.woodInk).fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 14).contentShape(Rectangle()).padding(.vertical, -14)
             }.buttonStyle(.gamePlain)
           }
         }
-        AccountStatus(text: said)
+        if stage != .code || !refused { AccountStatus(text: said) }
       }
     } buttons: {
       ButtonRow {
@@ -509,7 +518,7 @@ struct SignInCardView: View {
           Button(gameText("CREATE PLAYER"), action: create).buttonStyle(WoodButton(accent: true))
             .disabled(busy || choice == nil).accessibilityIdentifier("player-create")
         case .code:
-          Button(action: verify) { Text(AccountText.verify).frame(minWidth: 96) }
+          Button { verify(code) } label: { Text(AccountText.verify).frame(minWidth: 96) }
             .buttonStyle(WoodButton(accent: true))
             .disabled(busy || !AccountInput.validCode(code))
             .accessibilityIdentifier("signin-verify")
@@ -530,6 +539,7 @@ struct SignInCardView: View {
           language: ScreenWords.shared.language)
         said = ""
         code = ""
+        refused = false
         stage = .code
         focus = .code
       } catch {
@@ -538,7 +548,7 @@ struct SignInCardView: View {
     }
   }
 
-  private func verify() {
+  private func verify(_ code: String) {
     guard !busy, AccountInput.validCode(code) else { return }
     busy = true
     said = gameText("Signing in...")
@@ -553,8 +563,14 @@ struct SignInCardView: View {
         focus = nil
         said = ""
       } catch {
-        said = AccountWords.of(error)
-        if (error as? PitchError)?.code == "expired" { code = "" }
+        if ["bad-code", "expired"].contains((error as? PitchError)?.code) {
+          said = AccountText.codeWrong
+          self.code = ""
+          refused = true
+          focus = .code
+        } else {
+          said = AccountWords.of(error)
+        }
       }
     }
   }
