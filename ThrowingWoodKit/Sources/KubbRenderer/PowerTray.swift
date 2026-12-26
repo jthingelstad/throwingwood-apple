@@ -109,7 +109,7 @@ struct PowerDock: View {
       }
       .buttonStyle(PowerPress())
       .disabled(!can && !open)
-      #if !os(tvOS)
+      #if canImport(UIKit) && !os(tvOS)
       // the controller's button for it, on the pill's corner (the keyboard has none here)
       .overlay(alignment: .bottomLeading) {
         if ready || open, InputMarks.shared.kind != .keys { InputMark(.moves).offset(x: -10, y: -18) }
