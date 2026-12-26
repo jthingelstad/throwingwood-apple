@@ -308,17 +308,26 @@ struct ModeLobbyCard: View {
       ModeCard(width: join == nil ? 460 : 860) { size in
        HStack(alignment: .top, spacing: 28 * HandScale.of) {
         VStack(alignment: .leading, spacing: 0) {
-        Kicker(text: [mode.name, state.many ? "Kubb 99" : nil, mode.beta ? gameText("Beta") : nil]
+        Kicker(text: [mode.name, state.many ? "Kubb 99" : nil, mode.beta ? gameText("Preview") : nil]
           .compactMap { $0 }.joined(separator: " · "))
         if mode.beta { Line(text: gameText("Moves and balance may change.")).padding(.bottom, 8) }
         Heading(text: join != nil && !state.full ? gameText("Scan to join") : state.title, size: size).accessibilityIdentifier("hand.lobby.title")
         if let line = state.line { Line(text: line).padding(.bottom, 8).accessibilityIdentifier("hand.lobby.line") }
         if let bots = state.bots {
-          LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .leading), count: 2), alignment: .leading, spacing: 8) {
-            ForEach(Array(state.places.enumerated()), id: \.offset) { at, place in
-              LobbyPlace(place: place).accessibilityIdentifier("hand.place.\(at)")
+          // one column on a phone, two filled downwards where the window has room (the web's
+          // .hall-places): the heading's full size is that room, 600 points
+          let all = state.places.map { ($0, false) } + bots.map { (ModeLobbyState.Place(name: SeatWords.seatLabel($0), face: .bot(level: state.level)), true) }
+          let rows = size >= 42 ? 4 : all.count
+          HStack(alignment: .top, spacing: 16) {
+            ForEach(Array(stride(from: 0, to: all.count, by: max(1, rows))), id: \.self) { from in
+              VStack(alignment: .leading, spacing: 2 * HandScale.of) {
+                ForEach(from..<min(all.count, from + rows), id: \.self) { at in
+                  LobbyPlace(place: all[at].0, face: 28, quiet: all[at].1)
+                    .accessibilityIdentifier(all[at].1 ? "hand.bot.\(at)" : "hand.place.\(at)")
+                }
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
             }
-            ForEach(bots, id: \.self) { LobbyPlace(place: .init(name: $0, face: .bot(level: state.level))).opacity(0.6) }
           }
           .padding(.top, 4)
           Group {
@@ -403,16 +412,20 @@ private struct LobbyCode: View {
 
 private struct LobbyPlace: View {
   let place: ModeLobbyState.Place?
+  var face: CGFloat = 36
+  /// A computer in a place nobody has.
+  var quiet = false
   @Environment(\.displayScale) private var scale
   var body: some View {
-    let size = 36 * HandScale.of
+    let size = face * HandScale.of
     HStack(spacing: 10 * HandScale.of) {
       if let place {
         if let image = Art.face(place.face, points: size, scale: scale) {
           Image(decorative: image, scale: 1).resizable().interpolation(.high).frame(width: size, height: size)
             .grayscale(place.face == .guest ? 1 : 0).opacity(place.face == .guest ? 0.55 : 1)
         }
-        Text(place.you ? place.name + gameText(" (you)") : place.name).font(.setup(16, .bold))
+        Text(place.you ? place.name + gameText(" (you)") : place.name).font(quiet ? .setup(16) : .setup(16, .bold))
+          .foregroundStyle(quiet ? Color.setupMuted : Color.setupInk)
       } else {
         Circle().strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [5, 4])).frame(width: size, height: size)
           .foregroundStyle(Color.setupMuted).accessibilityHidden(true)
@@ -556,7 +569,7 @@ struct ModeOtherCard: View {
                 Image(decorative: image, scale: scale).resizable().scaledToFit().frame(width: 64 * HandScale.of, height: 48 * HandScale.of)
               }
               VStack(alignment: .leading, spacing: 0) {
-                Text(mode.beta ? words.name + " · " + gameText("Beta") : words.name).font(.setup(16, .bold))
+                Text(mode.beta ? words.name + " · " + gameText("Preview") : words.name).font(.setup(16, .bold))
                 Text(words.line).font(.setup(16))
               }
               Spacer(minLength: 0)

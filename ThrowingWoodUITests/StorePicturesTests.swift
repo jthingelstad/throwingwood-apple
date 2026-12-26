@@ -93,9 +93,9 @@ import XCTest
     let names = try FileManager.default.contentsOfDirectory(atPath: scenes.path).sorted()
     for name in names where name.hasPrefix("double-") {
       let scene = String(name.dropLast(5))
-      let app = try launch(scene)
-      XCTAssertTrue(control(app, "throw-button").waitForExistence(timeout: 20) || app.state == .runningForeground)
-      take(scene, 40)
+      // no waiting for a button: the computer throws within seconds, and the next throw is another one
+      _ = try launch(scene)
+      take(scene, 70)
     }
   }
 
@@ -160,12 +160,26 @@ import XCTest
     HomeAccountChipTests.pastTheOpening(app)
     XCTAssertTrue(control(app, "modes-now").waitForExistence(timeout: 20))
     take("home")
+    for card in ["kubb", "power", "speed", "baseball"] {
+      let tile = HomeModesTests.list(app, card)
+      Thread.sleep(forTimeInterval: 1)
+      if card == "kubb" { take("home-all") }
+      tile.tap()
+      Thread.sleep(forTimeInterval: 1.5)
+      take("home-" + card)
+    }
     for tab in ["Locker", "Badges"] {
       let button = app.buttons[tab].firstMatch
       XCTAssertTrue(button.waitForExistence(timeout: 10), tab)
       button.tap()
       Thread.sleep(forTimeInterval: 2)
       take(tab.lowercased())
+      // the new games' own are further down
+      for n in 1...5 {
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1)
+        take(tab.lowercased() + "-down-\(n)")
+      }
     }
   }
 }

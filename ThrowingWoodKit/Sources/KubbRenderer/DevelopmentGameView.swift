@@ -2867,6 +2867,10 @@ extension Notification.Name {
   private var running = false
   private var listening: Bool { input.running }
   private var aiming: UITouch?
+  /// Two fingers on the pitch walk the stance, as on a Kubb pitch (BoardView.swift).
+  private var walking: [(touch: UITouch, at: CGPoint)] = []
+  /// When the lens over a dragged aim has faded.
+  private var lensUntil = 0.0
   private var press = PitchPress.aim
   private var pressedAt = CGPoint.zero, dragged = false
   /// A direction held while a punishment kubb is placed, and the last one a card had.
@@ -3022,6 +3026,8 @@ extension Notification.Name {
     display = nil
     throwing = nil
     aiming = nil
+    walking = []
+    game.aimTouch = nil
     steer = .zero
     showKing()
   }
@@ -3107,6 +3113,9 @@ extension Notification.Name {
       }
     }
     if running && !shell.paused && game.raising { drawEnds(in: c) }
+    if running, !shell.paused, game.mayAim, !game.swinging, !board.wideOn, now < lensUntil, let lens = game.aimTouch?.lens {
+      lens.draw(in: c, scene: scene, alpha: min(1, (lensUntil - now) / 0.18))
+    }
     let picture = game.hand?.frame(at: now)
     let pose = running && !shell.paused ? HandPose(picture, stop: game.flown?.stop, at: game.flown?.at ?? 0, now: now) : nil
     let grown = growth.scale(shown: pose != nil, at: now, reduceMotion: board.reduceMotion)
@@ -3256,7 +3265,16 @@ extension Notification.Name {
       for touch in touches where looking.count < 2 { looking.append((touch, touch.location(in: self))) }
       return
     }
-    guard running, !shell.paused, touches.count == 1, throwing == nil, aiming == nil,
+    // a second finger beside the one that aims: that press is let go of, and the two walk
+    let pair = [aiming].compactMap { $0 } + touches.filter { $0 !== aiming }
+    if running, !shell.paused, throwing == nil, walking.isEmpty, pair.count == 2, game.canWalk, aiming == nil || press.aims,
+      !pair.contains(where: { button.insetBy(dx: -5, dy: -5).contains($0.location(in: self)) }) {
+      aiming = nil
+      game.aimTouch = nil
+      walking = pair.map { ($0, $0.location(in: self)) }
+      return
+    }
+    guard running, !shell.paused, touches.count == 1, throwing == nil, aiming == nil, walking.isEmpty,
       let touch = touches.first else { cancel(); return }
     let p = touch.location(in: self)
     if game.swinging || button.insetBy(dx: -5, dy: -5).contains(p) {
@@ -3270,7 +3288,7 @@ extension Notification.Name {
       press = .aim
       pressedAt = p
       dragged = false
-      shell.run { press = try game.press(p, size: bounds.size) }
+      shell.run { press = try game.press(p, size: bounds.size, at: touch.timestamp) }
     }
     #endif
   }
@@ -3320,14 +3338,26 @@ extension Notification.Name {
     #if !os(tvOS)
     if !looking.isEmpty { look(touches); return }
     #endif
+    for i in walking.indices where touches.contains(walking[i].touch) {
+      let from = walking[i].at, to = walking[i].touch.location(in: self)
+      walking[i].at = to
+      shell.run { try game.walk(by: CGVector(dx: to.x - from.x, dy: to.y - from.y), size: bounds.size) }
+    }
     if let aiming, touches.contains(aiming) {
       let p = aiming.location(in: self)
       if hypot(p.x - pressedAt.x, p.y - pressedAt.y) > 6 { dragged = true }
-      shell.run { try game.drag(press, to: p, size: bounds.size, far: dragged) }
+      shell.run { try game.drag(press, to: p, size: bounds.size, far: dragged, at: aiming.timestamp) }
+      if game.aimTouch?.lens != nil, let marker = board.marker(in: bounds.size) {
+        let area = CGRect(x: 0, y: 0, width: bounds.width, height: button.minY)
+        game.aimTouch?.lens?.place(size: bounds.size, marker: marker, finger: p, pitch: area)
+        lensUntil = .infinity
+      }
     }
   }
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
     looking.removeAll { touches.contains($0.touch) }
+    // either finger lifted ends the walk
+    if walking.contains(where: { touches.contains($0.touch) }) { walking = [] }
     if let throwing, touches.contains(throwing) {
       game.up(throwing.type == .indirectPointer ? .primaryClick : .touch)
       self.throwing = nil
@@ -3335,10 +3365,12 @@ extension Notification.Name {
     if let aiming, touches.contains(aiming) {
       self.aiming = nil
       shell.run { try game.lift(press, at: aiming.location(in: self), size: bounds.size, far: dragged) }
+      lensUntil = CACurrentMediaTime() + 0.35
     }
   }
   private func cancel() {
     looking = []
+    walking = []
     throwing = nil
     aiming = nil
     steer = .zero

@@ -186,7 +186,7 @@ import Testing
     // the Backyard: your throw on your seat, this game's alone (the web's backyard.js)
     let backyard = try body("BackyardLobby.swift", "BackyardLobby")
     #expect(backyard.contains("ThrowChoice.name(throwShown)") && backyard.contains("model.start(throw: throwNow)"))
-    for file in ["BoardView.swift", "HowToCard.swift"] {
+    for file in ["BoardView.swift"] {
       let text = try String(contentsOf: app.appending(path: file), encoding: .utf8)
       #expect(text.contains("model.timedThrowLevel") && !text.contains("model.throwLevel"), "\(file) timing")
     }

@@ -34,22 +34,13 @@ import UIKit
   /// This press picked another lying kubb (engine 1.4.0): a tap only picks it.
   private var pickedOnPress = false
   private var meterChanged = false
-  /// The nudge (ThrowNudge.swift): when the player is stuck on their own throw.
-  private var nudge = NudgeTrigger(thrown: UserDefaults.standard.integer(forKey: "pitch.throwsMade"))
-  private var nudgeClock: CFTimeInterval?
-  private var nudgeShow = (show: false, t: 0.0, alpha: 0.0)
-  private var nudgeAim = false, nudgeWasEligible = false
-  private var nudgeWake: Timer?
   /// Toppling the king (KingMoment, web 3.1.29): the picture shakes and KING! stands over
   /// it for a second; the controls drawn over the pitch stay still.
   private var king = KingMoment.Clock()
   private let kingWord = KingWordView()
   #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
-    private var reviewNudge: Double?
     /// The ring frozen at this time for the POWER and RELEASE stills.
     private var reviewNow: TimeInterval?
-    /// A review still with the finger held on the meter (wind, drivemeterwound).
-    private var reviewHeld = false
   #endif
   #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     private var reviewReady = false, signalled = false
@@ -69,24 +60,22 @@ import UIKit
     var timingRate: Int { window?.windowScene?.screen.maximumFramesPerSecond ?? 60 }
   #endif
 
-  static func practiceWords(hand: Bool) -> String {
-    gameText("Practice pitch. ") + (hand ? MeterWords.spokenHand : MeterPlace.howTo)
-  }
+  static var practiceWords: String { gameText("Practice pitch. ") + MeterWords.spokenHand }
 
   /// What VoiceOver reads for the pitch: only where the pitch itself is the screen
   /// (practice). In a match its drawn controls are read through MatchScreen's readers, in
   /// order; behind home, a card or a lobby it is scenery, and no element at all.
   override var isAccessibilityElement: Bool {
-    get { Self.spoken(model.screen, hand: pitch.throwsHand) != nil }
+    get { Self.spoken(model.screen) != nil }
     set {}
   }
   override var accessibilityLabel: String? {
-    get { Self.spoken(model.screen, hand: pitch.throwsHand) }
+    get { Self.spoken(model.screen) }
     set {}
   }
-  static func spoken(_ screen: GameModel.Screen, hand: Bool) -> String? {
+  static func spoken(_ screen: GameModel.Screen) -> String? {
     switch screen {
-    case .practice: practiceWords(hand: hand)
+    case .practice: practiceWords
     default: nil
     }
   }
@@ -163,8 +152,6 @@ import UIKit
     display.preferredFrameRateRange = on ? Self.calmRate : fullRate
   }
   func wake() {
-    nudgeWake?.invalidate()
-    nudgeWake = nil
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewReady && (matchReview != nil || (reviewMode != nil && reviewMode != "timing")) {
         return
@@ -185,10 +172,6 @@ import UIKit
     display = nil
     previous = nil
     // time away (the menu, the app in the background) is not time spent stuck
-    nudgeWake?.invalidate()
-    nudgeWake = nil
-    nudgeClock = nil
-    nudgeWasEligible = false
     cancel()
     pitch.cancelHeld()
   }
@@ -213,7 +196,6 @@ import UIKit
   /// The pitch's meter let go of, if `c` is still its contact: nothing is thrown.
   private func letGo(_ c: UInt64) {
     if pitch.isMeterContact(c) { run { try pitch.cancelInput() } }
-    nudge.pressEnded(thrown: false)
     publishStep()
     setNeedsDisplay()
   }
@@ -298,8 +280,6 @@ import UIKit
                 if model.neighbours.throwInView(size: bounds.size, session: pitch) { break }
               }
             }
-            // the nudge frozen a second in, the draw back, beside the plan's sliders
-            if mode == "nudge" { reviewNudge = 1.0 }
             if mode == "raisedrag", let g = pitch.raiseGeometry(in: bounds.size) {
               // a finger tipping the kubb up toward end 2, past half way: that end lit
               let a = g.caps[0], b = g.caps[1]
@@ -430,11 +410,10 @@ import UIKit
       }
       teacher.look(pitch, level: model.timedThrowLevel)
       publishStep()
-      stepNudge()
       let kingLive = stepKing()
       let fading = lens != nil && gesture != .aim
       if fading && (!lensUntil.isFinite || now >= lensUntil) { lens = nil }
-      let busy = fading || ticked || nudgeShow.show || meterChanged || timedLive || kingLive
+      let busy = fading || ticked || meterChanged || timedLive || kingLive
       meterChanged = false
       // only the neighbours moving: a calmer frame rate (Neighbours.swift)
       calm(!busy && gesture == nil && !pitch.playing && pitch.result == nil && !pitch.wantsFrames && neighboursLive)
@@ -451,12 +430,6 @@ import UIKit
       } else if gesture == nil && !pitch.playing && pitch.result == nil && !pitch.wantsFrames && !neighboursLive {
         link.isPaused = true
         previous = nil
-        // sleep until the nudge would start
-        if nudgeEligible {
-          nudgeWake = Timer.scheduledTimer(withTimeInterval: max(0.05, nudge.untilWanted), repeats: false) {
-            [weak self] _ in MainActor.assumeIsolated { self?.wake() }
-          }
-        }
       }
     } catch {
       model.error = error.localizedDescription
@@ -480,38 +453,6 @@ import UIKit
   /// The timed throw is drawn moving: the ring running, or the last words still up.
   private var timedLive: Bool {
     input.live(now: CACurrentMediaTime())
-  }
-
-  /// Is the player's own throw waiting, with nothing between them and the meter?
-  private var nudgeAimWanted: Bool {
-    (model.screen == .practice || model.screen == .match) && pitch.canAim && pitch.handoff == nil
-  }
-  /// The idle hint's trigger (NudgeTrigger: a new device after 8 s, any after 30 s idle,
-  /// or two fumbles) shows the ghost of the one throw (ThrowGhost.swift, the web's
-  /// drawGhostOn since PR 240 at bd93041) while the player's throw waits untouched.
-  private var nudgeEligible: Bool {
-    !input.running && nudgeAimWanted && !pitch.showsSide && tracking == nil
-      && pitch.held == nil && !pitch.standHeld && pitch.dial.phase == "idle"
-  }
-  /// Time passing for the nudge, on the wall clock (the display link sleeps).
-  private func stepNudge() {
-    let now = CACurrentMediaTime()
-    let eligible = nudgeEligible
-    // The trigger counts time only while eligible, and fades the ghost out on
-    // the time it is given while it is not. The link may have slept through an
-    // interval the nudge had no business in (the side view open): the first
-    // eligible step after it would otherwise count all of that as time stuck.
-    let dt = eligible && !nudgeWasEligible ? 0 : nudgeClock.map { now - $0 } ?? 0
-    nudgeClock = now
-    nudgeWasEligible = eligible
-    // a held slider or STAND is input too: the wait starts again after it
-    if pitch.held != nil || pitch.standHeld { nudge.input() }
-    let aim = nudgeAimWanted
-    if aim && !nudgeAim { nudge.aimBegan() }
-    nudgeAim = aim
-    let was = nudgeShow
-    nudgeShow = nudge.step(dt, eligible: eligible)
-    if nudgeShow.show || was.show { setNeedsDisplay() }
   }
 
   /// The minimap's frame (the 3.1 look): under the strip's right end upright, under
@@ -705,7 +646,7 @@ import UIKit
           case "settings", "matchsettings": model.screen == .settings
           case "practicemenu": model.screen == .practiceMenu
           case "practice": model.screen == .practice && pitch.canAim
-          case "aim", "nudge", "coach", "coachslow": model.screen == .match && pitch.canAim
+          case "aim", "coach", "coachslow": model.screen == .match && pitch.canAim
           case "drivearc", "drivemeter": reviewReady && pitch.canAim
           case "drivearcopen": reviewReady && pitch.plan
           case "drivecaption": reviewReady && pitch.held == .arc
@@ -776,114 +717,25 @@ import UIKit
         burst.draw(in: ctx, size: bounds.size, camera: pitch.shownCamera, skin: hud.skin)
       }
     }
-    // The tap's held display (its arm 1.2 s, gone at 1.6 s) stays up while the throw
-    // flies, as on the web (Codex on PR 143: the flight starts at the tap, so drawn only
-    // under the guard below it vanished at once); never over a watched raise or the
-    // hand-off. The old ring's alone: a hand's throw never had this meter on screen.
-    if pitch.playing, !pitch.throwsHand, model.screen == .practice || model.screen == .match, !pitch.raiseShowing, !pitch.wideOn,
-      pitch.handoff == nil, let bar = hudShown()
-    {
-      let timed = timedDial(linear: true)
-      ThrowHud.draw(ctx, bar.g, timed.dial, alpha: bar.alpha, mono: skin.mono)
-      hud.hudWords(
-        bar.g, timed.dial, lines: [MeterWords.distance(pitch.distance)].compactMap { $0 },
-        width: bounds.width, alpha: bar.alpha)
-    }
-    if pitch.throwsHand, model.screen == .practice || model.screen == .match, !pitch.raiseShowing, !pitch.wideOn, pitch.handoff == nil {
+    if model.screen == .practice || model.screen == .match, !pitch.raiseShowing, !pitch.wideOn, pitch.handoff == nil {
       drawHand(ctx)
     }
-    // the meter, its nudge and the THROW button: never over a watched raise
+    // the last throw's mark and the THROW button: never over a watched raise. The hand is the
+    // meter, on every engine; another's turn shows none, as on the web
     if model.screen == .practice || model.screen == .match, !pitch.playing, !pitch.raiseShowing, !pitch.wideOn,
       pitch.handoff == nil, pitch.need == nil || pitch.need?.aims == true
     {
-      // One display for every throw (the web's 3.1.15): the bar at its home over the
-      // THROW button, the player's own while the ring runs, the computer's or another
-      // player's swing on the same marks, faded, with WATCH in the thrower's team colour
-      // and no distance. The words of what to do are the button's; the bar keeps only the
-      // distance beside its knob. The idle hint is a ghost of the one throw on the bar,
-      // the button pressed in at each tap.
-      let timed = timedDial(linear: true)
       let watching = model.screen == .match && pitch.need?.aims == true && !pitch.canAim
-      let distance = watching ? nil : MeterWords.distance(pitch.distance)
-      var press = false
-      if pitch.throwsHand, let dot = teacher.contact(pitch, in: bounds.size, level: model.timedThrowLevel) {
+      if let dot = teacher.contact(pitch, in: bounds.size, level: model.timedThrowLevel) {
         ThrowTeacher.draw(in: ctx, at: dot)
       }
-      if pitch.dial.timing != nil {
-        // the hand is the meter (drawHand)
-      } else if watching {
-        // the old ring's alone: a hand's throw shows another's turn no meter, as on the web
-        if !pitch.throwsHand {
-          let team = pitch.need?.side == "B"
-          let bar = homeBar
-          let d = pitch.dial
-          ThrowHud.draw(ctx, bar, d, alpha: ThrowHud.tune.watchAlpha, mono: skin.mono)
-          hud.hudWords(
-            bar, d, lines: [ThrowHud.watchWords], width: bounds.width, alpha: ThrowHud.tune.watchAlpha,
-            fill: skin.mono ? .white : UIColor(team ? skin.teamB : skin.teamA))
-        }
-      } else if let bar = hudShown() {
-        let d = timed.dial
-        ThrowHud.draw(ctx, bar.g, d, alpha: bar.alpha, mono: skin.mono)
-        hud.hudWords(bar.g, d, lines: [distance].compactMap { $0 }, width: bounds.width, alpha: bar.alpha)
-      } else {
-        if let t = ghostTime {
-          // the idle hint: a ghost of the one throw on the bar at its home, gone at the
-          // next press (ThrowGhost.swift; under Reduce Motion one still picture)
-          let d = pitch.dial
-          let bar = homeBar
-          let level = model.timedThrowLevel
-          let f = ThrowHud.ghostAt(
-            t, d, sweep: TimedThrow.sweep(for: level), descent: TimedThrow.descent(for: level),
-            reduced: ghostReduced)
-          let alpha = reviewGhost ? 1 : CGFloat(nudgeShow.alpha)
-          let button = throwButtonFrame != nil
-          ThrowHud.drawGhost(ctx, bar, d, f, alpha: alpha, mono: skin.mono, finger: !button)
-          hud.hudWords(
-            bar, ThrowHud.ghostDial(d, f), lines: [f.step.words].compactMap { $0 }, width: bounds.width,
-            alpha: alpha * CGFloat(f.alpha) * ThrowHud.ghostTune.alpha)
-          press = button && !ghostReduced && f.down && f.finger > 0
-        }
-        // aiming with nothing running: the distance, light, over the THROW button (the
-        // web's drawSummonHint; the button says the words)
-        if let distance, let b = throwButtonFrame {
-          if WideLayout.isWide(bounds.size) {
-            // at the pitch's foot, its right, beside the rail (the web's drawSummonHint)
-            let w = wideLook
-            hud.hudWords(
-              distance, at: CGPoint(x: w.pitchX1 - ThrowHud.tune.footIn, y: w.pitchY1 - ThrowHud.tune.footLift),
-              right: true, alpha: 0.85)
-          } else {
-            let right = model.meter.side != .left
-            // upright over the tray at the meter's edge (the web's drawSummonHint)
-            let x =
-              lookBand == nil
-              ? (right ? b.maxX : b.minX)
-              : (right ? bounds.width - insets.right - ThrowHud.tune.footIn : insets.left + ThrowHud.tune.footIn)
-            let y = (lookBand?.minY ?? b.minY) - ThrowHud.tune.footLift
-            hud.hudWords(distance, at: CGPoint(x: x, y: y), right: right, alpha: 0.85)
-          }
-        }
-      }
       if let b = throwButtonFrame, let words = buttonWords {
-        drawThrowButton(ctx, b, words: words, gold: input.running, pressed: press, look: lookBand != nil)
+        drawThrowButton(ctx, b, words: words, gold: input.running, pressed: false, look: lookBand != nil)
       } else if watching, lookBand != nil {
         // another's throw: the hint says WATCH, and is no button (the web's hintFor)
         drawThrowButton(ctx, lookHint, words: ThrowHud.watchWords, gold: false, pressed: false, look: true)
       }
     }
-  }
-
-  /// The bar at its home over the THROW button, at the meter's side: upright over the
-  /// throw tray (MatchLook.dial, the web's linearBox), on its side in the rail
-  /// (MatchLook.wide's dial).
-  private var homeBar: LinearMeter {
-    if !WideLayout.isWide(bounds.size) {
-      return LinearMeter(
-        box: MatchLook.dial(size: bounds.size, safe: insets, side: model.meter.side, headerBottom: model.headerBottom),
-        side: model.meter.side)
-    }
-    return LinearMeter(box: wideLook.dial, side: model.meter.side)
   }
 
   /// The throw tray's place at an upright screen's foot, or the rail down a wide screen's
@@ -917,24 +769,20 @@ import UIKit
     return lookHint
   }
 
-  /// The button's words (the web's hintFor): the step now, THROW, POWER or RELEASE; the
-  /// last stroke's own words (TOO LATE, TOO EARLY, the timing) while they show; NEXT
-  /// BATON or NEXT KUBB while the last throw's flag shows between two of a turn.
+  /// The button's words (the web's hintFor): the step now, THROW, POWER or RELEASE.
   var buttonWords: String? {
     if model.emoteOpen { return gameText("SEND ONE") }
-    if let words = input.buttonWords(now: CACurrentMediaTime()) { return words }
-    if pitch.dial.timing != nil { return HandWords.selected.button(.throw) }
-    if let next = TimedThrow.nextWords(flag: pitch.result?.flag, railN: pitch.railN, projectile: pitch.projectile) {
-      return next
-    }
-    return ThrowHud.summonWords
+    return input.buttonWords(now: CACurrentMediaTime()) ?? HandWords.selected.button(.throw)
   }
 
   /// The throw's hand: over the swing, and for a moment after it lets go, while the throw
   /// is already in the air.
   private func drawHand(_ ctx: CGContext) {
-    let now = CACurrentMediaTime()
-    let pose = HandPose(pitch.canAim ? input.hand?.frame(at: now) : nil, stop: input.last?.stop, at: input.last?.at ?? 0, now: now)
+    var now = CACurrentMediaTime()
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
+      if let t = reviewNow { now = t }
+    #endif
+    let pose = HandPose(pitch.canAim ? input.frame(at: now, dial: pitch.dial) : nil, stop: input.last?.stop, at: input.last?.at ?? 0, now: now)
     let grown = growth.scale(shown: pose != nil, at: now, reduceMotion: UIAccessibility.isReduceMotionEnabled)
     guard let pose else { return }
     let place = HandOverlay.place(size: bounds.size, safe: insets, side: model.meter.side,
@@ -956,7 +804,7 @@ import UIKit
   /// The words teach this player's own throw with the hand, while nothing lies over the
   /// pitch and the king is out of its line (the web's `cue` in game.js).
   private var teaches: Bool {
-    pitch.throwsHand && !pitch.kingInLine && throwButtonFrame != nil
+    !pitch.kingInLine && throwButtonFrame != nil
   }
 
   /// The THROW button as the 1.0 design's plain or go button: paper (marigold while POWER
@@ -1023,7 +871,7 @@ import UIKit
   /// Londrina 18. Pressed: in a
   /// little, with a light ring (the idle ghost's tap, the web's ghost-press).
   private func drawLookHint(_ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool) {
-    let mine = pitch.throwsHand && throwButtonFrame != nil
+    let mine = throwButtonFrame != nil
     LookHint.draw(in: ctx, frame, words: words, gold: gold, pressed: pressed, wide: WideLayout.isWide(bounds.size), skin: skin,
                   baton: mine && !input.running, stripes: mine && input.step == "power", keyed: throwButtonFrame != nil)
   }
@@ -1249,8 +1097,6 @@ import UIKit
     let p = t.location(in: self)
     startPoint = p
     moved = false
-    stepNudge()
-    nudge.input()
     if pitch.need?.kind == "raise" {
       gesture = .raise
       // a press on another lying kubb picks it (any order, engine 1.4.0); then, as on the
@@ -1343,12 +1189,9 @@ import UIKit
       model.refresh()
     }
     if pitch.openPlate != nil { run { try pitch.tapPlate(nil) } }
-    stepNudge()
-    nudge.input()
     guard let contact = pitch.beginMeterInput() else { return }
     input.start(at: time, level: model.timedThrowLevel, contact: contact, dial: pitch.dial, guided: TimedThrowInput.tested)
     teacher.began(pitch)
-    nudge.meterPressed()
     publishStep()
     wake()
   }
@@ -1398,7 +1241,6 @@ import UIKit
       guard let step = StandPad.scrollStep(dx: dx, dy: dy, width: bounds.width, span: pitch.standSpan),
         active, standWanted, gesture == nil, !input.running
       else { return }
-      nudge.input()
       run { try pitch.standStep(dx: step, dy: 0) }
       wake()
     default:
@@ -1425,7 +1267,6 @@ import UIKit
     twoAt = [
       ObjectIdentifier(first): first.location(in: self), ObjectIdentifier(second): second.location(in: self),
     ]
-    nudge.input()
     wake()
     return true
   }
@@ -1468,55 +1309,13 @@ import UIKit
         thrown = try model.online?.applyTimedThrow(back: back, stop: stop, contact: contact)
           ?? pitch.applyTimedThrow(back: back, stop: stop, contact: contact)
       }
-      nudge.pressEnded(thrown: thrown)
       if thrown { model.batonsThrown += 1 }
       // the 3.x throw's count: one with the hand does not add to it (the web's game.js), and
       // Home reads it as a player from before 4.0
-      if thrown, !byHand { UserDefaults.standard.set(nudge.thrown, forKey: "pitch.throwsMade") }
+      if thrown, !byHand { UserDefaults.standard.set(UserDefaults.standard.integer(forKey: "pitch.throwsMade") + 1, forKey: "pitch.throwsMade") }
     }
     meterChanged = true
     wake()
-  }
-
-  /// Where the ghost is in its loop while the idle hint shows (or a review freezes it).
-  private var ghostTime: Double? {
-    if reviewGhost { return reviewNudgeAt }
-    return nudgeShow.show && nudgeShow.alpha > 0 ? nudgeShow.t : nil
-  }
-  private var ghostReduced: Bool {
-    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
-      if reviewGhost, ProcessInfo.processInfo.environment["NUDGE_STILL"] != nil { return true }
-    #endif
-    return UIAccessibility.isReduceMotionEnabled
-  }
-  private var reviewGhost: Bool { reviewNudgeAt != nil }
-  private var reviewNudgeAt: Double? {
-    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
-      return reviewNudge
-    #else
-      return nil
-    #endif
-  }
-
-  /// The heads-up display's bar at its home and its alpha: while the ring runs (or a
-  /// review still holds it), and while the tap's arm is held and fading.
-  private func hudShown() -> (g: LinearMeter, alpha: CGFloat)? {
-    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
-      if reviewHeld { return (homeBar, 1) }
-    #endif
-    return input.hudAlpha(now: CACurrentMediaTime()).map { (homeBar, $0) }
-  }
-
-  /// The dial and prompt the meter draws: from the running ring while it runs, the
-  /// last tap's arm and words a moment after it, else the engine's (the web's timedDial).
-  private func timedDial(linear: Bool) -> (dial: DialState, prompt: String?) {
-    var now = CACurrentMediaTime()
-    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
-      if let t = reviewNow { now = t }
-    #endif
-    let (shown, words) = input.dial(pitch.dial, now: now)
-    if input.running { return (shown, words) }
-    return (shown, words ?? timedWords(pitch.dial.prompt, linear: linear))
   }
 
   override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -1598,7 +1397,6 @@ import UIKit
     guard let t = tracking, touches.contains(t) else { return }
     // the finger was down until now: a sleeping link saw none of it, and the
     // step after the lift would count the whole press as time stuck
-    stepNudge()
     switch gesture {
     case .aim:
       if moved {
@@ -1633,7 +1431,6 @@ import UIKit
       return
     }
     guard let t = tracking, touches.contains(t) else { return }
-    stepNudge()
     cancel()
     wake()
   }
@@ -1641,7 +1438,7 @@ import UIKit
   #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// Review stills use the actual pitch, dial input, clock and drawing layers.
     private func prepareReview(_ mode: String) throws {
-      guard ["aim", "flight", "rest", "timing", "wind", "beside", "marks", "nudge", "power", "release", "slide"].contains(mode)
+      guard ["aim", "flight", "rest", "timing", "wind", "beside", "marks", "power", "release", "slide"].contains(mode)
       else { return }
       let dt = 1.0 / 60
       // Snap the circle one kubb to the right of its initial target (REVIEW_DEFAULT_AIM: the
@@ -1675,11 +1472,6 @@ import UIKit
         }
         return
       }
-      if mode == "nudge" {
-        // the nudge frozen at NUDGE_AT s into its loop (NUDGE_STILL: reduced motion)
-        reviewNudge = Double(ProcessInfo.processInfo.environment["NUDGE_AT"] ?? "") ?? 1.0
-        return
-      }
       let back = ((pitch.dial.powerHi ?? 100) + (pitch.dial.powerLo ?? 80)) / 2
       let stop = ((pitch.dial.releaseHi ?? 48) + (pitch.dial.releaseLo ?? 32)) / 2
       func arm(_ angle: Double) throws {
@@ -1697,7 +1489,6 @@ import UIKit
       if mode == "wind" || mode == "beside" {
         // Held at the back of the swing: the meter mid-throw, the finger still down
         // (beside: the same since the clock's spoke went with its drag).
-        reviewHeld = true
         return
       }
       while a < stop {
@@ -1776,7 +1567,6 @@ import UIKit
           pitch.sample(CGPoint(x: sin(r), y: cos(r)))
           try pitch.tick(dt)
         }
-        reviewHeld = true
       case "driveflight":
         try reviewSwing(back: nil)
         let n = Int(env["FLIGHT_FRAMES"] ?? "") ?? 8

@@ -167,7 +167,6 @@ struct GameView: View {
             case .options:
               if model.keptWaits { KeptMatchCard(model: model) } else { BackyardLobby(model: model) }
             case .settings: SettingsCard(model: model)
-            case .howTo: HowToCard(model: model)
             case .practiceMenu: PracticeMenu(model: model)
             case .practice: practice(wide: WideLayout.isWide(screen(geometry).size), room: meterRoom(geometry))
             case .match where model.online?.arriving == true && model.replay == nil:
@@ -278,7 +277,7 @@ struct GameView: View {
     }
     // which tap comes next, with the hand: no chips say it (the button's label does too)
     .onChange(of: model.throwStep) { _, step in
-      guard let step, model.pitch?.throwsHand == true, UIAccessibility.isVoiceOverRunning else { return }
+      guard let step, UIAccessibility.isVoiceOverRunning else { return }
       AccessibilityNotification.Announcement(MeterWords.spokenStep(step)).post()
     }
     // a watched raise is one line, not a line a kubb (AutoRaise.swift)
@@ -368,6 +367,7 @@ struct GameView: View {
         Task { await model.modes.refresh(); await model.modes.history(api: model.account.api) { model.account.account?.id } }
         model.checkForUpdate()  // at launch and on return; a few asks a day at most
         model.refreshAccount()  // who this device is signed in as (2.1, while accounts are on)
+        model.localEmotes.again()  // the favorites, chosen perhaps on another device
         model.online?.foreground()
       }
     }

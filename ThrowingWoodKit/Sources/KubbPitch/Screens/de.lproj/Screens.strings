@@ -334,7 +334,6 @@
 "Best of friends" = "Beste Freunde";
 "Best of {0}" = "Best of {0}";
 "Best · {0} batons" = "Bestwert · {0} Wurfhölzer";
-"Beta" = "Beta";
 "Big Stretch" = "Großes Strecken";
 "Big inning" = "Großes Inning";
 "Black & White" = "Schwarz-Weiß";
@@ -372,7 +371,7 @@
 "CHOOSE" = "AUSWÄHLEN";
 "CLEAR" = "LÖSCHEN";
 "CLEAR PIN" = "PIN LÖSCHEN";
-"CLICK ON THE SOLID MARK" = "AN DER MARKIERUNG KLICKEN";
+"CLICK AT THE GOLD" = "BEI GOLD KLICKEN";
 "CLOSE" = "SCHLIESSEN";
 "CLOSEST TO THE KING THROWS FIRST" = "WER DEM KÖNIG AM NÄCHSTEN KOMMT, WIRFT ZUERST";
 "CODE" = "CODE";
@@ -1408,6 +1407,7 @@
 "Press Space, click TAP or use the bottom button on each of eight passes." = "Drücke bei jedem der acht Durchgänge die Leertaste, klicke auf TIPPEN oder nutze die untere Taste.";
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Drücke einmal zum WERFEN, erneut für KRAFT und noch einmal zum LOSLASSEN.";
 "Pretty Please" = "Bitte, bitte";
+"Preview" = "Vorschau";
 "Previous emotes" = "Vorherige Emotes";
 "Previous mode: {0}" = "Vorheriger Modus: {0}";
 "Privacy policy" = "Datenschutzerklärung";
@@ -1779,7 +1779,7 @@
 "TURN {0}" = "ZUG {0}";
 "TURN {0}  ·  THROW {1} OF {2}" = "ZUG {0}  ·  WURF {1} VON {2}";
 "TV code" = "TV-Code";
-"TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw." = "Fernseher zeigen das Bild leicht verzögert. Klicke achtmal, wenn der Punkt die durchgehende Markierung passiert. Das Spiel gleicht die Verzögerung bei jedem Wurf aus.";
+"TVs show the picture a little late. Click when the hand reaches gold, eight times, and the game will take this TV's lag off every throw." = "Fernseher zeigen das Bild leicht verzögert. Klicke achtmal, wenn die Hand Gold erreicht. Das Spiel gleicht die Verzögerung bei jedem Wurf aus.";
 "TYPE A NAME" = "NAME EINGEBEN";
 "Take a baton from their next turn" = "Im nächsten Zug ein gegnerisches Wurfholz wegnehmen";
 "Take off this pitch?" = "Vom Spielfeld entfernen?";
@@ -1797,7 +1797,7 @@
 "Tap a word to choose another." = "Tippe auf ein Wort, um ein anderes zu wählen.";
 "Tap again in the stripes. Lower throws farther." = "Tippe erneut, wenn der Ring bei den Streifen ist. Je tiefer, desto weiter der Wurf.";
 "Tap again on the solid mark." = "Tippe erneut, wenn die ausgefüllte Markierung erreicht ist.";
-"Tap on the solid mark" = "An der durchgehenden Markierung drücken";
+"Tap at the gold" = "Bei Gold tippen";
 "Tap one of your kubbs to shield it" = "Tippe zum Schützen auf einen deiner Kubbs";
 "Tap one to make it a favorite." = "Tippe auf einen Eintrag, um ihn als Favoriten zu speichern.";
 "Tap or drag the pitch to aim. Tap or slide ARC and TILT. Two fingers step along your line. Or just throw." = "Tippe oder ziehe auf dem Feld, um zu zielen. BOGEN und NEIGUNG stellst du durch Tippen oder Ziehen ein. Mit zwei Fingern gehst du an deiner Linie entlang. Oder wirf einfach.";

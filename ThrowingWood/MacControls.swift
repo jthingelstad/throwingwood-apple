@@ -151,13 +151,13 @@ private struct MacControlsCard: View {
         }
       } else {
         HStack(spacing: 50) {
-          let box = CGRect(x: 0, y: 0, width: LinearMeter.tune.widthMax, height: LinearMeter.tune.heightMax)
           Canvas { context, _ in
-            let dial = LatencyCheck.dial(arm: check.arm(at: now) ?? LatencyCheck.tune.from)
-            context.withCGContext { ThrowHud.draw($0, LinearMeter(box: box, side: .right), dial, alpha: 1) }
-          }.frame(width: box.width, height: box.height)
+            context.withCGContext {
+              HandOverlay.draw(in: $0, at: HandOverlay.Place(x: 150, y: 150, k: 0.8), pose: .swinging(check.frame(at: now)), words: .selected)
+            }
+          }.frame(width: 300, height: 300)
           VStack(alignment: .leading, spacing: 16) {
-            Text(gameText("Tap on the solid mark")).cardTitle(26)
+            Text(gameText("Tap at the gold")).cardTitle(26)
             Text(gameText("Press Space, click TAP or use the bottom button on each of eight passes."))
               .font(bodyFont(17))
             Text(gameText("\(check.clicks) taps")).font(bodyFont(16, .bold))

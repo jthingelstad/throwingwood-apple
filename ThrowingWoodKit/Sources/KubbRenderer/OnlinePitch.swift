@@ -300,7 +300,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// Nil while faces are off.
   public func faceOf(_ id: String?, level: String? = nil) -> PitchFace? {
     guard facesOn, let id, !id.isEmpty else { return nil }
-    return liveFace(id, level: level) ?? startFaces[id] ?? .guest
+    return liveFace(id, level: level) ?? reviewedFace(id) ?? startFaces[id] ?? .guest
   }
   private func liveFace(_ id: String, level: String?) -> PitchFace? {
     if controller.isSeat(id) {
@@ -2277,6 +2277,10 @@ public enum LobbyEntry: Identifiable, Equatable {
     changed?()
   }
   private var reviewedPeople: [PitchMember] = []
+  /// The review pictures' players are not the pitch's members: their faces are their own cards'.
+  private func reviewedFace(_ id: String) -> PitchFace? {
+    reviewedPeople.first { $0.id == id }?.card.map { .card(king: $0.king) }
+  }
   private var reviewedName: String?
   private var reviewedTag: String?
   /// The review pictures' games (the app's GAMES_REVIEW, simulator only), shown as if

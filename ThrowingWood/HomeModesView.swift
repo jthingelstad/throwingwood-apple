@@ -297,7 +297,7 @@ struct ModeCard: View {
     .modifier(HomeCard(wide: wide))
     .overlay(alignment: .topLeading) {
       if mode.beta && !mode.locked {
-        Text(gameText("Beta")).font(bodyFont(14, .bold, relativeTo: .footnote)).tracking(0.56)
+        Text(gameText("Preview")).font(bodyFont(14, .bold, relativeTo: .footnote)).tracking(0.56)
           .foregroundStyle(Color.woodInk).padding(.horizontal, 7).padding(.vertical, 2)
           .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 6))
           .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.woodInk, lineWidth: 2))

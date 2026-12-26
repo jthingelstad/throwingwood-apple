@@ -128,6 +128,18 @@ public struct LatencyCheck: Equatable, Sendable {
       releaseLo: m - 2, releaseHi: m + 2, lastBack: nil, lastStop: nil, crossings: nil, prompt: nil)
   }
 
+  /// The hand sweeping past the check's gold mark at `t`, waiting at the back between passes.
+  public func frame(at t: TimeInterval) -> HandThrow.Frame { Self.frame(arm: arm(at: t) ?? Self.tune.from) }
+  public static func frame(arm: Double) -> HandThrow.Frame {
+    let m = tune.mark
+    var frame = HandThrow.Frame(
+      timing: HandTiming(back: -tune.from, stop: m, descent: TimedThrow.descent(for: nil), sweep: TimedThrow.tune.sweep,
+                         powerLo: -tune.from, powerHi: -tune.from, releaseLo: m - 2, releaseHi: m + 2),
+      step: .release, arm: arm, back: 0, guided: false, atMark: false)
+    frame.showsPower = false
+    return frame
+  }
+
   static func median(_ xs: [Double]) -> Double {
     let s = xs.sorted()
     guard !s.isEmpty else { return 0 }

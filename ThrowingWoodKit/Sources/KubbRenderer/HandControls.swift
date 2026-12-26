@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import KubbEngine
 import KubbPitch
 
@@ -9,6 +10,20 @@ enum PitchPress {
   /// `picked` when this same press picked it.
   case raise(shape: RaiseTouch.Geometry?, from: CGPoint, picked: Bool)
   case place
+  var aims: Bool { if case .aim = self { true } else { false } }
+}
+
+/// A finger that aims: where it pressed and where it was last.
+struct AimTouch {
+  let start: CGPoint
+  var last: CGPoint
+  var time: TimeInterval
+  var moved = false, done = false
+  /// The close look at the circle while a baton's is dragged.
+  var lens: AimLens?
+  init(at point: CGPoint, time: TimeInterval) {
+    (start, last, self.time) = (point, point, time)
+  }
 }
 
 extension HandGame {
@@ -20,8 +35,9 @@ extension HandGame {
   }
 
   /// The pitch takes a press as Kubb's own board does: a kubb is picked, then dragged or
-  /// tapped onto an end; a punishment kubb goes where the finger is; anything else aims.
-  func press(_ point: CGPoint, size: CGSize) throws -> PitchPress {
+  /// tapped onto an end; a punishment kubb goes where the finger is; anything else aims:
+  /// a tap when it lifts, a drag from where the circle is (AimDrag).
+  func press(_ point: CGPoint, size: CGSize, at time: TimeInterval = 0) throws -> PitchPress {
     if raising {
       if let picked = try board.pickLying(at: point, size: size) { return .raise(shape: picked, from: point, picked: true) }
       let shape = board.raiseGeometry(in: size)
@@ -31,14 +47,14 @@ extension HandGame {
       try board.movePunishment(to: point, size: size)
       return .place
     }
-    try aim(point, size: size)
+    if mayAim, !swinging, lesson == nil { aimTouch = AimTouch(at: point, time: time) }
     return .aim
   }
 
   /// `far`: the finger has left the place it pressed, so this is a drag and not a tap.
-  func drag(_ press: PitchPress, to point: CGPoint, size: CGSize, far: Bool) throws {
+  func drag(_ press: PitchPress, to point: CGPoint, size: CGSize, far: Bool, at time: TimeInterval = 0) throws {
     switch press {
-    case .aim: try aim(point, size: size)
+    case .aim: try dragAim(to: point, at: time)
     case .place: if placing { try board.movePunishment(to: point, size: size) }
     case .raise(let shape, let from, _):
       if far, raising, let shape { try board.raiseDrag(shape, from: from, to: point) }
@@ -46,9 +62,57 @@ extension HandGame {
   }
 
   func lift(_ press: PitchPress, at point: CGPoint, size: CGSize, far: Bool) throws {
+    if case .aim = press {
+      guard let touch = aimTouch else { return }
+      aimTouch?.done = true
+      if !touch.moved {
+        aimTouch = nil
+        try aim(point, size: size)
+      } else if mayAim, !swinging {
+        try board.settleAim()
+      }
+      return
+    }
     guard case .raise(_, _, let picked) = press, raising else { return }
     if far { try board.raiseLetGo() }
     else if !picked, let end = board.raisePick(at: point, size: size) { try board.raiseTap(end) }
+  }
+
+  /// The circle goes by the finger's travel, as on Kubb's own board (BoardView). It is never
+  /// put under a finger that is down: the camera turns after it, so the same place on the
+  /// screen is new ground at every move, and a tap that shook ran off the pitch.
+  private func dragAim(to point: CGPoint, at time: TimeInterval) throws {
+    guard var touch = aimTouch, !touch.done, mayAim, !swinging, lesson == nil else { return }
+    let far = hypot(point.x - touch.start.x, point.y - touch.start.y)
+    let crossed = !touch.moved && far > AimDrag.slop
+    if crossed { touch.moved = true }
+    guard touch.moved, point != touch.last else { return }
+    var d = CGVector(dx: point.x - touch.last.x, dy: point.y - touch.last.y)
+    let travel = hypot(d.dx, d.dy), dt = max(0.001, time - touch.time)
+    touch.last = point
+    touch.time = time
+    putHandAway()
+    if board.throwsKubb {
+      aimTouch = touch
+      if !crossed { try board.nudgeAim(by: d) }
+      return
+    }
+    if crossed {
+      touch.lens = AimLens(camera: board.shownCamera)
+      let part = max(0, 1 - AimDrag.slop / travel)
+      d = CGVector(dx: d.dx * part, dy: d.dy * part)
+    }
+    aimTouch = touch
+    if let lens = touch.lens { try board.nudgeAim(by: d, speed: travel / dt, lens: lens) }
+  }
+
+  var canWalk: Bool { mayAim && !swinging && lesson == nil }
+  /// Two fingers walk the stance, by half of one finger's move `d`: the view's width is the
+  /// whole line, its height the ground from the farthest back to the farthest forward.
+  func walk(by d: CGVector, size: CGSize) throws {
+    let span = board.standSpan
+    try stand(dx: Double(d.dx / 2 / max(1, size.width)) * (span.x1 - span.x0),
+              dy: Double(-d.dy / 2 / max(1, size.height)) * (span.yFront - span.yBack))
   }
 
   /// The one thing to do now that is not a throw, for a key or a controller's button:

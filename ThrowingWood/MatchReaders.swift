@@ -44,7 +44,7 @@ struct MeterReader: View {
             .accessibilitySortPriority(2)
         }
         element(frames.meter)
-          .accessibilityLabel(MeterWords.spokenMeter(watching: watching, hand: pitch.throwsHand))
+          .accessibilityLabel(MeterWords.spokenMeter(watching: watching, hand: true))
           .accessibilitySortPriority(1)
         if !watching {
           // the THROW button BoardView draws (web 3.1.15): THROW, then POWER, then RELEASE

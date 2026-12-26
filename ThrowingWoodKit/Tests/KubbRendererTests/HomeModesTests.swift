@@ -177,7 +177,7 @@ import Testing
     #expect(HomeMode(id: "power").versus("pro") == "Kubb with power\u{a0}· you vs Pro Bot")
     #expect(HomeMode(id: "speed").versus("club") == "King Race or Kubb 99\u{a0}· you vs Club Bot")
     #expect(HomeMode(id: "baseball").go == "PLAY BALL" && HomeMode(id: "speed").go == "PLAY")
-    #expect(HomeMode(id: "power", beta: true).status(shown: true) == "Beta")
+    #expect(HomeMode(id: "power", beta: true).status(shown: true) == "Preview")
     #expect(HomeMode(id: "speed").status(shown: true) == "PLAYING NOW")
     #expect(HomeMode(id: "speed", locked: true).status(shown: true) == ModeLaunch.lockedLine)
   }

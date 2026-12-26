@@ -81,7 +81,7 @@ public struct ThrowTeacher: Sendable {
   /// throw was let down.
   public func cue(_ input: TimedThrowInput, at now: TimeInterval, level: String, practice: Bool) -> Cue? {
     let hard = level == "hard"
-    if let hand = input.hand, hand.aimLocked { return hard ? nil : hand.step == .power ? .white : .gold }
+    if input.running { return hard ? nil : input.step == "power" ? .white : .gold }
     if let last = input.last, let miss = last.miss, now - last.at < ThrowHud.tune.words { return Cue(rawValue: miss.rawValue) }
     guard !hard else { return nil }
     return last?.hint ?? (practice && input.last == nil ? .aim : nil)

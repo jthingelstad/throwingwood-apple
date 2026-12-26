@@ -334,7 +334,6 @@
 "Best of friends" = "Beste vrienden";
 "Best of {0}" = "Best of {0}";
 "Best · {0} batons" = "Record · {0} werpstokken";
-"Beta" = "Bèta";
 "Big Stretch" = "Even uitrekken";
 "Big inning" = "Grote inning";
 "Black & White" = "Zwart-wit";
@@ -372,7 +371,7 @@
 "CHOOSE" = "KIEZEN";
 "CLEAR" = "WISSEN";
 "CLEAR PIN" = "PIN WISSEN";
-"CLICK ON THE SOLID MARK" = "KLIK OP HET VOLLE MERKTEKEN";
+"CLICK AT THE GOLD" = "KLIK BIJ GOUD";
 "CLOSE" = "SLUITEN";
 "CLOSEST TO THE KING THROWS FIRST" = "WIE HET DICHTST BIJ DE KONING KOMT, GOOIT EERST";
 "CODE" = "CODE";
@@ -1408,6 +1407,7 @@
 "Press Space, click TAP or use the bottom button on each of eight passes." = "Druk bij elk van de acht keer op de spatiebalk, klik op TIK of gebruik de onderste knop.";
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Druk één keer voor GOOIEN, nog eens voor KRACHT en dan nog een keer voor LOSLATEN.";
 "Pretty Please" = "Alsjeblieft?";
+"Preview" = "Preview";
 "Previous emotes" = "Vorige emotes";
 "Previous mode: {0}" = "Vorige spelvorm: {0}";
 "Privacy policy" = "Privacybeleid";
@@ -1779,7 +1779,7 @@
 "TURN {0}" = "BEURT {0}";
 "TURN {0}  ·  THROW {1} OF {2}" = "BEURT {0}  ·  WORP {1} VAN {2}";
 "TV code" = "Tv-code";
-"TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw." = "Een tv toont het beeld iets te laat. Klik acht keer als de stip over het volle merkteken gaat. Het spel trekt de vertraging van deze tv dan van elke worp af.";
+"TVs show the picture a little late. Click when the hand reaches gold, eight times, and the game will take this TV's lag off every throw." = "Een tv toont het beeld iets te laat. Klik acht keer als de hand bij goud komt. Het spel trekt de vertraging van deze tv dan van elke worp af.";
 "TYPE A NAME" = "TYP EEN NAAM";
 "Take a baton from their next turn" = "Pak je tegenstander voor de volgende beurt een werpstok af";
 "Take off this pitch?" = "Van dit veld halen?";
@@ -1797,7 +1797,7 @@
 "Tap a word to choose another." = "Tik op een woord om een ander te kiezen.";
 "Tap again in the stripes. Lower throws farther." = "Tik opnieuw als de ring bij de strepen is. Hoe lager, hoe verder je gooit.";
 "Tap again on the solid mark." = "Tik opnieuw zodra het volle vlak is bereikt.";
-"Tap on the solid mark" = "Tik op het volle merkteken";
+"Tap at the gold" = "Tik bij goud";
 "Tap one of your kubbs to shield it" = "Tik op een van je kubbs om die te beschermen";
 "Tap one to make it a favorite." = "Tik er een aan om er een favoriet van te maken.";
 "Tap or drag the pitch to aim. Tap or slide ARC and TILT. Two fingers step along your line. Or just throw." = "Tik op het veld of sleep om te mikken. BOOG en KANTEL stel je in door te tikken of te schuiven. Met twee vingers stap je langs je lijn. Of gooi gewoon.";

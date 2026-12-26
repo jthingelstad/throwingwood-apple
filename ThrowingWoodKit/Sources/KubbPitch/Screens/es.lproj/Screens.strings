@@ -334,7 +334,6 @@
 "Best of friends" = "Grandes amigos";
 "Best of {0}" = "Al mejor de {0}";
 "Best · {0} batons" = "Récord · {0} palos";
-"Beta" = "Beta";
 "Big Stretch" = "Gran estiramiento";
 "Big inning" = "Gran entrada";
 "Black & White" = "Blanco y negro";
@@ -372,7 +371,7 @@
 "CHOOSE" = "ELEGIR";
 "CLEAR" = "BORRAR";
 "CLEAR PIN" = "BORRAR PIN";
-"CLICK ON THE SOLID MARK" = "HAZ CLIC EN LA MARCA SÓLIDA";
+"CLICK AT THE GOLD" = "HAZ CLIC EN LA FRANJA DORADA";
 "CLOSE" = "CERRAR";
 "CLOSEST TO THE KING THROWS FIRST" = "QUIEN QUEDE MÁS CERCA DEL REY LANZA PRIMERO";
 "CODE" = "CÓDIGO";
@@ -1408,6 +1407,7 @@
 "Press Space, click TAP or use the bottom button on each of eight passes." = "En cada una de las ocho pasadas, pulsa la barra espaciadora, haz clic en TOCAR o usa el botón inferior.";
 "Press once for THROW, again for POWER, then once more for RELEASE." = "Pulsa una vez para LANZAR, otra para POTENCIA y una más para SOLTAR.";
 "Pretty Please" = "Por favor, por favor";
+"Preview" = "Vista previa";
 "Previous emotes" = "Gestos anteriores";
 "Previous mode: {0}" = "Modo anterior: {0}";
 "Privacy policy" = "Política de privacidad";
@@ -1779,7 +1779,7 @@
 "TURN {0}" = "TURNO {0}";
 "TURN {0}  ·  THROW {1} OF {2}" = "TURNO {0}  ·  LANZAMIENTO {1} DE {2}";
 "TV code" = "Código del televisor";
-"TVs show the picture a little late. Click when the knob crosses the solid mark, eight times, and the game will take this TV's lag off every throw." = "Los televisores muestran la imagen con un ligero retardo. Haz clic cuando el indicador pase por la marca sólida, ocho veces en total. El juego descontará el retardo de este televisor de cada lanzamiento.";
+"TVs show the picture a little late. Click when the hand reaches gold, eight times, and the game will take this TV's lag off every throw." = "Los televisores muestran la imagen con un ligero retardo. Haz clic cuando la mano llegue a la franja dorada, ocho veces en total. El juego descontará el retardo de este televisor de cada lanzamiento.";
 "TYPE A NAME" = "ESCRIBE UN NOMBRE";
 "Take a baton from their next turn" = "Quitarle un palo al rival en su próximo turno";
 "Take off this pitch?" = "¿Quitar de este campo?";
@@ -1797,7 +1797,7 @@
 "Tap a word to choose another." = "Toca una palabra para elegir otra.";
 "Tap again in the stripes. Lower throws farther." = "Vuelve a tocar en las franjas. Cuanto más abajo, más lejos lanzas.";
 "Tap again on the solid mark." = "Vuelve a tocar en la marca sólida.";
-"Tap on the solid mark" = "Toca en la marca sólida";
+"Tap at the gold" = "Toca en la franja dorada";
 "Tap one of your kubbs to shield it" = "Toca uno de tus kubbs para protegerlo";
 "Tap one to make it a favorite." = "Toca uno para añadirlo a favoritos.";
 "Tap or drag the pitch to aim. Tap or slide ARC and TILT. Two fingers step along your line. Or just throw." = "Toca o arrastra el campo para apuntar. Toca o desliza ARCO e INCLINACIÓN. Desliza dos dedos para moverte por tu línea. O simplemente lanza.";
