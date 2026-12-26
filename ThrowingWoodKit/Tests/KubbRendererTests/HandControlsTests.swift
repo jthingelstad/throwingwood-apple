@@ -109,6 +109,60 @@ import Testing
     }
   }
 
+  private func marker(_ g: HandGame) throws -> CGPoint {
+    let m = try #require(g.board.scene.marker)
+    return CGPoint(x: m.x, y: m.y)
+  }
+
+  /// Jamie, 2026-12-26: a tap that shook ran the thrower along the baseline and off the pitch.
+  @Test(arguments: [HandGame.Mode.baseball, .power, .kingrace]) func aTapThatShakesAimsAsOneThatDoesNot(_ mode: HandGame.Mode) async throws {
+    try await playing(mode) { g in
+      guard try await play(g, until: { $0.mayAim && $0.board.scene.marker != nil }) else { Issue.record("No aim"); return }
+      let at = CGPoint(x: 270, y: 480)
+      let first = try marker(g)
+      try g.lift(g.press(at, size: size), at: at, size: size, far: false)
+      let still = try marker(g), stood = try #require(g.board.scene.thrower)
+      try g.board.replan("setTarget", #"{"x":\#(first.x),"y":\#(first.y)}"#)
+      let before = try marker(g)
+      let press = try g.press(at, size: size, at: 1)
+      for i in 1...12 {
+        try g.drag(press, to: CGPoint(x: at.x + CGFloat(i % 3), y: at.y), size: size, far: false, at: 1 + Double(i) / 60)
+      }
+      #expect(try marker(g) == before)
+      try g.lift(press, at: at, size: size, far: false)
+      let shook = try marker(g), stands = try #require(g.board.scene.thrower)
+      #expect(hypot(shook.x - still.x, shook.y - still.y) < 0.01 && abs(stands.x - stood.x) < 0.01)
+    }
+  }
+
+  @Test func aDragMovesTheCircleByItsTravelUnderTheLens() async throws {
+    try await playing(.baseball) { g in
+      guard try await play(g, until: { $0.mayAim && $0.board.scene.marker != nil }) else { Issue.record("No aim"); return }
+      let before = try marker(g)
+      let press = try g.press(CGPoint(x: 200, y: 600), size: size, at: 1)
+      for i in 1...30 { try g.drag(press, to: CGPoint(x: 200 + i * 2, y: 600), size: size, far: true, at: 1 + Double(i) / 60) }
+      #expect(g.aimTouch?.lens != nil)
+      let after = try marker(g)
+      #expect(after.x > before.x + 0.05 && after.x < before.x + 0.6 + 0.01)
+      try g.lift(press, at: CGPoint(x: 260, y: 600), size: size, far: true)
+      #expect(try marker(g) == after)
+    }
+  }
+
+  @Test func twoFingersWalkTheStanceAndAimAfterwardsLeavesIt() async throws {
+    try await playing(.baseball) { g in
+      guard try await play(g, until: { $0.mayAim && $0.board.scene.marker != nil }) else { Issue.record("No aim"); return }
+      let before = try #require(g.board.scene.thrower)
+      for _ in 1...2 { try g.walk(by: CGVector(dx: 80, dy: 0), size: size) }
+      let walked = try #require(g.board.scene.thrower)
+      #expect(walked.x > before.x + 0.3)
+      let at = CGPoint(x: 120, y: 480)
+      try g.lift(g.press(at, size: size), at: at, size: size, far: false)
+      let then = try #require(g.board.scene.thrower)
+      #expect(abs(then.x - walked.x) < 0.01)
+    }
+  }
+
   @Test func aRaceHasNothingToGoOnWith() async throws {
     try await playing(.kingrace) { g in
       let went = try g.proceed()

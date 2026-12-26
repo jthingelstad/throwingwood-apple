@@ -588,6 +588,8 @@ struct BaseballScore: Decodable, Equatable {
     default: nil
     }
   }
+  /// The finger that aims, and the lens it leaves for a moment (HandControls.swift).
+  var aimTouch: AimTouch?
   /// The batons this device threw that the engine took, for a UI test to read ("hand.thrown").
   private(set) var thrown = 0
   static var tested: Bool { testThrow != nil }
@@ -669,13 +671,17 @@ struct BaseballScore: Decodable, Equatable {
     try board.standStep(dx: dx, dy: dy)
   }
 
+  /// A hand let down stays drawn until the next aim.
+  func putHandAway() { hand = nil }
+
   func aim(_ point: CGPoint, size: CGSize) throws {
     guard mayAim, !swinging, lesson == nil else { return }
     hand = nil
-    try board.target(point, size: size, snap: true, tap: true)
+    try board.tapAim(at: point, size: size)
   }
 
   func interrupt() throws {
+    aimTouch = nil
     held.removeAll()
     hand = nil
     miss = nil
