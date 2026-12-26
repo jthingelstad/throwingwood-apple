@@ -621,6 +621,13 @@ import Foundation
   private func laneAct(_ link: Link, _ who: String, _ msg: JSONNode) {
     guard let id = msg["id"]?.string, let lane = msg["lane"]?.string, let k = msg["k"]?.int, let a = msg["a"], var M = match
     else { return error(link, "bad-message", re: "act", id: msg["id"]) }
+    // stored already: said to be so again, whoever sends it
+    if let r = M.acts.first(where: { $0.id == id }) {
+      return link.push(.object([
+        ("t", .string("ok")), ("re", .string("act")), ("id", .string(id)), ("n", .int(M.n)), ("seq", .int(r.seq)),
+        ("s", .int(r.s)), ("ts", .int(r.ts)), ("dup", .bool(true)),
+      ]))
+    }
     let racer = (try? JSONNode.parse(M.meta))?["players"]?[lane]?.items.first
     let mine = racer?["id"]?.string == who
     let hosts = who == host && (racer?["cpu"]?.bool == true || a["act"]?.string == "leave")

@@ -19,6 +19,10 @@ struct ModeBroadcast: View {
   var left = false
   var strip: ModeStrip?
   var power: PowerScore?
+  /// The sides' names, for who bought what.
+  var names: [String: String] = [:]
+  /// Nothing is in the air: the baton in hand may carry a move.
+  var still = true
   /// The side whose turn it is.
   var throwing: String?
   var baseball: BaseballHeader?
@@ -62,6 +66,7 @@ struct ModeBroadcast: View {
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(gameText("Power") + " \(power.power["A"] ?? 0) – \(power.power["B"] ?? 0)")
           .accessibilityIdentifier("mode-power")
+        PowerNews(power: power, names: names)
       }
       if race == nil, let note, baseball == nil {
         Text(note).font(.setup(17, .bold)).foregroundStyle(Color.setupInk)
@@ -77,6 +82,7 @@ struct ModeBroadcast: View {
       }
       HStack(alignment: .bottom, spacing: 12) {
         if let strip, !strip.pillName.isEmpty || !strip.pillLine.isEmpty { lowerThird(strip) }
+        if let power, let id = power.armed, still { PowerArmed(id: id, moves: power.moves, scale: 1) }
         // a race's kubbs fall at the bottom right: there the code is at the left, clear of the near kubb
         if left || race != nil { RoomCode(link: link, scale: 0.82) } else { Spacer() }
         InkWord(text: PitchEndpoints.shownLink(link.code), size: 19, edge: 2)
@@ -127,6 +133,29 @@ struct ModeBroadcast: View {
     .overlay(plateShape.stroke(Color.setupInk, lineWidth: 3))
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("lower-third")
+  }
+}
+
+/// Each purchase called out in the middle, as on the phones; a display is on neither side, so
+/// it always says who.
+private struct PowerNews: View {
+  let power: PowerScore
+  let names: [String: String]
+  @State private var moments = PowerMoments()
+  @Environment(\.accessibilityReduceMotion) private var reduced
+
+  var body: some View {
+    ZStack(alignment: .top) {
+      Color.clear
+      if let call = moments.call {
+        PowerCalled(call: call, wide: ModeBroadcast.page.width, scale: 1).padding(.top, 160).id(call.born)
+          .transition(reduced ? .opacity : .asymmetric(insertion: .scale(scale: 0.6).combined(with: .opacity), removal: .offset(y: -14).combined(with: .opacity)))
+      }
+    }
+    .animation(reduced ? nil : .spring(duration: 0.3, bounce: 0.35), value: moments.call)
+    .onChange(of: PowerAction(power)) { _, _ in
+      moments.release(power, me: "", size: ModeBroadcast.page, tall: false, low: false, name: { names[$0] }) { _ in nil }
+    }
   }
 }
 

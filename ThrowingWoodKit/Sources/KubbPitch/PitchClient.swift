@@ -862,9 +862,12 @@ import Foundation
     wait.answer.resume(with: result)
   }
 
+  /// With a random tail, as the web's: the count starts again with the app, and everyone in a
+  /// match counts from 1, while the pitch takes an action whose id it has for a repeat, says
+  /// ok and leaves it out.
   private func nextID(_ prefix: String) -> String {
     sequence += 1
-    return prefix + String(sequence)
+    return prefix + String(sequence) + UUID().uuidString.prefix(8).lowercased()
   }
 
   /// A lobby write (`set`): the reducer runs on the document this client holds, and

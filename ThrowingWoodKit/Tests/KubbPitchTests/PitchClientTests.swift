@@ -228,6 +228,19 @@ func fastTiming() -> PitchClient.Timing {
     #expect(try fake.v == 4 && (JSONNode.parse(fake.doc))["c"]?.bool == true)
   }
 
+  /// The pitch takes an action whose id its match has for a repeat, and leaves it out: two
+  /// phones in a race, or one opened again, must never number their throws alike.
+  @Test func twoPhonesNeverSendOneActionId() throws {
+    let fake = FakePitch()
+    let ids = try (0..<2).flatMap { i -> [String] in
+      let pitch = try makeClient(fake.factory, store: MemoryID("Member_\(i)"))
+      defer { pitch.close() }
+      return (1...20).map { pitch.laneAct(n: 1, lane: "A", k: $0, action: JSONText("{}")) }
+    }
+    #expect(Set(ids).count == 40)
+    #expect(ids.allSatisfy { $0.wholeMatch(of: /[A-Za-z0-9_-]{1,64}/) != nil })
+  }
+
   @Test(arguments: [true, false]) func aWriteWhoseAnswerWasLostIsSettledByTheNextJoin(landed: Bool) async throws {
     let fake = FakePitch()
     let pitch = try makeClient(fake.factory)
