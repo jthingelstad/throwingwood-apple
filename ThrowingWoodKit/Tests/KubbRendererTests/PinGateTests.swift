@@ -242,6 +242,23 @@ private func quick() -> PitchClient.Timing {
     #expect(guest.pinGate == nil)
   }
 
+  /// Digits edited while the answer is on its way are a correction, not the PIN refused
+  /// (Codex on throwingwood-web#996).
+  @Test func aCorrectionBeforeTheAnswerIsKept() {
+    let gate = PinGate(PinAsk(why: .needed))
+    type(gate, "1111")
+    gate.join()
+    gate.press(.delete)
+    gate.ask(PinAsk(why: .wrong))
+    type(gate, "2")
+    #expect(gate.digits == "1112")
+    // sent and refused in its turn, it is started over
+    gate.join()
+    gate.ask(PinAsk(why: .wrong))
+    type(gate, "4")
+    #expect(gate.digits == "4")
+  }
+
   /// The gate's own rules: the scene's name in the line, the pitch's name, wait keeps
   /// JOIN off until the retry passes, and a digit after a wrong answer brings JOIN back.
   @Test func theGateWaitsAndKeepsItsDigits() async throws {
