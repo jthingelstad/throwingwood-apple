@@ -175,7 +175,7 @@ struct DisplayButton: View {
       .padding(.horizontal, small ? 24 : 36).padding(.vertical, small ? 10 : line == nil ? 18 : 30)
       .background(RoundedRectangle(cornerRadius: 10).fill(go ? paint.go : paint.paper))
       .overlay(RoundedRectangle(cornerRadius: 10).stroke(paint.ink, lineWidth: focused ? 8 : 4))
-      .background(RoundedRectangle(cornerRadius: 10).fill(paint.ink).offset(x: focused ? 10 : 5, y: focused ? 10 : 5))
+      .background(RoundedRectangle(cornerRadius: 10).fill(paint.ink).offset(x: 5, y: 5))
       .focusRim(RoundedRectangle(cornerRadius: 18), focused, 8)
       .scaleEffect(focused ? 1.06 : 1)
       .opacity(enabled ? 1 : 0.45)
