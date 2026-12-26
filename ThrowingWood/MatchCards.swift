@@ -530,7 +530,9 @@ struct MatchScreen: View {
             }
             if !online.awayLine.isEmpty { AwayLine(text: online.awayLine).padding(.leading, 4) }
             if !online.matchWatchers.isEmpty, !screen.wide {
+              // (a turn's card stands over them for its moment; they keep their place)
               WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
+                .opacity(pitch.cueShows ? 0 : 1).accessibilityHidden(pitch.cueShows)
             }
           }
             .cueClear()
@@ -1444,6 +1446,24 @@ struct MatchScreen: View {
     }
   }
 
+  @ViewBuilder private var lobbyButton: some View {
+    if let online, !online.observing {
+      Button { leave { model.runOnline { try await online.playAgain(false) } } } label: {
+        Text(EndWords.lobby).frame(maxWidth: .infinity)
+      }
+      .buttonStyle(WoodButton())
+      .accessibilityIdentifier("winner-lobby")
+    }
+  }
+
+  private var otherButton: some View {
+    Button { leave { model.otherGameOpen = true } } label: {
+      Text(gameText("Something else").uppercased()).frame(maxWidth: .infinity)
+    }
+    .buttonStyle(WoodButton())
+    .accessibilityIdentifier("winner-other")
+  }
+
   /// The foot (the web's end-foot): PLAY AGAIN the go across the card, 60 tall, then
   /// REPLAY and SHARE (and LOBBY on a pitch) side by side in equal columns under it; a
   /// watcher's line; HOME across the card last (web 3.1.25; Jamie, 2026-12-15: "there
@@ -1459,7 +1479,10 @@ struct MatchScreen: View {
         .lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityIdentifier("rematch")
       }
-      if replayAction != nil || shareAction != nil || lobby != nil {
+      // two by two where there are four, as the web's
+      let others = !model.groupGames.isEmpty
+      let four = others && replayAction != nil && shareAction != nil && lobby != nil
+      if replayAction != nil || shareAction != nil || lobby != nil || others {
         HStack(spacing: 10) {
           if let replay = replayAction {
             Button(action: replay) { Text(EndWords.replay).frame(maxWidth: .infinity) }
@@ -1471,21 +1494,9 @@ struct MatchScreen: View {
               .buttonStyle(WoodButton())
               .accessibilityIdentifier("winner-share")
           }
-          if let online = lobby {
-            Button { leave { model.runOnline { try await online.playAgain(false) } } } label: {
-              Text(EndWords.lobby).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(WoodButton())
-            .accessibilityIdentifier("winner-lobby")
-          }
+          if !four { lobbyButton; if others { otherButton } }
         }
-      }
-      if !model.groupGames.isEmpty {
-        Button { leave { model.otherGameOpen = true } } label: {
-          Text(gameText("Play something else")).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(WoodButton())
-        .accessibilityIdentifier("winner-other")
+        if four { HStack(spacing: 10) { lobbyButton; otherButton } }
       }
       if let online, online.observing {
         Text(gameText("The players start the next game."))
