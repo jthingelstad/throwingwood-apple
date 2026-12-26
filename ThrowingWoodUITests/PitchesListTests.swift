@@ -10,6 +10,7 @@ import XCTest
 @MainActor final class PitchesListTests: XCTestCase {
   private func launch(_ env: [String: String]) -> XCUIApplication {
     let app = XCUIApplication()
+    app.launchEnvironment["HOME_MODE"] = "kubb" // whatever an earlier test left on this simulator
     for (key, value) in env { app.launchEnvironment[key] = value }
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"

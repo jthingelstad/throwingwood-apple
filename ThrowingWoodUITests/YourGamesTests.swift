@@ -8,6 +8,7 @@ import XCTest
 @MainActor final class YourGamesTests: XCTestCase {
   private func launch(_ mode: String, signedIn: Bool = true) -> XCUIApplication {
     let app = XCUIApplication()
+    app.launchEnvironment["HOME_MODE"] = "kubb" // whatever an earlier test left on this simulator
     app.launchEnvironment["SOCIAL"] = "accounts,pitches"
     app.launchEnvironment["MATCH_REVIEW"] = "home"
     app.launchEnvironment["GAMES_REVIEW"] = mode

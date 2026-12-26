@@ -10,7 +10,7 @@ import XCTest
     if ProcessInfo.processInfo.environment["TW_MODE_TURNED"] != nil { XCUIDevice.shared.orientation = .landscapeLeft }
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
-    app.launchEnvironment = ["SOCIAL": "accounts", "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1"]
+    app.launchEnvironment = ["HOME_MODE": "kubb", "SOCIAL": "accounts", "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1"]
     app.launch()
     // from Home: a review's own pitch stands still
     HomeAccountChipTests.pastTheOpening(app)
@@ -67,7 +67,7 @@ import XCTest
       XCUIDevice.shared.orientation = .portrait
     }
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
-    app.launchEnvironment = [
+    app.launchEnvironment = ["HOME_MODE": "kubb",
       "SOCIAL": "accounts", "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1",
       "KEPT_MATCH_REVIEW": own.uuidString,
     ]
