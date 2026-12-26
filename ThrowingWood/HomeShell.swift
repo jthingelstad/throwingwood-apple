@@ -160,11 +160,15 @@ struct HomeShell: View {
       let i = g.safeAreaInsets
       let wide = HomeTabs.wide(width: g.size.width + i.leading + i.trailing, height: g.size.height + i.top + i.bottom)
       let tab = model.shownTab
+      // a phone on its side: two bars took 150 of its 390 pt, so the tabs stand in the top
+      // bar and the page has the rest (the web's look.css, 460 px and lower)
+      let full = CGSize(width: g.size.width + i.leading + i.trailing, height: g.size.height + i.top + i.bottom)
+      let side = !wide && full.height <= 460 && full.width >= 560
       VStack(spacing: 0) {
         if wide {
           WideBar(model: model, tab: tab)
         } else {
-          TopBar(model: model)
+          TopBar(model: model, side: side ? SidePill(model: model, tab: tab, words: full.width > 940, dimmed: cardUp) : nil)
         }
         Group {
           // Settings over the tab's page, the bars still showing (the web's shell)
@@ -178,7 +182,7 @@ struct HomeShell: View {
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         // under the keyboard, as in a browser, never lifted on top of it
-        if !wide, !typing { GameBar(model: model, tab: tab, paperBehind: (tab != .play && tab != .games) || model.settingsOver)
+        if !wide, !side, !typing { GameBar(model: model, tab: tab, paperBehind: (tab != .play && tab != .games) || model.settingsOver)
             .overlay { if cardUp { Color.woodInk.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {} } }
             .accessibilityHidden(cardUp)
         }
@@ -572,10 +576,16 @@ private struct GearButton: View {
 /// The phone's top bar: the logo, your chips or SIGN IN, the gear.
 private struct TopBar: View {
   let model: GameModel
+  /// A phone on its side: the tabs, which stand here.
+  var side: SidePill?
   var body: some View {
     HStack(spacing: 10) {
       Logo(wide: false)
       Spacer(minLength: 0)
+      if let side {
+        side
+        Spacer(minLength: 0)
+      }
       if let chips = model.shownChips {
         ChipsPill(chips: chips.balance, wide: false, open: model.homeTabs.contains(.locker) ? { open(.locker) } : nil)
       }
@@ -707,6 +717,67 @@ private struct GameBar: View {
         if t == .games { GamesCount(n: model.gamesToFinish).frame(width: 0, alignment: .leading).offset(x: 6, y: -8) }
       }
       .padding(.bottom, on ? 4 : 0)
+    }
+  }
+}
+
+/// A phone on its side: the tabs in an ink pill in the top bar (the web's look.css, a phone
+/// on its side). A signed-in player's do not all fit with their words: the open tab's alone
+/// shows, unless the window has the room (`words`).
+private struct SidePill: View {
+  let model: GameModel
+  let tab: HomeTab
+  let words: Bool
+  /// A card stands over the page: the tabs wait behind it.
+  let dimmed: Bool
+
+  var body: some View {
+    let tabs = model.homeTabs
+    HStack(spacing: 6) {
+      ForEach(tabs, id: \.self) { t in
+        let on = t == tab
+        Button {
+          model.showTab(t)
+        } label: {
+          plate(t, on: on, word: on || words || tabs.count == 2).contentShape(Capsule())
+        }
+        .buttonStyle(.gamePlain)
+        .accessibilityLabel(tabLabel(t, model))
+        .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+        .accessibilityIdentifier(tabID(t, model))
+        .accessibilityShowsLargeContentViewer()
+      }
+    }
+    .padding(.horizontal, 6)
+    .frame(height: 52)
+    .background(Capsule().fill(Color.woodInk).background(Capsule().fill(Color.black).offset(y: 4)))
+    .overlay { if dimmed { Capsule().fill(Color.woodInk.opacity(0.45)).accessibilityHidden(true) } }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(BarWords.main)
+    .accessibilityIdentifier("look-gamebar")
+    .allowsHitTesting(!dimmed)
+    .accessibilityHidden(dimmed)
+  }
+
+  @ViewBuilder private func plate(_ t: HomeTab, on: Bool, word: Bool) -> some View {
+    if t == .play {
+      TabArt(tab: .play, model: model, px: TW.touch)
+        .overlay(Circle().strokeBorder(Color.woodGold, lineWidth: on ? 3 : 0).padding(-3))
+    } else {
+      HStack(spacing: 6) {
+        TabArt(tab: t, model: model, px: 28)
+        if word {
+          Text(tabWords(t, model)).font(displayFont(16, relativeTo: .caption)).lineLimit(1).truncationMode(.tail)
+            .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
+        }
+      }
+      .dynamicTypeSize(...DynamicTypeSize.large)
+      .padding(.leading, word ? 8 : 0).padding(.trailing, word ? 12 : 0)
+      .frame(minWidth: TW.touch).frame(height: TW.touch)
+      .background {
+        if on { Capsule().fill(HomeLook.wood).overlay(Capsule().strokeBorder(Color.woodPaper, lineWidth: 3)) }
+      }
+      .overlay(alignment: .topTrailing) { if t == .games { GamesCount(n: model.gamesToFinish).offset(x: 2, y: -4) } }
     }
   }
 }
