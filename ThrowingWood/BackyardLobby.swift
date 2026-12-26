@@ -103,7 +103,7 @@ struct BackyardLobby: View {
   private var head: some View {
     VStack(alignment: .leading, spacing: 8) {
       // BACK hides where this lobby is the first screen (Vision Pro, the Playdate)
-      QuietButton(BackyardWords.back.uppercased(), action: model.home)
+      QuietButton(BackyardWords.back.uppercased(), action: model.back)
         .padding(.leading, -8)
         .accessibilityIdentifier("solo-home")
       HStack(spacing: 12) {

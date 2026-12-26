@@ -166,7 +166,7 @@ struct LobbyCard: View {
 
   private var top: some View {
     HStack {
-      LobbyRound(label: LobbyWords.back, id: "lobby-home", big: tablet, action: model.home) {
+      LobbyRound(label: LobbyWords.back, id: "lobby-home", big: tablet, action: model.back) {
         Image(systemName: "chevron.left").font(.system(size: 20, weight: .heavy))
       }
       Spacer()

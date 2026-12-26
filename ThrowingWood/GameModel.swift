@@ -343,6 +343,8 @@ import UIKit
         guard let self else { return }
         let back = self.modeLaunch?.signedInTo
         self.modeLaunch = nil
+        // HOME is Home, whichever tab the game was opened from; a game looked at again goes back to Games
+        if replay == nil, again == nil, !learned { self.homeTab = .play }
         if learned { after?() }
         // from a guest's end card, and back to the pitch it was on
         if wantsAccount {
@@ -1344,7 +1346,13 @@ import UIKit
     refresh()
   }
 
+  /// HOME: Home itself, as the web's and Android's, not the tab a pitch was opened from.
   func home() {
+    homeTab = .play
+    back()
+  }
+  /// BACK: off the pitch, to the tab it was opened from.
+  func back() {
     feedback.silence()
     if replay != nil {
       let from = replayPlace?.screen

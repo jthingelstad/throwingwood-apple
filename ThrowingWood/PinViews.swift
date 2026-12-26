@@ -87,7 +87,7 @@ struct PinGateCard: View {
   var body: some View {
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: 14) {
-        ArrivingHead(model: model, scene: gate.scene, name: gate.title, line: gate.line, back: model.home)
+        ArrivingHead(model: model, scene: gate.scene, name: gate.title, line: gate.line, back: model.back)
         VStack(alignment: .leading, spacing: 8) {
           Text(PinWords.label).labelStyle().foregroundStyle(Color.woodInk)
           PinBoxes(digits: gate.digits, spoken: gate.spokenValue)
