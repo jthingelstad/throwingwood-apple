@@ -346,3 +346,10 @@ private actor PageCounter {
   let asked = await counter.count
   #expect(list.q == "map" && asked == 2)
 }
+
+@Test func aTypedCodeIsAHousesWhicheverCopyTheListNames() {
+  #expect(PitchList.sameHouse("kubbhaus2beg24", "kubbhaus2beg"))
+  #expect(PitchList.sameHouse("kubbhaus2beg", "kubbhaus2beg25"))
+  #expect(!PitchList.sameHouse("kubbhaus2cub", "kubbhaus2beg"))
+  #expect(!PitchList.sameHouse("kubbhaus2beg", "kubbhaus2beg2"))
+}

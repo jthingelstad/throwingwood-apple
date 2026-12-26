@@ -2279,7 +2279,9 @@ private struct HandInfo: Equatable {
     #if os(tvOS)
     let carded = false
     #else
-    let carded = board.engineRaising == nil && HeaderWords.handRaise(need) != nil
+    // only who raises or places has it: the others are told whose it is
+    let carded = board.engineRaising == nil && HeaderWords.handRaise(need) != nil && board.acceptsInput
+      && (need.kind != "raise" || board.raiseIsOurs)
     #endif
     let at: String? = switch need.kind {
     case "over", "togo": nil
