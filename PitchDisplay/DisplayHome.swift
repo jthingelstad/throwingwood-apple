@@ -346,21 +346,28 @@ struct DisplaySettingsCard: View {
     let words = language.words
     let session = language.session
     return VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 16) {
+      // two rows: all eight side by side broke their names in the middle
+      HStack(alignment: .top, spacing: 16) {
         Text(words.languageTitle).font(bigText(24, .bold)).foregroundStyle(Color.displayInk)
-        Spacer(minLength: 12)
-        ForEach(GameLanguage.choices, id: \.self) { choice in
-          let selected = language.selection == choice
-          Button {
-            model.remote()
-            if session == language.session { language.select(choice) }
-          } label: {
-            SceneChip(name: words.languageName(choice), picked: selected)
+          .frame(width: 200, alignment: .leading).padding(.top, 12)
+        VStack(alignment: .leading, spacing: 14) {
+          ForEach([0, 4], id: \.self) { first in
+            HStack(spacing: 16) {
+              ForEach(GameLanguage.choices[first..<min(first + 4, GameLanguage.choices.count)], id: \.self) { choice in
+                let selected = language.selection == choice
+                Button {
+                  model.remote()
+                  if session == language.session { language.select(choice) }
+                } label: {
+                  SceneChip(name: words.languageName(choice), picked: selected).fixedSize()
+                }
+                .buttonStyle(BareButton())
+                .accessibilityLabel(words.languageName(choice))
+                .accessibilityAddTraits(selected ? [.isSelected] : [])
+                .accessibilityIdentifier("setting-language-" + (choice?.rawValue ?? "auto"))
+              }
+            }
           }
-          .buttonStyle(BareButton())
-          .accessibilityLabel(words.languageName(choice))
-          .accessibilityAddTraits(selected ? [.isSelected] : [])
-          .accessibilityIdentifier("setting-language-" + (choice?.rawValue ?? "auto"))
         }
       }
       .disabled(language.saving)
@@ -395,33 +402,66 @@ struct DisplaySettingsCard: View {
 }
 
 #if os(tvOS)
-  /// About, from the foot of SETTINGS: DONE or Menu goes back to it.
+  /// About, from the foot of SETTINGS: DONE or Menu goes back to it. The credits are longer
+  /// than the screen, so each part of them takes the focus and the remote steps through them.
   private struct DisplayAboutCard: View {
     let close: () -> Void
-    @FocusState private var doneFocused: Bool
+    private enum Spot: Hashable { case part(Int), done }
+    @FocusState private var spot: Spot?
     var body: some View {
       ZStack {
         Color.displayInk.opacity(0.5).ignoresSafeArea()
         DisplayPlate {
-          VStack(alignment: .leading, spacing: 22) {
+          VStack(alignment: .leading, spacing: 18) {
             Text(AboutWords.title).font(bigDisplay(64)).accessibilityIdentifier("about-title")
             Text(AboutWords.name).font(bigText(32, .bold)).accessibilityIdentifier("about-name")
             if let label = AboutWords.version(app: DisplayModel.version) {
-              Text(([label.text] + label.detail).joined(separator: "\n")).font(bigText(24))
+              Text(([label.text] + label.detail).joined(separator: " · ")).font(bigText(24)).lineLimit(1)
                 .accessibilityIdentifier("about-version")
             }
-            Text(AboutWords.credit).font(bigText(24)).fixedSize(horizontal: false, vertical: true)
-              .accessibilityIdentifier("about-credit")
-            DisplayButton(title: SceneWords.done, go: true, action: close)
-              .focused($doneFocused)
-              .accessibilityIdentifier("about-done")
+            ScrollView {
+              VStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(AboutWords.sections.enumerated()), id: \.offset) { n, blocks in part(n, blocks) }
+              }
+            }
+            .frame(height: 580)
+            .remoteSection()
+            HStack(spacing: 32) {
+              DisplayButton(title: SceneWords.done, go: true, action: close)
+                .focused($spot, equals: .done)
+                .accessibilityIdentifier("about-done")
+              // where the links open: a TV has no browser
+              Text(verbatim: "throwingwood.com/about").font(bigText(26, .bold))
+            }
           }
           .foregroundStyle(Color.displayInk)
-          .frame(width: 1000, alignment: .leading)
+          .frame(width: 1200, alignment: .leading)
         }
       }
-      .onAppear { doneFocused = true }
+      .onAppear { spot = .part(0) }
       .onRemoteExit(close)
+    }
+
+    private func part(_ n: Int, _ blocks: [AboutBlock]) -> some View {
+      VStack(alignment: .leading, spacing: 8) {
+        ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+          HStack(alignment: .firstTextBaseline, spacing: 14) {
+            if block.kind == .item { Text(verbatim: "•").accessibilityHidden(true) }
+            Text(block.plain).fixedSize(horizontal: false, vertical: true)
+          }
+          .font(block.kind == .heading ? bigText(30, .bold) : bigText(26))
+        }
+      }
+      .padding(.vertical, 12).padding(.horizontal, 20)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .overlay(alignment: .leading) {
+        RoundedRectangle(cornerRadius: 3).fill(spot == .part(n) ? Color.displayInk : .clear).frame(width: 6)
+      }
+      .contentShape(Rectangle())
+      .focusable()
+      .focused($spot, equals: .part(n))
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("about-part-\(n)")
     }
   }
 #endif

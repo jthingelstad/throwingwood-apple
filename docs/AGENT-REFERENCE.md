@@ -166,6 +166,9 @@ review steps.
   stubbed fetch): the request must be the route's, a success must decode with the app's
   model, a refusal must come out as the app handles it; routes the app does not call are
   listed with the reason. All are `everyChange`.
+- About's credits are the web's `contract/about.json`, shipped as `KubbRenderer/About.json` at
+  `ABOUT_REF` in `scripts/vendor-words.sh`. Change a name, a link or a word on the web
+  (`content/credits/`), then move the ref and run sync.
 - Online tests run the real client against `FakePitch`, an in-process pitch server written
   from the web's PROTOCOL.md. Against the web's own `wrangler dev` (port 8797, local only):
   `PITCH_LOCAL_URL=ws://127.0.0.1:8797 swift test --package-path ThrowingWoodKit --filter

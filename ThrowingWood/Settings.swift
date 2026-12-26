@@ -379,14 +379,14 @@ struct SettingsCard: View {
       .sheet(isPresented: $about) {
         VStack(alignment: .leading, spacing: 12) {
           Text(AboutWords.title).cardTitle().accessibilityAddTraits(.isHeader)
-          AboutRows(model: model)
+          ScrollView { AboutRows(model: model).frame(maxWidth: .infinity, alignment: .leading) }
           HStack {
             Spacer()
             QuietButton(gameText("DONE")) { about = false }
           }
         }
         .padding(20)
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .presentationBackground(Color.woodPaper)
       }
       .sheet(isPresented: $wrong) {
@@ -431,10 +431,32 @@ struct AboutRows: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("about-version")
       }
-      Text(AboutWords.credit).font(bodyFont(16)).foregroundStyle(Color.woodInk)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityIdentifier("about-credit")
+      ForEach(Array(AboutWords.blocks.enumerated()), id: \.offset) { _, block in row(block) }
     }
+  }
+
+  @ViewBuilder private func row(_ block: AboutBlock) -> some View {
+    switch block.kind {
+    case .heading:
+      Text(block.plain).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 10)
+        .accessibilityAddTraits(.isHeader)
+    case .item:
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Text(verbatim: "•").foregroundStyle(Color.woodInk).accessibilityHidden(true)
+        words(block)
+      }
+      .font(bodyFont(16))
+    case .lede, .text:
+      words(block).font(bodyFont(16))
+    }
+  }
+
+  private func words(_ block: AboutBlock) -> some View {
+    Text(block.linked).foregroundStyle(Color.woodInk).tint(Color.woodInk)
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityIdentifier(block.kind == .lede ? "about-lede" : "about-words")
   }
 }
 
