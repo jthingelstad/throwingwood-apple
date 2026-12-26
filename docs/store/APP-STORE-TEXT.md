@@ -46,7 +46,7 @@ Four games now. Baseball Kubb, Speed Kubb and Power Kubb join Kubb, with a new t
 
 ### Description
 
-4,000 · 2,922 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 3,034 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 **Check:** Power Kubb is labelled Beta in the app, and this text says its moves may change without using the word. Apple's guideline 2.2 is about beta versions, so the word is a small risk in a store listing. The Mac is named: true once the Mac version is on sale.
 
 Four games. One throw. Kubb: Throwing Wood puts the lawn game in your hand, and now there are four ways to play it.
@@ -59,7 +59,9 @@ SPEED KUBB has no turns. In King Race, you and one opponent throw at the same ti
 
 POWER KUBB turns good throws into power, and power into moves. Throw a baton twice as long, drop a boulder in their way, shield a kubb or set off a Bomb Baton. Power is earned in the game and never bought. This one is new, so its moves and prices may still change.
 
-One throw works in all four. Aim, tap THROW, tap POWER at the white mark and tap RELEASE at the gold one. Timing makes the throw, and real physics does the rest. A short lesson shows you how, and Practice is there whenever you want it.
+A NEW THROW works in all four. Aim, then three taps: THROW, POWER at the white mark and RELEASE at the gold one. Timing makes the throw, and real physics does the rest.
+
+NEW TO KUBB? A short tutorial teaches the throw. The swing waits for you at each mark, then you make the same throw for real. Skip it if you like, and find it again in Practice.
 
 Play a bot at Beginner, Club or Pro as much as you like, no account needed. Finish your first game and the other three open.
 
@@ -83,7 +85,7 @@ Names are made from the game's own words, or typed by a signed-in player and che
 
 ### What's New in 4.0.0
 
-4,000 · 1,780 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 1,916 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 **Check:** "Played before? All four are open" rests on a throw made before 4.0, or games on the account. Confirm it by updating a 3.3 install. The Mac paragraph is true only once the Mac version is on sale.
 
 Four games now! Kubb is still where you start, and three more use the same wood and the same throw.
@@ -96,7 +98,9 @@ Power Kubb. Your throws earn power. Spend it on eight moves, like a baton twice 
 
 Played before? All four are open. New here? Finish one game of Kubb and the others open.
 
-A new throw. A hand swings the baton. Tap THROW, tap POWER at the white mark, tap RELEASE at the gold one. A short lesson shows you, and it is in Practice whenever you want it again.
+A whole new throw. A hand swings the baton. Tap THROW, tap POWER at the white mark, tap RELEASE at the gold one. It works the same in every game.
+
+Learn to play. A new tutorial teaches the throw: the swing waits for you at each mark, then you make the same throw for real. It is in Practice whenever you want it again.
 
 Play every game with friends, with or without an account. Send the link, and they can join in a browser too. When you are done, pick Play something else and everyone moves to the next game together.
 
@@ -155,7 +159,7 @@ Four games on your Mac: Kubb, Baseball Kubb, Speed Kubb and Power Kubb. Aim with
 
 ### Description
 
-4,000 · 3,129 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
+4,000 · 3,259 now · **Agent's draft** (2026-12-25, asked for by Jamie: "yes, draft the 4.0 store text overnight"), for Jamie to edit or approve.
 **Check:** Confirm a paired controller on the signed build before the text names it. The word Beta is left out on purpose, as on the iPhone.
 
 Four games. One throw. Kubb: Throwing Wood puts the lawn game on your Mac, and there are four ways to play it.
@@ -168,7 +172,9 @@ SPEED KUBB has no turns. In King Race, you and one opponent throw at the same ti
 
 POWER KUBB turns good throws into power, and power into moves. Throw a baton twice as long, drop a boulder in their way, shield a kubb or set off a Bomb Baton. Power is earned in the game and never bought. This one is new, so its moves and prices may still change.
 
-One throw works in all four. Drag or use the arrow keys to aim. Then press three times: THROW, POWER at the white mark and RELEASE at the gold one. Timing makes the throw, and real physics does the rest. A short lesson shows you how, and you can skip it.
+A NEW THROW works in all four. Drag or use the arrow keys to aim. Then press three times: THROW, POWER at the white mark and RELEASE at the gold one. Timing makes the throw, and real physics does the rest.
+
+NEW TO KUBB? A short tutorial teaches the throw. The swing waits for you at each mark, then you make the same throw for real. Skip it if you like, and find it again in Practice.
 
 Play with a mouse, a trackpad, the keyboard or an extended game controller, in a window or in full screen. The Game menu has a shortcut for each command, and Controls & Timing has a timing check for the display you play on.
 
