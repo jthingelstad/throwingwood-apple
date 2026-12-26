@@ -2,13 +2,11 @@ name: warm
 
 # Saves what a pull request starts from: the kit's and the three apps' builds. A pull
 # request can read caches saved on its base branch and on main, but not another pull
-# request's, so every branch that pull requests merge into is listed here. Without its own
-# saved builds, integration/4 rebuilt the whole kit on each of its runners (120 to 180 s:
-# 301 files differed from main's). The test workflow only restores;
+# request's, so every branch that pull requests merge into is listed here. The test workflow only restores;
 # scripts/build-cache.sh decides what recompiles.
 on:
   push:
-    branches: [main, "integration/**"]
+    branches: [main]
     paths:
       - ThrowingWoodKit/**
       - ThrowingWood/**

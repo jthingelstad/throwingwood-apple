@@ -856,7 +856,7 @@ The renderer accepts that grid on the first launch before a scene has been selec
 
 ## Shared Baseball on loopback
 
-1. In a web checkout on `integration/4`, start the local API, pitch server
+1. In a web checkout on `main`, start the local API, pitch server
    and staged game with the web repo's dependencies installed.
 
    ```sh
