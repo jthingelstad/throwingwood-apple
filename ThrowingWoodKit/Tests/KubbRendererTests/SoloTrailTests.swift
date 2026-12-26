@@ -349,7 +349,7 @@ import Testing
     // a finished file of a carried engine (the fixture's own, 1.13) is not an older
     // match's, and stays
     let own = try #require(PitchSession.engineOf(snapshot))
-    let version = try #require(Engine.carriedVersions.first { Engine.majorMinor($0) == own })
+    let version = try #require(EngineCatalog.bundled.versions.first { Engine.majorMinor($0) == own })
     let (kept, keptSnapshot, keptDir) = try keptOn(version, finished: true)
     defer { try? FileManager.default.removeItem(at: keptDir) }
     try app.restore(keptSnapshot, save: kept)

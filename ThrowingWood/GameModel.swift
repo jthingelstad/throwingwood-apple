@@ -695,7 +695,7 @@ import UIKit
           throw EngineError.missingSources("FieldPractice")
         }
         let session = try PitchSession(appVersion: version, catalog: EngineCatalog(newest: folder))
-        guard session.catalog.carried == ["3.2"], session.railAt == "FIELD 5" else {
+        guard session.catalog.carried.count == 1, session.railAt == "FIELD 5" else {
           throw EngineError.missingSources("Build the development engine with --field")
         }
         offline = session

@@ -29,7 +29,7 @@ const fromWeb = (p) => import(pathToFileURL(webFile(join(web, p))).href);
 const share = await fromWeb("src/net/share.js");
 const { Engine } = await fromWeb("src/engine/index.js");
 const { useRoomEngine, LOG_BUDGET } = await fromWeb("src/net/lobby.js");
-const { bundleLua, engineVersion } = await fromWeb("tools/lua-bundle.mjs");
+const { bundleLua, stagedEngine } = await fromWeb("tools/lua-bundle.mjs");
 const { playSolo, soloSetup } = await fromWeb("tools/solo-match.mjs");
 const { asciiJson } = await fromWeb("src/net/pitch-client.js");
 const { namesOf } = await fromWeb("src/game/names.js");
@@ -40,7 +40,9 @@ try {
   }).trim();
 } catch {}
 
-const sources = bundleLua();
+// the engine the 4.x apps carry, beside the web's live one (`vendor/engine-staged`)
+const staged = stagedEngine();
+const sources = bundleLua(staged.mm);
 const engine = await Engine.create({ sources });
 useRoomEngine(engine);
 const played = await playSolo(soloSetup(2), sources);
@@ -112,7 +114,7 @@ const walks = [
 const out = {
   made: "node tools/share-vectors.mjs",
   webCommit,
-  webEngine: engineVersion(),
+  webEngine: staged.version,
   limits: share.SHARE_LIMITS,
   // the web has no SHARE_URL since its links moved to the game's host (its EMBED_ORIGIN)
   url: share.SHARE_URL ?? "https://play.throwingwood.com/p/",

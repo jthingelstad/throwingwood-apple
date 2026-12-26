@@ -31,8 +31,8 @@ review steps.
   `full.yml` run it). Update Lua or musl only with
   `scripts/vendor-c.sh`, recording the source and sha256 in the target's `NOTICE.md`.
 - **The game's Lua** is a tagged kubb-engine release, named once, `TAG` in
-  `scripts/vendor-engine.sh`, and the previous release's, `OLDER` (`v3.2.2` since 3.3:
-  the app carries 3.3 and 3.2, docs/ENGINES.md).
+  `scripts/vendor-engine.sh`, and the previous release's, `OLDER` (none in 4.0:
+  the app carries 4.1 alone, docs/ENGINES.md).
   `sync` copies each tag's tree (never a working tree) from the kubb-engine checkout
   beside this one into `ThrowingWoodKit/Sources/KubbEngine/Engine/` (`OLDER`:
   `Engines/<major.minor>/`), with the golden driver and corpus into
@@ -166,6 +166,9 @@ review steps.
   stubbed fetch): the request must be the route's, a success must decode with the app's
   model, a refusal must come out as the app handles it; routes the app does not call are
   listed with the reason. All are `everyChange`.
+- About's credits are the web's `contract/about.json`, shipped as `KubbRenderer/About.json` at
+  `ABOUT_REF` in `scripts/vendor-words.sh`. Change a name, a link or a word on the web
+  (`content/credits/`), then move the ref and run sync.
 - Online tests run the real client against `FakePitch`, an in-process pitch server written
   from the web's PROTOCOL.md. Against the web's own `wrangler dev` (port 8797, local only):
   `PITCH_LOCAL_URL=ws://127.0.0.1:8797 swift test --package-path ThrowingWoodKit --filter

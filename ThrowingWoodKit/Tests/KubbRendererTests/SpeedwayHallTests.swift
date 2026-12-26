@@ -70,7 +70,7 @@ import Testing
     for t in stride(from: 7.0, to: 20, by: 0.05) { try game.tick(dt: 0.05, at: t) }
     try game.clock.resign(game: game, side: "A")
     let match = try #require(game.save(.kingrace).finishedMatch())
-    let replay = try SoloReplay(match: match, appVersion: "test", catalog: .development())
+    let replay = try SoloReplay(match: match, appVersion: "test", catalog: .bundled)
     let shown = try HandGame(appVersion: "test", defaults: defaults, directory: dir, replay: replay)
     replay.setPlaying(false)
     try replay.nextThrow()  // it plays the player's throw, then holds

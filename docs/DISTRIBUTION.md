@@ -118,6 +118,10 @@ App Store Connect processing separately. Submitting for review is a separate ste
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 4.0.0 build 1039 (2026-12-26)**: iPhone and iPad, Apple TV and the Mac, all from
+  `c2a8d0f7` (engine 4.1.6, with 3.3.4 and 3.2.2 beside it), after one full release suite. What to
+  Test set; in the Internal group only. It has the aim, zoom circle and hand fixes, and not the
+  final About or engine 4.1.7, so it cannot join a match on 4.1.7 in which people share a team.
 - **TestFlight 4.0.0 build 1038 (2026-12-26)**: iPhone and iPad, Apple TV and the Mac, all from
   `591e5045` (engine 4.1.6, with 3.3.4 and 3.2.2 beside it), after one full release suite with
   Apple TV's tests required. What to Test set, added to the Beta group and submitted to Beta App

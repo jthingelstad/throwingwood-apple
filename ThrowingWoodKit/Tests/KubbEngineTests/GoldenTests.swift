@@ -92,7 +92,7 @@ struct GoldenCase: Sendable, CustomTestStringConvertible {
 
 /// Every carried engine's golden matches, each against its own corpus: the newest's, and
 /// the previous release's while the build carries it (docs/ENGINES.md).
-let goldenCases = (Engine.carried + [Engine.developmentMinor].compactMap { $0 }).flatMap { minor in
+let goldenCases = Engine.carried.flatMap { minor in
   (0..<GoldenPin.load(minor: minor).matches).map { GoldenCase(minor: minor, index: $0) }
 }
 
@@ -123,7 +123,7 @@ func fixture(_ name: String) throws -> String {
 func drivingEngine(minor: String = Engine.newest) throws -> Engine {
   let driver = String(goldenFolder(minor).dropFirst("Fixtures/".count)) + "/drive.lua"
   let engine = try Engine(
-    directory: minor == Engine.developmentMinor ? EngineCatalog.development().directory(minor: minor) : Engine.bundled(minor: minor), appVersion: testAppVersion,
+    directory: Engine.bundled(minor: minor), appVersion: testAppVersion,
     extra: ["tests/golden/drive": fixture(driver), "test/probe": fixture("probe.lua")])
   try engine.run(
     """
@@ -169,7 +169,7 @@ let appleLibmProof = ProcessInfo.processInfo.environment["KUBB_APPLE_LIBM_PROOF"
       #expect(engine.minor == mm && pin.tag == "v" + engine.engineVersion)
       #expect(Corpus.load(minor: mm).matches.count == pin.matches && pin.matches > 0)
     }
-    for gone in ["1.11", "1.10", "1.9", "1.8", "1.7", "1.5", "1.4", "1.0", "0.18", "0.9"] where !Engine.carried.contains(gone) {
+    for gone in ["3.3", "3.2", "1.11", "1.10", "1.9", "1.8", "1.7", "1.5", "1.4", "1.0", "0.18", "0.9"] where !Engine.carried.contains(gone) {
       #expect(throws: EngineError.notCarried(gone)) { try Engine(minor: gone, appVersion: testAppVersion) }
     }
   }
@@ -179,20 +179,9 @@ let appleLibmProof = ProcessInfo.processInfo.environment["KUBB_APPLE_LIBM_PROOF"
   /// or earlier build kept 0.9, 0.8 and 0.7 after they were dropped (CI, 2026-11-21).
   /// They are never carried; this says the build is stale.
   @Test func theBundleHoldsOnlyTheSupportedEngines() {
-    let stale = Engine.bundledOlder.keys.filter { $0 != Engine.developmentMinor && !Engine.supportedOlder.contains($0) }.sorted()
+    let stale = Engine.bundledOlder.keys.filter { !Engine.supportedOlder.contains($0) }.sorted()
     #expect(stale.isEmpty, "stale build: \(stale) in the bundle; remove the built bundles and build again")
     #expect(Engine.carried == [Engine.newest] + Engine.supportedOlder)
-  }
-
-  @Test func onlyDevelopmentKnowsTheModeEngine() throws {
-    let dev = try EngineCatalog.development()
-    #expect(dev.carried == ["4.1"] + Engine.carried)
-    #expect(!EngineCatalog.bundled.carries("4.1"))
-    let engine = try Engine(minor: nil, appVersion: testAppVersion, catalog: dev)
-    let pin = GoldenPin.load(minor: engine.minor)
-    #expect(engine.engineVersion == "4.1.6")
-    #expect(pin.tag == "v" + engine.engineVersion)
-    #expect(Corpus.load(minor: engine.minor).matches.count == pin.matches && pin.matches > 0)
   }
 
   /// The arguments where Apple's libm and musl's round the last bit

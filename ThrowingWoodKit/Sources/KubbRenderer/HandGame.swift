@@ -253,7 +253,7 @@ struct BaseballScore: Decodable, Equatable {
   ) throws {
     self.online = online
     self.replay = replay
-    board = try replay?.board ?? online?.board ?? PitchSession(appVersion: appVersion, catalog: catalog ?? .development())
+    board = try replay?.board ?? online?.board ?? PitchSession(appVersion: appVersion, catalog: catalog ?? .bundled)
     guard replay != nil || board.dial.timing != nil else { throw Failure.unsupported }
     board.handoffCues = true
     board.cpuSpeed = CpuSpeed.load(defaults)

@@ -85,7 +85,7 @@ import XCTest
     XCTAssertFalse(any("settings-title").exists, "Settings closed")
   }
 
-  /// About, the row at the foot of Settings: the name, the version and Baseball's credit.
+  /// About, the row at the foot of Settings: the name, the version and the credits.
   func testAboutOpensFromTheFootOfSettings() {
     let app = home(accessibilitySize: false)
     let any = { (id: String) in app.descendants(matching: .any)[id] }
@@ -100,7 +100,8 @@ import XCTest
     row.tap()
     XCTAssertTrue(any("about-name").appears(within: 5), "About opens")
     XCTAssertTrue(any("about-version").exists)
-    XCTAssertEqual(any("about-credit").label, "Baseball Kubb was created by Andy Terveer.")
+    XCTAssertTrue(any("about-lede").label.contains("Jamie Thingelstad"))
+    XCTAssertTrue(app.links["Kubb Engine"].exists, "the credits have their links")
     save("about")
     app.buttons["about-close"].tap()
     XCTAssertFalse(any("about-name").waitForExistence(timeout: 1), "× closes it")

@@ -123,7 +123,7 @@ import Observation
       cards = PitchCards(current: { keeper.current() }, renew: { await keeper.renew() },
                          elsewhere: { keeper.elsewhere }, none: { keeper.none })
     }
-    let source = try EngineCatalog.development()
+    let source = EngineCatalog.bundled
     let catalog = variant == nil ? source : EngineCatalog(newest: source.newestDirectory)
     guard catalog.newest == "4.1" else { throw PitchError("version") }
     let game = try OnlinePitch(
