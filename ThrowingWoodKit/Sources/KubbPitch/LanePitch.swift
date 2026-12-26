@@ -55,11 +55,9 @@ import KubbEngine
     .object([("host", .array(hosts.map(JS.string))), ("players", .raw(players))])
   }
 
-  /// The host throws for the computers: one with a lane of their own, or in Kubb 99 one who
-  /// only watches (the race began before they came, and the host before them has gone).
-  private var throwsForComputers: Bool {
-    pitch.isHost && !pitch.observing && (side != nil || pitch.plays.isMany)
-  }
+  /// The host throws for the computers and closes a race a racer has left, with a lane of
+  /// their own or not: nobody else may, and a race whose host only watches would not end.
+  private var throwsForComputers: Bool { pitch.isHost && !pitch.observing }
 
   func control() throws {
     if let host = pitch.host { hosts.insert(host) }

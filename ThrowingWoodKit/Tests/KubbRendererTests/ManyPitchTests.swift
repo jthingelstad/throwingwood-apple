@@ -17,16 +17,16 @@ import Testing
 @Suite(.tags(.everyChange)) @MainActor struct ManyPitchTests {
   private let defaults = UserDefaults(suiteName: UUID().uuidString)!
 
-  private func open(_ fake: FakePitch, _ name: String, _ role: BaseballPitch.Role = .join, variant: String = "speed") async throws -> BaseballPitch {
+  private func open(_ fake: FakePitch, _ name: String, _ role: BaseballPitch.Role = .join, variant: String = "speed", game: String = "many") async throws -> BaseballPitch {
     let api = AccountAPI(base: URL(string: "http://127.0.0.1:1/api/")!, appVersion: "4.0.0", session: MemoryAccountSession()) { [code = fake.code] request in
-      (Data(#"{"pitch":{"code":"\#(code)","mode":"invite","quick":true,"scene":"\#(PitchClient.modeScenes[variant]!)","variant":"\#(variant)"\#(variant == "speed" ? #","game":"many""# : "")}}"#.utf8),
+      (Data(#"{"pitch":{"code":"\#(code)","mode":"invite","quick":true,"scene":"\#(PitchClient.modeScenes[variant]!)","variant":"\#(variant)"\#(variant == "speed" ? #","game":"\#(game)""# : "")}}"#.utf8),
        HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!)
     }
     var timing = PitchClient.Timing()
     timing.answer = .seconds(300)
     return try await BaseballPitch.open(
       socket: URL(string: "ws://127.0.0.1:1")!, api: api, version: "0.0-test", player: .guest(name: name), role: role,
-      link: role == .host ? nil : PitchLink(fake.code), innings: 6, variant: role == .host && variant == "speed" ? "many" : variant, level: "easy", lag: 0,
+      link: role == .host ? nil : PitchLink(fake.code), innings: 6, variant: role == .host && variant == "speed" && game == "many" ? "many" : variant, level: "easy", lag: 0,
       defaults: defaults, identities: Seats(), reveals: MemoryPitchReveals(), factory: fake.factory, timing: timing, joinWait: .seconds(300))
   }
 
@@ -120,6 +120,38 @@ import Testing
       }
     }
     #expect(late.hand.race?.phase == "over")
+    #expect(late.online.controller.lanes?.ended == true)
+  }
+
+  /// A King Race's host may only watch, too: with a racer gone for good, theirs is the one
+  /// device that may close it.
+  @Test func aWatchingHostClosesAKingRace() async throws {
+    let fake = FakePitch(code: "abcdefghjk")
+    fake.doc = JSONText(#"{"variant":"speed","game":"kingrace","settings":{"scene":"\#(PitchClient.modeScenes["speed"]!)"}}"#)
+    fake.v = 1
+    let a = try await open(fake, "Brave Birch", .host, game: "kingrace"), b = try await open(fake, "Noble Oak", game: "kingrace")
+    defer { a.close() }
+    if a.online.stage == .lobby {
+      try await play([]) { a.online.stage != .lobby || a.racers.count == 2 }
+      if a.online.stage == .lobby { try await a.start(seed: 7) }
+    }
+    try await play([]) { [a, b].allSatisfy { $0.online.stage == .match && $0.hand.race?.lanes.count == 2 } }
+    let late = try await open(fake, "Merry Maple", game: "kingrace")
+    defer { late.close() }
+    try await play([]) { late.online.stage == .match && late.ready }
+    #expect(late.side == nil)
+    b.close()
+    fake.passHost(to: try #require(late.online.pitch.you))
+    for _ in 0..<40 where late.online.controller.lanes?.ended != true {
+      fake.now += 20_000
+      fake.passHost(to: fake.host!)
+      for _ in 0..<60 where late.online.controller.lanes?.ended != true {
+        for room in [a, late] { try room.hand.tick(dt: 1.0 / 60, at: ProcessInfo.processInfo.systemUptime) }
+        try await Task.sleep(for: .milliseconds(3))
+      }
+    }
+    #expect(late.hand.race?.phase == "over")
+    try await play([a]) { a.hand.race?.phase == "over" }
     #expect(late.online.controller.lanes?.ended == true)
   }
 
