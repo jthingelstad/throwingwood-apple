@@ -1606,14 +1606,6 @@ import UIKit
         lensUntil = CACurrentMediaTime() + 0.35
         wake()
       } else {
-        #if targetEnvironment(macCatalyst)
-          if t.type == .indirectPointer {
-            tracking = nil
-            gesture = nil
-            throwPress(at: t.timestamp)
-            return
-          }
-        #endif
         run { try pitch.tapAim(at: t.location(in: self), size: bounds.size) }
       }
     case .raise:
