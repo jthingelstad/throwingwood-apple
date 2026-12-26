@@ -9,7 +9,7 @@ import SwiftUI
 @MainActor @Observable public final class InputMarks {
   public static let shared = InputMarks()
   public enum Kind: Equatable, Sendable { case keys, xbox, playStation, nintendo, plain }
-  public enum Action: Sendable { case select, back, menu, view, previous, next }
+  public enum Action: Sendable { case select, back, menu, view, moves, previous, next }
 
   public private(set) var kind: Kind?
   /// The slider a controller's D-pad turns: ARC, or the one beside it.
@@ -41,6 +41,7 @@ import SwiftUI
     case .back: ["Esc", "B", "○", "A", "▶"]
     case .menu: ["Esc", "☰", "☰", "+", "☰"]
     case .view: ["V", "Y", "△", "X", "▲"]
+    case .moves: ["P", "X", "□", "Y", "■"]
     case .previous: ["PgUp", "LB", "L1", "L", "L"]
     case .next: ["PgDn", "RB", "R1", "R", "R"]
     }

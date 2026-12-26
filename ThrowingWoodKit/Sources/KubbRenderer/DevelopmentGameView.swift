@@ -271,6 +271,7 @@ public struct ModeGameView: View {
     .environment(\.handFocus, shell.focus)
     .environment(\.sideFaces, shell.info.faces)
     .onChange(of: shell.backs) { _, _ in back() }
+    .onChange(of: shell.moves) { _, _ in moves() }
     // The presenting Home screen can still be using Park. Match the
     // system status bar to this full-screen venue, including the lesson.
     .preferredColorScheme(shell.game?.venue(selected: mode).darkVenue == true ? .dark : .light)
@@ -412,6 +413,18 @@ public struct ModeGameView: View {
       shell.run { try shell.game?.finishLesson() }
     }
     #endif
+  }
+
+  /// X on a controller: Power's moves out, or away; one being aimed goes back among them.
+  private func moves() {
+    guard !shell.busy, report == nil, !other, !resigning, !history, let game = shell.game, game.replay == nil,
+      game.power != nil else { return }
+    if shop { back() }
+    else if pick.back(game) { shell.refresh() }
+    else if !shell.paused, game.canSpend { openMoves(game) }
+  }
+  private func openMoves(_ game: HandGame) {
+    if listed { shell.pause(); shop = true } else { pick.show(game) }
   }
 
   /// Menu on the remote, Esc on a keyboard, B or Menu on a controller.
@@ -1180,7 +1193,7 @@ public struct ModeGameView: View {
       PowerLayer(
         power: power, me: shell.room?.side ?? "A", can: game.canSpend, pick: pick, foot: under, game: game,
         panelled: controls != nil && (shell.info.raising || shell.info.punish),
-        open: { if listed { shell.pause(); shop = true } else { pick.show(game) } },
+        open: { openMoves(game) },
         bought: { id in purchase(game, id) }, mark: mark
       ).environment(\.handCard, pick.open)
     }
@@ -2407,6 +2420,8 @@ private struct HandInfo: Equatable {
   @ObservationIgnored let focus = HandFocus()
   /// Counts the times a key or a controller asked to go back.
   var backs = 0
+  /// And for Power's moves.
+  var moves = 0
   @ObservationIgnored private var speech = HandSpeech()
 
   init(lag: TimeInterval, launch: ModeLaunch? = nil) {
@@ -3512,6 +3527,7 @@ extension Notification.Name {
     if let inputs = pad?.extendedGamepad {
       inputs.buttonA.pressedChangedHandler = nil
       inputs.rightTrigger.pressedChangedHandler = nil
+      inputs.buttonX.pressedChangedHandler = nil
       inputs.dpad.valueChangedHandler = nil
       #if !os(tvOS)
       inputs.buttonB.pressedChangedHandler = nil
@@ -3563,6 +3579,17 @@ extension Notification.Name {
     }
     bind(inputs.buttonA, .controllerA)
     bind(inputs.rightTrigger, .rightTrigger)
+    // Power's moves, and nothing in another game
+    inputs.buttonX.pressedChangedHandler = { [weak self, weak device] _, _, down in
+      MainActor.assumeIsolated {
+        guard down, let self, let device, self.pad === device, self.input.accepts(generation) else { return }
+        #if !os(tvOS)
+        guard !self.blocked else { return }
+        #endif
+        self.padUsed(device)
+        self.shell.moves += 1
+      }
+    }
     #if os(tvOS)
     inputs.dpad.valueChangedHandler = { [weak self, weak device] _, x, y in
       MainActor.assumeIsolated {

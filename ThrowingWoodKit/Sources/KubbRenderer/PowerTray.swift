@@ -109,6 +109,12 @@ struct PowerDock: View {
       }
       .buttonStyle(PowerPress())
       .disabled(!can && !open)
+      #if !os(tvOS)
+      // the controller's button for it, on the pill's corner (the keyboard has none here)
+      .overlay(alignment: .bottomLeading) {
+        if ready || open, InputMarks.shared.kind != .keys { InputMark(.moves).offset(x: -10, y: -18) }
+      }
+      #endif
       .overlay { if open, let mark { mark(false, toggle).allowsHitTesting(false).accessibilityHidden(true) } }
       // its own place: its frame else takes in the tip or the tray beside it, and its middle,
       // where Voice Control presses, is then on them
