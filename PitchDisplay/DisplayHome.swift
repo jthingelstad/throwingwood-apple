@@ -187,6 +187,7 @@ struct DisplayGear: View {
         .background(Circle().fill(focused ? Color.displayGo : Color.displayPaper))
         .overlay(Circle().stroke(Color.displayInk, lineWidth: focused ? 7 : 4))
         .background(Circle().fill(Color.displayInk).offset(x: 5, y: 5))
+        .focusRim(Circle(), focused, 7.5)
         .scaleEffect(focused ? 1.06 : 1)
         .animation(.easeOut(duration: 0.15), value: focused)
     }

@@ -298,6 +298,7 @@ struct TVHome: View {
         .foregroundStyle(Color.displayInk)
         .padding(.horizontal, 18).frame(height: 88)
         .background(Plate(shape: RoundedRectangle(cornerRadius: 10), fill: .white, line: focused ? 8 : 4))
+        .focusRim(RoundedRectangle(cornerRadius: 14), focused, 4)
       }
     }
     .buttonStyle(BareButton())

@@ -136,6 +136,15 @@ struct DisplayPlate<Content: View>: View {
   }
 }
 
+extension View {
+  /// White outside the ink line of the button that has the focus, as on a game's own
+  /// buttons (FocusRing): on a dark scene (Techno, a night) ink alone does not show.
+  /// `out` is how far it stands off the button.
+  func focusRim(_ shape: some InsettableShape, _ focused: Bool, _ out: CGFloat) -> some View {
+    overlay(shape.strokeBorder(.white, lineWidth: focused ? 4 : 0).padding(-out))
+  }
+}
+
 /// A big focusable button: paper, or marigold for the one go button on a screen; it
 /// lifts and takes a thicker line under focus.
 struct DisplayButton: View {
@@ -167,6 +176,7 @@ struct DisplayButton: View {
       .background(RoundedRectangle(cornerRadius: 10).fill(go ? paint.go : paint.paper))
       .overlay(RoundedRectangle(cornerRadius: 10).stroke(paint.ink, lineWidth: focused ? 8 : 4))
       .background(RoundedRectangle(cornerRadius: 10).fill(paint.ink).offset(x: focused ? 10 : 5, y: focused ? 10 : 5))
+      .focusRim(RoundedRectangle(cornerRadius: 18), focused, 8)
       .scaleEffect(focused ? 1.06 : 1)
       .opacity(enabled ? 1 : 0.45)
       .animation(.easeOut(duration: 0.15), value: focused)
