@@ -62,28 +62,20 @@ Only a Debug simulator build compiled with `KUBB_FIELD_PREVIEW` loads the
 
 ## The rule
 
-**The Apple apps carry their own release's engine and the previous release's** (Jamie,
-2026-12-08: "Yeah, this is the right approach"; the web's docs/ENGINES.md and kubb-engine
-docs/VERSIONING.md "Versions follow the release": engines overlap again from 2.0, and
-engine 2.1 comes with app 2.1). App 2.1 will carry engine 2.1 and 1.13, so the App
-Store's 2.0.0 (engine 1.13) and 2.1 share a pitch while people update.
+**An app carries one engine, its own** (Jamie, 2026-12-26; [the rule for every client](https://github.com/jthingelstad/throwingwood-web/blob/main/docs/ENGINES.md#the-rule-app-store-versions-only)).
+Playing online needs the current App Store version; the computer and practice work on any. A
+match from another engine is an old match, as below. `OLDER` stays in the script, empty.
 
-- **The newest** plays everything new: every solo match, practice, watch and a pitch of
-  players who carry it.
-- **The previous release's** is used only where a match is on it: a pitch whose engine
-  is it (`pitch.engineFor`, the newest engine every player and the host carry: the older
-  one when a player carries nothing newer), and a kept unfinished match against the
-  computer made on it, which is carried on on its own engine (Jamie agreed, 2026-12-08). A
-  shared replay or a watched pitch on it opens on it too, since it is carried.
-- **Anything older** than the two is an old match, as below.
+Before 4.0 an app carried the previous release's engine too (Jamie, 2026-12-08 and 12-20), so that
+the two versions could share a pitch while people updated.
 
 **App 3.2 carries engine 3.2.0 alone** (`TAG=v3.2.0`, `OLDER=()`; Jamie, 2026-12-17:
 "We are REMOVING SUPPORT FOR ALL OTHER ENGINES which will temporarily break online
 play"; kubb-engine docs/CLIENTS.md "3.2.0"). The web dropped every other engine at the
 same time, so 1.13.13 left the app with it: a save, replay or pitch from any earlier
 engine is an old match, as below, and a 2.0 host's Kid pitch can no longer be played.
-`/versions.json` raises `onlinePlay` to 3.2.0 on iPhone and Apple TV. The rule above
-applies again from the next minor.
+`/versions.json` raises `onlinePlay` to 3.2.0 on iPhone and Apple TV. App 3.3
+carried 3.3 and 3.2.
 
 TestFlight 3.0 carried 3.0.4 and 1.13.13 (`TAG=v3.0.4`, `OLDER=(v1.13.13)`): 2.1.2 went only to
 testers and became 3.0 (2026-12-10), so the previous App Store release is still 2.0 and
