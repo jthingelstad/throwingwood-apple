@@ -625,10 +625,10 @@ enum TVPressSource { case controller, window, command }
     return true
   }
 
-  /// The check's meter now: the arm sweeping past the mark, or nil between passes.
-  func checkDial(at now: TimeInterval) -> DialState? {
-    guard case .running(let c) = check else { return nil }
-    return LatencyCheck.dial(arm: c.arm(at: now) ?? LatencyCheck.tune.from)
+  /// The check's hand now: sweeping past the mark, or waiting at the back.
+  func checkFrame(at now: TimeInterval) -> HandThrow.Frame {
+    guard case .running(let c) = check else { return LatencyCheck.frame(arm: LatencyCheck.tune.from) }
+    return c.frame(at: now)
   }
 
   // MARK: - What the overlay shows

@@ -169,75 +169,6 @@ extension ScoreStrip {
   }
 }
 
-/// The throw's steps (the web's LookSteps, the MReady and WPower boards): 1 THROW, 2 POWER,
-/// 3 RELEASE as numbered chips in a column under the strip, the one now marigold and the
-/// ones done ticked. `now`: "throw", "power" or "release".
-struct ThrowSteps: View {
-  let now: String
-  /// In the rail (a wide screen): a row that wraps, the chips on their own dark ground
-  /// (SceneSkin.lookPlate, the web's .look-steps.row).
-  var row = false
-  static var words: [String] { [gameText("THROW"), gameText("POWER"), gameText("RELEASE")] }
-  private static let keys = ["throw", "power", "release"]
-  var body: some View {
-    let at = Self.keys.firstIndex(of: now) ?? 0
-    Group {
-      if row {
-        // three chips wrap to two rows in the rail's width (the WPower board)
-        WrapRow(spacing: 6) {
-          ForEach(Array(Self.words.enumerated()), id: \.offset) { i, w in
-            chip(i, w, done: i < at, current: i == at)
-          }
-        }
-      } else {
-        VStack(alignment: .leading, spacing: 6) {
-          ForEach(Array(Self.words.enumerated()), id: \.offset) { i, w in
-            chip(i, w, done: i < at, current: i == at)
-          }
-        }
-      }
-    }
-    .dynamicTypeSize(.xSmall ... .large)
-    .allowsHitTesting(false)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(gameText("Step \(at + 1) of 3, \(Self.words[at].lowercased())"))
-    .accessibilityIdentifier("look-steps")
-  }
-
-  private func chip(_ i: Int, _ word: String, done: Bool, current: Bool) -> some View {
-    let ink = Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
-    // in the rail: a light outline and words on their own dark ground, the number light;
-    // done is paper with ink words; now is marigold with an ink outline, as in the tray
-    let light = row && !done && !current
-    let numberInk = light
-    let plateInk = Color(skin.lookPlateInk)
-    let fill: Color =
-      current
-      ? Color(skin.stepNow) : done ? Color.woodPaper : row ? Color(skin.lookPlate) : Color.woodPaper.opacity(0.5)
-    let edge: Color = light ? plateInk : row && done ? Color.woodPaper : Color.woodInk
-    // the number's light: the day's paper on every scene (on the ink disc)
-    let paper = Color(red: 0xf7 / 255, green: 0xf0 / 255, blue: 0xde / 255)
-    return HStack(spacing: 6) {
-      ZStack {
-        Circle().fill(numberInk ? plateInk : ink)
-        if done {
-          Image(systemName: "checkmark").font(.system(size: 10, weight: .black))
-        } else {
-          Text("\(i + 1)").font(.custom("LondrinaSolid-Black", size: 12))
-        }
-      }
-      .foregroundStyle(numberInk ? ink : paper)
-      .frame(width: 20, height: 20)
-      Text(word).font(.custom("LondrinaSolid-Black", size: 15))
-        .foregroundStyle(light ? plateInk : current || (row && done) ? ink : Color.woodInk)
-    }
-    .padding(.leading, 4).padding(.trailing, 10)
-    .frame(height: 30)
-    .background(fill, in: RoundedRectangle(cornerRadius: 16))
-    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(edge, lineWidth: 2))
-  }
-}
-
 /// Its children left to right, wrapping to the next row where the width runs out (the
 /// web's flex-wrap: wrap).
 struct WrapRow: Layout {
@@ -331,8 +262,7 @@ struct PracticeLook: View {
       }
       .padding(.horizontal, 12)
       parts(
-        plates: look.plates, steps: look.steps.width >= 100 ? look.steps : nil, emote: look.emote, row: false,
-        corner: row)
+        plates: look.plates, emote: look.emote, corner: row)
     }
     .overlay {
       if let emotes = model.emotes, emotes.on { EmoteLayer(model: model, emotes: emotes) }
@@ -359,7 +289,7 @@ struct PracticeLook: View {
           .frame(width: verdict.box.width, height: verdict.box.height, alignment: verdict.foot ? .bottom : .top)
           .offset(x: verdict.box.minX, y: verdict.box.minY)
       }
-      parts(plates: look.plates, steps: look.steps, emote: look.emote, row: true, corner: look.corner)
+      parts(plates: look.plates, emote: look.emote, corner: look.corner)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .ignoresSafeArea()
@@ -369,20 +299,15 @@ struct PracticeLook: View {
   }
 
   /// ARC and TILT (or SPIN) in the throw tray or the rail, as in a match (the web's
-  /// practice), the steps and the emote button.
+  /// practice), and the emote button.
   @ViewBuilder private func parts(
-    plates: TrayFrames, steps: CGRect?, emote: CGRect, row: Bool, corner: CGRect?
+    plates: TrayFrames, emote: CGRect, corner: CGRect?
   ) -> some View {
     if pitch.canAim, !model.playing, !model.handMoves {
       TrayView(model: model, pitch: pitch, revision: revision, tray: plates).ignoresSafeArea()
     }
     ZStack(alignment: .topLeading) {
       Color.clear
-      if pitch.showsSteps, pitch.canAim, !model.playing, model.result == nil, let steps {
-        ThrowSteps(now: model.throwStep ?? "throw", row: row)
-          .frame(width: row ? steps.width : nil, alignment: .topLeading)
-          .offset(x: steps.minX, y: steps.minY)
-      }
       if let emotes = model.emotes, model.emoteMay {
         EmoteButton(model: model, emotes: emotes, round: true)
           .frame(width: emote.width, height: emote.height)

@@ -27,7 +27,7 @@ extension GameModel {
   /// The screens the bots play on under; any other leaves them.
   func leaveBots() {
     switch screen {
-    case .match, .menu, .sheet, .settings, .report, .howTo: return
+    case .match, .menu, .sheet, .settings, .report: return
     default:
       feedback.silence()
       closeBots()

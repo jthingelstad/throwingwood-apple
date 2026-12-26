@@ -5,6 +5,20 @@ import Foundation
 public struct HandTiming: Decodable, Equatable, Sendable {
   public let back, stop, descent, sweep: Double
   public let powerLo, powerHi, releaseLo, releaseHi: Double
+
+  init(back: Double, stop: Double, descent: Double, sweep: Double, powerLo: Double, powerHi: Double, releaseLo: Double, releaseHi: Double) {
+    (self.back, self.stop, self.descent, self.sweep) = (back, stop, descent, sweep)
+    (self.powerLo, self.powerHi, self.releaseLo, self.releaseHi) = (powerLo, powerHi, releaseLo, releaseHi)
+  }
+
+  /// A 3.x stroke's marks for the drawn hand: that engine's own dial has the bands, the
+  /// stroke its speeds. Nil when the dial has no bands.
+  init?(_ dial: DialState, _ stroke: TimedThrow) {
+    guard let plan = dial.plannedTimed, let pl = dial.powerLo, let ph = dial.powerHi, let rl = dial.releaseLo, let rh = dial.releaseHi
+    else { return nil }
+    self.init(back: plan.back, stop: plan.stop, descent: stroke.descent, sweep: stroke.sweep,
+              powerLo: pl, powerHi: ph, releaseLo: rl, releaseHi: rh)
+  }
 }
 
 /// One aim, from THROW until a measured release or an interruption. Keep this
@@ -39,6 +53,8 @@ public struct HandThrow: Sendable, Equatable {
     public let back: Double
     public let guided: Bool
     public let atMark: Bool
+    /// The white POWER mark is drawn (the timing check has only the gold).
+    public var showsPower = true
   }
 
   public let timing: HandTiming

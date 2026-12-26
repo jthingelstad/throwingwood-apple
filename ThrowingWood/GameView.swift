@@ -167,7 +167,6 @@ struct GameView: View {
             case .options:
               if model.keptWaits { KeptMatchCard(model: model) } else { BackyardLobby(model: model) }
             case .settings: SettingsCard(model: model)
-            case .howTo: HowToCard(model: model)
             case .practiceMenu: PracticeMenu(model: model)
             case .practice: practice(wide: WideLayout.isWide(screen(geometry).size), room: meterRoom(geometry))
             case .match where model.online?.arriving == true && model.replay == nil:
@@ -278,7 +277,7 @@ struct GameView: View {
     }
     // which tap comes next, with the hand: no chips say it (the button's label does too)
     .onChange(of: model.throwStep) { _, step in
-      guard let step, model.pitch?.throwsHand == true, UIAccessibility.isVoiceOverRunning else { return }
+      guard let step, UIAccessibility.isVoiceOverRunning else { return }
       AccessibilityNotification.Announcement(MeterWords.spokenStep(step)).post()
     }
     // a watched raise is one line, not a line a kubb (AutoRaise.swift)

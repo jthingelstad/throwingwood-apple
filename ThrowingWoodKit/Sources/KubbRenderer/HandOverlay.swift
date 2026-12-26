@@ -121,7 +121,7 @@ public enum HandOverlay {
       c.restoreGState()
     }
     // the path the tip takes
-    let lo = -min(178, t.powerHi + 22), hi = min(120, t.releaseHi + 25)
+    let lo = frame.showsPower ? -min(178, t.powerHi + 22) : LatencyCheck.tune.from, hi = min(120, t.releaseHi + 25)
     arc(lo, hi, 9 * b.k, ink, mono ? 1 : 0.25)
     arc(lo, hi, 5 * b.k, white, mono ? 1 : 0.6)
     func zone(_ lo: Double, _ hi: Double, _ color: CGColor, hot: Bool) {
@@ -136,12 +136,14 @@ public enum HandOverlay {
       c.addLine(to: to)
       c.strokePath()
     }
-    zone(-t.powerHi, -t.powerLo, white, hot: !forward)
-    // its stripes, so it is not told from the gold by colour alone
-    let n = max(1, Int(((t.powerHi - t.powerLo) / 4).rounded()))
-    for i in 1..<max(2, n) where i < n {
-      let a = -t.powerLo - (t.powerHi - t.powerLo) * Double(i) / Double(n)
-      line(b.at(a, tip + gap), b.at(a, tip + gap + band), 2, ink)
+    if frame.showsPower {
+      zone(-t.powerHi, -t.powerLo, white, hot: !forward)
+      // its stripes, so it is not told from the gold by colour alone
+      let n = max(1, Int(((t.powerHi - t.powerLo) / 4).rounded()))
+      for i in 1..<max(2, n) where i < n {
+        let a = -t.powerLo - (t.powerHi - t.powerLo) * Double(i) / Double(n)
+        line(b.at(a, tip + gap), b.at(a, tip + gap + band), 2, ink)
+      }
     }
     zone(t.releaseLo, t.releaseHi, mono ? white : paint.release.cg, hot: forward)
 
