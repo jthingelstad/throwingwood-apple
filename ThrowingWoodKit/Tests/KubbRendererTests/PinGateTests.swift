@@ -98,7 +98,10 @@ private func quick() -> PitchClient.Timing {
     for _ in 0..<4 { gate.press(.delete) }
     gate.press(.delete)
     #expect(gate.digits.isEmpty && gate.spokenValue == "Empty")
+    type(gate, "1111")
+    // a number typed over a PIN that was wrong starts it over
     type(gate, "4071")
+    #expect(gate.digits == "4071")
     gate.join()
     try await soon { guest.stage == .lobby }
     #expect(guest.pinGate == nil && guest.pinOn)
@@ -237,6 +240,23 @@ private func quick() -> PitchClient.Timing {
     fake.live.first?.push(#"{"t":"error","code":"full","message":"full","re":"join"}"#)
     try await soon { guest.stage == .full }
     #expect(guest.pinGate == nil)
+  }
+
+  /// Digits edited while the answer is on its way are a correction, not the PIN refused
+  /// (Codex on throwingwood-web#996).
+  @Test func aCorrectionBeforeTheAnswerIsKept() {
+    let gate = PinGate(PinAsk(why: .needed))
+    type(gate, "1111")
+    gate.join()
+    gate.press(.delete)
+    gate.ask(PinAsk(why: .wrong))
+    type(gate, "2")
+    #expect(gate.digits == "1112")
+    // sent and refused in its turn, it is started over
+    gate.join()
+    gate.ask(PinAsk(why: .wrong))
+    type(gate, "4")
+    #expect(gate.digits == "4")
   }
 
   /// The gate's own rules: the scene's name in the line, the pitch's name, wait keeps

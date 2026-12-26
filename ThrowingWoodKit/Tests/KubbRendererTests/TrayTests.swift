@@ -237,8 +237,8 @@ import Testing
   @Test func theDistanceTabIsTheThrowsDistanceToTheMetre() throws {
     #expect(MeterWords.distance(7.6) == "8 M")
     #expect(MeterWords.distance(8.49) == "8 M")
-    #expect(MeterWords.distance(4.5) == "5 M")
-    #expect(MeterWords.distance(0.3) == "1 M")
+    #expect(MeterWords.distance(4.5) == "4.5 M")
+    #expect(MeterWords.distance(0.3) == "0.3 M")
     #expect(MeterWords.distance(nil) == nil && MeterWords.distance(0) == nil && MeterWords.distance(.nan) == nil)
     for p in ["WIND BACK", "DRAW BACK", "FLICK!", "FLING!", TimedThrow.idlePrompt] { #expect(MeterWords.showsDistance(p)) }
     #expect(!MeterWords.showsDistance("CRANK DOWN") && !MeterWords.showsDistance(nil))
@@ -367,14 +367,14 @@ import Testing
   // MARK: The header and the coach
 
   @Test func theHeaderSaysWhatTheThrowerAimsAt() {
-    #expect(HeaderWords.line(turn: 4, n: 2, of: 6, projectile: "baton", watching: false, at: "FIELD 2")
+    #expect(HeaderWords.line(turn: 4, n: 2, of: 6, projectile: "baton", at: "FIELD 2")
       == "Turn 4 · baton 2 of 6 · 2 field kubbs")
-    #expect(HeaderWords.line(turn: 4, n: 2, of: 6, projectile: "baton", watching: false, at: "FIELD 1")
+    #expect(HeaderWords.line(turn: 4, n: 2, of: 6, projectile: "baton", at: "FIELD 1")
       == "Turn 4 · baton 2 of 6 · 1 field kubb")
-    #expect(HeaderWords.line(turn: 9, n: 5, of: 6, projectile: "baton", watching: false, at: "KING")
+    #expect(HeaderWords.line(turn: 9, n: 5, of: 6, projectile: "baton", at: "KING")
       == "Turn 9 · baton 5 of 6 · at the king")
     // the base kubbs are what the numbers show: nothing added
-    #expect(HeaderWords.line(turn: 4, n: 2, of: 6, projectile: "baton", watching: false, at: "BASE 5")
+    #expect(HeaderWords.line(turn: 4, n: 2, of: 6, projectile: "baton", at: "BASE 5")
       == "Turn 4 · baton 2 of 6")
     #expect(HeaderWords.aimsAt("2.3 M") == nil && HeaderWords.aimsAt(nil) == nil)
   }

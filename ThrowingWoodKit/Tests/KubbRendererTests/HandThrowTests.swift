@@ -232,47 +232,82 @@ import Testing
     #expect(words.button(.release) == "RELEASE")
   }
 
-  @Test func overlayLeavesButtonAndFarPitchClear() {
+  /// The web's handBox: in the middle upright, over the controls and under the far pitch;
+  /// over the button at the meter's side on a wide screen.
+  @Test func theHandLeavesTheButtonAndTheFarPitchClear() {
     for size in [CGSize(width: 390, height: 844), CGSize(width: 844, height: 390),
-      CGSize(width: 1024, height: 1366), CGSize(width: 1920, height: 1080)]
+      CGSize(width: 1024, height: 1366), CGSize(width: 1366, height: 1024)]
     {
       let safe = ScreenInsets(top: 44, left: 12, bottom: 30, right: 14)
       for side in [MeterSide.left, .right] {
-        let box = HandOverlay.bounds(size: size, safe: safe, side: side)
-        #expect(box.width > 150)
-        #expect(box.minX >= safe.left && box.maxX <= size.width - safe.right)
-        #expect(box.maxY < ThrowHud.throwButton(size: size, safe: safe, side: side).minY)
-        if WideLayout.isWide(size) {
+        let wide = WideLayout.isWide(size)
+        let button = wide ? MatchLook.wide(size: size, safe: safe, side: side).hint
+          : MatchLook.tall(size: size, safe: safe, side: side, headerBottom: nil).hint
+        let place = HandOverlay.place(size: size, safe: safe, side: side, over: button), box = place.box
+        #expect(box.maxY < button.minY && box.minY >= safe.top && place.k <= 1.25 && box.width > 150)
+        #expect(box.minX >= 0 && box.maxX <= size.width)
+        if wide {
+          #expect(side == .left ? abs(box.minX - safe.left - 10) < 0.01 : abs(box.maxX - (size.width - safe.right - 10)) < 0.01)
           #expect(box.maxX < size.width / 2 || box.minX > size.width / 2)
         } else {
-          #expect(box.minY >= size.height * 0.3)
+          #expect(place.x == size.width / 2 && box.minY >= (box.maxY + 6) * 0.3 - 0.01)
         }
+        // small it stands on the same foot
+        let small = place.grown(HandGrowth.rest)
+        #expect(abs(small.box.maxY - box.maxY) < 0.01 && small.k < place.k)
       }
     }
+    // a short lesson keeps the swing between its words and its near target
+    let lesson = HandOverlay.place(size: CGSize(width: 375, height: 667), safe: .init(), over: .zero, lesson: true)
+    #expect(lesson.y == 0.45 * 667 && abs(lesson.reach - 0.13 * 667) < 0.01)
   }
 
-  /// Kubb's own button stands over the ARC and TILT row on a wide screen, and the whole
-  /// ring over the button.
-  @Test func ringStandsOverKubbsOwnButton() {
-    for size in [CGSize(width: 844, height: 390), CGSize(width: 1366, height: 1024), CGSize(width: 1514, height: 945)] {
-      let safe = ScreenInsets(top: 28, left: 12, bottom: 20, right: 14)
-      for side in [MeterSide.left, .right] {
-        let button = MatchLook.wide(size: size, safe: safe, side: side).hint
-        let box = HandOverlay.bounds(size: size, safe: safe, side: side, over: button)
-        #expect(button.minY < ThrowHud.throwButton(size: size, safe: safe, side: side).minY)
-        #expect(box.maxY < button.minY && box.minY >= safe.top && box.width > 150)
-      }
+  @Test func theHandGrowsAsTheSwingStartsAndGoesAtOnce() {
+    var growth = HandGrowth()
+    #expect(growth.scale(shown: true, at: 1, reduceMotion: false) == HandGrowth.rest)
+    var last = HandGrowth.rest
+    for i in 1...20 {
+      let now = growth.scale(shown: true, at: 1 + Double(i) / 60, reduceMotion: false)
+      #expect(now >= last)
+      last = now
     }
+    #expect(last == 1)
+    #expect(growth.scale(shown: false, at: 2, reduceMotion: false) == HandGrowth.rest)
+    #expect(growth.scale(shown: true, at: 2.01, reduceMotion: true) == 1)
+  }
+
+  /// Between a release and a quarter of a second after it the empty hand shows, and a throw
+  /// let down leaves none.
+  @Test func theEmptyHandShowsForAMomentAfterTheRelease() throws {
+    #expect(HandPose(nil, stop: 40, at: 5, now: 5.24) != nil)
+    #expect(HandPose(nil, stop: 40, at: 5, now: 5.25) == nil)
+    #expect(HandPose(nil, stop: 40, at: 5, now: 4.9) == nil)
+    #expect(HandPose(nil, stop: nil, at: 5, now: 5.1) == nil)
+    let place = HandOverlay.Place(x: 180, y: 180, k: 1)
+    func ink(_ since: Double) -> Int {
+      SceneLooksTests.pixels(SceneLooksTests.picture(CGSize(width: 360, height: 360), scale: 1) { c in
+        HandOverlay.draw(in: c, at: place, pose: .thrown(stop: 40, since: since), words: .init(languages: ["en"]))
+      }).enumerated().reduce(0) { $0 + ($1.offset % 4 == 3 ? Int($1.element) : 0) }
+    }
+    #expect(ink(0) > ink(0.1) && ink(0.1) > ink(0.2) && ink(0.2) > 0)
+  }
+
+  @Test func theHandsArtIsTheWebs() throws {
+    let paint = try #require(HandPaint.read, "Places.json is in the bundle")
+    #expect(paint.fingers.count == 4 && paint.fingers.allSatisfy { $0.count == 3 })
+    #expect(paint.skin.across.count == 3 && paint.sleeve.across.count == 3)
+    #expect(paint.button.baton.count == 2 && paint.button.stripes.count == 2)
+    #expect(paint.parts.arm.d.path.boundingBox.width > 30)
   }
 
   @Test func assembledGripIsTranslucentAndOnlyShownDuringTheSwing() throws {
     let size = CGSize(width: 360, height: 360)
     var input = try make(strokes()[0])
-    let words = HandWords(languages: ["de"])
+    let words = HandWords(languages: ["de"]), place = HandOverlay.Place(x: 180, y: 180, k: 1)
     func pixels() -> [UInt8] {
       SceneLooksTests.pixels(SceneLooksTests.picture(size, scale: 1) { c in
         let original = c.ctm
-        HandOverlay.draw(in: c, bounds: CGRect(origin: .zero, size: size), frame: input.frame(at: 1), words: words)
+        HandOverlay.draw(in: c, at: place, pose: HandPose(input.frame(at: 1)), words: words)
         #expect(c.ctm == original)
       })
     }
@@ -280,7 +315,7 @@ import Testing
     #expect(input.press(.space, at: 1) == .started)
     let drawn = pixels()
     // Multiple painted layers meet at the middle of the fist.
-    let alpha = drawn[(235 * 360 + 180) * 4 + 3]
+    let alpha = drawn[(245 * 360 + 180) * 4 + 3]
     #expect(alpha > 150 && alpha < 190)
     input.interrupt()
     #expect(!pixels().contains(where: { $0 != 0 }))
@@ -288,20 +323,25 @@ import Testing
 
   @Test(arguments: ["en", "de-AT", "es-ES"]) func picturesAtBothMarks(locale: String) throws {
     let app = try PracticePitch(appVersion: "test")
-    let size = CGSize(width: 390, height: 844)
-    let bounds = HandOverlay.bounds(size: size, safe: ScreenInsets(top: 44, bottom: 34))
+    let size = CGSize(width: 390, height: 844), safe = ScreenInsets(top: 44, bottom: 34)
+    let place = HandOverlay.place(size: size, safe: safe, over: MatchLook.tall(size: size, safe: safe, side: .right, headerBottom: nil).hint)
     let words = HandWords(languages: [locale])
     var input = try make(strokes()[0])
+    func keep(_ name: String, _ pose: HandPose, _ piece: HandOverlay.Piece, mono: Bool = false) {
+      let ctx = SceneLooksTests.picture(size, scale: 2) { c in
+        PitchRenderer.draw(in: c, size: size, camera: app.shownCamera, scene: app.scene)
+        HandOverlay.draw(in: c, at: place, pose: pose, piece: piece, words: words, mono: mono)
+      }
+      SceneLooksTests.keep(ctx, "hand-\(locale)-\(name)")
+    }
     for (index, time) in [1.0, 3.5].enumerated() {
       #expect(input.press(.touch, at: time, onThrowButton: index == 0) != nil)
       input.lift(.touch)
       let frame = try #require(input.frame(at: time + 2))
-      let ctx = SceneLooksTests.picture(size, scale: 2) { c in
-        PitchRenderer.draw(in: c, size: size, camera: app.shownCamera, scene: app.scene)
-        HandOverlay.draw(in: c, bounds: bounds, frame: frame, piece: locale == "en" || index == 0 ? .baton : .kubb,
-          words: words, reduceMotion: index == 1)
-      }
-      SceneLooksTests.keep(ctx, "hand-\(locale)-\(frame.step.rawValue)")
+      let piece = locale == "en" || index == 0 ? HandOverlay.Piece.baton : .kubb
+      keep(frame.step.rawValue, .swinging(frame), piece)
+      if locale == "en" { keep(frame.step.rawValue + "-bw", .swinging(frame), piece, mono: true) }
     }
+    keep("thrown", .thrown(stop: 40, since: 0.08), .baton)
   }
 }

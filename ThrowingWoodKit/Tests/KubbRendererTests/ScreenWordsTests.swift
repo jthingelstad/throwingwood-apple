@@ -53,9 +53,9 @@ import Testing
       let person = try JSONDecoder().decode(RaceScore.Lane.self, from: Data((lanes + #""name":"Club Bot","cpu":false}"#).utf8))
       let said: [(GameLanguage, [String], String, String, String)] = [
         (.en, ["Throw", "Power", "Release"], "Beginner Bot", "Club Bot 2", "Throwing hand."),
-        (.sv, ["Kasta", "Kraft", "Släpp"], "Bot · Nybörjare", "Bot · Klubb 2", "Kasthand."),
-        (.de, ["Werfen", "Kraft", "Loslassen"], "Bot · Anfänger", "Bot · Verein 2", "Wurfhand."),
-        (.es, ["Lanzar", "Potencia", "Soltar"], "Bot Principiante", "Bot Club 2", "Mano de lanzamiento."),
+        (.sv, ["Kasta", "Kraft", "Släpp"], "Nybörjarbot", "Klubbot 2", "Kasthand."),
+        (.de, ["Werfen", "Kraft", "Loslassen"], "Anfängerbot", "Vereinsbot 2", "Wurfhand."),
+        (.es, ["Lanzar", "Potencia", "Soltar"], "Bot principiante", "Bot de club 2", "Mano de lanzamiento."),
       ]
       for (language, steps, beginner, club, hand) in said {
         words.use(language)
@@ -172,6 +172,7 @@ import Testing
       #expect(VersionWords.newer(["Ada", "Bo"]).hasPrefix("Ada und Bo haben eine neuere Version"))
       #expect(SeatWords.throwing("Open") == "Open wirft")
       #expect(HeaderWords.aimsAt("FIELD 1") == "1 Feldkubb")
+      #expect(HeaderWords.line(turn: 3, n: 1, of: 2, projectile: "kubb", rethrow: true).contains("erneut werfen 1"))
       #expect(HeaderWords.aimsAt("FIELD 2") == "2 Feldkubbs")
       #expect(HandoffWords.line(batons: 6, kubbs: 1, at: nil) == "Wirf einen Kubb in die andere Hälfte.")
       #expect(HandoffWords.line(batons: 6, kubbs: 0, at: "FIELD 1") == "Sechs Wurfhölzer. Zuerst einen Feldkubb abräumen.")

@@ -26,23 +26,21 @@ public enum SegmentWords {
 /// each side as two numbers on the team colours, with a spoken label; MENU as a word.
 public enum HeaderWords {
   /// "Turn 4 · baton 2 of 6"; an inkast's "Turn 3 · kubb 1 of 4" (as "Kubb 1 of 4" was
-  /// before); with what the thrower aims at when it is not the base kubbs the numbers
+  /// before), and a kubb thrown again, "Turn 3 · rethrow 1 of 1"; with what the thrower aims at when it is not the base kubbs the numbers
   /// show, the web's words (its hud.js headerLine): "Turn 4 · baton 2 of 6 · 2 field
   /// kubbs", "Turn 9 · baton 5 of 6 · at the king" (`at`: the engine's rail, `aimsAt`).
-  /// "Watch · turn 4 · baton 2 of 6" while this device only watches and no WATCH tab
-  /// says so (an observer's wide view, a raise it watches); where the WATCH tab shows
-  /// (the computer's or another player's throw) the line drops "Watch". `n` is the
-  /// throw's place in the turn (the engine's `setup.n`, one-based), `of` the turn's
-  /// throws.
+  /// It never says "Watch": the tab over it says who throws. `n` is the throw's
+  /// place in the turn (the engine's `setup.n`, one-based), `of` the turn's throws.
   /// A computer player's throw ends it with " · computer · pro" (`thrower`: the need's
   /// `setup.thrower`, engine 0.17; SeatWords.headerTail).
   public static func line(
-    turn: Int, n: Int?, of: Int?, projectile: String?, watching: Bool, at: String? = nil,
+    turn: Int, n: Int?, of: Int?, projectile: String?, rethrow: Bool? = nil, at: String? = nil,
     thrower: MatchNeed.Setup.Player? = nil
   ) -> String {
-    var line = watching ? gameText("Watch · turn \(turn)") : gameText("Turn \(turn)")
+    var line = gameText("Turn \(turn)")
     if let n, let of {
-      line += gameText(" · \(projectile == "baton" ? gameText("baton") : gameText("kubb")) \(n) of \(of)")
+      let kind = rethrow == true ? gameText("Rethrow").lowercased() : projectile == "baton" ? gameText("baton") : gameText("kubb")
+      line += gameText(" · \(kind) \(n) of \(of)")
     }
     if let at = aimsAt(at) { line += " · " + at }
     // a computer seat on a pitch only, as the web's headerLine: a solo match's computer is
@@ -52,7 +50,12 @@ public enum HeaderWords {
     {
       line += tail
     }
-    return line
+    return line + level(thrower?.throw)
+  }
+
+  /// A person's throw level other than Standard, after the line: " · easy throw".
+  public static func level(_ level: String?) -> String {
+    level == "easy" || level == "hard" ? " · " + LobbyWords.throwLine(level).lowercased() : ""
   }
 
   /// The header's line as the header shows it: a long line on a phone breaks only
@@ -127,11 +130,13 @@ public enum CountWords {
 /// tab beside WIND BACK or DRAW BACK (the 1.0 design's "Meter marks and distance"), to
 /// the nearest metre, and what VoiceOver says for the prompt and the meter.
 public enum MeterWords {
-  /// The tab: "8 M" (the engine's plan `dist`, m from the stance to the target, never
-  /// under 1), the web's distanceWords; nil where there is no distance.
+  /// The tab: "8 M", and to the tenth under 5 m ("2.6 M"; the engine's plan `dist`, m from
+  /// the stance to the target), the web's metresWords; nil where there is no distance.
   public static func distance(_ metres: Double?) -> String? {
     guard let m = metres, m.isFinite, m > 0 else { return nil }
-    return "\(max(1, Int(m.rounded()))) M"
+    let tenth = max(0.1, (m * 10).rounded() / 10)
+    guard tenth < 5 else { return "\(Int(m.rounded())) M" }
+    return ScreenWords.shared.decimal(String(format: "%.1f", tenth)) + " M"
   }
   /// Spoken: "8 metres", "1 metre".
   public static func spokenDistance(_ metres: Double?) -> String? {
@@ -284,8 +289,16 @@ public enum TogoWords {
   /// Under it while this device's baton is in and another team's is not (the web's
   /// "WAITING FOR <TEAM>", its teams joined by "and").
   public static func waiting(for teams: [String]) -> String { gameText("Waiting for ") + teams.joined(separator: gameText(" and ")) }
-  /// The coach's line on the first round: what a baton to go is for.
-  public static var hint: String { gameText("CLOSEST TO THE KING THROWS FIRST") }
+  /// The turn card's line before this device's baton (the web's HANDOFF_LINES togo, and
+  /// Baseball's own in its mode's `togo`).
+  public static func line(_ n: MatchNeed?) -> String {
+    let again = n?.again != nil
+    if n?.variant?.baseball != nil {
+      return again ? gameText("Throw again. Closest to the king bats first or last, their choice.")
+        : gameText("One baton each. Closest to the king bats first or last, their choice.")
+    }
+    return again ? gameText("Throw again. Closest to the king goes first.") : gameText("Throw to go. Closest to the king goes first.")
+  }
 
   static func name(_ r: ThrowResult, _ side: String?) -> String {
     guard let side else { return "" }

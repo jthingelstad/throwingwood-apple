@@ -11,10 +11,15 @@ public final class PitchGround: Decodable, Sendable {
   /// The default practice pitch may carry no explicit scene id.
   public let scene: String?
   public let flat: Bool
+  public let seed: Int?
   public let x0, y0, step: Double
   public let nx, ny, bottom, top: Int
   public let h, hard, thick, slopeX, slopeY: [Int]
   public let obstacles: [Box]?
+
+  /// Whether the ground's material varies: every pitch is flat since engine 1.11.0, and
+  /// most scenes still have thicker and harder patches (the web's terrain.js).
+  public var patched: Bool { hard.contains { $0 != 0 } || thick.contains { $0 != 0 } }
 
   private struct Cell {
     let i, nx: Int

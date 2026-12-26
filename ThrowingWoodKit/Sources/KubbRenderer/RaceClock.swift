@@ -5,7 +5,7 @@ import KubbPitch
 /// A race ends with a lane instead of a match's result object. Keep the
 /// original object decoding strict for ordinary Kubb, Power and Baseball.
 extension MatchNeed.Winner {
-  private enum Key: String, CodingKey { case winner, winnerName, turns, hits, thrown, minutes }
+  private enum Key: String, CodingKey { case winner, winnerName, turns, hits, thrown, minutes, players }
   public init(from decoder: Decoder) throws {
     if let lane = try? decoder.singleValueContainer().decode(String.self) {
       self.init(winner: lane, winnerName: lane, turns: 0, hits: nil, thrown: nil, minutes: nil)
@@ -14,7 +14,9 @@ extension MatchNeed.Winner {
     let v = try decoder.container(keyedBy: Key.self)
     self.init(winner: try v.decode(String.self, forKey: .winner), winnerName: try v.decode(String.self, forKey: .winnerName),
               turns: try v.decode(Int.self, forKey: .turns), hits: try v.decodeIfPresent(Int.self, forKey: .hits),
-              thrown: try v.decodeIfPresent(Int.self, forKey: .thrown), minutes: try v.decodeIfPresent(Int.self, forKey: .minutes))
+              thrown: try v.decodeIfPresent(Int.self, forKey: .thrown), minutes: try v.decodeIfPresent(Int.self, forKey: .minutes),
+              // an empty Lua table comes as an object
+              players: try? v.decodeIfPresent([Player].self, forKey: .players))
   }
 }
 
@@ -25,15 +27,37 @@ struct RaceScore: Decodable, Equatable {
     init(from decoder: Decoder) { items = (try? [Item](from: decoder)) ?? [] }
   }
   /// A kubb standing in a lane's field, and who sent it.
-  struct Sent: Decodable, Equatable { let from: String? }
+  struct Sent: Decodable, Equatable {
+    let from: String?
+    var id: String?
+    /// When it landed (ms since GO), and where.
+    var at: Int?, x, y: Double?
+    /// In a field over full: one of those that cracked it.
+    var new: Bool?
+  }
   /// Kubbs on their way to a lane, landing at `at` ms since GO.
   struct Coming: Decodable, Equatable { let from: String, n, at: Int }
-  struct Attack: Decodable, Equatable { let from, to: String, at: Int }
+  struct Attack: Decodable, Equatable {
+    let from, to: String, at: Int
+    var n: Int?
+    var key: String { "\(from)>\(to)@\(at)" }
+  }
+  /// A lane's last throw: when it was released, ms since GO, and in Kubb 99 what it did.
+  struct Thrown: Decodable, Equatable {
+    let t: Int
+    var took, blocked, landed, cracked, swept: Int?
+    /// The base kubbs stood up again, struck with the field still up.
+    var early: List<String>?
+    /// The field over full, as it stood before the crack swept it, and who cracked it.
+    var full: List<Sent>?, by: String?
+  }
   struct Lane: Decodable, Equatable {
-    let name: String
+    var name: String
     let left, batons, clock, known: Int
     let cpu, kingOpen: Bool
     let out: String?
+    /// Who put it out.
+    var by: String?
     let time, cracks, clears, sent, standing: Int?
     /// Kubb 99's place now, the lanes it put out, when it went out, and the kubbs on their way.
     var place, ko, outAt, incoming: Int?
@@ -41,6 +65,7 @@ struct RaceScore: Decodable, Equatable {
     var splits: List<Int>?
     var field: List<Sent>?
     var waiting: List<Coming>?
+    var last: Thrown?
     var done: Bool { time != nil || out != nil }
     /// The name a screen shows.
     var shownName: String { cpu ? SeatWords.seatLabel(name) : name }
@@ -53,7 +78,7 @@ struct RaceScore: Decodable, Equatable {
   let game, phase: String
   let lane, leader, winner, how: String?
   let countdown, limit, kubbs: Int
-  let lanes: [String: Lane]
+  var lanes: [String: Lane]
   let order: [String]?
   let computersOnly: Bool?
   let many: Many?
@@ -76,13 +101,21 @@ enum RaceVerdict: Equatable {
   }
 
   /// The card's words in place of the winner; nil where the engine's result stands.
-  var words: (title: String, detail: String)? {
+  /// `race` and `me` (your lane) for a race of more than two.
+  func words(_ race: RaceScore? = nil, me: String? = nil) -> (title: String, detail: String)? {
     switch self {
     case .stands: return nil
     case .held: return (gameText("Checking the finish"), gameText("It was close."))
     case .close(let paid):
       let why = gameText("Closer than the connection can tell apart, so nobody wins.")
-      return (gameText("Too close to call"), paid ? why + " " + gameText("You are both paid for playing.") : why)
+      guard let race, race.many != nil else {
+        return (gameText("Too close to call"), paid ? why + " " + gameText("You are both paid for playing.") : why)
+      }
+      let place = me.flatMap(race.place).flatMap { $0 > 2 ? $0 : nil }
+      return (gameText("Too close to call"), [
+        why, place.map { gameText("You came \(RaceWords.finishPlace($0)) of \(race.lanes.count)") + "." },
+        paid ? gameText("Everyone is paid for playing.") : nil,
+      ].compactMap { $0 }.joined(separator: " "))
     }
   }
 }
@@ -106,8 +139,36 @@ extension RaceScore {
   private var saved: Int?
   private var previous: Int?
   private(set) var ms = 0
+  /// The count's last step heard, and whether any of it was: someone who comes in later
+  /// hears no GO (the web's src/modes/speed/countdown.js).
+  private var step: Int?
+  private var counted = false
 
-  func reset() { anchor = nil; saved = nil; previous = nil; ms = 0 }
+  /// The other lanes' throws, and their pieces by where the pitch stands (Rivals.swift).
+  let rivals = Rivals()
+  let many: ManyPlay
+  init(defaults: UserDefaults) { many = ManyPlay(defaults: defaults) }
+  var beside: [Int: [Piece]] = [:]
+  /// The pieces on the screen's own pitch while it is somebody else's lane; nil on your own.
+  var watched: [Piece]?
+  /// The race after the last frame, which the board takes only once your baton has landed.
+  private(set) var latest: RaceScore?
+
+  func reset() {
+    anchor = nil; saved = nil; previous = nil; ms = 0; step = nil; counted = false
+    rivals.reset(); many.reset(); beside = [:]; watched = nil; latest = nil
+  }
+
+  /// What the count to GO gives now, once a step: 3, 2 and 1, then GO.
+  func beat(_ score: RaceScore) -> PitchFeedback? {
+    guard score.phase != "over" else { counted = false; return nil }
+    let now = ms >= 0 ? 4 : min(3, max(1, (ms + score.countdown) * 3 / max(1, score.countdown) + 1))
+    guard now != step else { return nil }
+    step = now
+    if now < 4 { counted = true; return PitchFeedback(sound: .count(gain: 0.5)) }
+    defer { counted = false }
+    return counted ? PitchFeedback(sound: .go, haptic: .go) : nil
+  }
   func pause() { if anchor != nil { saved = ms; anchor = nil } }
 
   /// The race's own time: it stands still where the race ended, though this clock runs on. A
@@ -121,6 +182,13 @@ extension RaceScore {
     guard let score else { return true }
     guard let lane = score.lane, let me = score.lanes[lane] else { return false }
     return !me.done && score.phase == "race" && ms >= max(0, me.known) && ms < score.limit
+  }
+
+  /// Your aim may be set while the race counts to GO, as on the web: only the throw waits.
+  func canAim(_ score: RaceScore?) -> Bool {
+    guard let score, score.phase == "countdown" else { return canThrow(score) }
+    guard let lane = score.lane, let me = score.lanes[lane] else { return false }
+    return !me.done
   }
 
   static func options(for setup: HandGame.Setup, engine: Engine) throws -> JS {
@@ -173,7 +241,8 @@ extension RaceScore {
       // frame bounded so an eight-player final remains navigable.
       if score.computersOnly == true { ms = max(ms, (previous ?? ms) + 300) }
     }
-    if board.playing { _ = try board.tick(dt) }
+    if let beat = beat(score) { board.onFeedback?(beat) }
+    if board.playing { _ = try board.tick(dt) } else { try board.tickRace(dt) }
     guard hand != nil || previous == nil || abs(ms - (previous ?? ms)) >= 16 || score.phase == "over" else { return }
     if score.phase == "over" {
       try lanes?.finishIfSettled()
@@ -186,6 +255,7 @@ extension RaceScore {
     }
     let raw = try board.engine.call("frame", json: JS.object(args).ascii)
     let frame = try JSONDecoder().decode(Frame.self, from: Data(raw.utf8))
+    latest = frame.need.variant?.race
     if !frame.hashes.isEmpty {
       let actions = try JSONNode.parse(raw)["actions"]?.items ?? []
       guard actions.count == frame.hashes.count else { throw HandGame.Failure.refused }

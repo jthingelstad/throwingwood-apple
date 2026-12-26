@@ -6,6 +6,15 @@
 public enum Pacing {
   /// Seconds a played throw rests, everything still, before the next need shows.
   public static let restAfterThrow = 0.8
+  /// A race: nothing stands between one baton and the next. Your throw flies at its own
+  /// speed; from `raceBeat` seconds after it first touches anything the wood settles at
+  /// `raceSettle` times real speed, and the next aim opens with no rest.
+  public static let raceBeat = 0.5, raceSettle = 3.0
+  /// How fast a race's own throw plays at `t`, its baton first touching at `contact`.
+  static func raceRate(_ t: Double, contact: Double?) -> Double {
+    guard let contact, t >= contact + raceBeat else { return 1 }
+    return raceSettle
+  }
   /// Seconds the first kubb of a turn's automatic raise lies on the raise view before it
   /// tips (the web's autoRaiseWait; 0.7 for every kubb before raises were watched).
   public static let autoRaiseWait = 0.4

@@ -6,9 +6,9 @@ import Observation
 /// A let-down or do-over never advances the number of live batons.
 @Observable @MainActor public final class HandMilestones {
   public static let shared = HandMilestones()
-  /// A throw made here, a lesson finished or a match: Home shows the modes from then on
-  /// (`ModeAccess.returning`). The 3.x throws count.
-  public private(set) var begun: Bool
+  /// A match finished here with the hand, or a throw made before 4.0: the modes are open on
+  /// Home from then on (`ModeAccess.returning`). A throw or a lesson of 4.0's is not enough.
+  public private(set) var played: Bool
   private let defaults: UserDefaults
   private let count: (CountedAction) -> Void
   public init(defaults: UserDefaults = .standard, count: @escaping (CountedAction) -> Void = {
@@ -16,8 +16,7 @@ import Observation
   }) {
     self.defaults = defaults
     self.count = count
-    begun = ["pitch.handBegun", "pitch.handStarted", "pitch.handFinished"].contains { defaults.bool(forKey: $0) }
-      || defaults.integer(forKey: "pitch.throwsMade") > 0
+    played = defaults.bool(forKey: "pitch.handFinished") || defaults.integer(forKey: "pitch.throwsMade") > 0
   }
 
   public var taught: Bool { defaults.bool(forKey: HandGame.learned) }
@@ -25,14 +24,13 @@ import Observation
     creating && minor == "4.1" && !taught
   }
 
-  private func begin() {
-    guard !begun else { return }
-    begun = true
-    defaults.set(true, forKey: "pitch.handBegun")
+  /// Nobody has thrown on this device (the web's `firstVisit`). A lesson alone leaves it so.
+  /// A 3.x pitch's throws are counted elsewhere, so their count is read each time.
+  public var firstVisit: Bool {
+    !played && !defaults.bool(forKey: "pitch.handStarted") && defaults.integer(forKey: "pitch.throwsMade") == 0
   }
 
   public func lesson(skipped: Bool) {
-    if !skipped { begin() }
     guard !taught else { return }
     defaults.set(true, forKey: HandGame.learned)
     count(skipped ? .handLessonSkip : .handLessonDone)
@@ -40,7 +38,6 @@ import Observation
 
   // Reserve this throw's place at release, even if playback is interrupted.
   func released() -> Int? {
-    begin()
     if !defaults.bool(forKey: "pitch.handStarted") {
       defaults.set(true, forKey: "pitch.handStarted")
       count(.handStarted)
@@ -61,7 +58,7 @@ import Observation
   }
 
   public func finished() {
-    begin()
+    played = true
     guard !defaults.bool(forKey: "pitch.handFinished") else { return }
     defaults.set(true, forKey: "pitch.handFinished")
     count(.handGameFinished)

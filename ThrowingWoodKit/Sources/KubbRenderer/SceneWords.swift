@@ -70,4 +70,11 @@ public enum SceneWords {
     guard let g = groupWord(id), let i = info[id] else { return name }
     return "\(name), \(g). \(i.feel)"
   }
+  /// The flat grid's line (Make a pitch and the scene picker, the web's `sceneLineFlat`):
+  /// "Park · Everyday. Forgiving and relaxed: a weekend pitch in the corner of the park.",
+  /// or the name alone.
+  public static func lineFlat(_ id: String, _ name: String) -> String {
+    guard let g = groupWord(id), let i = info[id] else { return name }
+    return "\(name) · \(g). \(i.feel)"
+  }
 }

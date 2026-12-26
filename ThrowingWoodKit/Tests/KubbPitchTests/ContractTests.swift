@@ -21,8 +21,6 @@ enum Contract {
 @Suite(.tags(.everyChange)) struct AnalyticsContractTests {
   /// Contract names the apps do not count, each with why.
   static let notCounted: [String: String] = [
-    "/watch": "Watch the computer is the web's alone",
-    "watch_started": "Watch the computer is the web's alone",
     "match_started_kid": "a Kid match counts nothing in the apps since 2.1 (docs/ANALYTICS.md)",
     "match_finished_kid": "a Kid match counts nothing in the apps since 2.1 (docs/ANALYTICS.md)",
   ]
@@ -39,8 +37,7 @@ enum Contract {
     "/vision/home": "Vision Pro's own window", "/vision/life-size": "Vision Pro's own window",
     "/vision/tabletop": "Vision Pro's own window", "/vision/set-inspector": "Vision Pro's own window",
     "/vision/position-inspector": "Vision Pro's own window",
-    "pitch_hosted": "Apple TV and the pitch display", "play_again": "Apple TV and the pitch display",
-    "computer_added": "Apple TV and the pitch display", "attract_started": "Apple TV and the pitch display",
+    "attract_started": "Apple TV and the pitch display",
     "kiosk_joined": "Apple TV and the pitch display", "display_opened": "the pitch display",
     "update_required_shown": "the apps' update card; the web reloads instead",
   ]

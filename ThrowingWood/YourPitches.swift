@@ -76,6 +76,7 @@ struct PitchCardSheet: View {
     }
     .safeAreaInset(edge: .bottom, spacing: 0) { foot }
     .background(Color.woodPaper)
+    .presentationBackground(Color.woodPaper)  // the whole sheet, wider than its column on an iPad
     .presentationDetents([.medium, .large])
     .presentationDragIndicator(.visible)
     .presentationCornerRadius(20)
@@ -125,7 +126,10 @@ struct PitchCardSheet: View {
         PitchPicture(model: model, scene: p.scene ?? "day", size: CGSize(width: 96, height: 66))
         VStack(alignment: .leading, spacing: 2) {
           if p.name == nil, let tag = p.tag {
-            TagChip(tag: tag).accessibilityIdentifier("pitch-card-name")
+            Text(tag).font(displayFont(30, relativeTo: .title)).foregroundStyle(Color.woodInk)
+              .lineLimit(1).minimumScaleFactor(0.6)
+              .accessibilityAddTraits(.isHeader)
+              .accessibilityIdentifier("pitch-card-name")
           } else {
             Text(name(p)).font(displayFont(30, relativeTo: .title)).foregroundStyle(Color.woodInk)
               .lineLimit(2).minimumScaleFactor(0.6)
@@ -206,7 +210,7 @@ struct PitchCardSheet: View {
     VStack(alignment: .leading, spacing: 4) { content() }
       .padding(.vertical, 12)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .overlay(alignment: .top) { Rectangle().fill(Color.woodHairline).frame(height: 2) }
+      .overlay(alignment: .top) { Rectangle().fill(Color.woodLine).frame(height: 2) }
   }
 
   /// A player's row: opens their page when they have a tag (never your own).
@@ -291,7 +295,7 @@ struct PitchCardSheet: View {
         HStack(alignment: .top, spacing: 12) {
           VStack(alignment: .leading, spacing: 2) {
             Text(PitchCardWords.scene(scene)).font(bodyFont(16, .bold))
-            Text(PitchCardWords.sceneNote).font(bodyFont(14)).fixedSize(horizontal: false, vertical: true)
+            Text(PitchCardWords.sceneNote).font(bodyFont(14)).foregroundStyle(Color.woodMuted).fixedSize(horizontal: false, vertical: true)
             if !sceneSaid.isEmpty {
               Text(sceneSaid).font(bodyFont(14, .semibold)).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pitch-card-scene-said")
@@ -311,7 +315,7 @@ struct PitchCardSheet: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("pitch-card-pin")
       }
-      Text(PitchCardWords.fixed).font(bodyFont(14)).fixedSize(horizontal: false, vertical: true)
+      Text(PitchCardWords.fixed).font(bodyFont(14)).foregroundStyle(Color.woodMuted).fixedSize(horizontal: false, vertical: true)
       QuietButton(PitchCardWords.stakes) { asking = true }
         .accessibilityIdentifier("pitch-card-stakes")
     }

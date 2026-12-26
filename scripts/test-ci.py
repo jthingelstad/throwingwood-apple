@@ -27,17 +27,17 @@ for path in ("ThrowingWoodTV/X.swift", "ThrowingWoodTVUITests/StartTests.swift",
 assert not plan(["ThrowingWoodKit/Sources/KubbPitch/Emotes.swift"])["smoke"]
 
 assert plan(["docs/test.md"])["targets"] == []
-assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["tvOS"]
+assert plan(["ThrowingWoodTV/X.swift"])["targets"] == ["kit", "tvOS"]
 assert "visionOS" not in ALL
 assert "ThrowingWoodVision" not in Path("ThrowingWood.xcodeproj/project.pbxproj").read_text()
 assert not Path("ThrowingWood.xcodeproj/xcshareddata/xcschemes/ThrowingWoodVision.xcscheme").exists()
 assert "visionOS" not in plan([], broad=True)["targets"]
 assert set(plan(["PitchDisplay/view.swift"])["targets"]) == {"iOS", "tvOS", "macOS"}
-assert plan(["ThrowingWood/GameView.swift"])["targets"] == ["iOS", "macOS"]
+assert plan(["ThrowingWood/GameView.swift"])["targets"] == ["iOS", "kit", "macOS"]
 assert plan(["ThrowingWoodUITests/YourGamesTests.swift"])["targets"] == ["iOS"]
-assert plan(["scripts/mac-build.sh", "ThrowingWood/MacSmoke.swift"])["targets"] == ["macOS"]
+assert plan(["scripts/mac-build.sh", "ThrowingWood/MacSmoke.swift"])["targets"] == ["kit", "macOS"]
 assert plan(["scripts/mac-menu-check.swift", "ThrowingWood/MacCommands.swift",
-             "ThrowingWood/MacControls.swift", "ThrowingWood/MacController.swift"])["targets"] == ["macOS"]
+             "ThrowingWood/MacControls.swift", "ThrowingWood/MacController.swift"])["targets"] == ["kit", "macOS"]
 for names in ([], ["config"], ["docs/test.md", "build.yml"]):
     assert set(plan(names)["targets"]) == ALL
 assert plan(["ThrowingWoodUITests/YourGamesTests.swift"])["ui"] == ["YourGamesTests"]
@@ -97,6 +97,25 @@ assert covered
 for screen, suites in covered.items():
     assert plan([f"ThrowingWood/{screen}.swift"])["ui"] == sorted(suites)
 
+# An app file runs the kit suites that read the app's source. #481 changed two text fields, its
+# plan left out SettingsScopesTests, which lists them, and integration/4 broke (2026-12-24).
+from ci import APP_FOLDERS, TESTS, app_readers
+for path in ("ThrowingWood/MakePitch.swift", "ThrowingWood/MacCommands.swift", "ThrowingWood/Assets.xcassets/x.png"):
+    chosen = plan([path])
+    assert "kit" in chosen["targets"] and "SettingsScopesTests" in chosen["suites"].split("|"), path
+assert "PrivacyManifestTests" in plan(["ThrowingWoodTV/X.swift"])["suites"].split("|")
+# Every test file that leaves its bundle and names an app folder is found, whatever its suites.
+for file in TESTS.rglob("*.swift"):
+    text = file.read_text()
+    if "#filePath" in text and re.search(r"\.\./\.\./\.\./ThrowingWood[\"/\\]", text):
+        assert set(re.findall(r"\bstruct\s+(\w+Tests)\b", text)) <= app_readers()["ThrowingWood"].keys(), file
+for folder in APP_FOLDERS:
+    assert Path(folder).is_dir(), folder
+# A test that names one file there is chosen by that file alone (OnlineReplayTests reads a UI
+# test's fixture; a changed UI test is no reason to run the kit).
+fixture = plan(["ThrowingWoodUITests/Fixtures/online-replay.json"])
+assert "kit" in fixture["targets"] and "OnlineReplayTests" in fixture["suites"].split("|")
+
 # A name no suite declares any more runs every kit suite and warns; it fails nothing.
 with patch("ci.readers_of", return_value={"Emotes": {"GoneTests"}}):
     assert MODULES <= set(plan(["ThrowingWoodKit/Sources/KubbPitch/Emotes.swift"])["suites"].split("|"))
@@ -107,9 +126,9 @@ def names(jobs):
     return [m["name"] for m in jobs["mac"]]
 
 assert runners(["README.md"]) == dict(mac=[], screens=False)
-assert names(runners(["ThrowingWood/GameView.swift"])) == ["iOS and macOS"]
+assert names(runners(["ThrowingWood/GameView.swift"])) == ["kit", "iOS and macOS"]
 assert names(runners(["scripts/mac-build.sh"])) == ["macOS"]
-assert names(runners(["ThrowingWoodTV/X.swift"])) == ["tvOS"]
+assert names(runners(["ThrowingWoodTV/X.swift"])) == ["kit", "tvOS"]
 assert names(runners(["PitchDisplay/view.swift"])) == ["iOS", "macOS and tvOS"]
 assert names(runners([])) == ["kit", "iOS", "macOS and tvOS"]
 # Release scripts reach no pull request's Mac; this file checks them on Linux.
@@ -177,6 +196,13 @@ for screen, suites in covered.items():
         ("iOS", [f"-only-testing:ThrowingWoodUITests/{s}" for s in sorted(suites)])]
     assert runners([f"ThrowingWood/{screen}.swift"])["screens"]
 assert not runners(["ThrowingWoodKit/Tests/KubbPitchTests/PitchGamesTests.swift"])["screens"]
+# Drawing code that no screen test names plays the suites that show each mode; #491 repainted
+# the pitch and its record said "No screen test covers this change" (2026-12-24).
+looks = ["BaseballLookTests", "ModeLookTests"]
+for name in ("PitchRenderer", "HandGame", "BrandNew"):
+    assert plan([f"ThrowingWoodKit/Sources/KubbRenderer/{name}.swift"])["ui"] == looks, name
+assert plan(["ThrowingWoodKit/Sources/KubbRenderer/BaseballCards.swift"])["ui"] == ["BaseballLookTests"]
+assert plan(["ThrowingWoodKit/Sources/KubbPitch/Emotes.swift"])["ui"] == []
 nightly = Path(".github/workflows/nightly.yml").read_text()
 assert 'ui-lane.sh iOS "$RUNNER_TEMP/iOS"\n' in nightly and "pull_request" not in nightly
 

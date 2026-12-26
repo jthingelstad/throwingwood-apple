@@ -212,6 +212,10 @@
         } else if let chord {
           strike(chord, buffer: chord.buffers[0], gain: 1)
         }
+      case .count(let gain):
+        if let hit = made?.hits.randomElement() { strikeSynth(hit, gain: gain) }
+      case .go:
+        if let chord { strike(chord, buffer: chord.buffers[0], gain: 1) }
       case .land(let surface, let gain):
         switch surface.landingVoice {
         case .foamThud: if let foamThud { strikeSynth(foamThud, gain: gain) }

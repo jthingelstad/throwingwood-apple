@@ -64,7 +64,7 @@ struct LinkCard: View {
   let card: MatchLink
   @State private var copied = false
 
-  private var ipad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+  private var ipad: Bool { UIDevice.current.largeScreen }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {

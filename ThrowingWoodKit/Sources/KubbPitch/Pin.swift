@@ -63,6 +63,10 @@ public enum PinWords {
   public static var cancel: String { gameText("CANCEL") }
   /// The four boxes, to VoiceOver.
   public static var boxes: String { gameText("PIN, four numbers") }
+  /// How many of the four are typed, to VoiceOver (never the numbers).
+  public static func typed(_ count: Int) -> String {
+    count == 0 ? gameText("Empty") : count == 1 ? gameText("1 number typed") : gameText("\(count) numbers typed")
+  }
   public static var delete: String { gameText("Delete") }
   /// The pad's delete key, as drawn.
   public static var deleteKey: String { gameText("DELETE") }

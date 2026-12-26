@@ -5,7 +5,7 @@ import Foundation
 /// Easy, Standard or Hard (since 3.1 Easy swings slower on Standard's bars and Hard has
 /// smaller ones), never a hidden miss (the owner,
 /// 2026-11-26: what you do shows). The device's choice (`pitch.throw`) can be overridden
-/// for a single Backyard match. Standard is the default and goes on no player entry.
+/// for a single Backyard match. Standard goes on no player entry.
 /// Online the choice travels as the member's `me.throw`.
 public enum ThrowChoice {
   public static let key = "pitch.throw"
@@ -19,14 +19,16 @@ public enum ThrowChoice {
     ]
   }
 
-  /// The kept choice, Standard when none or one this build does not know.
+  /// The kept choice, Easy for a player who has picked none (the web's `loadHand`, 4.0).
   public static func load(_ defaults: UserDefaults) -> String {
-    let v = defaults.string(forKey: key) ?? standard
-    return choices.contains { $0.id == v } ? v : standard
+    let v = defaults.string(forKey: key)
+    return choices.first { $0.id == v }?.id ?? "easy"
   }
   public static func keep(_ v: String, in defaults: UserDefaults) {
     guard choices.contains(where: { $0.id == v }) else { return }
     defaults.set(v, forKey: key)
+    // the modes' own, which a hand's setup used to ask for: Settings is where both are picked
+    defaults.set(v, forKey: HandGame.levelKey)
   }
   /// What a player entry or a practice carries: nil for Standard (the engine's absent).
   public static func sent(_ v: String?) -> String? {
@@ -40,6 +42,11 @@ public enum ThrowChoice {
     guard let need, need.aims, need.cpu != true, let player = need.setup?.thrower, player.cpu != true
     else { return device }
     return player.throw ?? standard
+  }
+  /// The aim's arc on a timed hand's throw (the web's `hideArc`, src/game/game.js): Easy
+  /// always shows it, Standard until the swing starts, Hard never.
+  static func showsArc(level: String, swinging: Bool) -> Bool {
+    level == "easy" || level != "hard" && !swinging
   }
   /// "Easy", "Standard", "Hard": a value the engine does not know reads as Standard.
   public static func name(_ v: String?) -> String {

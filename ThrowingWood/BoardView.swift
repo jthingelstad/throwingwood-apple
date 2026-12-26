@@ -17,6 +17,8 @@ import UIKit
   /// RELEASE tap. It holds its meter contact until the release throws or the throw is let
   /// down. Taps are judged only on `UITouch.timestamp`, never a frame's time.
   private var input = TimedThrowInput()
+  private var teacher = ThrowTeacher()
+  private var growth = HandGrowth()
   /// Two fingers walking the stance: each finger's last place.
   private var twoAt: [ObjectIdentifier: CGPoint] = [:]
   /// Fingers on the watcher's free camera, at their last place (one turns and tilts,
@@ -111,6 +113,9 @@ import UIKit
       addInteractionIfNeeded()
       #endif
       startIfActive()
+      #if DEBUG
+      if let every = TimedThrowInput.plays { pressItself(every) }
+      #endif
     } else {
       stop()
     }
@@ -120,6 +125,16 @@ import UIKit
     active = value
     if active { startIfActive() } else { stop() }
   }
+  #if DEBUG
+  /// A whole game played for a look at it (TimedThrowInput.plays).
+  private func pressItself(_ every: Double) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + every) { [weak self] in
+      guard let self, window != nil else { return }
+      if active { throwPress(at: CACurrentMediaTime()) }
+      pressItself(model.pitch.flatMap { self.input.nextPlay(at: CACurrentMediaTime(), dial: $0.dial) } ?? every)
+    }
+  }
+  #endif
   private func startIfActive() {
     guard active, window != nil, display == nil else { return }
     #if targetEnvironment(macCatalyst)
@@ -384,7 +399,8 @@ import UIKit
     #endif
     do {
       let ticked =
-        try model.replay.flatMap { $0.board === pitch ? try $0.tick(dt) : nil } ?? model.online?.tick(dt) ?? pitch.tick(dt)
+        try model.replay.flatMap { $0.board === pitch ? try $0.tick(dt) : nil } ?? model.online?.tick(dt)
+        ?? model.bots?.tick(dt) ?? pitch.tick(dt)
       // the Tournament's neighbours: the match clock moves on with this frame, and their own
       // queue is asked for the next beats (never waited on here)
       model.syncNeighbours()
@@ -412,6 +428,7 @@ import UIKit
         if pitch.dial.timing != nil { model.count(.handLetDown) }
         letGo(c)
       }
+      teacher.look(pitch, level: model.timedThrowLevel)
       publishStep()
       stepNudge()
       let kingLive = stepKing()
@@ -449,10 +466,10 @@ import UIKit
   }
 
   /// A king toppled in this frame's playback starts its moment where the pitch is the
-  /// screen (a match, practice or a replay); KING! follows its pose. True while it runs.
+  /// screen (a match, a replay or practice); KING! follows its pose. True while it runs.
   private func stepKing() -> Bool {
     let now = CACurrentMediaTime()
-    let shown = model.screen == .match || model.screen == .practice || model.screen == .replay
+    let shown = model.screen == .match || model.screen == .practice
     king.sync(count: pitch.kingMoments, now: now, visible: shown && active)
     let reduced = UIAccessibility.isReduceMotionEnabled
     kingWord.show(
@@ -529,7 +546,7 @@ import UIKit
   /// The backing the board is drawn at (BoardBacking): on a Mac or an iPad, kept to the
   /// pixel budget for the display's rate and rasterized off the main thread, so a large
   /// window at 120 Hz plays a throw without missed frames; the phone at 2x as before.
-  /// Black & White takes whole pixels (its one bit is scaled up pixel for pixel).
+  /// Black & White takes whole pixels, and on a phone the screen's own (its dots are pixels).
   private func fitBacking() {
     guard let window else { return }
     let large = traitCollection.userInterfaceIdiom != .phone
@@ -591,18 +608,18 @@ import UIKit
   /// On a wide screen while the rail is drawn, the frame is fitted in the room beside it
   /// (the web's railFit), so nothing aimed at or picked sits under the rail.
   private func syncRail() {
+    guard !model.underCard else { return }
     let room =
       WideLayout.isWide(bounds.size) && lookBand != nil
       ? MatchLook.fitRoom(size: bounds.size, safe: insets, side: model.meter.side) : nil
     if pitch.railRoom != room { pitch.railRoom = room }
   }
 
-  private var spectatorWide = true
   private func syncWide() {
-    guard !bounds.isEmpty else { return }
+    guard !bounds.isEmpty, !model.underCard else { return }
     let was = pitch.wideOn
     do {
-      if pitch.watching && spectatorWide && (model.screen == .match || model.screen == .replay) {
+      if pitch.watching && model.watchWide && model.screen == .match {
         try pitch.watchWide(size: bounds.size, safe: insets)
       } else if pitch.wideOn {
         try pitch.endWide()
@@ -647,11 +664,17 @@ import UIKit
     let reduced = UIAccessibility.isReduceMotionEnabled
     pitch.useLook(look, reduced: reduced)
     let shownCamera = pitch.shownCamera
-    let shownScene = pitch.scene
+    // nobody throws while a pitch's lobby stands over the ground (the web's `covered`)
+    // nor under a match's menu, which clears the aim too
+    let shownScene = model.underCard || model.screen == .pitch && model.online?.stage == .lobby
+      ? pitch.scene.scenery
+      : pitch.aimed(pitch.scene, device: model.timedThrowLevel, swinging: input.running)
     let now = CACurrentMediaTime()
     king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
       PitchRenderer.draw(
-        in: ctx, size: bounds.size, camera: backdrop ? pitch.camera : shownCamera,
+        in: ctx, size: bounds.size,
+        // the set-up card after a game keeps the picture its end card stood over
+        camera: backdrop && !(model.screen == .options && pitch.need?.winner != nil) ? pitch.camera : shownCamera,
         // behind the options card the pitch is dressed as a match in the chosen scene
         // would be (its ground and set)
         scene: backdrop
@@ -711,7 +734,7 @@ import UIKit
           case "punishwhy": pitch.need?.kind == "punish" && pitch.placement?.ok == false
           case "computer": reviewReady && pitch.need?.cpu == true
           case "winner", "moment": pitch.need?.winner != nil && model.screen == .match
-          case "replay", "replayend": model.screen == .replay && model.replay?.board === pitch
+          case "replay", "replayend": model.replay?.board === pitch
           case "neighbours", "neighbourswide", "neighboursflight": reviewReady && model.neighbours.live
           case "sheet": model.sheet?.done == true && model.screen == .sheet
           default: false
@@ -750,9 +773,7 @@ import UIKit
     // the bursts are on the pitch: they shake with it
     king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
       for burst in pitch.bursts {
-        if let point = burst.point(size: bounds.size, camera: pitch.shownCamera) {
-          hud.burst(burst, at: point)
-        }
+        burst.draw(in: ctx, size: bounds.size, camera: pitch.shownCamera, skin: hud.skin)
       }
     }
     // The tap's held display (its arm 1.2 s, gone at 1.6 s) stays up while the throw
@@ -768,6 +789,9 @@ import UIKit
         bar.g, timed.dial, lines: [MeterWords.distance(pitch.distance)].compactMap { $0 },
         width: bounds.width, alpha: bar.alpha)
     }
+    if pitch.throwsHand, model.screen == .practice || model.screen == .match, !pitch.raiseShowing, !pitch.wideOn, pitch.handoff == nil {
+      drawHand(ctx)
+    }
     // the meter, its nudge and the THROW button: never over a watched raise
     if model.screen == .practice || model.screen == .match, !pitch.playing, !pitch.raiseShowing, !pitch.wideOn,
       pitch.handoff == nil, pitch.need == nil || pitch.need?.aims == true
@@ -782,13 +806,11 @@ import UIKit
       let watching = model.screen == .match && pitch.need?.aims == true && !pitch.canAim
       let distance = watching ? nil : MeterWords.distance(pitch.distance)
       var press = false
+      if pitch.throwsHand, let dot = teacher.contact(pitch, in: bounds.size, level: model.timedThrowLevel) {
+        ThrowTeacher.draw(in: ctx, at: dot)
+      }
       if pitch.dial.timing != nil {
-        if pitch.canAim, let frame = input.hand?.frame(at: CACurrentMediaTime()) {
-          let box = HandOverlay.bounds(size: bounds.size, safe: insets, side: model.meter.side,
-                                       over: model.throwButton(size: bounds.size, safe: insets))
-          HandOverlay.draw(in: ctx, bounds: box, frame: frame, piece: pitch.projectile == "kubb" ? .kubb : .baton,
-                           words: .selected, reduceMotion: UIAccessibility.isReduceMotionEnabled)
-        }
+        // the hand is the meter (drawHand)
       } else if watching {
         // the old ring's alone: a hand's throw shows another's turn no meter, as on the web
         if !pitch.throwsHand {
@@ -869,7 +891,8 @@ import UIKit
   /// otherwise. Neither has a ground of its own since 3.1 (web 3.1.30): the pitch runs on
   /// under them and each control carries its own dark plate (SceneSkin.lookPlate).
   var lookBand: CGRect? {
-    guard model.screen == .practice || model.screen == .match, !bounds.isEmpty,
+    // a replay's bar has the foot
+    guard model.screen == .practice || model.screen == .match, !bounds.isEmpty, model.replay == nil,
       pitch.handoff == nil, pitch.need?.winner == nil, !pitch.wideOn, !pitch.raiseShowing,
       pitch.need?.kind != "raise", pitch.need?.kind != "punish"
     else { return nil }
@@ -898,6 +921,7 @@ import UIKit
   /// last stroke's own words (TOO LATE, TOO EARLY, the timing) while they show; NEXT
   /// BATON or NEXT KUBB while the last throw's flag shows between two of a turn.
   var buttonWords: String? {
+    if model.emoteOpen { return gameText("SEND ONE") }
     if let words = input.buttonWords(now: CACurrentMediaTime()) { return words }
     if pitch.dial.timing != nil { return HandWords.selected.button(.throw) }
     if let next = TimedThrow.nextWords(flag: pitch.result?.flag, railN: pitch.railN, projectile: pitch.projectile) {
@@ -906,11 +930,33 @@ import UIKit
     return ThrowHud.summonWords
   }
 
+  /// The throw's hand: over the swing, and for a moment after it lets go, while the throw
+  /// is already in the air.
+  private func drawHand(_ ctx: CGContext) {
+    let now = CACurrentMediaTime()
+    let pose = HandPose(pitch.canAim ? input.hand?.frame(at: now) : nil, stop: input.last?.stop, at: input.last?.at ?? 0, now: now)
+    let grown = growth.scale(shown: pose != nil, at: now, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+    guard let pose else { return }
+    let place = HandOverlay.place(size: bounds.size, safe: insets, side: model.meter.side,
+                                  over: model.throwButton(size: bounds.size, safe: insets))
+    HandOverlay.draw(in: ctx, at: place.grown(grown), pose: pose, piece: pitch.projectile == "kubb" ? .kubb : .baton,
+                     words: .selected, mono: skin.mono)
+  }
+
   /// The throw's step now, for the emotes to dim (the web's look-swing): "power" or
   /// "release" while the ring runs, nil otherwise. Written to the model only on a change.
   private func publishStep() {
     let step = input.step
     if model.throwStep != step { model.throwStep = step }
+    let cue = teaches
+      ? teacher.cue(input, at: CACurrentMediaTime(), level: model.timedThrowLevel, practice: model.screen == .practice) : nil
+    if model.throwCue != cue { model.throwCue = cue }
+  }
+
+  /// The words teach this player's own throw with the hand, while nothing lies over the
+  /// pitch and the king is out of its line (the web's `cue` in game.js).
+  private var teaches: Bool {
+    pitch.throwsHand && !pitch.kingInLine && throwButtonFrame != nil
   }
 
   /// The THROW button as the 1.0 design's plain or go button: paper (marigold while POWER
@@ -977,43 +1023,9 @@ import UIKit
   /// Londrina 18. Pressed: in a
   /// little, with a light ring (the idle ghost's tap, the web's ghost-press).
   private func drawLookHint(_ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool) {
-    guard frame.width > 0 else { return }
-    let face = UIColor(gold ? skin.accent : skin.paper)
-    let text = UIColor(gold ? skin.onAccent : skin.ink)
-    ctx.saveGState()
-    var f = frame
-    let radius: CGFloat = 22
-    if pressed {
-      f = frame.offsetBy(dx: 0, dy: 1).insetBy(dx: frame.width * 0.015, dy: frame.height * 0.015)
-      ctx.setStrokeColor(UIColor(white: 1, alpha: 0.55).cgColor)
-      ctx.setLineWidth(5)
-      ctx.addPath(UIBezierPath(roundedRect: f.insetBy(dx: -2.5, dy: -2.5), cornerRadius: radius + 2.5).cgPath)
-      ctx.strokePath()
-    }
-    ctx.setFillColor(face.cgColor)
-    ctx.addPath(UIBezierPath(roundedRect: f, cornerRadius: min(radius, f.height / 2)).cgPath)
-    ctx.fillPath()
-    if !gold, let edge = skin.lookHintEdge {
-      ctx.setStrokeColor(UIColor(edge).cgColor)
-      ctx.setLineWidth(2)
-      ctx.addPath(UIBezierPath(roundedRect: f.insetBy(dx: -1, dy: -1), cornerRadius: min(radius, f.height / 2) + 1).cgPath)
-      ctx.strokePath()
-    }
-    // 19 in the rail (the web's .look-rail .look-hint), 18 in the tray
-    var size: CGFloat = WideLayout.isWide(bounds.size) ? 19 : 18
-    var font = UIFont(name: "LondrinaSolid-Black", size: size) ?? .boldSystemFont(ofSize: size)
-    var attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: text, .kern: 0.36]
-    var w = (words as NSString).size(withAttributes: attrs)
-    while w.width > f.width - 20 && size > 14 {
-      size -= 1
-      font = UIFont(name: "LondrinaSolid-Black", size: size) ?? .boldSystemFont(ofSize: size)
-      attrs[.font] = font
-      w = (words as NSString).size(withAttributes: attrs)
-    }
-    UIGraphicsPushContext(ctx)
-    (words as NSString).draw(at: CGPoint(x: f.midX - w.width / 2, y: f.midY - w.height / 2), withAttributes: attrs)
-    UIGraphicsPopContext()
-    ctx.restoreGState()
+    let mine = pitch.throwsHand && throwButtonFrame != nil
+    LookHint.draw(in: ctx, frame, words: words, gold: gold, pressed: pressed, wide: WideLayout.isWide(bounds.size), skin: skin,
+                  baton: mine && !input.running, stripes: mine && input.step == "power", keyed: throwButtonFrame != nil)
   }
 
   #if targetEnvironment(macCatalyst)
@@ -1049,8 +1061,8 @@ import UIKit
         case .stand:
           moveStand(x: x, y: y)
         case .plan:
-          if y != 0 { model.mac.planArc = y < 0 }
-          else if x != 0 { run { try pitch.adjustPlan(arc: model.mac.planArc, step: x) } }
+          if y != 0 { InputMarks.shared.arc = y < 0 }
+          else if x != 0 { run { try pitch.adjustPlan(arc: InputMarks.shared.arc, step: x) } }
         }
         wake()
       default: break
@@ -1072,17 +1084,29 @@ import UIKit
     private var heldKeys = Set<UIKeyboardHIDUsage>()
     override var canBecomeFirstResponder: Bool { active }
 
+    override var keyCommands: [UIKeyCommand]? { active ? KeyTab.commands(#selector(tabbed(_:))) : nil }
+    @objc private func tabbed(_ key: UIKeyCommand) {
+      InputMarks.shared.use(.keys)
+      if !input.running { model.macKey(key.modifierFlags.contains(.shift) ? .reverse : .tab) }
+    }
+
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
       var rest = presses
       for press in presses {
         guard let key = press.key,
           key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty else { continue }
         let code = key.keyCode
-        model.mac.usingPad = false
-        if heldKeys.contains(code) || desktopKey(code, at: press.timestamp) {
+        InputMarks.shared.use(.keys)
+        if !heldKeys.contains(code), !input.running, model.mac.holds, code == .keyboardSpacebar || code == .keyboardReturnOrEnter,
+          model.macKey(.select) {
+          heldKeys.insert(code)
+          rest.remove(press)
+        } else if heldKeys.contains(code) || desktopKey(code, at: press.timestamp) {
           if [.keyboardSpacebar, .keyboardReturnOrEnter, .keyboardEscape, .keyboardV].contains(code) {
             heldKeys.insert(code)
           }
+          rest.remove(press)
+        } else if let action = MacKey(code), model.macKey(action) {
           rest.remove(press)
         }
       }
@@ -1115,8 +1139,19 @@ import UIKit
         return true
       }
       if key == .keyboardV, pitch.watching {
-        spectatorWide.toggle()
+        model.watchWide.toggle()
         syncWide()
+        wake()
+        return true
+      }
+      if key == .keyboardV {
+        pitch.flipWhole()
+        wake()
+        return true
+      }
+      if model.replay != nil {
+        guard key == .keyboardSpacebar else { return false }
+        model.replayRun { try $0.toggle() }
         wake()
         return true
       }
@@ -1160,7 +1195,8 @@ import UIKit
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
     #if targetEnvironment(macCatalyst)
-    model.mac.usingPad = false
+    InputMarks.shared.use(nil)
+    model.mac.resetFocus()
     #endif
     // the ring is running: a press anywhere is the POWER or RELEASE tap, before anything
     // else; with nothing running, a press on the THROW button is THROW
@@ -1185,6 +1221,8 @@ import UIKit
       for t in touches where freeTouches.count < 2 { freeTouches.append((t, t.location(in: self))) }
       return
     }
+    // the bar plays a replay, never the pitch
+    if model.replay != nil { return }
     // a second finger while the first is on the pitch: the first press is let go of (a
     // pull not let go throws nothing) and the two walk the stance (the web's twoFingers)
     if let first = tracking, let second = touches.first(where: { $0 !== first }), twoFingers(first, second) {
@@ -1308,7 +1346,8 @@ import UIKit
     stepNudge()
     nudge.input()
     guard let contact = pitch.beginMeterInput() else { return }
-    input.start(at: time, level: model.timedThrowLevel, contact: contact, dial: pitch.dial)
+    input.start(at: time, level: model.timedThrowLevel, contact: contact, dial: pitch.dial, guided: TimedThrowInput.tested)
+    teacher.began(pitch)
     nudge.meterPressed()
     publishStep()
     wake()
@@ -1318,6 +1357,8 @@ import UIKit
   /// and an iPad with a trackpad or mouse): a sideways scroll walks the stance along the
   /// line, the view's width the whole line, in the web's direction (game.js `wheel`: a
   /// scroll to the right steps right). Scrolls only, never a touch.
+  /// While looking round a watched pitch the wheel, and a trackpad's pinch, go closer or
+  /// farther instead (the web's `freeCam.wheel`).
   private var scroll: UIPanGestureRecognizer?, scrollAt = CGPoint.zero
   private func addScrollIfNeeded() {
     guard scroll == nil else { return }
@@ -1326,6 +1367,19 @@ import UIKit
     recognizer.allowedTouchTypes = []
     addGestureRecognizer(recognizer)
     scroll = recognizer
+    let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:)))
+    pinch.allowedTouchTypes = []
+    addGestureRecognizer(pinch)
+  }
+  @objc private func pinched(_ recognizer: UIPinchGestureRecognizer) {
+    guard recognizer.state == .changed, freeWanted, recognizer.scale > 0 else { return }
+    lookCloser(1 / Double(recognizer.scale))
+    recognizer.scale = 1
+  }
+  private func lookCloser(_ factor: Double) {
+    pitch.moveFree { $0.zoomBy(factor) }
+    model.refresh()
+    setNeedsDisplay()
   }
   @objc private func scrolled(_ recognizer: UIPanGestureRecognizer) {
     let t = recognizer.translation(in: self)
@@ -1334,6 +1388,10 @@ import UIKit
       if recognizer.state == .began { scrollAt = .zero }
       var dx = t.x - scrollAt.x, dy = t.y - scrollAt.y
       scrollAt = t
+      if freeWanted {
+        if dy != 0 { lookCloser(FreeCam.wheel(dy)) }
+        return
+      }
       // shift and the wheel scroll sideways (the Mac's own rule, kept where a wheel's
       // event arrives still upright)
       if recognizer.modifierFlags.contains(.shift), abs(dy) > abs(dx) { (dx, dy) = (dy, 0) }
@@ -1402,7 +1460,8 @@ import UIKit
     }
     run {
       let thrown: Bool
-      if pitch.dial.timing != nil {
+      let byHand = pitch.dial.timing != nil
+      if byHand {
         let hand = HandThrow.Hand(back: back, stop: stop)
         thrown = try model.online?.applyHand(hand, contact: contact) ?? pitch.applyHand(hand, contact: contact)
       } else {
@@ -1410,7 +1469,10 @@ import UIKit
           ?? pitch.applyTimedThrow(back: back, stop: stop, contact: contact)
       }
       nudge.pressEnded(thrown: thrown)
-      if thrown { UserDefaults.standard.set(nudge.thrown, forKey: "pitch.throwsMade") }
+      if thrown { model.batonsThrown += 1 }
+      // the 3.x throw's count: one with the hand does not add to it (the web's game.js), and
+      // Home reads it as a player from before 4.0
+      if thrown, !byHand { UserDefaults.standard.set(nudge.thrown, forKey: "pitch.throwsMade") }
     }
     meterChanged = true
     wake()
@@ -1544,14 +1606,6 @@ import UIKit
         lensUntil = CACurrentMediaTime() + 0.35
         wake()
       } else {
-        #if targetEnvironment(macCatalyst)
-          if t.type == .indirectPointer {
-            tracking = nil
-            gesture = nil
-            throwPress(at: t.timestamp)
-            return
-          }
-        #endif
         run { try pitch.tapAim(at: t.location(in: self), size: bounds.size) }
       }
     case .raise:

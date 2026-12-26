@@ -97,7 +97,7 @@ public struct Backyard: Equatable, Sendable, Codable {
   }
 
   public var displayNames: (a: [String], b: [String]) {
-    botNames { gameText("\(Self.levelWord($0)) Bot") }
+    botNames(LobbyWords.botName)
   }
 
   /// Number duplicate bots on the same side, e.g. "Club Bot 2".

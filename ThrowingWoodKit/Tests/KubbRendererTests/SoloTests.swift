@@ -318,4 +318,22 @@ import Testing
     #expect(app.beginMeterInput() != nil)
     #expect(app.cue == nil)
   }
+
+  /// The turn's cue stands where the verdict does, so it waits for the verdict to go, whole.
+  @Test func theTurnsCueWaitsForTheVerdict() throws {
+    let app = try PitchSession(appVersion: "test")
+    app.handoffCues = true
+    try app.startSolo(name: "You", selections: app.options.withoutTogo, save: nil)
+    let verdict = try JSONDecoder().decode(ThrowResult.self, from: Data(#"{"hit":null,"down":0}"#.utf8))
+    app.result = verdict
+    #expect(app.cue != nil && !app.cueShows)
+    var t = 0.0
+    while app.result != nil && t < Pacing.verdictShown + 1 { try app.tick(1.0 / 60); t += 1.0 / 60 }
+    #expect(app.cueShows, "said once the verdict has gone")
+    app.result = verdict
+    app.verdictAway()
+    #expect(app.cueShows, "the first aim takes the verdict, and the cue is said")
+    app.verdictAway()
+    #expect(app.cue == nil)
+  }
 }

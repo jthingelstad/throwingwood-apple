@@ -363,6 +363,12 @@ extension PitchSession {
   public var raisingRest: Bool { autoRaise.turn }
   /// This device has been asked to raise in this match (or chose Automatic).
   public var raiseSeen: Bool { autoRaise.seen || autoRaise.game }
+  /// The match raises its kubbs by hand: its own option, by hand where it says nothing (the
+  /// web's `matchRaising`). Read from the match, so ask once, as a menu opens.
+  public func raisesByHand() -> Bool {
+    guard trail.start != nil, let now = try? engine.call("snapshot") else { return false }
+    return (try? JSONNode.parse(now))?["opts"]?["raising"]?.string != "auto"
+  }
   /// A raise is being watched (a kubb tipping up, or the computer's raises after a throw):
   /// the board is busy until it ends, as it is while a throw plays.
   public var raiseShowing: Bool { raiseShow != nil || stoodShow != nil }

@@ -62,11 +62,15 @@ import Testing
     "followTooMany": LobbyWords.followTooMany, "followFailed": LobbyWords.followFailed,
     "unfollowed": LobbyWords.unfollowed, "followPin": LobbyWords.followPin, "followOff": LobbyWords.followOff,
     "newerValue": LobbyWords.newerValue,
+    "ready": LobbyWords.ready, "notReady": LobbyWords.notReady, "isReady": LobbyWords.isReady,
+    "sides": LobbyWords.sides,
   ]
 
   /// Function words: the web's key and the app's function over the sampled arguments.
   static let made: [String: @Sendable ([Arg]) -> String] = [
     "openSeats": { LobbyWords.openSeats($0[0].int) },
+    "readyCount": { LobbyWords.readyCount($0[0].int) },
+    "sidesChoice": { LobbyWords.sidesChoice($0[0].int) },
     "emptySide": { LobbyWords.emptySide($0[0].text ?? "", $0[1].text ?? "") },
     "starts": { LobbyWords.starts($0[0].text ?? "") },
     "throwLine": { LobbyWords.throwLine($0[0].text) },
@@ -86,12 +90,6 @@ import Testing
   /// Web words the app leaves out or says elsewhere, each with why. Shrink this list; never
   /// grow it to make a new web word pass without a reason.
   static let notHere: [String: String] = [
-    "ready": "READY is the web's alone (Jamie, 2026-12-15)",
-    "notReady": "READY is the web's alone (Jamie, 2026-12-15)",
-    "readyCount": "READY is the web's alone (Jamie, 2026-12-15)",
-    "isReady": "READY is the web's alone (Jamie, 2026-12-15)",
-    "sides": "Sides is the web's alone (Jamie, 2026-12-15)",
-    "sidesChoice": "Sides is the web's alone (Jamie, 2026-12-15)",
     "modes": "LobbyWords.modeWord, checked below",
     "rows": "LobbyWords.rows, checked below",
     "values": "LobbyWords.values, checked below",

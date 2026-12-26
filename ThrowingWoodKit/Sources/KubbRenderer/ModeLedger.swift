@@ -79,6 +79,13 @@ struct ModeEntry: Identifiable {
     if !badges.isEmpty { line += " · " + gameText("New badge levels") + " " + String(badges.count) }
     return line
   }
+  /// The same for the end page, which draws the chips and the badges.
+  func paid(named: [String: String]) -> ModePaid? {
+    guard let said = payment(named: named) else { return nil }
+    guard !old, checked != false, let chips else { return ModePaid(words: said) }
+    let levels = (badges ?? []).compactMap { b in named[b.id].map { ModePaid.Level(id: b.id, name: $0, level: b.level) } }
+    return ModePaid(words: chips > 0 ? nil : gameText("No chips for this one."), chips: chips, badges: levels, said: said)
+  }
 }
 
 @MainActor final class ModeLedger {
@@ -162,7 +169,7 @@ struct ModeEntry: Identifiable {
   func receipt(
     solo: SoloRecordings.Game?, code: String?, n: Int?, showing: () -> Bool,
     found: (ModeEntry) -> Void = { _ in }, waits: [Double] = [4, 10, 20, 40, 75, 120], badgesAfter: Double = 2
-  ) async -> String? {
+  ) async -> ModePaid? {
     guard signed, let api = launch.client else { return nil }
     var id: String?
     if let solo {
@@ -171,11 +178,11 @@ struct ModeEntry: Identifiable {
         let sent = sent, now = launch.player?.id
         let answer = try await Task { try await sent.attempt(solo, current: now, using: api.keptSend()) }.value
         id = answer?["id"]?.string
-        if id == nil { return gameText("This game could not be counted.") }
+        if id == nil { return ModePaid(words: gameText("This game could not be counted.")) }
       } catch let error as PitchError where ["variant", "bad-message", "too-big", "bad-variant"].contains(error.code) {
-        return gameText("This game could not be counted.")
+        return ModePaid(words: gameText("This game could not be counted."))
       } catch {
-        return gameText("Not sent yet. It goes by itself the next time you are here online.")
+        return ModePaid(words: gameText("Not sent yet. It goes by itself the next time you are here online."))
       }
     }
     guard id != nil || (n != nil && code != nil) else { return nil }
@@ -197,11 +204,11 @@ struct ModeEntry: Identifiable {
         guard signed && showing() && !Task.isCancelled else { return nil }
         row = await self.row(mine) ?? row
       }
-      guard row.badges?.isEmpty == false, let groups = try? await api.modeBadges() else { return row.payment }
+      guard row.badges?.isEmpty == false, let groups = try? await api.modeBadges() else { return row.paid(named: [:]) }
       guard signed && showing() else { return nil }
       let names = groups.flatMap(\.badges).map { ($0.id, $0.name) }
-      return row.payment(named: Dictionary(names, uniquingKeysWith: { a, _ in a }))
+      return row.paid(named: Dictionary(names, uniquingKeysWith: { a, _ in a }))
     }
-    return gameText("Not counted yet. Any chips it pays go on your account.")
+    return ModePaid(words: gameText("Not counted yet. Any chips it pays go on your account."))
   }
 }

@@ -11,6 +11,8 @@ import XCTest
     if let size { app.launchArguments = ["-UIPreferredContentSizeCategoryName", size] }
     app.launchEnvironment["MATCH_REVIEW"] = "options"
     app.launchEnvironment["REVIEW_SCENE"] = scene
+    // Home remembers the mode another test left it on, and the Backyard is Kubb's
+    app.launchEnvironment["HOME_MODE"] = "kubb"
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
     }
@@ -30,25 +32,26 @@ import XCTest
 
   private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
-  func testSetupAsksBeforeReplacingAnUnfinishedMatch() {
+  /// A match still to finish is asked about before the lobby: RESUME goes on with it, NEW
+  /// MATCH opens the lobby, and only PLAY there takes its place.
+  func testAnUnfinishedMatchIsAskedAboutFirst() {
     let app = launch()
-    let start = app.buttons["start"]
-    start.tap()
-    for choice in ["Cancel", "Resume", "New Match"] {
-      if choice != "Resume" {
-        let menu = app.buttons["Menu"]
-        XCTAssertTrue(menu.appears(within: 10))
-        menu.tap()
-        app.buttons["HOME"].tap()
-        let backyard = app.buttons["look-backyard-change"]
-        XCTAssertTrue(backyard.appears(within: 5))
-        backyard.tap()
-      }
-      start.tap()
-      let alert = app.alerts.firstMatch
-      XCTAssertTrue(alert.appears(within: 5))
-      save("backyard-resume")
-      alert.buttons[choice].tap()
+    app.buttons["start"].tap()
+    for choice in ["resume-go", "resume-new", "resume-go", "resume-new"] {
+      let menu = app.buttons["Menu"]
+      XCTAssertTrue(menu.appears(within: 10))
+      menu.tap()
+      app.buttons["HOME"].tap()
+      let backyard = app.buttons["look-backyard-change"]
+      XCTAssertTrue(backyard.appears(within: 5))
+      backyard.tap()
+      XCTAssertTrue(app.buttons[choice].appears(within: 5))
+      XCTAssertFalse(app.buttons["start"].exists, "the question comes before the lobby")
+      save("backyard-waiting")
+      app.buttons[choice].tap()
+      guard choice == "resume-new" else { continue }
+      XCTAssertTrue(app.buttons["start"].appears(within: 5), "NEW MATCH opens the lobby")
+      app.buttons["start"].tap()
     }
     XCTAssertTrue(app.buttons["Menu"].appears(within: 10))
   }
@@ -68,6 +71,11 @@ import XCTest
     XCTAssertTrue(menu.appears(within: 10))
     menu.tap()
     app.buttons["RESIGN"].tap()
+    app.buttons["resign-no"].tap()
+    XCTAssertTrue(menu.appears(within: 5), "KEEP PLAYING goes on")
+    menu.tap()
+    app.buttons["RESIGN"].tap()
+    app.buttons["resign-yes"].tap()
     let again = app.buttons["rematch"]
     XCTAssertTrue(again.appears(within: 15), "the end card")
     again.tap()
@@ -89,6 +97,21 @@ import XCTest
       let power = app.buttons.matching(NSPredicate(format: "identifier == 'throw-button' AND label == 'Power'")).firstMatch
       XCTAssertTrue(power.appears(within: 3), "the ring runs from a touch at \(x)")
     }
+  }
+
+  /// Kubb's own throw: THROW, POWER and RELEASE send a baton, and the pitch takes it.
+  func testAThrowSendsABaton() {
+    let app = XCUIApplication()
+    app.launchEnvironment["TW_TEST_THROW"] = "best"
+    app.launchEnvironment["SOCIAL"] = "accounts"
+    for port in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[port] = "1" }
+    app.launchArguments = ["-home.mode", "kubb", "-pitch.handTaught", "YES", "-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"]
+    app.launch()
+    XCTAssertTrue(app.buttons["look-practice"].appears(within: 15))
+    app.buttons["look-practice"].tap()
+    XCTAssertTrue(app.buttons["throw-button"].appears(within: 15))
+    for baton in 1...2 { XCTAssertTrue(app.throwBaton(within: 40), "baton \(baton) left the hand") }
+    save("backyard-thrown")
   }
 
   /// The largest text: SIDES one over another, each choice the bar's whole width, and your

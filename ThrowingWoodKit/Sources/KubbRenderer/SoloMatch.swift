@@ -205,6 +205,8 @@ public struct MatchNeed: Decodable {
     }
     public let n, of: Int
     public let projectile, label: String
+    /// A kubb thrown again (engine 0.17.0): `n` and `of` count the rethrows.
+    public let rethrow: Bool?
     public let thrower: Player?
     /// The king shot (from the baseline, even in a Kid match).
     public let kingShot: Bool?
@@ -258,9 +260,22 @@ public struct MatchNeed: Decodable {
     /// The turn opens with a computer player (engine 0.17): its name and level.
     public let thrower: String?, throwerCpu: Bool?, throwerLevel: String?
   }
-  public struct Card: Decodable { public let handoff: Handoff? }
+  /// The baton passes inside a team of two or more: who throws now, and what (from the
+  /// `from`th baton to the `to`th, or the kubbs in).
+  public struct Pass: Decodable, Equatable {
+    public let name, team, kind: String, from, to: Int?, level: String?
+  }
+  /// Before a raise or a punishment kubb by hand (the engine's cards.settle): whose it is,
+  /// and how many of each.
+  public struct Settle: Decodable, Equatable {
+    public let toName: String, side: String?, raise, punish: Int?
+  }
+  public struct Card: Decodable { public let handoff: Handoff?, pass: Pass?, settle: Settle? }
   public struct Winner: Decodable {
     public let winner, winnerName: String, turns: Int, hits, thrown, minutes: Int?
+    /// Each player's batons (a replay's end card says them).
+    public var players: [Player]? = nil
+    public struct Player: Decodable, Sendable { public let name: String, hits, thrown: Int }
   }
   public struct Pose: Decodable {
     let x, y: Double, angle: Double?, standing: Bool?
@@ -315,6 +330,8 @@ public struct MatchNeed: Decodable {
   /// round's verdict when this round is a rethrow.
   public let round: Int?, owe: [String]?, thrown: [String: Bool]?
   public let throwers: [String: Setup.Player]?, computer: [String: Bool]?
+  /// The throw level of the one who throws to go.
+  public var togoLevel: String? { side.flatMap { throwers?[$0]?.throw } }
   public let again: ThrowResult?
 
   /// A baton is aimed under this need: a throw, or a baton to go set up on this device

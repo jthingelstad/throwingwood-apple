@@ -49,6 +49,10 @@ import Testing
     #expect(early.headline(winner: "B", me: "A") == ("Early king", "The king fell before your 5 kubbs"))
     #expect(early.headline(winner: "B", me: "B").detail == "Brave Birch toppled the king early")
     #expect(early.bigTime(me: "A").time == "Out")
+    // nobody has a time: the other left, or five minutes went by with the kubbs level
+    #expect(try Self.race("last", b: #""out":"left""#).bigTime(me: "A") == (nil, nil))
+    for me in ["A", nil] { #expect(try Self.race("dead heat").bigTime(me: me) == (nil, nil)) }
+    #expect(try Self.race("time").bigTime(me: "A").time == "5:00")
     #expect(try Self.race("time").headline(winner: "A", me: "A").detail == "Most kubbs down at 5:00")
     #expect(try Self.race("dead heat").headline(winner: nil, me: "A").title == "Dead heat")
   }

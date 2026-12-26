@@ -21,10 +21,26 @@ struct BaseballWords {
   static func ordinal(_ n: Int) -> String {
     ScreenWords.shared.language == .es ? "\(n).ª" : BadgeWords.ordinal(n)
   }
-  private static func cap(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
+  /// Dutch keeps the accents of "één", but not on the capital: "Eén".
+  static func cap(_ s: String) -> String {
+    s.hasPrefix("één") ? "Eén" + s.dropFirst(3) : s.prefix(1).uppercased() + s.dropFirst()
+  }
 
   var half: String {
-    (score.half == "bottom" ? gameText("Bottom") : gameText("Top")) + " " + Self.ordinal(score.inning)
+    (score.half == "bottom" ? gameText("Bottom") : gameText("Top")) + " " + Self.inning(score.inning, half: true)
+  }
+
+  /// The game in a few words, yours first: "Bottom of the 4th, 3 to 3".
+  var brief: String {
+    let runs = gameText("\(score.line["A"]?.R ?? 0) to \(score.line["B"]?.R ?? 0)")
+    switch score.phase {
+    case "lag", "choose": return gameText("The lag")
+    case "throwoff": return gameText("Throw-off, \(runs)")
+    case "over": return gameText("Final, \(score.line["A"]?.R ?? 0) to \(score.line["B"]?.R ?? 0)")
+    default:
+      let half = score.half == "bottom" ? gameText("Bottom") : gameText("Top")
+      return gameText("\(half) of the \(Self.ordinal(score.inning)), \(runs)")
+    }
   }
 
   /// The line under the score: the half and who does what.
@@ -36,6 +52,7 @@ struct BaseballWords {
     case "throwoff": return gameText("Throw-off, round \(score.throwoff?.round ?? 1) · \(name(score.batting))")
     default: break
     }
+    if score.phase == "place" { return gameText("\(half) · \(name(score.place?.side ?? score.batting)) places a kubb") }
     let up = name(score.batting)
     let field = name(need?.side ?? Self.other(score.batting))
     if need?.kind == "raise" { return gameText("\(half) · \(field) raises") }
@@ -47,6 +64,12 @@ struct BaseballWords {
       if setup.kingShot == true { return gameText("\(half) · \(up), at the king") }
     }
     return score.strikes == 2 ? gameText("\(half) · \(up), one strike to go") : gameText("\(half) · \(up) at bat")
+  }
+
+  /// Under the status while a field kubb stands on the baseline: it is painted red.
+  func firstLine(_ need: MatchNeed?) -> String? {
+    guard let n = score.first?.count, n > 0, need?.kind == "throw", need?.setup?.projectile != "kubb" else { return nil }
+    return n == 1 ? gameText("Hit the red kubb first") : gameText("Hit the red kubbs first")
   }
 
   /// The lag, once its winner has chosen: who won it and what they took.
@@ -66,12 +89,12 @@ struct BaseballWords {
   func finish(winner won: String, me: String?) -> (title: String, line: String) {
     let lost = Self.other(won)
     let r = score.line[won]?.R ?? 0, l = score.line[lost]?.R ?? 0
-    let innings = Self.count(score.innings), last = Self.ordinal(score.innings)
+    let innings = Self.count(score.innings), last = Self.inning(score.innings)
     let who = won == me ? gameText("You win") : gameText("\(name(won)) wins")
     switch score.how {
     case "resigned":
       let loser = lost == me ? gameText("You") : name(lost)
-      return (who, gameText("\(loser) resigned in the \(Self.ordinal(score.inning))."))
+      return (who, gameText("\(loser) resigned in the \(Self.inning(score.inning))."))
     case "throwoff":
       return (gameText("\(who) the throw-off"),
         gameText("Tied \(r) to \(l) after \(innings), and level on kings. Settled in round \(score.throwoff?.round ?? 1)."))
@@ -123,10 +146,16 @@ extension BaseballScore {
 
 // MARK: - The line score
 
-private let boardInk = Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
-private let boardPaper = Color(red: 0xfb / 255, green: 0xf6 / 255, blue: 0xea / 255)
+let boardInk = Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x0f / 255)
+let boardPaper = Color(red: 0xfb / 255, green: 0xf6 / 255, blue: 0xea / 255)
 private let boardHead = Color(red: 0xd9 / 255, green: 0xcb / 255, blue: 0xa8 / 255)
-private let boardGold = Color(red: 0xf2 / 255, green: 0xb7 / 255, blue: 0x05 / 255)
+let boardGold = Color(red: 0xf2 / 255, green: 0xb7 / 255, blue: 0x05 / 255)
+let cardBrown = Color(red: 0x5b / 255, green: 0x4a / 255, blue: 0x2c / 255)
+/// Team B's ring round a face.
+private let boardThem: Color = {
+  let p = SceneSkin.day.teamB
+  return Color(.sRGB, red: p.r, green: p.g, blue: p.b, opacity: p.a)
+}()
 private let boardViolet = Color(red: 0xb0 / 255, green: 0x6f / 255, blue: 0xce / 255)
 
 /// A table's row: each cell its share of the width.
@@ -182,8 +211,9 @@ struct BaseballLine: View {
             cell(c.text, size: type, color: c.now ? boardInk : boardPaper)
               .background(c.now ? boardGold : .clear, in: RoundedRectangle(cornerRadius: 4))
           }
-          cell(String(line?.R ?? 0), size: type, color: boardGold)
+          cell(String(line?.R ?? 0), size: type, color: boardGold).modifier(BaseballBump(value: line?.R ?? 0))
           cell(String(line?.K ?? 0), size: type, color: decided == side ? boardGold : boardPaper)
+            .modifier(BaseballBump(value: line?.K ?? 0))
             .overlay { if decided == side { RoundedRectangle(cornerRadius: 4).strokeBorder(boardGold, lineWidth: 2) } }
           cell(String(line?.LS ?? 0), size: type, color: boardPaper)
         }
@@ -214,18 +244,24 @@ struct BaseballHeader: View {
   let status: String
   /// A line of its own under the pill: who is away, who is choosing.
   var note: String?
+  /// "Hit the red kubb first", in red.
+  var first: String?
   let names: [String: String]
   /// A short screen: a phone on its side, and a small one.
   var short = false
+  /// The gold tab under the pill (`PitchSession.statusTab`).
+  var tab: TurnTab?
+  /// The board's own width at the usual text size; the menu stands beside it.
+  static let width: CGFloat = 330
 
   var body: some View {
-    Sized(score: score, status: status, note: note, names: names, short: short)
+    Sized(score: score, status: status, note: note, first: first, names: names, short: short, tab: tab)
       .dynamicTypeSize(.xSmall ... .accessibility1)
   }
 
   // Inside the text size's limit, so the metric reads the size as limited.
   private struct Sized: View {
-    let score: BaseballScore, status: String, note: String?, names: [String: String], short: Bool
+    let score: BaseballScore, status: String, note, first: String?, names: [String: String], short: Bool, tab: TurnTab?
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     private func name(_ side: String) -> String { names[side] ?? "" }
 
@@ -241,19 +277,28 @@ struct BaseballHeader: View {
         .padding(.horizontal, 7).padding(.top, 3).padding(.bottom, 5)
         .background(boardInk, in: RoundedRectangle(cornerRadius: 8))
         .background(RoundedRectangle(cornerRadius: 8).fill(boardInk.opacity(0.35)).offset(x: 3, y: 3))
-        .frame(maxWidth: 330 * max(1, scale))
+        .frame(maxWidth: BaseballHeader.width)
+        .padding(.trailing, 54) // the menu
         pill(status)
+        if let first { pill(first, firstFill) }
+        if let tab { StatusTab(tab) }
         if let note { pill(note) }
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel([status, note, BaseballWords(score: score, name: name).spoken].compactMap { $0 }.joined(separator: ". "))
+      .accessibilityLabel([status, first, note, BaseballWords(score: score, name: name).spoken].compactMap { $0 }.joined(separator: ". "))
     }
 
-    private func pill(_ text: String) -> some View {
+    /// The red kubbs' own dark side.
+    private var firstFill: Color {
+      guard let c = ParkPaint.read.map({ SkinPaint($0.first.shade.rgb) }) else { return boardInk }
+      return Color(red: c.r, green: c.g, blue: c.b)
+    }
+
+    private func pill(_ text: String, _ fill: Color = boardInk) -> some View {
       Text(text).font(.custom("LondrinaSolid-Black", fixedSize: (short ? 14 : 15) * scale)).foregroundStyle(boardPaper)
         .lineLimit(2).minimumScaleFactor(0.8)
         .padding(.horizontal, 12).padding(.vertical, short ? 2 : 4)
-        .background(boardInk, in: RoundedRectangle(cornerRadius: 14))
+        .background(fill, in: RoundedRectangle(cornerRadius: 14))
     }
 
     @ViewBuilder private var foot: some View {
@@ -321,11 +366,16 @@ struct BaseballHeader: View {
   }
 }
 
+/// Each side's face, for a table that names them.
+extension EnvironmentValues { @Entry var sideFaces: [String: PitchFace] = [:] }
+
 /// The final's two tables and the letters' key (the web's baseball/end.js `scores`).
 struct BaseballFinal: View {
   let score: BaseballScore
   let names: [String: String]
   let winner: String?
+  @Environment(\.sideFaces) private var faces
+  @Environment(\.displayScale) private var scale
   private static let columns = ["B", "H", "R", "K", "SO", "LS"]
   private func name(_ side: String) -> String { names[side] ?? "" }
 
@@ -333,16 +383,28 @@ struct BaseballFinal: View {
     BaseballLine(score: score, name: name, winner: winner, row: 29, head: 20, type: 20, label: 17)
       .padding(.horizontal, 8).padding(.vertical, 7)
       .background(boardInk, in: RoundedRectangle(cornerRadius: 8))
+      .background(RoundedRectangle(cornerRadius: 8).fill(boardInk.opacity(0.35)).offset(x: 3, y: 3))
       .accessibilityIdentifier("hand.lineScore")
     box
       .padding(.horizontal, 12).padding(.vertical, 2)
       .background(.white, in: RoundedRectangle(cornerRadius: 8))
       .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(boardInk, lineWidth: 3))
+      .background(RoundedRectangle(cornerRadius: 8).fill(boardInk).offset(x: 5, y: 5))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(spoken)
       .accessibilityIdentifier("hand.boxScore")
     Text(gameText("B batons thrown · H batons that toppled wood · R runs · K kings · SO halves ended by three strikes · LS field kubbs left standing"))
-      .font(.footnote).fixedSize(horizontal: false, vertical: true)
+      .font(.setup(14)).lineSpacing(3).foregroundStyle(cardBrown).fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// `.bb-face`: ringed in the side's colour.
+  @ViewBuilder private func face(_ side: String) -> some View {
+    if let face = faces[side], let image = Art.face(face, points: 30, scale: scale) {
+      Image(decorative: image, scale: 1).resizable().interpolation(.high)
+        .grayscale(face == .guest ? 1 : 0).opacity(face == .guest ? 0.55 : 1)
+        .frame(width: 24, height: 24).clipShape(Circle()).padding(3)
+        .overlay(Circle().strokeBorder(side == "B" ? boardThem : boardGold, lineWidth: 3))
+    }
   }
 
   private var shares: [CGFloat] { [0.47] + Array(repeating: 0.53 / 6, count: 6) }
@@ -353,18 +415,18 @@ struct BaseballFinal: View {
         Text(gameText("Player")).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         ForEach(Self.columns, id: \.self) { Text(verbatim: $0).frame(maxWidth: .infinity, maxHeight: .infinity) }
       }
-      .font(.system(size: 14, weight: .bold))
+      .font(.plate(14, .bold))
       ForEach(score.sides, id: \.self) { side in
         Rectangle().fill(boardInk).frame(height: 2)
-        ShareRow(shares: shares, height: 38) {
-          Text(name(side)).bold().padding(.trailing, 8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        ShareRow(shares: shares, height: 46) {
+          HStack(spacing: 8) { face(side); Text(name(side)).bold() }.padding(.trailing, 8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
           ForEach(Array(values(side).enumerated()), id: \.offset) { i, value in
             Text(String(value)).monospacedDigit().bold(i == 2 || (i == 3 && decided == side))
               .underline(i == 3 && decided == side, color: boardGold)
               .frame(maxWidth: .infinity, maxHeight: .infinity)
           }
         }
-        .font(.system(size: 16))
+        .font(.plate(16))
       }
     }
     .lineLimit(1).minimumScaleFactor(0.6)
@@ -377,5 +439,19 @@ struct BaseballFinal: View {
     ([gameText("Box score")] + score.sides.map { side in
       name(side) + ": " + zip(Self.columns, values(side)).map { "\($0) \($1)" }.joined(separator: ", ")
     }).joined(separator: ". ")
+  }
+}
+
+/// A number that jumps when it changes: `.bb-bump`.
+struct BaseballBump: ViewModifier {
+  let value: Int
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  func body(content: Content) -> some View {
+    content.keyframeAnimator(initialValue: 1.0, trigger: value) { view, scale in
+      view.scaleEffect(reduced ? 1 : scale)
+    } keyframes: { _ in
+      CubicKeyframe(1.5, duration: 0.15)
+      CubicKeyframe(1, duration: 0.35)
+    }
   }
 }

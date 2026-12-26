@@ -62,7 +62,7 @@ final class TVMatchTests: XCTestCase {
   @MainActor private func open(_ app: XCUIApplication, _ target: XCUIElement, expect: XCUIElement? = nil) -> Bool {
     let picker = app.buttons["scene-go"].firstMatch
     for _ in 0..<4 {
-      _ = focus(app, on: target)
+      guard focus(app, on: target) else { continue }
       XCUIRemote.shared.press(.select)
       if picker.waitForExistence(timeout: 10) {
         if (expect ?? picker).waitForExistence(timeout: 3) { return true }
@@ -96,14 +96,14 @@ final class TVMatchTests: XCTestCase {
 
   @MainActor private func playToTheEnd(level: String, scene: String) {
     let app = launch()
-    let play = app.buttons["tv-play-computer"].firstMatch
+    let play = app.buttons["tv-change"].firstMatch
     XCTAssertTrue(play.waitForExistence(timeout: 30))
     shot(app, "\(level)-start")
-    guard open(app, play, expect: app.buttons["level-\(level)"].firstMatch) else { return XCTFail("PLAY opens the scene picker") }
+    guard open(app, play, expect: app.buttons["level-\(level)"].firstMatch) else { return XCTFail("CHANGE opens the scene picker") }
     pick(app, scene: scene, level: level)
     let meter = app.otherElements["tv-meter"].firstMatch
     guard meter.waitForExistence(timeout: 20) else { return XCTFail("the match waits for the click") }
-    XCTAssertTrue(app.staticTexts["Turn 1 · baton 1 of 1"].exists)
+    XCTAssertTrue(firstBaton(app).exists)
 
     let again = app.staticTexts["Click to play again · Menu for the start"]
     let end = Date().addingTimeInterval(30 * 60)
@@ -131,7 +131,7 @@ final class TVMatchTests: XCTestCase {
 
     // a click plays again on the same pitch, Menu goes to the start
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(app.staticTexts["Turn 1 · baton 1 of 1"].waitForExistence(timeout: 10), "a click plays again")
+    XCTAssertTrue(firstBaton(app).waitForExistence(timeout: 10), "a click plays again")
     XCUIRemote.shared.press(.menu)
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(play.waitForExistence(timeout: 10), "back at the start")

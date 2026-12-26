@@ -62,6 +62,21 @@ enum RaceWords {
   static func finishPlace(_ n: Int) -> String { ScreenWords.shared.language == .de ? String(n) : place(n) }
 }
 
+extension RaceScore {
+  /// The race in a few words, from your own lane (the web's speed/index.js `brief`).
+  var brief: String? {
+    guard let me = lanes[lane ?? "A"] else { return nil }
+    if let many {
+      let still = lanes.values.filter { $0.out == nil }.count
+      if me.out != nil { return gameText("Out, \(still) of \(lanes.count) in") }
+      return gameText("\(me.cracks ?? 0) of \(many.cracksOut) cracks, \(still) of \(lanes.count) in")
+    }
+    if let time = me.time { return gameText("King down in \(RaceWords.finish(time))") }
+    if me.out != nil { return gameText("Out") }
+    return gameText("\(min(kubbs, me.progress)) of \(kubbs) down")
+  }
+}
+
 extension RaceScore.Lane {
   var times: [Int] { splits?.items ?? [] }
   /// One for each baseline kubb down, one more for the king.
@@ -79,15 +94,37 @@ extension RaceScore {
     guard id != me, let lane = lanes[id] else { return gameText("You") }
     return lane.cpu ? gameText("Bot \(tag(id))") : lane.name
   }
-  /// A rival in a letter or two: a computer's number, a person's initials.
+  /// Kubb 99's people with one name, told apart in the order of their lanes, as its lobby
+  /// does: "Lucky Larch" and "Lucky Larch II" (the web's many-view.js `tellApart`).
+  func toldApart() -> RaceScore {
+    guard many != nil else { return self }
+    var race = self
+    let people = lanes.filter { !$0.value.cpu && !$0.value.name.isEmpty }.map { (id: $0.key, name: $0.value.name) }.sorted { $0.id < $1.id }
+    for (id, name) in Names.apart(people) { race.lanes[id]?.name = name }
+    return race
+  }
+  /// A rival in a letter or two: a computer's number, a person's initials, or "L2" for the
+  /// second with a name.
   func tag(_ id: String) -> String {
     guard let lane = lanes[id] else { return id }
     if lane.cpu {
       let digits = String(lane.name.reversed().prefix { $0.isNumber }.reversed())
       return digits.isEmpty ? "1" : digits
     }
-    let letters = lane.name.split(separator: " ").compactMap(\.first).prefix(2)
+    let words = lane.name.split(separator: " ")
+    if words.count > 1, let first = words[0].first, let nth = ["II", "III", "IV", "V", "VI", "VII", "VIII"].firstIndex(of: String(words.last!)) {
+      return String(first).uppercased() + String(nth + 2)
+    }
+    let letters = words.compactMap(\.first).prefix(2)
     return letters.isEmpty ? id : String(letters).uppercased()
+  }
+
+  /// The lanes in order, people first.
+  var inOrder: [String] {
+    lanes.keys.sorted { a, b in
+      let x = lanes[a]?.cpu == true, y = lanes[b]?.cpu == true
+      return x == y ? a < b : y
+    }
   }
 
   /// The rivals, the one in most trouble first; those out last, the latest first.
@@ -131,6 +168,8 @@ extension RaceScore {
     return next(id, at: t).crack ? 2 : 1
   }
 
+  /// (a race of eight is over when one is left, or its time is up)
+  private var whyMany: String { how == "time" ? gameText("Ahead when time ran out") : gameText("The last one in") }
   /// The end card's first words: who won, and how. `me` is nil for somebody watching.
   func headline(winner: String?, me: String?) -> (title: String, detail: String?) {
     if let said = deadHeat(winner: winner) {
@@ -140,8 +179,8 @@ extension RaceScore {
     let winner = winner ?? ""
     let title = winner == me ? gameText("You win") : gameText("\(many == nil ? name(winner, me: me) : manyName(winner, me: me)) wins")
     if many != nil {
-      if winner == me { return (title, gameText("The last one in")) }
-      return (title, me.flatMap(place).map { gameText("You came \(RaceWords.finishPlace($0)) of \(lanes.count)") })
+      if winner == me { return (title, whyMany) }
+      return (title, me.flatMap(place).map { gameText("You came \(RaceWords.finishPlace($0)) of \(lanes.count)") } ?? (me == nil ? whyMany : nil))
     }
     if how == "time" { return (title, gameText("Most kubbs down at \(RaceWords.clock(limit, digits: 0))")) }
     let side = me ?? winner, mine = lanes[side]?.out, theirs = lanes[other(side)]?.out
@@ -177,14 +216,16 @@ extension RaceScore {
     lanes[id]?.place ?? order?.firstIndex(of: id).map { $0 + 1 }
   }
 
-  /// The big time on King Race's end card, and the line under it.
-  func bigTime(me: String?) -> (time: String, under: String?) {
+  /// The big time on King Race's end card, and the line under it: none where nobody has a time
+  /// (you won because the other left, or a race level at the limit), as on the web.
+  func bigTime(me: String?) -> (time: String?, under: String?) {
     let side = me ?? winner ?? "A", other = other(side)
-    guard let mine = lanes[side] else { return ("–", nil) }
+    guard let mine = lanes[side] else { return (nil, nil) }
     let theirs = lanes[other]?.time
     if mine.time != nil { return (RaceWords.finishes(mine.time, theirs).0, nil) }
     if mine.out != nil { return (gameText("Out"), nil) }
-    if how == "time" || theirs == nil { return (RaceWords.clock(limit, digits: 0), nil) }
+    if how == "time" { return (RaceWords.clock(limit, digits: 0), nil) }
+    if theirs == nil { return (nil, nil) }
     guard me != nil else { return (RaceWords.finishes(theirs, nil).0, nil) }
     let got = mine.progress >= kubbs ? gameText("Your king was open") : gameText("You had \(mine.progress) of \(kubbs) kubbs down")
     return (RaceWords.finishes(theirs, nil).0, gameText("\(name(other, me: me))'s time. \(got)."))
@@ -212,10 +253,21 @@ private func hex(_ n: Int) -> Color {
 }
 private let raceInk = hex(0x16130f), racePaper = hex(0xfbf6ea), raceMe = hex(0xffd23f), raceThem = hex(0x3b82f6)
 private let raceAhead = hex(0x4fe08f), raceBehind = hex(0xff6f61), raceSlate = hex(0x232a35)
-/// The rivals' colours in lane order; each always stands with the rival's number.
-private let rivals = [0x3b82f6, 0xf08a24, 0x8b5cf6, 0x12a5a0, 0xe64f9c, 0x8a5a3c, 0x64748b].map(hex)
+/// A race's colours, for its end page (ModeEnd.swift).
+enum RaceLook { static let ink = raceInk, paper = racePaper, me = raceMe }
 
 private func raceFace(_ size: CGFloat) -> Font { .custom("LondrinaSolid-Black", fixedSize: size) }
+
+private extension ManyCall {
+  var color: Color {
+    switch kind {
+    case .good: raceAhead
+    case .bad: raceBehind
+    case .mine: raceMe
+    case .out: racePaper
+    }
+  }
+}
 
 /// Words over the pitch with an ink edge and no plate.
 struct InkWord: View {
@@ -223,17 +275,20 @@ struct InkWord: View {
   let size: CGFloat
   var color = racePaper
   var edge: CGFloat = 2.5
+  /// A long line takes two, in the middle, rather than the screen's edges.
+  var wraps = false
   var body: some View {
-    let face = Text(text).font(raceFace(size)).monospacedDigit().lineLimit(1)
+    let face = Text(text).font(raceFace(size)).monospacedDigit().lineLimit(wraps ? nil : 1).multilineTextAlignment(.center)
     ZStack {
       ForEach(0..<12, id: \.self) { i in
         let a = Double(i) * .pi / 6
         face.foregroundStyle(raceInk).offset(x: cos(a) * edge, y: sin(a) * edge)
       }
+      .accessibilityHidden(true)  // the edge is the word again, twelve times
       face.foregroundStyle(color)
     }
     .padding(edge)
-    .fixedSize()
+    .fixedSize(horizontal: !wraps, vertical: true)
   }
 }
 
@@ -310,6 +365,56 @@ private struct Cracks: View {
 /// A race over the pitch (the web's speed/hud.js and many-hud.js): King Race's clock with
 /// both lanes under it, or Kubb 99's place, rivals and field.
 struct RaceHeader: View {
+  /// The web's sizes (speed/style.css) by the page: a phone's, from 900 x 560 a computer's,
+  /// and Kubb 99's largest from 1280 x 780. King Race's on a phone are this app's own, a little smaller.
+  struct Sizes: Equatable {
+    var clock = 54.0, gap = 19.0, mine = 16.0, theirs = 14.0, minePip = 24.0, theirPip = 18.0
+    var place = 42.0, of = 18.0, time = 22.0, press = 17.0, next = 17.0, warn = 16.0
+    var tile = 33.0, tag = 15.0, tagLine = 17.0, tileCrack = 6.0
+    /// Kubb 99's own plate; nil is as wide as what it says.
+    var plate: Double? = 249
+    var pip = 24.0, crack = 15.0, slot = CGSize(width: 17, height: 19), slotTag = 13.0, slotGap = 2.0
+    var coming = 16.0, more = 12.0, line = 30.0, across = 8.0, down = 4.0, rows = 4.0
+    /// The callout and its line, and a tip's words and width.
+    var call = 19.0, callLine = 26.0, tip = 14.0, tipWidth = 300.0
+    /// Over the middle of the pitch, not at the left edge.
+    var middle = false
+
+    /// A phone on its side (the web's `max-height: 500px` and landscape).
+    static func low(_ page: CGSize) -> Bool { page.width > page.height && page.height > 0 && page.height <= 500 }
+    /// The room King Race's clock and the menu's button take there, before the lanes.
+    static let lowClock: CGFloat = 116, lowMenu: CGFloat = 64
+
+    static func of(_ page: CGSize) -> Sizes {
+      var s = Sizes()
+      guard page.width >= 900, page.height >= 560 else {
+        if page.width > 0 { s.clock = min(78, max(50, page.width * 0.15)) }
+        // upright, Kubb 99's board is as wide as the map beside it leaves room for, and its
+        // words are larger (the web's `orientation: portrait`)
+        if page.width > 0, page.height > page.width {
+          let plate = min(330, page.width - 104)
+          s.plate = plate
+          (s.place, s.tile, s.tag, s.tagLine, s.tileCrack) = (44, (plate - 18) / 7, 19, 22, 7)
+          (s.pip, s.crack, s.slot, s.slotTag, s.slotGap) = (27, 17, CGSize(width: 23, height: 25), 19, 3)
+          (s.coming, s.across, s.down, s.rows, s.call) = (18, 9, 6, 6, 24)
+        }
+        return s
+      }
+      (s.clock, s.gap, s.mine, s.minePip, s.theirPip) = (84, 20, 20, 33, 25)
+      (s.place, s.of, s.time, s.press, s.warn) = (64, 26, 32, 22, 21)
+      (s.tile, s.tag, s.tagLine, s.tileCrack) = (44, 19, 22, 8)
+      (s.plate, s.crack, s.slot, s.coming) = (nil, 11, CGSize(width: 15, height: 17), 17)
+      (s.call, s.callLine, s.tip, s.tipWidth) = (26, 28, 16, 420)
+      s.middle = true
+      guard page.width >= 1280, page.height >= 780 else { return s }
+      (s.place, s.of, s.time, s.press, s.next) = (72, 30, 38, 24, 24)
+      (s.tile, s.tag, s.tagLine, s.tileCrack) = (60, 26, 29, 10)
+      (s.plate, s.pip, s.crack, s.slot, s.slotTag) = (456, 34, 22, CGSize(width: 32, height: 34), 25)
+      (s.slotGap, s.coming, s.more, s.line, s.across, s.down, s.rows) = (4, 24, 16, 40, 12, 8, 8)
+      (s.call, s.callLine) = (32, 34)
+      return s
+    }
+  }
   let race: RaceScore
   /// Your lane; a watcher is shown the first without owning it.
   let me: String?
@@ -317,48 +422,72 @@ struct RaceHeader: View {
   var short = false
   /// How wide it may stand, beside the menu.
   var room = CGFloat.infinity
+  /// Kubb 99's callouts and tips, and whose pitch somebody watching is shown.
+  var play: ManyPlay?
+  /// The lanes of people whose connection is gone.
+  var away: Set<String> = []
+  /// Already laid out over the whole screen (a room's display): nothing to make up for.
+  var whole = false
   /// ms since GO, read as the clock is drawn.
   let clock: @MainActor () -> Int
 
   var body: some View {
-    Sized(race: race, me: me, note: note, short: short, room: room, clock: clock)
+    Sized(race: race, me: me, note: note, short: short, room: room, play: play, away: away, whole: whole, clock: clock)
       .dynamicTypeSize(.xSmall ... .accessibility1)
   }
 
   private struct Sized: View {
-    let race: RaceScore, me: String?, note: String?, short: Bool, room: CGFloat
+    let race: RaceScore, me: String?, note: String?, short: Bool, room: CGFloat, play: ManyPlay?, away: Set<String>, whole: Bool
     let clock: @MainActor () -> Int
+    @Environment(\.racePage) private var page
+    @State private var mid: CGFloat?
+    /// King Race is over the page's middle and, on a computer's, Kubb 99 over the pitch's,
+    /// beside the rail; the menu's button leaves the header's own room off to one side.
+    private var shift: CGFloat {
+      guard centred, !whole, let mid else { return 0 }
+      let rail = race.many == nil || !WideLayout.isWide(page) ? 0 : page.width - MatchLook.fitRoom(size: page, safe: ScreenInsets(), side: .right).upperBound
+      return (page.width - rail) / 2 - mid
+    }
+    private var s: Sizes { .of(page) }
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     private var scale: CGFloat {
-      let wanted = min(scaled, 1.3) * (short ? 0.82 : 1)
+      let wanted = min(scaled, 1.3) * (short && !beside ? 0.82 : 1)
       // before the first layout there is no width to go by
-      return race.many == nil || room <= 0 ? wanted : min(wanted, room / Self.plateWidth)
+      return race.many == nil || room <= 0 ? wanted : min(wanted, room / (s.plate ?? 249))
     }
-    private static let plateWidth: CGFloat = 249
-    private var side: String { me ?? race.lane ?? "A" }
+    /// King Race on a phone on its side: the clock and the lanes either side of the menu.
+    private var beside: Bool { race.many == nil && Sizes.low(page) }
+    private var centred: Bool { !beside && (race.many == nil || s.middle) }
+    /// Kubb 99 shown to somebody with no throw left in it: a watcher, or a player who is out.
+    private var watching: Bool { race.many != nil && play?.watch != nil }
+    private var side: String { watching ? play?.side ?? "A" : me ?? race.lane ?? "A" }
+    /// Whose race it is told to: nobody's, for a watcher.
+    private var own: String? { me ?? (watching ? nil : side) }
 
     var body: some View {
       TimelineView(.periodic(from: .now, by: 0.1)) { _ in
         let now = max(0, clock())
-        VStack(alignment: race.many == nil ? .center : .leading, spacing: 4) {
-          if race.many == nil { king(now) } else { many(now) }
+        VStack(alignment: centred ? .center : .leading, spacing: 4) {
+          if beside { kingBeside(now) } else if race.many == nil { king(now) } else { many(now) }
           if let note {
             Text(note).font(raceFace(15 * scale)).foregroundStyle(racePaper).lineLimit(2).minimumScaleFactor(0.8)
               .padding(.horizontal, 12).padding(.vertical, 4).background(raceInk, in: RoundedRectangle(cornerRadius: 14))
           }
         }
-        .frame(maxWidth: .infinity, alignment: race.many == nil ? .center : .leading)
+        .frame(maxWidth: .infinity, alignment: centred ? .center : .leading)
+        .offset(x: shift)
       }
+      .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: { mid = $0 }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(spoken)
       .accessibilityAddTraits(.isStaticText)
     }
 
     private var spoken: String {
-      let ids = race.many == nil ? [side, race.other(side)] : [side] + race.byTrouble(side)
+      let ids = race.many == nil ? [side, race.other(side)] : [side] + (watching ? race.inOrder.filter { $0 != side } : race.byTrouble(side))
       let lanes = ids.compactMap { id -> String? in
         guard let lane = race.lanes[id] else { return nil }
-        return race.many.map { RaceWords.manyLane(race.manyName(id, me: me ?? side), lane, cracksOut: $0.cracksOut) }
+        return race.many.map { RaceWords.manyLane(race.manyName(id, me: own), lane, cracksOut: $0.cracksOut) }
           ?? RaceWords.lane(race.name(id, me: me), lane)
       }
       return ([race.game == "many" ? "Kubb 99" : "King Race", note].compactMap { $0 } + lanes).joined(separator: ". ")
@@ -368,32 +497,55 @@ struct RaceHeader: View {
 
     @ViewBuilder private func king(_ now: Int) -> some View {
       if let mine = race.lanes[side], let theirs = race.lanes[race.other(side)] {
-        InkWord(text: RaceWords.clock(mine.time ?? now), size: 54 * scale, color: mine.time == nil ? racePaper : raceMe, edge: 4)
-        let photo = race.phase == "photo"
-        if photo || race.phase == "race", photo || mine.progress + theirs.progress > 0 {
-          let gap = RaceWords.standing(mine, theirs)
-          InkWord(text: photo ? gameText("Photo finish") : gap.words, size: 19 * scale,
-                  color: photo ? raceMe : gap.lead > 0 ? raceAhead : gap.lead < 0 ? raceBehind : racePaper)
-        }
-        Grid(alignment: .leading, horizontalSpacing: 7, verticalSpacing: 3) {
-          row(side, mine, color: raceMe, big: true)
-          row(race.other(side), theirs, color: raceThem, big: false)
-        }
-        .padding(.horizontal, 10).padding(.vertical, 5)
-        .background(raceInk.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
+        InkWord(text: RaceWords.clock(mine.time ?? now), size: s.clock * scale, color: mine.time == nil ? racePaper : raceMe, edge: 4)
+          // the web's line is as tall as its digits (`line-height: 1`)
+          .padding(.top, -s.clock * scale * 0.13).padding(.bottom, -s.clock * scale * 0.24)
+        standing(mine, theirs, size: s.gap)
+        lanes(mine, theirs)
       }
+    }
+
+    @ViewBuilder private func kingBeside(_ now: Int) -> some View {
+      if let mine = race.lanes[side], let theirs = race.lanes[race.other(side)] {
+        HStack(alignment: .top, spacing: 0) {
+          InkWord(text: RaceWords.clock(mine.time ?? now), size: 50, color: mine.time == nil ? racePaper : raceMe, edge: 3.5)
+            .frame(width: Sizes.lowClock, alignment: .trailing).fixedSize()
+          Color.clear.frame(width: Sizes.lowMenu, height: 1)
+          VStack(alignment: .leading, spacing: 2) {
+            lanes(mine, theirs)
+            standing(mine, theirs, size: 15, edge: 2)
+          }
+        }
+      }
+    }
+
+    private func standing(_ mine: RaceScore.Lane, _ theirs: RaceScore.Lane, size: Double, edge: CGFloat = 2.5) -> some View {
+      let photo = race.phase == "photo", gap = RaceWords.standing(mine, theirs)
+      // its line is kept free before there is one, so nothing under it moves
+      return InkWord(text: photo ? gameText("Photo finish") : gap.words, size: size * scale,
+                     color: photo ? raceMe : gap.lead > 0 ? raceAhead : gap.lead < 0 ? raceBehind : racePaper, edge: edge)
+        .opacity(photo || race.phase == "race" && mine.progress + theirs.progress > 0 ? 1 : 0)
+    }
+
+    private func lanes(_ mine: RaceScore.Lane, _ theirs: RaceScore.Lane) -> some View {
+      Grid(alignment: .leading, horizontalSpacing: 7, verticalSpacing: 3) {
+        row(side, mine, color: raceMe, big: true)
+        row(race.other(side), theirs, color: raceThem, big: false)
+      }
+      .padding(.horizontal, 10).padding(.vertical, 5)
+      .background(raceInk.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func row(_ id: String, _ lane: RaceScore.Lane, color: Color, big: Bool) -> some View {
       GridRow {
-        Text(race.name(id, me: me)).font(raceFace((big ? 16 : 14) * scale))
+        Text(race.name(id, me: me)).font(raceFace((big ? s.mine : s.theirs) * scale))
           .foregroundStyle(lane.out == nil ? racePaper : raceBehind)
-          .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 112 * scale, alignment: .trailing)
+          .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 7 * s.mine * scale, alignment: .trailing)
           .fixedSize(horizontal: true, vertical: false).gridColumnAlignment(.trailing)
-        Pips(lane: lane, down: lane.progress, height: (big ? 24 : 18) * scale, color: color)
+        Pips(lane: lane, down: lane.progress, height: (big ? s.minePip : s.theirPip) * scale, color: color)
         HStack(spacing: 3) {
           BatonPip(height: (big ? 19 : 15) * scale)
-          Text(String(lane.batons)).font(raceFace((big ? 16 : 14) * scale)).monospacedDigit()
+          Text(String(lane.batons)).font(raceFace((big ? s.mine : s.theirs) * scale)).monospacedDigit()
             .foregroundStyle(lane.out == nil ? racePaper : raceBehind)
         }.fixedSize()
       }
@@ -406,36 +558,61 @@ struct RaceHeader: View {
         let danger = race.danger(side, at: now)
         HStack(spacing: 8) {
           HStack(alignment: .lastTextBaseline, spacing: 2) {
-            if let place = race.place(side) {
-              InkWord(text: RaceWords.place(place), size: 42 * scale, color: danger > 0 ? raceBehind : raceMe, edge: 3.5)
+            // (a player who is out has their own place there, whoever they watch)
+            if let own, let place = race.place(own) {
+              InkWord(text: RaceWords.place(place), size: s.place * scale, color: danger > 0 ? raceBehind : raceMe, edge: 3.5)
             }
-            InkWord(text: gameText("of \(race.lanes.count)"), size: 18 * scale)
+            if own != nil { InkWord(text: gameText("of \(race.lanes.count)"), size: s.of * scale) }
           }
           VStack(alignment: .leading, spacing: 0) {
-            InkWord(text: RaceWords.clock(now), size: 22 * scale)
+            InkWord(text: RaceWords.clock(now), size: s.time * scale)
             if danger > 0 {
-              Text(danger == 2 ? gameText("Last crack coming") : gameText("One crack left")).font(raceFace(16 * scale))
+              Text(danger == 2 ? gameText("Last crack coming") : gameText("One crack left")).font(raceFace(s.warn * scale))
                 .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 7).padding(.vertical, 3)
                 .background(hex(0xc62f22), in: RoundedRectangle(cornerRadius: 4))
             } else {
               HStack(spacing: 2) {
-                InkWord(text: "x\(rules.pressure)", size: 17 * scale,
+                InkWord(text: "x\(rules.pressure)", size: s.press * scale,
                         color: rules.pressure > 2 ? raceBehind : rules.pressure == 2 ? raceMe : racePaper)
                 if let next = rules.pressureNext, next > now, next - now <= 10_000 {
-                  InkWord(text: gameText("x\(rules.pressure + 1) in \((next - now + 999) / 1000) s"), size: 17 * scale, edge: 2)
+                  InkWord(text: gameText("x\(rules.pressure + 1) in \((next - now + 999) / 1000) s"), size: s.next * scale, edge: 2)
                 }
               }
             }
           }
         }
-        HStack(spacing: 3) { ForEach(race.byTrouble(side), id: \.self) { tile($0, now) } }
+        HStack(alignment: .top, spacing: 3) {
+          // a watcher's stand in the lanes' order, people first: a list to find somebody in
+          ForEach(own.map(race.byTrouble) ?? race.inOrder, id: \.self) { tile($0, now) }
+        }
+        if watching {
+          InkWord(text: race.manyName(side, me: own), size: (s.middle ? 26 : 20) * scale, edge: 2)
+            .accessibilityIdentifier("many-watched")
+        }
         plate(mine, rules, now)
+        said
+      }
+    }
+
+    /// One callout, else a tip; its line is kept, so nothing moves when it comes.
+    @ViewBuilder private var said: some View {
+      ZStack(alignment: centred ? .top : .topLeading) {
+        Color.clear.frame(width: 1, height: s.callLine * scale)
+        if let call = play?.call {
+          InkWord(text: call.text, size: s.call * scale, color: call.color)
+            .transition(.opacity).id(call.text)
+        } else if let tip = play?.tip {
+          Text(tip).font(.plate(s.tip * scale, .semibold)).foregroundStyle(racePaper)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 11).padding(.vertical, 6)
+            .background(raceInk.opacity(0.88), in: RoundedRectangle(cornerRadius: 12))
+            .frame(maxWidth: s.tipWidth * scale, alignment: centred ? .center : .leading)
+        }
       }
     }
 
     private func color(_ id: String) -> Color {
-      let others = race.lanes.keys.filter { $0 != side }.sorted()
-      return rivals[(others.firstIndex(of: id) ?? 0) % rivals.count]
+      hex(race.tone(id, me: own))
     }
 
     private func tile(_ id: String, _ now: Int) -> some View {
@@ -443,18 +620,35 @@ struct RaceHeader: View {
       let attacks = race.many?.attacks?.items ?? []
       let atMe = !out && attacks.contains { $0.from == id && $0.to == side && $0.at > now }
       let hit = !out && attacks.last { $0.from == side }?.to == id
+      let named = watching && own == nil && s.middle, gone = !out && away.contains(id)
+      let words = whole ? (name: 15.0, more: 17.0, width: 112.0) : (name: 12.0, more: 15.0, width: 88.0)
       return VStack(spacing: 0) {
-        Text(race.tag(id)).font(raceFace(15 * scale)).foregroundStyle(.white).shadow(color: raceInk, radius: 1)
-          .frame(maxWidth: .infinity).frame(height: 17 * scale).background(out ? hex(0x6b7280) : color(id))
-        Cracks(n: lane?.cracks ?? 0, of: race.many?.cracksOut ?? 3, size: 6 * scale, color: atMe ? raceInk : raceBehind).padding(.vertical, 3)
+        Text(race.tag(id)).font(raceFace(s.tag * scale)).foregroundStyle(.white).shadow(color: raceInk, radius: 1)
+          .opacity(gone ? 0.55 : 1)
+          .frame(maxWidth: .infinity).frame(height: s.tagLine * scale).background(out ? hex(0x6b7280) : color(id))
+        if named {
+          Text(race.manyName(id, me: nil)).font(.plate(words.name * scale, .bold)).foregroundStyle(.white)
+            .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 3).padding(.top, 2)
+        }
+        Cracks(n: lane?.cracks ?? 0, of: race.many?.cracksOut ?? 3, size: s.tileCrack * scale, color: atMe ? raceInk : raceBehind).padding(.vertical, 3)
+        if gone || watching, !(Sizes.low(page) && !gone) {
+          let most = race.many?.fieldMax ?? 5
+          Text(gone ? gameText("away") : !out ? "\(min(most, lane?.field?.items.count ?? 0))/\(most)"
+            : race.place(id).map(RaceWords.place) ?? "")
+            .font(.plate((named ? words.more : 11) * scale, .bold)).monospacedDigit().foregroundStyle(.white)
+            .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 2).padding(.bottom, 2)
+        }
       }
-      .frame(width: 33 * scale)
+      .frame(width: (named ? words.width : s.tile) * scale)
       .background(atMe ? raceBehind : raceSlate)
       .overlay {
         if out { Rectangle().fill(.white).frame(height: 2).rotationEffect(.degrees(-40)) }
       }
       .clipShape(RoundedRectangle(cornerRadius: 4))
-      .overlay { if hit { RoundedRectangle(cornerRadius: 4).stroke(racePaper, lineWidth: 2) } }
+      .overlay {
+        if watching, id == side { RoundedRectangle(cornerRadius: 4).stroke(raceMe, lineWidth: 3) }
+        else if hit { RoundedRectangle(cornerRadius: 4).stroke(racePaper, lineWidth: 2) }
+      }
       .opacity(out ? 0.5 : 1)
     }
 
@@ -465,46 +659,56 @@ struct RaceHeader: View {
       let slots = field.map { ($0, true) } + landing.map { (Optional($0), false) }
       let most = rules.fieldMax ?? 5
       let warn = next.crack || field.count >= most
-      return VStack(alignment: .leading, spacing: 4) {
+      return VStack(alignment: .leading, spacing: s.rows) {
         HStack {
-          Pips(lane: mine, down: mine.downNow, height: 24 * scale, color: raceMe)
+          Pips(lane: mine, down: mine.downNow, height: s.pip * scale, color: color(side))
           Spacer(minLength: 8)
-          Cracks(n: mine.cracks ?? 0, of: rules.cracksOut, size: 15 * scale)
+          Cracks(n: mine.cracks ?? 0, of: rules.cracksOut, size: s.crack * scale)
         }
         HStack(spacing: 7) {
-          HStack(spacing: 2) {
+          HStack(spacing: s.slotGap) {
             ForEach(0..<most, id: \.self) { i in
               let slot = slots.indices.contains(i) ? slots[i] : nil
               let paint = slot.flatMap(\.0).map(color) ?? racePaper.opacity(0.14)
               RoundedRectangle(cornerRadius: 2).fill(slot?.1 == false ? .clear : paint)
                 .strokeBorder(slot?.1 == false ? paint : .clear, lineWidth: 2)
                 .overlay {
-                  if let from = slot?.0 { Text(race.tag(from)).font(raceFace(13 * scale)).foregroundStyle(.white).minimumScaleFactor(0.6) }
+                  if let from = slot?.0 { Text(race.tag(from)).font(raceFace(s.slotTag * scale)).foregroundStyle(.white).minimumScaleFactor(0.6) }
                 }
-                .frame(width: 17 * scale, height: 19 * scale)
+                .frame(width: s.slot.width * scale, height: s.slot.height * scale)
             }
           }
           Spacer(minLength: 2)
           VStack(alignment: .trailing, spacing: 0) {
-            Text(said.line).font(raceFace(16 * scale)).foregroundStyle(warn ? raceBehind : next.lands > 0 ? raceMe : racePaper)
-            if !said.more.isEmpty { Text(said.more).font(raceFace(12 * scale)).foregroundStyle(racePaper) }
+            Text(said.line).font(raceFace(s.coming * scale)).foregroundStyle(warn ? raceBehind : next.lands > 0 ? raceMe : racePaper)
+            if !said.more.isEmpty { Text(said.more).font(raceFace(s.more * scale)).foregroundStyle(racePaper) }
           }.lineLimit(1).minimumScaleFactor(0.6)
-        }.frame(height: 30 * scale)
+        }.frame(height: s.line * scale)
       }
-      .padding(.horizontal, 8).padding(.vertical, 4)
-      .frame(width: Self.plateWidth * scale)
+      .padding(.horizontal, s.across).padding(.vertical, s.down)
+      .frame(width: s.plate.map { $0 * scale })
+      .fixedSize(horizontal: s.plate == nil, vertical: false)
       .background(raceSlate)
-      .overlay(alignment: .bottom) { Rectangle().fill(warn ? raceBehind : raceMe).frame(height: 3) }
+      .overlay(alignment: .bottom) { Rectangle().fill(warn ? raceBehind : color(side)).frame(height: 3) }
       .clipShape(RoundedRectangle(cornerRadius: 4))
       .opacity(mine.out == nil ? 1 : 0.6)
     }
   }
 }
 
+extension EnvironmentValues {
+  /// The page a race is shown on, which its header's sizes go by; zero is a phone's.
+  @Entry public var racePage = CGSize.zero
+  /// The middle of the pitch's foot on a wide screen, in a mode's words' own room (nil: a phone).
+  @Entry public var pitchFoot: CGPoint?
+}
+
 /// The count to GO, big over the pitch: 3, 2, 1, then GO for a moment. VoiceOver hears it
 /// from HandSpeech.
 struct RaceCount: View {
   let race: RaceScore
+  /// A phone on its side.
+  var low = false
   let clock: @MainActor () -> Int
   /// ms since GO at which GO is gone.
   static let stays = 900
@@ -515,8 +719,11 @@ struct RaceCount: View {
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.05)) { _ in
       let ms = clock()
-      if race.phase != "over", race.phase != "photo", let word = Self.word(ms, countdown: race.countdown) {
-        InkWord(text: word, size: 120, color: ms >= 0 ? raceAhead : hex(0xf25c54), edge: 6)
+      if race.phase == "ready" || race.phase == "countdown" && ms == 0 {
+        // the clock has not begun: 0 is not GO yet
+        InkWord(text: gameText("On your marks"), size: 30, edge: 3)
+      } else if race.phase != "over", race.phase != "photo", let word = Self.word(ms, countdown: race.countdown) {
+        InkWord(text: word, size: low ? 84 : 120, color: ms >= 0 ? raceAhead : hex(0xf25c54), edge: 6)
       }
     }
     .accessibilityHidden(true).allowsHitTesting(false)
@@ -535,35 +742,55 @@ struct RaceFinal: View {
   var placed = true
   /// The race runs on without you: those still in have no place yet.
   var early = false
-  private let ink = raceInk
+  /// `best` is new.
+  var fresh = false
+  /// All of it, or on a phone on its side what stands in each column.
+  enum Part { case all, words, table }
+  var part = Part.all
+  /// The page is wide: a name of two words stands on one line.
+  var wide = false
+  private var names: CGFloat { (wide ? 120 : 62) * k }
+  /// On a room display's paper card, not over the dark pitch, and to be read from a couch.
+  var card = false
+  private var k: CGFloat { card ? 1.4 : 1 }
+  private var ink: Color { card ? raceInk : racePaper }
 
   var body: some View {
-    if race.many == nil { king } else { many }
+    if race.many != nil { if part != .words { many } } else {
+      if part != .table { king }
+      if part != .words { table }
+    }
   }
 
   private var side: String { me ?? race.winner ?? race.lane ?? "A" }
 
   @ViewBuilder private var king: some View {
-    let big = race.bigTime(me: me), other = race.other(side)
+    let big = race.bigTime(me: me)
     VStack(spacing: 4) {
       // a word in place of a time can be long: "Ausgeschieden"
-      ViewThatFits(in: .horizontal) {
-        ForEach([64, 50, 38, 28], id: \.self) { InkWord(text: big.time, size: $0, color: raceMe, edge: 4) }
+      if let time = big.time {
+        ViewThatFits(in: .horizontal) {
+          ForEach(part == .all ? [88, 64, 50, 38, 28] : [56, 44, 34, 28], id: \.self) { InkWord(text: time, size: $0, edge: 5) }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel(time).accessibilityIdentifier("hand.raceTime")
       }
-      .accessibilityElement(children: .ignore).accessibilityLabel(big.time).accessibilityIdentifier("hand.raceTime")
-      if let under = big.under { Text(under).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
-      if let best { Text(best).font(.subheadline.bold()) }
-    }.frame(maxWidth: .infinity)
+      if let under = big.under { Text(under).font(.setup(16, .semibold)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+      if let best { Text(best).font(.setup(15, fresh ? .bold : .semibold)).foregroundStyle(fresh ? raceMe : ink) }
+    }.frame(maxWidth: part == .all ? .infinity : nil)
+  }
+
+  @ViewBuilder private var table: some View {
+    let other = race.other(side)
     if let mine = race.lanes[side], let theirs = race.lanes[other] {
       VStack(spacing: 6) {
         HStack(spacing: 3) {
-          Color.clear.frame(width: 62, height: 1)
+          Color.clear.frame(width: names, height: 1)
           ForEach(0..<6, id: \.self) { i in
             Group {
-              if i < 5 { KubbPip(height: 18, down: true, color: hex(0xecd09a)) } else { KingPip(height: 20, color: raceMe, strong: true) }
+              if i < 5 { KubbPip(height: 18 * k, down: true, color: ink) } else { KingPip(height: 20 * k, color: ink, strong: true) }
             }.frame(maxWidth: .infinity, alignment: .trailing)
           }
-          BatonPip(height: 18).frame(width: 18, alignment: .trailing)
+          BatonPip(height: 18 * k).frame(width: 18 * k, alignment: .trailing)
         }
         splits(side, mine, theirs)
         Rectangle().fill(ink.opacity(0.25)).frame(height: 1)
@@ -580,14 +807,14 @@ struct RaceFinal: View {
 
   private func splits(_ id: String, _ lane: RaceScore.Lane, _ rival: RaceScore.Lane) -> some View {
     HStack(spacing: 3) {
-      Text(race.name(id, me: me)).font(.system(size: 13, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
-        .frame(width: 62, alignment: .leading)
+      Text(race.name(id, me: me)).font(.plate(13 * k, .bold)).lineLimit(2).minimumScaleFactor(0.7)
+        .frame(width: names, alignment: .leading)
       ForEach(0..<6, id: \.self) { i in
         let t = at(lane, i), o = at(rival, i), faster = t != nil && (o == nil || t! < o!)
-        Text(RaceWords.finishes(t, o).0).font(.system(size: 12, weight: faster ? .bold : .medium)).monospacedDigit()
-          .foregroundStyle(faster ? hex(0x0c7a3e) : ink).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
+        Text(RaceWords.finishes(t, o).0).font(.plate(12 * k, faster ? .bold : .medium)).monospacedDigit()
+          .foregroundStyle(faster && !card ? raceAhead : ink).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
       }
-      Text(String(lane.batons)).font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(width: 18, alignment: .trailing)
+      Text(String(lane.batons)).font(.plate(12 * k, .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(width: 18 * k, alignment: .trailing)
     }
   }
 
@@ -600,27 +827,28 @@ struct RaceFinal: View {
   }
 
   private var many: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      if !early { Text(gameText("Final standings")).font(.headline) }
+    VStack(spacing: 8) {
+      if !early { Text(gameText("Final standings")).font(.setup(13 * k)) }
       Grid(alignment: .trailing, horizontalSpacing: 6, verticalSpacing: 6) {
         GridRow {
           Text("").gridCellColumns(2)
           ForEach([gameText("Cracks"), gameText("Sent"), gameText("Put out"), gameText("Out at")], id: \.self) {
             Text($0).lineLimit(2).multilineTextAlignment(.trailing).minimumScaleFactor(0.6)
           }
-        }.font(.system(size: 11, weight: .semibold))
+        }.font(.plate(11 * k, .semibold))
         ForEach(Array(race.standings.enumerated()), id: \.element) { i, id in
           if let lane = race.lanes[id] {
+            if i > 0 { Rectangle().fill(ink.opacity(0.25)).frame(height: 1).gridCellUnsizedAxes(.horizontal) }
             GridRow {
               Text(early && !lane.done ? "" : placed || i > 1 ? String(lane.place ?? i + 1) : "–").monospacedDigit()
-              Text(race.manyName(id, me: side)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading)
+              Text(race.manyName(id, me: me)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading)
               Text(lane.out == "early" ? gameText("Early king") : lane.out == "left" ? RaceWords.left : "\(lane.cracks ?? 0)/\(race.many?.cracksOut ?? 3)")
                 .lineLimit(1).minimumScaleFactor(0.6)
               Text(String(lane.sent ?? 0)).monospacedDigit()
               Text(String(lane.ko ?? 0)).monospacedDigit()
               Text(lane.outAt.map { RaceWords.clock($0) } ?? "").monospacedDigit().lineLimit(1)
             }
-            .font(.system(size: 14, weight: id == side ? .bold : .regular))
+            .font(.plate(14 * k, id == me ? .bold : .regular))
             .padding(.vertical, 1)
             .accessibilityElement(children: .combine)
           }

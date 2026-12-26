@@ -45,11 +45,16 @@ The normal 4.0 application starts on 4.1. Every player has every mode, signed in
 online or offline (`ModeAccess`, the web's docs/MODES.md): only one that the last good
 `GET modes` named in `disabled` is held back, and that answer is kept on the device. A
 paused mode starts no new game or rematch. A save resumes, and the pitch server lets a
-player who has a seat finish the match. A brand-new player sees Kubb alone on Home until a
-throw, a finished lesson or game, or games on their account. The local API can pause modes
+player who has a seat finish the match. A brand-new player's Home shows the other modes
+locked, each with "Finish a game of Kubb to open this mode.", until a finished match of any
+mode, a throw made before 4.0, or games on their account (the web's docs/MODES.md "Who may
+open one"). A throw or a lesson with 4.0's hand opens nothing; a link or an invitation does. The local API can pause modes
 with KUBB_DEV_DISABLED_MODES=power. The TV watches shared modes and
-plays local games. A player may invite a friend or resume from Your games
-on iPhone, iPad or Mac. An observer never advances a turn. For a test run:
+plays local games. A player may invite a friend or resume from Games
+on iPhone, iPad or Mac, with an account or as a guest: a guest makes a Quick Pitch
+(`POST pitches { quick, variant }`), its seat is this device's member id and key
+(`BaseballPlayer`, a guest's kept apart from an account's), and Games lists what this device
+played (`GuestModeGames`). An observer never advances a turn. For a test run:
 
 - Launch the normal scheme against the local services. Finish or resign an
   ordinary game, then return Home. Try the guided hand, automatic language
@@ -102,12 +107,20 @@ Use one value per aim and pass the TV's measured lag in seconds at creation.
   Use the THROW hit test for the first touch. Send every up edge to `lift`.
   While `aimLocked`, the entire touch surface and the entire remote pad count.
   A pause, focus loss, second finger or turn change calls `interrupt`.
-- Read `frame(at:)` for the display and use `HandOverlay.draw` over the pitch.
+- Read `frame(at:)` for the display, make a `HandPose` of it (or of the last release: the
+  empty hand shows a quarter of a second more) and draw it with `HandOverlay.draw` at
+  `HandOverlay.place`, grown by a `HandGrowth` the view keeps. The drawing is the web's
+  `throw-hand.js`. Its colours, outlines and fingers are data: `Places.json` "hand", which
+  `scripts/vendor-places.sh sync` writes from the web, with the faces of THROW and POWER.
   Pass `HandWords.button` and `cue` to the button and its spoken hint. The
   lesson waits at both marks. The display clock never advances the input.
 - Once queued presses through a time have been delivered, `expire(through:)`
   lets down a missed swing. A let-down keeps the baton. Only a `release`
   event carries the measured `hand` for the engine. Send it once.
+- In Kubb and its Practice `ThrowTeacher` says over the pitch what the web's hand.js
+  does: what to press, why a throw was let down, and after a miss what to change, with a
+  dot where it first touched, until the piece, the target or the place changes. Hard
+  hears only why a throw was let down. `CuePlace` has the web's places for the words.
 
 The native tests also use the [4.1 checkpoints](https://github.com/jthingelstad/throwingwood-web/pull/798).
 `HandGameTests` plays the measured inputs through the development engine,
@@ -144,6 +157,13 @@ The paired 4.x engine and the app views remain separate integration work.
 - `PitchSession` owns the main-actor engine for practice and solo. A tap or target drag calls `setTarget` (`AimDrag`). Native meter touches feed the pointer dial on the touch clock, alongside the display clock used for playback and scenery. The meter converts timestamped finger positions to forward degrees from six and delivers arm, stop and lift frames to the same session used by the scripted `ThrowInput`. The display link sleeps on a still, unattended pitch and stops outside the active scene.
 - The release frame already contains the applied throw (engine 1.7.0 computes it a slice a frame instead: "Sliced throws" below). Decode its tracks, index moving bodies by id once, and retain static poses. Between samples, interpolate position and normalize the shortest-path quaternion blend. The session's one `showAt` call per moving frame supplies the camera, speed and dial. The typed playback response skips its redundant items array. The release tick can make both calls. Reaching rest holds the last picture for 0.8 s, then one `view` loads the next aim. The verdict stays `Pacing.verdictShown`, 3.5 s from the throw coming to rest, or goes at the first press of the aim (docs/MATCH.md).
 - Timeline bursts follow world anchors. Flash, pop, the second KLAK, king crown and wood chips run on elapsed display time while the session can slow flight time. The engine supplies the flag and verdicts. Off-target words go first. The display face is Londrina Solid Black, with its OFL in the app bundle.
+- **Baseball's ballpark** (`Ballpark.swift`): the web's `modes/baseball/ballpark.js`, shape for
+  shape: the field, wall, dugouts, seats and crowd, scoreboard, lights, roof, net and poles, in
+  the home frame, drawn through the opposite-end camera when home is at the far end. The colours
+  are `Places.json`, written from the web by `scripts/vendor-places.sh sync` at the commit it
+  names; none is typed in Swift. The crowd jumps for 1.4 s when a moment cheers, never under
+  Reduce Motion.
+- **Baseball's moments** (`BaseballMoments`, `BaseballCards`; the web's `src/modes/baseball/moments.js`, `words.js` and `style.css`): what a throw did, from the engine's `view.events`, said big over the pitch one after another (Run!, King!, Strike 2, Walk-off!), then between halves a card with what ended it, the runs, who bats next and the box score. The game stands still for them: `PitchSession.saying` stops the aim, the computer, the raise and, online, what the others have sent. Each goes by itself (1.1 to 2.4 s, the card 3.8 or 6.5 s) or on a tap, Space, Return, Escape or A; the card stays while the box score is read. "Play ball!" stands over the first aim and nothing waits for it. A game opened part way says nothing it said before, and the end card waits for the last word. Reduce Motion: no movement.
 - **Toppling the king** (web 3.1.29, `KingMoment`; the web's src/game/king-moment.js): when playback reaches a king burst not taken back, outside the throw to go, `PitchSession.kingMoments` counts it, and a board showing it (the iPhone and iPad's match, practice and replay; the Apple TV's own match; the pitch display's live throws, not its instant replay) plays the moment: the picture (the pitch and its bursts, never the controls drawn over it) shakes for 320 ms through (0, 0), (6, −4), (−5, 3), (4, 3), (−3, −2), (2, 1), (0, 0) pt, grown 1.03 so no edge shows, and KING! (`KingWordView`, PitchDisplay/KingWord.swift: an ink box, paper letters, Londrina Solid at 13% of the width between 56 and 112 pt, tilted 3°) stands centred 38% down for 1000 ms: from half size and unseen it springs to 1.12 by 14%, settles by 24% and fades growing to 1.04 from 80%. A second king replaces the first; a king reached off the screen is passed over. Reduce Motion: no shake, KING! still for the second. The haptic is FEEL.md's King down. The Vision Pro plays its throws in 3D and has no moment.
 
 ## Sliced throws
@@ -202,8 +222,9 @@ Where the web has the room and the phone does not, the phone differs, knowingly:
 
 ## An iPad
 
-Jamie: "Please take a moment to consider if now would be an okay time for us to build out an iPad version. We have our iPhone version, and I would definitely like to make one that is sized for iPad as well. I believe that our plate controls are well established and how the various landscape and portrait modes work. The idea of an iPad version would just be to give us a little bit bigger screen." So the app is universal and an iPad plays the same game on a bigger screen: no new controls, no other camera, no split views.
+Jamie: "Please take a moment to consider if now would be an okay time for us to build out an iPad version. We have our iPhone version, and I would definitely like to make one that is sized for iPad as well. I believe that our plate controls are well established and how the various landscape and portrait modes work. The idea of an iPad version would just be to give us a little bit bigger screen." So the app is universal and an iPad plays the same game on a bigger screen: no new controls, no split views. Since 4.0 its aim is drawn through the web's camera for a large screen (next).
 
+- **The whole pitch while you aim** (`WholePitch.swift`, the web's `pitch-view.js`; the Mac too). The thrower's own aim and throw (an engine camera with no `kind`) are drawn from behind the thrower's baseline with the whole pitch in view, in every mode, fitted once in the room the rail and the system's bars leave, so the picture stays still. A phone keeps the close camera, and so does the Apple TV. The engine's `end`, `raise` and watching cameras are drawn as they come. ARC and TILT swing to the engine's side view and back in 0.4 s. It is drawing only: the engine is not told, and a throw is the same throw. Everything that reads a touch or places a thing on the pitch goes through `PitchSession.shownCamera`, never `camera` (`PitchViewTests`).
 - **Orientations.** An iPad turns all four ways; an iPhone keeps portrait and landscape left and right. iPadOS 26 resizes every app's window (`UIRequiresFullScreen` is deprecated and ignored), so the app takes any window size and one scene (`UIApplicationSupportsMultipleScenes` false).
 - **The same two rules.** A window taller than 1.05 times its width is laid out as the upright phone; any other is the web's wide arrangement above (`WideLayout`), both from the window's own size, never the device's. Upright the clock reaches its cap (radius 114) and the linear meter its 450 pt. On its side the clock is the web's S = min(0.28 W, 0.46 H, 380) (radius 137.7 pt on the iPad mini, 164.9 on the iPad Pro 13-inch) and the linear meter goes at its edge at 450 pt (track 378.3), standing on the bottom margin as before, so the rail and MENU keep their corners. The tray is at the far edge, mirrored for Meter side Left, in every window; ARC opens to its whole 300 pt on an iPad on its side; a window too short for the column under the header row brings its foot down toward the safe bottom, then shortens its plates (never under 48), as on the web. The raise and punishment bar is shown only in a wide window 460 pt high or less; taller windows keep the panel. Controls, plates and type keep their phone sizes; the pitch alone grows.
 - **The minimap on its side** stands at the tray's edge, under the header row and above the column, where the tray keeps its whole room under it (the owner, 2026-11-27: "The map of the pitch should be all the way to the left and under the other control. It is in the way in landscape on iPad."): the 11-inch and the 13-inch iPad Pro full screen and big windows; the iPad mini on its side and smaller windows keep it under the header's right end, as a phone does ("A phone on its side" above). Upright it does not move.
@@ -412,14 +433,21 @@ From 3.1 the home is the web's tabs (`HomeShell.swift`, the words and rules in K
   top corners, the tabs Pitches, Locker, PLAY, Badges and You signed in (Badges with its
   switch, the Locker with badges, the chips shown and emotes or the preview), Pitches and
   PLAY signed out. PLAY is the King's 76 pt medallion standing out of the bar; the chosen
-  tab is a wood plate. You carries your face and name.
+  tab is a wood plate. You carries your face and name. With a game mode picked, Pitches is
+  **Games** (`ModeGamesTab`, the kit's `ModeGames.swift`): the mode's games to finish, their
+  count on the tab, the finished ones (REPLAY for those kept on this device) and the turn
+  notices.
 - **PLAY** (`PlayTab`), the first tab: the Park at rest (`ParkStill`, the opening's camera
   at 2.94 s, lifted by a quarter of the height on a phone), the hello in a bubble ("Hej!
   Want a game?", "Back for more, <name>?"), the Backyard card (the bot's face, the line,
-  CHANGE, PLAY, the day's chip line or "Sign in to earn chips and badges") and two tiles,
-  Play a friend (NEW PITCH's action) and Practice. The web's third tile, Watch bots, waits
-  for the app's watch of the bots. Wide: the hello as a pop title at the top left, the card
+  CHANGE, PLAY, the day's chip line or "Sign in to earn chips and badges") and three tiles,
+  Play a friend (NEW PITCH's action), Practice and Watch bots (`WatchBots.swift`, the kit's
+  `BotsMatch.swift`: North against South, the next match by itself after 20 s). Wide: the hello as a pop title at the top left, the card
   at the bottom left, the tiles with their lines at the bottom right.
+- **A mode's shared pitch between games** (the kit's `ModeLobby.swift`, the web's
+  `src/modes/lobby.js`): Play a friend makes the pitch at once and shows the two places,
+  the innings its host picks, SHARE THE LINK, GAMES, PLAY SOMETHING ELSE and HOME. A
+  friend's or a watcher's link opens the same page. `ModeLobbyState` says every word of it.
 - **Pages** (`TabPage`): the title as a pop title on the sky with the paper under it and
   only the paper scrolling; wide, one panel. Pitches is Pick a pitch below; Locker, Badges
   and You show the emotes' page, the badges board's list and your profile until their own
@@ -437,7 +465,9 @@ at the foot).
   one field ("Name, code or #tag"); the magnifier shows only while the field is 200 pt
   wide or more.
 - **Under it**: the App Store's newer version (`HomeUpdateLine`), then the file's
-  announcement (`HomeAnnouncementLine`), as quiet lines. Then the field's row, the filter chips, the 3x3 scene tiles under By scene, and a 3 pt ink rule.
+  announcement (`HomeAnnouncementLine`), as quiet lines, as on PLAY (`HomeNotices`: above the
+  shown mode's card, or under the hello on a wide screen). Then the field's row, the filter
+  chips, the 3x3 scene tiles under By scene, and a 3 pt ink rule.
 - **The rows** (`PitchListRow`): the scene's picture (86 by 50, framed in ink), the name
   (Londrina 22, one line, or the tag as a mono chip), and the line under it (Inter 14:
   the scene, the lock and PIN, then why the row is here). On the right is JOIN, WATCH or
@@ -476,6 +506,10 @@ area), and draws everything in the world frame through the plain letterbox
 (`PitchProjection(letterbox:)`). Where the smallest base kubb would be under 2 pt
 (`observeMinPx`) it keeps the thrower's view. No minimap and no meter in it. Players
 keep the thrower's view; a raise or punishment scene keeps its own close look.
+
+A watcher picks the view (`GameModel.watchWide`, kept on the device as the web's
+"watchView"; `WatchBots.swift`): WIDE VIEW or THROWER'S VIEW on the pitch, MENU's View and
+the V key. It is the same for the bots and for a match on a pitch.
 
 The free camera (`FreeCamera.swift`, the web's freecam.js) starts at the engine's
 wide camera, untouched, and orbits a point on the pitch: yaw, pitch 4 to 86 degrees,

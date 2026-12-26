@@ -17,7 +17,6 @@ struct BackyardLobby: View {
   /// The level ADD A BOT ticks: the last one picked, Team B's first to start.
   @State private var lastPick: String?
   @State private var sheet: Sheet?
-  @State private var confirmNewMatch = false
   @State private var picking: [String: String]?
 
   enum Sheet: Identifiable {
@@ -37,18 +36,21 @@ struct BackyardLobby: View {
   private var takesThrow: Bool { model.pitch?.options.throwLevels.isEmpty == false }
 
   var body: some View {
-    CardScreen(width: screen.columns ? 760 : 440) {
+    CardScreen(width: screen.columns ? 1040 : 440) {
       VStack(alignment: .leading, spacing: 12) {
         head
-        Rectangle().fill(Color.woodInk).frame(height: TW.line).padding(.horizontal, -TW.cardPadding)
+        Rectangle().fill(Color.woodInk).frame(height: TW.line)
         if screen.columns {
-          HStack(alignment: .top, spacing: 20) {
-            teams.frame(maxWidth: .infinity)
+          // the web's .by-wide: 1.3 to 1, 28 between, a line before the rules
+          SharedColumns(first: 1.3 / 2.3, gap: 28) {
+            teams
             VStack(alignment: .leading, spacing: 12) {
               sides
               thisGameOpen
             }
             .frame(maxWidth: .infinity)
+            .padding(.leading, 26)
+            .overlay(alignment: .leading) { Color.woodLine.frame(width: 2) }
           }
         } else {
           teams
@@ -57,19 +59,16 @@ struct BackyardLobby: View {
         }
       }
     } buttons: {
-      Button(action: play) { Text(BackyardWords.play.uppercased()).frame(maxWidth: .infinity) }
-        .buttonStyle(WoodButton(accent: true))
+      // across the card, or 260 wide at its right on a wide window (the web's .by-play)
+      Button(action: play) {
+        Text(BackyardWords.play.uppercased()).frame(maxWidth: screen.columns ? 232 : .infinity)
+      }
+        .buttonStyle(WoodButton(accent: true, big: true, size: 22))
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityIdentifier("start")
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("options")
-    .alert(gameText("You have an unfinished match"), isPresented: $confirmNewMatch) {
-      Button(gameText("Resume")) { model.solo() }
-      Button(gameText("New Match"), role: .destructive) { model.start(throw: throwNow) }
-      Button(gameText("Cancel"), role: .cancel) {}
-    } message: {
-      Text(gameText("Starting a new match will replace your saved game."))
-    }
     .sheet(item: $sheet) { s in sheetView(s) }
     .fullScreenCover(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } })) {
       if let pitch = model.pitch, let row = sceneRow, let before = picking {
@@ -104,7 +103,7 @@ struct BackyardLobby: View {
   private var head: some View {
     VStack(alignment: .leading, spacing: 8) {
       // BACK hides where this lobby is the first screen (Vision Pro, the Playdate)
-      QuietButton(BackyardWords.back.uppercased(), action: model.home)
+      QuietButton(BackyardWords.back.uppercased(), action: model.back)
         .padding(.leading, -8)
         .accessibilityIdentifier("solo-home")
       HStack(spacing: 12) {
@@ -141,7 +140,9 @@ struct BackyardLobby: View {
 
   private var teams: some View {
     let names = lineup.displayNames
-    return VStack(alignment: .leading, spacing: 12) {
+    let layout = screen.columns
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+    return layout {
       TeamBox(side: "A", title: BackyardWords.teamA) {
         BackyardSeat(face: youFace, name: model.playedName, you: BackyardWords.you, first: true) {
           if takesThrow {
@@ -177,7 +178,7 @@ struct BackyardLobby: View {
 
   private var addRow: some View {
     VStack(spacing: 0) {
-      Rectangle().fill(Color.woodHairline).frame(height: TW.hairline)
+      Rectangle().fill(Color.woodLine).frame(height: TW.hairline)
       Button { sheet = .add } label: {
         HStack(spacing: 10) {
           Circle().strokeBorder(Color.woodInk, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
@@ -285,7 +286,7 @@ struct BackyardLobby: View {
           throwNow = v
           sheet = nil
         }
-        Text(BackyardWords.throwNote).font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
+        Text(BackyardWords.throwNote).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
           .fixedSize(horizontal: false, vertical: true)
       }
     case .options:
@@ -296,13 +297,7 @@ struct BackyardLobby: View {
   }
 
   private func play() {
-    model.perform {
-      if try model.save.holdsUnfinished() {
-        confirmNewMatch = true
-      } else {
-        model.start(throw: throwNow)
-      }
-    }
+    model.start(throw: throwNow)
   }
 }
 
@@ -385,7 +380,7 @@ struct BackyardSeat<Act: View>: View {
   @Environment(\.dynamicTypeSize) private var type
   var body: some View {
     VStack(spacing: 0) {
-      if !first { Rectangle().fill(Color.woodHairline).frame(height: TW.hairline) }
+      if !first { Rectangle().fill(Color.woodLine).frame(height: TW.hairline) }
       // at the largest text sizes the name keeps the line and the rest goes under it
       if type.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 0) {
@@ -451,11 +446,13 @@ struct PickSheet<Content: View>: View {
   let id: String
   @ViewBuilder let content: () -> Content
   @Environment(\.dismiss) private var dismiss
+  /// What it holds, tall: the sheet is as tall as that, as the web's from the foot is.
+  @State private var tall: CGFloat = 0
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 10) {
         HStack(alignment: .firstTextBaseline) {
-          Text(kicker).labelStyle().foregroundStyle(Color.woodMuted)
+          Text(kicker).font(bodyFont(14, .bold, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
           Spacer(minLength: 8)
           QuietButton(quiet.uppercased()) { dismiss() }
             .accessibilityIdentifier("\(id)-close")
@@ -464,8 +461,10 @@ struct PickSheet<Content: View>: View {
         content()
       }
       .padding(TW.cardPadding)
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 }
     }
-    .presentationDetents([.medium, .large])
+    .scrollBounceBehavior(.basedOnSize)
+    .presentationDetents(tall > 0 ? [.height(tall)] : [.medium])
     .presentationBackground(Color.woodPaper)
     .accessibilityIdentifier(id)
   }
@@ -485,16 +484,16 @@ struct ChoiceRows: View {
   let id: String
   let pick: (String) -> Void
   var body: some View {
-    VStack(spacing: 8) {
+    VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
         let on = r.value == value
         Button { pick(r.value) } label: {
           HStack(spacing: 12) {
             if let face = r.face { FacePicture(face: face, size: 40) }
             VStack(alignment: .leading, spacing: 2) {
-              Text(r.name).font(bodyFont(17, .bold)).foregroundStyle(Color.woodInk)
+              Text(r.name).font(displayFont(20, relativeTo: .headline)).foregroundStyle(Color.woodInk)
               if let line = r.line {
-                Text(line).font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
+                Text(line).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
                   .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
               }
             }
@@ -502,11 +501,10 @@ struct ChoiceRows: View {
             Text(on ? "✓" : "").font(bodyFont(20, .bold)).foregroundStyle(Color.woodInk).frame(width: 24)
               .accessibilityHidden(true)
           }
-          .padding(.horizontal, 12).padding(.vertical, 8)
+          .padding(.vertical, 8)
           .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: .leading)
-          .background(Color.woodField, in: RoundedRectangle(cornerRadius: TW.controlRadius))
-          .overlay(
-            RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: on ? TW.line : TW.chipLine))
+          // a line under each but the last (the web's .choice-row)
+          .overlay(alignment: .bottom) { if i < rows.count - 1 { Color.woodLine.frame(height: 2) } }
           .contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
@@ -528,5 +526,27 @@ struct BotRows: View {
     ChoiceRows(
       rows: BackyardWords.bots.map { .init(value: $0.level, name: $0.name, line: $0.line, face: .bot(level: $0.level)) },
       value: value, id: id, pick: pick)
+  }
+}
+
+/// Two columns sharing the width: the first takes `first` of what the gap leaves.
+private struct SharedColumns: Layout {
+  let first: CGFloat, gap: CGFloat
+
+  private func widths(_ width: CGFloat) -> [CGFloat] {
+    let room = max(0, width - gap), a = (room * first).rounded()
+    return [a, room - a]
+  }
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width ?? 1000
+    let tall = zip(subviews, widths(width)).map { $0.sizeThatFits(.init(width: $1, height: nil)).height }
+    return CGSize(width: width, height: tall.max() ?? 0)
+  }
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    var x = bounds.minX
+    for (view, w) in zip(subviews, widths(bounds.width)) {
+      view.place(at: CGPoint(x: x, y: bounds.minY), proposal: .init(width: w, height: nil))
+      x += w + gap
+    }
   }
 }

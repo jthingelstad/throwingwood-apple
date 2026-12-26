@@ -52,20 +52,18 @@ import Testing
     #expect(OnlineGames.list(d).isEmpty)
   }
 
+  @Test func theNamesTheMatchShowedAreKept() {
+    let d = store()
+    OnlineGames.started(
+      code: "mapkubb2abcd", n: 1, side: "A", names: ["B": "Computer"], shown: ["B": "Club Bot", "Z": "Nobody"], in: d)
+    #expect(OnlineGames.list(d).first?.shown == ["B": "Club Bot"])
+  }
+
   @Test func aGameLinkNamesItsGame() {
     #expect(PitchLink.game(in: "https://play.throwingwood.com/p/mapkubb2abcd#2") == 2)
     #expect(PitchLink.game(in: "https://play.throwingwood.com/p/mapkubb2abcd") == nil)
     #expect(PitchLink.game(in: "https://play.throwingwood.com/p/mapkubb2abcd#0") == nil)
     #expect(PitchLink.game(in: "https://play.throwingwood.com/p/mapkubb2abcd#x") == nil)
     #expect(PitchLink("https://play.throwingwood.com/p/mapkubb2abcd#2")?.code == "mapkubb2abcd")
-    // WATCH's replay is on the game's host as the build is set up: never production on
-    // a simulator (AGENTS.md)
-    let local = URL(string: "http://127.0.0.1:4322/")!
-    #expect(
-      PitchLink.replayURL(code: "mapkubb2abcd", n: 2, on: local).absoluteString
-        == "http://127.0.0.1:4322/e/mapkubb2abcd#2")
-    #if targetEnvironment(simulator)
-      #expect(PitchLink.replayURL(code: "mapkubb2abcd", n: 2).host == "127.0.0.1")
-    #endif
   }
 }

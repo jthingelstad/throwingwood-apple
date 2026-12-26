@@ -18,103 +18,6 @@ struct ThrowRow: View {
   }
 }
 
-/// The Scene row's picture tiles (the design's `.tiles`, the web's SYSTEM.md "Scene
-/// tiles"), one per scene in the engine's row: each scene's postcard of the pitch as the
-/// app's own renderer draws it (`PitchScene.postcard`'s low camera, so its sky and scenery
-/// show), on the scene's own ground and set, its name under it in the buttons' capitals
-/// (Londrina Solid 16: the web's Inter 14 does not fit TOURNAMENT on a third of the 16e's
-/// card), two lines where it needs them (BLACK & WHITE). They wrap, 8 pt apart, three a row on a
-/// screen under 600 pt wide (the seventh centred on a row of its own) and four a row from
-/// 600 (four and three, centred); at the accessibility text sizes each tile is a row, its
-/// picture beside its name. The chosen tile's name inverted, ink with paper type, and its
-/// plate raised by the hard shadow, so the choice is told by fill and shape, not colour.
-/// Every tile at least 48 pt tall. VoiceOver reads the group as Scene and each tile as the
-/// bar's parts are ("Camping, selected, 3 of 7"), in the row's order. The solo card, the
-/// practice menu and the lobby (the host's).
-struct SceneTiles: View {
-  /// The pieces the postcards show (the pitch behind the card).
-  let scenery: PitchScene
-  let row: MatchOption
-  @Binding var value: String
-  /// Tiles a row (the scene picker's labelled rows: three at every width), else by the
-  /// screen's width.
-  var columns: Int? = nil
-  @Environment(\.dynamicTypeSize) private var type
-  @Environment(\.screenGeometry) private var screen
-  var body: some View {
-    let names = row.choices.map { (id: $0[0], name: $0[1]) }
-    Group {
-      if type.isAccessibilitySize {
-        VStack(spacing: 8) {
-          ForEach(Array(names.enumerated()), id: \.offset) { i, scene in tile(i, scene, count: names.count, wide: true) }
-        }
-      } else {
-        // Nine scenes arrive in the engine's Everyday, Demanding and Unreal rows.
-        CentredRows(columns: columns ?? SceneCard.columns(count: names.count, width: screen.size.width), spacing: 8) {
-          ForEach(Array(names.enumerated()), id: \.offset) { i, scene in tile(i, scene, count: names.count, wide: false) }
-        }
-        // room for the chosen tile's hard shadow
-        .padding(.trailing, TW.controlShadow).padding(.bottom, TW.controlShadow)
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(row.label)
-  }
-
-  private func tile(_ i: Int, _ scene: (id: String, name: String), count: Int, wide: Bool) -> some View {
-    let on = value == scene.id
-    let picture = Canvas { ctx, size in
-      ctx.withCGContext { cg in
-        PitchRenderer.draw(
-          in: cg, size: size, camera: PitchScene.postcard, scene: scenery.dressed(scene.id), look: scene.id,
-          scenery: true)
-      }
-    }
-    .aspectRatio(96 / 56, contentMode: .fit)
-    // the system's button face (Londrina Solid capitals): TOURNAMENT in Inter 14 needs
-    // about 100 pt and a third of the 16e's card gives 93, and nothing goes under 14 pt
-    let name = Text(scene.name).font(displayFont(16, relativeTo: .subheadline))
-      .textCase(.uppercase).lineLimit(wide ? nil : 2).multilineTextAlignment(wide ? .leading : .center)
-      .fixedSize(horizontal: false, vertical: true)
-      .foregroundStyle(on ? Color.woodPaper : Color.woodInk)
-    return Button {
-      value = scene.id
-    } label: {
-      Group {
-        if wide {
-          HStack(spacing: 0) {
-            picture.frame(width: 96)
-            Rectangle().fill(Color.woodInk).frame(width: TW.line)
-            name.padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: TW.touch, alignment: .leading)
-              .frame(maxHeight: .infinity).background(on ? Color.woodInk : Color.woodBaton)
-          }
-        } else {
-          VStack(spacing: 0) {
-            // the picture its whole width first, the name the rest (a wide card's tiles
-            // are taller than their words need)
-            picture.layoutPriority(1)
-            Rectangle().fill(Color.woodInk).frame(height: TW.line)
-            name.padding(.horizontal, 1).padding(.vertical, 6)
-              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-              .background(on ? Color.woodInk : Color.woodBaton)
-          }
-          .frame(minHeight: 48)
-        }
-      }
-      .clipShape(RoundedRectangle(cornerRadius: TW.controlRadius))
-      .overlay(RoundedRectangle(cornerRadius: TW.controlRadius).strokeBorder(Color.woodInk, lineWidth: TW.line))
-      .background(
-        RoundedRectangle(cornerRadius: TW.controlRadius).fill(on ? Color.woodDrop : .clear)
-          .offset(x: TW.controlShadow, y: TW.controlShadow))
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.gamePlain)
-    .accessibilityLabel(scene.name)
-    .accessibilityValue(SegmentWords.value(index: i, count: count, selected: on))
-    .accessibilityAddTraits(on ? .isSelected : [])
-  }
-}
-
 /// Rows of `columns` equal tiles, `spacing` apart, a short last row centred (the web's
 /// flex-wrap with justify-content: center); each row as tall as its tallest tile.
 struct CentredRows: Layout {
@@ -188,10 +91,14 @@ struct SheetCard: View {
   @State private var pitchsideFile: PitchsideScoreFile?
   var body: some View {
     // an iPad's: the web's .sheet, min(640px, 100%); a phone keeps its whole width
-    CardScreen(width: UIDevice.current.userInterfaceIdiom == .pad ? 640 : 760, fill: true) {
+    CardScreen(width: UIDevice.current.largeScreen ? 640 : 760, fill: true) {
      VStack(alignment: .leading, spacing: 12) {
       Text(gameText("Score sheet")).cardTitle()
-      Text("Planet Kubb Notation").labelStyle()
+      HStack(spacing: 4) {
+        Text(sheet.done ? gameText("The whole match.") : gameText("The match so far."))
+        Link(destination: URL(string: "https://thingelstad.xyz/things/planet-kubb-score/?ref=kubb-sheet")!) { Text(gameText("How to read it")).underline() }
+      }
+      .font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodInk).tint(Color.woodInk)
       GeometryReader { box in
         ScrollView(.vertical) {
           // a line longer than the box (the rules, a comment) wraps inside it rather
@@ -205,7 +112,9 @@ struct SheetCard: View {
             .frame(minHeight: box.size.height, alignment: .topLeading)
         }
       }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(skin.isDay ? Color.white : Color.woodPaper).border(Color.woodInk)
+        .background(Color.woodField, in: RoundedRectangle(cornerRadius: 6))
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.woodInk, lineWidth: TW.line))
       // the switch went: a segmented bar, as every two-way choice is
       FormRow(gameText("Show positions")) { full in
         Segmented(onOff: gameText("Show positions"), value: $positions, full: full)
@@ -230,7 +139,7 @@ struct SheetCard: View {
           UIPasteboard.general.string = sheet.text
           copied = true
         }.buttonStyle(WoodButton())
-        Button(gameText("SAVE")) { exporting = true }.buttonStyle(WoodButton())
+        Button(gameText("DOWNLOAD")) { exporting = true }.buttonStyle(WoodButton())
         Spacer(minLength: 0)
         Button(gameText("BACK"), action: done).buttonStyle(WoodButton(accent: true))
       }
@@ -267,35 +176,163 @@ struct MatchMenu: View {
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.screenGeometry) private var screen
   var body: some View {
-    let footInRows = FootInRows.at(type, wide: screen.wide)
-    CardScreen(width: 400) {
+    if model.askingResign { ResignQuestion(model: model) { try pitch.resign() } } else { menu }
+  }
+
+  private var menu: some View {
+    let footInRows = FootInRows.at(type, short: screen.short)
+    return CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Menu")).cardTitle()
-        MenuRows(model: model, feedback: !model.kidMatchShown) { model.screen = .match }
+        // a replay's throws are the log's: nothing to report
+        MenuRows(model: model, feedback: !model.kidMatchShown && model.replay == nil) { model.screen = .match }
         // this match's own (the menu's Raising); the device's are in Settings
         RaisingSetting(model: model)
-        if footInRows { VersionFooter(label: pitch.versionLabel) }
+        if pitch.watching { WatchViewSetting(model: model) }
+        if footInRows { VersionFooter(label: pitch.versionLabel, brief: true) }
       }
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          resign
+          if model.bots == nil, model.replay == nil { resign }
           Spacer()
           QuietButton(gameText("HOME"), action: model.home)
         }
-        if !footInRows { VersionFooter(label: pitch.versionLabel) }
+        if !footInRows { VersionFooter(label: pitch.versionLabel, brief: true) }
       }
     }
   }
 
   private var resign: some View {
     QuietButton(pitch.need?.resignPending == nil ? gameText("RESIGN") : gameText("RESIGNING…")) {
+      model.askingResign = true
+    }.disabled(pitch.need?.resignPending != nil)
+  }
+}
+
+/// A mode's menu, as Kubb's (the web's menu.js with the mode's rules in the Score sheet's
+/// place). What a row opens comes over the game, and back to this menu.
+struct ModeMenuCard: View {
+  let model: GameModel, menu: ModeMenu
+  private enum Page { case menu, settings, rules }
+  @State private var page = Page.menu
+  @State private var lesson: ModeLaunch?
+  @State private var auto = false
+  @Environment(\.dynamicTypeSize) private var type
+  var body: some View {
+    GeometryReader { g in
+      let i = g.safeAreaInsets
+      let screen = ScreenGeometry(
+        size: CGSize(width: g.size.width + i.leading + i.trailing, height: g.size.height + i.top + i.bottom),
+        safe: ScreenInsets(top: i.top, left: i.leading, bottom: i.bottom, right: i.trailing))
+      Group {
+        if menu.asking { ResignQuestion(menu: menu) }
+        else {
+          switch page {
+          case .menu: card(foot: FootInRows.at(type, short: screen.short))
+          case .settings: SettingsCard(model: model, done: { page = .menu }, throwLocked: menu.throwLocked)
+          case .rules: ModeRulesPage(id: menu.variant) { page = .menu }
+          }
+        }
+      }
+      .environment(\.screenGeometry, screen)
+    }
+    .environment(\.colorScheme, .light)
+    .handCard()
+    .modeLesson($lesson, model: model, over: menu.board)
+  }
+
+  private func card(foot: Bool) -> some View {
+    CardScreen(width: 400) {
+      VStack(alignment: .leading, spacing: TW.rowGap) {
+        Text(gameText("Menu")).cardTitle()
+        Button(action: menu.back) {
+          HStack(spacing: 8) {
+          InputMark(.back)
+          Text(gameText("BACK TO THE PITCH")).lineLimit(1).minimumScaleFactor(0.7)
+        }.frame(maxWidth: .infinity)
+        }
+        .buttonStyle(WoodButton(accent: true, big: true)).handMain().accessibilityIdentifier("menu-back")
+        VStack(spacing: 10) {
+          Button(gameText("Settings")) { page = .settings }.accessibilityIdentifier("hand.settings")
+          if menu.variant != "lesson" {
+            Button(gameText("How to throw")) { lesson = model.lesson { lesson = nil } }.accessibilityIdentifier("hand.howto")
+            Button(HomeModeWords.how) { page = .rules }.accessibilityIdentifier("hand.rules")
+          }
+          if let report = menu.report, !GameModel.offlineCandidate {
+            Button(gameText("Feedback"), action: report).accessibilityIdentifier("hand.feedback")
+          }
+          if let end = menu.end { Button(gameText("END THE GAME"), action: end) }
+        }
+        .buttonStyle(MenuRowStyle())
+        if menu.raises {
+          RaisingRow(pitch: menu.board, value: Binding(get: { auto }, set: { auto = $0; menu.board.raiseAutomatically = $0 }))
+            .onAppear { auto = menu.board.raiseAutomatically }
+        }
+        if foot { VersionFooter(label: menu.board.versionLabel, brief: true) }
+      }
+    } buttons: {
+      VStack(alignment: .leading, spacing: 8) {
+        HStack {
+          if let resign = menu.resign {
+            QuietButton(menu.resigning ? gameText("RESIGNING…") : gameText("RESIGN"), action: resign)
+              .disabled(menu.resigning).accessibilityIdentifier("hand.resign")
+          }
+          Spacer()
+          QuietButton(gameText("HOME"), action: menu.home).accessibilityIdentifier("hand.close")
+        }
+        if !foot { VersionFooter(label: menu.board.versionLabel, brief: true) }
+      }
+    }
+  }
+}
+
+extension View {
+  /// How to throw over a mode's game, whose board waits behind it.
+  func modeLesson(_ lesson: Binding<ModeLaunch?>, model: GameModel, over board: PitchSession) -> some View {
+    fullScreenCover(item: lesson, onDismiss: { model.feedback.attach(board) }) { launch in
+      ModeGameView(launch: launch, strip: { AnyView(ScoreStrip($0)) }, feel: { model.feedback.attach($0) },
+                   menu: { AnyView(ModeMenuCard(model: model, menu: $0)) })
+    }
+  }
+}
+
+/// RESIGN asks first, in the menu's own place (the web's src/ui/menu.js `askResign`).
+struct ResignQuestion: View {
+  var mode = false
+  let keep: () -> Void
+  let resign: () -> Void
+  /// Kubb's own, over its match.
+  init(model: GameModel, resign: @escaping () throws -> Void) {
+    keep = { model.screen = .match }
+    self.resign = {
       model.perform {
-        try pitch.resign()
+        try resign()
         model.count(.matchResigned)
         model.screen = .match
       }
-    }.disabled(pitch.need?.resignPending != nil)
+    }
+  }
+  init(menu: ModeMenu) { (mode, keep, resign) = (true, menu.back, menu.sure) }
+  var body: some View {
+    CardScreen(width: 400) {
+      VStack(alignment: .leading, spacing: TW.rowGap) {
+        Text(gameText("Resign this game?")).cardTitle()
+        Text(gameText("This cannot be undone."))
+      }
+    } buttons: {
+      VStack(alignment: .leading, spacing: 8) {
+        Button(action: keep) {
+          Text(gameText("KEEP PLAYING")).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+        }
+          .buttonStyle(WoodButton(accent: true, big: true)).handMain()
+          .accessibilityIdentifier(mode ? "hand.resign.no" : "resign-no")
+        HStack {
+          Spacer()
+          QuietButton(gameText("RESIGN"), action: resign).accessibilityIdentifier(mode ? "hand.resign.yes" : "resign-yes")
+        }
+      }
+    }
   }
 }
 
@@ -311,9 +348,12 @@ struct MenuRows: View {
   var body: some View {
     VStack(alignment: .leading, spacing: TW.rowGap) {
       Button(action: back) {
-        Text(gameText("BACK TO THE PITCH")).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+        HStack(spacing: 8) {
+          InputMark(.back)
+          Text(gameText("BACK TO THE PITCH")).lineLimit(1).minimumScaleFactor(0.7)
+        }.frame(maxWidth: .infinity)
       }
-      .buttonStyle(WoodButton(accent: true))
+      .buttonStyle(WoodButton(accent: true, big: true))
       .accessibilityIdentifier("menu-back")
       VStack(spacing: 10) {
         SettingsButton(model: model)
@@ -348,14 +388,15 @@ struct MenuRowStyle: GameButtonStyle {
         .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.woodInk, lineWidth: TW.line))
         .contentShape(RoundedRectangle(cornerRadius: 10))
+        .compositingGroup()
         .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.55)
     }
   }
 }
 
 /// The practice pitch's menu (the web's menu on the practice pitch, its words): BACK TO
-/// THE PITCH as go, the plain rows (Settings, How to throw, Feedback), the throw, then the
-/// practice's own Scene (its plate, CHANGE opening the scene picker, as the web's MENU
+/// THE PITCH as go, the plain rows (Settings, where the throw is, How to throw, Feedback), then
+/// the practice's own Scene (its plate, CHANGE opening the scene picker, as the web's MENU
 /// since 2.1.2), HOME quiet, the version at the foot. A change of Scene starts a new
 /// practice in it, as on the web.
 struct PracticeMenu: View {
@@ -365,14 +406,11 @@ struct PracticeMenu: View {
   var body: some View {
     // on a screen on its side, or at the largest text sizes, the version goes with the
     // rows (as the match menu's), so the pinned foot leaves the rows their room
-    let footInRows = FootInRows.at(type, wide: screen.wide)
+    let footInRows = FootInRows.at(type, short: screen.short)
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Menu")).cardTitle()
         MenuRows(model: model, sheet: false) { model.screen = .practice }
-        if model.offline?.options.throwLevels.isEmpty == false {
-          ThrowRow(model: model).disabled(model.playing)
-        }
         if let options = model.offline?.options, options.takesScene,
           let rows = options.card(model.practiceScene)?.rows
         {
@@ -387,7 +425,7 @@ struct PracticeMenu: View {
             }
           }
         }
-        if footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label) }
+        if footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label, brief: true) }
       }
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {
@@ -395,7 +433,7 @@ struct PracticeMenu: View {
           Spacer()
           QuietButton(gameText("HOME"), action: model.home)
         }
-        if !footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label) }
+        if !footInRows, let label = model.pitch?.versionLabel { VersionFooter(label: label, brief: true) }
       }
     }
   }
@@ -424,6 +462,10 @@ struct MatchScreen: View {
   /// The bot's speed and skip row's width, for its place beside the rail.
   @State private var cpuRowWidth: CGFloat?
   @Environment(\.screenGeometry) private var screen
+  /// The match on the screen: a replay is none of these, whatever is under it.
+  private var online: OnlinePitch? { model.replay == nil ? model.online : nil }
+  private var bots: BotsMatch? { model.replay == nil ? model.bots : nil }
+  private var sealed: SealedPitch? { model.replay == nil ? model.sealed : nil }
   var body: some View {
     if let n = pitch.need {
       ZStack {
@@ -443,60 +485,118 @@ struct MatchScreen: View {
           // MENU stays above the end card (the MatchEnd board): HOME and the score sheet
           // are in it
           // the strip alone, no pill (the web's MEnd board)
+          // on an iPad or a Mac where it stood all match, beside where the map was
+          let stood = screen.wide && !EndPlace.beside(screen) ? model.wideLook(size: screen.size, safe: screen.safe).header : nil
           strip(n, pill: false)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
               if model.headerBottom != $0 { model.headerBottom = $0 }
             }
-            .frame(maxWidth: screen.wide ? (EndPlace.beside(screen) ? EndPlace.headerWidth(screen) : MatchLook.tune.stripW) : .infinity)
-            .padding(.horizontal, 12)
-            .padding(.top, MatchLook.tune.railTop)
+            .frame(maxWidth: stood?.width ?? (screen.wide ? EndPlace.headerWidth(screen) : .infinity))
+            .padding(.leading, stood.map { $0.minX - screen.safe.left } ?? 12).padding(.trailing, 12)
+            .padding(.top, stood.map { $0.minY - screen.safe.top } ?? MatchLook.tune.railTop)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .accessibilitySortPriority(10)
         }
         // VoiceOver's order: the header, the prompt and distance, the meter, the tray,
         // the minimap (the build list's)
         MeterReader(model: model, pitch: pitch, need: n, playing: playing, revision: revision).accessibilitySortPriority(9)
-        if !playing && pitch.canAim && !((n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput) {
+        if model.replay == nil, !playing && pitch.canAim && !model.handMoves && !((n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput) {
           tray.accessibilitySortPriority(8)
         }
         if n.winner == nil, pitch.handoff == nil {
-          lookParts(n).accessibilitySortPriority(8.5)
+          // (a container, or the priority makes its one button as large as the screen)
+          lookParts(n).accessibilityElement(children: .contain).accessibilitySortPriority(8.5)
         }
         MapReader(model: model, pitch: pitch, need: n, revision: revision).accessibilitySortPriority(7)
         if pitch.freeOn && pitch.handoff == nil && n.winner == nil {
-          FreeViewControls(model: model, pitch: pitch, revision: revision)
+          // read before a replay's bar: what is read later lies on top for VoiceOver's touch,
+          // and this and the map fill the screen
+          FreeViewControls(model: model, pitch: pitch, revision: revision).accessibilitySortPriority(8.4)
         }
         // the member whose turn it is has gone (the web's awayLine, under its status
         // pill): who plays for them, or that everyone waits; then who watches (web
         // 3.2.22): their faces under the header, a tap their player card; on every
         // screen, while nothing covers the pitch
-        if let online = model.online, !online.awayLine.isEmpty || !online.matchWatchers.isEmpty,
+        // Over them, upright, a watcher's view switch, as on the web (a wide screen has it in the
+        // top right corner).
+        let views = pitch.watching && bots == nil && model.replay == nil && !screen.wide
+        if let online, views || !online.awayLine.isEmpty || (!online.matchWatchers.isEmpty && !screen.wide),
           n.winner == nil, pitch.handoff == nil, !model.emoteOpen
         {
           VStack(alignment: .leading, spacing: 6) {
-            if !online.awayLine.isEmpty { AwayLine(text: online.awayLine) }
-            if !online.matchWatchers.isEmpty {
+            if views {
+              WatchViewButton(model: model, wide: pitch.wideOn).padding(.leading, 4).padding(.vertical, 4)
+              watcherEmote.padding(.leading, 4)
+            }
+            if !online.awayLine.isEmpty { AwayLine(text: online.awayLine).padding(.leading, 4) }
+            if !online.matchWatchers.isEmpty, !screen.wide {
+              // (a turn's card stands over them for its moment; they keep their place)
               WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
+                .opacity(pitch.cueShows ? 0 : 1).accessibilityHidden(pitch.cueShows)
             }
           }
+            .cueClear()
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { underFoot = $0 }
             .onDisappear { underFoot = nil }
-            .padding(.leading, screen.safe.left + 8)
-            // upright, short of the minimap at the right
-            .padding(.trailing, screen.wide ? 8 : WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 24)
-            .padding(.top, (model.headerBottom ?? screen.safe.top + 66) + 6)
+            // on a wide screen right of the header, as the web's `.net`, and under the turn
+            // card's place; upright under the header, short of the minimap at the right
+            .frame(width: screen.wide ? wideLines.width : nil)
+            .padding(.leading, screen.wide ? wideLines.minX : screen.safe.left + 8)
+            .padding(.trailing, screen.wide ? 0 : WideLayout.uprightMinimap(size: screen.size, safe: screen.safe).width + 24)
+            .padding(.top, screen.wide ? wideLines.minY : (model.headerBottom ?? screen.safe.top + 66) + 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
             .sheet(item: $watcherCard) { who in PlayerSheet(model: model, who: who) { watcherCard = nil } }
             .accessibilitySortPriority(6)
         }
-        if let w = n.winner {
+        // on a wide screen the watchers' faces hang under the header's pill, at its left, as
+        // on the web
+        if screen.wide, let online, !online.matchWatchers.isEmpty, n.winner == nil, pitch.handoff == nil, !model.emoteOpen {
+          let head = model.wideLook(size: screen.size, safe: screen.safe, watch: pitch.watching && model.replay == nil).header
+          WatchersRow(watchers: online.matchWatchers) { watcherCard = $0.who }
+            .cueClear()
+            .padding(.leading, head.minX)
+            .padding(.top, head.minY + (model.stripHeight ?? head.height) + 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
+            .sheet(item: $watcherCard) { who in PlayerSheet(model: model, who: who) { watcherCard = nil } }
+            .accessibilitySortPriority(6)
+        }
+        if bots != nil, !screen.wide, n.winner == nil {
+          VStack(alignment: .leading, spacing: 10) {
+            WatchViewButton(model: model, wide: pitch.wideOn)
+            watcherEmote
+          }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { underFoot = $0 }
+            .onDisappear { underFoot = nil }
+            .padding(.leading, screen.safe.left + 12)
+            .padding(.top, (model.headerBottom ?? screen.safe.top + 66) + 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
+            .accessibilitySortPriority(6)
+        }
+        if let replay = model.replay {
+          // the end once the wait after the last action is over
+          if replay.ended, let w = n.winner {
+            ReplayEndCard(model: model, replay: replay, need: n, winner: w).accessibilitySortPriority(20)
+          } else {
+            MatchReplay(model: model, replay: replay, wide: pitch.wideOn).accessibilitySortPriority(5)
+          }
+        } else if let w = n.winner, let bots {
+          BotsEndCard(model: model, bots: bots, need: n, winner: w).accessibilitySortPriority(20)
+        } else if let w = n.winner {
           // the end card at once; its badge row fills when the facts are in (BadgeMoment.swift)
           winner(n, w).accessibilitySortPriority(20)
-        } else if let banner = model.online?.watchHandoff {
-          watchBanner(banner.handoff)
-        } else if let c = pitch.cue {
+        } else if let banner = online?.watchHandoff, pitch.result == nil {
+          handoffCue(banner.handoff)
+        } else if pitch.cueShows, pitch.togoCue {
+          saidCue(HandoffWords.title(name: "", own: true), TogoWords.line(n)).accessibilitySortPriority(20)
+        } else if pitch.cueShows, let c = pitch.cue {
           handoffCue(c).accessibilitySortPriority(20)
+        } else if pitch.cueShows, let c = pitch.passCue {
+          passCue(c).accessibilitySortPriority(20)
+        } else if pitch.cueShows, let c = pitch.settleCue {
+          settleCue(c, n).accessibilitySortPriority(20)
         }
         // emotes (3.0): each at its place over the pitch, and the
         // picker for a signed-in player, through their own aim and on the end card (over
@@ -509,6 +609,7 @@ struct MatchScreen: View {
       // the match's end, once: the end card and its badge row; a match moving on (a new
       // match, the lobby) takes the row away
       .onChange(of: n.winner != nil, initial: true) { _, over in
+        if model.replay != nil { return }
         if over { model.matchEnded() } else { model.dropMoment() }
       }
     }
@@ -549,14 +650,14 @@ struct MatchScreen: View {
   /// Whether the throw tray's ground is drawn (BoardView.lookBand): not over a raise or
   /// a punishment kubb, by hand or watched.
   private func trayShown(_ n: MatchNeed) -> Bool {
-    n.kind != "raise" && n.kind != "punish" && !pitch.raiseShowing && !pitch.wideOn
+    model.replay == nil && n.kind != "raise" && n.kind != "punish" && !pitch.raiseShowing && !pitch.wideOn
   }
 
   /// The throw's steps show while this player's throw is aimed and nothing is said over it:
   /// not under the turn's cue, which stands where they do (on the web the cue covers them).
   private func stepsShown(_ n: MatchNeed) -> Bool {
     pitch.showsSteps && pitch.canAim && pitch.acceptsInput && !playing && model.result == nil && pitch.held == nil
-      && !pitch.standHeld && pitch.cue == nil && trayShown(n)
+      && !pitch.standHeld && !pitch.cueShows && trayShown(n)
   }
 
   /// The steps' column upright (MatchLook.tall), nil where it is too narrow to show.
@@ -566,6 +667,15 @@ struct MatchScreen: View {
       size: screen.size, safe: screen.safe, side: model.meter.side, headerBottom: model.headerBottom,
       cornerFoot: underFoot)
     return t.steps.width >= 100 ? t.steps : nil
+  }
+
+  /// A watcher's emote button upright in the wide view, under the view's own button (the
+  /// web's); the thrower's view has it at the tray's end.
+  @ViewBuilder private var watcherEmote: some View {
+    if pitch.wideOn, let emotes = model.emotes, model.emoteMay {
+      EmoteButton(model: model, emotes: emotes, round: true)
+        .frame(width: MatchLook.tune.emote, height: MatchLook.tune.emote)
+    }
   }
 
   /// The throw tray's own parts upright (MatchLook.tall): the steps under the strip while
@@ -591,12 +701,18 @@ struct MatchScreen: View {
           .offset(x: steps.minX, y: steps.minY)
       }
       if trayShown(n), let emotes = model.emotes, model.emoteMay {
-        EmoteButton(model: model, emotes: emotes, round: true)
+        EmoteButton(
+          model: model, emotes: emotes, round: true,
+          tapped: { if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } } }
+        )
           .frame(width: parts.emote.width, height: parts.emote.height)
           .offset(x: parts.emote.minX, y: parts.emote.minY)
-          .simultaneousGesture(TapGesture().onEnded {
-            if pitch.openPlate != nil { model.perform { try pitch.tapPlate(nil) } }
-          })
+      } else if !screen.wide, (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput, model.replay == nil,
+        let emotes = model.emotes, model.emoteMay {
+        // the raising panel has the foot: under the strip, as on the web
+        EmoteButton(model: model, emotes: emotes, round: true)
+          .frame(width: MatchLook.tune.emote, height: MatchLook.tune.emote)
+          .offset(x: screen.safe.left + MatchLook.tune.plateEdge, y: (model.headerBottom ?? MatchLook.headerFoot(safe: screen.safe)) + MatchLook.tune.mapGap)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -610,10 +726,15 @@ struct MatchScreen: View {
     let shown = SeatWords.shownTeams(n.teams, level: model.botLevel)
     var people: [String: [EndPerson]] = [:]
     var me: String?
-    if let online = model.online {
+    if let online {
       let s = online.endSides()
       people = s.people
       me = s.me
+    } else if let replay = model.replay {
+      let s = EndSides.watched(teams: n.teams, level: replay.botLevel)
+      people = s.people
+    } else if bots != nil {
+      for x in ["A", "B"] { people[x] = [EndPerson(name: n.teams?[x] ?? "", face: .guest, kind: .member(id: x, card: nil))] }
     } else if let start = pitch.matchStart {
       // the match's own roster (every player on a side, each bot at its level), as the end
       // card reads it, not one person guessed from a team's name (Codex on #293)
@@ -635,7 +756,8 @@ struct MatchScreen: View {
     let left = me == "B" ? "B" : "A", right = left == "A" ? "B" : "A"
     func side(_ x: String) -> StripSide {
       let ps = people[x] ?? []
-      let name = ps.count > 1 ? (x == left ? gameText("Us") : gameText("Them")) : (shown?[x] ?? n.teams?[x] ?? ps.first?.name ?? "")
+      // (a watcher is on neither side: a side of several by its own name there)
+      let name = ps.count > 1 && me != nil ? (x == left ? gameText("Us") : gameText("Them")) : (shown?[x] ?? n.teams?[x] ?? ps.first?.name ?? "")
       return StripSide(name: name, face: ps.first?.face ?? .guest, team: x, pips: n.standing?[x])
     }
     return (side(left), side(right))
@@ -643,16 +765,23 @@ struct MatchScreen: View {
 
   /// The strip of the new look (ScoreStrip) for this need, its pill the header's words.
   private func strip(_ n: MatchNeed, pill: Bool = true) -> some View {
-    let online = model.online != nil
+    let online = self.online != nil
     let sides = stripSides(n)
+    // a kubb stood up or placed by hand has its card, which names the side and the count: no
+    // pill says it again, only whose raise it is (the web's hud.ts)
+    let carded = (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput && pitch.engineRaising == nil
+    let says = pill && !carded
     let counts: String? = n.standing.map { c in
       let t = SeatWords.shownTeams(n.teams, level: model.botLevel)
       return HeaderWords.counts(a: c["A"] ?? 0, b: c["B"] ?? 0, teamA: t?["A"], teamB: t?["B"])
     }
     return ScoreStrip(
-      us: sides.us, them: sides.them, pillFace: pill ? headerFace(n, online: online) : nil,
-      pillName: pill ? headerName(n, online: online) : "", pillLine: pill ? headerLine(n).uppercased() : "", counts: counts
+      us: sides.us, them: sides.them, pillFace: says ? headerFace(n, online: online) : nil,
+      pillName: says ? headerName(n, online: online) : "", pillLine: says ? headerLine(n).uppercased() : "", counts: counts,
+      tab: !pill ? nil : model.replay != nil ? pitch.replayTab : self.online.map(\.turnTab) ?? pitch.statusTab,
+      said: model.result != nil || pitch.cueShows || self.online?.watchHandoff != nil
     ) { model.screen = .menu }
+    .cueClear()
   }
 
   /// A screen on its side or an iPad (the new look, web 3.1.8's rail, the WPower board):
@@ -665,7 +794,10 @@ struct MatchScreen: View {
   private func wide(_ n: MatchNeed) -> some View {
     let size = screen.size, safe = screen.safe
     let side = model.meter.side
-    let look = model.wideLook(size: size, safe: safe)
+    let watches = pitch.watching && model.replay == nil
+    let look = model.wideLook(size: size, safe: safe, watch: watches)
+    // the pitch's right edge: a watcher's wide view has no rail
+    let edgeX = pitch.wideOn ? size.width - safe.right : look.pitchX1
     let verdict = look.verdict(size: size)
     let skip = look.skip(safe: safe, width: pitch.computerTurn ? cpuRowWidth : nil)
     // the captions' room: down from the strip's row, or up from the pitch's foot (the
@@ -694,22 +826,29 @@ struct MatchScreen: View {
         .clipShape(Rectangle().inset(by: -4))  // the plates' shadows
         .offset(x: room.minX, y: room.minY)
       heldCaption(n, look: look, size: size, safe: safe)
+      if let line = pitch.advantageLine {
+        // the pitch's foot, in its middle (the web's `.look-rail .adv`)
+        AdvantageChip(text: line)
+          .frame(width: look.pitchX1 - look.pitchX0, height: max(0, size.height - safe.bottom - 14), alignment: .bottom)
+          .offset(x: look.pitchX0)
+          .allowsHitTesting(false)
+      }
       if !trayShown(n), let emotes = model.emotes, model.emoteMay {
-        // the rail's parts hidden (a watcher's wide view, a raise): the emote button under
-        // the minimap's place, clear of the raise bar at the foot (the web's emote bar at
-        // the top left past the minimap; Codex on #295)
+        // the rail's parts hidden (a watcher's wide view, a raise): the emote button at the
+        // left, level with the strip's foot, clear of the raise bar (the web's emote bar;
+        // Codex on #295). The minimap is not shown then
         EmoteButton(model: model, emotes: emotes, round: true)
           .frame(width: MatchLook.tune.emote, height: MatchLook.tune.emote)
           // under the strip where it stacks under the minimap (a narrow window; Codex on #295)
           .offset(
             x: look.minimap.minX,
-            y: (look.stacked ? look.header.maxY : look.minimap.maxY) + MatchLook.tune.mapGap)
+            y: look.stacked ? look.header.maxY + MatchLook.tune.mapGap : safe.top + MatchLook.raisedEmoteTop)
       }
       if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput && WideLayout.isShort(size) {
         // a bar along the bottom (WideLayout.bar); its measured height keeps the
         // scene's working parts above it (PitchSession.stillFloor)
         let bar = WideLayout.bar(height: 0, size: size, safe: safe)
-        placementBar(n)
+        PlacingPanel(pitch: pitch, n: n, bar: true) { model.perform($0) }
           .frame(width: bar.width)
           // the floor itself is the measured value, so a turn that moves the safe area
           // but leaves the bar's height alone still moves the floor
@@ -723,30 +862,40 @@ struct MatchScreen: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
       }
       if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput && !WideLayout.isShort(size) {
-        placement(n).frame(maxWidth: 360)
-          .padding(edge, (side == .left ? safe.left : safe.right) + WideLayout.margin)
-          .padding(.bottom, safe.bottom + 8)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side == .left ? .bottomLeading : .bottomTrailing)
+        // the web's .panel: centred at the foot of the page
+        PlacingPanel(pitch: pitch, n: n) { model.perform($0) }
+          .padding(.bottom, safe.bottom + 12)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
       }
       // SKIP, or the bot's speed and skip in its place, in the pitch's top right corner
       // beside the rail (the web's skipPlace); a watcher's wide view has no rail, so there
       // it stands in the screen's own corner (the web's `placeRoom`)
-      Group {
-        if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput {
+      HStack(spacing: 8) {
+        if model.replay != nil || (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput {
         } else if pitch.computerTurn {
-          cpuControls
+          BotButtons(pitch: pitch, speed: Bindable(model).cpuSpeed) { model.perform { try pitch.skipComputer() } }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
               if cpuRowWidth != $0 { cpuRowWidth = $0 }
             }
-        } else if playing {
+        } else if playing, model.result == nil {
+          // gone once the verdict is up, as the web's: nothing is left to skip, and a long
+          // verdict's words reach its corner
           tool(gameText("SKIP"), label: gameText("Skip playback")) {
-            if let online = model.online { try online.skip() } else { try pitch.skipPlayback() }
+            if let online { try online.skip() } else { try pitch.skipPlayback() }
           }
         }
       }
-      .padding(.trailing, (pitch.wideOn ? safe.right : size.width - look.pitchX1) + MatchLook.tune.plateEdge)
-      .padding(.top, pitch.wideOn ? safe.top + MatchLook.tune.railTop : skip.top)
+      .padding(.trailing, size.width - edgeX + MatchLook.tune.plateEdge)
+      .padding(.top, skip.top)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+      if watches, let row = look.corner {
+        // the web's .tray: in that corner itself, or under the strip at its left
+        WatchViewButton(model: model, wide: pitch.wideOn)
+          .padding(.leading, look.cornerUnder ? row.minX : 0)
+          .padding(.trailing, look.cornerUnder ? 0 : size.width - edgeX + MatchLook.tune.trayRight)
+          .padding(.top, row.minY)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: look.cornerUnder ? .topLeading : .topTrailing)
+      }
     }
     // flexible, so the screen it fills is the whole screen without growing the
     // safe area's container (a fixed frame did, widening the board under it)
@@ -769,11 +918,16 @@ struct MatchScreen: View {
     if n.kind == "togo" {
       // the throw to go: who throws this baton, or whose is still to come (nothing
       // of this device's own baton shows while it waits)
-      if let waiting = pitch.togoWaitingFor { return TogoWords.waiting(for: waiting) }
+      // (on a pitch the pill beside this one says it)
+      // (a replay waits for nobody: it names whose baton comes next, as the web's)
+      if let waiting = pitch.togoWaitingFor {
+        return online ? "" : model.replay != nil ? waiting[0] : TogoWords.waiting(for: waiting)
+      }
+      // while the batons are shown, a player's own side, as on the web
+      if thrower == nil, n.team == nil {
+        return n.teams?[online ? self.online?.controller.playingSide ?? "" : "A"] ?? ""
+      }
       return fallback
-    }
-    if online, !playing, !pitch.raiseShowing, let label = model.online?.turnLabel, !label.isEmpty {
-      return label
     }
     if let r = pitch.engineRaising, let side = r.side, let team = n.teams?[side] {
       return SeatWords.shown(team, level: model.botLevel)
@@ -783,11 +937,10 @@ struct MatchScreen: View {
     return fallback
   }
 
-  /// The face before the header's name on a pitch (3.0, web #403): whoever the turn
-  /// words name while they show, else the throw's owner; none for the throw to go.
+  /// The face before the header's name on a pitch (3.0, web #403): the throw's owner; none
+  /// for the throw to go.
   private func headerFace(_ n: MatchNeed, online: Bool) -> PitchFace? {
-    guard online, let o = model.online, n.kind != "togo" else { return nil }
-    if !playing, !pitch.raiseShowing, !o.turnLabel.isEmpty { return o.turnFace }
+    guard online, let o = self.online, n.kind != "togo" else { return nil }
     // the throw on the board, whose thrower the header names (during playback the
     // controller has moved on to the next need; Codex on #255)
     if n.kind == "throw", let th = n.setup?.thrower {
@@ -797,21 +950,18 @@ struct MatchScreen: View {
   }
 
   /// The header's line: "Turn 4 · baton 2 of 6", a raise's, the throw to go's.
+  /// The tab over it says who throws, so the line never says "Watch" (the web's headerLine).
   private func headerLine(_ n: MatchNeed) -> String {
-    let online = model.online != nil
-    // where the WATCH tab says so (a throw this device watches, its meter drawn), the
-    // line drops "Watch"; an observer's wide view and a raise it watches keep it
-    let watching = (n.cpu == true || (online && !pitch.acceptsInput)) && (n.kind != "throw" || pitch.wideOn)
-    if n.kind == "togo" { return pitch.togoToThrow && pitch.acceptsInput ? TogoWords.yours : TogoWords.header }
+    if n.kind == "togo" { return TogoWords.header + HeaderWords.level(n.togoLevel) }
     if let r = pitch.engineRaising { return HeaderWords.engineRaise(turn: n.turn ?? 1, k: r.k, of: r.of, placed: r.placed) }
     if let line = HeaderWords.handRaise(n)?.line { return line }
     return HeaderWords.line(
-      turn: n.turn ?? 1, n: n.setup?.n, of: n.setup?.of, projectile: n.setup?.projectile, watching: watching,
+      turn: n.turn ?? 1, n: n.setup?.n, of: n.setup?.of, projectile: n.setup?.projectile, rethrow: n.setup?.rethrow,
       at: n.kind == "throw" ? pitch.railAt : nil, thrower: n.kind == "throw" ? n.setup?.thrower : nil)
   }
 
   private func header(_ n: MatchNeed, nameSize: CGFloat, fills: Bool = false) -> some View {
-    let online = model.online != nil
+    let online = self.online != nil
     return HStack(spacing: 10) {
       VStack(alignment: .leading, spacing: 0) {
         Text(HeaderWords.wrapped(headerLine(n)))
@@ -965,45 +1115,43 @@ struct MatchScreen: View {
       }
       if !top {
       } else if model.slow {
-        Text(gameText("SLOW MOTION")).font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5))
+        // the strip says SLOW MOTION
       } else if !heldApart, let stand = pitch.standCaption, n.aims {
         SliderCaption(text: stand, maxWidth: wide).aligned(from)
       } else if !heldApart, let caption = pitch.heldCaption, n.aims {
         SliderCaption(text: caption, maxWidth: wide).aligned(from)
-      } else if n.kind == "togo", n.side != nil, model.result == nil {
-        // what a baton to go is for, said on the pitch where it is thrown
-        Text(TogoWords.hint).font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5))
-        if let wind = pitch.windText { Text(wind).font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5)) }
       } else if let wind = pitch.windText, n.aims {
         Text(wind).font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 5))
       }
+      // on a wide screen it stands at the pitch's foot instead (`wide`)
+      if top, !heldApart, let line = pitch.advantageLine { AdvantageChip(text: line) }
       // the engine's own raise watched: the last throw's verdict waits (its time does not run)
       if let cut, let result = model.result, n.kind == "throw" || n.kind == "togo", pitch.raiseWatch != .engine {
         Verdict(result: result, cut: cut, row: row)
       }
     }
+    .cueClear()
   }
 
   @ViewBuilder private func bottom(_ n: MatchNeed) -> some View {
-    if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput {
+    if model.replay != nil {
+      // the replay's bar has the foot
+    } else if (n.kind == "raise" || n.kind == "punish") && pitch.acceptsInput {
       // the web's .panel, min(520px, 100% - 24px), centred: an iPad's is not a strip
-      placement(n).frame(maxWidth: 520)
+      PlacingPanel(pitch: pitch, n: n) { model.perform($0) }.frame(maxWidth: .infinity)
     } else if pitch.computerTurn {
       // the computer's turn against the computer: its speed and the skip, where SKIP is
       HStack {
-        if !skipAtLeft { Spacer() }
-        cpuControls
-        if skipAtLeft { Spacer() }
+        Spacer()
+        BotButtons(pitch: pitch, speed: Bindable(model).cpuSpeed) { model.perform { try pitch.skipComputer() } }
       }
-    } else if playing {
-      // the bottom corner away from the meter (the web's): the right beside the clock,
-      // the left beside a linear meter at the right
+    } else if playing, model.result == nil {
+      // the bottom corner at the right (the web's `.look-bar .skip-btn`)
       HStack {
-        if !skipAtLeft { Spacer() }
+        Spacer()
         tool(gameText("SKIP"), label: gameText("Skip playback")) {
-          if let online = model.online { try online.skip() } else { try pitch.skipPlayback() }
+          if let online { try online.skip() } else { try pitch.skipPlayback() }
         }
-        if skipAtLeft { Spacer() }
       }
     }
   }
@@ -1018,40 +1166,6 @@ struct MatchScreen: View {
       .ignoresSafeArea()
   }
 
-  /// Upright, SKIP stands at the left where a linear meter is at the right.
-  private var skipAtLeft: Bool {
-    let size = screen.size, safe = screen.safe
-    let m = model.meter.layout(
-      bounds: CGRect(origin: .zero, size: size),
-      safe: UIEdgeInsets(top: safe.top, left: safe.left, bottom: safe.bottom, right: safe.right))
-    return m.linear?.side == .right
-  }
-
-  /// The computer's turn against the computer (engine 1.4.0, `CpuSpeed`): the speed it is
-  /// watched at, 1x, 2x or 4x, a tap moving to the next and the choice kept for every turn
-  /// and match after, and the skip to the person's next throw (the engine's `cpuPlay`).
-  /// Both plain, 48 pt; they stand where SKIP does.
-  private var cpuControls: some View {
-    HStack(spacing: 8) {
-      Button {
-        model.cpuSpeed = CpuSpeed.next(after: model.cpuSpeed)
-      } label: {
-        Text(CpuSpeed.label(model.cpuSpeed)).monospacedDigit().frame(minWidth: 48)
-      }
-      .buttonStyle(WoodButton())
-      .accessibilityLabel(gameText("Bot's speed"))
-      .accessibilityValue(CpuSpeed.spoken(model.cpuSpeed))
-      .accessibilityHint(gameText("Watch the bot's turn faster"))
-      Button {
-        model.perform { try pitch.skipComputer() }
-      } label: {
-        Image(systemName: "forward.end.fill").font(.system(size: 20, weight: .bold)).frame(minWidth: 48)
-      }
-      .buttonStyle(WoodButton())
-      .accessibilityLabel(gameText("Skip the bot's turn"))
-    }
-  }
-
   /// SKIP (the 1.0 design): a plain button of normal size, 48 pt tall.
   private func tool(
     _ text: String, label: String, _ action: @escaping () throws -> Void
@@ -1059,154 +1173,13 @@ struct MatchScreen: View {
     Button {
       model.perform(action)
     } label: {
-      Text(text).frame(minWidth: 72)
+      HStack(spacing: 8) {
+        InputMark(nil)
+        Text(text)
+      }.frame(minWidth: 72)
     }
     .buttonStyle(WoodButton())
     .accessibilityLabel(label)
-  }
-
-  private func placement(_ n: MatchNeed) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack {
-        Text(placementTitle(n)).font(displayFont(28))
-        Spacer()
-        throwerViewButton
-      }
-      if n.kind == "punish" {
-        Text(pitch.placement?.label.map(ScreenWords.shared.label) ?? gameText("Drag or tap a spot clear of the circles.")).font(.subheadline)
-        placementButtons(n)
-      } else {
-        placementWords(n)
-        placementButtons(n)
-        if !raisingAuto, let why = pitch.placement?.label.map(ScreenWords.shared.label) { Text(why).font(bodyFont(14, .bold, relativeTo: .footnote)) }
-      }
-    }.frame(maxWidth: .infinity, alignment: .leading).modifier(Plate())
-  }
-
-  /// A phone on its side (WideLayout.bar, the web's game.css .panel): the kicker
-  /// on the first row with a refused spot's reason beside it, the words under it,
-  /// the buttons in one row at the right across both rows. It covers grass only:
-  /// the scene keeps its lowest working point 8 pt above it (WideLayout.stillLift).
-  private func placementBar(_ n: MatchNeed) -> some View {
-    HStack(alignment: .center, spacing: 12) {
-      VStack(alignment: .leading, spacing: 2) {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text(placementTitle(n)).labelStyle().lineLimit(1)
-          throwerViewButton
-          Spacer(minLength: 0)
-          if let why = barWhy(n) {
-            Text(why).font(displayFont(15)).foregroundStyle(Color(skin.onWarn)).lineLimit(1)
-              .padding(.horizontal, 8).padding(.vertical, 1)
-              .background(Color(skin.warn), in: RoundedRectangle(cornerRadius: 3))
-          }
-        }
-        if n.kind == "punish" {
-          Text(gameText("Drag or tap a spot clear of the circles.")).font(.subheadline)
-        } else {
-          placementWords(n)
-        }
-      }
-      placementButtons(n, gap: 8, spread: false).fixedSize()
-    }
-    .padding(.horizontal, 12).padding(.top, 5).padding(.bottom, 6)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .modifier(Plate(inset: 0))
-  }
-
-  private func placementTitle(_ n: MatchNeed) -> String {
-    gameText("\(n.kind == "raise" ? gameText("Raise") : gameText("Punishment kubb")) \(n.n ?? 1) of \(n.of ?? 1)")
-  }
-
-  @ViewBuilder private var throwerViewButton: some View {
-    if !raisingAuto && pitch.canTurnRaiseView {
-      Button(gameText("THROWER’S VIEW")) { model.perform { try pitch.turnRaiseView() } }
-        .buttonStyle(WoodButton(accent: pitch.raiseFromThrower))
-        .accessibilityValue(pitch.raiseFromThrower ? gameText("On") : gameText("Off"))
-    }
-  }
-
-  private var raisingAuto: Bool { pitch.raiseAutomatically || pitch.raisingRest }
-
-  /// The bar's reason chip: a refused spot (punishment) or a refused end (raise).
-  private func barWhy(_ n: MatchNeed) -> String? {
-    if n.kind == "punish" { return pitch.placement?.ok == false ? pitch.placement?.label.map(ScreenWords.shared.label) : nil }
-    return raisingAuto ? nil : pitch.placement?.label.map(ScreenWords.shared.label)
-  }
-
-  @ViewBuilder private func placementWords(_ n: MatchNeed) -> some View {
-    if raisingAuto {
-      Text(
-        pitch.raiseAutomatically
-          ? gameText("Raising automatically for the rest of the game.") : gameText("Raising the rest automatically.")
-      ).font(.subheadline)
-    } else {
-      // The kubb on the pitch is the control (RaiseTouch): END 1 and END 2 stay for
-      // VoiceOver only, as actions on this text, which names the end on each side.
-      let ends = pitch.raiseEndNames()
-      let others = pitch.otherLyingNames()
-      Text(
-        others.isEmpty
-          ? gameText("Touch the kubb or drag it to the end to stand it on. The menu's Raising does it for the rest of the game.")
-          : gameText("Raise them in any order: tap a kubb to pick it, drag it to the end to stand it on.")
-      ).font(.subheadline)
-        .accessibilityLabel(
-          gameText("A kubb lying, to be stood up: \(ends.map(\.name).joined(separator: ", ")). Tap the kubb nearer the end to stand it on, or use the actions.")
-        )
-        .accessibilityActions {
-          ForEach(ends.filter(\.ok), id: \.index) { e in
-            Button(gameText("Stand it on \(e.name)")) { model.perform { try pitch.raise(end: e.which) } }
-          }
-          ForEach(others, id: \.id) { o in
-            Button(gameText("Pick \(o.name)")) { model.perform { try pitch.pickLying(id: o.id) } }
-          }
-        }
-    }
-  }
-
-  /// The raise and punishment panel's buttons (the 1.0 design's two-slot rule): the
-  /// automatic choices plain at the left (AUTO and AUTO ALL; BY HAND and REST OF GAME),
-  /// the one confirming action go at the right (PLACE IT), in every state. A state with
-  /// nothing for a slot leaves it empty. `gap`: 6 pt on the panel, 8 in the bar (the
-  /// web's .panel .row); `spread`: the panel's row spans its width, the slots at its
-  /// ends.
-  @ViewBuilder private func placementButtons(_ n: MatchNeed, gap: CGFloat = 6, spread: Bool = true) -> some View {
-    HStack(spacing: gap) {
-      HStack(spacing: gap) { automatic(n) }.buttonStyle(WoodButton())
-      if spread { Spacer(minLength: 0) }
-      confirming(n)
-    }
-  }
-
-  /// The left slot: the automatic choices, plain.
-  @ViewBuilder private func automatic(_ n: MatchNeed) -> some View {
-    if n.kind == "punish" {
-      EmptyView()
-    } else if raisingAuto {
-      Button(gameText("BY HAND")) { model.raiseByHand() }
-        .accessibilityHint(gameText("Choose the end for each kubb again"))
-      if !pitch.raiseAutomatically {
-        Button(gameText("REST OF GAME")) { model.raiseAutomatically = true }
-          .accessibilityHint(gameText("Raise every kubb automatically for the rest of this match"))
-      }
-    } else {
-      Button(gameText("AUTO")) { model.perform { try pitch.raiseWatched() } }
-        .accessibilityHint(gameText("Stand this kubb on the end the game chooses"))
-      if (n.n ?? 1) < (n.of ?? 1) {
-        Button { model.perform { pitch.raiseRest() } } label: {
-          Text(gameText("AUTO ALL")).lineLimit(1).fixedSize()
-        }
-        .accessibilityHint(gameText("Stand this kubb and the rest of this turn's on the ends the game chooses"))
-      }
-    }
-  }
-
-  /// The right slot: the one confirming action, go. A raise by hand is confirmed on the
-  /// kubb itself (RaiseTouch), so it has none.
-  @ViewBuilder private func confirming(_ n: MatchNeed) -> some View {
-    if n.kind == "punish" {
-      Button(gameText("PLACE IT")) { model.perform { try pitch.placePunishment() } }
-        .buttonStyle(WoodButton(accent: true)).disabled(pitch.placement?.ok != true)
-    }
   }
 
   /// The hand-off as a status cue (the web's `Cards.cue`, web 1.33.0; the owner,
@@ -1217,7 +1190,7 @@ struct MatchScreen: View {
   /// opens with a computer player, who. It goes after `Pacing.cueShown` or at the first
   /// press of the throw (`PitchSession.cue`), and VoiceOver hears it once.
   private func handoffCue(_ c: MatchNeed.Handoff) -> some View {
-    let own = !(model.online != nil && !pitch.acceptsInput)
+    let own = !(online != nil && !pitch.acceptsInput)
     let title = HandoffWords.title(c, own: own)
     let line = HandoffWords.line(c, at: pitch.railAt)
     return VStack(alignment: .leading, spacing: 4) {
@@ -1234,13 +1207,13 @@ struct MatchScreen: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     }
-    .frame(maxWidth: 380, alignment: .leading)
+    .frame(maxWidth: 352, alignment: .leading)
     .modifier(Plate(inset: 12))
+    .cueClear()
     // where the verdict stands (WideLayout.verdictBand upright, captionRoom on its side):
     // under the header, clear of the minimap, the tray and the meter
-    .frame(width: cueRoom.width, alignment: .topLeading)
-    .offset(x: cueRoom.minX, y: cueRoom.minY)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .modifier(CuePlace(room: cueRoom.box, foot: cueRoom.foot, height: screen.size.height))
+    .ignoresSafeArea() // cueRoom is the whole screen's
     .allowsHitTesting(false)
     .transition(.opacity)
     .accessibilityElement(children: .combine)
@@ -1250,43 +1223,98 @@ struct MatchScreen: View {
     }
   }
 
-  /// The hand-off cue's room: the verdict's band (the web's verdictBox).
-  private var cueRoom: CGRect {
-    let size = screen.size, safe = screen.safe
-    if !screen.wide {
-      return WideLayout.verdictBand(
-        size: size, safe: safe, headerBottom: model.headerBottom ?? (safe.top + 66), aimTop: nil)
+  /// "Over to X" as the baton passes inside a team, in the hand-off cue's place and time.
+  private func passCue(_ c: MatchNeed.Pass) -> some View {
+    let words = HandoffWords.pass(c)
+    return VStack(alignment: .leading, spacing: 4) {
+      Text(c.team.uppercased()).labelStyle()
+      Text(words.title).cardTitle(28).lineLimit(1).minimumScaleFactor(0.6)
+      Text(words.line).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
     }
-    let meter = model.meter.layout(
-      bounds: CGRect(origin: .zero, size: size),
-      safe: UIEdgeInsets(top: safe.top, left: safe.left, bottom: safe.bottom, right: safe.right))
-    let tray: CGFloat = model.emoteMay ? WideLayout.trayWidth : 0
-    return WideLayout.captionRoom(size: size, safe: safe, trayWidth: tray, meter: meter, side: model.meter.side)
-  }
-
-  /// Someone else's turn, while this device watches (`OnlinePitch.watchHandoff`): the
-  /// handoff card's words as a banner under the rail for 2.5 s, so their dial shows
-  /// beneath it. Touches go through to the pitch.
-  private func watchBanner(_ c: MatchNeed.Handoff) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(gameText("TURN \(c.turn)")).font(.caption.bold()).tracking(1.5)
-      if let kid = HandoffWords.kid(pitch.need) { Text(kid).font(.subheadline.bold()) }
-      Text(SeatWords.shown(c.toName, level: c.throwerLevel ?? model.botLevel)).font(displayFont(30))
-      if let took = c.took, let from = c.fromName.map({ SeatWords.shown($0, level: model.botLevel) }) {
-        Text(gameText("\(from) took \(took.field) field and \(took.base) base kubbs.")).font(.subheadline)
-      }
-      Text(HandoffWords.throwLine(c, watcher: true)).font(.subheadline)
-      if let first = SeatWords.handoffFirst(thrower: c.thrower, cpu: c.throwerCpu, level: c.throwerLevel) {
-        Text(first).font(bodyFont(16, relativeTo: .callout)).foregroundStyle(Color.woodMuted)
-      }
-    }
-    .frame(maxWidth: 330, alignment: .leading)
+    .frame(maxWidth: 352, alignment: .leading)
     .modifier(Plate(inset: 12))
-    .padding(.top, screen.wide ? 64 : 78)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .cueClear()
+    .modifier(CuePlace(room: cueRoom.box, foot: cueRoom.foot, height: screen.size.height))
+    .ignoresSafeArea() // cueRoom is the whole screen's
     .allowsHitTesting(false)
     .transition(.opacity)
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("pass")
+    .task(id: words.line) {
+      guard UIAccessibility.isVoiceOverRunning else { return }
+      AccessibilityNotification.Announcement("\(words.title). \(words.line)").post()
+    }
+  }
+
+  /// Whose raise or punishment kubb it is, by hand between two people, as the hand-off's cue
+  /// (the web's "settle").
+  private func settleCue(_ c: MatchNeed.Settle, _ n: MatchNeed) -> some View {
+    let own = !(model.online != nil && !pitch.acceptsInput)
+    let title = HandoffWords.title(name: c.toName, own: own), line = HandoffWords.line(c, kind: n.kind)
+    return VStack(alignment: .leading, spacing: 4) {
+      if let kid = HandoffWords.kid(n) { Text(kid).labelStyle().fixedSize(horizontal: false, vertical: true) }
+      Text(title).cardTitle(28).lineLimit(1).minimumScaleFactor(0.6)
+      Text(line).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: 352, alignment: .leading)
+    .modifier(Plate(inset: 12))
+    .modifier(CuePlace(room: cueRoom.box, foot: cueRoom.foot, height: screen.size.height))
+    .ignoresSafeArea() // cueRoom is the whole screen's
+    .allowsHitTesting(false)
+    .transition(.opacity)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("settle")
+    .task(id: title + line) {
+      guard UIAccessibility.isVoiceOverRunning else { return }
+      AccessibilityNotification.Announcement("\(title). \(line)").post()
+    }
+  }
+
+  /// The hand-off cue's room, the verdict's (the web's verdictBox): under the header
+  /// upright, beside it on a wide screen, and at the pitch's foot where a phone on its side
+  /// has no room there.
+  private var cueRoom: (box: CGRect, foot: Bool) {
+    let size = screen.size, safe = screen.safe
+    if !screen.wide {
+      return (WideLayout.verdictBand(
+        size: size, safe: safe, headerBottom: model.headerBottom ?? (safe.top + 66), aimTop: nil), false)
+    }
+    return model.wideLook(size: size, safe: safe, watch: pitch.watching && model.replay == nil).verdict(size: size)
+  }
+
+  /// The away line's room on a wide screen: under the turn card; on a phone on its side,
+  /// where that card stands at the pitch's foot, right of the header and under THROWER'S
+  /// VIEW, as the web's `.net`.
+  private var wideLines: CGRect {
+    let room = cueRoom
+    guard room.foot else {
+      return CGRect(x: room.box.minX, y: room.box.minY + 88, width: room.box.width, height: 0)
+    }
+    let head = model.wideLook(size: screen.size, safe: screen.safe, watch: true).header
+    let x = head.maxX + 12
+    return CGRect(
+      x: x, y: screen.safe.top + 66, width: max(0, screen.size.width - screen.safe.right - 12 - x), height: 0)
+  }
+
+  /// A cue of a title and one line, as the hand-off's: the throw to go's.
+  private func saidCue(_ title: String, _ line: String) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(title).cardTitle(28).lineLimit(1).minimumScaleFactor(0.6)
+      Text(line).font(bodyFont(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: 352, alignment: .leading)
+    .modifier(Plate(inset: 12))
+    .cueClear()
+    .modifier(CuePlace(room: cueRoom.box, foot: cueRoom.foot, height: screen.size.height))
+    .ignoresSafeArea() // cueRoom is the whole screen's
+    .allowsHitTesting(false)
+    .transition(.opacity)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("togo")
+    .task(id: title + line) {
+      guard UIAccessibility.isVoiceOverRunning else { return }
+      AccessibilityNotification.Announcement("\(title). \(line)").post()
+    }
   }
 
   /// The end card (the MatchEnd board, EndCard.swift): the head, the result, the sides
@@ -1296,7 +1324,7 @@ struct MatchScreen: View {
     EndCard(
       model: model, need: n, sides: endSides(n),
       // a shared match opened by its code is nobody's Backyard
-      head: model.online != nil ? endHead : model.sealed == nil ? EndWords.backyard : nil,
+      head: online != nil ? endHead : sealed == nil ? EndWords.backyard : nil,
       follow: endFollow, onFollow: followPitch, open: openPerson
     ) {
       if let go = leaving {
@@ -1314,7 +1342,7 @@ struct MatchScreen: View {
       model.prepareShare()
       model.countMatchFinished()
       model.endOnlineGame(winner: w.winner)
-      if model.online == nil, model.sealed == nil, let found = model.save.finishedMatch() {
+      if online == nil, sealed == nil, let found = model.save.finishedMatch() {
         soloSides = EndSides.solo(start: found.start, name: model.playedName, face: myFace)
       }
       #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
@@ -1322,14 +1350,14 @@ struct MatchScreen: View {
         if ProcessInfo.processInfo.environment["ALERTS_ASK"] != nil { leaving = {} }
       #endif
     }
-    .task(id: model.online?.link.code) { await lookAtPitch() }
+    .task(id: online?.link.code) { await lookAtPitch() }
   }
 
   /// The end card's sides: the pitch's members, a shared match's own teams (nobody is
   /// you; Codex on #261), or your Backyard game's start.
   private func endSides(_ n: MatchNeed) -> EndSides {
-    if let online = model.online { return online.endSides() }
-    if model.sealed != nil { return EndSides.watched(teams: n.teams) }
+    if let online { return online.endSides() }
+    if sealed != nil { return EndSides.watched(teams: n.teams) }
     return soloSides ?? fallbackSides(n)
   }
 
@@ -1389,24 +1417,24 @@ struct MatchScreen: View {
   /// Pitch, else the pitch's name or tag; FOLLOW for a signed-in player on a lasting
   /// pitch they do not follow (never a house pitch, a Quick Pitch or one that faded).
   private func lookAtPitch() async {
-    guard let online = model.online else { return }
+    guard let online else { return }
     let code = online.link.code
     let title = online.pitchTitle
     var record: PitchRecord?
     if model.socialOn(.pitches), online.houseLevel == nil {
       record = (try? await model.account.api.pitchRecord(code: code)) ?? nil
     }
-    guard model.online?.link.code == code else { return }
+    guard self.online?.link.code == code else { return }
     endHead = record?.quick == true ? EndWords.quick : title
     guard model.account.signedIn, let record, !record.quick, record.faded == nil, title != nil,
       let list = try? await WatchCalls(send: model.account.api.sendCall).watching(),
-      model.online?.link.code == code
+      self.online?.link.code == code
     else { return }
     if !list.contains(where: { $0.code == code }) { endFollow = .offered }
   }
 
   private func followPitch() {
-    guard let code = model.online?.link.code else { return }
+    guard let code = online?.link.code else { return }
     endFollow = .sending
     Task {
       do {
@@ -1418,12 +1446,30 @@ struct MatchScreen: View {
     }
   }
 
+  @ViewBuilder private var lobbyButton: some View {
+    if let online, !online.observing {
+      Button { leave { model.runOnline { try await online.playAgain(false) } } } label: {
+        Text(EndWords.lobby).frame(maxWidth: .infinity)
+      }
+      .buttonStyle(WoodButton())
+      .accessibilityIdentifier("winner-lobby")
+    }
+  }
+
+  private var otherButton: some View {
+    Button { leave { model.otherGameOpen = true } } label: {
+      Text(gameText("Something else").uppercased()).frame(maxWidth: .infinity)
+    }
+    .buttonStyle(WoodButton())
+    .accessibilityIdentifier("winner-other")
+  }
+
   /// The foot (the web's end-foot): PLAY AGAIN the go across the card, 60 tall, then
   /// REPLAY and SHARE (and LOBBY on a pitch) side by side in equal columns under it; a
   /// watcher's line; HOME across the card last (web 3.1.25; Jamie, 2026-12-15: "there
   /// isn't an obvious way to get back to the main screen").
   private var endFoot: some View {
-    let lobby = model.online.flatMap { $0.observing ? nil : $0 }
+    let lobby = online.flatMap { $0.observing ? nil : $0 }
     return VStack(spacing: 10) {
       if let again = againAction {
         Button(action: again) {
@@ -1433,7 +1479,10 @@ struct MatchScreen: View {
         .lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityIdentifier("rematch")
       }
-      if replayAction != nil || shareAction != nil || lobby != nil {
+      // two by two where there are four, as the web's
+      let others = !model.groupGames.isEmpty
+      let four = others && replayAction != nil && shareAction != nil && lobby != nil
+      if replayAction != nil || shareAction != nil || lobby != nil || others {
         HStack(spacing: 10) {
           if let replay = replayAction {
             Button(action: replay) { Text(EndWords.replay).frame(maxWidth: .infinity) }
@@ -1445,27 +1494,15 @@ struct MatchScreen: View {
               .buttonStyle(WoodButton())
               .accessibilityIdentifier("winner-share")
           }
-          if let online = lobby {
-            Button { leave { model.runOnline { try await online.playAgain(false) } } } label: {
-              Text(EndWords.lobby).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(WoodButton())
-            .accessibilityIdentifier("winner-lobby")
-          }
+          if !four { lobbyButton; if others { otherButton } }
         }
+        if four { HStack(spacing: 10) { lobbyButton; otherButton } }
       }
-      if !model.groupGames.isEmpty {
-        Button { leave { model.otherGameOpen = true } } label: {
-          Text(gameText("Play something else")).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(WoodButton())
-        .accessibilityIdentifier("winner-other")
-      }
-      if let online = model.online, online.observing {
+      if let online, online.observing {
         Text(gameText("The players start the next game."))
           .font(bodyFont(15)).foregroundStyle(Color.woodMuted)
       }
-      Button { leave { model.home() } } label: { Text(EndWords.home).frame(maxWidth: .infinity) }
+      Button { leave { model.home() } } label: { BackLabel(EndWords.home).frame(maxWidth: .infinity) }
         .buttonStyle(WoodButton())
         .accessibilityIdentifier("end-home")
     }
@@ -1474,22 +1511,24 @@ struct MatchScreen: View {
   /// PLAY AGAIN: on a pitch every player's (the host's device starts the match); against
   /// bots back to the Backyard lobby; none for a watcher or a sealed pitch opened by its code.
   private var againAction: (() -> Void)? {
-    if let online = model.online {
+    if let online {
       return online.observing ? nil : { leave { model.runOnline { try await online.playAgain(true) } } }
     }
-    return model.sealed == nil ? { model.screen = .options } : nil
+    return sealed == nil ? { model.screen = .options } : nil
   }
 
-  /// REPLAY: against bots the match played again on this device (SoloReplay); on a pitch
-  /// the game just played, the web's replay in a Safari sheet; none for a sealed pitch
-  /// opened by its code (its link card has the replay).
+  /// REPLAY (ReplayBar.swift): against bots the match kept on this device; on a pitch the
+  /// game just played, and a shared match opened by its code, from what the api keeps.
   private var replayAction: (() -> Void)? {
-    if let online = model.online {
+    if let online {
       guard let n = online.controller.matchNumber else { return nil }
       let code = online.link.code
       return { model.openGame(code: code, n: n) }
     }
-    return model.sealed == nil ? { model.openReplay() } : nil
+    if let sealed {
+      return sealed.kept.map { kept in { model.openKept(kept, link: sealed.match.map { PitchLink.gameURL(code: sealed.code, n: $0.n) }) } }
+    }
+    return { model.openReplay() }
   }
 
   /// Leaves the winner card, through the alerts ask the first time it is due.
@@ -1503,7 +1542,7 @@ struct MatchScreen: View {
   /// answer carries on to where the player was going.
   private func alertsAsk(_ go: @escaping () -> Void) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      Text(WatchWords.askTitle(pitch: model.online?.pitchName)).cardTitle(28)
+      Text(WatchWords.askTitle(pitch: online?.pitchName)).cardTitle(28)
       Text(WatchWords.askBody(device: LobbyFollowToggle.device))
         .font(bodyFont(16)).fixedSize(horizontal: false, vertical: true)
       HStack(spacing: 12) {
@@ -1542,12 +1581,252 @@ struct MatchScreen: View {
   /// build has no reels to switch off. A Kid match (a kept one from before 2.1) has none:
   /// `prepareShare` makes no share for it.
   private var shareAction: (() -> Void)? {
-    if let sealed = model.sealed { return { model.openLink(code: sealed.code, match: sealed.match) } }
-    if model.online == nil, model.share != nil, model.isOn(.share) { return model.openShare }
+    if let sealed { return { model.openLink(code: sealed.code, match: sealed.match) } }
+    if online == nil, model.share != nil, model.isOn(.share) { return model.openShare }
     if let code = model.onlineLinkCode {
-      return { model.openLink(code: code, match: model.online?.controller.finishedReplay) }
+      return { model.openLink(code: code, match: online?.controller.finishedReplay) }
     }
     return nil
+  }
+}
+
+/// A kubb a game mode asks this player to put down (the web's placePanel). It slides along the
+/// free stretches only, so there is never a wrong spot to explain.
+struct PlaceOnePanel: View {
+  let team: String, left: Int, bar: Bool
+  let place: () -> Void
+  var body: some View {
+    Group {
+      if bar {
+        HStack(spacing: 12) { words.frame(maxWidth: .infinity, alignment: .leading); button.fixedSize() }
+          .padding(.horizontal, 12).padding(.top, 5).padding(.bottom, 6)
+      } else {
+        VStack(alignment: .leading, spacing: 8) { words; button.frame(maxWidth: .infinity, alignment: .trailing) }
+          .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 12)
+      }
+    }
+    .modifier(Plate(inset: 0))
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("hand.placing")
+  }
+  private var words: some View {
+    let who = team.uppercased()
+    return VStack(alignment: .leading, spacing: 2) {
+      Text(left > 1 ? gameText("\(who)  \(left) KUBBS TO PLACE") : gameText("\(who)  ONE KUBB TO PLACE"))
+        .labelStyle().foregroundStyle(Color.woodMuted)
+      Text(gameText("Drag or tap along your baseline. It can’t touch another kubb."))
+        .font(bodyFont(16, .bold, relativeTo: .subheadline))
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+  private var button: some View {
+    Button(gameText("PLACE IT"), action: place).buttonStyle(WoodButton(accent: true)).accessibilityIdentifier("hand.place")
+  }
+}
+
+/// The raising panel, and the punishment kubb's: whose kubb, the automatic choices, and what
+/// a finger does on the pitch. Kubb's match and every mode's raise with it.
+struct PlacingPanel: View {
+  let pitch: PitchSession
+  let n: MatchNeed
+  /// One row along the foot (WideLayout.bar), on a phone on its side.
+  var bar = false
+  /// Runs a button, showing what went wrong.
+  let perform: (() throws -> Void) -> Void
+
+  var body: some View { if bar { strip } else { panel } }
+
+  private var panel: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: 2) {
+        HStack {
+          // whole beside THROWER'S VIEW, on a second line where the name is long
+          Text(title).labelStyle().foregroundStyle(Color.woodMuted).fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: 8)
+          throwerViewButton.fixedSize()
+        }
+        words
+        if let why = barWhy(n) { reason(why).padding(.top, 4) }
+      }
+      placementButtons(n, gap: 8)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 12)
+    .modifier(Plate(inset: 0))
+    .frame(maxWidth: 520)
+  }
+
+  /// A phone on its side (WideLayout.bar, the web's game.css .panel): the kicker
+  /// on the first row with a refused spot's reason beside it, the words under it,
+  /// the buttons in one row at the right across both rows. It covers grass only:
+  /// the scene keeps its lowest working point 8 pt above it (WideLayout.stillLift).
+  private var strip: some View {
+    HStack(alignment: .center, spacing: 12) {
+      VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .center, spacing: 8) {
+          // (on two lines where the name is long, as the web's kicker)
+          Text(title).labelStyle().foregroundStyle(Color.woodMuted).fixedSize(horizontal: false, vertical: true)
+          throwerViewButton.fixedSize()
+          Spacer(minLength: 0)
+          if let why = barWhy(n) { reason(why) }
+        }
+        words
+      }
+      placementButtons(n, gap: 8, spread: false).fixedSize()
+    }
+    .padding(.horizontal, 12).padding(.top, 5).padding(.bottom, 6)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .modifier(Plate(inset: 0))
+  }
+
+  private var title: String {
+    let who = SeatWords.shown(n.team ?? "", level: nil).uppercased(), k = n.n ?? 1, of = n.of ?? 1
+    return n.kind == "raise" ? gameText("\(who)  RAISE \(k) OF \(of)") : gameText("\(who)  PUNISHMENT KUBB \(k) OF \(of)")
+  }
+
+  private func reason(_ why: String) -> some View {
+    Text(why).font(displayFont(15)).foregroundStyle(Color(skin.onWarn)).lineLimit(1)
+      .padding(.horizontal, 8).padding(.vertical, 1)
+      .background(Color(skin.warn), in: RoundedRectangle(cornerRadius: 3))
+  }
+
+  private func say(_ text: String) -> some View {
+    Text(text).font(bodyFont(16, .bold, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
+  }
+
+  @ViewBuilder private var throwerViewButton: some View {
+    if !raisingAuto && pitch.canTurnRaiseView {
+      Button(gameText("THROWER’S VIEW")) { perform { try pitch.turnRaiseView() } }
+        .buttonStyle(WoodButton(accent: pitch.raiseFromThrower))
+        .accessibilityValue(pitch.raiseFromThrower ? gameText("On") : gameText("Off"))
+    }
+  }
+
+  private var raisingAuto: Bool { pitch.raiseAutomatically || pitch.raisingRest }
+
+  /// The bar's reason chip: a refused spot (punishment) or a refused end (raise).
+  private func barWhy(_ n: MatchNeed) -> String? {
+    if n.kind == "punish" { return pitch.placement?.ok == false ? pitch.placement?.label.map(ScreenWords.shared.label) : nil }
+    return raisingAuto ? nil : pitch.placement?.label.map(ScreenWords.shared.label)
+  }
+
+  @ViewBuilder private var words: some View {
+    if n.kind == "punish" {
+      say(gameText("Drag or tap a spot in your half, clear of the circles."))
+    } else if raisingAuto {
+      say(
+        pitch.raiseAutomatically
+          ? gameText("Raising automatically for the rest of the game.") : gameText("Raising the rest automatically.")
+      )
+    } else {
+      // The kubb on the pitch is the control (RaiseTouch): END 1 and END 2 stay for
+      // VoiceOver only, as actions on this text, which names the end on each side.
+      let ends = pitch.raiseEndNames()
+      let others = pitch.otherLyingNames()
+      #if targetEnvironment(macCatalyst)
+      let how = others.isEmpty
+        ? gameText("Click the kubb to stand it up, nearer the end it should stand on.")
+        : gameText("Click any kubb to stand it up, nearer the end it should stand on.")
+      #else
+      let how = others.isEmpty
+        ? gameText("Touch the kubb or drag it to the end to stand it on.")
+        : gameText("Pick any kubb. Touch it or drag it to the end to stand it on.")
+      #endif
+      say(how)
+        .accessibilityLabel(
+          gameText("A kubb lying, to be stood up: \(ends.map(\.name).joined(separator: ", ")). Tap the kubb nearer the end to stand it on, or use the actions.")
+        )
+        .accessibilityActions {
+          ForEach(ends.filter(\.ok), id: \.index) { e in
+            Button(gameText("Stand it on \(e.name)")) { perform { try pitch.raise(end: e.which) } }
+          }
+          ForEach(others, id: \.id) { o in
+            Button(gameText("Pick \(o.name)")) { perform { try pitch.pickLying(id: o.id) } }
+          }
+        }
+    }
+  }
+
+  /// The raise and punishment panel's buttons (the 1.0 design's two-slot rule): the
+  /// automatic choices plain at the left (AUTO and AUTO ALL; BY HAND and REST OF GAME),
+  /// the one confirming action go at the right (PLACE IT), in every state. A state with
+  /// nothing for a slot leaves it empty. `gap`: 6 pt on the panel, 8 in the bar (the
+  /// web's .panel .row); `spread`: the panel's row spans its width, the slots at its
+  /// ends.
+  @ViewBuilder private func placementButtons(_ n: MatchNeed, gap: CGFloat = 6, spread: Bool = true) -> some View {
+    HStack(spacing: gap) {
+      if spread {
+        // onto a second line where a language's words are long (the web's .panel-auto)
+        FlowRow(spacing: gap) { automatic(n) }.buttonStyle(WoodButton())
+        Spacer(minLength: 0)
+      } else {
+        HStack(spacing: gap) { automatic(n) }.buttonStyle(WoodButton())
+      }
+      confirming(n)
+    }
+  }
+
+  /// The left slot: the automatic choices, plain.
+  @ViewBuilder private func automatic(_ n: MatchNeed) -> some View {
+    if n.kind == "punish" {
+      EmptyView()
+    } else if raisingAuto {
+      Button(gameText("BY HAND")) { perform { pitch.raiseByHand() } }
+        .accessibilityHint(gameText("Choose the end for each kubb again"))
+      if !pitch.raiseAutomatically {
+        Button(gameText("REST OF GAME")) { perform { pitch.raiseAutomatically = true } }
+          .accessibilityHint(gameText("Raise every kubb automatically for the rest of this match"))
+      }
+    } else {
+      Button(gameText("AUTO")) { perform { try pitch.raiseWatched() } }
+        .accessibilityHint(gameText("Stand this kubb on the end the game chooses"))
+      if (n.n ?? 1) < (n.of ?? 1) {
+        Button { perform { pitch.raiseRest() } } label: {
+          Text(gameText("AUTO ALL")).lineLimit(1).fixedSize()
+        }
+        .accessibilityHint(gameText("Stand this kubb and the rest of this turn's on the ends the game chooses"))
+      }
+      Button { perform { pitch.raiseAutomatically = true } } label: {
+        Text(gameText("REST OF GAME")).lineLimit(1).fixedSize()
+      }
+      .accessibilityHint(gameText("Raise every kubb automatically for the rest of this match"))
+    }
+  }
+
+  /// The right slot: the one confirming action, go. A raise by hand is confirmed on the
+  /// kubb itself (RaiseTouch), so it has none.
+  @ViewBuilder private func confirming(_ n: MatchNeed) -> some View {
+    if n.kind == "punish" {
+      Button(gameText("PLACE IT")) { perform { try pitch.placePunishment() } }
+        .buttonStyle(WoodButton(accent: true)).disabled(pitch.placement?.ok != true)
+    }
+  }
+}
+
+/// The computer's turn against the computer (engine 1.4.0, `CpuSpeed`): the speed it is
+/// watched at, 1x, 2x or 4x, a tap moving to the next and the choice kept for every turn
+/// and match after, and the skip to the person's next throw (the engine's `cpuPlay`).
+/// Both plain, 48 pt; they stand where SKIP does. Every mode's too.
+struct BotButtons: View {
+  let pitch: PitchSession
+  @Binding var speed: Int
+  let skip: () -> Void
+  var body: some View {
+    HStack(spacing: 8) {
+      Button { speed = CpuSpeed.next(after: speed) } label: {
+        Text(CpuSpeed.label(speed)).monospacedDigit().frame(minWidth: 48)
+      }
+      .buttonStyle(WoodButton())
+      .accessibilityLabel(gameText("Bot's speed"))
+      .accessibilityValue(CpuSpeed.spoken(speed))
+      .accessibilityHint(gameText("Watch the bot's turn faster"))
+      Button(action: skip) {
+        Image(systemName: "forward.end.fill").font(.system(size: 20, weight: .bold)).frame(minWidth: 48)
+      }
+      .buttonStyle(WoodButton())
+      .accessibilityLabel(gameText("Skip the bot's turn"))
+      .accessibilityIdentifier("hand.skipBot")
+    }
   }
 }
 
@@ -1557,11 +1836,26 @@ struct MatchScreen: View {
 struct RaisingSetting: View {
   @Bindable var model: GameModel
   var body: some View {
-    if model.pitch?.raiseSeen == true {
+    if let pitch = model.pitch, model.bots == nil, model.replay == nil, !pitch.watching {
+      RaisingRow(pitch: pitch, value: $model.raiseAutomatically)
+    }
+  }
+}
+
+/// Shown where the match raises by hand, and once this device has raised (the web's menu.js).
+struct RaisingRow: View {
+  let pitch: PitchSession
+  @Binding var value: Bool
+  /// Nil until the match has been asked.
+  @State private var byHand: Bool?
+  var body: some View {
+    if byHand == nil {
+      Color.clear.frame(height: 0).onAppear { byHand = pitch.raisesByHand() }
+    } else if pitch.need?.kind != "over", byHand == true || pitch.raiseSeen {
       FormRow(gameText("Raising")) { full in
         Segmented(
           label: gameText("Raising"), choices: [(false, gameText("By hand")), (true, gameText("Automatic"))],
-          value: $model.raiseAutomatically, full: full)
+          value: $value, full: full)
       }
     }
   }
@@ -1578,32 +1872,52 @@ extension View {
 /// `0.2 (0.8.1)`, then the build number and any older engine this build also plays.
 struct VersionFooter: View {
   let label: VersionLabel
+  /// A match's menu says the version alone (the web's); Settings its detail too.
+  var brief = false
   var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text("Throwing Wood \(label.text)")
-      ForEach(label.detail, id: \.self) { Text($0) }
+    VStack(spacing: 2) {
+      Text(label.text)
+      ForEach(brief ? [] : label.detail, id: \.self) { Text($0) }
     }
-    .font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
+    .frame(maxWidth: .infinity)
+    .font(bodyFont(14, .semibold, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
     .accessibilityElement(children: .combine)
   }
 }
 
 /// The watcher's free camera controls (the web's watch-view.js): RESET VIEW low on the
-/// left once the view has moved, and the hint until the first move or 8 s. Nothing is
-/// stored.
+/// left once the view has moved, and in its place the hint until the first move or 8 s.
+/// Nothing is stored.
 private struct FreeViewControls: View {
   let model: GameModel, pitch: PitchSession, revision: Int
   @Environment(\.screenGeometry) private var screen
-  @State private var hintOver = false
+  /// Said once for a pitch, also when this view comes and goes round a raise.
+  private var hintOver: Bool { model.lookedAround == ObjectIdentifier(pitch) }
+  private static var hint: String {
+    #if targetEnvironment(macCatalyst)
+    gameText("Drag to look around. Scroll to zoom.")
+    #else
+    gameText("Drag to look around. Pinch to zoom.")
+    #endif
+  }
+  /// A replay's bar has the foot: under the strip there (the web's `.replaying .cam-bar`).
+  private var atTop: Bool { model.replay != nil }
+  /// Wide: under both status pills, which stand one over the other below the header.
+  private var top: CGFloat {
+    screen.wide ? screen.safe.top + 146 : (model.headerBottom ?? screen.safe.top + 92) + 10
+  }
   var body: some View {
     let safe = screen.safe
-    ZStack(alignment: .bottomLeading) {
-      Color.clear
-      if !hintOver && !pitch.freeCamera.touched {
-        Text(gameText("Drag to look around. Pinch to zoom."))
-          .font(bodyFont(14, .bold, relativeTo: .footnote)).modifier(Plate(inset: 6))
-          .frame(maxWidth: .infinity)
-          .padding(.bottom, safe.bottom + 64)
+    ZStack(alignment: atTop ? .topLeading : .bottomLeading) {
+      // (a result stands in the same place)
+      if !hintOver && !pitch.freeCamera.touched && model.result == nil {
+        Text(Self.hint)
+          .font(bodyFont(14, .bold, relativeTo: .footnote)).tracking(0.7).foregroundStyle(Color.woodInk)
+          .padding(.horizontal, 10).padding(.vertical, 5)
+          .background(Color.woodPaper, in: RoundedRectangle(cornerRadius: 4))
+          .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: 2))
+          .padding(.leading, safe.left + 12)
+          .padding(atTop ? .top : .bottom, atTop ? top : safe.bottom + 12)
           .allowsHitTesting(false)
           .transition(.opacity)
       }
@@ -1611,17 +1925,22 @@ private struct FreeViewControls: View {
         Button(gameText("RESET VIEW")) {
           model.perform { pitch.resetView(reduced: UIAccessibility.isReduceMotionEnabled) }
         }
-        .buttonStyle(WoodButton())
+        .buttonStyle(WoodButton(side: 11, size: 17))
         .accessibilityHint(gameText("Back to the view of the whole pitch"))
         .padding(.leading, safe.left + 12)
-        .padding(.bottom, safe.bottom + 12)
+        .padding(atTop ? .top : .bottom, atTop ? top : safe.bottom + 12)
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: atTop ? .topLeading : .bottomLeading)
     .ignoresSafeArea()
     .task {
-      do { try await Task.sleep(for: .seconds(FreeCam.hintTime)) } catch { return }
-      withAnimation { hintOver = true }
+      // each throw takes this view away and brings it back: the time counts from the first
+      let id = ObjectIdentifier(pitch)
+      let since = model.lookHintSince.flatMap { $0.pitch == id ? $0.at : nil } ?? .now
+      model.lookHintSince = (id, since)
+      let left = FreeCam.hintTime + since.timeIntervalSinceNow
+      if left > 0 { do { try await Task.sleep(for: .seconds(left)) } catch { return } }
+      withAnimation { model.lookedAround = ObjectIdentifier(pitch) }
     }
   }
 }
@@ -1646,12 +1965,26 @@ final class RosterCache {
 struct AwayLine: View {
   let text: String
   var body: some View {
-    Text(text).font(bodyFont(13, .bold)).foregroundStyle(Color.woodInk)
+    Text(text).font(bodyFont(14, .heavy)).tracking(0.7).foregroundStyle(Color.woodInk)
+      .multilineTextAlignment(.center)
       .fixedSize(horizontal: false, vertical: true)
-      .padding(.horizontal, 10).padding(.vertical, 6)
-      .background(RoundedRectangle(cornerRadius: 6).fill(Color.woodPaper))
-      .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.woodInk, lineWidth: 2))
+      .padding(.horizontal, 12).padding(.vertical, 5)
+      .background(RoundedRectangle(cornerRadius: 4).fill(Color.woodPaper))
+      .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.woodInk, lineWidth: 2))
       .accessibilityIdentifier("away-line")
       .accessibilityAddTraits(.updatesFrequently)
+  }
+}
+
+/// A cue card in its room: centred across it (the web's `.card-layer > .cue`), its top at
+/// the room's, or its foot at the room's foot.
+private struct CuePlace: ViewModifier {
+  let room: CGRect, foot: Bool, height: CGFloat
+  func body(content: Content) -> some View {
+    content
+      .frame(width: room.width)
+      .padding(.leading, room.minX)
+      .padding(foot ? .bottom : .top, foot ? max(0, height - room.maxY) : room.minY)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: foot ? .bottomLeading : .topLeading)
   }
 }

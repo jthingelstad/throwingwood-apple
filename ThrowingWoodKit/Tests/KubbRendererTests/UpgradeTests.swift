@@ -39,7 +39,7 @@ import Testing
       #expect(host["scene"] == "mars" && host["raising"] == "auto")
       #expect(DeviceMemberIDStore(defaults: d).load() == "p_upgrade")
       // they have thrown: home shows them the modes, and the hand starts at their throw
-      #expect(HandMilestones(defaults: d) { _ in }.begun)
+      #expect(HandMilestones(defaults: d) { _ in }.played)
       let hand = try HandGame(
         appVersion: "4.0.0", defaults: d, directory: URL.temporaryDirectory.appending(path: "unused"))
       #expect(hand.level == "hard")

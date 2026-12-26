@@ -21,13 +21,11 @@ import UIKit
     case home, options, practice, match, menu, sheet, onlineEntry, join, pitch, report, invalidLink,
       link, share, sealed, settings, howTo, practiceMenu, display,
       /// 3.0: the making card, before a pitch is made through the api (MakePitch.swift)
-      makePitch,
-      /// 3.1: a finished match against the bots played again (SoloReplayBar.swift)
-      replay
+      makePitch
 
     var keepsEndCard: Bool {
       switch self {
-      case .match, .menu, .sheet, .settings, .share, .link, .report, .replay: true
+      case .match, .menu, .sheet, .settings, .share, .link, .report: true
       default: false
       }
     }
@@ -45,9 +43,15 @@ import UIKit
   let feedback = GameFeedback()
   let meter = MeterPlace()
   let offline: PitchSession?
-  var pitch: PitchSession? { replay?.board ?? online?.board ?? sealed?.board ?? offline }
-  /// REPLAY's board while a finished match against the bots plays again (SoloReplay).
-  var replay: SoloReplay?
+  var pitch: PitchSession? { replay?.board ?? online?.board ?? sealed?.board ?? bots?.board ?? offline }
+  /// A finished match playing again over whatever is under it (ReplayBar.swift), where it
+  /// was opened, and why one could not.
+  var replay: SoloReplay? { didSet { syncLocalEmotes() } }
+  var replayPlace: ReplayPlace?
+  var replayRefusal: ReplayRefusal?
+  var replayLoading = false
+  /// This pitch's games are open over its lobby: a replay opened there comes back to them.
+  var gamesOpen = false
   var online: OnlinePitch? { didSet { syncLocalEmotes() } }
   var onlineRevision = 0
   /// The Emotes picker open over a match (Emotes.swift; 3.0).
@@ -80,8 +84,6 @@ import UIKit
   @ObservationIgnored weak var playedLive: OnlinePitch?
   /// A guest's Backyard games going to the account (BadgeMoment.swift `sendGuestGames`).
   @ObservationIgnored var guestSending: [String: Task<Int, Never>] = [:]
-  /// One game's replay, the web's, in a Safari sheet (OnlineGamesKeep.swift).
-  var webReplay: WebReplay?
   var report: PitchReport?
   var reportReturn = Screen.match
   /// SHARE's link card for a finished match (LinkCard.swift), and where BACK goes.
@@ -94,16 +96,27 @@ import UIKit
   /// A shared match opened by its code (a sealed pitch, ShareCard.swift): shown from its
   /// kept replay on a session of its own, never joined.
   var sealed: SealedPitch? { didSet { syncLocalEmotes() } }
+  /// The bots playing each other (WatchBots.swift).
+  var bots: BotsMatch? { didSet { syncLocalEmotes() } }
+  /// The view a watcher has, of the bots or of a match on a pitch, kept on the device (the
+  /// web's "watchView" pref): the button on the pitch, MENU's View and the V key.
+  var watchWide = UserDefaults.standard.string(forKey: "watchView") != "thrower" {
+    didSet { UserDefaults.standard.set(watchWide ? "wide" : "thrower", forKey: "watchView") }
+  }
   /// The header's foot on an upright screen (window points; MatchScreen measures it, a
   /// larger text size grows it): the minimap hangs under its right end.
   var headerBottom: CGFloat?
+  /// The pitch whose look-around line has been said (FreeViewControls).
+  var lookedAround: ObjectIdentifier?
+  /// When that hint first showed for a pitch: its time runs on while the view comes and goes.
+  @ObservationIgnored var lookHintSince: (pitch: ObjectIdentifier, at: Date)?
   /// The score strip's height on a wide screen (MatchScreen measures it): it places the
   /// parts under it (MatchLook.wide).
   var stripHeight: CGFloat?
   /// The wide screen's parts (the rail, the strip, the minimap): MatchLook.wide for the
   /// meter's side and the strip as measured.
-  func wideLook(size: CGSize, safe: ScreenInsets, corner: Bool = false) -> MatchLook.Wide {
-    MatchLook.wide(size: size, safe: safe, side: meter.side, stripHeight: stripHeight, corner: corner)
+  func wideLook(size: CGSize, safe: ScreenInsets, corner: Bool = false, watch: Bool = false) -> MatchLook.Wide {
+    MatchLook.wide(size: size, safe: safe, side: meter.side, stripHeight: stripHeight, corner: corner, watch: watch)
   }
   /// The THROW button's frame (window points): in the throw tray upright, in the rail on
   /// its side. The board draws it and VoiceOver reads it here.
@@ -125,7 +138,7 @@ import UIKit
   /// the pitch server, the feature switches and the announcement. Nil until a file is read.
   var settings: RemoteSettings? {
     didSet {
-      announcement = ClosedAnnouncements.shown(settings?.announcement)
+      announcement = ClosedAnnouncements.shown(Self.reviewAnnouncement ?? settings?.announcement)
       let on = socialOn(.accounts)
       if account.isOn != on {
         account.isOn = on
@@ -134,6 +147,8 @@ import UIKit
       syncEmotes()
     }
   }
+  /// Asks for the settings file again while none was ever read (UpdateCards.swift).
+  @ObservationIgnored var firstSettings: Task<Void, Never>?
   /// The device's sign-in (Account.swift; 2.1), shown only while `social.accounts` is on.
   private static func sessionStore() -> any AccountSessionStore {
     #if DEBUG && targetEnvironment(macCatalyst)
@@ -190,11 +205,19 @@ import UIKit
   var accountSheet: AccountSheet?
   /// SIGN OUT EVERYWHERE that failed after this device was signed out: said under SIGN
   /// IN until the next sign-in (Codex on #252).
-  var signOutAllFailed: String?
+  var accountSaid: String?
   /// Who waits on `signIn()`, told when the account cards close.
   @ObservationIgnored var signInWaiters: [CheckedContinuation<Bool, Never>] = []
   /// The file's announcement, unless this player closed that exact line (HomeAnnouncement).
   var announcement: String?
+  /// The review pictures' announcement (`ANNOUNCEMENT_REVIEW`), with no file read.
+  private static var reviewAnnouncement: String? {
+    #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
+      ProcessInfo.processInfo.environment["ANNOUNCEMENT_REVIEW"]
+    #else
+      nil
+    #endif
+  }
   func closeAnnouncement() {
     guard let announcement else { return }
     ClosedAnnouncements.close(announcement)
@@ -220,41 +243,51 @@ import UIKit
   /// what is under way.
   func isOn(_ feature: RemoteFeature) -> Bool { settings?.isOn(feature) ?? true }
 
-  var modeLaunch: ModeLaunch?
+  var modeLaunch: ModeLaunch? { didSet { feedback.onPitch = feelsPitch } }
+  /// A pitch is what the screen shows: Kubb's own, or a mode's over whatever is under it.
+  var feelsPitch: Bool { screen.usesFeedback || modeLaunch != nil }
+  /// RESIGN was pressed in the menu, and its question stands in the menu's place.
+  var askingResign = false
+  /// The kept match's card stands in the Backyard lobby's place (KeptMatchCard).
+  var keptWaits = false
+  /// The mode Home shows (HomeModesView.swift).
+  let homeMode = HomeModePick.launched()
+  /// The modes' games for their Games tab (ModeGamesTab.swift), and the mode picked on Home
+  /// when it is an open one: Games stands in Pitches' place then (HomeShell keeps it).
+  let modeGames = ModeGames()
+  var gamesMode: String?
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
-    begun: { HandMilestones.shared.begun })
-  private var linkTask: Task<Void, Never>?
+    before: { HandMilestones.shared.played })
+  var linkTask: Task<Void, Never>?
   var otherGameOpen = false
   private(set) var takingGroup = false
   private(set) var waitingForGroup = false
 
   /// Everyone who was on the pitch may follow an invitation. Only its
-  /// current host, signed in, can offer a move, and never to a paused mode.
+  /// current host can offer a move, and never to a paused mode.
   var groupGames: [String] {
     _ = onlineRevision
-    guard let pitch = online, pitch.mayMove, account.account != nil,
-          !update.blocksOnline else { return [] }
-    return ModeAccess.modes.filter(modes.offers)
+    guard let pitch = online, pitch.mayMove, !update.blocksOnline else { return [] }
+    return modes.games()
   }
 
-  func takeGroup(_ id: String) {
-    guard let source = online, let owner = account.account?.id,
-          !takingGroup, groupGames.contains(id) else { return }
+  /// Takes everyone there; what went wrong, or nil.
+  func takeGroup(_ id: String) async -> String? {
+    guard let source = online, !takingGroup, groupGames.contains(id) else { return nil }
+    let owner = account.account?.id
     takingGroup = true
     linkTask?.cancel()
-    linkTask = Task {
-      defer { if online === source { takingGroup = false } }
-      do {
-        let destination = try await source.move(to: id, api: account.api)
-        guard !Task.isCancelled, online === source, account.account?.id == owner else { return }
-        receiveMove(destination)
-      } catch {
-        guard !Task.isCancelled, online === source, account.account?.id == owner else { return }
-        notice = (error as? PitchError)?.code == "slow-down"
-          ? gameText("You have made a lot of games just now. Try again in a while.")
-          : gameText("That did not work. Try again in a moment.")
-      }
+    defer { if online === source { takingGroup = false } }
+    do {
+      let destination = try await source.move(to: id, api: account.api)
+      guard online === source, account.account?.id == owner else { return nil }
+      receiveMove(destination)
+      return nil
+    } catch {
+      return (error as? PitchError)?.code == "slow-down"
+        ? gameText("You have made a lot of games just now. Try again in a while.")
+        : gameText("That did not work. Try again in a moment.")
     }
   }
 
@@ -262,9 +295,7 @@ import UIKit
   /// record first. A failed check leaves the original pitch intact.
   private func followMove(_ target: PitchMove?, from source: OnlinePitch) {
     guard online === source else { return }
-    guard let target, target.variant.map({ id in
-      account.account != nil && modes.offers(id)
-    }) != false else {
+    guard let target, target.variant.map(modes.offers) != false else {
       notice = gameText("The others went to play something else")
       return
     }
@@ -286,33 +317,56 @@ import UIKit
     guard !update.blocksOnline else { return }
     linkTask?.cancel()
     if online != nil { leaveOnline() }
-    welcomeCode = nil
     if let variant = target.variant {
       screen = .home
       showMode(variant, link: target.link)
       modeLaunch?.followingHost = true
+      modeLaunch?.late = target.late
+      modeLaunch?.welcomes = false
     } else {
       modeLaunch = nil
       enter(target.link, create: false, groupTries: target.link.observe ? 11 : 0)
     }
+    // brought along by the host: no visitor (the web's `broughtHere`)
+    welcomeCode = nil
   }
 
-  func showMode(_ id: String, link: PitchLink? = nil, after: (@MainActor () -> Void)? = nil) {
+  func showMode(_ id: String, link: PitchLink? = nil, friend: Bool = false, resume: String? = nil, replay: String? = nil, again: (code: String, n: Int)? = nil, after: (@MainActor () -> Void)? = nil) {
     guard link == nil || !update.blocksOnline else { screen = .onlineEntry; return }
     var lag: TimeInterval = 0
     #if targetEnvironment(macCatalyst)
     lag = mac.correction
     #endif
-    modeLaunch = ModeLaunch(variant: id, name: playedName, access: modes,
+    var launch = ModeLaunch(variant: id, name: playedName, access: modes,
       account: update.blocksOnline ? nil : account, socket: PitchConfiguration.server(from: settings),
       link: link, lag: lag) { [weak self] learned, wantsAccount in
         guard let self else { return }
+        let back = self.modeLaunch?.signedInTo
         self.modeLaunch = nil
+        // HOME is Home, whichever tab the game was opened from; a game looked at again goes back to Games
+        if replay == nil, again == nil, !learned { self.homeTab = .play }
         if learned { after?() }
+        // from a guest's end card, and back to the pitch it was on
         if wantsAccount {
-          Task { if await self.signInOrMakeProfile() { self.showMode(id, link: link) } }
+          Task { if await self.signIn() || back != nil { self.showMode(id, link: back) } }
         }
       }
+    launch.friend = friend
+    launch.welcomes = link?.observe == false && Self.firstVisit
+    launch.games = { [weak self] in
+      self?.modeLaunch = nil
+      self?.showTab(.games)
+    }
+    launch.resume = resume
+    launch.replay = replay
+    launch.again = again
+    modeLaunch = launch
+  }
+
+  /// How to throw, from the menu of a mode's game: over that game, which waits behind it.
+  func lesson(done: @escaping @MainActor () -> Void) -> ModeLaunch {
+    ModeLaunch(variant: "lesson", name: playedName, access: modes, account: account,
+               socket: PitchConfiguration.server(from: settings)) { _, _ in done() }
   }
 
   private func guideIfNeeded(then next: @escaping @MainActor () -> Void) -> Bool {
@@ -328,16 +382,14 @@ import UIKit
         if screen != .practice { emoteOpen = false }
       }
       syncLocalEmotes()
-      // leaving a replay any way at all (DONE, a pitch link or notification, an error,
-      // home) ends it, so the board shown is the screen's own (Codex on #309)
-      if oldValue == .replay, screen != .replay, let replay {
-        replay.close()
-        self.replay = nil
-      }
+      // leaving a replay any way at all (a pitch link or notification, an error, home)
+      // ends it, so the board shown is the screen's own (Codex on #309)
+      if replay != nil { leaveReplay() } else if screen != .pitch { gamesOpen = false }
+      if bots != nil { leaveBots() }
       // the end card's badge row stays through a visit to MENU, the score sheet, Settings,
       // a share (Codex on #261) or the match's REPLAY (Codex on #309); a new match drops it
       // (`dropMoment`), and so does leaving the game
-      if screen == .home || screen == .match, oldValue != screen { noteLeftGame() }
+      if screen == .home || screen == .match, oldValue != screen, replay == nil { noteLeftGame() }
       if !screen.keepsEndCard {
         endBadges = nil
         endChips = nil
@@ -345,7 +397,9 @@ import UIKit
       if !Self.offlineCandidate, screen == .home || screen == .onlineEntry, oldValue != .home && oldValue != .onlineEntry {
         checkForUpdate()
       }
-      feedback.onPitch = screen.usesFeedback
+      if screen != .menu { askingResign = false }
+      if screen != .options { keptWaits = false }
+      feedback.onPitch = feelsPitch
       syncNeighbours()
       countScreen()
     }
@@ -370,6 +424,9 @@ import UIKit
     default: false
     }
   }
+  /// A match or practice standing still under its menu, its sheet or another of its cards:
+  /// the pitch keeps the place it had on the screen, as the web's does.
+  var underCard: Bool { inMatch && screen != .practice && screen != .match }
   /// Opens, reopens or closes the neighbours to what the screen shows now: cheap enough to
   /// ask every frame (a new match's seed, the scene, the layout).
   func syncNeighbours() {
@@ -391,6 +448,9 @@ import UIKit
   var raiseNewsID = 0
   var raiseNews = ""
   var playing = false
+  /// A throw can be aimed now (`PitchSession.canAim`). What VoiceOver throws with follows it
+  /// (MeterReader): it can turn with neither `playing` nor `revision` turning.
+  private(set) var aims = false
   var slow = false
   /// "The king is in the way" shows (PitchSession.kingWarning, engine 1.13.0): read on
   /// every refresh, so the words come and go with the aim, and VoiceOver says them once
@@ -411,6 +471,7 @@ import UIKit
   /// match's. A shared match opened from its link (`sealed`) keeps no level this device
   /// reads, so its bot is "Bot", never this device's own setting (Codex on #212).
   var botLevel: String? {
+    if let replay { return replay.botLevel }
     if let online { return online.options["computer"] }
     return sealed == nil ? selections["computer"] : nil
   }
@@ -425,12 +486,21 @@ import UIKit
       // scene's own surface (a scene, its surface and its set are one unit)
       perform {
         try offline?.practice(scene: practiceScene, surface: practiceSurface, throw: throwLevel)
+        try offline?.aimAtEnd()
       }
     }
   }
   /// The throw's step while the ring runs, "power" or "release" (BoardView), nil
   /// otherwise: the emotes dim to `EmoteTune.swingDim` (the web's look-swing).
   var throwStep: String?
+  /// The batons thrown here that the pitch took, for a UI test to read (MatchReaders).
+  var batonsThrown = 0
+  /// The hand swings: ARC, TILT and Practice's buttons are away (the web's handLocked).
+  var handMoves: Bool { throwStep != nil && pitch?.throwsHand == true }
+  /// What the throw says over the pitch now (BoardView, ThrowTeacher), and the foot of
+  /// its plate while it shows.
+  var throwCue: ThrowTeacher.Cue?
+  var cueBottom: CGFloat?
   /// BoardView's THROW press, for VoiceOver's THROW button (MeterReader).
   @ObservationIgnored var throwPress: ((TimeInterval) -> Void)?
   /// THROW, the idle hint and How to throw all follow the current player's meter.
@@ -456,6 +526,7 @@ import UIKit
           else { return }
           self.perform {
             try offline.practice(scene: self.practiceScene, surface: self.practiceSurface, throw: self.throwLevel)
+            try offline.aimAtEnd()
           }
         }
       }
@@ -482,6 +553,7 @@ import UIKit
       {
         try offline.practice(scene: practiceScene, surface: practiceSurface, throw: throwLevel)
       }
+      try offline?.aimAtEnd()
       screen = .practice
       count(.practiceStarted)
       count(.scene(practiceScene))
@@ -644,7 +716,7 @@ import UIKit
       return
     }
     defer {
-      feedback.onPitch = screen.usesFeedback
+      feedback.onPitch = feelsPitch
       countScreen()
     }
     if Self.appleEnabled {
@@ -733,8 +805,8 @@ import UIKit
                 try replay.tick(1.0 / 30)
               }
               if mode == "replay" { replay.setPlaying(false) }
-              self.replay = replay
-              screen = .replay
+              // the match behind it, so its way back has a screen
+              showReplay(replay, link: nil)
             #endif
             return
           }
@@ -875,7 +947,7 @@ import UIKit
   /// going inactive or to the background (kubb-engine docs/CLIENTS.md "1.7.0: sliced
   /// throws", item 6). Leaving a match does it in the session itself (`practice`, `openMatch`).
   func finishFlights() {
-    if let online {
+    if let online, replay == nil {
       online.finishFlights()  // the board's and the pitch's, this device's own throw sent
     } else {
       perform { try pitch?.finishFlight() }
@@ -906,26 +978,28 @@ import UIKit
     // the match's tags, never a player's: the pitch's on a pitch, the kept solo match's
     // while its end card shows
     let kept = keptGame.flatMap { k in
-      online == nil && sealed == nil && momentFor == k.key && offline?.need?.kind == "over" ? k.tag : nil
+      online == nil && sealed == nil && bots == nil && replay == nil && momentFor == k.key && offline?.need?.kind == "over" ? k.tag : nil
     }
     detail.context.append(contentsOf: ErrorContext.matchTags(pitch: online?.pitchTag, game: kept))
     return detail
   }
   /// Where the player was, as the api's `mode` names it.
   var errorMode: ErrorMode {
+    if replay != nil { return .watch }
     if let online { return online.observing ? .observe : .pitch }
-    if sealed != nil { return .watch }
+    if sealed != nil || bots != nil { return .watch }
     switch screen {
     case .home: return .home
     case .settings: return .settings
     case .practice, .practiceMenu: return .practice
-    case .options, .match, .menu, .sheet, .share, .link, .howTo, .replay: return .solo
+    case .options, .match, .menu, .sheet, .share, .link, .howTo: return .solo
     default: return .other
     }
   }
   func refresh() {
     guard let pitch else { return }
     if playing != pitch.playing { playing = pitch.playing }
+    if aims != pitch.canAim { aims = pitch.canAim }
     if result != pitch.result { result = pitch.result }
     if let news = pitch.raiseNews, news.id != raiseNewsID {
       raiseNews = news.text
@@ -934,6 +1008,9 @@ import UIKit
     if slow != (pitch.playing && pitch.slow) { slow = pitch.playing && pitch.slow }
     if kingWarning != pitch.kingWarning { kingWarning = pitch.kingWarning }
     if revision != pitch.revision { revision = pitch.revision }
+    // the session is no observed thing: a scene picked in practice's menu changes the
+    // controls' colours here
+    SkinStore.shared.use(shownScene)
   }
   func enter(
     _ link: PitchLink, create: Bool, counted: Bool = true, made: PitchMade? = nil, madePin: String? = nil,
@@ -997,6 +1074,8 @@ import UIKit
       }
       pitch.changed = { [weak self, weak pitch] in
         guard let self, let pitch, online === pitch else { return }
+        // a replay plays on, and hears of it when it closes (`closeReplay`)
+        if replay != nil { return }
         if !pitch.mayMove { otherGameOpen = false }
         // As on web, a spectator can arrive before the players. Only a
         // moved watcher waits. Normal empty links keep the No game card.
@@ -1065,7 +1144,7 @@ import UIKit
       screen = .invalidLink
       return
     }
-    // one game's link (`#<n>`): its replay, never a join (OnlineGamesKeep.swift)
+    // one game's link (`#<n>`): its replay, never a join (ReplayBar.swift)
     if let n = PitchLink.game(in: text), !link.observe {
       modeLaunch = nil
       openGame(code: link.code, n: n)
@@ -1102,9 +1181,10 @@ import UIKit
             await account.settle()
           }
           guard !Task.isCancelled else { return }
-          if account.player == nil, !(await self.signIn()) { return }
-          guard !Task.isCancelled else { return }
           if online != nil { leaveOnline() }
+          // what was open here is left as by HOME, so the mode's own HOME comes out on Home
+          // and not in the Kubb match behind it; Home offers that match again
+          if screen != .home { home() }
           showMode(mode, link: link)
         }
       } catch {
@@ -1154,7 +1234,7 @@ import UIKit
       // the welcome's review picture (FIRST_VISIT=1)
       if ProcessInfo.processInfo.environment["FIRST_VISIT"] == "1" { return true }
     #endif
-    return UserDefaults.standard.integer(forKey: "pitch.throwsMade") == 0
+    return HandMilestones.shared.firstVisit
   }
   /// Join with a code (2.1.2, the Arriving board): the whole code or a pasted link
   /// (`JoinCode`), a pitch link as it is (an observer's, one game's); false when it reads
@@ -1243,7 +1323,7 @@ import UIKit
   private(set) var display: DisplayModel?
   /// Play online offers it on an iPad only (the owner, 2026-12-04: "bring the kiosk option
   /// to iPad so friends could use a spare iPad as the pitch display while they are playing").
-  var offersDisplay: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+  var offersDisplay: Bool { UIDevice.current.largeScreen }
 
   func openDisplay() {
     guard display == nil, offersDisplay else { return }
@@ -1266,9 +1346,25 @@ import UIKit
     refresh()
   }
 
+  /// HOME: Home itself, as the web's and Android's, not the tab a pitch was opened from.
+  /// A replay goes back to the games it was opened from.
   func home() {
+    if replay == nil { homeTab = .play }
+    back()
+  }
+  /// BACK: off the pitch, to the tab it was opened from.
+  func back() {
     feedback.silence()
-    if replay != nil { closeReplay() }
+    if replay != nil {
+      let from = replayPlace?.screen
+      dropReplay()
+      homePath = []
+      if from == .home {
+        screen = .home
+        refresh()
+        return
+      }
+    }
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       reviewPinGate = nil
       reviewGone = nil
@@ -1276,6 +1372,11 @@ import UIKit
     if sealed != nil {
       // the solo match behind it, if any, stays as it was
       sealed = nil
+      screen = .home
+      refresh()
+      return
+    }
+    if bots != nil {
       screen = .home
       refresh()
       return
@@ -1301,7 +1402,7 @@ import UIKit
     leftGame = (try? save.holdsUnfinished()) == true
     if screen == .home {
       UserDefaults.standard.set(leftGame, forKey: Self.leftGameKey)
-    } else if online == nil {
+    } else if online == nil, bots == nil {
       UserDefaults.standard.set(false, forKey: Self.leftGameKey)
     }
   }
@@ -1313,9 +1414,15 @@ import UIKit
       if let pitch, let text = try save.read(), !PitchSession.isKidMatch(text), try resumeKept(text, on: pitch) {
         screen = .match
       } else {
+        // nothing to carry on (an older engine's match was let go just now)
+        keptWaits = false
         screen = .options
       }
     }
+  }
+  /// A match still to finish is asked about first, over the Backyard: RESUME or NEW MATCH.
+  func askKept() {
+    keptWaits = (try? save.holdsUnfinished()) == true
   }
   /// PLAY in the Backyard lobby: the lineup's match, with this game's throw (`play`, from
   /// the lobby; else the device's). The options and the lineup are kept for next time,

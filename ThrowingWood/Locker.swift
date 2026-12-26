@@ -40,6 +40,11 @@ enum LockerWant: Equatable {
   /// What the gift card's go button asked the Locker to show (GiftCard.swift): kept for
   /// the load the tab is about to make, which would otherwise start it at the Locker.
   private var want: LockerWant?
+  /// A bought emote on its way from its card to the Shop's back button, where that stands,
+  /// and how many have landed there.
+  var flight: LockerFlight?
+  @ObservationIgnored var backFrame: CGRect?
+  var landed = 0
   /// Bought on this visit: Your emotes marks them NEW (web 3.1.25).
   var fresh: Set<String> = []
   /// The newest favorites not yet saved; saves go one at a time, each sending the newest.
@@ -242,7 +247,9 @@ struct LockerTab: View {
       if locker.shop {
         TabPage(
           title: LockerWords.shopTitle, wide: wide, titleID: "locker-shop-title",
-          back: TabBack(label: LockerWords.back, id: "locker-back") { locker.shop = false }
+          back: TabBack(
+            label: LockerWords.back, id: "locker-back", landed: locker.landed, onFrame: { locker.backFrame = $0 }
+          ) { locker.shop = false }
         ) {
           // no balance here: the top bar's chips are the page's one (web 3.1.26)
           EmptyView()
@@ -260,6 +267,8 @@ struct LockerTab: View {
         }
       }
     }
+    // contained, so the title, SHOP and BACK keep their own ids
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("emote-shop")
     .task(id: model.account.account?.id) { await locker.load(model) }
   }
@@ -349,7 +358,7 @@ struct LockerPage: View {
       .padding(.horizontal, wide ? 26 : 16)
       .padding(.top, wide ? 0 : 12)
       .padding(.bottom, wide ? 32 : 24)
-      .frame(maxWidth: wide ? 1200 : PickLayout.width, alignment: .leading)
+      .frame(maxWidth: wide ? .infinity : PickLayout.width, alignment: .leading)
       .frame(maxWidth: .infinity)
     }
     .scrollBounceBehavior(.basedOnSize)
@@ -505,14 +514,15 @@ private struct YourEmotes: View {
   }
 }
 
-/// New in the shop: the first three the Shop would show.
+/// New in the shop: the newest three not owned, by number (the web's NewInShop).
 private struct NewInShop: View {
   let locker: LockerModel
   let cat: EmoteCatalog
   let mine: MyEmotes
   let wide: Bool
   var body: some View {
-    let ids = Array(EmoteRules.marketOrder(cat, mine).flatMap(\.ids).prefix(LockerWords.newInShop))
+    let newest = EmoteRules.marketOrder(cat, mine).flatMap(\.ids).sorted { (cat.byId[$0]?.n ?? 0) > (cat.byId[$1]?.n ?? 0) }
+    let ids = Array(newest.prefix(LockerWords.newInShop))
     VStack(alignment: .leading, spacing: 10) {
       LockerHead(title: LockerWords.newIn)
       if ids.isEmpty {
@@ -559,7 +569,7 @@ struct LockerShop: View {
       .padding(.horizontal, wide ? 26 : 16)
       .padding(.top, wide ? 0 : 12)
       .padding(.bottom, wide ? 32 : 24)
-      .frame(maxWidth: wide ? 1200 : PickLayout.width, alignment: .leading)
+      .frame(maxWidth: wide ? .infinity : PickLayout.width, alignment: .leading)
       .frame(maxWidth: .infinity)
     }
     .scrollBounceBehavior(.basedOnSize)
@@ -650,6 +660,7 @@ struct LockerCardLayer: View {
   let wide: Bool
 
   var body: some View {
+    if let flight = locker.flight { FlyingEmote(locker: locker, flight: flight) }
     if let id = locker.open, let cat = locker.cat, let e = cat.emote(id) {
       GeometryReader { g in
         ZStack {
@@ -665,7 +676,7 @@ struct LockerCardLayer: View {
           )
           .id(e.id)
           .frame(maxWidth: wide ? 480 : 420)
-          .padding(.horizontal, 16).padding(.top, 14)
+          .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, TW.cardShadow + 1)
           .modifier(FitOrScroll())
           .padding(.vertical, 16)
         }
@@ -690,6 +701,9 @@ private struct LockerCard: View {
   @State private var said = ""
   /// just bought: the chips fly, the emote pops, Yours!, then the card closes
   @State private var got = false
+  /// where the emote stands on the screen: it flies from there
+  @State private var stage = CGRect.zero
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     let price = locker.mine.flatMap { $0.prices.of(e) } ?? 0
@@ -699,6 +713,7 @@ private struct LockerCard: View {
     let shape = RoundedRectangle(cornerRadius: 14)
     VStack(alignment: .leading, spacing: 10) {
       LockerStage(e: e, cat: cat, again: again, sound: model.feedback.sound)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { stage = $0 }
         .frame(maxWidth: art)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 16).padding(.top, 4)
@@ -815,9 +830,63 @@ private struct LockerCard: View {
       guard locker.open == e.id else { return }
       if !locker.fresh.contains(e.id) { locker.open = nil; return }
       got = true
-      // a beat to see it, then it joins Your emotes
+      // a beat to see it, then it joins Your emotes: it flies to the way back to them
       try? await Task.sleep(for: .seconds(Moments.boughtSeconds))
-      if locker.open == e.id { withAnimation(.easeOut(duration: 0.25)) { locker.open = nil } }
+      guard locker.open == e.id else { return }
+      if !still, let to = locker.backFrame, !stage.isEmpty {
+        locker.flight = LockerFlight(e: e, cat: cat, from: stage, to: to)
+      }
+      // at once, as the web's: fading out it stayed, unseen, until the emote had landed, and
+      // its dim took the press on the way back
+      locker.open = nil
+    }
+  }
+}
+
+/// A bought emote's flight (window points).
+struct LockerFlight: Identifiable {
+  let id = UUID()
+  let e: Emote, cat: EmoteCatalog, from: CGRect, to: CGRect
+}
+
+/// The emote flying from its card to the Shop's back button, which bumps as it lands (the
+/// web's src/ui/motion.js flyTo): a little rise first, then small into its place.
+private struct FlyingEmote: View {
+  let locker: LockerModel
+  let flight: LockerFlight
+  @State private var p = 0.0
+
+  var body: some View {
+    GeometryReader { g in
+      let o = g.frame(in: .global).origin
+      EmoteBubble(e: flight.e, cat: flight.cat, frame: nil)
+        .frame(width: flight.from.width, height: flight.from.height)
+        .modifier(Arc(p: p, from: flight.from, to: flight.to))
+        .offset(x: flight.from.minX - o.x, y: flight.from.minY - o.y)
+    }
+    .ignoresSafeArea()
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+    .id(flight.id)
+    .task(id: flight.id) {
+      withAnimation(.timingCurve(0.45, 0, 0.3, 1, duration: Moments.flySeconds)) { p = 1 }
+      try? await Task.sleep(for: .seconds(Moments.flySeconds))
+      guard locker.flight?.id == flight.id else { return }
+      locker.flight = nil
+      locker.landed += 1
+    }
+  }
+
+  private struct Arc: ViewModifier, Animatable {
+    var p: Double
+    let from: CGRect, to: CGRect
+    nonisolated var animatableData: Double {
+      get { p }
+      set { p = newValue }
+    }
+    func body(content: Content) -> some View {
+      let at = Moments.flight(p, from: from, to: to)
+      content.scaleEffect(at.scale).opacity(at.opacity).offset(x: at.x, y: at.y)
     }
   }
 }
@@ -854,19 +923,7 @@ private struct LockerStage: View {
     Color.clear
       .aspectRatio(EmoteLook.ratio, contentMode: .fit)
       .overlay {
-        GeometryReader { g in
-          let w = g.size.width, h = g.size.height, k = EmoteLook.scale
-          ZStack {
-            EmoteArt(url: cat.listShell(for: e))
-            if let frame {
-              Image(decorative: frame, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
-            } else {
-              EmoteArt(url: e.still)
-            }
-          }
-          .frame(width: w * k, height: h * k)
-          .offset(x: w / 2 - EmoteLook.middle.x / 164 * w * k, y: h / 2 - h * k / 2)
-        }
+        EmoteBubble(e: e, cat: cat, frame: frame)
       }
       .accessibilityHidden(true)
       .accessibilityIdentifier("emote-buy-stage")
@@ -903,6 +960,26 @@ private struct LockerStage: View {
     guard !Task.isCancelled else { return }
     player.stop()
     frame = nil
+  }
+}
+
+/// An emote in its bubble, filling its place: the still, or `frame` of its animation.
+private struct EmoteBubble: View {
+  let e: Emote, cat: EmoteCatalog, frame: CGImage?
+  var body: some View {
+    GeometryReader { g in
+      let w = g.size.width, h = g.size.height, k = EmoteLook.scale
+      ZStack {
+        EmoteArt(url: cat.listShell(for: e))
+        if let frame {
+          Image(decorative: frame, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+        } else {
+          EmoteArt(url: e.still)
+        }
+      }
+      .frame(width: w * k, height: h * k)
+      .offset(x: w / 2 - EmoteLook.middle.x / 164 * w * k, y: h / 2 - h * k / 2)
+    }
   }
 }
 

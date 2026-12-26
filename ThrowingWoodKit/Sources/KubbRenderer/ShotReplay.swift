@@ -181,7 +181,7 @@ import Foundation
     }
     if let t = shownAt {
       if scene == nil { scene = board.scene }
-      frames.append(Frame(t: t, camera: board.camera, dt: dt))
+      frames.append(Frame(t: t, camera: board.shownCamera, dt: dt))
     }
     if let p = board.playback, p.finished, let scene, !frames.isEmpty {
       shot = Shot(recording: p.recording, frames: frames, scene: scene)

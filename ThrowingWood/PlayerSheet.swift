@@ -87,6 +87,7 @@ struct PlayerSheet: View {
       }
     }
     .background(Color.woodPaper)
+    .presentationBackground(Color.woodPaper)  // the whole sheet, wider than its column on an iPad
     .presentationDetents(full ? [.large] : [.height(height)])
     .presentationDragIndicator(full ? .hidden : .visible)
     .presentationCornerRadius(20)

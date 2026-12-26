@@ -6,32 +6,29 @@ import Testing
 /// The Apple TV kiosk's clocks and decisions (Kiosk.swift, docs/TVOS.md "Attract mode"),
 /// each on a clock the test moves by hand.
 struct KioskTests {
-  /// The menu fades after 20 s with no press; a press starts the wait again.
+  /// The buttons fade after a minute with no press; a press starts the wait again.
   @Test func theMenuFadesAfterTheIdleTime() {
     var idle = KioskIdle(now: 100)
     #expect(!idle.idle(100))
-    #expect(!idle.idle(119.9))
-    #expect(idle.idle(120))
-    idle.input(115)
-    #expect(!idle.idle(120))
-    #expect(!idle.idle(134.9))
-    #expect(idle.idle(135))
+    #expect(!idle.idle(159.9))
+    #expect(idle.idle(160))
+    idle.input(130)
+    #expect(!idle.idle(160))
+    #expect(!idle.idle(189.9))
+    #expect(idle.idle(190))
     // a press stamped earlier never takes the clock back
     idle.input(50)
-    #expect(idle.lastInput == 115)
+    #expect(idle.lastInput == 130)
   }
 
-  /// The sign-in card asks for a phone, and a mode covers the menu: neither is an idle menu,
-  /// and the wait starts again once each has gone.
-  @Test func theMenuWaitsForAPhoneAndBehindAMode() {
-    for front in [KioskFront.signIn, .mode] {
-      var idle = KioskIdle(now: 0)
-      do { let faded = idle.idle(600, behind: front); #expect(!faded) }
-      do { let faded = idle.idle(601, behind: .menu); #expect(!faded) }
-      do { let faded = idle.idle(619, behind: .menu); #expect(!faded) }
-      do { let faded = idle.idle(621, behind: .menu); #expect(faded) }
-    }
-    #expect(KioskFront.menu.keepsPitch && KioskFront.signIn.keepsPitch)
+  /// A mode covers the menu: that is no idle menu, and the wait starts again once it has gone.
+  @Test func theMenuWaitsBehindAMode() {
+    var idle = KioskIdle(now: 0)
+    do { let faded = idle.idle(600, behind: .mode); #expect(!faded) }
+    do { let faded = idle.idle(601, behind: .menu); #expect(!faded) }
+    do { let faded = idle.idle(659, behind: .menu); #expect(!faded) }
+    do { let faded = idle.idle(661, behind: .menu); #expect(faded) }
+    #expect(KioskFront.menu.keepsPitch)
     #expect(!KioskFront.mode.keepsPitch, "nobody can join a pitch the TV does not show")
   }
 
@@ -39,7 +36,6 @@ struct KioskTests {
   @Test func aGameKeepsTheTVAwake() {
     #expect(KioskFront.mode.awake(kiosk: false))
     #expect(!KioskFront.menu.awake(kiosk: false) && KioskFront.menu.awake(kiosk: true))
-    #expect(KioskFront.signIn.awake(kiosk: false), "the code is read for up to ten minutes")
   }
 
   /// The screensaver's words move a few points every three minutes and come round again.
@@ -134,105 +130,33 @@ struct KioskTests {
     do { let ok = k.step(.none, now: 300 + KioskTune.refusedWait) == .make; #expect(ok) }
   }
 
-  /// The countdown starts with the first person on a side, starts again whenever the
-  /// lineup changes, stops while nobody is on a side or someone on a side is away, and
-  /// fires once, when START would be taken.
-  @Test func theCountdownStartsTheMatch() {
-    var c = KioskCountdown()
-    let len = KioskTune.countdown
-    // someone on the pitch, no side yet
-    do { let ok = !c.update(0, lineup: .init(people: ["A": [], "B": []]), startable: false, length: len); #expect(ok) }
-    #expect(c.left(0) == nil)
-    // they take Team A
-    let one = KioskCountdown.Lineup(people: ["A": ["p1"], "B": []])
-    do { let ok = !c.update(1, lineup: one, startable: true, length: len); #expect(ok) }
-    #expect(c.left(1) == 20)
-    #expect(c.left(1.5) == 20)
-    #expect(c.left(10) == 11)
-    // a second person joins Team B at 10 s: from the top
-    let two = KioskCountdown.Lineup(people: ["A": ["p1"], "B": ["p2"]])
-    do { let ok = !c.update(10, lineup: two, startable: true, length: len); #expect(ok) }
-    #expect(c.left(10) == 20)
-    do { let ok = !c.update(29.9, lineup: two, startable: true, length: len); #expect(ok) }
-    // the same people in another order are the same lineup
-    do { let ok = !c.update(29.95, lineup: .init(people: ["B": ["p2"], "A": ["p1"]]), startable: true, length: len); #expect(ok) }
-    do { let ok = c.update(30, lineup: two, startable: true, length: len); #expect(ok) }
-    // once
-    do { let ok = !c.update(31, lineup: two, startable: true, length: len); #expect(ok) }
-    #expect(c.left(31) == nil)
-
-    // a change of side restarts it; a computer player added does too
-    var d = KioskCountdown()
-    _ = d.update(0, lineup: one, startable: true, length: len)
-    _ = d.update(5, lineup: .init(people: ["A": [], "B": ["p1"]]), startable: true, length: len)
-    #expect(d.left(5) == 20)
-    _ = d.update(8, lineup: .init(people: ["A": [], "B": ["p1"]], seats: ["A": ["cpu:1"]]), startable: true, length: len)
-    #expect(d.left(8) == 20)
-    // the person leaves: no countdown
-    do { let ok = !d.update(9, lineup: .init(people: ["A": [], "B": []], seats: ["A": ["cpu:1"]]), startable: false, length: len); #expect(ok) }
-    #expect(d.left(9) == nil)
-    // someone on a side is away: held, and from the top once they are back
-    _ = d.update(10, lineup: one, startable: true, length: len)
-    do { let ok = !d.update(20, lineup: .init(people: ["A": ["p1"]], away: 1), startable: true, length: len); #expect(ok) }
-    #expect(d.left(20) == nil)
-    _ = d.update(25, lineup: one, startable: true, length: len)
-    #expect(d.left(25) == 20)
-    // time up while START would be refused (a lobby write in flight): it waits at 0 and
-    // fires as soon as START is taken
-    do { let ok = !d.update(45, lineup: one, startable: false, length: len); #expect(ok) }
-    #expect(d.left(46) == 0)
-    do { let ok = d.update(47, lineup: one, startable: true, length: len); #expect(ok) }
-
-    // after a match here, back in the lobby: the longer countdown
-    var r = KioskCountdown()
-    _ = r.update(0, lineup: two, startable: true, length: KioskTune.rematchCountdown)
-    #expect(r.left(0) == 30)
-  }
-
-  /// A kiosk pitch goes back to the screensaver: two minutes after every person left
-  /// mid-match, 15 s after they left the lobby or the winner card, a minute after the
-  /// winner card with nobody acting, at once when the pitch is gone, and after two minutes
-  /// of this TV's connection lost. A press on the remote waits again.
-  @Test func thePitchGoesBackToTheScreensaver() {
+  /// A pitch everyone has left goes back to the start: its lobby at once, a match after
+  /// long enough for phones that only locked, its winner card in between; at once when the
+  /// pitch is gone, and after two minutes of this display's connection lost. Never while a
+  /// player is on it, and a press on the remote waits again.
+  @Test func anEmptyPitchGoesBackToTheStart() {
     var w = KioskWatch()
-    // a match with a person on it: never
-    for t in stride(from: 0.0, to: 600, by: 0.5) { let ok = !w.update(t, stage: .match, people: 1); #expect(ok) }
-    #expect(w.left(600, stage: .match) == nil)
-    // everyone leaves mid-match: two minutes
-    do { let ok = !w.update(600, stage: .match, people: 0); #expect(ok) }
-    #expect(w.left(600, stage: .match) == 120)
-    do { let ok = !w.update(719, stage: .match, people: 0); #expect(ok) }
-    // someone is back: the clock is off again
-    do { let ok = !w.update(719.5, stage: .match, people: 1); #expect(ok) }
-    #expect(w.left(719.5, stage: .match) == nil)
-    do { let ok = !w.update(720, stage: .match, people: 0); #expect(ok) }
-    do { let ok = w.update(840, stage: .match, people: 0); #expect(ok) }
+    for t in stride(from: 0.0, to: 3600, by: 0.5) { let ok = !w.update(t, stage: .match, people: 1); #expect(ok) }
+    for t in stride(from: 3600.0, to: 7200, by: 0.5) { let ok = !w.update(t, stage: .over, people: 1); #expect(ok) }
+    #expect(w.left(7200, stage: .over) == nil)
 
-    // the winner card: a minute with nobody acting, though the players are connected
-    var o = KioskWatch()
-    do { let ok = !o.update(0, stage: .over, people: 2); #expect(ok) }
-    #expect(o.left(0, stage: .over) == 60)
-    do { let ok = !o.update(30, stage: .over, people: 2); #expect(ok) }
-    o.input(30)  // a press on the remote
-    do { let ok = !o.update(89, stage: .over, people: 2); #expect(ok) }
-    do { let ok = o.update(90, stage: .over, people: 2); #expect(ok) }
-    // PLAY AGAIN HERE: the lobby again, the winner card's clock off
-    var p = KioskWatch()
-    _ = p.update(0, stage: .over, people: 1)
-    do { let ok = !p.update(59, stage: .lobby, people: 1); #expect(ok) }
-    do { let ok = !p.update(200, stage: .lobby, people: 1); #expect(ok) }
+    for (stage, wait) in [(KioskWatch.Stage.lobby, KioskTune.emptyLobby), (.match, KioskTune.emptyMatch), (.over, KioskTune.emptyOver)] {
+      var e = KioskWatch()
+      do { let ok = !e.update(0, stage: stage, people: 0); #expect(ok) }
+      #expect(e.left(0, stage: stage) == Int(wait))
+      do { let ok = !e.update(wait - 1, stage: stage, people: 0); #expect(ok) }
+      e.input(wait - 1)  // a press on the remote
+      do { let ok = !e.update(wait, stage: stage, people: 0); #expect(ok) }
+      do { let ok = !e.update(wait + 1, stage: stage, people: 1); #expect(ok) }  // someone is back
+      #expect(e.left(wait + 1, stage: stage) == nil)
+      do { let ok = !e.update(wait + 2, stage: stage, people: 0); #expect(ok) }
+      do { let ok = e.update(2 * wait + 2, stage: stage, people: 0); #expect(ok) }
+    }
+    #expect(KioskTune.emptyLobby < KioskTune.emptyOver && KioskTune.emptyOver < KioskTune.emptyMatch)
 
-    // the lobby emptied: 15 s
-    var l = KioskWatch()
-    do { let ok = !l.update(0, stage: .lobby, people: 0); #expect(ok) }
-    do { let ok = !l.update(14.9, stage: .lobby, people: 0); #expect(ok) }
-    do { let ok = l.update(15, stage: .lobby, people: 0); #expect(ok) }
-
-    // the pitch gone: at once
     var g = KioskWatch()
     do { let ok = g.update(0, stage: .gone, people: 2); #expect(ok) }
 
-    // this TV's connection lost: two minutes, then given up
     var x = KioskWatch()
     do { let ok = !x.update(0, stage: .lost, people: 0); #expect(ok) }
     do { let ok = !x.update(119, stage: .lost, people: 0); #expect(ok) }

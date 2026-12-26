@@ -60,6 +60,8 @@ public struct PitchCards {
   /// The api said there is no card to have (signed out).
   public let none: @MainActor () -> Bool
   public static let waitFor: Duration = .seconds(3)
+  /// A guest's: none to show, and none to be had.
+  static var guest: PitchCards { PitchCards(current: { nil }, renew: { nil }, none: { true }) }
   public init(
     current: @escaping @MainActor () -> String?, renew: @escaping @MainActor () async -> String?,
     ready: (@MainActor () async -> String?)? = nil, elsewhere: @escaping @MainActor () -> Bool = { false },
@@ -123,16 +125,20 @@ public struct PitchMember: Identifiable, Equatable {
   /// The member's throw (engine 1.3, `me.throw`), nil where the lobby's engine has none;
   /// Standard when the member names none.
   public var throwLevel: String? = nil
+  /// The member pressed READY in the lobby (`me.ready`, PROTOCOL.md "me"; the web's
+  /// 3.1 LGuest board). Never the host, who starts the game.
+  public var ready = false
   /// A signed-in member's card (revision 3, PROTOCOL.md section 3b): its king and
   /// country beside the name, and a signed-in mark. Nil for a guest, and always on
   /// revision 2.
   public var card: MemberCard? = nil
   public init(
     id: String, name: String, connected: Bool, host: Bool, you: Bool, side: String?, throwLevel: String? = nil,
-    card: MemberCard? = nil
+    ready: Bool = false, card: MemberCard? = nil
   ) {
     (self.id, self.name, self.connected, self.host, self.you, self.side) = (id, name, connected, host, you, side)
     self.throwLevel = throwLevel
+    self.ready = ready && !host
     self.card = card
   }
 }
@@ -207,6 +213,9 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// has ended, joined nothing, and the screen opens the link it names.
   public private(set) var houseCopy: PitchLink?
   public internal(set) var stage = Stage.connecting
+  /// A match arrived at is being made again from its log: nothing of it can be drawn yet,
+  /// so the screen stands covered (MatchLoading; the web's coverRebuild).
+  public private(set) var arriving = false
   public private(set) var members: [PitchMember] = []
   /// Each team in throwing order, its members on the pitch and its computer seats
   /// (`lobbyOf`'s teams; the web's lobby.js `shown`).
@@ -222,6 +231,14 @@ public enum LobbyEntry: Identifiable, Equatable {
   public var anySeat: Bool { roster.values.contains { $0.contains { $0.seat != nil } } }
   public func players(_ side: String) -> [LobbyEntry] { roster[side] ?? [] }
   public private(set) var isHost = false
+  /// The host's Sides (the document's own `sides`, 1, 2, 3 or 6): how many seats each
+  /// side shows in the lobby. A match plays whoever sits.
+  public private(set) var sides = 1
+  /// This member pressed READY (`me.ready`): shown on its seat to everyone, and nothing
+  /// waits on it. Off again when the member leaves its seat or the match starts.
+  public private(set) var readyMe = false
+  /// The READY this device sent that the pitch has not sent back yet.
+  private var readySent: Bool?
   public private(set) var canStart = false
   /// Why START would be refused for the lineup itself (engine 0.17's `startCheck` `text`:
   /// "A match needs at least one person." for a pitch of computers only), nil while it
@@ -315,7 +332,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   private func takeFaces(_ match: JSONNode) {
     startFaces = [:]
-    for side in ["A", "B"] {
+    for side in match["players"]?.members.map(\.key) ?? [] {
       for p in match["players"]?[side]?.items ?? [] {
         guard let id = p["id"]?.string else { continue }
         startFaces[id] = liveFace(id, level: p["level"]?.string) ?? .guest
@@ -363,7 +380,7 @@ public enum LobbyEntry: Identifiable, Equatable {
         let level = p["level"]?.string ?? faceBotLevel
         if bot {
           let raw = id.map(controller.seatName) ?? p["name"]?.string ?? ""
-          let name = SeatWords.saysBot(raw) ? raw : SeatWords.botName(level)
+          let name = SeatWords.saysBot(raw) ? SeatWords.seatLabel(raw) : SeatWords.botName(level)
           out.people[side, default: []].append(
             EndPerson(name: name, face: .bot(level: level), kind: .bot(level: level)))
           continue
@@ -377,6 +394,11 @@ public enum LobbyEntry: Identifiable, Equatable {
           EndPerson(
             name: name, short: short, face: faceOf(id, level: p["level"]?.string) ?? .guest,
             kind: id == you ? .me : .member(id: id ?? "", card: card)))
+      }
+      // the bot that took a side nobody sat on is in the match's `cpu` alone
+      if ps.isEmpty, m?["cpu"]?.string == side {
+        out.people[side, default: []].append(
+          EndPerson(name: SeatWords.botName(faceBotLevel), face: .bot(level: faceBotLevel), kind: .bot(level: faceBotLevel)))
       }
       out.names[side] = matchSideName(side)
     }
@@ -451,10 +473,16 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// This member was ever joined on this pitch (a later `open` is a reconnect).
   private var everOpen = false
   public private(set) var turnLabel = ""
+  /// The turn words are this device's own.
+  private(set) var turnMine = false
   /// The line under the header when the member whose turn it is has gone (the web's
   /// `awayLine`, under its status pill; `PitchController.awayLine`): empty otherwise, and
   /// while the match is not the current one (reconnecting, out of step).
   public private(set) var awayLine = ""
+  /// A device with no side in a match under way is told so for its first seconds here (the
+  /// web's `watchNoteUntil`, pitch-tune.js `watchNoteMs`): the match it was said for, and until
+  /// when.
+  @ObservationIgnored private var watchNote: (n: Int, until: Int)?
   /// Someone else's turn starting, while this device watches: the handoff card's words
   /// as a banner for `HandoffBanner.seconds`, so the remote dial shows under it instead
   /// of behind a card. The thrower's own card stays the modal THROW card.
@@ -561,6 +589,32 @@ public enum LobbyEntry: Identifiable, Equatable {
   public var onMove: (@MainActor (PitchMove?) -> Void)? {
     didSet { pitch.moves = onMove != nil }
   }
+  /// How long this device waits before it follows the host to another pitch, whose first
+  /// comers take the places: whoever played plays on, and the rest have what is left. A host
+  /// with no place goes at once and sits as late as the rest (the
+  /// web's modes/other.js, PROTOCOL.md section 5 "move"). A display takes no place.
+  struct MoveWait {
+    var played = Duration.seconds(1), others = Duration.seconds(4)
+    /// The wait itself, which a test ends by hand.
+    var pause: @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+    static let web = MoveWait()
+  }
+  var moveWait = MoveWait.web
+  private var following: Task<Void, Never>?
+  /// A place in the match here, or in the lobby.
+  private var placed: Bool {
+    (stage == .match ? controller.playingSide : members.first { $0.you }?.side) != nil
+  }
+  private func follow(_ move: PitchMove) {
+    guard !observing else { onMove?(move); return }
+    let wait = placed ? moveWait.played : moveWait.others
+    following?.cancel()
+    following = Task { [weak self] in
+      try? await Task.sleep(for: wait)
+      guard !Task.isCancelled, let self, !ended else { return }
+      onMove?(move)
+    }
+  }
   public var mayMove: Bool {
     guard !ended, onMove != nil, !observing, isHost, houseLevel == nil,
           pitch.status == .open, pitch.isJoined, pitch.speaksCards,
@@ -568,22 +622,26 @@ public enum LobbyEntry: Identifiable, Equatable {
     return stage == .lobby || (stage == .match && board.need?.kind == "over" && !controller.pending)
   }
   private var moving = false
-  public func move(to variant: String?, api: AccountAPI) async throws -> PitchMove {
-    guard mayMove, !moving, variant != pitch.variant,
-          variant == nil || PitchClient.modeScenes[variant ?? ""] != nil else { throw PitchError("not-host") }
+  public func move(to id: String?, api: AccountAPI) async throws -> PitchMove {
+    guard mayMove, !moving, let plays = PitchGame(id), plays != pitch.plays else { throw PitchError("not-host") }
     moving = true
     defer { moving = false }
-    let result = try await api.send("pitches", method: "POST",
-      body: .object([("mode", .string("invite"))] +
-        (variant.map { [("variant", .string($0))] } ?? [("scene", .string("day"))]) +
-        (variant == "speed" ? [("game", .string("kingrace"))] : [])))
-    guard let code = result["pitch"]?["code"]?.string,
-          let move = PitchMove(code: code, variant: variant, from: link, current: pitch.variant),
-          move.matches(result["pitch"]) else { throw PitchError("no-pitch") }
+    let late = !placed
+    let made = try await api.makeFriendPitch(plays, quick: !api.holdsSession)
+    guard let code = made?["code"]?.string,
+          var move = PitchMove(code: code, plays: plays, from: link, current: pitch.plays),
+          move.matches(made) else { throw PitchError("no-pitch") }
     try Task.checkCancellation()
     guard mayMove else { throw PitchError("not-host") }
-    try await pitch.moveEveryone(code: code, variant: variant)
+    try await pitch.moveEveryone(code: code, plays: plays)
+    move.late = late
     return move
+  }
+  /// The names of those who could not come along to `id` (`PitchGame.id`; the web's `whoStays`); nobody
+  /// where the pitch does not say.
+  public func stayers(to id: String?) async -> [String] {
+    guard mayMove, !moving, let plays = PitchGame(id), let ids = try? await pitch.whoStays(plays: plays) else { return [] }
+    return ids.compactMap { id in members.first { $0.id == id }?.name }
   }
   /// (3.0) The signed card's name, when it is a typed one, goes on the pitch in place of
   /// the device's (`PitchController.cardName`); a generated card name is the device's.
@@ -701,6 +759,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   private func jobEnded() {
     guard !ended, !suspended else { return }
     do {
+      arriving = false
       // a drop that waited for the job is on the screen already ("Reconnecting"): the
       // join's answer brings the match back, not this
       if pitch.status == .open { try refreshPitch() }
@@ -966,13 +1025,13 @@ public enum LobbyEntry: Identifiable, Equatable {
           emotes.refused(m["code"]?.string)
           return
         case "move":
-          guard let onMove, pitch.moves, houseLevel == nil, let host = pitch.host, m["m"]?.string == host,
+          guard onMove != nil, pitch.moves, houseLevel == nil, let host = pitch.host, m["m"]?.string == host,
                 let destination = m["to"] else { return }
-          if destination.raw == .null { onMove(nil); return }
-          guard let code = destination.string, m["variant"]?.string != nil || (m["variant"]?.raw ?? .null) == .null,
-                let move = PitchMove(code: code, variant: m["variant"]?.string, from: link, current: pitch.variant)
+          if destination.raw == .null { onMove?(nil); return }
+          guard let code = destination.string, let plays = PitchGame(of: m),
+                let move = PitchMove(code: code, plays: plays, from: link, current: pitch.plays)
           else { return }
-          onMove(move)
+          follow(move)
           return
         case "emote":
           // someone else's (unstamped, only to a join that said `emotes: 1`)
@@ -998,6 +1057,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
 
   private func refreshPitch() throws {
+    defer { arriving = stage == .match && controller.inFlight && controller.state == .lobby }
     let hostChanged = isHost != pitch.isHost
     isHost = pitch.isHost
     if hostChanged { openKey = nil }
@@ -1022,7 +1082,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       }
       // the card, or (WAIT) the match on its last good state under the status line
       stage = outOfStepWaiting ? .match : .outOfStep
-      if outOfStepWaiting { turnLabel = TrustWords.status }
+      if outOfStepWaiting { (turnLabel, turnMine) = (TrustWords.status, false) }
       board.acceptsInput = false
       board.runsComputer = false
       return
@@ -1037,6 +1097,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     if let m = controller.match, doc["started"]?.bool == true {
       stage = .match
+      // READY is for one game: off again as it starts (the web's pitch.js)
+      if readySent != false, readyMe || mine?["me"]?["ready"]?.bool == true { sendReady(false) }
       if controller.lanes != nil { return }
       // the faces of the players as the match starts, or as it is joined or reloaded
       // mid-match (a resync of the same match keeps the ones taken)
@@ -1071,14 +1133,23 @@ public enum LobbyEntry: Identifiable, Equatable {
     let shown = controller.shownNames().apart
     teamNames = ["A": controller.teamNameOf("A"), "B": controller.teamNameOf("B")]
     let takesThrow = controller.lobbyTakesThrow()
+    sides = LobbyPlan.sidesOf(doc["sides"]?.int)
+    // this member's READY as the pitch keeps it, or as this device last sent it
+    let served = mine?["me"]?["ready"]?.bool == true
+    if readySent == served { readySent = nil }
+    readyMe = readySent ?? served
+    // a READY left on: off again once you leave your seat (the web's lobby.js)
+    if readyMe, !a.contains(pitch.you), !b.contains(pitch.you) { sendReady(false) }
     members = pitch.members.compactMap { m in
-      guard let id = m["id"]?.string else { return nil }
+      // a room's display watches for everyone in it: it is no person here (`isScreen`)
+      guard let id = m["id"]?.string, id == pitch.you || m["me"]?["screen"]?.bool != true else { return nil }
       return PitchMember(
         id: id, name: shown[id] ?? gameText("Someone"),
         connected: m["connected"]?.bool == true, host: pitch.host == id, you: id == pitch.you,
         side: a.contains(id) ? "A" : b.contains(id) ? "B" : nil,
         throwLevel: takesThrow
           ? (id == pitch.you ? throwLevel : (m["me"]?["throw"]?.string ?? ThrowChoice.standard)) : nil,
+        ready: id == pitch.you ? readyMe : m["me"]?["ready"]?.bool == true,
         card: pitch.speaksCards ? MemberCard.of(m) : nil)
     }
     isOpen = l["open"]?.bool == true
@@ -1293,6 +1364,39 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     changed?()
   }
+  /// READY (the web's pitch.js setReady, its LGuest board): this member's own `me.ready`,
+  /// which the pitch merges and relays as it does any field of `me` (PROTOCOL.md "me":
+  /// true, or null to take it away). Everyone's lobby shows it on the seat. Nothing waits
+  /// on it: the host still starts the game. Only with a seat, in the lobby, and never the
+  /// host's.
+  public func ready(_ on: Bool) {
+    guard stage == .lobby, !observing, !isHost, on != readyMe else { return }
+    guard !on || members.contains(where: { $0.you && $0.side != nil }) else { return }
+    sendReady(on)
+    changed?()
+  }
+  private func sendReady(_ on: Bool) {
+    readySent = on
+    readyMe = on
+    pitch.setMe([("ready", on ? .bool(true) : .null)])
+    members = members.map { m in
+      guard m.you else { return m }
+      var m = m
+      m.ready = on && !m.host
+      return m
+    }
+  }
+  /// This member as the pitch lists it.
+  private var mine: JSONNode? { pitch.members.first { $0["id"]?.string == pitch.you } }
+  /// The host's Sides (the options card's first row): 1, 2, 3 or 6, never fewer than a
+  /// side already has.
+  public func sides(_ n: Int) async throws {
+    guard isHost, !observing, n >= max(players("A").count, players("B").count) else { return }
+    if try await controller.setSides(n) {
+      try refreshPitch()
+      changed?()
+    }
+  }
   /// The host picks a side's team name in the lobby (its name row).
   public func teamName(_ side: String, _ text: String) async throws {
     try await controller.setTeamName(side, text)
@@ -1395,6 +1499,9 @@ public enum LobbyEntry: Identifiable, Equatable {
     case nil: break
     }
   }
+  /// This member is a room's display (an Apple TV, the pitch display), not a person who
+  /// watches: no lobby lists it (`me.screen`, the web's too). Before `connect`.
+  public func isScreen() { pitch.setMe([("screen", .bool(true))]) }
   /// Everyone on the pitch with no seat but you (the TV lobby's Watching).
   public var watchers: [PitchMember] { members.filter { $0.side == nil && !$0.you } }
   /// Everyone on the pitch with no seat, you first when you have none (the lobby's
@@ -1462,7 +1569,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   public func playAgain(_ again: Bool) async throws {
     guard !observing, let n = controller.matchNumber else { return }
     var fields: [(String, JS)] = [("n", .int(n))]
-    if let win = winSide { fields.append(("win", .string(win))) }
+    if !pitch.plays.isMany, let win = winSide { fields.append(("win", .string(win))) }
     if again { fields.append(("again", .bool(true))) }
     _ = try await controller.reduce("backToLobby", fields: fields)
   }
@@ -1495,6 +1602,21 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// 2.1.2 Words board), else the team name (the web's `sideName`).
   /// `shown` false: the engine's own name ("Computer"), as a kept game holds it and
   /// `Names.teamPasses` judges it (Codex on #212).
+  /// The host's name now, a match running or not.
+  var hostName: String? { pitch.host.map(controller.nameOf) }
+  /// A race's people by their lanes, in order.
+  var racing: [(lane: String, id: String)] {
+    guard let players = controller.match?["players"] else { return [] }
+    return PitchClient.lanes(of: players).compactMap { lane, racer in
+      racer["cpu"]?.bool == true ? nil : racer["id"]?.string.map { (lane, $0) }
+    }
+  }
+  /// The lanes whose people are not connected now. (`members` is the lobby's, and stands
+  /// still while a match runs.)
+  var awayLanes: Set<String> {
+    let here = Set(pitch.members.filter { $0["connected"]?.bool == true }.compactMap { $0["id"]?.string })
+    return Set(racing.filter { !here.contains($0.id) }.map(\.lane))
+  }
   private func matchSideName(_ side: String, shown: Bool = true) -> String {
     if let w = board.need?.winner, w.winner == side {
       return shown ? SeatWords.shown(w.winnerName, level: options["computer"]) : w.winnerName
@@ -1511,6 +1633,14 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// engine's names, never the "Club Bot" shown on screen, which history's name check
   /// would refuse.
   public func sideName(_ side: String) -> String { matchSideName(side, shown: false) }
+  /// A side's name as the match's screen shows it: "Club Bot" for the bot.
+  public func shownName(_ side: String) -> String { matchSideName(side) }
+  /// The face beside a side's name: its first player's, or the bot's.
+  func sideFace(_ side: String) -> PitchFace? {
+    let m = controller.match
+    if let id = m?["players"]?[side]?.items.first?["id"]?.string { return faceOf(id) }
+    return m?["cpu"]?.string == side ? .bot(level: options["computer"] ?? "club") : nil
+  }
   /// The wall clock in ms, for callers with no pitch at hand; a pitch reads its own `clock`.
   public static func now() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
   /// The time it reads and waits on: the system's, or a test's (`KitClock`).
@@ -1540,7 +1670,11 @@ public enum LobbyEntry: Identifiable, Equatable {
           }
         }
       }
-      if let banner = watchHandoff, now >= banner.until { watchHandoff = nil }
+      if let banner = watchHandoff {
+        // it stands where the verdict does: it waits for that to go, as a cue does
+        if board.playing || now >= banner.until { watchHandoff = nil }
+        else if board.result != nil { watchHandoff = HandoffBanner(handoff: banner.handoff, until: now + HandoffBanner.ms) }
+      }
       watchersFrame()
       emotes.frame(now: now)
     } catch { fail(error) }
@@ -1558,12 +1692,13 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// sure that the players can see that there is an observer watching and they should see
   /// the observers icon, and be able to tap that icon to see their player card"): the
   /// connected observers, the newest last, each with their card's face (a guest's mark).
-  /// Kept each frame while it changes; empty away from a match.
+  /// Kept each frame while it changes; empty away from a match. A room's display is nobody.
   public private(set) var matchWatchers: [PitchWatcher] = []
   func watchersNow() -> [PitchWatcher] {
     guard stage == .match else { return [] }
     return pitch.members.compactMap { m in
-      guard m["role"]?.string == "observer", m["connected"]?.bool == true, let id = m["id"]?.string else { return nil }
+      guard m["role"]?.string == "observer", m["connected"]?.bool == true, m["me"]?["screen"]?.bool != true,
+        let id = m["id"]?.string else { return nil }
       let card = pitch.speaksCards ? MemberCard.of(m) : nil
       let face: PitchFace = card.map { $0.king.isEmpty ? .guest : .card(king: $0.king) } ?? .guest
       return PitchWatcher(id: id, name: controller.nameOf(id), face: face, card: card, you: id == pitch.you)
@@ -1577,11 +1712,76 @@ public enum LobbyEntry: Identifiable, Equatable {
     return pitch.members.contains { $0["id"]?.string == id && $0["role"]?.string == "observer" }
   }
 
+  // MARK: RESIGN on a shared pitch (the web's menu and game.js `resign`)
+
+  /// Asked for here while others' actions still play: in after them (the web's `resignNext`).
+  private var resignNext: (n: Int, side: String)?
+  /// How long a resigned throw to go has stood unfinished, on this device's clock.
+  private var stuck: (n: Int, since: TimeInterval)?
+
+  /// RESIGN is for a player in the match, never for one watching or sitting out.
+  public var offersResign: Bool {
+    stage == .match && !observing && controller.playingSide != nil && board.need.map { $0.kind != "over" } ?? false
+  }
+  /// Asked for already, and waiting for the side's turn.
+  public var resigning: Bool { resignNext != nil || board.need?.resignPending != nil }
+
+  public func resign() throws {
+    guard offersResign, !resigning, let n = controller.matchNumber, let side = controller.playingSide else { return }
+    resignNext = (n, side)
+    try resignWaiting()
+    try seat()
+  }
+
+  /// The resignation goes in once nothing waits here, unless the match ended first.
+  func resignWaiting() throws {
+    guard let next = resignNext else { return }
+    guard stage == .match, controller.matchNumber == next.n, controller.playingSide == next.side,
+      (try? JSONNode.parse(controller.need)["kind"]?.string) != "over" else {
+      resignNext = nil
+      return
+    }
+    guard !boardBusy, queue.isEmpty, !writing, controller.mayResign else { return }
+    resignNext = nil
+    try controller.resign(at: board.stamp())
+  }
+
+  private var resignLine: String {
+    guard controller.stuckOpening else { return controller.resignLine(asked: resignNext?.side) }
+    // nothing in its first moment: a baton shown late is no loss
+    guard let stuck, ProcessInfo.processInfo.systemUptime - stuck.since >= 2 else { return "" }
+    return AwayWords.lostOpening
+  }
+
+  /// A throw to go both have thrown that is never shown once a side has resigned: said to
+  /// everyone after a moment, and the host's device goes back to the lobby (the web's
+  /// `watchTogoLost` and `endTogo`). A mode's own is `BaseballPitch.checkWaiting`.
+  func watchOpening() {
+    guard pitch.variant == nil, stage == .match, controller.stuckOpening, let n = controller.matchNumber else {
+      stuck = nil
+      return
+    }
+    let now = ProcessInfo.processInfo.systemUptime
+    guard let stuck, stuck.n == n else {
+      self.stuck = (n, now)
+      return
+    }
+    if awayLine != resignLine { awayLine = resignLine }
+    guard isHost, now - stuck.since >= 10 else { return }
+    self.stuck = nil
+    Task { [weak self] in
+      guard let self, self.isHost, self.controller.matchNumber == n, self.controller.stuckOpening else { return }
+      try? await self.rematch()
+      if self.stage == .lobby { self.note = AwayWords.lostOpening }
+    }
+  }
+
   /// Each frame and each clock tick: the watchers' row kept (changed only when it
   /// changes: a view reads it).
   func watchersFrame() {
     let w = watchersNow()
     if matchWatchers != w { matchWatchers = w }
+    watchOpening()
   }
 
   /// (internal for the tests, which hand it actions as the controller would)
@@ -1629,9 +1829,9 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   private func seat() throws {
     if let lanes = controller.lanes {
-      board.acceptsInput = lanes.side != nil && pitch.status == .open && !suspended && !ended && !lanes.ended
+      board.acceptsInput = lanes.side != nil && pitch.status == .open && !suspended && !ended && !lanes.ended && !controller.inFlight
       displayedSeq = lanes.sequence
-      if lanes.generation != displayedRace {
+      if lanes.generation != displayedRace, !controller.inFlight {
         displayedRace = lanes.generation
         board.resetPresentation()
         if lanes.n != nil {
@@ -1676,12 +1876,17 @@ public enum LobbyEntry: Identifiable, Equatable {
       if board.need?.kind == "togo" || takenOver { try board.controlChanged() }
       if takenOver { shownAim = nil }
     }
+    // a kubb Baseball asks for is put down on a screen of its own, which only whoever may
+    // place it has: the position came before the turn did, so the board is drawn again
+    if wasActing != board.acceptsInput, board.placeAsked != nil, !board.inFlight { try board.controlChanged() }
     board.runsComputer = caughtUp && (try? JSONNode.parse(control)["cpu"]?.bool) == true
     // with no side in the match this board watches (the watcher's view and free camera)
     board.watching = stage == .match && (observing || controller.playingSide == nil)
-    awayLine = current ? controller.awayLine : ""
+    let gone = current ? resignLine : ""
+    awayLine = gone.isEmpty && current ? controller.awayLine : gone
+    if awayLine.isEmpty, current, pitch.variant == nil { awayLine = watchLine() }
     if current {
-      turnLabel = controller.actorDescription
+      (turnLabel, turnMine) = (controller.actorDescription, controller.mayAct)
       // (3.0, web #403) the face of whoever the turn line names, and the throw owner's
       turnFace = actorFace()
       ownerFace = actorFace(owner: true)
@@ -1692,8 +1897,32 @@ public enum LobbyEntry: Identifiable, Equatable {
       board.dismissHandoff()
     }
   }
+  /// "The match is under way: you are watching…", in the away line's place for a while.
+  func watchLine() -> String {
+    #if os(tvOS)
+      return ""  // a television only ever watches
+    #else
+      guard stage == .match, controller.playingSide == nil, board.need?.kind != "over",
+        let n = controller.matchNumber
+      else { return "" }
+      if watchNote?.n != n {
+        watchNote = (n, clock.ms + Self.watchNoteMs)
+        Task { [weak self, clock] in
+          do { try await clock.sleep(for: .milliseconds(Self.watchNoteMs)) } catch { return }
+          guard let self, !self.ended else { return }
+          do { try self.seat() } catch {}
+          self.changed?()
+        }
+      }
+      guard clock.ms < watchNote!.until else { return "" }
+      return observing
+        ? gameText("YOU ARE WATCHING THIS MATCH.")
+        : gameText("THE MATCH IS UNDER WAY: YOU ARE WATCHING. PICK A SIDE FOR THE NEXT ONE.")
+    #endif
+  }
+  private static let watchNoteMs = 7000
   private func drain() throws {
-    while !board.playing && board.raiseWatch.appliesIncoming, let first = queue.first {
+    while !board.playing && !board.saying && board.raiseWatch.appliesIncoming, let first = queue.first {
       let wait = first.2 - clock.ms
       // a throw waits for its aim to play out, but not for a watcher behind (more than this
       // one waiting): it catches up (`catchingUp`, the web's pitch.js drain)
@@ -1758,8 +1987,9 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   /// The board's answer to `action` (`apply`'s, whole or the sliced job's complete one) shown.
   private func landOnBoard(_ action: JSONText, _ text: String, raised: Int?) throws {
-    struct Applied: Decodable { let ok: Bool, recording: Recording? }
+    struct Applied: Decodable { let ok: Bool, why: String?, recording: Recording? }
     let out = try JSONDecoder().decode(Applied.self, from: Data(text.utf8))
+    refusedWhy = out.ok ? nil : out.why
     guard out.ok else { throw PitchError("refused") }
     board.dismissHandoff()
     if let recording = out.recording {
@@ -1775,8 +2005,12 @@ public enum LobbyEntry: Identifiable, Equatable {
   private func track(_ action: JSONText) {
     board.trail.append(action, snapshot: (try? board.engine.call("snapshot")) ?? board.trail.now)
   }
+  /// Why this board's engine refused the last action made here (its `why`: a code, for
+  /// the caller to say in its own words); nil when it took it.
+  public private(set) var refusedWhy: String?
   /// Scripted seats use the same release/placement submission as a gesture.
   public func act(_ action: JSONText) throws {
+    refusedWhy = nil
     guard board.acceptsInput, !board.playing, !board.raiseWatch.blocksInput else { throw PitchError("not-acting") }
     try applyOnBoard(action)
     try submit(action)
@@ -1927,8 +2161,14 @@ public enum LobbyEntry: Identifiable, Equatable {
 
   /// The board is drawing something the queue waits behind: a throw's playback or a
   /// watched raise.
-  private var boardBusy: Bool { board.playing || board.raiseWatch != .none }
+  private var boardBusy: Bool { board.playing || board.saying || board.raiseWatch != .none }
   @discardableResult public func tick(_ dt: Double) throws -> Bool {
+    // a race is made again on the board's own engine: the board waits for it
+    if controller.lanes != nil, controller.inFlight {
+      controller.pump(budgetMs: Engine.coveredBudgetMs)
+      emotes.frame(now: clock.ms)
+      return true
+    }
     // this member's aim as it stands before the frame: a release in this frame sends it
     // a baton to go is blind (engine 1.4.0): its aim is never cast
     let blind = board.need?.kind == "togo"
@@ -1937,7 +2177,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     // one budget a frame for the throws in flight (engine 1.7.0): the pitch's engine first,
     // the board's the rest of it
     // a job of the pitch's engine that ends in this slice is shown by `jobEnded`
-    let spent = controller.pump()
+    let spent = controller.pump(budgetMs: arriving ? Engine.coveredBudgetMs : nil)
     try catchUp()
     let drew = try board.tick(dt, budgetMs: board.sliceBudgetMs - spent)
     // the queue drains whenever the board is free and the last frame left it busy or
@@ -1949,6 +2189,7 @@ public enum LobbyEntry: Identifiable, Equatable {
       try seat()
     }
     wasBusy = boardBusy
+    try resignWaiting()
     let now = clock.ms
     watchersFrame()
     emotes.frame(now: now)
@@ -1976,7 +2217,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     // nor while a raise is watched (Codex on PR #46): its engine is at the next throw
     // already, and an aim shown then would take the raise view's camera mid-raise; the
     // newest aim is sampled again on the first frame after it, so the watcher is not behind
-    guard stage == .match, !board.acceptsInput, !board.playing, board.raiseWatch.drawsRemoteAim, waiting,
+    guard stage == .match, !board.acceptsInput, !board.playing, !board.saying, board.raiseWatch.drawsRemoteAim, waiting,
       board.need?.kind != "togo",
       let aim = aims.sample(now: now), aim != shownAim,
       let output: AimOutput = try? board.read("showAim", aim.text)

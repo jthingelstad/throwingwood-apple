@@ -22,6 +22,10 @@ case $target in
   tvOS) scheme=ThrowingWoodTV platform=tvOS bundle=ThrowingWoodTVUITests products=appletvsimulator ;;
   *) echo "ui-lane: unknown target $target" >&2; exit 64 ;;
 esac
+# Signed for nobody ("-"): an unsigned app has no Keychain, so it forgets who it is on a pitch
+# when it opens again and takes a second place there. (No test of the TV's needs it.)
+signing=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
+if [[ $target == tvOS ]]; then signing=(CODE_SIGNING_ALLOWED=NO); fi
 say() { printf 'ui-lane %s: %s\n' "$target" "$*"; }
 
 device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py "$target")
@@ -42,7 +46,7 @@ say "device $device"
 if [[ $was_booted != True ]]; then xcrun simctl boot "$device" >/dev/null 2>&1 & fi
 xcodebuild -quiet -project ThrowingWood.xcodeproj -scheme "$scheme" \
   -destination "generic/platform=$platform Simulator" -derivedDataPath "$dd" \
-  CODE_SIGNING_ALLOWED=NO build-for-testing
+  "${signing[@]}" build-for-testing
 runs=("$dd"/Build/Products/"$scheme"_"$products"*.xctestrun)
 [[ ${#runs[@]} == 1 && -f ${runs[0]} ]] || { say "expected one $scheme test run in $dd"; exit 1; }
 # On GitHub's small runners no video of each test: recording one takes a good part of the
@@ -91,7 +95,7 @@ if [[ $# -gt 0 ]]; then
 fi
 if [[ $target == iPadOS ]]; then
   # The phone lane runs the bundle; an iPad adds the tests only its width reaches.
-  pass ipad -only-testing:"$bundle/HomeAccountChipTests"
+  pass ipad -only-testing:"$bundle/HomeAccountChipTests" -only-testing:"$bundle/HomeModesTests"
   verdict
 fi
 if [[ $target != tvOS ]]; then
@@ -100,7 +104,7 @@ if [[ $target != tvOS ]]; then
 fi
 
 # tvOS: the suites that need the browser helper run apart, each with a fresh one.
-crossplay=(CrossplayTests KioskTests RemoteTests LobbyComputersTests ScenePickerTests)
+crossplay=(KioskTests)
 skips=()
 for suite in "${crossplay[@]}"; do skips+=(-skip-testing:"$bundle/$suite"); done
 pass solo "${skips[@]}"

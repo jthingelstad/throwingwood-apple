@@ -167,6 +167,8 @@ import KubbEngine
   /// The call in flight: the rest of what it does with its complete answer, and (a
   /// rebuild) what an engine error in one of its slices means, as it would at the call.
   private struct Job {
+    /// The pitch's own, or a race's, which runs on the screen's.
+    let engine: Engine
     let then: (JSONNode) throws -> Void
     let failed: ((Error) throws -> Void)?
   }
@@ -198,12 +200,14 @@ import KubbEngine
   /// engine error from a later slice as the caller would take it from the call (without
   /// it, the pitch fails).
   private func sliced(
-    _ method: String, _ args: JS, failed: ((Error) throws -> Void)? = nil, then: @escaping (JSONNode) throws -> Void
+    _ method: String, _ args: JS, on other: Engine? = nil, failed: ((Error) throws -> Void)? = nil,
+    then: @escaping (JSONNode) throws -> Void
   ) throws {
+    let engine = other ?? engine
     if slicing {
       let out = try JSONNode.parse(engine.call(method, json: Engine.slicing(args.ascii, ms: sliceBudgetMs)))
       if out["inFlight"]?.bool == true {
-        job = Job(then: then, failed: failed)
+        job = Job(engine: engine, then: then, failed: failed)
         return
       }
       return try then(out)
@@ -220,7 +224,7 @@ import KubbEngine
   /// the milliseconds it took (0 with none in flight), so the frame's other work can take the
   /// rest of the frame's budget.
   @discardableResult public func pump(budgetMs: Double? = nil) -> Double {
-    guard job != nil else { return 0 }
+    guard let engine = job?.engine else { return 0 }
     let budgetMs = budgetMs ?? sliceBudgetMs
     let t0 = DispatchTime.now().uptimeNanoseconds
     do {
@@ -236,7 +240,7 @@ import KubbEngine
   /// pitch closing), and everything that waited for it, this member's own actions among
   /// them: what they send is in the pitch client's outbox when this returns.
   public func finishFlight() {
-    while job != nil {
+    while let engine = job?.engine {
       do { settle(.success(try JSONNode.parse(engine.call("finish")))) } catch { settle(.failure(error)) }
     }
   }
@@ -1092,7 +1096,7 @@ import KubbEngine
       typed[id] = n
     }
     var sides: [(String, JS)] = []
-    for side in ["A", "B"] {
+    for side in Self.lanes(lu) {
       let list = (lu["players"]?[side]?.items ?? []).enumerated().map { k, p -> JS in
         let person = p["cpu"]?.bool != true
         let id = p["id"]?.string
@@ -1137,7 +1141,7 @@ import KubbEngine
   func lineupFor(_ lu: JSONNode, _ mm: String) -> JS {
     if Names.typedEngine(mm) { return .raw(lu.raw) }
     var sides: [(String, JS)] = []
-    for side in ["A", "B"] {
+    for side in Self.lanes(lu) {
       let list = (lu["players"]?[side]?.items ?? []).map { p -> JS in
         guard let name = p["name"]?.string, !names.passes(.player, name) else { return .raw(p.raw) }
         return Self.with(p, [("name", .string(names.classic(.player, name)))])
@@ -1152,7 +1156,7 @@ import KubbEngine
   /// they are. The web's classicLineup.
   func classicLineup(_ lu: JSONNode) -> JS {
     var sides: [(String, JS)] = []
-    for side in ["A", "B"] {
+    for side in Self.lanes(lu) {
       let list = (lu["players"]?[side]?.items ?? []).map { p -> JS in
         guard let name = p["name"]?.string else { return .raw(p.raw) }
         let c = names.classic(.player, name)
@@ -1197,6 +1201,9 @@ import KubbEngine
   }
   private var checked: (doc: JSONText, members: JSONText, check: Names.MatchCheck)?
 
+  /// The sides of a line-up or a match, or its lanes: Kubb 99 has up to eight.
+  static func lanes(_ of: JSONNode?) -> [String] { of?["players"]?.members.map(\.key) ?? [] }
+
   /// Every member's name as shown, by id: its presence name unless the engine refuses it
   /// (`names.check` of the lobby), else "Player n" (n its place on its side; a watcher,
   /// its place on the pitch); a player of the match who has left, the match's own name for
@@ -1224,13 +1231,31 @@ import KubbEngine
       let shown = n?.isEmpty == false && !refused.contains("members[\(i)].me.name")
       order.append((id, shown ? n! : Names.playerDefault(place(id, i))))
     }
-    for side in ["A", "B"] {
+    for side in Self.lanes(match) {
       for (k, p) in (match?["players"]?[side]?.items ?? []).enumerated() {
         guard let id = p["id"]?.string, !order.contains(where: { $0.id == id }) else { continue }
         order.append((id, names.shown(.player, p["name"]?.string, fallback: Names.playerDefault(k + 1))))
       }
     }
-    return (Dictionary(order.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }), Names.apart(order))
+    // a race of lanes tells its people apart in the lanes' order, as the race itself does
+    // (RaceScore.toldApart): nobody is "II" in the one and not in the other
+    var apart = order
+    if pitch.plays.isMany {
+      var lanes: [String] = []
+      if let match {
+        for lane in Self.lanes(match).sorted() {
+          for player in match["players"]?[lane]?.items ?? [] { if let id = player["id"]?.string { lanes.append(id) } }
+        }
+      } else {
+        let a: [JSONNode] = lobby?["teams"]?["A"]?.items ?? [], b: [JSONNode] = lobby?["teams"]?["B"]?.items ?? []
+        for i in 0..<max(a.count, b.count) {
+          for side in [a, b] where i < side.count { if let id = side[i].string { lanes.append(id) } }
+        }
+      }
+      let first = lanes.compactMap { id in order.first { $0.id == id } }
+      apart = first + order.filter { one in !lanes.contains(one.id) }
+    }
+    return (Dictionary(order.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }), Names.apart(apart))
   }
 
   /// A member's name as shown (never the text that failed).
@@ -1263,6 +1288,22 @@ import KubbEngine
     } != nil
   }
 
+  /// The host's Sides (the web's setSides, its 3.1.3 LOptions board): how many seats each
+  /// side shows in the lobby, 1, 2, 3 or 6, in the document's own top-level `sides`, which
+  /// the engine's reducers keep as they keep `teamNames`. Only the lobby reads it: a match
+  /// plays whoever sits. False when nothing changes.
+  @discardableResult public func setSides(_ n: Int) async throws -> Bool {
+    guard !observing, pitch.isHost, state == .lobby || state == .versionMismatch, LobbyPlan.sides.contains(n)
+    else { return false }
+    return try await pitch.update { doc in
+      guard let d = try? JSONNode.parse(doc), d.kind == .object, d["started"]?.bool != true else { return nil }
+      if (d["sides"]?.int ?? 1) == n { return nil }
+      return Self.replacing(d, [("sides", .int(n))]).json
+    } != nil
+  }
+  /// The Sides the lobby shows: the document's, else one.
+  public var sides: Int { LobbyPlan.sidesOf((try? JSONNode.parse(pitch.document))?["sides"]?.int) }
+
   /// The host, in the lobby: a side of several with no team name gets one rolled, once,
   /// so everyone sees what it will play as (the web's rollTeamNames). The side's name
   /// when one was written.
@@ -1272,6 +1313,7 @@ import KubbEngine
     else { return nil }
     let lobby = try pitchCall("lobbyOf", [("doc", .raw(pitch.document))])
     let ids = Set(pitch.members.compactMap { $0["id"]?.string })
+    guard !pitch.plays.isMany else { return nil }
     let picked = (try? JSONNode.parse(pitch.document))?["teamNames"]
     for side in ["A", "B"] {
       // people and computer seats together (the web's rollTeamNames)
@@ -1417,7 +1459,7 @@ import KubbEngine
     // The web mode pitch keeps both seats occupied in the engine while a
     // player is away. Presence still tells the UI who disconnected.
     if pitch.variant != nil {
-      for side in ["A", "B"] {
+      for side in Self.lanes(match) {
         for player in match?["players"]?[side]?.items ?? [] {
           if let id = player["id"]?.string, !connected.contains(id) { connected.append(id) }
         }
@@ -1512,6 +1554,16 @@ import KubbEngine
     return nameOf(actor)
   }
 
+  /// What everyone on the pitch reads once a side has resigned and the match waits for that
+  /// side's turn (the web's pitch.js `resignLine`); empty otherwise. `asked`: this device's
+  /// own, still behind the others' actions here.
+  public func resignLine(asked: String? = nil) -> String {
+    guard state == .match, let n = try? JSONNode.parse(need), n["kind"]?.string != "over",
+      let side = n["resignPending"]?.string ?? asked else { return "" }
+    if playingSide == side, (match?["players"]?[side]?.items.count ?? 0) <= 1 { return AwayWords.resigned }
+    return AwayWords.resigned((n["teams"]?[side]?.string ?? gameText("Team \(side)")).uppercased())
+  }
+
   public var actorDescription: String {
     guard let n = try? JSONNode.parse(need),
       let actor = try? pitchCall("shownActor", [("need", .raw(need)), ("ctx", context())]).string
@@ -1522,25 +1574,22 @@ import KubbEngine
       if th?["cpu"]?.bool == true, let name = th?["name"]?.string, !name.isEmpty { return gameText("\(name) throws") }
       return gameText("Bot throws")  // the web's BOT_WORDS (2.1: "bot" for "computer")
     }
+    // a kubb a mode asks for is put down as a punishment kubb is
+    let kind = n["kind"]?.string == "variant" && n["variant"]?["place"]?["kubb"] != nil ? "punish" : n["kind"]?.string
     if mayAct {
-      switch n["kind"]?.string {
+      switch kind {
       case "raise": return gameText("Your raise")
       case "punish": return gameText("Place your kubb")
       default: return gameText("Your throw")
       }
     }
     let verb =
-      n["kind"]?.string == "raise"
-      ? gameText("raises") : n["kind"]?.string == "punish" ? gameText("places a kubb") : gameText("throws")
+      kind == "raise"
+      ? gameText("raises") : kind == "punish" ? gameText("places a kubb") : gameText("throws")
     return "\(nameOf(actor)) \(verb)"
   }
 
   private func refreshSeat() throws {
-    if let lanes, lanes.n != nil {
-      try lanes.control()
-      mayAct = lanes.side != nil && !lanes.ended
-      return
-    }
     // a job in flight (a sliced resume or rebuild) takes no `setControl`: the seat is made
     // again once it is complete, from the members and host as they are then (a host back
     // after its grace, Apple TV QA 2026-12-02: "setControl: a applyFrom is in flight")
@@ -1553,6 +1602,11 @@ import KubbEngine
           try self.refreshSeat()
         }
       }
+      return
+    }
+    if let lanes, lanes.n != nil {
+      try lanes.control()
+      mayAct = lanes.side != nil && !lanes.ended
       return
     }
     guard state == .match else {
@@ -1717,14 +1771,22 @@ import KubbEngine
     show: Bool, log matchLog: PitchClient.MatchLog? = nil
   ) throws {
     if let lanes {
-      try lanes.open(n: n, snap: snap, h: h, meta: m, log: matchLog)
       lastN = max(lastN, n)
       meta = m
       h0 = h
-      head = (n, seq, h, lanes.ended)
-      state = .match
-      match = composite(snap: snap, seq: seq, hash: h, over: lanes.ended)
-      try refreshSeat()
+      head = (n, seq, h, false)
+      try lanes.open(
+        n: n, snap: snap, h: h, meta: m, log: matchLog,
+        rebuild: { [weak self] args, then in try self?.sliced("rebuild", args, on: lanes.engine, then: then) }
+      ) { [weak self] in
+        guard let self else { return }
+        self.head = (n, seq, h, lanes.ended)
+        self.state = .match
+        self.match = self.composite(snap: snap, seq: seq, hash: h, over: lanes.ended)
+        try self.refreshSeat()
+      }
+      // a race under way is a match from now on, though it takes some frames to make again
+      if job != nil, match?["n"]?.int != n { match = composite(snap: snap, seq: seq, hash: h, over: false) }
       return
     }
     lastN = max(lastN, n)
@@ -2446,7 +2508,7 @@ import KubbEngine
   }
 
   package var stuckOpening: Bool {
-    guard pitch.variant == "power" || pitch.variant == "baseball", !observing, !pending,
+    guard pitch.variant == nil || pitch.variant == "power" || pitch.variant == "baseball", !observing, !pending,
       state == .match, !awaitingState, pitch.status == .open, job == nil,
       let n = try? JSONNode.parse(need), n["kind"]?.string == "togo",
       n["resignPending"]?.string != nil, let committed = n["blind"]?["committed"] else { return false }

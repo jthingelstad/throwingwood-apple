@@ -9,6 +9,10 @@ import KubbPitch
 public enum EndWords {
   public static var youWin: String { gameText("You win!") }
   public static func wins(_ name: String) -> String { gameText("\(name) wins") }
+  /// Over a replay's winner: how it ended in the engine's words ("KING DOWN"), as the web's.
+  public static func kicker(_ need: MatchNeed) -> String {
+    need.short.flatMap { $0.isEmpty ? nil : ScreenWords.shared.label($0) } ?? gameText("GAME")
+  }
   public static var vs: String { gameText("vs") }
   public static var quick: String { gameText("Quick Pitch · today only") }
   public static var backyard: String { gameText("Backyard") }
@@ -56,6 +60,22 @@ public enum EndWords {
       text += " " + Self.left(who(lose), left)
     }
     return text
+  }
+
+  /// How it ended with the names as the engine says them (the web's `resultWords`).
+  public static func how(_ said: String) -> String {
+    guard let end = Self.how.first(where: { said.hasSuffix($0.0) })?.0 else { return said }
+    return said.dropLast(end.count) + ScreenWords.shared.label(end)
+  }
+
+  /// "12 turns  ·  7 min  ·  baton hits 38%": a length that cannot be true says nothing.
+  public static func stats(_ w: MatchNeed.Winner) -> String {
+    var out = ["\(w.turns) \(w.turns == 1 ? gameText("turn") : gameText("turns"))"]
+    if let m = w.minutes, (1...1440).contains(m) { out.append("\(m) min") }
+    if let thrown = w.thrown, thrown > 0 {
+      out.append(gameText("baton hits \(Int((Double(100 * (w.hits ?? 0)) / Double(thrown)).rounded()))%"))
+    }
+    return out.joined(separator: "  ·  ")
   }
 
   /// The headline (the web's `endTitle`): "You win!" for this device's side, else the
@@ -145,15 +165,16 @@ public struct EndSides: Equatable, Sendable {
 
   /// A shared match opened by its code (a sealed pitch): its sides by the match's own
   /// team names, a bot by its name, and nobody is you.
-  public static func watched(teams: [String: String]?) -> EndSides {
+  public static func watched(teams: [String: String]?, level: String? = nil) -> EndSides {
     var out = EndSides()
     for side in ["A", "B"] {
       let name = teams?[side].flatMap { $0.isEmpty ? nil : $0 } ?? SeatWords.team(side)
-      let level = ["beginner", "club", "pro"].first { name.lowercased().hasPrefix($0 + " bot") }
-      if let level {
-        out.people[side] = [EndPerson(name: name, face: .bot(level: level), kind: .bot(level: level))]
+      let named = ["beginner", "club", "pro"].first { name.lowercased().hasPrefix($0 + " bot") }
+      if let named {
+        out.people[side] = [EndPerson(name: name, face: .bot(level: named), kind: .bot(level: named))]
       } else if name == "Computer" {
-        out.people[side] = [EndPerson(name: SeatWords.botName("club"), face: .bot(level: "club"), kind: .bot(level: "club"))]
+        let level = level ?? "club"
+        out.people[side] = [EndPerson(name: SeatWords.botName(level), face: .bot(level: level), kind: .bot(level: level))]
       } else {
         out.people[side] = [EndPerson(name: name, face: .guest, kind: .member(id: "shared-\(side)", card: nil))]
       }

@@ -54,7 +54,7 @@ struct PlayerPage: View {
       .frame(maxWidth: .infinity)
     }
     .background(Color.woodPaper)
-    .navigationTitle(YouWords.player)
+    .navigationTitle("")  // the band names it
     .navigationBarTitleDisplayMode(.inline)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("player-page")
@@ -81,15 +81,14 @@ struct PlayerPage: View {
   @ViewBuilder private func head(_ card: MemberCard?) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text(YouWords.player).labelStyle()
-        Spacer()
+        SectionHead(YouWords.player)
         if let close { QuietButton(YouWords.done, action: close).accessibilityIdentifier("player-done") }
       }
       if let card {
         HStack(spacing: 14) {
           AvatarPicture(king: card.king.isEmpty ? "day" : card.king, size: 76).accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 2) {
-            Text(card.name).font(displayFont(30, relativeTo: .title)).foregroundStyle(Color.woodInk)
+            Text(card.name).font(displayFont(34, relativeTo: .title)).foregroundStyle(Color.woodInk)
               .lineLimit(1).minimumScaleFactor(0.6)
               .accessibilityAddTraits(.isHeader)
               .accessibilityIdentifier("player-page-top-name")
@@ -105,7 +104,7 @@ struct PlayerPage: View {
           }
           .accessibilityElement(children: .contain)
         }
-        if let tag = card.tag ?? tag { TagCopy(tag: tag, id: "player-page-top-tag").padding(.leading, 90) }
+        if let tag = card.tag ?? tag { TagCopy(tag: tag, id: "player-page-top-tag")}
       }
     }
     .padding(18)
@@ -117,7 +116,7 @@ struct PlayerPage: View {
   // MARK: badges and pitches
 
   @ViewBuilder private func body(_ card: MemberCard) -> some View {
-    VStack(alignment: .leading, spacing: 22) {
+    VStack(alignment: .leading, spacing: 14) {
       if let board = board(card) {
         BadgeShelf(board: board, own: false) { badges = BadgeOpen(start: $0) }
       } else {
@@ -132,6 +131,7 @@ struct PlayerPage: View {
       if model.emotesShown {
         MostUsedSection(list: card.emotes, id: "tag-page-emotes")
       }
+      Rule()
       VStack(alignment: .leading, spacing: 4) {
         SectionHead(YouWords.playsOn, right: card.pitchesTotal > 0 ? YouWords.pitchCount(card.pitchesTotal) : nil)
         if card.pitchList.isEmpty {
