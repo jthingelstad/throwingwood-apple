@@ -937,6 +937,8 @@ public final class PitchSession {
       else if handoffCues, togoToThrow, let side = v.need.side {
         let now = "\(v.need.round ?? 1)-\(side)"
         if now != togoSaid { (togoSaid, togoCue, cueAge) = (now, true, 0) }
+      } else {
+        togoCue = false  // this device's baton is in: "Your turn" is not said while the other's is awaited
       }
       if v.need.kind == "over", previous?.kind != "over",
         let winner = v.need.winner?.winner, winner == playerSide() {
