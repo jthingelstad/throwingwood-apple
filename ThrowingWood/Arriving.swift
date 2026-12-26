@@ -118,7 +118,13 @@ struct ModeWelcomeCard: View {
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: 12) {
         ArrivingHead(
-          model: model, scene: "", name: welcome.mode.name, line: welcome.line, mode: welcome.mode.id, back: welcome.home)
+          model: model, scene: "", name: welcome.mode.name, line: welcome.line, mode: welcome.mode.id,
+          back: {
+            // BACK, not HOME: the tab the pitch was opened from
+            let tab = model.homeTab
+            welcome.home()
+            model.homeTab = tab
+          })
         WelcomeRows(
           model: model, pitch: nil, join: welcome.join, signIn: welcome.signIn, watch: welcome.watch,
           howTo: { lesson = model.lesson { lesson = nil } })
