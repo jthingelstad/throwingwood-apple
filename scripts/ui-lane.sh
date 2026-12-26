@@ -27,6 +27,16 @@ esac
 signing=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
 if [[ $target == tvOS ]]; then signing=(CODE_SIGNING_ALLOWED=NO); fi
 say() { printf 'ui-lane %s: %s\n' "$target" "$*"; }
+# The TV plays with its phones on an engine both carry, so a built site without the app's is
+# refused now and not after half an hour of tests (2026-12-26: a plain build has no 4.1).
+web=${WEB_CHECKOUT:-}
+if [[ $target == tvOS && $# == 0 && -n $web && -f $web/dist/play/index.html ]]; then
+  engine=$(python3 -c 'import json; print(".".join(json.load(open("ThrowingWoodKit/Sources/KubbEngine/Engine/engine.json"))["version"].split(".")[:2]))')
+  if ! grep -q "\"engines\":{\"$engine\":" "$web/dist/play/index.html"; then
+    say "$web/dist has no engine $engine: build it with KUBB_STAGE_4=true npm run build"; exit 1
+  fi
+  export KUBB_STAGE_4=true # its pitch server's too (tools/tv-crossplay.mjs)
+fi
 
 device=$(xcrun simctl list devices available --json | python3 scripts/smoke_device.py "$target")
 was_booted=$(xcrun simctl list devices --json | python3 -c '
@@ -108,7 +118,6 @@ crossplay=(KioskTests)
 skips=()
 for suite in "${crossplay[@]}"; do skips+=(-skip-testing:"$bundle/$suite"); done
 pass solo "${skips[@]}"
-web=${WEB_CHECKOUT:-}
 if [[ -z $web || ! -d $web/node_modules/playwright || ! -f $web/dist/index.html ]]; then
   say "SKIPPED ${crossplay[*]}: set WEB_CHECKOUT to a throwingwood-web checkout with node_modules and a built dist/"
   verdict

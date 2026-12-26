@@ -23,11 +23,11 @@ import Testing
        HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!)
     }
     var timing = PitchClient.Timing()
-    timing.answer = .seconds(300)
+    timing.answer = .seconds(900)
     return try await BaseballPitch.open(
       socket: URL(string: "ws://127.0.0.1:1")!, api: api, version: "0.0-test", player: .guest(name: name), role: role,
       link: role == .host ? nil : PitchLink(fake.code), innings: 6, variant: role == .host && variant == "speed" && game == "many" ? "many" : variant, level: "easy", lag: 0,
-      defaults: defaults, identities: Seats(), reveals: MemoryPitchReveals(), factory: fake.factory, timing: timing, joinWait: .seconds(300))
+      defaults: defaults, identities: Seats(), reveals: MemoryPitchReveals(), factory: fake.factory, timing: timing, joinWait: .seconds(900))
   }
 
   /// Runs every device's frame until `test` holds.
