@@ -1200,7 +1200,7 @@ public struct ModeGameView: View {
     // what a throw earned on its way to the meter, and a purchase called out (PowerMoments.swift)
     PowerCalls(
       power: power, me: shell.room?.side ?? "A", game: game, foot: under, names: shell.info.names,
-      still: !game.board.playing && !pick.aiming && !shell.info.over)
+      still: !game.board.playing && !pick.aiming && !shell.info.over, pick: pick)
   }
   #endif
 

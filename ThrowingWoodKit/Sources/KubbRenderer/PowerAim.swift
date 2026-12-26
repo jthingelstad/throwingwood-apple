@@ -95,6 +95,8 @@ struct PowerSpots {
   private(set) var open = false
   /// The move aimed.
   private(set) var id: String?
+  /// The moves just come within reach are named on the meter (PowerMoments.swift).
+  var naming = false
   /// The finger or the pointer, on the screen.
   var at: CGPoint?
   /// Why the engine refused the last spot.
