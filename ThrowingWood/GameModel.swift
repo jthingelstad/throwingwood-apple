@@ -1347,8 +1347,9 @@ import UIKit
   }
 
   /// HOME: Home itself, as the web's and Android's, not the tab a pitch was opened from.
+  /// A replay goes back to the games it was opened from.
   func home() {
-    homeTab = .play
+    if replay == nil { homeTab = .play }
     back()
   }
   /// BACK: off the pitch, to the tab it was opened from.

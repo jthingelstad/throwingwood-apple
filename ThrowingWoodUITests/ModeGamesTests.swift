@@ -104,7 +104,9 @@ import XCTest
     XCTAssertFalse(control("hand.resume").exists)
     resign()
     home()
-    // Games is where it was left
+    // HOME is Home, as the web's; GAMES is its own button
+    XCTAssertTrue(control("mode-play").waitForExistence(timeout: 12))
+    tap("tab-games")
     XCTAssertTrue(control("games-done").waitForExistence(timeout: 12))
     XCTAssertFalse(control("games-open").exists)
     XCTAssertEqual(control("tab-games").label, "Games")
