@@ -554,7 +554,7 @@ extension NeighbourFrameTests {
   /// view is the world frame.
   @Test func aWatchedRaiseTurnsWithTheDefender() throws {
     func options(_ cpu: String, _ raising: String) -> String {
-      #"{"mode":"match","seed":5,"cpu":\#(cpu),"raising":"\#(raising)","first":"A","start":{"year":2026,"month":11,"day":19,"hour":9,"min":0},"teams":{"A":{"name":"North","players":[{"name":"North"}]},"B":{"name":"South","players":[{"name":"South"}]}}}"#
+      #"{"mode":"match","seed":9,"cpu":\#(cpu),"raising":"\#(raising)","first":"A","start":{"year":2026,"month":11,"day":19,"hour":9,"min":0},"teams":{"A":{"name":"North","players":[{"name":"North"}]},"B":{"name":"South","players":[{"name":"South"}]}}}"#
     }
     // the computer's throws for both sides, then a match that raises by hand played with them
     let cpu = try Engine(appVersion: "test")

@@ -196,7 +196,7 @@ import Testing
       let online = try OnlinePitch(
         url: URL(string: "ws://127.0.0.1:1")!, link: target.observing(true), create: false,
         name: "Mighty Maple", appVersion: "test", defaults: defaults,
-        catalog: .development(), variant: variant)
+        catalog: .bundled, variant: variant)
       defer { online.close() }
       let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir, online: online)
       #expect(game.board.need?.variant == nil)
@@ -367,31 +367,6 @@ import Testing
     }
   }
 
-  @Test(arguments: ["3.3", "3.2"])
-  func legacySavesResumeAndFinish(_ minor: String) throws {
-    try temporary { _, dir in
-      let catalog = try EngineCatalog.development()
-      #expect(catalog.versions == ["4.1.7", "3.3.4", "3.2.2"])
-      let old = try PitchSession(appVersion: "test", catalog: catalog)
-      try old.useEngine(minor: minor)
-      let save = MatchSave(file: dir.appending(path: "solo.json"))
-      try old.openMatch("new", json: #"{"mode":"match","seed":4012,"first":"A","cpu":"B"}"#, save: save)
-      try old.checkpoint()
-      let current = try PitchSession(appVersion: "4.0.0", catalog: catalog)
-      let snapshot = try #require(try save.read())
-      try current.restore(snapshot, save: save)
-      #expect(current.engine.minor == minor)
-      #expect(current.dial.timing == nil)
-      try current.resign()
-      try current.finishFlight()
-      #expect(current.need?.kind == "over")
-      #expect(try !save.holdsUnfinished())
-      try current.practice()
-      #expect(current.engine.minor == "4.1")
-      #expect(current.dial.timing != nil)
-    }
-  }
-
   @Test func modeHistoryKeepsPendingSeparate() throws {
     let raw = try JSONNode.parse(#"{"variant":"speed","over":true,"at":1234,"chips":null,"game":"many","checked":null,"won":true}"#)
     #expect(ModeEntry(raw, variant: "baseball") == nil)
@@ -502,7 +477,7 @@ import Testing
       #expect(try !g.save(mode).holdsUnfinished())
       let finished = try #require(g.save(mode).finishedMatch())
       #expect(try finished.finalHash == g.board.engine.hash())
-      let replay = try SoloReplay(match: finished, appVersion: "4.0.0", catalog: .development())
+      let replay = try SoloReplay(match: finished, appVersion: "4.0.0", catalog: .bundled)
       for _ in 0..<1200 where !replay.ended { try replay.nextThrow(); try replay.tick(0.25) }
       #expect(replay.ended)
       #expect(try replay.board.engine.hash() == finished.finalHash)

@@ -49,13 +49,13 @@
 set -euo pipefail
 
 # The engines this build carries, decided here and nowhere else (docs/ENGINES.md): the
-# release every new match plays on, and the previous release's (at most one), kept for
-# a pitch that plays on it and a kept solo match made on it.
-TAG=v3.3.4
-OLDER=(v3.2.2)
+# release every match plays on, and the previous release's (at most one). App 4.0 carries
+# 4.1 alone (Jamie, 2026-12-26: "Drop both", of 3.3 and 3.2).
+TAG=v4.1.7
+OLDER=()
 # Development solo only. Not advertised by the normal catalog or used to
 # migrate a saved game. The resource and corpus use the same checks as OLDER.
-DEVELOPMENT=v4.1.7
+DEVELOPMENT=
 beside=(${OLDER[@]+"${OLDER[@]}"})
 if [[ -n $DEVELOPMENT ]]; then beside+=("$DEVELOPMENT"); fi
 
@@ -113,7 +113,8 @@ stage_engine() {
     echo "$source_dir has no tag $tag; fetch its tags first." >&2; exit 1;
   }
   local paths=("${engine_paths[@]}")
-  if [[ $tag == "$DEVELOPMENT" ]]; then paths+=(modes); fi
+  # Engines from 4.0 on carry the game modes.
+  if git -C "$source_dir" cat-file -e "$commit:modes" 2>/dev/null; then paths+=(modes); fi
   mkdir -p "$engine" "$golden"
   # Blobs straight from the tag's tree: no working tree, no filters.
   git -C "$source_dir" ls-tree -r --name-only "$commit" -- "${paths[@]}" > "$stage/files"
@@ -232,7 +233,7 @@ finish_sync() {
 case "${1:-}" in
   active-tag)
     case "$(cat "$root/VERSION")" in
-      4.*) echo "${DEVELOPMENT:?4.x needs its pinned engine}" ;;
+      4.*) echo "${DEVELOPMENT:-$TAG}" ;;
       *) echo "$TAG" ;;
     esac
     ;;

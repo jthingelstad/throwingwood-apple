@@ -46,7 +46,7 @@ public struct ReplayRefusal: Error, Equatable {
 
   /// A mode's game, which the api gives only to a client that names the mode.
   static func open(pitch: String, n: Int, mode: String, api: AccountAPI, appVersion: String) async throws -> SoloReplay {
-    try await open(pitch: pitch, n: n, appVersion: appVersion, catalog: .development()) {
+    try await open(pitch: pitch, n: n, appVersion: appVersion, catalog: .bundled) {
       let answer = try await api.send("replay", query: PitchAPI.replayQuery(pitch: pitch, n: n, variant: mode))
       return try ReplayAnswer.read(answer, pitch: pitch, n: n, variant: mode)
     }

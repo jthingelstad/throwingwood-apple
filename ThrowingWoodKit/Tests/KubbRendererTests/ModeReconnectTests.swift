@@ -46,7 +46,7 @@ import Testing
   }
 
   private func room(_ fake: FakePitch, _ id: String, _ cards: Cards, _ variant: String) async throws -> BaseballPitch {
-    let source = try EngineCatalog.development()
+    let source = EngineCatalog.bundled
     let keeper = cards.keeper
     _ = await keeper.ensure()
     var timing = PitchClient.Timing()

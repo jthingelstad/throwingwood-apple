@@ -21,9 +21,9 @@ import Testing
     for id in ids {
       for level in ["beginner", "club", "pro"] { #expect(Art.badgeIds.contains("\(id)-\(level)"), "\(id)-\(level)") }
     }
-    // drawn by the engine this build plays, to its patch: a patch changes no piece or
-    // scene (3.0.3 only named bots; the web renders the art again on a minor)
-    #expect(Engine.majorMinor(Art.engine) == Engine.majorMinor(engine.engineVersion))
+    // the web's own pictures as it keeps them: it draws them again when a piece or a scene
+    // changes, so its engine can be older than this build's
+    #expect(Art.engine != nil)
   }
 
   @Test func aCardsKingIsAnAvatar() {

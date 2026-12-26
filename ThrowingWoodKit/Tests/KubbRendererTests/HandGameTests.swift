@@ -12,7 +12,7 @@ import Testing
 
   // The production bundle never takes the web's private 4.0 preview. The
   // second run is enabled on a host with an exported tag, for parity work.
-  @Test func taggedBaseball() throws { try reference(catalog: .development(), suffix: "-4.1") }
+  @Test func taggedBaseball() throws { try reference(catalog: .bundled, suffix: "-4.1") }
 
   @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_BASEBALL_40_DIR"] != nil, "needs an engine exported by hand (TW_BASEBALL_40_DIR)"))
   func webPreviewBaseball() throws {
@@ -247,13 +247,12 @@ import Testing
     }
   }
 
-  @Test func practiceAndKubbKeepTheSwingAndLegacySavesSeparate() throws {
+  @Test func practiceAndKubbKeepTheSwingAndTheOldSaveSeparate() throws {
     try temporary { defaults, dir in
       let old = MatchSave(file: dir.appending(path: "solo-match.json"))
       let legacy = try PitchSession(appVersion: "test")
       try legacy.startSolo(name: "Brave Birch", selections: [:], throw: "hard", save: old, seed: 41)
       let original = try #require(try old.read())
-      #expect(PitchSession.engineOf(original) == "3.3")
       defaults.set("hard", forKey: ThrowChoice.key)
       let g = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
       #expect(g.level == "hard")
@@ -291,8 +290,6 @@ import Testing
       try fresh.resume(.kubb)
       #expect(try fresh.board.engine.hash() == first)
       #expect(try old.read() == original)
-      try fresh.board.restore(original, save: nil)
-      #expect(fresh.board.engine.minor == "3.3" && fresh.board.dial.timing == nil)
       let firstSave = try #require(try g.save(.kubb).read())
       try g.save(.baseball).write(firstSave)
       #expect(throws: HandGame.Failure.self) { try g.resume(.baseball) }

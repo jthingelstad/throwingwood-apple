@@ -15,7 +15,7 @@ release account and services before taking screenshots or submitting a build.
 | Modes | Baseball Kubb has six to nine innings. Speed Kubb has King Race against a bot or a friend and Kubb 99 at Home with seven bots. Races use Standard. Power Kubb carries a Beta label. Moves spend Power earned in that game. Chips cannot buy them. |
 | Devices | iPhone, iPad and Mac Catalyst can create and join shared mode games. Apple TV plays locally and watches shared modes. Verify TV kiosk play separately. The 4.0 project retires the dedicated visionOS target. The 3.2 Vision listing stays as released. |
 | Language | Automatic follows supported device languages. Players can select English, Swedish, German, Spanish, Danish, French or Dutch. A signed-in selection follows the account. Guest preferences stay local. In-game languages and App Store localizations are separate. |
-| Online | Kubb retains 3.3 and 3.2 play with their own controls. Check the shared client versions and available modes on the intended service. Test the signed account, turn reminders and restore paths before review. |
+| Online | Every game plays on engine 4.1 alone: a player on a 3.x app cannot join a 4.0 player's match. Check the shared client versions and available modes on the intended service. Test the signed account, turn reminders and restore paths before review. |
 
 See [rendering and test steps](../RENDER.md), [engine selection](../ENGINES.md)
 and [the privacy worksheet](../DISTRIBUTION.md#app-privacy-worksheet).
