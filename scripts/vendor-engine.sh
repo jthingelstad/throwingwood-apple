@@ -16,6 +16,8 @@
 #   ThrowingWoodKit/Sources/KubbEngine/Supported.swift   OLDER's major.minor as
 #       compiled code, written by sync, so a stale build's resource folder is
 #       never carried
+#   ThrowingWoodKit/Sources/CKubbPhysics/native/   the newest's physics in C
+#       (its native/phys*: docs/ENGINES.md "The physics in C")
 #   ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/   the newest's
 #       golden driver and corpus (tests/golden/drive.lua and hashes.json), the
 #       hashes its reference platform gives, which the tests must match
@@ -51,7 +53,7 @@ set -euo pipefail
 # The engines this build carries, decided here and nowhere else (docs/ENGINES.md): the
 # release every match plays on, and the previous release's (at most one). App 4.0 carries
 # 4.1 alone (Jamie, 2026-12-26: "Drop both", of 3.3 and 3.2).
-TAG=v4.1.7
+TAG=v4.1.8
 OLDER=()
 # Development solo only. Not advertised by the normal catalog or used to
 # migrate a saved game. The resource and corpus use the same checks as OLDER.
@@ -66,6 +68,7 @@ fixtures=$root/ThrowingWoodKit/Tests/KubbEngineTests/Fixtures
 engine=$sources/Engine
 golden=$fixtures/golden
 supported=$sources/Supported.swift
+physics=$root/ThrowingWoodKit/Sources/CKubbPhysics/native
 
 minor_of() { local v=${1#v}; echo "${v%.*}"; }
 # Where the engine of tag $1 and its golden corpus live, under root $2 (the checkout's
@@ -77,7 +80,7 @@ golden_dir() { [[ $1 == "$TAG" ]] && echo "$2/golden" || echo "$2/engines/$(mino
 # change (SwiftPM leaves a resource folder Package.swift no longer copies), but compiled
 # code is rebuilt from source, so Engine.carried takes an older engine only when this
 # list names it.
-supported_swift() {
+supported_swift() { # <the newest's engine.json>
   local list="" tag development=nil
   if [[ -n $DEVELOPMENT ]]; then development="\"$(minor_of "$DEVELOPMENT")\""; fi
   for tag in ${OLDER[@]+"${OLDER[@]}"}; do list+="${list:+, }\"$(minor_of "$tag")\""; done
@@ -87,6 +90,9 @@ supported_swift() {
 extension Engine {
   static let supportedOlder: [String] = [$list]
   static let developmentMinor: String? = $development
+  /// The engine CKubbPhysics was made from, and that C's hash in its engine.json.
+  static let physicsVersion = "$(jq -er .version "$1")"
+  static let physicsHash = "$(jq -er '.native["native/phys_gen.h"]' "$1")"
 }
 SWIFT
 }
@@ -132,6 +138,30 @@ stage_engine() {
   done
   golden_pin "$golden" "$tag" > "$golden/pin.json"
   echo "vendored kubb-engine $tag (${commit:0:7}) and its golden driver and corpus"
+}
+
+# The newest's physics in C, as its engine.json names it.
+physics_names() { jq -r '.native | to_entries[] | select(.key | test("^native/phys[a-z_]*[.][ch]$")) | "\(.key) \(.value)"' "$1"; }
+
+stage_physics() { # <engine.json> <folder>
+  local name want
+  mkdir -p "$2"
+  while read -r name want; do
+    git -C "$source_dir" cat-file blob "$TAG:$name" > "$2/${name#native/}"
+  done < <(physics_names "$1")
+}
+
+check_physics() { # <engine.json> <folder>
+  local name want count=0 f
+  [[ -f $1 ]] || return 0
+  while read -r name want; do
+    count=$((count + 1))
+    [[ -f $2/${name#native/} && $(sha "$2/${name#native/}") == "$want" ]] ||
+      fail "physics: $name is not $TAG's; run sync"
+  done < <(physics_names "$1")
+  (( count > 0 )) || fail "physics: $TAG's engine.json names no C"
+  f=$(find "$2" -type f 2> /dev/null | wc -l)
+  (( f == count )) || fail "physics: $((f)) files in ${2#"$root"/}, engine.json names $count; run sync"
 }
 
 check_engine() {
@@ -242,7 +272,7 @@ case "${1:-}" in
     [[ $status == 0 ]] || exit "$status"
     stage=$root/.vendor-engine.sync
     mkdir "$stage" || { echo "sync staging directory in use: $stage" >&2; exit 1; }
-    destinations=("$engine" "$golden" "$sources/Engines" "$fixtures/engines" "$supported")
+    destinations=("$engine" "$golden" "$sources/Engines" "$fixtures/engines" "$supported" "$physics")
     trap finish_sync EXIT
     trap 'exit 1' HUP INT TERM
     # sources and fixtures staged apart: Engines/ and engines/ are one name on a
@@ -252,7 +282,9 @@ case "${1:-}" in
       stage_engine "$tag" "$(engine_dir "$tag" "$stage/src")" "$(golden_dir "$tag" "$stage/fix")"
       check_engine "$tag" "$(engine_dir "$tag" "$stage/src")" "$(golden_dir "$tag" "$stage/fix")"
     done
-    supported_swift > "$stage/src/Supported.swift"
+    supported_swift "$stage/src/Engine/engine.json" > "$stage/src/Supported.swift"
+    stage_physics "$stage/src/Engine/engine.json" "$stage/src/native"
+    check_physics "$stage/src/Engine/engine.json" "$stage/src/native"
     check_package
     [[ $status == 0 ]] || exit "$status"
     mkdir -p "$sources" "$fixtures" "$stage/backup"
@@ -270,6 +302,7 @@ case "${1:-}" in
       mv "$stage/fix/engines" "$fixtures/engines"
     fi
     mv "$stage/src/Supported.swift" "$supported"
+    mv "$stage/src/native" "$physics"
     ;;
   check)
     check_older
@@ -286,9 +319,10 @@ case "${1:-}" in
     done
     if [[ ! -f $supported ]]; then
       fail "missing: ${supported#"$root"/}; run sync"
-    elif ! supported_swift | cmp -s - "$supported"; then
+    elif ! supported_swift "$engine/engine.json" | cmp -s - "$supported"; then
       fail "${supported#"$root"/} differs from OLDER; run sync"
     fi
+    check_physics "$engine/engine.json" "$physics"
     check_package
     exit $status
     ;;

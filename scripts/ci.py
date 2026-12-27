@@ -105,7 +105,7 @@ def declared():
 def source_suites(path):
     module = path.split("/")[2] + "Tests"
     if module not in MODULES:
-        return {"KubbEngineTests"} if module in ("CLuaTests", "CMuslTests") else MODULES
+        return {"KubbEngineTests"} if module in ("CLuaTests", "CMuslTests", "CKubbPhysicsTests") else MODULES
     if module == "KubbEngineTests":
         return {module}
     stem = Path(path).stem
@@ -294,7 +294,7 @@ def plan(paths, broad=False):
 VENDOR = ("scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh", ".github/workflows/test.yml",
           "ThrowingWoodKit/Package.swift", "ThrowingWoodKit/Sources/KubbEngine/Engine/",
           "ThrowingWoodKit/Sources/KubbEngine/Engines/", "ThrowingWoodKit/Sources/KubbEngine/Supported.swift",
-          "ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/")
+          "ThrowingWoodKit/Sources/CKubbPhysics/native/", "ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden/")
 
 
 def vendor(paths, broad=False):

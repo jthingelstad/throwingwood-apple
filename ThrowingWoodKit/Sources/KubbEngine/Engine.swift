@@ -1,3 +1,4 @@
+import CKubbPhysics
 import CLua
 import Foundation
 
@@ -30,6 +31,15 @@ public struct EngineManifest: Decodable, Sendable, Equatable {
   public let version: String
   /// "core/world.lua" to the file's SHA-256.
   public let files: [String: String]
+  /// The physics in C made from this engine's Lua ("native/phys_gen.h" to its SHA-256);
+  /// nil before 4.1.8.
+  public var native: [String: String]? = nil
+
+  /// Whether the C this app is built with was made from this engine's Lua. Any other
+  /// engine runs its physics in Lua (docs/ENGINES.md "The physics in C").
+  var hasPhysics: Bool {
+    version == Engine.physicsVersion && native?["native/phys_gen.h"] == Engine.physicsHash
+  }
 }
 
 /// The game engine, kubb-engine (the rules, physics and session of Kubb:
@@ -233,6 +243,10 @@ public final class Engine {
     guard let state = luaL_newstate() else { throw EngineError.load("no memory for a Lua state") }
     do {
       luaL_openlibs(state)
+      if manifest.hasPhysics {
+        kubb_physics_open(state)
+        lua_settop(state, -2)
+      }
       // the host's clock on every state: the neighbours' budget, and (engine 1.7.0) a
       // sliced throw's milliseconds a slice. It decides only when the work is done, never
       // what is computed (kubb-engine docs/SESSION.md "Sliced throws")

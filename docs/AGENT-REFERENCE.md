@@ -27,7 +27,7 @@ review steps.
 - **musl 1.2.5's math** in `CMusl`, never Apple's libm: every musl symbol is renamed
   `twm_*` (`include/twm_names.h`). Both C targets build with `-ffp-contract=off
   -fno-builtin -fno-modules`; don't drop any of them. `scripts/check-libm.sh` fails
-  if CLua or CMusl references anything Apple's libm exports (the full suite and
+  if CLua, CMusl or CKubbPhysics references anything Apple's libm exports (the full suite and
   `full.yml` run it). Update Lua or musl only with
   `scripts/vendor-c.sh`, recording the source and sha256 in the target's `NOTICE.md`.
 - **The game's Lua** is a tagged kubb-engine release, named once, `TAG` in
