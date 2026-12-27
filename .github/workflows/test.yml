@@ -90,6 +90,20 @@ jobs:
       - name: Engine calls are the engine's
         run: python3 scripts/test_engine_calls.py && python3 scripts/engine_calls.py
 
+      # Mistakes, never style, in every Swift file (docs/AGENT-REFERENCE.md "The Swift
+      # linter"). Findings older than the linter are in .swiftlint-baseline.json.
+      - name: Install SwiftLint
+        env:
+          VERSION: 0.65.1 # scripts/lint.sh PINNED
+          SHA256: caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/$VERSION/swiftlint_linux_amd64.zip"
+          echo "$SHA256  $RUNNER_TEMP/swiftlint.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/swiftlint.zip" swiftlint-static -d "$RUNNER_TEMP"
+      - name: Swift linter
+        run: SWIFTLINT="$RUNNER_TEMP/swiftlint-static" scripts/lint.sh
+
   # The kit's tests, and the apps' and their UI tests' builds. scripts/ci.py says what each runner
   # does. A runner has three cores and the account five Mac runners, so each does as much
   # as fits in its time (docs/AGENT-REFERENCE.md "Continuous integration").
