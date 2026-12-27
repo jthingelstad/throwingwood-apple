@@ -441,7 +441,8 @@ struct WatchCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .hairlineRow()
       } else {
-        (Text(gameText("Team \(side)  ")).font(.headline) + Text(names.isEmpty ? gameText("nobody yet") : names.joined(separator: ", ")))
+        let team = Text(gameText("Team \(side)  ")).font(.headline)
+        Text("\(team)\(names.isEmpty ? gameText("nobody yet") : names.joined(separator: ", "))")
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
           .hairlineRow()
@@ -460,11 +461,11 @@ struct WatchCard: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .hairlineRow()
     } else {
-      (Text(gameText("Watching  ")).font(.headline)
-        + Text(
-          watching.isEmpty
-            ? LobbyWords.noneWatching
-            : watching.map { $0.name + ($0.you ? gameText(" (you)") : "") }.joined(separator: ", ")))
+      let title = Text(gameText("Watching  ")).font(.headline)
+      let names = watching.isEmpty
+        ? LobbyWords.noneWatching
+        : watching.map { $0.name + ($0.you ? gameText(" (you)") : "") }.joined(separator: ", ")
+      Text("\(title)\(names)")
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .hairlineRow()

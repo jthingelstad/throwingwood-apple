@@ -12,7 +12,7 @@ import XCTest
   private var shots: URL?
   private var language = "en"
 
-  override func setUpWithError() throws {
+  override func setUp() async throws {
     let from = ProcessInfo.processInfo.environment["TW_POWER_SCENES"] ?? ""
     try XCTSkipIf(from.isEmpty, "pictures, on request")
     scenes = URL(filePath: from)

@@ -96,7 +96,7 @@ struct PitchGamesSheet: View {
       HStack(spacing: 6) {
         // "**Team A** won"
         if let w = line.winner {
-          (Text(gameText("Team \(w)")).font(bodyFont(16, .bold)) + Text(gameText(" won")).font(bodyFont(16)))
+          Text("\(Text(gameText("Team \(w)")).font(bodyFont(16, .bold)))\(Text(gameText(" won")).font(bodyFont(16)))")
         } else {
           Text(PitchGames.won(line)).font(bodyFont(16))
         }

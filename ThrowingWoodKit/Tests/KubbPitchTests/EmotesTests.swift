@@ -490,20 +490,20 @@ import Testing
   // MARK: The wire
 
   @Test func aJoinAsksForEmotesOnlyWhileShownAndASendIsGated() async throws {
-    let fake = FakePitch()
-    var shown = false
+    @MainActor final class Shown { var on = false }
+    let fake = FakePitch(), shown = Shown()
     let c = try makeClient(fake.factory, store: MemoryID("Member_Emote1"))
     defer { c.close() }
     c.speaksCards = true
     c.card = { "tw1.Happy Hazel.day.SE" }
-    c.emotes = { shown }
+    c.emotes = { shown.on }
     c.setMe([("name", .string("Happy Hazel"))])
     c.connect()
     try await c.ready()
     let first = try #require(fake.links.last?.sent("join").last)
     #expect(first["emotes"] == nil && first["rev"]?.int == 3)
     #expect(!c.sendEmote("ready"), "not while emotes are off")
-    shown = true
+    shown.on = true
     c.rejoin()
     try await eventually { fake.links.count == 2 && c.isJoined }
     #expect(fake.links.last?.sent("join").last?["emotes"]?.int == 1)

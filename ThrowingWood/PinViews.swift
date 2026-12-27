@@ -59,11 +59,11 @@ struct LockedLine: View {
   var body: some View {
     let parts = text.components(separatedBy: " · ")
     parts.enumerated().reduce(Text("")) { out, p in
-      let sep = p.offset == 0 ? Text("") : Text(" · ")
+      let sep = p.offset == 0 ? "" : " · "
       let part = p.element == PinWords.label
-        ? Text(Image(systemName: "lock.fill")).font(.system(size: 12, weight: .bold)) + Text(" " + p.element)
+        ? Text("\(Text(Image(systemName: "lock.fill")).font(.system(size: 12, weight: .bold))) \(p.element)")
         : Text(p.element)
-      return out + sep + part
+      return Text("\(out)\(sep)\(part)")
     }
     .font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
     .fixedSize(horizontal: false, vertical: true)

@@ -20,7 +20,7 @@ import Observation
 /// no name with the others). A team's "The" is text, not a word button. On an engine
 /// before 2.1.0 (a 1.13 pitch's team names) the words are the classic lists alone and the
 /// draw is `names.roll`. The words VoiceOver reads are here, so they are tested.
-@MainActor @Observable public final class NamePickerModel {
+@MainActor @Observable public final class NamePickerModel: Identifiable {
   public let kind: NameKind
   /// The picker's name for VoiceOver and its sheet: "Your name", "Team A's name".
   public let label: String

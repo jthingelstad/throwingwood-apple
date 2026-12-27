@@ -8,7 +8,7 @@ import Testing
     let source = try #require(PitchLink("k7mpq2rstwxy"))
     let target = "kjk4t4fuewp2"
     let player = try #require(PitchMove(code: target, plays: PitchGame(nil)!, from: source, current: PitchGame("baseball")!))
-    #expect(try PitchMove.Watcher(player) == nil)
+    #expect(PitchMove.Watcher(player) == nil)
     let moved = try #require(PitchMove(code: target, plays: PitchGame(nil)!, from: source.observing(true), current: PitchGame("speed")!))
     var watcher = try #require(PitchMove.Watcher(moved))
     #expect(watcher.retry(source.observing(true), stage: .noGame) == nil)
@@ -44,10 +44,10 @@ import Testing
     let proposed = try #require(PitchMove(code: target, plays: PitchGame("speed")!, from: source, current: PitchGame("power")!))
     #expect(proposed.link.observe)
     #expect(proposed.link.code == target)
-    #expect(try PitchMove(code: source.code, plays: PitchGame("speed")!, from: source, current: PitchGame("power")!) == nil)
-    #expect(try PitchMove(code: target, plays: PitchGame("power")!, from: source, current: PitchGame("power")!) == nil)
+    #expect(PitchMove(code: source.code, plays: PitchGame("speed")!, from: source, current: PitchGame("power")!) == nil)
+    #expect(PitchMove(code: target, plays: PitchGame("power")!, from: source, current: PitchGame("power")!) == nil)
     #expect(PitchGame("other") == nil)
-    #expect(try PitchMove(code: source.url.absoluteString, plays: PitchGame(nil)!, from: source, current: PitchGame("power")!) == nil)
+    #expect(PitchMove(code: source.url.absoluteString, plays: PitchGame(nil)!, from: source, current: PitchGame("power")!) == nil)
     let yes = try JSONNode.parse(#"{"code":"kjk4t4fuewp2","variant":"speed","scene":"speedway","game":"kingrace"}"#)
     #expect(proposed.matches(yes))
     for no in [

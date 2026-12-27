@@ -23,7 +23,7 @@ enum EndFollow: Equatable {
 enum EndPlace {
   /// A phone on its side: the card stands at the top right beside a narrower header
   /// (`headerWidth`), so it has the screen's whole height.
-  static func beside(_ screen: ScreenGeometry) -> Bool {
+  @MainActor static func beside(_ screen: ScreenGeometry) -> Bool {
     screen.wide && UIDevice.current.userInterfaceIdiom == .phone
   }
   static let besideWidth: CGFloat = 400

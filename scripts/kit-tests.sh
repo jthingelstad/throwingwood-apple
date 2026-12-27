@@ -18,7 +18,7 @@ if [[ ${ROLLBACK:-} == true ]]; then
   scripts/test-vendor-engine.sh > "$logs/rollback" 2>&1 &
   rollback=$!
 fi
-swift build --build-tests --disable-index-store --package-path ThrowingWoodKit
+scripts/ci-build.sh kit
 pids=()
 for i in "${!filters[@]}"; do
   # The build is done: the lanes only read it, so they need not wait for each other's lock.

@@ -796,10 +796,10 @@ struct PitchListRow: View {
     let parts = row.line(sceneName: sceneName, filter: filter)
     var text = Text("")
     for (i, p) in parts.enumerated() {
-      if i > 0 { text = text + Text(" · ") }
+      if i > 0 { text = Text("\(text) · ") }
       switch p {
-      case .words(let w): text = text + Text(w)
-      case .pin: text = text + Text(Image(systemName: "lock.fill")) + Text(" " + PickWords.pin)
+      case .words(let w): text = Text("\(text)\(w)")
+      case .pin: text = Text("\(text)\(Image(systemName: "lock.fill")) \(PickWords.pin)")
       }
     }
     return text.font(bodyFont(14, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)

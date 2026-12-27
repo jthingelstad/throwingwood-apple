@@ -22,7 +22,7 @@ import XCTest
       listener = try NWListener(using: parameters)
       listener.newConnectionHandler = { [weak self] connection in
         connection.start(queue: .global())
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, _ in
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, _, _ in
           guard let self else { return connection.cancel() }
           let request = String(decoding: data ?? Data(), as: UTF8.self)
           let body = Data(self.answer(request).utf8)

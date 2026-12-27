@@ -786,7 +786,6 @@ struct MatchScreen: View {
     }()
     // the held slider's caption grows from the rail's side toward the middle
     let from: Alignment = side == .left ? .topLeading : .topTrailing
-    let edge: Edge.Set = side == .left ? .leading : .trailing
     return ZStack(alignment: .topLeading) {
       Color.clear
       strip(n)

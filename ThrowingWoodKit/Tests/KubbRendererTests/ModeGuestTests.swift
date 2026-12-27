@@ -155,7 +155,7 @@ import Testing
     try await soon { sent != nil }
     #expect(sent == move)
     #expect(await PitchMove.follows(move, offers: { _ in true }, api: there))
-    #expect(try await !PitchMove.follows(PitchMove(code: next, plays: PitchGame("power")!, from: b.online.link, current: PitchGame("speed")!), offers: { _ in false }, api: there))
+    #expect(await !PitchMove.follows(PitchMove(code: next, plays: PitchGame("power")!, from: b.online.link, current: PitchGame("speed")!), offers: { _ in false }, api: there))
     let other = pitch(to, code: next)
     let c = try await open(other, to ?? "kubb", there, as: .guest(name: "Lucky Larch"))
     defer { c.close() }

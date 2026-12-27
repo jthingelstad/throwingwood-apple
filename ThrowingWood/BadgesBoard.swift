@@ -205,7 +205,7 @@ struct BadgeDetail: View {
         VStack(alignment: .leading, spacing: 6) {
           if b.level < b.steps.count { BadgeBar(pct: p.pct, big: true) }
           HStack {
-            (Text("\(b.count)").bold() + Text(String(BadgeWords.count(b.id, b.count).drop { $0.isNumber })))
+            Text("\(Text("\(b.count)").bold())\(String(BadgeWords.count(b.id, b.count).drop { $0.isNumber }))")
             Spacer(minLength: 8)
             Text(p.more ?? BadgeWords.allThree).foregroundStyle(Color.woodMuted)
           }
@@ -217,8 +217,8 @@ struct BadgeDetail: View {
         ForEach(Array(b.steps.enumerated()), id: \.offset) { i, name in
           let got = b.level > i
           HStack(spacing: 10) {
-            (Text(Badges.levelNames[name] ?? name).bold()
-              + Text((i < b.levels.count ? b.levels[i] : nil).map { " · \(b.target($0))" } ?? ""))
+            let target = (i < b.levels.count ? b.levels[i] : nil).map { " · \(b.target($0))" } ?? ""
+            Text("\(Text(Badges.levelNames[name] ?? name).bold())\(target)")
             Spacer(minLength: 8)
             Text(got ? BadgeWords.reachedOn(b.earned[name]) : BadgeWords.notYet)
           }

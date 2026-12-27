@@ -209,12 +209,13 @@ private func quick() -> PitchClient.Timing {
       return "tw1.\(payload).mac"
     }
     let fake = FakePitch()
-    var card = token("Sunny Sam")
+    @MainActor final class Held { var card: String?; init(_ card: String) { self.card = card } }
+    let held = Held(token("Sunny Sam"))
     let online = try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: true,
       name: "Brave Birch", appVersion: "0.0-test", store: TestID("Host_Member"), timing: quick(),
       defaults: UserDefaults(suiteName: "typed-\(UUID().uuidString)")!, factory: fake.factory,
-      cards: PitchCards(current: { card }, renew: { nil }), clock: clock)
+      cards: PitchCards(current: { held.card }, renew: { nil }), clock: clock)
     defer { online.close() }
     online.connect()
     // the last name this member sent, in its join or a `me` frame: a join goes in the
@@ -222,11 +223,11 @@ private func quick() -> PitchClient.Timing {
     func lastName() -> String? { fake.links.flatMap { $0.sent }.compactMap { $0["me"]?["name"]?.string }.last }
     // the lobby written (a rejoin to a pitch with none would be a pitch that is gone)
     try await soon { lastName() == "Sunny Sam" && fake.v > 0 }
-    card = token("Happy Hal")
+    held.card = token("Happy Hal")
     fake.dropAll()
     try await soon { fake.links.count > 1 && lastName() == "Happy Hal" }
     // a generated card name is the device's own: the device's name goes
-    card = token("Brave Birch")
+    held.card = token("Brave Birch")
     fake.dropAll()
     try await soon { fake.links.count > 2 && lastName() == "Brave Birch" }
   }

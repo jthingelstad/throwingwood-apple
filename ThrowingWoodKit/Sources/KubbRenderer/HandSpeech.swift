@@ -108,14 +108,14 @@ extension PitchSession {
 import UIKit
 
 extension HandSpeech {
-  static func post(_ line: Line) { post(line.text, priority: line.now ? .high : .default, queued: false) }
+  @MainActor static func post(_ line: Line) { post(line.text, priority: line.now ? .high : .default, queued: false) }
 
   /// The throw's own cue: at once while the hand moves, else after what is being said.
   @MainActor static func post(cue: String, swinging: Bool) {
     post(cue, priority: swinging ? .high : .low, queued: !swinging)
   }
 
-  private static func post(_ text: String, priority: UIAccessibilityPriority, queued: Bool) {
+  @MainActor private static func post(_ text: String, priority: UIAccessibilityPriority, queued: Bool) {
     guard UIAccessibility.isVoiceOverRunning else { return }
     UIAccessibility.post(notification: .announcement, argument: NSAttributedString(string: text, attributes: [
       .accessibilitySpeechAnnouncementPriority: priority.rawValue,

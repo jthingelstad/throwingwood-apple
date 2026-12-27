@@ -366,7 +366,7 @@ struct LobbyCard: View {
       ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
     return layout {
       Button { shown = .options } label: {
-        (Text("\(LobbyWords.game): ") + Text(gameLine))
+        Text("\(LobbyWords.game): \(gameLine)")
           .font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
           .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
@@ -376,7 +376,7 @@ struct LobbyCard: View {
       .overlay { Text(gameLine).hidden().accessibilityIdentifier("lobby-game-line") }
       if let watching {
         Button { shown = .watchers } label: {
-          (Text("\(LobbyWords.watching): ") + Text(watching))
+          Text("\(LobbyWords.watching): \(watching)")
             .font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
             .lineLimit(1).minimumScaleFactor(0.8)
             .frame(maxWidth: tablet ? nil : .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
@@ -535,7 +535,7 @@ struct LobbyCard: View {
       }
       // only where the tag lets a friend in: an Invite pitch's page has no JOIN
       if let tag = tellTag, mode != .invite {
-        (Text(LobbyWords.tellTag + " ") + Text(tag).bold())
+        Text("\(LobbyWords.tellTag) \(Text(tag).bold())")
           .font(bodyFont(15)).foregroundStyle(Color.woodMuted)
           .accessibilityIdentifier("lobby-tell-tag")
       }

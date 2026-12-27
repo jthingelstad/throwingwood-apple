@@ -65,10 +65,6 @@ struct NameRowView: View {
   }
 }
 
-extension NamePickerModel: Identifiable {
-  public nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) }
-}
-
 /// CHANGE's sheet (the web's `nameRow` open()): the row's label as the title, the picker,
 /// then CANCEL and SAVE.
 struct NameChangeSheet: View {
