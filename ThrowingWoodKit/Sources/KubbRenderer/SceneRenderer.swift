@@ -352,7 +352,13 @@ extension Painter {
   func rowGradient(
     _ box: CGRect, from y0: Double, to y1: Double, _ stops: [(t: Double, rgb: Int, a: Double)]
   ) {
-    let scale = max(1, abs(ctx.userSpaceToDeviceSpaceTransform.d))
+    let m = ctx.userSpaceToDeviceSpaceTransform, scale = max(1, abs(m.d))
+    var box = box
+    if m.d != 0 {
+      // rows on the screen's own: a row across two of them was drawn on both, and a see-through
+      // one (Beach's haze) came out twice as strong whenever the horizon stood between two
+      box.origin.y = ((m.d * box.minY + m.ty).rounded() - m.ty) / m.d
+    }
     let h = Int((box.height * scale).rounded(.up))
     guard h > 0, stops.count > 1, y1 > y0 else { return }
     // a row's colour as 0xAARRGGBB
