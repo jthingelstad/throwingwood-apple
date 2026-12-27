@@ -103,6 +103,8 @@ jobs:
           unzip -q "$RUNNER_TEMP/swiftlint.zip" swiftlint-static -d "$RUNNER_TEMP"
       - name: Swift linter
         run: SWIFTLINT="$RUNNER_TEMP/swiftlint-static" scripts/lint.sh
+      - name: Python and shell linters
+        run: scripts/lint-tools.sh
 
   # The kit's tests, and the apps' and their UI tests' builds. scripts/ci.py says what each runner
   # does. A runner has three cores and the account five Mac runners, so each does as much

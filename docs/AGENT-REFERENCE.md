@@ -218,6 +218,14 @@ script pins (`PINNED`, and the workflow's `VERSION` and `SHA256`: raise them tog
   `count` is a number) and `return_value_from_void_function` (125, a habit).
   `unused_declaration` and `unused_import` need a full build's log.
 
+## The script linters
+
+`scripts/lint-tools.sh` runs ruff over the Python and shellcheck over the shell, for mistakes
+and nothing about style, and changes no file. CI's `checks` job runs it on Linux. Both
+versions are pinned in the script and fetched by `pipx`; the Python rules are `ruff.toml`. A
+line that is right as it is says so with its reason: `# noqa: B023 (why)`, or
+`# shellcheck disable=SC2034` under a comment.
+
 ## Proving Apple's libm fails (manual, not CI)
 
 The golden tests mean something only if Apple's libm would fail them:

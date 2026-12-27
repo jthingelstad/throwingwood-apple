@@ -56,7 +56,7 @@ assert "KubbEngineTests" in plan(["ThrowingWoodKit/Tests/KubbEngineTests/Fixture
 # SceneRendererTests and all of KubbRendererTests (#362's kit job ran past its 10 minutes)
 import re
 kit = Path(".github/workflows/test.yml").read_text()
-from ci import MODULES, declared, kit_runners, readers_of, screens, tag, tagged
+from ci import MODULES, declared, readers_of, screens, tag
 BASE = tag("everyChange")
 # The lists live in the test files now: tags on the suites, ci-reads and ci-screens comments.
 assert {"ProtocolTests", "ConformanceTests", "WordsContractTests", "PieceSpecsTests"} <= BASE
@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert annotated(temp, "screens", whole_file=False) == {"Home": {"OneTests", "TwoTests"}, "Away": {"TwoTests"}}
 for module in MODULES:
     used = {t for t in ("everyChange", "fullMatch")
-            if any(f"(.tags(" in x.read_text() and f".{t}" in x.read_text() for x in Path("ThrowingWoodKit/Tests", module).rglob("*Tests.swift"))}
+            if any("(.tags(" in x.read_text() and f".{t}" in x.read_text() for x in Path("ThrowingWoodKit/Tests", module).rglob("*Tests.swift"))}
     declared_tags = Path("ThrowingWoodKit/Tests", module, "CITags.swift").read_text()
     assert all(f"static var {t}: Self" in declared_tags for t in used), module
 for module in ("KubbPitch", "KubbRenderer"):
@@ -135,7 +135,7 @@ assert names(runners([])) == ["kit", "iOS", "macOS and tvOS"]
 for path in RELEASE_ONLY:
     assert Path(path).is_file() and names(runners([path])) == [] and not plan([path])["docs"], path
     assert path not in kit, path
-# The linter runs on Linux.
+# The linters run on Linux.
 for path in LINTER:
     assert Path(path).is_file() and names(runners([path])) == [] and not plan([path])["docs"], path
 
