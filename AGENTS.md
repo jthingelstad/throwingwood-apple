@@ -88,6 +88,9 @@ A match on a phone and one in a browser are the same match only if every hash ag
   Simulator, app build, CI's jobs, the full suite, online and review-picture tests:
   docs/AGENT-REFERENCE.md "Testing". Run focused tests on Otto for the behaviour you
   changed.
+- **`scripts/lint.sh`** (`brew install swiftlint`) finds mistakes, never style, in every
+  Swift file; CI's `checks` runs it. Fix a finding or disable that line with the reason,
+  never add it to the baseline (docs/AGENT-REFERENCE.md "The Swift linter").
 - Online tests run against `FakePitch` or the web's local `wrangler dev` on 127.0.0.1,
   never production. Synthetic scenes and pictures use invented names only.
 

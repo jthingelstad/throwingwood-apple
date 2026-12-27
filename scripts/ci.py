@@ -153,6 +153,8 @@ def reading(path):
 RELEASE_ONLY = {"scripts/" + name for name in (
     "asc.swift", "check-apple-signin.py", "check-mac-export.py", "check-release.py", "local-check.sh",
     "release-status.sh", "screen-words.py", "testflight.sh", "test-watch.sh")}
+# The Swift linter's own files: the `checks` job runs it, on Linux.
+LINTER = (".swiftlint.yml", ".swiftlint-baseline.json", "scripts/lint.sh")
 # What plays the screen tests on a Mac (docs/AGENT-REFERENCE.md "Continuous integration").
 SCREEN_TOOLS = ("scripts/smoke_device.py", "scripts/ui-lane.sh", "scripts/ui_record.py")
 DISPLAY_APPS = ("ThrowingWoodTV/", "ThrowingWoodTVUITests/", "PitchDisplay/")
@@ -259,7 +261,7 @@ def plan(paths, broad=False):
                 suites.update(names or [path.split("/")[2]])
             elif "/Fixtures/conformance/" not in path and not path.endswith("/Fixtures/words.json"):
                 suites.update(readers(path) or [path.split("/")[2]])
-        elif path.startswith(("docs/", "tools/")) or path in RELEASE_ONLY or path in (
+        elif path.startswith(("docs/", "tools/")) or path in RELEASE_ONLY or path in LINTER or path in (
                 "scripts/vendor-engine.sh", "scripts/test-vendor-engine.sh"):
             continue
         else:

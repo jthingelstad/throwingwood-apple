@@ -1,0 +1,52 @@
+# What scripts/lint.sh holds every Swift file to: mistakes, never style. The rules the
+# shipped code alone is held to are in that script. A rule goes on when what it finds is worth
+# reading; one that mostly finds our own habits stays off (docs/AGENT-REFERENCE.md "The Swift
+# linter" says which, and why). Findings older than the linter are in
+# .swiftlint-baseline.json and do not fail.
+only_rules:
+  # Work that goes wrong silently
+  - unhandled_throwing_task
+  - unowned_variable_capture
+  - weak_delegate
+  - class_delegate_protocol
+  - discarded_notification_center_observer
+  - notification_center_detachment
+  - block_based_kvo
+  - overridden_super_call
+  - prohibited_super_call
+  - self_in_property_initialization
+  - private_swiftui_state
+  - non_optional_string_data_conversion
+  - ns_number_init_as_function_reference
+  - nslocalizedstring_key
+  - nsobject_prefer_isequal
+  - legacy_hashing
+  - invisible_character
+  - unavailable_condition
+  - override_in_extension
+  # Code that is wrong or says the same thing twice
+  - duplicate_conditions
+  - duplicate_enum_cases
+  - duplicate_imports
+  - duplicated_key_in_dictionary_literal
+  - compiler_protocol_init
+  - discouraged_direct_init
+  - dynamic_inline
+  # Code nothing uses
+  - unneeded_override
+  - unused_closure_parameter
+  - unused_control_flow_label
+  - unused_enumerated
+  - unused_optional_binding
+  - unused_setter_value
+  # Tests that never run
+  - empty_xctest_method
+  - private_unit_test
+  # The linter's own comments
+  - blanket_disable_command
+  - invalid_swiftlint_command
+  - superfluous_disable_command
+excluded:
+  - "**/.build"
+  - build
+  - DerivedData

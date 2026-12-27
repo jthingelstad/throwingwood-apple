@@ -178,6 +178,28 @@ review steps.
   names. Look at every changed picture on both the 16e and the Pro Max before committing.
   Synthetic scenes and pictures use invented names only.
 
+## The Swift linter
+
+`scripts/lint.sh` runs SwiftLint over every Swift file, checking only: it formats and
+rewrites nothing. A second or two; CI's `checks` job runs it on Linux with the version the
+script pins (`PINNED`, and the workflow's `VERSION` and `SHA256`: raise them together).
+
+- `.swiftlint.yml` holds the rules for every file. The rules for the shipped code alone
+  (force unwraps, `try!` and `as!`, `async` that never waits, a comparison with itself) are
+  `SHIPPED_RULES` in the script: a test that force unwraps nil fails, as it should.
+- `.swiftlint-baseline.json` holds the findings from before the linter, by file, rule and
+  the line's text, so moving a line is free and changing one brings its finding back. It
+  only shrinks: after fixing one, `scripts/lint.sh baseline` writes it again.
+- A line that is right as it is says so:
+  `// swiftlint:disable:next force_unwrapping` under a comment with the reason.
+- Off, because here they mostly find code that is meant: `variable_shadowing` (410, nearly
+  all `let side = side ?? .right` and locals named for a property), `unused_parameter` (178,
+  a protocol's own parameters), `unneeded_throws_rethrows` (65, the same for `throws`),
+  `redundant_nil_coalescing` (12, `?? nil` flattening a double optional),
+  `optional_data_string_conversion` (66, bytes known to be UTF-8), `empty_count` (a badge's
+  `count` is a number) and `return_value_from_void_function` (125, a habit).
+  `unused_declaration` and `unused_import` need a full build's log.
+
 ## Proving Apple's libm fails (manual, not CI)
 
 The golden tests mean something only if Apple's libm would fail them:

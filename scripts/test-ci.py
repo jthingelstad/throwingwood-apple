@@ -2,7 +2,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from ci import plan, screen_tests, workflow, ALL, RELEASE_ONLY, SCREEN_TOOLS
+from ci import plan, screen_tests, workflow, ALL, LINTER, RELEASE_ONLY, SCREEN_TOOLS
 from smoke_device import destination
 
 available = {
@@ -135,6 +135,9 @@ assert names(runners([])) == ["kit", "iOS", "macOS and tvOS"]
 for path in RELEASE_ONLY:
     assert Path(path).is_file() and names(runners([path])) == [] and not plan([path])["docs"], path
     assert path not in kit, path
+# The linter runs on Linux.
+for path in LINTER:
+    assert Path(path).is_file() and names(runners([path])) == [] and not plan([path])["docs"], path
 
 # Every kit suite of a selection runs once: on one runner, in one lane.
 import ci
