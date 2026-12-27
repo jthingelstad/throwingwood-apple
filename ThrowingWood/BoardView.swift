@@ -213,6 +213,9 @@ import UIKit
   }
   @objc private func frame(_ link: CADisplayLink) {
     let now = link.targetTimestamp
+    #if DEBUG
+      BoardBench.woke()
+    #endif
     let dt = previous.map { now - $0 } ?? (now - link.timestamp)
     previous = now
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
@@ -490,10 +493,17 @@ import UIKit
   /// Black & White takes whole pixels, and on a phone the screen's own (its dots are pixels).
   private func fitBacking() {
     guard let window else { return }
-    let large = traitCollection.userInterfaceIdiom != .phone
+    var large = traitCollection.userInterfaceIdiom != .phone
+    #if DEBUG
+      if BoardBench.phone { large = false }
+    #endif
     if layer.drawsAsynchronously != large { layer.drawsAsynchronously = large }
+    var screen = window.traitCollection.displayScale
+    #if DEBUG
+      if BoardBench.phone { screen = 3 }
+    #endif
     let scale = BoardBacking.scale(
-      screen: window.traitCollection.displayScale, size: bounds.size,
+      screen: screen, size: bounds.size,
       fps: window.windowScene?.screen.maximumFramesPerSecond ?? 60, budgeted: large,
       integral: SceneID.shown(model.shownScene) == "bw")
     if contentScaleFactor != scale { contentScaleFactor = scale }
@@ -585,6 +595,13 @@ import UIKit
 
   override func draw(_ rect: CGRect) {
     guard let ctx = UIGraphicsGetCurrentContext() else { return }
+    #if DEBUG
+      let began = CACurrentMediaTime()
+      defer {
+        let s = contentScaleFactor
+        BoardBench.drew(CACurrentMediaTime() - began, pixels: bounds.width * bounds.height * s * s)
+      }
+    #endif
     syncWide()
     syncRail()
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
