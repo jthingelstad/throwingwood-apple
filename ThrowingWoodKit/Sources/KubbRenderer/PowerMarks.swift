@@ -298,7 +298,7 @@ extension Painter {
 extension PowerMarks {
   /// The small map (fx.js `drawMarks`): the boulder where it stands, an outline until it
   /// does, and a shield on the kubb it is on. `point`: metres as shown to the map's pt.
-  func map(in ctx: CGContext, items: [Piece], turned: Bool, scale s: Double, point: (Double, Double) -> CGPoint) {
+  func map(in ctx: PitchCanvas, items: [Piece], turned: Bool, scale s: Double, point: (Double, Double) -> CGPoint) {
     let ink = PowerLook.rgb("ink").rgb
     ctx.saveGState()
     defer { ctx.restoreGState() }

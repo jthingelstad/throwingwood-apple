@@ -330,7 +330,7 @@ struct Stardust {
   }
 
   /// After the pieces, added, so it brightens what is under it and never hides it.
-  func draw(_ ctx: CGContext, _ projection: PitchProjection) {
+  func draw(_ ctx: PitchCanvas, _ projection: PitchProjection) {
     guard active else { return }
     let unit = projection.k * projection.c.f
     ctx.saveGState()

@@ -88,7 +88,7 @@ public final class SceneEffects {
     if dt > 0 { now += dt }
   }
 
-  func draw(_ ctx: CGContext, _ projection: PitchProjection) {
+  func draw(_ ctx: PitchCanvas, _ projection: PitchProjection) {
     impacts?.draw(ctx, projection)
     if poses.count > 1 { ribbon(ctx, projection) }
     dust?.draw(ctx, projection)
@@ -96,7 +96,7 @@ public final class SceneEffects {
 
   // Each unbroken run of poses is one band and two edge lines, faded along the
   // run from its oldest pose to its newest.
-  private func ribbon(_ ctx: CGContext, _ projection: PitchProjection) {
+  private func ribbon(_ ctx: PitchCanvas, _ projection: PitchProjection) {
     var run: [(a: V3, b: V3, u: Double, d: Double)] = []
     func flush() {
       if run.count > 1 { band(ctx, projection, run) }
@@ -116,7 +116,7 @@ public final class SceneEffects {
   }
 
   private func band(
-    _ ctx: CGContext, _ projection: PitchProjection, _ run: [(a: V3, b: V3, u: Double, d: Double)]
+    _ ctx: PitchCanvas, _ projection: PitchProjection, _ run: [(a: V3, b: V3, u: Double, d: Double)]
   ) {
     let a = run.map { projection.screen($0.a) }
     let b = run.map { projection.screen($0.b) }
@@ -125,8 +125,7 @@ public final class SceneEffects {
     let h = mid[mid.count - 1]
     let v = CGPoint(x: h.x - o.x, y: h.y - o.y)
     let vv = v.x * v.x + v.y * v.y
-    guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return }
-    func gradient(_ rgb: Int, _ k: Double) -> CGGradient? {
+    func gradient(_ rgb: Int, _ k: Double) -> PitchGradient {
       var locations: [CGFloat] = []
       var colors: [CGColor] = []
       var last = 0.0
@@ -136,7 +135,7 @@ public final class SceneEffects {
         locations.append(f)
         colors.append(color(rgb, min(1, run[i].u * run[i].u * k)))
       }
-      return CGGradient(colorsSpace: space, colors: colors as CFArray, locations: locations)
+      return PitchGradient(colors, locations)
     }
     let end = vv < 1 ? CGPoint(x: o.x + 1, y: o.y) : h
     ctx.saveGState()
@@ -146,9 +145,8 @@ public final class SceneEffects {
     shape.closeSubpath()
     ctx.addPath(shape)
     ctx.clip()
-    if let g = gradient(0x2be4ff, Self.ribbonAlpha) {
-      ctx.drawLinearGradient(g, start: o, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-    }
+    ctx.drawLinearGradient(
+      gradient(0x2be4ff, Self.ribbonAlpha), start: o, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
     ctx.restoreGState()
     ctx.saveGState()
     ctx.setBlendMode(.plusLighter)
@@ -162,9 +160,8 @@ public final class SceneEffects {
     ctx.addPath(edges)
     ctx.replacePathWithStrokedPath()
     ctx.clip()
-    if let g = gradient(0xffffff, Self.ribbonAlpha * 2.2) {
-      ctx.drawLinearGradient(g, start: o, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-    }
+    ctx.drawLinearGradient(
+      gradient(0xffffff, Self.ribbonAlpha * 2.2), start: o, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
     ctx.restoreGState()
   }
 }

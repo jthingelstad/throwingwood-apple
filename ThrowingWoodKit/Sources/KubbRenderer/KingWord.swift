@@ -66,7 +66,7 @@ extension UIColor {
 extension KingMoment.Clock {
   /// Draws `body` (the picture, not the controls over it) shaken as the moment says, about
   /// the board's centre, grown so no edge shows.
-  public func shaken(_ ctx: CGContext, size: CGSize, now: Double, reduced: Bool, _ body: () -> Void) {
+  public func shaken(_ ctx: PitchCanvas, size: CGSize, now: Double, reduced: Bool, _ body: () -> Void) {
     guard let s = shake(now: now, reduced: reduced) else { return body() }
     ctx.saveGState()
     ctx.translateBy(x: size.width / 2 + s.x, y: size.height / 2 + s.y)

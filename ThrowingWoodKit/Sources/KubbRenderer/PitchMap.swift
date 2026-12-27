@@ -70,7 +70,7 @@ extension PitchScene {
   /// web's minimap.js, part for part. `look`: the scene the map is skinned for. Teams are
   /// told apart by shape as well as colour (the 1.0 design): Team A circles, Team B
   /// squares, the king a larger square with a crown.
-  public func drawMap(in ctx: CGContext, rect: CGRect, look: String? = nil) {
+  public func drawMap(in ctx: PitchCanvas, rect: CGRect, look: String? = nil) {
     ctx.saveGState()
     defer { ctx.restoreGState() }
     let m = MapPaint.of(speedLane == nil ? forge == nil ? SceneID.shown(look ?? self.look) : "forge" : "speedway", surface)

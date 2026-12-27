@@ -40,7 +40,7 @@ func hull(_ points: [CGPoint]) -> [CGPoint] {
 }
 
 struct Painter {
-  let ctx: CGContext
+  let ctx: PitchCanvas
   let projection: PitchProjection
   /// Black and white only (the Black & White scene, the Playdate's look): every paint is
   /// pure black or pure white by its lightness, and a faint one (under a quarter) is left
@@ -130,7 +130,7 @@ public enum PitchRenderer {
   /// 1.40.0); off, the bare picture
   /// the snapshot tests and the app icons pin (the web's drawWorld with no look).
   public static func draw(
-    in context: CGContext, size: CGSize, camera: Camera, scene: PitchScene, look: String? = nil,
+    in context: PitchCanvas, size: CGSize, camera: Camera, scene: PitchScene, look: String? = nil,
     effects: SceneEffects? = nil, time: Double = 0, reduced: Bool = false, neighbours: LiveNeighbours? = nil,
     scenery: Bool = false
   ) {
@@ -338,14 +338,11 @@ extension Painter {
           CGPoint(x: 0, y: max(left.y, bounds.height) + 4),
         ]), g.rough)
       if max(left.y, right.y) + 14 * projection.k * hypot(1, slope) >= 0,
-        min(left.y, right.y) <= bounds.height,
-        let gradient = CGGradient(
-          colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-          colors: [color(g.haze), color(g.rough)] as CFArray, locations: [0, 1])
+        min(left.y, right.y) <= bounds.height
       {
         let band = 14 * projection.k / hypot(1, slope)
         ctx.drawLinearGradient(
-          gradient, start: left,
+          PitchGradient([color(g.haze), color(g.rough)]), start: left,
           end: CGPoint(x: left.x - band * slope, y: left.y + band), options: [])
       }
     } else {

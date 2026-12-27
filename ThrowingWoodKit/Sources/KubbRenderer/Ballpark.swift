@@ -419,18 +419,12 @@ extension Painter {
   /// Words in the display face, centred. `across`: narrowed by it; `room`: no wider.
   private func print(_ text: String, at p: CGPoint, height: Double, _ rgb: Int, across: Double = 1, room: Double = .infinity) {
     guard height >= 2, let color = paint(rgb, 1) else { return }
-    let font = CTFontCreateWithName("LondrinaSolid-Black" as CFString, height, nil)
-    let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
-      NSAttributedString.Key(kCTFontAttributeName as String): font,
-      NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
-    ]))
-    let width = CTLineGetTypographicBounds(line, nil, nil, nil)
+    // made at one size, so a moving camera does not make them again
+    let line = CanvasLine(text, size: 40, color), s = height / 40, width = line.width * s
     ctx.saveGState()
     ctx.translateBy(x: p.x, y: p.y)
-    ctx.scaleBy(x: across * min(1, room / max(1, width)), y: -1)
-    ctx.textMatrix = .identity
-    ctx.textPosition = CGPoint(x: -width / 2, y: -CTFontGetCapHeight(font) / 2)
-    CTLineDraw(line, ctx)
+    ctx.scaleBy(x: s * across * min(1, room / max(1, width)), y: -s)
+    line.draw(in: ctx, at: CGPoint(x: -line.width / 2, y: -line.capHeight / 2))
     ctx.restoreGState()
   }
 
