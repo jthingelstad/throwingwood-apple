@@ -1,6 +1,7 @@
 #if DEBUG
 import Foundation
 import QuartzCore
+import os
 
 /// What drawing the pitch costs while the app is really played (scripts/board-bench.py; a
 /// Release build with DEBUG defined, never a shipped one). The board views say when they
@@ -22,6 +23,11 @@ import QuartzCore
     drawing += seconds
     self.pixels = pixels
   }
+
+  /// Seconds the GPU spent on the pitch: Metal says so of each picture as it finishes, from a
+  /// thread of its own (the kernel's count for a process stays at nothing here).
+  nonisolated private static let shading = OSAllocatedUnfairLock(initialState: 0.0)
+  nonisolated public static func shaded(_ seconds: Double) { shading.withLock { $0 += seconds } }
 
   /// The process's counts at one moment.
   struct Reading {
@@ -53,6 +59,7 @@ import QuartzCore
   static func read() -> Reading {
     var r = Reading()
     (r.wakes, r.draws, r.drawing) = (wakes, draws, drawing)
+    r.gpu = shading.withLock { $0 }
     var use = rusage()
     getrusage(RUSAGE_SELF, &use)
     func seconds(_ t: timeval) -> Double { Double(t.tv_sec) + Double(t.tv_usec) / 1e6 }
@@ -64,7 +71,6 @@ import QuartzCore
     }
     var power = task_power_info_v2()
     if ask(&power, { task_info(mach_task_self_, task_flavor_t(TASK_POWER_INFO_V2), $0, &$1) }) {
-      r.gpu = Double(power.gpu_energy.task_gpu_utilisation) / 1e9
       r.energy = Double(power.task_energy) / 1e9
     }
     return r
