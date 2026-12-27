@@ -77,7 +77,7 @@ public struct AimLens {
     return CGPoint(x: p.x * scale, y: p.y * scale)
   }
 
-  public func draw(in ctx: CGContext, scene: PitchScene, alpha: Double) {
+  public func draw(in ctx: PitchCanvas, scene: PitchScene, alpha: Double) {
     guard let c = centre, let m = scene.marker, m.shown != false, alpha > 0 else { return }
     let r = radius
     let view = projection(at: m)
@@ -99,10 +99,8 @@ public struct AimLens {
     ring(r, 0xfff4d2, 3)
     ctx.addEllipse(in: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r))
     ctx.clip()
-    let gradient = CGGradient(
-      colorsSpace: nil, colors: [color(0x498364), color(0x204f42)] as CFArray, locations: nil)!
     ctx.drawRadialGradient(
-      gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: r, options: [])
+      PitchGradient([color(0x498364), color(0x204f42)]), startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: r, options: [])
     func line(_ x: Double, _ y: Double, _ u: Double, _ v: Double, _ paint: CGColor, _ width: Double)
     {
       ctx.move(to: CGPoint(x: x, y: y))

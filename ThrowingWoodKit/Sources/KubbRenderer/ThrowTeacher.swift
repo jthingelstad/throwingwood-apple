@@ -97,7 +97,7 @@ public struct ThrowTeacher: Sendable {
   }
 
   /// The dot at `contact`, in points (the web's drawHandContact).
-  public static func draw(in c: CGContext, at p: CGPoint) {
+  public static func draw(in c: PitchCanvas, at p: CGPoint) {
     guard let paint = HandPaint.read?.contact else { return }
     c.saveGState()
     c.setLineWidth(2)

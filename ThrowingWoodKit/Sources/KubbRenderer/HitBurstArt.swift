@@ -5,14 +5,14 @@ import UIKit
 extension HitBurst {
   /// The comic burst where wood is hit: TOK!, KLAK KLAK! and the king's (the web's
   /// render/burst.js), on Kubb's pitch and on every mode's.
-  @MainActor public func draw(in context: CGContext, size: CGSize, camera: Camera, skin: SceneSkin) {
+  @MainActor public func draw(in context: PitchCanvas, size: CGSize, camera: Camera, skin: SceneSkin) {
     guard let at = point(size: size, camera: camera) else { return }
     HitBurstArt(context: context, size: size, skin: skin, burst: self).draw(at: at)
   }
 }
 
 @MainActor private struct HitBurstArt {
-  let context: CGContext, size: CGSize, skin: SceneSkin, burst: HitBurst
+  let context: PitchCanvas, size: CGSize, skin: SceneSkin, burst: HitBurst
 
   private func disk(_ p: CGPoint, _ r: CGFloat, _ paint: UIColor) {
     context.setFillColor(paint.cgColor)
@@ -27,13 +27,19 @@ extension HitBurst {
     context.strokePath()
   }
   private func text(_ word: String, at p: CGPoint, size: Double) {
+    // it grows as it comes: made at one size
+    let made = 60.0
     let attributes: [NSAttributedString.Key: Any] = [
-      .font: UIFont(name: "LondrinaSolid-Black", size: size) ?? UIFont.boldSystemFont(ofSize: size),
+      .font: UIFont(name: "LondrinaSolid-Black", size: made) ?? UIFont.boldSystemFont(ofSize: made),
       .foregroundColor: UIColor(paint: skin.word),
       .strokeColor: UIColor(paint: skin.isDay ? skin.frame : skin.star), .strokeWidth: -5,
     ]
     let s = (word as NSString).size(withAttributes: attributes)
-    (word as NSString).draw(in: CGRect(x: p.x - s.width / 2, y: p.y - s.height / 2, width: s.width, height: s.height), withAttributes: attributes)
+    context.saveGState()
+    context.translateBy(x: p.x, y: p.y)
+    context.scaleBy(x: size / made, y: size / made)
+    context.words(word, at: CGPoint(x: -s.width / 2, y: -s.height / 2), attributes)
+    context.restoreGState()
   }
 
   func draw(at anchor: CGPoint) {
@@ -49,8 +55,7 @@ extension HitBurst {
       path.move(to: points[0])
       for p in points.dropFirst() { path.addLine(to: p) }
       path.close()
-      color.setFill()
-      path.fill()
+      context.fill(path, color)
     }
     func star(_ word: String, age: Double, tip: CGPoint, w: Double, seed: UInt32) {
       guard age >= 0, age < 0.6 else { return }

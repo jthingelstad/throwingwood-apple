@@ -38,7 +38,7 @@ enum Glow {
   /// A glow of radius rx by ry (points) at (x, y), alpha a, in the context's
   /// current blend mode.
   static func draw(
-    _ ctx: CGContext, _ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ rgb: Int,
+    _ ctx: PitchCanvas, _ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ rgb: Int,
     _ a: Double, core: Bool = false
   ) {
     guard a > 0.003, rx > 0, ry > 0, let s = sprite(rgb, core: core) else { return }

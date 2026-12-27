@@ -322,15 +322,10 @@ extension Painter {
     ctx.saveGState()
     ctx.addPath(disc)
     ctx.clip()
-    if let space = CGColorSpace(name: CGColorSpace.sRGB),
-      let gradient = CGGradient(
-        colorsSpace: space, colors: [color(0xf6f3e4), color(0xf6f3e4), color(0xddd6bd)] as CFArray,
-        locations: [0, 0.8, 1])
-    {
-      ctx.drawRadialGradient(
-        gradient, startCenter: CGPoint(x: mp.x - R * 0.2, y: mp.y - R * 0.2), startRadius: R * 0.1,
-        endCenter: mp, endRadius: R, options: [.drawsAfterEndLocation])
-    }
+    ctx.drawRadialGradient(
+      PitchGradient([color(0xf6f3e4), color(0xf6f3e4), color(0xddd6bd)], [0, 0.8, 1]),
+      startCenter: CGPoint(x: mp.x - R * 0.2, y: mp.y - R * 0.2), startRadius: R * 0.1,
+      endCenter: mp, endRadius: R, options: [.drawsAfterEndLocation])
     ctx.restoreGState()
     let mares = CGMutablePath()
     for (ox, oy, rx, ry) in [

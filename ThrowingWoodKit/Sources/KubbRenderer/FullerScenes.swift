@@ -589,10 +589,7 @@ extension Painter {
     guard let hz = projection.project(c.eye + V3(c.fx, c.fy, 0) * (5000 / max(hypot(c.fx, c.fy), 0.001)))
     else { return }
     let H = projection.size.height
-    let g = CGGradient(
-      colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-      colors: [color(Arena.ridgeTop), color(Arena.ridgeLow)] as CFArray, locations: [0, 1])
-    guard let g else { return }
+    let g = PitchGradient([color(Arena.ridgeTop), color(Arena.ridgeLow)])
     func gradientStroke(_ m: CGPath, _ width: Double, _ alpha: Double) {
       ctx.saveGState()
       ctx.addPath(m)

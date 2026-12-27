@@ -8,7 +8,7 @@ public enum LookHint {
   /// `baton`: the web's small baton at the left, while the throw with the hand waits;
   /// `stripes`: its POWER, the white mark's stripes.
   @MainActor public static func draw(
-    in ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool = false, wide: Bool,
+    in ctx: PitchCanvas, _ frame: CGRect, words: String, gold: Bool, pressed: Bool = false, wide: Bool,
     skin: SceneSkin, baton: Bool = false, stripes: Bool = false, keyed: Bool = true
   ) {
     guard frame.width > 0 else { return }
@@ -58,19 +58,16 @@ public enum LookHint {
       w = (words as NSString).size(withAttributes: attrs)
       size -= 1
     } while w.width > room && size >= 14
-    UIGraphicsPushContext(ctx)
     let left = f.midX - (w.width + lead) / 2 + (key != nil && baton ? 12 : 0)
     if let key {
       let box = CGRect(x: left, y: f.midY - 13, width: key.width, height: 26)
       let radius: CGFloat = keys ? 6 : 13
       for (out, color) in [(2.0, skin.ink), (0, skin.paper), (-2, skin.ink)] {
-        UIColor(paint: color).setFill()
-        UIBezierPath(roundedRect: box.insetBy(dx: -out, dy: -out), cornerRadius: radius + out).fill()
+        ctx.fill(UIBezierPath(roundedRect: box.insetBy(dx: -out, dy: -out), cornerRadius: radius + out), UIColor(paint: color))
       }
-      key.word.draw(at: CGPoint(x: box.midX - key.size.width / 2, y: box.midY - key.size.height / 2), withAttributes: key.attrs)
+      ctx.words(key.word as String, at: CGPoint(x: box.midX - key.size.width / 2, y: box.midY - key.size.height / 2), key.attrs)
     }
-    (words as NSString).draw(at: CGPoint(x: left + lead, y: f.midY - w.height / 2), withAttributes: attrs)
-    UIGraphicsPopContext()
+    ctx.words(words, at: CGPoint(x: left + lead, y: f.midY - w.height / 2), attrs)
     guard baton, let paint else { return }
     // the web's `.look-hint[data-hand="throw"]::after`: two woods and the ring between them
     ctx.translateBy(x: f.minX + f.width * 0.08 + 4, y: f.midY)
@@ -92,7 +89,7 @@ public enum LookHint {
   }
 
   /// The web's repeating-linear-gradient(115deg, … 0 5px, … 5px 8px).
-  private static func striped(_ ctx: CGContext, _ f: CGRect, radius: CGFloat, _ colors: [CGColor]) {
+  private static func striped(_ ctx: PitchCanvas, _ f: CGRect, radius: CGFloat, _ colors: [CGColor]) {
     guard colors.count == 2 else { return }
     ctx.saveGState()
     ctx.addPath(UIBezierPath(roundedRect: f, cornerRadius: radius).cgPath)

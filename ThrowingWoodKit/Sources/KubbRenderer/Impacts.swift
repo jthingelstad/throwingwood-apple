@@ -123,12 +123,12 @@ struct Impacts {
     return colors.baton
   }
 
-  func draw(_ ctx: CGContext, _ projection: PitchProjection) {
+  func draw(_ ctx: PitchCanvas, _ projection: PitchProjection) {
     guard !live.isEmpty else { return }
     style == .ring ? drawRings(ctx, projection) : drawPuffs(ctx, projection)
   }
 
-  private func drawRings(_ ctx: CGContext, _ projection: PitchProjection) {
+  private func drawRings(_ ctx: PitchCanvas, _ projection: PitchProjection) {
     ctx.saveGState()
     defer { ctx.restoreGState() }
     ctx.setBlendMode(.plusLighter)
@@ -161,7 +161,7 @@ struct Impacts {
   /// A puff: a small cartoon cloud of three discs of the ground's colour with the ink
   /// line, swelling a little and rising, then shrinking away (no tint over the pitch:
   /// the flat style has none).
-  private func drawPuffs(_ ctx: CGContext, _ projection: PitchProjection) {
+  private func drawPuffs(_ ctx: PitchCanvas, _ projection: PitchProjection) {
     let cols = puffs.isEmpty ? [0xe8cf98] : puffs
     for l in live {
       let u = min(1, l.age / life)

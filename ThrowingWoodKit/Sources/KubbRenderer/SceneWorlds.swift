@@ -295,17 +295,12 @@ extension Painter {
       fill(path([CGPoint(x: -0.21, y: 0), CGPoint(x: 0.21, y: 0),
                  CGPoint(x: 0.21, y: 0.30), CGPoint(x: -0.21, y: 0.30)]), paint("card.face"))
       // the web's `bold sans-serif`, 0.21 m of it, in the card's middle
-      let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(number), attributes: [
-        NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica-Bold" as CFString, 21, nil),
-        NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(paint("card.digit")),
-      ]))
-      let box = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+      let line = CanvasLine(String(number), face: "Helvetica-Bold", size: 21, color(paint("card.digit")))
+      let box = CTLineGetBoundsWithOptions(line.line, .useGlyphPathBounds)
       ctx.saveGState()
       ctx.translateBy(x: 0, y: 0.15)
       ctx.scaleBy(x: 0.01, y: 0.01)
-      ctx.textMatrix = .identity
-      ctx.textPosition = CGPoint(x: -box.midX, y: -box.midY)
-      CTLineDraw(line, ctx)
+      line.draw(in: ctx, at: CGPoint(x: -box.midX, y: -box.midY))
       ctx.restoreGState()
     }
   }

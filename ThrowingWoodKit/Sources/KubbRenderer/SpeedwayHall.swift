@@ -257,18 +257,12 @@ extension Painter {
   }
 
   private func digits(_ text: String, in box: CGRect, size: CGFloat, _ tone: Int) {
-    let font = CTFontCreateWithName("LondrinaSolid-Black" as CFString, box.height * size, nil)
-    let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
-      NSAttributedString.Key(kCTFontAttributeName as String): font,
-      NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(tone),
-    ]))
-    let width = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil)), fit = min(1, box.width * 0.86 / max(1, width))
+    let line = CanvasLine(text, size: 40, color(tone)), s = box.height * size / 40
+    let fit = min(1, box.width * 0.86 / max(1, line.width * s))
     ctx.saveGState()
     defer { ctx.restoreGState() }
-    ctx.textMatrix = .identity
     ctx.translateBy(x: box.midX, y: box.midY)
-    ctx.scaleBy(x: fit, y: -1)
-    ctx.textPosition = CGPoint(x: -width / 2, y: -CTFontGetCapHeight(font) / 2)
-    CTLineDraw(line, ctx)
+    ctx.scaleBy(x: s * fit, y: -s)
+    line.draw(in: ctx, at: CGPoint(x: -line.width / 2, y: -line.capHeight / 2))
   }
 }

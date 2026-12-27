@@ -27,6 +27,8 @@ public struct HandGrowth: Equatable, Sendable {
   static let ease = 0.18, rest: CGFloat = 0.72
 
   public init() {}
+  /// Between its two sizes.
+  var growing: Bool { size > 0 && size < 1 }
 
   /// How large it is now, of its full size. Call it for every picture.
   public mutating func scale(shown: Bool, at now: TimeInterval, reduceMotion: Bool) -> CGFloat {
@@ -94,7 +96,7 @@ public enum HandOverlay {
   }
 
   public static func draw(
-    in c: CGContext, at b: Place, pose: HandPose?, piece: Piece = .baton, words: HandWords, mono: Bool = false
+    in c: PitchCanvas, at b: Place, pose: HandPose?, piece: Piece = .baton, words: HandWords, mono: Bool = false
   ) {
     guard let pose, b.k > 0, let paint = HandPaint.read else { return }
     c.saveGState()
@@ -185,34 +187,20 @@ public enum HandOverlay {
 
   private static let radians = Double.pi / 180
 
-  private static func word(_ text: String, in c: CGContext, at p: CGPoint, size: CGFloat, fill: CGColor, ink: CGColor) {
-    let font = CTFontCreateWithName("LondrinaSolid-Black" as CFString, size, nil)
-    let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
-      NSAttributedString.Key(kCTFontAttributeName as String): font,
-      NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
-    ]))
-    let width = CTLineGetTypographicBounds(line, nil, nil, nil)
+  private static func word(_ text: String, in c: PitchCanvas, at p: CGPoint, size: CGFloat, fill: CGColor, ink: CGColor) {
+    // the hand grows as it comes: made at one size, as the ballpark's
+    let s = size / 25, line = CanvasLine(text, size: 25, fill, edge: (ink, 5 / s))
     c.saveGState()
-    let saved = c.textMatrix
-    c.translateBy(x: p.x - width / 2, y: p.y + (CTFontGetAscent(font) - CTFontGetDescent(font)) / 2)
-    c.scaleBy(x: 1, y: -1)
-    c.textMatrix = .identity
-    c.setLineWidth(5)
-    c.setStrokeColor(ink)
-    c.setFillColor(fill)
-    for mode in [CGTextDrawingMode.stroke, .fill] {
-      c.setTextDrawingMode(mode)
-      c.textPosition = .zero
-      CTLineDraw(line, c)
-    }
-    c.textMatrix = saved
+    c.translateBy(x: p.x, y: p.y)
+    c.scaleBy(x: s, y: -s)
+    line.draw(in: c, at: CGPoint(x: -line.width / 2, y: -(line.ascent - line.descent) / 2))
     c.restoreGState()
   }
 
   /// The whole grip, then blended over the pitch once: finger over finger would otherwise
   /// make the target more opaque.
   private static func grip(
-    _ c: CGContext, _ b: Place, _ paint: HandPaint, held: Piece?, angle: Double, open: Double, alpha: CGFloat, mono: Bool
+    _ c: PitchCanvas, _ b: Place, _ paint: HandPaint, held: Piece?, angle: Double, open: Double, alpha: CGFloat, mono: Bool
   ) {
     let p = b.at(angle, hand)
     c.saveGState()
@@ -231,7 +219,7 @@ public enum HandOverlay {
   /// The forearm and the fist hanging down, the wrist at 0,0, round a baton or a kubb: the
   /// palm behind it, four fingers across it and the thumb over them.
   private struct Grip {
-    let c: CGContext, paint: HandPaint, ink: CGColor, mono: Bool
+    let c: PitchCanvas, paint: HandPaint, ink: CGColor, mono: Bool
 
     func draw(_ held: Piece?, angle: Double, open: Double) {
       part(paint.parts.arm, paint.skin, 3)
@@ -297,12 +285,10 @@ public enum HandOverlay {
     }
 
     private func blend(_ path: CGPath, _ stops: [(CGColor, CGFloat)], from: CGPoint, to: CGPoint) {
-      guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-        let gradient = CGGradient(colorsSpace: space, colors: stops.map(\.0) as CFArray, locations: stops.map(\.1)) else { return }
       c.saveGState()
       c.addPath(path)
       c.clip()
-      c.drawLinearGradient(gradient, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+      c.drawLinearGradient(PitchGradient(stops.map(\.0), stops.map(\.1)), start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
       c.restoreGState()
     }
 

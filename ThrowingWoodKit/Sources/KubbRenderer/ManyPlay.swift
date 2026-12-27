@@ -485,7 +485,7 @@ extension Painter {
   /// Over the pieces: the sender's number above each kubb sent to you, clear of the kubbs
   /// and of each other: one with no room over its own kubb goes higher, on a stem.
   func sentTags(_ items: [Piece]) {
-    struct Tag { let piece: Piece, x: Double, top: Double, size: Double, width: Double, line: CTLine }
+    struct Tag { let piece: Piece, x: Double, top: Double, size: Double, width: Double, line: CanvasLine }
     var bodies: [(id: String, box: CGRect)] = [], tags: [Tag] = []
     for item in items where item.kind == "kubb" && item.toppled != true {
       guard let top = projection.project(V3(item.x, item.y, item.z + 0.08)), let foot = projection.project(V3(item.x, item.y, item.z - 0.075)),
@@ -493,13 +493,9 @@ extension Painter {
       let metre = abs(side.x - top.x)
       bodies.append((item.id, CGRect(x: top.x - 0.035 * metre, y: top.y, width: 0.07 * metre, height: max(1, foot.y - top.y))))
       guard let sent = item.sent, let word = sent.tag else { continue }
-      let size = min(22, max(12, 0.12 * metre)), font = CTFontCreateWithName("LondrinaSolid-Black" as CFString, size, nil)
-      let line = CTLineCreateWithAttributedString(NSAttributedString(string: word, attributes: [
-        NSAttributedString.Key(kCTFontAttributeName as String): font,
-        NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(white),
-      ]))
+      let size = min(22, max(12, 0.12 * metre)), line = CanvasLine(word, size: 20, color(white))
       tags.append(Tag(piece: item, x: top.x, top: top.y, size: size,
-                      width: max(size * 1.15, CTLineGetTypographicBounds(line, nil, nil, nil) + 6) + 4, line: line))
+                      width: max(size * 1.15, line.width * size / 20 + 6) + 4, line: line))
     }
     guard !tags.isEmpty else { return }
     let forward = projection.c.forward
@@ -515,12 +511,9 @@ extension Painter {
       fill(CGPath(rect: box, transform: nil), ink)
       fill(CGPath(rect: box.insetBy(dx: 2, dy: 2), transform: nil), tag.piece.sent?.colour ?? white)
       ctx.saveGState()
-      ctx.textMatrix = .identity
       ctx.translateBy(x: box.midX, y: box.midY)
-      ctx.scaleBy(x: 1, y: -1)
-      let width = CTLineGetTypographicBounds(tag.line, nil, nil, nil)
-      ctx.textPosition = CGPoint(x: -width / 2, y: -tag.size * 0.34)
-      CTLineDraw(tag.line, ctx)
+      ctx.scaleBy(x: tag.size / 20, y: -tag.size / 20)
+      tag.line.draw(in: ctx, at: CGPoint(x: -tag.line.width / 2, y: -20 * 0.34))
       ctx.restoreGState()
     }
   }
