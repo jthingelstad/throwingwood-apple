@@ -2928,6 +2928,7 @@ extension Notification.Name {
     backgroundColor = .black
     isAccessibilityElement = false
     addSubview(kingWord)
+    PitchLayer.host(self) { [weak self] in self?.paint($0) }
     NotificationCenter.default.addObserver(self, selector: #selector(padsChanged), name: .GCControllerDidConnect, object: nil)
     NotificationCenter.default.addObserver(self, selector: #selector(padsChanged), name: .GCControllerDidDisconnect, object: nil)
   }
@@ -3105,7 +3106,22 @@ extension Notification.Name {
     letGo()
     #endif
     // nothing is seen under the loading card: the frame is for making the match
-    if shell.room?.online.arriving != true { setNeedsDisplay() }
+    if shell.room?.online.arriving != true, now - drawnAt > 1.0 / 35 || busy(now) {
+      drawnAt = now
+      setNeedsDisplay()
+    }
+  }
+  /// When the last picture was asked for, and what stood on the pitches in it.
+  private var drawnAt = 0.0, stood: [Piece] = [], beside: [Int: [Piece]] = [:]
+  private var eye: Camera?, stirred = false
+  /// Something of the players' moves: drawn at the screen's full rate. Otherwise only the
+  /// scenery does, and it is drawn 30 times a second, as on a Kubb pitch (BoardView's calm).
+  private func busy(_ now: TimeInterval) -> Bool {
+    board.playing || board.wantsFrames || stirred || game.swinging || game.raising || game.placing
+      || now < lensUntil || !board.bursts.isEmpty || king.live(now: CACurrentMediaTime())
+      || aiming != nil || throwing != nil || !walking.isEmpty || !looking.isEmpty
+      || steer != .zero || padAim != .zero || padStand != .zero
+      || game.flown.map { now - $0.at < 1.5 } == true || growth.growing
   }
 
   private func showKing() {
@@ -3117,14 +3133,24 @@ extension Notification.Name {
 
   override func draw(_ rect: CGRect) {
     guard let c = UIGraphicsGetCurrentContext() else { return }
-    let now = CACurrentMediaTime()
     #if DEBUG
+      let began = CACurrentMediaTime()
       defer {
         let s = contentScaleFactor
-        BoardBench.drew(CACurrentMediaTime() - now, pixels: bounds.width * bounds.height * s * s)
+        BoardBench.drew(CACurrentMediaTime() - began, pixels: bounds.width * bounds.height * s * s)
       }
     #endif
+    paint(c)
+  }
+  override class var layerClass: AnyClass { PitchLayer.kind }
+
+  private func paint(_ c: PitchCanvas) {
+    let now = CACurrentMediaTime()
     let scene = game.picture(selected: selection, aiming: running && !shell.paused)
+    stirred = scene.items != stood || (scene.sidePitches ?? [:]) != beside || board.shownCamera != eye
+    stood = scene.items
+    eye = board.shownCamera
+    beside = scene.sidePitches ?? [:]
     king.shaken(c, size: bounds.size, now: now, reduced: board.reduceMotion) {
       PitchRenderer.draw(in: c, size: bounds.size, camera: board.shownCamera, scene: scene,
                          effects: board.effects, time: board.lookTime, reduced: board.reduceMotion, scenery: true)
@@ -3208,9 +3234,8 @@ extension Notification.Name {
       let x = beside ? button.minX - width - 10 : (bounds.width - width) / 2
       let y = beside ? button.midY - size.height / 2 - 7 : button.minY - size.height - 24
       let area = CGRect(x: x, y: y, width: width, height: size.height + 14)
-      UIColor.black.withAlphaComponent(0.9).setFill()
-      UIBezierPath(roundedRect: area, cornerRadius: 8).fill()
-      (tip as NSString).draw(in: area.insetBy(dx: 9, dy: 6), withAttributes: attrs)
+      c.fill(UIBezierPath(roundedRect: area, cornerRadius: 8), UIColor.black.withAlphaComponent(0.9))
+      c.words(tip, in: area.insetBy(dx: 9, dy: 6), attrs)
       #else
       // where Kubb's own stand: under the score, clear of the buttons and Power's meters
       let paragraph = NSMutableParagraphStyle()
@@ -3224,9 +3249,8 @@ extension Notification.Name {
         options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attrs, context: nil).integral.size
       let area = CuePlace.frame(CGSize(width: size.width + 28, height: size.height + 16), size: bounds.size, safe: safe,
                                 under: [shell.header, shell.info.said != 0 ? shell.saidBox : .zero].map { convert($0, from: nil) })
-      UIColor(red: 22 / 255, green: 19 / 255, blue: 15 / 255, alpha: 1).setFill()
-      UIBezierPath(roundedRect: area, cornerRadius: 16).fill()
-      (tip as NSString).draw(in: area.insetBy(dx: 14, dy: 8), withAttributes: attrs)
+      c.fill(UIBezierPath(roundedRect: area, cornerRadius: 16), UIColor(red: 22 / 255, green: 19 / 255, blue: 15 / 255, alpha: 1))
+      c.words(tip, in: area.insetBy(dx: 14, dy: 8), attrs)
       #endif
     }
     #if !os(tvOS)
@@ -3234,46 +3258,38 @@ extension Notification.Name {
                   skin: SceneSkin.of(board.scene.look), baton: picture == nil, stripes: picture?.step == .power)
     #else
     let shape = UIBezierPath(roundedRect: button, cornerRadius: 7)
-    UIColor(red: 1, green: 0.79, blue: 0.12, alpha: 1).setFill()
-    shape.fill()
-    UIColor.black.setStroke()
-    shape.lineWidth = 3
-    shape.stroke()
+    c.fill(shape, UIColor(red: 1, green: 0.79, blue: 0.12, alpha: 1))
+    c.stroke(shape, .black, 3)
     let font = UIFont(name: "LondrinaSolid-Black", size: 24 * HandScale.of) ?? .boldSystemFont(ofSize: 22 * HandScale.of)
     let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black]
     let s = (label as NSString).size(withAttributes: attrs)
-    (label as NSString).draw(at: CGPoint(x: button.midX - s.width / 2, y: button.midY - s.height / 2), withAttributes: attrs)
+    c.words(label, at: CGPoint(x: button.midX - s.width / 2, y: button.midY - s.height / 2), attrs)
     #endif
   }
 
   /// The two ends the kubb can stand on, and a dashed line round the others still lying.
-  private func drawEnds(in c: CGContext) {
+  private func drawEnds(in c: PitchCanvas) {
     for kubb in board.lyingShapes(in: bounds.size) where kubb.shape.outline.count > 2 {
       let path = UIBezierPath()
       path.move(to: kubb.shape.outline[0])
       kubb.shape.outline.dropFirst().forEach { path.addLine(to: $0) }
       path.close()
-      path.lineJoinStyle = .round
-      for (color, width) in [(UIColor.white, 5.0), (UIColor.black, 2.5)] {
-        color.setStroke()
-        path.lineWidth = width
-        path.setLineDash([6, 4], count: 2, phase: 0)
-        path.stroke()
-      }
+      c.saveGState()
+      c.setLineJoin(.round)
+      c.setLineDash(phase: 0, lengths: [6, 4])
+      for (color, width) in [(UIColor.white, 5.0), (UIColor.black, 2.5)] { c.stroke(path, color, width) }
+      c.restoreGState()
     }
     for end in board.raiseEnds(in: bounds.size) {
       let r = RaiseTouch.numberR
       let disk = UIBezierPath(ovalIn: CGRect(x: end.label.x - r, y: end.label.y - r, width: 2 * r, height: 2 * r))
-      (!end.ok ? UIColor.lightGray : end.lit ? UIColor(red: 1, green: 0.79, blue: 0.12, alpha: 1)
-        : UIColor(red: 0.99, green: 0.97, blue: 0.91, alpha: 1)).setFill()
-      disk.fill()
-      UIColor.black.setStroke()
-      disk.lineWidth = 3
-      disk.stroke()
+      c.fill(disk, !end.ok ? UIColor.lightGray : end.lit ? UIColor(red: 1, green: 0.79, blue: 0.12, alpha: 1)
+        : UIColor(red: 0.99, green: 0.97, blue: 0.91, alpha: 1))
+      c.stroke(disk, .black, 3)
       let font = UIFont(name: "LondrinaSolid-Black", size: 22) ?? .boldSystemFont(ofSize: 20)
       let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black]
-      let number = String(end.index + 1) as NSString, s = number.size(withAttributes: attrs)
-      number.draw(at: CGPoint(x: end.label.x - s.width / 2, y: end.label.y - s.height / 2), withAttributes: attrs)
+      let number = String(end.index + 1), s = (number as NSString).size(withAttributes: attrs)
+      c.words(number, at: CGPoint(x: end.label.x - s.width / 2, y: end.label.y - s.height / 2), attrs)
     }
   }
 

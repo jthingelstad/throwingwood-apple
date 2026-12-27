@@ -3,7 +3,7 @@ import KubbRenderer
 import UIKit
 
 @MainActor struct PracticeHUD {
-  let context: CGContext, size: CGSize
+  let context: PitchCanvas, size: CGSize
   /// The scene's skin (Skin.swift): the day's colours are the HUD's as they always were.
   let skin = SkinStore.shared.skin
   /// The meters' lines and type, and their faces (the web's HUD frame and face).
@@ -47,16 +47,12 @@ import UIKit
     let rect = CGRect(x: p.x - s.width / 2, y: p.y - s.height / 2, width: s.width, height: s.height)
     if plate {
       let box = rect.insetBy(dx: -9, dy: -3)
-      drop.setFill()
-      UIBezierPath(roundedRect: box.offsetBy(dx: 2, dy: 3), cornerRadius: 4).fill()
-      (fill ?? plateFace).setFill()
+      context.fill(UIBezierPath(roundedRect: box.offsetBy(dx: 2, dy: 3), cornerRadius: 4), drop)
       let path = UIBezierPath(roundedRect: box, cornerRadius: 4)
-      path.fill()
-      (fill == nil ? type : ink).setStroke()
-      path.lineWidth = 2
-      path.stroke()
+      context.fill(path, fill ?? plateFace)
+      context.stroke(path, fill == nil ? type : ink, 2)
     }
-    (word as NSString).draw(in: rect, withAttributes: attributes)
+    context.words(word, at: rect.origin, attributes)
   }
 
   /// An end's number beside its footprint on the raise screen (the web's drawEndLabels):

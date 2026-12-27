@@ -88,6 +88,7 @@ import UIKit
     backgroundColor = .systemBackground
     contentMode = .redraw
     addSubview(kingWord)
+    PitchLayer.host(self) { [weak self] in self?.paint($0) }
   }
   required init?(coder: NSCoder) { nil }
 
@@ -101,6 +102,7 @@ import UIKit
       model.mac.board = self
       addInteractionIfNeeded()
       #endif
+      PitchLayer.refresh(self)
       startIfActive()
       #if DEBUG
       if let every = TimedThrowInput.plays { pressItself(every) }
@@ -504,7 +506,7 @@ import UIKit
     #endif
     let scale = BoardBacking.scale(
       screen: screen, size: bounds.size,
-      fps: window.windowScene?.screen.maximumFramesPerSecond ?? 60, budgeted: large,
+      fps: window.windowScene?.screen.maximumFramesPerSecond ?? 60, budgeted: large && !MetalPitch.wanted,
       integral: SceneID.shown(model.shownScene) == "bw")
     if contentScaleFactor != scale { contentScaleFactor = scale }
   }
@@ -602,6 +604,11 @@ import UIKit
         BoardBench.drew(CACurrentMediaTime() - began, pixels: bounds.width * bounds.height * s * s)
       }
     #endif
+    paint(ctx)
+  }
+  override class var layerClass: AnyClass { PitchLayer.kind }
+
+  private func paint(_ ctx: PitchCanvas) {
     syncWide()
     syncRail()
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
@@ -794,7 +801,7 @@ import UIKit
 
   /// The throw's hand: over the swing, and for a moment after it lets go, while the throw
   /// is already in the air.
-  private func drawHand(_ ctx: CGContext) {
+  private func drawHand(_ ctx: PitchCanvas) {
     var now = CACurrentMediaTime()
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let t = reviewNow { now = t }
@@ -828,7 +835,7 @@ import UIKit
   /// and RELEASE run) with an ink outline and its hard shadow, the words in Londrina.
   /// Pressed: down a point with a light ring (the idle ghost's tap, the web's ghost-press).
   private func drawThrowButton(
-    _ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool, look: Bool = false
+    _ ctx: PitchCanvas, _ frame: CGRect, words: String, gold: Bool, pressed: Bool, look: Bool = false
   ) {
     #if targetEnvironment(macCatalyst)
     if overThrow && active {
@@ -877,9 +884,7 @@ import UIKit
       attrs[.font] = font
       w = (words as NSString).size(withAttributes: attrs)
     }
-    UIGraphicsPushContext(ctx)
-    (words as NSString).draw(at: CGPoint(x: f.midX - w.width / 2, y: f.midY - w.height / 2), withAttributes: attrs)
-    UIGraphicsPopContext()
+    ctx.words(words, at: CGPoint(x: f.midX - w.width / 2, y: f.midY - w.height / 2), attrs)
     ctx.restoreGState()
   }
 
@@ -887,7 +892,7 @@ import UIKit
   /// RELEASE run, round 22, a 2 pt ink line in Night, Neon and Black & White (SceneSkin.lookHintEdge),
   /// Londrina 18. Pressed: in a
   /// little, with a light ring (the idle ghost's tap, the web's ghost-press).
-  private func drawLookHint(_ ctx: CGContext, _ frame: CGRect, words: String, gold: Bool, pressed: Bool) {
+  private func drawLookHint(_ ctx: PitchCanvas, _ frame: CGRect, words: String, gold: Bool, pressed: Bool) {
     let mine = throwButtonFrame != nil
     LookHint.draw(in: ctx, frame, words: words, gold: gold, pressed: pressed, wide: WideLayout.isWide(bounds.size), skin: skin,
                   baton: mine && !input.running, stripes: mine && input.step == "power", keyed: throwButtonFrame != nil)

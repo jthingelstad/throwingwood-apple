@@ -147,12 +147,14 @@ struct DisplayAttractBoard: UIViewRepresentable {
     contentMode = .redraw
     contentScaleFactor = DisplayBoardView.scale(nil)
     isUserInteractionEnabled = false
+    PitchLayer.host(self) { [weak self] in self?.paint($0) }
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
     contentScaleFactor = DisplayBoardView.scale(window)
+    PitchLayer.refresh(self)
     clock.setAttached(window != nil)
   }
 
@@ -166,7 +168,13 @@ struct DisplayAttractBoard: UIViewRepresentable {
   }
 
   override func draw(_ rect: CGRect) {
-    guard let ctx = UIGraphicsGetCurrentContext(), let a = model.attract, a.begun > 0 else { return }
+    guard let ctx = UIGraphicsGetCurrentContext() else { return }
+    paint(ctx)
+  }
+  override class var layerClass: AnyClass { PitchLayer.kind }
+
+  private func paint(_ ctx: PitchCanvas) {
+    guard let a = model.attract, a.begun > 0 else { return }
     let board = a.board
     let reduced = UIAccessibility.isReduceMotionEnabled
     let look = board.scene.look ?? "day"

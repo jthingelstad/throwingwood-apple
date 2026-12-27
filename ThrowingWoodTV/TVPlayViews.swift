@@ -250,12 +250,14 @@ struct TVPlayBoard: UIViewRepresentable {
     contentScaleFactor = 1
     isUserInteractionEnabled = false
     addSubview(kingWord)
+    PitchLayer.host(self) { [weak self] in self?.paint($0) }
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
     contentScaleFactor = 1
+    PitchLayer.refresh(self)
     clock.setAttached(window != nil)
   }
 
@@ -297,6 +299,11 @@ struct TVPlayBoard: UIViewRepresentable {
 
   override func draw(_ rect: CGRect) {
     guard let ctx = UIGraphicsGetCurrentContext() else { return }
+    paint(ctx)
+  }
+  override class var layerClass: AnyClass { PitchLayer.kind }
+
+  private func paint(_ ctx: PitchCanvas) {
     guard let board = play.session, play.check == nil else {
       // the check, on its own or before the first throw, whose match has no picture yet: a
       // plain field, the lesson's grass, behind its white words
