@@ -36,7 +36,7 @@ case $kind in
   tv) scheme=ThrowingWoodTV platform=tvOS device=apple-tv test=ThrowingWoodTVUITests/StorePicturesTVTests ;;
   *) echo "$usage" >&2; exit 64 ;;
 esac
-xcrun simctl list devices booted | grep -qF "$udid" || { echo "$udid is not on" >&2; exit 1; }
+grep -qF "$udid" <<<"$(xcrun simctl list devices booted)" || { echo "$udid is not on" >&2; exit 1; }
 server=
 finish() {
   [[ -z $server ]] || kill "$server" 2>/dev/null || true

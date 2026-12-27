@@ -292,7 +292,7 @@ def capture(phone, args):
             scene = {"SIMCTL_CHILD_REVIEW_SCENE": args.scene} if args.scene else {}
             scene.update({f"SIMCTL_CHILD_{k}": v for k, v in ENV.get(shot, {}).items()})
             file = args.out / f"{prefix}-{shot}.png"
-            for take in range(6):
+            for _ in range(6):
                 ready.unlink(missing_ok=True)
                 sim("launch", "--terminate-running-process", udid, APP,
                     "-pitch.meter", meter, "-pitch.meterSide", side,
