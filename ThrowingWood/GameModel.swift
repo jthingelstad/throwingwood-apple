@@ -156,10 +156,11 @@ import UIKit
       return MemoryAccountSession()
     #else
       #if targetEnvironment(simulator)
-        // REVIEW_SESSION=<id.token>: a device that holds a session, for a loopback api
+        // REVIEW_SESSION=<id.token>: a device that holds a session, for a loopback api;
+        // "none" is a device that holds none, whatever this simulator's Keychain kept
         if let kept = ProcessInfo.processInfo.environment["REVIEW_SESSION"], !kept.isEmpty {
           let session = MemoryAccountSession()
-          session.save(name: "tw_session", value: kept)
+          if kept != "none" { session.save(name: "tw_session", value: kept) }
           return session
         }
       #endif

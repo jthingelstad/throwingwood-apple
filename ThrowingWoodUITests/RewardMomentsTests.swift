@@ -161,7 +161,7 @@ import XCTest
     continueAfterFailure = false
     let api = try serve()
     defer { api.listener.cancel() }
-    let app = launch(api, ["SOCIAL": "accounts,badges,chips,emotes,pitches"])
+    let app = launch(api, ["SOCIAL": "accounts,badges,chips,emotes,pitches", "REVIEW_SESSION": "none"])
     losePower(app)
     XCTAssertTrue(app.staticTexts["Sign in to keep this game and earn badges."].appears(within: 8))
     save("mode-end-guest")
