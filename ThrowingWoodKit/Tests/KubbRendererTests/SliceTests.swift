@@ -220,14 +220,16 @@ extension SliceTests {
     return String(decoding: try JSONSerialization.data(withJSONObject: snap, options: [.sortedKeys]), as: UTF8.self)
   }
 
-  /// The frame time of a baton into the group of five, once whole and once sliced at the
-  /// app's budget: the longest frame of each and the longest slice, printed.
+  /// The frame time of a baton into the group of five, once whole and once sliced, half a
+  /// millisecond a frame: the longest frame of each and the longest slice, printed.
   @Test func aBatonIntoAGroup() throws {
     let snapshot = try Self.groupOfFive()
     struct Result { var worstFrame = 0.0, worstSlice = 0.0, frames = 0, inFlight = 0, hash = "", down = 0 }
     func run(sliced: Bool) throws -> Result {
       let app = try PitchSession(appVersion: "test")
       app.slicing = sliced
+      // (the C physics does a whole throw inside a frame's own budget: a small one cuts it up)
+      app.sliceBudgetMs = 0.5
       try app.restore(snapshot, save: nil)
       #expect(app.engine.minor == Engine.newest)
       app.dismissHandoff()

@@ -148,7 +148,7 @@ jobs:
       - name: Engine calls are the engine's
         run: python3 scripts/test_engine_calls.py && python3 scripts/engine_calls.py
       # Neither build of the engine's C calls Apple's libm.
-      - name: No Apple libm in CLua or CMusl
+      - name: No Apple libm in the engine's C
         run: scripts/check-libm.sh
       - name: Build the app and run the iPhone UI tests
         run: >

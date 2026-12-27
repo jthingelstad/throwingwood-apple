@@ -8,9 +8,11 @@ export KUBB_ENGINE_SOURCE=$temp/upstream
 client=$temp/client
 engine=ThrowingWoodKit/Sources/KubbEngine/Engine
 golden=ThrowingWoodKit/Tests/KubbEngineTests/Fixtures/golden
+physics=ThrowingWoodKit/Sources/CKubbPhysics/native
 tag=v$(jq -r .version "$root/$engine/engine.json")
 
-mkdir -p "$client/scripts" "$client/ThrowingWoodKit" "$KUBB_ENGINE_SOURCE/tests/golden"
+mkdir -p "$client/scripts" "$client/ThrowingWoodKit" "$KUBB_ENGINE_SOURCE/tests/golden" "$KUBB_ENGINE_SOURCE/native" \
+  "$client/$(dirname "$physics")"
 cp "$root/scripts/vendor-engine.sh" "$client/scripts/"
 cp "$root/ThrowingWoodKit/Package.swift" "$client/ThrowingWoodKit/"
 # The client starts on the newest alone, whatever the checkout carries: the older tag
@@ -24,6 +26,7 @@ grep -q '^OLDER=()$' "$client/scripts/vendor-engine.sh"
 newest_alone() { grep -q 'supportedOlder: \[String\] = \[\]' "$1"; }
 cp -R "$root/$engine/." "$KUBB_ENGINE_SOURCE/"
 cp "$root/$golden/"{drive.lua,hashes.json} "$KUBB_ENGINE_SOURCE/tests/golden/"
+cp "$root/$physics/"* "$KUBB_ENGINE_SOURCE/native/"
 cd "$KUBB_ENGINE_SOURCE"
 git init -q
 snapshot() {
@@ -37,6 +40,7 @@ sync="$client/scripts/vendor-engine.sh"
 "$sync" check
 diff -qr "$root/$engine" "$client/$engine"
 diff -qr "$root/$golden" "$client/$golden"
+diff -qr "$root/$physics" "$client/$physics"
 
 # Keep recognizable prior data, including the generated list, to catch partial replacement.
 echo previous > "$client/$engine/LICENSE"
@@ -71,6 +75,7 @@ PATH="$temp/bin:$PATH" expect_failure
 "$sync" check
 diff -qr "$root/$engine" "$client/$engine"
 diff -qr "$root/$golden" "$client/$golden"
+diff -qr "$root/$physics" "$client/$physics"
 newest_alone "$supported"
 
 # The previous release's engine beside the newest (docs/ENGINES.md): an older tag made

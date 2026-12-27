@@ -182,7 +182,7 @@ import Testing
         try one.hand.tick(dt: 1.0 / 60, at: ProcessInfo.processInfo.systemUptime)
         try await Task.sleep(for: .milliseconds(1))
       }
-      #expect(one.ready && slices > 3, "\(slices)")
+      #expect(one.ready && slices > 1, "\(slices)")
       #expect(try one.online.board.engine.hash() == a.online.board.engine.hash())
       slices = 0
     }

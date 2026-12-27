@@ -62,11 +62,24 @@ let package = Package(
         .unsafeFlags(["-include", "twl_config.h", "-w"] + exactFloatingPoint + textualHeaders + optimisedC),
       ]
     ),
+    // The newest engine's physics in C (native/, vendored with it by scripts/vendor-engine.sh),
+    // made from its Lua and built with Lua's own flags and maths, so every sum comes out the
+    // same (docs/ENGINES.md "The physics in C").
+    .target(
+      name: "CKubbPhysics",
+      dependencies: ["CLua", "CMusl"],
+      cSettings: [
+        .headerSearchPath("../CLua/config"),
+        .unsafeFlags(
+          ["-std=gnu11", "-fno-strict-aliasing", "-include", "twl_config.h", "-w"]
+            + exactFloatingPoint + textualHeaders + optimisedC),
+      ]
+    ),
     // The game engine: a kubb-engine release (Engine/, vendored byte for
     // byte by scripts/vendor-engine.sh) behind kubbCall, and, while OLDER in that
     // script names it, the previous release's in Engines/: copy Engines as a resource
     // here then (docs/ENGINES.md; the script's check holds the two together).
-    .target(name: "KubbEngine", dependencies: ["CLua"], resources: [.copy("Engine")]),
+    .target(name: "KubbEngine", dependencies: ["CLua", "CKubbPhysics"], resources: [.copy("Engine")]),
     .target(name: "KubbRenderer", dependencies: ["KubbEngine", "KubbPitch"],
       resources: [.copy("Sounds"), .copy("Art"), .copy("PowerArt"), .copy("Opening.png"), .copy("Places.json"), .copy("About.json"), .process("Localization")]),
     // The app's icons from the renderer's own king (scripts/make-app-icons.sh).

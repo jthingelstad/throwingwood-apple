@@ -107,6 +107,19 @@ import Testing
     #expect(throws: EngineError.self) { try engine.call("noSuchMethod") }
   }
 
+  /// The physics runs in C for the engine the C was made from, and only for it.
+  @Test func onlyTheEngineTheCWasMadeFromRunsIt() throws {
+    let manifest = try Engine.manifest(in: Engine.bundled())
+    #expect(manifest.hasPhysics)
+    var other = manifest
+    other.native?["native/phys_gen.h"] = "another"
+    #expect(!other.hasPhysics)
+    #expect(!EngineManifest(name: manifest.name, version: "4.1.7", files: [:], native: manifest.native).hasPhysics)
+    let engine = try Engine(appVersion: testAppVersion)
+    try engine.run("function nativePhysics() return tostring(tw.world.native == true) end", name: "=native")
+    #expect(try engine.callGlobal("nativePhysics", "") == "true")
+  }
+
   @Test func aBrokenModuleFailsToLoad() throws {
     let manifest = EngineManifest(name: "kubb-engine", version: "0.0.0", files: [:])
     #expect(throws: EngineError.self) {

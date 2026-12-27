@@ -43,7 +43,7 @@ for cfg in debug release; do
     [[ $cfg == release ]] && scratch=$release_scratch
     swift build --package-path "$kit" --scratch-path "$scratch" -c "$cfg" > /dev/null
   fi
-  for target in CMusl CLua; do
+  for target in CMusl CLua CKubbPhysics; do
     objs=$(objects "$target" "$cfg")
     [[ -n $objs ]] || { echo "$cfg: no $target objects; build first" >&2; status=1; continue; }
     # shellcheck disable=SC2086
@@ -62,5 +62,5 @@ for cfg in debug release; do
     fi
   done
 done
-[[ $status == 0 ]] && echo "libm: CLua and CMusl reference none of Apple's libm, Debug and release"
+[[ $status == 0 ]] && echo "libm: CLua, CMusl and CKubbPhysics reference none of Apple's libm, Debug and release"
 exit $status
