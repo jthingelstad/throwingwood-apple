@@ -1,3 +1,4 @@
+import KubbRenderer
 import SwiftUI
 import UIKit
 
@@ -31,7 +32,11 @@ struct WindowControlsRoom: UIViewRepresentable {
     private func update() {
       guard let window, let root = window.rootViewController, let view = root.view else { return }
       #if targetEnvironment(macCatalyst)
+      #if DEBUG
+      let minimum = BoardBench.phone ? CGSize(width: 402, height: 874) : CGSize(width: 1040, height: 660)
+      #else
       let minimum = CGSize(width: 1040, height: 660)
+      #endif
       if let sizes = window.windowScene?.sizeRestrictions, sizes.minimumSize != minimum {
         sizes.minimumSize = minimum
       }

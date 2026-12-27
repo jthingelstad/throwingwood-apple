@@ -327,6 +327,9 @@ struct GameView: View {
     // the emotes' art brought onto the device behind the opening, the rest on Wi-Fi
     // (GamePreload; the web's preload.js)
     .task { await GamePreload.shared.start(sound: model.feedback.sound) }
+    #if DEBUG
+    .task { await BenchRun.start(model) }
+    #endif
     #if DEBUG && targetEnvironment(macCatalyst)
     .task { await MacSmoke.check(model) }
     #endif

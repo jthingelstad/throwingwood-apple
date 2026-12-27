@@ -302,6 +302,12 @@ public struct ModeGameView: View {
       } else if let again = launch.again {
         replayOnline(again.code, again.n)
       }
+      #if DEBUG
+      if BoardBench.wanted == "many" {
+        mode = .many
+        shell.run { try shell.solo?.begin(.init(mode: .many, seed: 7), replacing: true) }
+      }
+      #endif
       #if DEBUG && targetEnvironment(macCatalyst)
       // the store's pictures (tools/store-mac.py): straight into the kept game
       if let kept = ProcessInfo.processInfo.environment["TW_MAC_STORE_MODE"].flatMap(HandGame.Mode.init) {
@@ -3054,6 +3060,10 @@ extension Notification.Name {
     setNeedsDisplay()
   }
   @objc private func drawTick(_ link: CADisplayLink) {
+    #if DEBUG
+      BoardBench.woke()
+      if BoardBench.phone, contentScaleFactor != 3 { contentScaleFactor = 3 }
+    #endif
     let now = link.timestamp
     let delta = now - (last ?? now - 1.0 / 60)
     last = now
@@ -3108,6 +3118,12 @@ extension Notification.Name {
   override func draw(_ rect: CGRect) {
     guard let c = UIGraphicsGetCurrentContext() else { return }
     let now = CACurrentMediaTime()
+    #if DEBUG
+      defer {
+        let s = contentScaleFactor
+        BoardBench.drew(CACurrentMediaTime() - now, pixels: bounds.width * bounds.height * s * s)
+      }
+    #endif
     let scene = game.picture(selected: selection, aiming: running && !shell.paused)
     king.shaken(c, size: bounds.size, now: now, reduced: board.reduceMotion) {
       PitchRenderer.draw(in: c, size: bounds.size, camera: board.shownCamera, scene: scene,
