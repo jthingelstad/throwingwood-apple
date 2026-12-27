@@ -178,6 +178,24 @@ review steps.
   names. Look at every changed picture on both the 16e and the Pro Max before committing.
   Synthetic scenes and pictures use invented names only.
 
+## A clean build
+
+A Swift warning fails the pull request: `scripts/ci-build.sh` builds the kit, its tests, the
+iPhone, Apple TV and Mac apps and their UI tests with warnings as errors, and the `mac` jobs and
+`warm` both build through it (the Mac app through `scripts/mac-build.sh --check`). It is only
+in those scripts, so a warning does not stop you while you work: run
+`scripts/ci-build.sh kit` or `scripts/ci-build.sh iOS <folder>` before you push. The vendored
+C is compiled with `-w`, being somebody else's.
+
+- CI's Xcode is the runner image's, older than ours, and the two warn about different things.
+  A new image can bring new warnings: fix them in that pull request.
+- Fix the cause. A warning about the main actor is often a real race: give the function or
+  the closure the actor it needs, or hand it a copy of the value. `nonisolated(unsafe)`,
+  `@unchecked Sendable` and `@preconcurrency` need a comment saying why they are true.
+- One warning is left. Only an optimized Mac build shows it, which no required job makes:
+  `Bundle.appStoreReceiptURL` is deprecated (`BuildChannel`, KubbPitch/Account.swift). Its
+  replacement, `AppTransaction`, is asynchronous, and the channel is read at once.
+
 ## The Swift linter
 
 `scripts/lint.sh` runs SwiftLint over every Swift file, checking only: it formats and

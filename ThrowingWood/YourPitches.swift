@@ -159,7 +159,7 @@ struct PitchCardSheet: View {
         }
       }
       let facts = PitchCardWords.facts(p)
-      (Text(facts.games).bold() + Text(facts.rest.map { " · " + $0 }.joined()))
+      Text("\(Text(facts.games).bold())\(facts.rest.map { " · " + $0 }.joined())")
         .font(bodyFont(16)).foregroundStyle(Color.woodInk)
         .accessibilityIdentifier("pitch-card-games")
       if isFaded {
@@ -201,7 +201,7 @@ struct PitchCardSheet: View {
   private func lineText(_ p: PitchRecord) -> Text {
     var t = Text(PitchCardWords.line(p, sceneName: sceneName(p.scene)))
     if p.pin {
-      t = t + Text(" · ") + Text(Image(systemName: "lock.fill")) + Text(" " + PitchCardWords.pin)
+      t = Text("\(t) · \(Image(systemName: "lock.fill")) \(PitchCardWords.pin)")
     }
     return t
   }

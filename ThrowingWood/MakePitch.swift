@@ -165,8 +165,9 @@ struct MakePitchCard: View {
     if !quick, let typed = state.typed {
       Rule()
       // "NAME (you can skip it)": the label in capitals, the aside as written
-      (Text(MakeWords.name.uppercased()).font(bodyFont(14, .bold, relativeTo: .subheadline)).tracking(14 * 0.06)
-        + Text(" " + MakeWords.skip).font(bodyFont(15, relativeTo: .subheadline)))
+      let label = Text(MakeWords.name.uppercased()).font(bodyFont(14, .bold, relativeTo: .subheadline)).tracking(14 * 0.06)
+      let aside = Text(" " + MakeWords.skip).font(bodyFont(15, relativeTo: .subheadline))
+      Text("\(label)\(aside)")
         .foregroundStyle(Color.woodInk)
         .accessibilityHidden(true)
       // its one note is under the field: what an empty name means, then the check as typed

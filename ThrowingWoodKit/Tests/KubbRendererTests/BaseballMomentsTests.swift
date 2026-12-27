@@ -126,7 +126,7 @@ import Testing
         #expect(!g.canThrow && !g.raising && !g.choosing)
         if shown.id != last {
           last = shown.id
-          if g.moments.card { cards.append("\(shown.score.half ?? "") \(shown.score.inning)") } else { words += 1 }
+          if g.moments.card { cards.append("\(shown.score.half) \(shown.score.inning)") } else { words += 1 }
           let hash = try g.board.engine.hash()
           try g.tick(dt: 1.0 / 20, at: now)
           #expect(try g.board.engine.hash() == hash)

@@ -313,7 +313,6 @@ public enum LobbyEntry: Identifiable, Equatable {
       let card = MemberCard.of(m), !card.king.isEmpty
     else { return nil }
     return .card(king: card.king)
-    return nil
   }
   /// The pitch's bot level for a face (the web's `botLevel`): the lobby's options, or for
   /// a watcher or player who came after START (whose lobby options are never read) the
@@ -1222,7 +1221,7 @@ public enum LobbyEntry: Identifiable, Equatable {
         "startCheck",
         [
           ("doc", .raw(pitch.document)), ("players", .raw(players.raw)), ("members", pitch.membersJSON),
-          ("host", .string(pitch.you ?? "")),
+          ("host", .string(pitch.you)),
         ])
       if let why = check["why"]?.string, why != "scene", let text = check["text"]?.string { lineupRefusal = text }
     }

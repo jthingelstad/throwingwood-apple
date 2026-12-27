@@ -95,7 +95,8 @@ import Testing
       try game.close()
       // the options the new match was really made with
       let opts = try JSONNode.parse(#require(try game.save(mode).read()))["opts"]
-      #expect(same(.init(mode: mode, saved: opts)))
+      let kept = HandGame.Setup(mode: mode, saved: opts)
+      #expect(same(kept))
       #expect(opts?["teams"]?["A"]?["players"]?.items.first?["name"]?.string == name)
       #expect(opts?["seed"]?.int != 7)
     }

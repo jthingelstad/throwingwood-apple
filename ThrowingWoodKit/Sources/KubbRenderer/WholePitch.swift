@@ -45,10 +45,12 @@ enum WholePitch {
     if let chosen { return chosen }
     #if targetEnvironment(macCatalyst)
     return true
-    #elseif os(iOS)
+    #else
+    #if os(iOS)
     if UIDevice.current.userInterfaceIdiom == .pad { return true }
     #endif
     return min(size.width, size.height) >= phoneUnder
+    #endif
     #endif
   }
 

@@ -93,7 +93,7 @@ import UIKit
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
-    if let window {
+    if window != nil {
       fitBacking()
       model.throwPress = { [weak self] t in self?.throwPress(at: t) }
       addScrollIfNeeded()

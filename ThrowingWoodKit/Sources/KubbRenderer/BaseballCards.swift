@@ -45,7 +45,7 @@ struct BaseballWord: View {
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("hand.moment")
-    .keyframeAnimator(initialValue: Pose()) { view, pose in
+    .keyframeAnimator(initialValue: Pose()) { [reduced] view, pose in
       view.opacity(reduced ? 1 : pose.opacity).scaleEffect(reduced ? 1 : pose.scale).offset(y: reduced ? 0 : pose.up)
     } keyframes: { _ in
       KeyframeTrack(\.opacity) {

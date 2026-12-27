@@ -56,11 +56,13 @@ import Testing
     #expect(need.contains("Throwing Wood ios 1.2"))
   }
 
+  // outside the test: Swift 6.4 calls the `try` that decodes a type of the function's own unneeded
+  private struct Sheet: Decodable { let text: String }
+
   /// A score sheet written here says it was played at throwingwood.com, and
   /// the Location line changes no hash: an engine set back to the default
   /// ("Playdate") plays the same match to the same hashes.
   @Test func theSheetSaysThrowingwoodCom() throws {
-    struct Sheet: Decodable { let text: String }
     let options = #"{"mode":"match","seed":42,"cpu":"both","maxTurns":2}"#
     let app = try Engine(appVersion: testAppVersion)
     let plain = try Engine(appVersion: testAppVersion)

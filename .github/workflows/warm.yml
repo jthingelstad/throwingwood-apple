@@ -92,11 +92,10 @@ jobs:
           for name in $BUILDS; do
             if [[ $name == kit ]]; then
               folder=ThrowingWoodKit/.build source=ThrowingWoodKit
-              build() { swift build --build-tests --disable-index-store --package-path ThrowingWoodKit; }
             else
               folder=$RUNNER_TEMP/$name source=.
-              build() { scripts/ci-build.sh "$name" "$folder"; }
             fi
+            build() { scripts/ci-build.sh "$name" "$folder"; }
             scripts/build-cache.sh pin "$folder" "$source"
             build
             scripts/build-cache.sh mark "$folder" "$source"

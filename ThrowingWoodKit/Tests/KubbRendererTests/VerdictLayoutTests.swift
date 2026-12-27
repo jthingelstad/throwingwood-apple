@@ -111,7 +111,7 @@ import Testing
 
   @Test func theVerdictIsClearOfTheAimOnItsSide() throws {
     for (name, app) in try Self.aims() {
-      for p in WideLayoutTests.iPhones + WideLayoutTests.iPads.filter { WideLayout.isWide($0.size) } {
+      for p in WideLayoutTests.iPhones + WideLayoutTests.iPads.filter({ WideLayout.isWide($0.size) }) {
         for (meterKind, side) in [(TestMeter.clock, MeterSide.right), (.clock, .left), (.linear, .right), (.linear, .left)] {
           let tag = "\(name), \(p.name), \(meterKind) \(side)"
           let meter = MeterLayout.make(

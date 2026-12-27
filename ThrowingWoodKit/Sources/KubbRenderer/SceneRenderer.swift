@@ -497,7 +497,7 @@ extension Painter {
   private func strokeGrid(_ segs: [Segment], _ rgb: Int, alpha: Double, width: Double, minor: Bool) {
     let c = projection.c
     let near = 0.15
-    var buckets = fade.map { _ in CGMutablePath() }
+    let buckets = fade.map { _ in CGMutablePath() }
     for s in segs {
       var a = V3(s.x0, s.y0, 0)
       var b = V3(s.x1, s.y1, 0)

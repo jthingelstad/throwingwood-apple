@@ -93,8 +93,9 @@ import Testing
 
   @Test func silentWhileSoundIsOff() async throws {
     let (e, cues, site) = try await emotes(held: [])
-    var on = false
-    e.soundOn = { on }
+    @MainActor final class Sound { var on = false }
+    let sound = Sound()
+    e.soundOn = { sound.on }
     play(e, .near, "ready", now: 0)
     play(e, .crowd, "my-bad", now: 0)
     try await Task.sleep(for: .milliseconds(60))
@@ -103,7 +104,7 @@ import Testing
     let url = try #require(e.store.sounds?.sound(for: cat.emote("ready")!, in: cat)?.url)
     #expect(site.asked(url) == 0, "nothing fetched with SOUND off")
     // on again: the next emote sounds (once it is in)
-    on = true
+    sound.on = true
     e.show(.near, "ready", tag: nil, now: 3000)
     for _ in 0..<500 where e.store.heldSamples(try #require(cat.emote("ready"))) == nil {
       try await Task.sleep(for: .milliseconds(2))

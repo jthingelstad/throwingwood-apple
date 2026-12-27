@@ -252,7 +252,7 @@ struct BaseballHeader: View {
   /// The gold tab under the pill (`PitchSession.statusTab`).
   var tab: TurnTab?
   /// The board's own width at the usual text size; the menu stands beside it.
-  static let width: CGFloat = 330
+  nonisolated static let width: CGFloat = 330
 
   var body: some View {
     Sized(score: score, status: status, note: note, first: first, names: names, short: short, tab: tab)
@@ -447,7 +447,7 @@ struct BaseballBump: ViewModifier {
   let value: Int
   @Environment(\.accessibilityReduceMotion) private var reduced
   func body(content: Content) -> some View {
-    content.keyframeAnimator(initialValue: 1.0, trigger: value) { view, scale in
+    content.keyframeAnimator(initialValue: 1.0, trigger: value) { [reduced] view, scale in
       view.scaleEffect(reduced ? 1 : scale)
     } keyframes: { _ in
       CubicKeyframe(1.5, duration: 0.15)

@@ -9,7 +9,8 @@ case "${1:-}" in
     dd=${DERIVED_DATA:-$root/build/mac}  # CI keeps it where its saved build goes
     xcodebuild "${base[@]}" -configuration Debug -derivedDataPath "$dd" \
       -destination "platform=macOS,variant=Mac Catalyst,arch=$(uname -m)" \
-      PRODUCT_BUNDLE_IDENTIFIER=com.throwingwood.app.mac-check COMPILER_INDEX_STORE_ENABLE=NO build
+      PRODUCT_BUNDLE_IDENTIFIER=com.throwingwood.app.mac-check COMPILER_INDEX_STORE_ENABLE=NO \
+      SWIFT_TREAT_WARNINGS_AS_ERRORS=YES SWIFT_SUPPRESS_WARNINGS=NO build
     app=$dd/Build/Products/Debug-maccatalyst/ThrowingWood.app
     test -x "$app/Contents/MacOS/ThrowingWood"
     scripts/vendor-engine.sh check-artifact "$app"

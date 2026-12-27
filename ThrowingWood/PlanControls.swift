@@ -125,8 +125,8 @@ struct ArcSlider: View {
   var close: (() -> Void)? = nil
   @State private var dragging = false
   @GestureState private var touching = false
-  static let inset: CGFloat = 18
-  private var inset: CGFloat { Self.inset }
+  nonisolated static let inset: CGFloat = 18
+  nonisolated private var inset: CGFloat { Self.inset }
   var body: some View {
     SliderPlate(title: title, width: width, height: height, close: close) {
       Canvas { ctx, size in
@@ -231,8 +231,8 @@ struct SideSlider: View {
   var close: (() -> Void)? = nil
   @State private var dragging = false
   @GestureState private var touching = false
-  static let inset: CGFloat = 16
-  private var inset: CGFloat { Self.inset }
+  nonisolated static let inset: CGFloat = 16
+  nonisolated private var inset: CGFloat { Self.inset }
   var body: some View {
     SliderPlate(title: PlanScale.sideLabel(value, kubb: kubb), width: width, height: height, close: close) {
       Canvas { ctx, size in

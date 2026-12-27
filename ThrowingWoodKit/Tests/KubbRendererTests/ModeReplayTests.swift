@@ -46,7 +46,7 @@ import Testing
       // the bots race on, in Kubb 99 for hundreds of throws: the log so far has all it needs
       try game.board.skipPlayback()
       try game.close()
-      let trail = try #require(try game.save(mode).readTrail()?.trail)
+      let trail = try #require(game.save(mode).readTrail()?.trail)
       return FinishedSoloMatch(trail: trail, winner: "B")
     }
     if mode.racing {

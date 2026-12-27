@@ -1007,7 +1007,7 @@ public struct ModeGameView: View {
         }.accessibilityLabel(replay.ended ? gameText("REPLAY") : replay.playing ? gameText("Pause") : gameText("PLAY"))
         Button { shell.run { try replay.nextThrow() } } label: { Image(systemName: "forward.end.fill") }
           .accessibilityLabel(gameText("NEXT THROW"))
-        Button { replay.nextSpeed() } label: { Text(verbatim: String(Int(replay.speed))) + TimesSign.text }
+        Button { replay.nextSpeed() } label: { Text("\(String(Int(replay.speed)))\(TimesSign.text)") }
       }.frame(maxWidth: 490 * HandScale.of)
     }.padding(12).buttonStyle(HandButton())
   }
@@ -1231,7 +1231,7 @@ public struct ModeGameView: View {
         .placingOne(team: info.names[place.side] ?? "", left: place.left, bar: bar) { run { try game.place() } }
       } else { .placing(need, bar: bar, run: run) }
       controls(board, wanted)
-        .onGeometryChange(for: CGFloat.self) { bar ? shell.safe.bottom + WideLayout.barLift + $0.size.height : 0 } action: {
+        .onGeometryChange(for: CGFloat.self) { [safe = shell.safe.bottom] in bar ? safe + WideLayout.barLift + $0.size.height : 0 } action: {
           board.stillFloor = $0 > 0 ? Double($0) : nil
         }
         .onDisappear { board.stillFloor = nil }
@@ -2270,6 +2270,16 @@ private struct HandInfo: Equatable {
     best = RaceBest.keep(race.lanes[lane]?.time, in: game.defaults)
     freshBest = game.defaults.integer(forKey: RaceBest.key) != before
   }
+  /// Whether a kubb to stand up or place by hand has its card here: for who does it, the others
+  /// are told whose it is. A TV has no card.
+  private func hasCard(_ board: PitchSession, _ need: MatchNeed) -> Bool {
+    #if os(tvOS)
+    false
+    #else
+    board.engineRaising == nil && HeaderWords.handRaise(need) != nil && board.acceptsInput
+      && (need.kind != "raise" || board.raiseIsOurs)
+    #endif
+  }
   /// Kubb's strip for a mode's match: yours at the left, else Team A, and in the pill whose
   /// throw it is and where the turn stands (the words Kubb's own header says).
   private func strip(_ game: HandGame, names: [String: String]) -> ModeStrip? {
@@ -2288,14 +2298,8 @@ private struct HandInfo: Equatable {
       HeaderWords.counts(a: $0["A"] ?? 0, b: $0["B"] ?? 0, teamA: names["A"], teamB: names["B"])
     }
     // a kubb stood up or placed by hand has its card, which names the side and the count:
-    // no pill says it again (the web's hud.ts). A TV has no card.
-    #if os(tvOS)
-    let carded = false
-    #else
-    // only who raises or places has it: the others are told whose it is
-    let carded = board.engineRaising == nil && HeaderWords.handRaise(need) != nil && board.acceptsInput
-      && (need.kind != "raise" || board.raiseIsOurs)
-    #endif
+    // no pill says it again (the web's hud.ts)
+    let carded = hasCard(board, need)
     let at: String? = switch need.kind {
     case "over", "togo": nil
     default: carded ? nil : need.side
@@ -2780,7 +2784,7 @@ private struct HandInfo: Equatable {
       let line = room.online.watchLine()
       return line.isEmpty ? nil : line
     }
-    if let power = game.power, !state.lesson {
+    if game.power != nil, !state.lesson {
       if state.over {
         let winner = board.need?.winner?.winner
         state.title = winner == nil ? gameText("Game over") : winner == (watched ? nil : room == nil ? "A" : room?.side)

@@ -110,7 +110,7 @@ import Testing
     try a.resign()
     try await play([a, late]) { late.hand.race?.lanes["A"]?.done == true }
     a.close()
-    fake.passHost(to: try #require(late.online.pitch.you))
+    fake.passHost(to: late.online.pitch.you)
     for _ in 0..<40 where late.online.controller.lanes?.ended != true {
       fake.now += 20_000
       fake.passHost(to: fake.host!)
@@ -141,7 +141,7 @@ import Testing
     try await play([]) { late.online.stage == .match && late.ready }
     #expect(late.side == nil)
     b.close()
-    fake.passHost(to: try #require(late.online.pitch.you))
+    fake.passHost(to: late.online.pitch.you)
     for _ in 0..<40 where late.online.controller.lanes?.ended != true {
       fake.now += 20_000
       fake.passHost(to: fake.host!)
@@ -238,7 +238,7 @@ import Testing
     // past the count and into the race
     func ahead(_ ms: Int) { fake.now += ms; fake.passHost(to: fake.host!) }
     ahead(20_000)
-    let host = try #require(a.online.pitch.you)
+    let host = a.online.pitch.you
     try await play(rooms) { fake.match!.acts.count >= 12 }
     #expect(fake.match!.acts.allSatisfy { "DEFGH".contains(lane($0)) && $0.m == host }, "the host throws for the computers")
     // the display shows somebody's pitch and calls nothing its own
@@ -248,7 +248,7 @@ import Testing
     #expect(!picture.items.isEmpty && picture.speedBoard?.of == 8)
 
     // the host goes: the next one takes the computers on, and nobody's race differs
-    let next = try #require(b.online.pitch.you), before = fake.match!.acts.count
+    let next = b.online.pitch.you, before = fake.match!.acts.count
     fake.passHost(to: next)
     ahead(6_000)
     try await play(rooms) { fake.match!.acts.filter { $0.m == next }.count >= 5 }
