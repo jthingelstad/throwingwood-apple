@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// How many pixels the board is drawn at. The board is drawn on the CPU (PitchRenderer
-/// with Core Graphics) and Core Animation rasterizes that drawing into the layer's backing
+/// How many pixels the board is drawn at. The budget is the old renderer's, for when Core
+/// Graphics draws the board on the CPU (`MetalPitch.wanted` is false) and Core Animation rasterizes that drawing into the layer's backing
 /// every frame. A phone's backing is small; a Mac window or a large iPad's at 2x is four
 /// to six times a phone's, and at 120 Hz its rasterizing missed frames: a baton's flight
 /// stuttered (docs/RENDER.md "The board on a large screen"). There the backing keeps to a

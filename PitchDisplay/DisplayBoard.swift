@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// The pitch, full screen: the board (or a replay) drawn by the kit's renderer, the same
-/// Core Graphics picture the iPhone draws, at 1080p. A display link moves the match on;
+/// picture the iPhone draws, at 1080p. A display link moves the match on;
 /// the picture is drawn again only when something changed.
 struct DisplayBoard: UIViewRepresentable {
   let model: DisplayModel
@@ -33,12 +33,14 @@ struct DisplayBoard: UIViewRepresentable {
     contentScaleFactor = Self.scale(nil)
     isUserInteractionEnabled = false
     addSubview(kingWord)
+    PitchLayer.host(self) { [weak self] in self?.paint($0) }
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
     contentScaleFactor = Self.scale(window)
+    PitchLayer.refresh(self)
     clock.setAttached(window != nil)
   }
 
@@ -71,7 +73,13 @@ struct DisplayBoard: UIViewRepresentable {
   }
 
   override func draw(_ rect: CGRect) {
-    guard let ctx = UIGraphicsGetCurrentContext(), let board = model.online?.board else { return }
+    guard let ctx = UIGraphicsGetCurrentContext() else { return }
+    paint(ctx)
+  }
+  override class var layerClass: AnyClass { PitchLayer.kind }
+
+  private func paint(_ ctx: PitchCanvas) {
+    guard let board = model.online?.board else { return }
     let reduced = UIAccessibility.isReduceMotionEnabled
     let look = board.scene.look ?? "day"
     // Black & White is one bit: scaled up pixel for pixel, never blended into greys

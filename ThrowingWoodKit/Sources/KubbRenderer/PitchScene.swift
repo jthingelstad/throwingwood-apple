@@ -47,7 +47,7 @@ extension PitchGround {
   }
 }
 
-public struct Piece: Decodable, Sendable {
+public struct Piece: Decodable, Equatable, Sendable {
   let id, kind: String
   let team: String?
   var x, y, z, qw, qx, qy, qz: Double
@@ -65,7 +65,7 @@ public struct Piece: Decodable, Sendable {
   var chamfer: Double? = nil
   /// Kubb 99: a kubb a rival sent here is painted whole in their colour, with their number
   /// over it while it stands.
-  struct Sent: Decodable, Sendable { let from: String, colour: Int; var tag: String? = nil }
+  struct Sent: Decodable, Equatable, Sendable { let from: String, colour: Int; var tag: String? = nil }
   var sent: Sent? = nil
   /// Baseball: a field kubb on the baseline, which must fall first, is painted red.
   var first: Bool? = nil
