@@ -10,6 +10,18 @@ extension PitchScene {
     return background
   }
 
+  /// The ground a pitch's lobby stands over: the place of the game it plays now (`variant`,
+  /// nil for Kubb in its scene `look`), never the one the last game there was played in.
+  public func lobby(_ variant: String?, look: String) -> PitchScene {
+    var s = variant == nil ? scenery.dressed(look) : scenery
+    s.park = variant == "baseball" ? ParkBoard() : nil
+    s.forge = variant == "power" ? Furnace(nil) : nil
+    s.speedLane = variant == "speed" ? "A" : nil
+    (s.cheered, s.speedBoard, s.sidePitches, s.speedField) = (nil, nil, nil, nil)
+    (s.blasts, s.marks, s.flight) = (nil, nil, nil)
+    return s
+  }
+
   /// The pitch with nothing on it but its stakes: a scene's picture. Nothing of the live
   /// view's framing goes with it (a wide screen's room beside the rail is in that screen's
   /// points, and threw the pitch out of a small picture), nor whose end it is: a scene's

@@ -72,4 +72,19 @@ import Testing
     #expect(try await api.backyard()?.hidden == true)
     #expect(fake.requests.count == 1)
   }
+
+  /// The language is sent right after Home's answer, and leaves it; a write that does
+  /// change something forgets it, and the Backyard is Home's to name again.
+  @Test func theBackyardIsHomesAnswerAlone() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["GET /api/account/home"] = .init(body: Self.answer)
+    let api = made(fake)
+    _ = try await api.home()
+    api.kept.afterWrite(call: "account/language", method: "PUT", answer: nil)
+    #expect(try await api.backyard()?.code == "g7dxyju4dx63")
+    #expect(fake.requests.count == 1)
+    api.kept.afterWrite(call: "account/card", method: "PUT", answer: nil)
+    #expect(try await api.backyard()?.code == "g7dxyju4dx63")
+    #expect(fake.requests.map { $0.url!.lastPathComponent } == ["home", "home"])
+  }
 }

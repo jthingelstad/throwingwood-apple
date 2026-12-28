@@ -17,6 +17,7 @@ import XCTest
     private let invited: Bool
     private let lock = NSLock()
     private var fails: Int
+    private let backyard: Bool
     private var doc: [String: Any]
     private var version = 1, stamp = 1
     private var you = "", me: Any = [String: Any](), line: NWConnection?
@@ -24,7 +25,8 @@ import XCTest
     var port: String { String(api.port!.rawValue) }
     var pitchPort: String { String(socket.port!.rawValue) }
 
-    init(_ variant: String, scene: String, invited: Bool = false, fails: Int = 0) throws {
+    init(_ variant: String, scene: String, invited: Bool = false, fails: Int = 0, backyard: Bool = false) throws {
+      self.backyard = backyard
       (self.variant, self.scene, self.invited, self.fails) = (variant, scene, invited, fails)
       doc = ["variant": variant, "settings": ["scene": scene]]
       if invited { doc["teams"] = ["A": [Self.friend], "B": []] }
@@ -54,8 +56,9 @@ import XCTest
         let request = String(decoding: data ?? Data(), as: UTF8.self)
         let pitch = #"{"pitch":{"code":"\#(Self.code)","mode":"invite","variant":"\#(self.variant)","scene":"\#(self.scene)"}}"#
         var status = "200 OK", body = "{}"
-        if request.hasPrefix("GET /api/account ") {
-          body = #"{"account":{"id":"AAAAAAAAAAAAAAAA","email":"player@example.com","newsletter":false,"card":{"name":"Ada Birch","king":"snow"},"created":1}}"#
+        let own = self.backyard ? #","backyard":{"code":"\#(Self.code)","mode":"nearby","hidden":false}"# : ""
+        if request.hasPrefix("GET /api/account ") || request.hasPrefix("GET /api/account/home") {
+          body = #"{"account":{"id":"AAAAAAAAAAAAAAAA","email":"player@example.com","newsletter":false,"card":{"name":"Ada Birch","king":"snow"},"created":1}\#(own)}"#
         } else if request.hasPrefix("POST /api/account/card-token") {
           body = #"{"card":"tw1.\#(Data(#"{"name":"Ada Birch"}"#.utf8).base64EncodedString()).invented","expires":\#(Int(Date().timeIntervalSince1970 * 1000) + 3_600_000)}"#
         } else if request.hasPrefix("GET /api/pitch/\(Self.code)") {
@@ -160,9 +163,9 @@ import XCTest
     try? shot.pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).\(device).png"))
   }
 
-  private func start(_ variant: String, scene: String, invited: Bool = false, fails: Int = 0) throws -> Pitch {
+  private func start(_ variant: String, scene: String, invited: Bool = false, fails: Int = 0, backyard: Bool = false) throws -> Pitch {
     continueAfterFailure = false
-    let pitch = try Pitch(variant, scene: scene, invited: invited, fails: fails)
+    let pitch = try Pitch(variant, scene: scene, invited: invited, fails: fails, backyard: backyard)
     for listener in [pitch.api, pitch.socket] {
       let ready = expectation(description: "a local server")
       listener.stateUpdateHandler = { state in if case .ready = state { ready.fulfill() } }
@@ -183,31 +186,21 @@ import XCTest
   }
   override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
 
-  func testTheHostsPageAndItsButtons() throws {
-    let pitch = try start("baseball", scene: "ballpark")
+  /// "Play a friend": the player's own Backyard, and its lobby is the one every game has, with the
+  /// link to send already open.
+  func testPlayAFriendOpensTheSharedLobby() throws {
+    let pitch = try start("baseball", scene: "ballpark", backyard: true)
     tap("mode-friend")
-    sees("hand.lobby.title", "Send the link to a friend", within: 30)
-    sees("hand.place.0", "Ada Birch (you)")
-    sees("hand.place.1", "An open place")
+    XCTAssertTrue(control("share-title").waitForExistence(timeout: 30), "the link to send")
+    picture("lobby-share")
+    tap("share-close")
+    XCTAssertTrue(control("lobby-seats").waitForExistence(timeout: 12))
+    XCTAssertTrue(control("lobby-start").exists, "the host starts it")
     picture("lobby-baseball")
 
-    tap("hand.innings.8")
-    let picked = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: control("hand.innings.8"))
-    wait(for: [picked], timeout: 8)
-
-    tap("hand.share")
-    sees("hand.share.title", "Ask a friend to play")
-    let message = label("hand.share.message")
-    XCTAssertTrue(message.contains("Come play Baseball Kubb with me."), message)
-    XCTAssertTrue(message.contains("/p/\(Pitch.code)?variant=baseball"), message)
-    XCTAssertTrue(control("hand.share.send").isHittable)
-    picture("lobby-share")
-    tap("hand.share.close")
-    XCTAssertTrue(control("hand.share.title").waitForNonExistence(timeout: 5))
-
-    tap("hand.other")
+    tap("lobby-menu")
+    tap("lobby-other")
     for id in ["kubb", "power", "speed"] { XCTAssertTrue(control("hand.other." + id).waitForExistence(timeout: 5), id) }
-    XCTAssertFalse(control("hand.other.baseball").exists)
     picture("lobby-other")
     tap("hand.other.back")
 
@@ -217,61 +210,33 @@ import XCTest
       XCUIDevice.shared.orientation = .portrait
     }
 
-    // GAMES is Home's tab; the pitch still waits
-    tap("hand.games")
-    XCTAssertTrue(control("games-title").waitForExistence(timeout: 12))
-    app.open(URL(string: "https://play.throwingwood.com/p/\(Pitch.code)?variant=baseball")!)
-    sees("hand.lobby.title", "Send the link to a friend", within: 30)
-    XCTAssertTrue(control("hand.innings.8").isSelected, "as it was left")
-
     pitch.friendComes()
-    sees("hand.lobby.title", "Here we go")
-    sees("hand.place.1", "Kelp Rider")
-    XCTAssertFalse(control("hand.share").exists)
-    XCTAssertFalse(control("hand.other").exists)
-    // this pitch refuses every start
-    XCTAssertTrue(control("hand.startGame").waitForExistence(timeout: 12))
-    XCTAssertTrue(control("hand.lobby.note").exists)
+    let rider = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Kelp Rider'")).firstMatch
+    XCTAssertTrue(rider.waitForExistence(timeout: 12), "the friend has a place")
     picture("lobby-ready")
-    tap("hand.exit")
-    XCTAssertTrue(control("modes-now").waitForExistence(timeout: 12))
   }
 
-  /// The other side of it: a friend's link opens the pitch itself, and the friend has no
-  /// innings to pick and nobody to send a link to.
+  /// The other side of it: a friend's link opens the pitch itself, and the friend cannot
+  /// start the game.
   func testAFriendsLinkOpensThePitch() throws {
     _ = try start("baseball", scene: "ballpark", invited: true)
     app.open(URL(string: "https://play.throwingwood.com/p/\(Pitch.code)?variant=baseball")!)
-    sees("hand.lobby.title", "Here we go", within: 30)
-    sees("hand.place.0", "Kelp Rider")
-    sees("hand.place.1", "Ada Birch (you)")
-    sees("hand.innings.said", "6 innings")
-    for id in ["hand.share", "hand.other", "hand.startGame", "hand.innings.7", "hand.code"] { XCTAssertFalse(control(id).exists, id) }
+    XCTAssertTrue(control("lobby-seats").waitForExistence(timeout: 30))
+    let rider = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Kelp Rider'")).firstMatch
+    XCTAssertTrue(rider.waitForExistence(timeout: 12))
+    XCTAssertFalse(control("lobby-start").exists)
     picture("lobby-guest")
-    tap("hand.exit")
-    XCTAssertTrue(control("modes-now").waitForExistence(timeout: 12))
   }
 
-  /// A pitch the api would not make says so, and TRY AGAIN makes it.
+  /// A pitch the api would not make says so, and pressing again makes it.
   func testAPitchThatWasNotMade() throws {
     _ = try start("power", scene: "forge", fails: 1)
     tap("mode-friend")
-    sees("hand.notice", "That did not work", within: 30)
-    sees("hand.notice.line", "You have made a lot of games just now. Try again in a while.")
+    tap("make-pitch-go")
+    XCTAssertTrue(control("make-pitch-said").waitForExistence(timeout: 12))
     picture("lobby-not-made")
-    tap("hand.again.open")
-    sees("hand.lobby.title", "Send the link to a friend", within: 30)
-    XCTAssertFalse(control("hand.innings.6").exists, "nothing to pick in this mode")
+    tap("make-pitch-go")
+    XCTAssertTrue(control("lobby-seats").waitForExistence(timeout: 30))
     picture("lobby-power")
-  }
-
-  func testARaceWaitsToo() throws {
-    _ = try start("speed", scene: "speedway")
-    tap("mode-friend")
-    // which of Speed's two games comes first
-    XCTAssertTrue(control("hand.game.many").waitForExistence(timeout: 12))
-    tap("hand.game.kingrace")
-    sees("hand.lobby.title", "Send the link to a friend", within: 30)
-    picture("lobby-speed")
   }
 }

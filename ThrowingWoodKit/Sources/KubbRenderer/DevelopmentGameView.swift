@@ -708,6 +708,7 @@ public struct ModeGameView: View {
 
   private func playFriend() {
     #if !os(tvOS)
+    if let invites = launch?.invites { shell.leave(); return invites() }
     // which of Speed's games it is comes first
     if let launch, !ModeSetupCard.games(launch.variant).isEmpty { inviting = true; return }
     if launch != nil { return enter(.host) }
@@ -2740,8 +2741,10 @@ private struct HandInfo: Equatable {
       if race.phase == "photo" || race.computersOnly == true { state.title = gameText("Finishing the race…") }
     } else if board.need?.kind == "togo" {
       if let room, !state.canThrow {
-        state.title = launch?.screen == true ? baseball?.status(board.need) ?? TogoWords.header
-          : room.online.observing ? gameText("Watching") : gameText("Waiting for the others")
+        // (the lag is the lag while a baton is waited for and while they fly, as on the web)
+        state.title = baseball?.status(board.need)
+          ?? (launch?.screen == true ? TogoWords.header
+            : room.online.observing ? gameText("Watching") : gameText("Waiting for the others"))
       } else { state.title = baseball?.status(board.need) ?? (watched ? TogoWords.header : gameText("Your throw to go: at the king")) }
       if brief, let score = game.score {
         state.detail = "Baseball Kubb · " + ScreenWords.shared.label("\(score.innings) innings") + " · 0–0"

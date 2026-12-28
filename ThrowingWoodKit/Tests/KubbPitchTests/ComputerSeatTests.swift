@@ -225,4 +225,32 @@ import Testing
       #expect(node["at"]?["min"]?.int == 9, "\(node["type"]?.string ?? "")")
     }
   }
+
+  /// The pitch gives up a side nobody has been on for a week. No member may send that for
+  /// them, so it is taken as the pitch's own, once, and never asked for again.
+  @Test func aSideThePitchGivesUpEndsTheGameHere() async throws {
+    let fake = FakePitch()
+    fake.botsThrow = false
+    let host = try await player(fake, "Member_H1")
+    let guest = try await player(fake, "Member_G1")
+    defer {
+      host.close()
+      guest.close()
+    }
+    #expect(try await host.prepareLobby(options: ["togo": "off"]))
+    try await host.joinTeam("A")
+    try await guest.joinTeam("B")
+    try await eventually { host.pitch.version == 3 }
+    #expect(try await host.start(seed: 1717, at: Self.stampedStart))
+    try await eventually { guest.state == .match }
+    #expect(host.served && guest.served)
+    fake.givesUp("A")
+    try await eventually { host.sequence == 1 && guest.sequence == 1 }
+    for one in [host, guest] {
+      #expect(try JSONNode.parse(one.need)["kind"]?.string == "over")
+      #expect(try hash(one) == fake.match?.h)
+      #expect(one.outOfStep == nil)
+    }
+    #expect(fake.links.allSatisfy { $0.sent("resync").isEmpty })
+  }
 }

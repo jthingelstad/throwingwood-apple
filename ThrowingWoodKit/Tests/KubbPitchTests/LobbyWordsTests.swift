@@ -129,19 +129,19 @@ struct LobbyWordsTests {
         == "Them: Club Bot plays")
     #expect(
       LobbyPlan.hint(host: true, mySide: nil, hostName: nil, players: 0, plan: plan, words: words, emptyBot: "Club Bot")
-        == "Tap a seat to play")
+        == nil)
     let both = LobbyPlan.seats(["A": ["h"], "B": ["b"]], unseated: false)
     #expect(LobbyPlan.hint(host: true, mySide: "A", hostName: nil, players: 2, plan: both, words: words, emptyBot: "") == nil)
     #expect(
       LobbyPlan.hint(host: false, mySide: "B", hostName: "Brave Birch", players: 2, plan: both, words: words, emptyBot: "")
         == "Brave Birch starts the game")
-    #expect(LobbyPlan.hint(host: false, mySide: nil, hostName: nil, players: 2, plan: both, words: words, emptyBot: "") == "Tap a seat to play")
-    #expect(LobbyWords.openSeats(1) == "1 seat open: tap it to fill" && LobbyWords.openSeats(3) == "3 seats open: tap to fill")
+    #expect(LobbyPlan.hint(host: false, mySide: nil, hostName: nil, players: 2, plan: both, words: words, emptyBot: "") == nil)
+    #expect(LobbyWords.openSeats(1) == "1 spot open" && LobbyWords.openSeats(3) == "3 spots open")
     // the host with open seats under Sides, then with every seat filled and friends ready
     let open = LobbyPlan.seats(["A": ["h"], "B": ["b"]], sides: 2, unseated: false)
     #expect(
       LobbyPlan.hint(host: true, mySide: "A", hostName: nil, players: 2, plan: open, words: words, emptyBot: "", ready: 1)
-        == "2 seats open: tap to fill")
+        == "2 spots open")
     #expect(
       LobbyPlan.hint(host: true, mySide: "A", hostName: nil, players: 2, plan: both, words: words, emptyBot: "", ready: 1)
         == "1 friend ready")

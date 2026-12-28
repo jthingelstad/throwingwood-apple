@@ -75,8 +75,11 @@ import Foundation
   /// the account, chips, badges, the account's pitches and its emotes. Pick a pitch's
   /// first pages are kept by `listKey`.
   public nonisolated static let kept: Set<String> = [account, "account/chips", ChipsCalls.every, "account/badges", "account/emotes"]
-  /// Calls sent by POST that change nothing kept here.
-  nonisolated static let asks: Set<String> = ["account/card-token", "account/games/match", "account/chips/match"]
+  /// Calls that change nothing kept here: questions asked by POST, and the language, which
+  /// the app sends right after Home's answer (the web's `afterWrite`).
+  nonisolated static let asks: Set<String> = [
+    "account/card-token", "account/games/match", "account/chips/match", "account/language",
+  ]
   public nonisolated static func keeps(_ path: String) -> Bool { kept.contains(path) }
 
   /// What is kept on the device: whose answers they are, and each answer with when it was

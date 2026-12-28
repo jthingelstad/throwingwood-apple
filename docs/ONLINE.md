@@ -77,12 +77,12 @@ faded or house pitch, or to a watcher; `LobbyFollow.offered`), FOLLOW / FOLLOWIN
 (`LobbyFollowToggle`, the web's 3.2.24 `lb-follow`) and the line a tap leaves under it
 ("Follow a pitch" below). Then one paper box: the two sides under Us and Them (your side first and marigold; a
 watcher sees the team names), each seat a card (face ringed in its side's colour, name,
-"you · host", "ready", "Hard throw", "guest", "bot · Club"), an open seat dashed, "+" and
-"Tap to fill" ("Tap to sit" while you have no seat). Each side shows as many seats as the
+"you · host", "ready", "Hard throw", "guest", "bot · Club"), an open spot dashed, "+" and
+"Add" ("Join" while you have no place: a tap puts you in; the host's opens its card). Each side shows as many seats as the
 host's Sides. Under the seats "This game: …" and, while
 anyone watches, "Watching: …" ("Watching: You" when only you do; hidden when nobody
-does). The engine line, the note, the one line over the button ("2 seats open: tap to
-fill", "Them: Club Bot plays", "1 friend ready"; a guest's "<host> starts the game"), then
+does). The engine line, the note, the one line over the button ("2 spots open",
+"Them: Club Bot plays", "1 friend ready"; a guest's "<host> starts the game"), then
 the host's PLAY across the foot (UPDATE when this app is the one behind) or everyone
 else's READY.
 
@@ -104,12 +104,13 @@ Every seat opens a centred card (`OverCard`, never a sheet): yours (a guest's SE
 where the name changes; your throw, which is locked with "Locked until this game ends."
 while a match this device has a seat in runs, as Settings' Throw row is
 (`OnlinePitch.throwLocked`, the web's 3.2.24 `throwLock`; the pitch keeps the seat's level
-whatever a `me` says, conformance `throw-locked`); MOVE TO THEM; SIT OUT), another player's (face, card
+whatever a `me` says, conformance `throw-locked`); MOVE TO THEM; JUST WATCH), another player's (face, card
 line, VIEW PROFILE or "No profile yet."; the host's MOVE TO and
 REMOVE FROM PITCH after a question), a bot's (how it plays; the host's level and REMOVE
-BOT), an open seat's (SIT HERE, invite, tell the tag, and the host's Add a bot at each
+BOT), an open spot's (JOIN, invite, tell the tag, and the host's Add a bot at each
 level). The pitch menu (`LobbyMenu`) holds the rest: Share, Options (the host's bars, a
-side of several's team name; everyone else reads them), Change scene for the owner, the
+side of several's team name; everyone else reads them), Play something else for the host (every
+mode's games, `ModeLobbyOther`: whoever is here comes along on the same pitch), the
 PIN, Shuffle teams for the host (`OnlinePitch.shuffleTeams`: everyone off, the bots
 dealt by `moveComputer`, the people by `joinTeam`, each side keeping its size, in one
 `pitch.update`), Last game and This pitch (the pitch's card).
@@ -186,8 +187,7 @@ The web's 1.77.0 (`src/ui/playing-now.js`, `src/ui/pitch-card.js`; docs/MULTIPLA
   played here", "<n> players · <n> games", Most games or Last played, 20 at a time with
   SHOW <n> MORE). Every row but yours opens that player's page. **FOLLOW / UNFOLLOW**
   (signed in only, never on your own pitch): "Following · Find it under Following." The
-  **owner's band** (`mine`), in wood at the foot: the scene with CHANGE SCENE (`PUT
-  pitch/<code>/scene`, "A new scene starts with the next game."), "PIN 4071 · Only you see
+  **owner's band** (`mine`), in wood at the foot: "PIN 4071 · Only you see
   it.", how it fades, and PULL UP STAKES, which asks first ("Pull up stakes on <name>?",
   KEEP IT the go button), then `DELETE pitch/<code>`: the card says it has faded and the
   list lets it go at once. A faded pitch says "This pitch has faded" and offers its maker
@@ -395,7 +395,7 @@ n's replay on that link; the api's `GET replay?pitch=&n=`).
   kept. Tests: `OnlineReplayTests`, `ReplayCallTests`.
 - **A mode's games** ask the same call with `&variant=<mode>`, and an answer for another mode
   is none (`OnlineReplay.open(pitch:n:mode:...)`). They play in the mode's own screen under
-  the same bar, from the Games tab (every finished game with other people) and from
+  the same bar, from Your games on the Pitches tab (every finished game with other people) and from
   the mode's history, and go back there.
 - **A game's link opened on the phone** (`/p/<code>#<n>`, from Messages or a universal
   link): that game's replay in the same way, never a join (`GameModel.join`). A pitch
@@ -747,7 +747,7 @@ the attract match's board), and `DisplayPlatform.swift` holds what differs.
   pitch and the kiosk pitch left, the attract match let go) and Pick a pitch is back. A
   pitch link opened while it shows closes it first.
 - **What it shows.** Everything the TV's does: the start with its pitch's QR code over the
-  computer's attract match, CHANGE SCENE, the screensaver after a minute, the lobby the phones
+  computer's attract match, CHANGE PITCH, the screensaver after a minute, the lobby the phones
   run, the broadcast, the instant replay and the winner card, and its two settings, Stay on as
   a kiosk (the iPad never sleeps on the start screen) and Screensaver sound. HOME stands where
   the TV has PLAY ON THIS TV.

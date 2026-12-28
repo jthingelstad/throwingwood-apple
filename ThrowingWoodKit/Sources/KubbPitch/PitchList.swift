@@ -87,7 +87,7 @@ public enum PickWords {
   /// A wide screen's card (PitchRow.card): the badge over its picture, the seats left.
   public static var live: String { gameText("Live") }
   public static var waiting: String { gameText("Waiting") }
-  public static func seatsFree(_ n: Int) -> String { n == 1 ? gameText("1 seat free") : gameText("\(n) seats free") }
+  public static func seatsFree(_ n: Int) -> String { n == 1 ? gameText("1 spot open") : gameText("\(n) spots open") }
   public static func noMatch(_ q: String) -> String { gameText("No pitch called \"\(q)\".") }
   public static var noMatchMore: String { gameText("A pitch with a PIN opens from its link. Ask its maker.") }
   public static var badTag: String { gameText("That is not a tag. A tag is # and 8 letters and numbers.") }
@@ -517,8 +517,8 @@ public struct PickEmpty: Equatable, Sendable {
       return PickEmpty(title: title, text: nil, signIn: true)
     }
     switch filter {
-    case .playing: return PickEmpty(title: gameText("Nobody is playing right now."), text: gameText("A house pitch always has a seat."))
-    case .need: return PickEmpty(title: gameText("No open seats right now."), text: gameText("A house pitch always has one."))
+    case .playing: return PickEmpty(title: gameText("Nobody is playing right now."), text: gameText("A house pitch always has a spot."))
+    case .need: return PickEmpty(title: gameText("No open spots right now."), text: gameText("A house pitch always has one."))
     case .yours: return PickEmpty(title: gameText("No pitches yet."), text: gameText("Pitches you make show here."), make: true)
     case .following:
       return PickEmpty(title: gameText("No pitches you follow yet."), text: gameText("Follow a pitch from its card and it shows here."))

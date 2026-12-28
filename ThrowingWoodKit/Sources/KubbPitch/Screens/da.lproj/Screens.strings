@@ -58,8 +58,7 @@
 "1 pitch. The ones you made come first." = "1 bane. Dem, du har lavet, kommer først.";
 "1 player" = "1 spiller";
 "1 regular" = "1 stamspiller";
-"1 seat free" = "1 ledig plads";
-"1 seat open: tap it to fill" = "1 ledig plads: Tryk for at fylde den";
+"1 spot open" = "1 ledig plads";
 "1 stroke painted" = "1 strøg malet";
 "1 time" = "1 gang";
 "1 turn" = "1 tur";
@@ -119,7 +118,7 @@
 "A half ends after six batons, or sooner on three misses." = "En halvinning slutter efter seks kastepinde, eller tidligere efter tre forbiere.";
 "A higher arc drops in steeper, a lower arc drives in harder. Under the knee it is a drive." = "En højere bue falder stejlere, en lavere rammer hårdere. Under knæhøjde er det et lavt kast.";
 "A higher arc drops in steeper, a lower one skids in." = "En højere bue falder stejlere, en lavere glider ind.";
-"A house pitch always has a seat." = "Husets baner har altid en ledig plads.";
+"A house pitch always has a spot." = "Husets baner har altid en ledig plads.";
 "A house pitch always has one." = "Husets baner har altid en.";
 "A hungry chipper gulps down a baton and belches a mouthful of splinters." = "En sulten flishugger sluger en pind og bøvser en mundfuld splinter.";
 "A king bows low, then sneaks in a wink as its crown glints." = "Kongen bukker dybt og sniger et blink med, mens kronen glimter.";
@@ -150,7 +149,6 @@
 "A name we picked for you." = "Et navn, vi har valgt til dig.";
 "A name we picked for you. Players see it on the pitch." = "Et navn, vi har valgt til dig. Spillerne ser det på banen.";
 "A new emote" = "En ny reaktion";
-"A new scene starts with the next game." = "En ny kulisse begynder med næste spil.";
 "A new version is out" = "Der er en ny version";
 "A new version is out." = "Der er en ny version.";
 "A new version is out: reload after this match" = "Der er en ny version: Genindlæs efter kampen";
@@ -160,6 +158,7 @@
 "A newer match against the computer, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back." = "En nyere kamp mod computeren i en anden fane er nu den, der er gemt på enheden. Du kan spille videre her, men kampen forsvinder, hvis du genindlæser.";
 "A newer version" = "En nyere version";
 "A pitch" = "En bane";
+"A pitch of its own, for anyone who scans the code." = "En bane for sig selv til alle, der scanner koden.";
 "A pitch that is different at the end of the match from the start." = "En bane, der er anderledes, når kampen slutter, end da den begyndte.";
 "A pitch with a PIN" = "En bane med pinkode";
 "A pitch with a PIN opens from its link. Ask its maker." = "En bane med pinkode åbnes med sit link. Spørg den, der lavede den.";
@@ -216,6 +215,7 @@
 "Accounts are for players 13 and older." = "Konti er for spillere, der er fyldt 13 år.";
 "Accounts are not open yet." = "Man kan ikke oprette en konto endnu.";
 "Across the modes" = "På tværs af spiltyper";
+"Add" = "Tilføj";
 "Add a bot" = "Tilføj en bot";
 "Add a bot to" = "Tilføj en bot til";
 "Add a bot to {0}" = "Tilføj en bot til {0}";
@@ -246,7 +246,7 @@
 "Already play? Go back and try the email you used before." = "Spiller du allerede? Gå tilbage, og prøv den mail, du brugte før.";
 "Already play? Sign in by email, then link Apple in Settings to keep your games." = "Spiller du allerede? Log ind med mail, og tilknyt så Apple i Indstillinger for at beholde dine spil.";
 "Also plays " = "Spiller også ";
-"Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty seats." = "Altid åbne med botter klar på hvert niveau. Åbn en, og spil med det samme. Folk spiller sammen, og botter fylder de tomme pladser.";
+"Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty spots." = "Altid åbne med botter klar på hvert niveau. Åbn en, og spil med det samme. Folk spiller sammen, og botter fylder de tomme pladser.";
 "An early king gives a run away" = "Vælter du kongen for tidligt, forærer du et point væk";
 "An empty side plays as" = "Et tomt hold spiller som";
 "An incoming drill bumps another kubb across the grass. The two trade looks and a sheepish smile." = "En indkastet kubb skubber en anden hen over græsset. De ser på hinanden og smiler flovt.";
@@ -325,6 +325,7 @@
 "Beat the Pro bot in different modes." = "Slå Pro-botten i forskellige spiltyper.";
 "Beginner" = "Begynder";
 "Beginner Bot" = "Begynder-bot";
+"Beginner bots" = "Bots: begynder";
 "Beginner computers" = "Computere: begynder";
 "Belgium Flag Bearer" = "Belgisk flagbærer";
 "Best move: " = "Bedste træk: ";
@@ -352,6 +353,8 @@
 "Bot throws" = "Botten kaster";
 "Bot {0}" = "Bot {0}";
 "Bot's speed" = "Bottens tempo";
+"Bots" = "Bots";
+"Bots take the empty places." = "Bots tager de tomme pladser.";
 "Bottom" = "Bunden";
 "Bottom button" = "Nederste knap";
 "Bottom button or right trigger" = "Nederste knap eller højre udløser";
@@ -363,6 +366,7 @@
 "By scene" = "Efter kulisse";
 "CANCEL" = "ANNULLER";
 "CHANGE" = "SKIFT";
+"CHANGE PITCH" = "SKIFT BANE";
 "CHANGE SCENE" = "SKIFT KULISSE";
 "CHECK" = "TJEK";
 "CHECK THE REMOTE" = "TJEK FJERNBETJENINGEN";
@@ -406,6 +410,7 @@
 "Change the scene, {0}" = "Skift kulisse, {0}";
 "Change your name in Settings" = "Skift dit navn i Indstillinger";
 "Change your name in Settings." = "Skift dit navn i Indstillinger.";
+"Changing the game…" = "Skifter spil…";
 "Check that the code matches the Steam game in front of you. Only approve a request you started." = "Tjek, at koden passer med Steam-spillet foran dig. Godkend kun en anmodning, du selv har startet.";
 "Check the controller" = "Tjek controlleren";
 "Check the player and Steam user on your game screen. Choose" = "Tjek spilleren og Steam-brugeren på din spilskærm. Vælg";
@@ -465,6 +470,7 @@
 "Closes it." = "Lukker den.";
 "Club" = "Klub";
 "Club Bot" = "Klub-bot";
+"Club bots" = "Bots: klub";
 "Club computers" = "Computere: klub";
 "Cold Snap" = "Kuldechok";
 "Collection" = "Samling";
@@ -475,7 +481,6 @@
 "Computer level" = "Computerens niveau";
 "Computer's speed" = "Computerens tempo";
 "Computers" = "Computere";
-"Computers take the empty places." = "Computere tager de tomme pladser.";
 "Connecting" = "Forbinder";
 "Connecting again…" = "Forbinder igen…";
 "Connecting to the pitch…" = "Forbinder til banen…";
@@ -507,7 +512,6 @@
 "Could not show the match" = "Kampen kunne ikke vises";
 "Could not shuffle. Try again." = "Kunne ikke blande. Prøv igen.";
 "Could not start the match." = "Kampen kunne ikke starte.";
-"Couldn't change the scene. Try again." = "Kulissen kunne ikke skiftes. Prøv igen.";
 "Couldn't change who can join. Try again." = "Kunne ikke ændre, hvem der kan være med. Prøv igen.";
 "Couldn't check where this pitch is listed. Try again." = "Kunne ikke tjekke, hvor banen vises. Prøv igen.";
 "Couldn't do that. Try again." = "Det gik ikke. Prøv igen.";
@@ -526,6 +530,7 @@
 "Countdown" = "Nedtælling";
 "Counting your chips…" = "Tæller dine chips…";
 "Court" = "Hal";
+"Crack in {0}" = "Revne om {0}";
 "Cracked!" = "Revnet!";
 "Cracks" = "Revner";
 "Create a player" = "Opret en spiller";
@@ -618,6 +623,7 @@
 "Every surface" = "Alle underlag";
 "Every turn is 6 batons, the first one too." = "Hver tur er på 6 kastepinde, også den første.";
 "Everyday" = "Til hverdag";
+"Everyone gets a pitch of their own, side by side, and as many batons as they can throw." = "Alle får hver sin bane, side om side, og så mange kastepinde, de kan nå at kaste.";
 "Everyone has left. Back to the screensaver in {0}." = "Alle er gået. Tilbage til skærmskåneren om {0}.";
 "Everyone here comes along." = "Alle her følger med.";
 "Everyone is paid for playing." = "Alle får chips for at spille.";
@@ -643,7 +649,6 @@
 "Feedback cannot be sent from here." = "Feedback kan ikke sendes herfra.";
 "Field full: cracked" = "Feltet fuldt: revnet";
 "Field kubbs first" = "Feltkubber først";
-"Fill this seat" = "Fyld pladsen";
 "Filters" = "Filtre";
 "Final" = "Slutresultat";
 "Final standings" = "Slutstilling";
@@ -655,6 +660,7 @@
 "Find by tag" = "Find med tag";
 "Find it under Following on Pitches." = "Find den under Følger på Baner.";
 "Find it under Following." = "Find den under Følger.";
+"Find your pitch" = "Find din bane";
 "Finding pitches…" = "Finder baner…";
 "Finish" = "Mål";
 "Finish a game in different modes in one day." = "Gør et spil færdigt i forskellige spiltyper på samme dag.";
@@ -685,7 +691,6 @@
 "Following. Press to unfollow" = "Følger. Tryk for at holde op med at følge";
 "Following. This browser can't show notifications." = "Du følger banen. Browseren kan ikke vise notifikationer.";
 "Following. You'll get a notification when a player comes." = "Du følger banen. Du får en notifikation, når en spiller kommer.";
-"For the friends you send the link to. It ends a day after everyone leaves. Sign in to make a pitch that lasts: open to others, nearby, or with a PIN." = "Til de venner, du sender linket til. Den slutter en dag efter, at alle er gået. Log ind for at lave en bane, der bliver stående: åben for andre, i nærheden eller med pinkode.";
 "For the next game only" = "Kun til næste spil";
 "For this game: {0}" = "Til dette spil: {0}";
 "Forgiving and relaxed: a weekend pitch in the corner of the park." = "Tilgivende og afslappet: en weekendbane i hjørnet af parken.";
@@ -761,6 +766,7 @@
 "Hej! Want a game?" = "Hej! Skal vi spille?";
 "Here are pitches with a game on." = "Her er baner med et spil i gang.";
 "Here we go" = "Så er vi i gang";
+"Hide my Backyard" = "Skjul min baghave";
 "Higher drops steeper. Lower drives harder." = "Højere falder stejlere. Lavere rammer hårdere.";
 "Higher drops steeper. Lower skids in." = "Højere falder stejlere. Lavere glider ind.";
 "Hit" = "Træffer";
@@ -797,6 +803,7 @@
 "Invalid sign-in result" = "Ugyldigt loginresultat";
 "Invite" = "Inviter";
 "Invite only" = "Kun inviterede";
+"Invite them to your Backyard" = "Inviter til din baghave";
 "Iron" = "Jern";
 "It did not open. Try again in a moment." = "Den blev ikke åbnet. Prøv igen om lidt.";
 "It ducks a flying baton, checks that it is safe and blows an enormous raspberry." = "Den dukker sig for en flyvende pind, ser efter, om kysten er klar, og prutter højt med tungen.";
@@ -863,16 +870,19 @@
 "Knock down three kubbs or more with one Bomb Baton." = "Vælt tre kubber eller flere med en Bombepind.";
 "Knock down two kubbs or more with one baton." = "Vælt to kubber eller flere med én kastepind.";
 "Knockout" = "Knockout";
+"Kubb" = "Kubb";
 "Kubb Gasp" = "Måbende kubb";
 "Kubb Sandwich" = "Kubbsandwich";
 "Kubb Shield" = "Kubbskjold";
 "Kubb Stacking" = "Stabl kubber";
 "Kubb in turns, with innings and runs: not baseball with a bat. Same wood, same throw." = "Kubb på skift med innings og point, men uden bat. Samme træ, samme kast.";
+"Kubb in {0}" = "Kubb om {0}";
 "Kubb night" = "Kubbaften";
 "Kubb with power" = "Kubb med kraft";
 "Kubb {0}" = "Kubb {0}";
 "Kubberwheel" = "Kubbmølle";
 "Kubbs" = "Kubber";
+"Kubbs are coming to you. Each kubb you hit stops one." = "Der er kubber på vej til dig. Hver kubb, du vælter, stopper en.";
 "Kubbs are coming to you. They land as you throw." = "Der er kubber på vej til dig. De lander, når du kaster.";
 "Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king." = "Kubber, der sendes til dig, står i dit felt med afsenderens nummer. Tag dem først, så dine fem og til sidst kongen.";
 "Kubbs standing: {0} {1}, {2} {3}" = "Stående kubber: {0} {1}, {2} {3}";
@@ -897,7 +907,7 @@
 "Last game" = "Seneste spil";
 "Last game {0}" = "Seneste spil {0}";
 "Last one in" = "Sidst tilbage";
-"Last one standing of eight" = "Sidst tilbage af otte";
+"Last one standing" = "Sidst tilbage";
 "Last one standing wins." = "Den sidste, der er tilbage, vinder.";
 "Last played" = "Sidst spillet";
 "Laughing Kubb" = "Grinende kubb";
@@ -941,6 +951,7 @@
 "Low G’s" = "Lav tyngdekraft";
 "Low and hard, no flip." = "Lavt og hårdt, uden rotation.";
 "Low and hard." = "Lavt og hårdt.";
+"MAKE ONE FOR THIS {0}" = "LAV EN TIL {0}";
 "MAKE THE PITCH" = "LAV BANEN";
 "MAKE YOUR PROFILE" = "LAV DIN PROFIL";
 "MAKING…" = "LAVER…";
@@ -1064,7 +1075,6 @@
 "No advantage line" = "Ingen fremrykningslinje";
 "No answer from the pitch." = "Intet svar fra banen.";
 "No answer from the server." = "Intet svar fra serveren.";
-"No answer." = "Intet svar.";
 "No app or account needed." = "Ingen app eller konto nødvendig.";
 "No badge levels:" = "Ingen mærkeniveauer:";
 "No badge moment:" = "Ingen nye mærker:";
@@ -1094,8 +1104,9 @@
 "No open games right now. Start a pitch and make it open, and it shows here." = "Ingen åbne spil lige nu. Lav en bane, og gør den åben, så vises den her.";
 "No open games want players right now." = "Ingen åbne spil mangler spillere lige nu.";
 "No open pitches yet." = "Ingen åbne baner endnu.";
-"No open seats right now." = "Ingen ledige pladser lige nu.";
+"No open spots right now." = "Ingen ledige pladser lige nu.";
 "No pitch called \"{0}\"." = "Ingen bane hedder \"{0}\".";
+"No pitch found. Try its code or its #tag." = "Ingen bane fundet. Prøv dens kode eller #tag.";
 "No pitch with that code. Check the letters, or paste the whole link." = "Ingen bane med den kode. Tjek bogstaverne, eller sæt hele linket ind.";
 "No pitch with that code. It may have closed: a pitch closes 30 days after its last game." = "Ingen bane med den kode. Den kan være lukket: En bane lukker 30 dage efter det sidste spil.";
 "No pitches here" = "Ingen baner her";
@@ -1150,11 +1161,10 @@
 "Not enough clicks landed near the mark. Click to try again." = "For få klik landede tæt på mærket. Klik for at prøve igen.";
 "Not finished" = "Ikke færdigt";
 "Not following this pitch." = "Du følger ikke banen.";
-"Not on the pitch." = "Ikke på banen.";
 "Not on this pitch" = "Ikke på denne bane";
 "Not right now" = "Ikke lige nu";
 "Not sent yet. It goes by itself the next time you are here online." = "Ikke sendt endnu. Det sker automatisk, næste gang du er online her.";
-"Not signed in. You can still start a Quick Pitch." = "Ikke logget ind. Du kan stadig starte en lynbane.";
+"Not signed in." = "Ikke logget ind.";
 "Not there" = "Ikke der";
 "Not ticked" = "Ikke markeret";
 "Not today" = "Ikke i dag";
@@ -1221,7 +1231,6 @@
 "Only people with the link can join." = "Kun folk med linket kan være med.";
 "Only the host can change that." = "Kun værten kan ændre det.";
 "Only the host changes the pitch during a match." = "Kun værten kan ændre banen under en kamp.";
-"Only the player who made this pitch can change its scene." = "Kun den spiller, der lavede banen, kan skifte kulisse.";
 "Only the player who made this pitch can pull up stakes." = "Kun den spiller, der lavede banen, kan fjerne den.";
 "Only the player who made this pitch can set its place." = "Kun den spiller, der lavede banen, kan angive dens sted.";
 "Only you see it." = "Kun du kan se den.";
@@ -1229,9 +1238,9 @@
 "Open" = "Åben";
 "Open games" = "Åbne spil";
 "Open pitch" = "Åben bane";
-"Open seat" = "Ledig plads";
 "Open somewhere else" = "Åben et andet sted";
 "Open somewhere else." = "Åben et andet sted.";
+"Open spot" = "Ledig plads";
 "Open this game on the device you threw on. If you cannot, you can end the game. It will not count." = "Åbn spillet på den enhed, du kastede på. Hvis du ikke kan, kan du afslutte spillet. Så tæller det ikke.";
 "Open, and listed near its place. Anyone close by can find it and join." = "Åben og vist i nærheden af sit sted. Alle tæt på kan finde den og være med.";
 "Open, nearby" = "Åben, i nærheden";
@@ -1321,6 +1330,7 @@
 "Pick a king to save." = "Vælg en konge for at gemme.";
 "Pick a name for your side." = "Vælg et navn til dit hold.";
 "Pick a name the game makes." = "Vælg et navn, som spillet laver.";
+"Pick a pitch, and this {0} shows every game played there." = "Vælg en bane, så viser denne enhed ({0}) alle spil, der spilles der.";
 "Pick a scene" = "Vælg en kulisse";
 "Pick a scene." = "Vælg en kulisse.";
 "Pick a team on your phone. The match starts by itself." = "Vælg et hold på din telefon. Kampen begynder af sig selv.";
@@ -1348,6 +1358,7 @@
 "Pitches you play on are followed for you, so you can find them again. Tap FOLLOWING to unfollow." = "Du følger automatisk de baner, du spiller på, så du kan finde dem igen. Tryk på FØLGER for at holde op med at følge.";
 "Pitches you play on are followed for you. Your {0} tells you when this one is playing; tap FOLLOWING to unfollow." = "Du følger automatisk de baner, du spiller på. Din {0} giver besked, når der spilles på denne. Tryk på FØLGER for at holde op med at følge.";
 "Pitches you play on most" = "Baner, du spiller mest på";
+"Pitches: {0} to finish" = "Baner: {0} spil i gang";
 "Pixel Meltdown" = "Pixelkaos";
 "Place your kubb" = "Placer din kubb";
 "Place {0}." = "Placer {0}.";
@@ -1413,6 +1424,7 @@
 "Privacy policy" = "Privatlivspolitik";
 "Pro" = "Pro";
 "Pro Bot" = "Pro-bot";
+"Pro bots" = "Bots: pro";
 "Pro computers" = "Computere: pro";
 "Profile" = "Profil";
 "Pull up stakes at {0}?" = "Vil du fjerne {0}?";
@@ -1502,6 +1514,7 @@
 "SAVE" = "GEM";
 "SCORE SHEET" = "SCOREKORT";
 "SCREENSAVER SOUND" = "LYD PÅ SKÆRMSKÅNER";
+"SEARCH" = "SØG";
 "SEE ALL {0}" = "SE ALLE {0}";
 "SEE IT IN THE LOCKER" = "SE DET I SKABET";
 "SEND" = "SEND";
@@ -1532,8 +1545,6 @@
 "SIGN IN TO KEEP THESE" = "LOG IND FOR AT BEHOLDE DEM";
 "SIGN OUT" = "LOG UD";
 "SIGN OUT EVERYWHERE" = "LOG UD OVERALT";
-"SIT HERE" = "SID HER";
-"SIT OUT" = "SID OVER";
 "SKIP" = "SPRING OVER";
 "SLOW" = "LANGSOMT";
 "SLOW FLICK. FLICK FASTER." = "LANGSOMT SVIRP. SVIRP HURTIGERE.";
@@ -1542,7 +1553,6 @@
 "SPIN" = "SKRU";
 "STAND" = "POSITION";
 "START A PITCH" = "LAV EN BANE";
-"START A QUICK PITCH" = "START EN LYNBANE";
 "START ON {0}" = "START PÅ {0}";
 "START THE GAME" = "START SPILLET";
 "STAY" = "BLIV";
@@ -1629,6 +1639,7 @@
 "Sign in again by email, then return to Settings within ten minutes." = "Log ind igen med mail, og gå tilbage til Indstillinger inden for ti minutter.";
 "Sign in again with Apple or an email code, then check the player before approving." = "Log ind igen med Apple eller en mailkode, og tjek så spilleren, før du godkender.";
 "Sign in and games like this earn badges." = "Log ind for at få mærker for spil som dette.";
+"Sign in and you have a Backyard to invite friends to. They can play without an account." = "Log ind, så har du en baghave, du kan invitere venner til. De kan spille uden konto.";
 "Sign in on this TV to watch this pitch." = "Log ind på dette tv for at se med på banen.";
 "Sign in on this phone first. Then this phone signs in the TV." = "Log først ind på denne telefon. Så logger telefonen tv'et ind.";
 "Sign in there, then confirm the code below." = "Log ind der, og bekræft så koden herunder.";
@@ -1642,6 +1653,7 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Log ind for at beholde dette spil, optjene mærker og følge {0}.";
 "Sign in to keep your games." = "Log ind for at beholde dine spil.";
 "Sign in to make a pitch that lasts." = "Log ind for at lave en bane, der bliver stående.";
+"Sign in to make a pitch. Your friends can play on it without an account." = "Log ind for at lave en bane. Dine venner kan spille på den uden konto.";
 "Sign in to put this pitch in Pitches near me." = "Log ind for at få banen med i Baner nær mig.";
 "Sign in to see where you played." = "Log ind for at se, hvor du har spillet.";
 "Sign in to set this pitch's place." = "Log ind for at angive banens sted.";
@@ -1665,7 +1677,6 @@
 "Signing in the TV..." = "Logger ind på tv'et...";
 "Signing in..." = "Logger ind...";
 "Simple, even, friendly. The gentlest scene." = "Enkel, jævn og venlig. Den blideste kulisse.";
-"Sit back and watch a match" = "Læn dig tilbage, og se en kamp";
 "Six batons" = "Seks kastepinde";
 "Six batons thrown" = "Seks kastepinde kastet";
 "Six batons, three strikes" = "Seks kastepinde, tre strikes";
@@ -1792,7 +1803,6 @@
 "Taking everyone there…" = "Flytter alle derhen…";
 "Tap THROW. The ring drops on its own." = "Tryk på KAST. Ringen falder af sig selv.";
 "Tap a kubb" = "Tryk på en kubb";
-"Tap a seat to play" = "Tryk på en plads for at spille";
 "Tap a spot on the pitch" = "Tryk på et sted på banen";
 "Tap a word to choose another." = "Tryk på et ord for at vælge et andet.";
 "Tap again in the stripes. Lower throws farther." = "Tryk igen, når ringen er i striberne. Længere nede giver et længere kast.";
@@ -1804,8 +1814,6 @@
 "Tap the pitch to aim, or drag anywhere to move the circle. Tap THROW and the ring drops on its own; tap in the stripes for POWER, then tap as the knob crosses the solid mark to RELEASE." = "Tryk på banen for at sigte, eller træk et vilkårligt sted for at flytte cirklen. Tryk på KAST, så falder ringen af sig selv. Tryk i striberne for KRAFT, og tryk igen for SLIP, når prikken krydser det fyldte mærke.";
 "Tap the pitch to move the target, or drag it. Tap ARC or TILT to change the throw. Drag two fingers to step along your line. Or just throw: the target starts on a good spot." = "Tryk på banen for at flytte målet, eller træk det. Tryk på BUE eller TILT for at ændre kastet. Træk med to fingre for at flytte dig langs linjen. Eller bare kast: Målet begynder et godt sted.";
 "Tap the pitch to set the boulder" = "Tryk på banen for at placere kampestenen";
-"Tap to fill" = "Tryk for at fylde";
-"Tap to sit" = "Tryk for at sætte dig";
 "Tap where it should stand" = "Tryk, hvor den skal stå";
 "Target" = "Mål";
 "Tea Time" = "Tepause";
@@ -1851,6 +1859,7 @@
 "That name is too short." = "Navnet er for kort.";
 "That name sounds like it runs the game." = "Navnet lyder, som om du styrer spillet.";
 "That name sounds like the game itself." = "Navnet lyder som selve spillet.";
+"That pitch has ended. Pick another." = "Den bane er lukket. Vælg en anden.";
 "That settles it" = "Så er det afgjort";
 "That was too big for the pitch." = "Det var for stort til banen.";
 "The 1 game played here stays in each player's game log." = "Det ene spil, der er spillet her, bliver i hver spillers historik.";
@@ -2033,7 +2042,7 @@
 "This pitch is a shared match, and it could not be loaded just now. Try again in a moment." = "Banen er en delt kamp, og den kunne ikke indlæses lige nu. Prøv igen om lidt.";
 "This pitch is full" = "Banen er fuld";
 "This pitch is full." = "Banen er fuld.";
-"This pitch is full. Watch it: a watcher can take a seat when one opens." = "Banen er fuld. Se med imens, så kan du tage en plads, når der bliver en ledig.";
+"This pitch is full. Watch until a spot opens." = "Banen er fuld. Se med imens, så kan du tage en plads, når der bliver en ledig.";
 "This pitch is gone." = "Banen er væk.";
 "This pitch is open in another tab or window of this browser." = "Banen er åben i en anden fane eller et andet vindue i browseren.";
 "This pitch is playing on a newer version of Throwing Wood. {0}" = "Banen bruger en nyere version af Throwing Wood. {0}";
@@ -2223,6 +2232,7 @@
 "WAIT FOR THE WHITE" = "VENT PÅ HVID";
 "WAITING FOR THEM TO COME BACK." = "VENTER, TIL SPILLEREN ER TILBAGE.";
 "WATCH" = "SE MED";
+"WATCH A PITCH" = "SE MED PÅ EN BANE";
 "WATCH ON KUBB.THINGELSTAD.XYZ" = "SE MED PÅ KUBB.THINGELSTAD.XYZ";
 "WHO YOU PLAY" = "HVEM DU SPILLER MOD";
 "WIDE VIEW" = "OVERBLIK";
@@ -2244,6 +2254,7 @@
 "Walk-off!" = "Afgørende point!";
 "Want a ping when {0} plays?" = "Vil du have besked, når der spilles på {0}?";
 "Watch" = "Se med";
+"Watch a match" = "Se en kamp";
 "Watch a pitch" = "Se med på en bane";
 "Watch bots" = "Se botter spille";
 "Watch the bot's turn faster" = "Se bottens tur hurtigere";
@@ -2268,15 +2279,17 @@
 "What players see" = "Sådan ser andre dig";
 "What should have happened?" = "Hvad skulle der være sket?";
 "What would you like to tell us?" = "Hvad vil du fortælle os?";
+"When it is hidden, only people with the link can come." = "Når den er skjult, kan kun folk med linket komme.";
 "When thrown kubbs touch in the opposing half, stand them together as a stack where they landed, making them easier to knock down." = "Når indkastede kubber rører hinanden på modstandernes halvdel, stables de, hvor de landede. Så er de lettere at vælte.";
 "Where" = "Hvor";
+"Where do you play?" = "Hvor spiller du?";
 "Where you stand" = "Her står du";
 "Where you stand. Arrow keys move you." = "Her står du. Flyt dig med piletasterne.";
 "Which words are wrong, and what would you say instead?" = "Hvilke ord er forkerte, og hvad ville du sige i stedet?";
 "While you were away" = "Mens du var væk";
 "Who" = "Hvem";
 "Who can find it" = "Hvem kan finde den";
-"Who can find it and the PIN are set for good. The scene can change later." = "Synlighed og pinkode kan ikke ændres bagefter. Kulissen kan skiftes senere.";
+"Who can find it and the PIN are set for good. You pick the game when you are there." = "Synlighed og pinkode kan ikke ændres bagefter. Du vælger spillet, når du er der.";
 "Who can find it and the PIN were set when you made it. A pitch fades after 90 days without a game." = "Synlighed og pinkode blev valgt, da du lavede banen. En bane forsvinder efter 90 dage uden spil.";
 "Who do you play?" = "Hvem spiller du mod?";
 "Wide" = "Overblik";
@@ -2324,7 +2337,6 @@
 "YOURS" = "DINE";
 "Yesterday" = "I går";
 "You" = "Du";
-"You and your opponent each get a pitch of your own, side by side, and as many batons as you can throw." = "Du og din modstander får hver jeres bane, side om side, og så mange kastepinde, I kan nå at kaste.";
 "You are both paid for playing." = "I får begge chips for at spille.";
 "You are offline" = "Du er offline";
 "You are signed in here too. Use this device to play here; the other one stops." = "Du er også logget ind her. Brug denne enhed for at spille her, så stopper den anden.";
@@ -2368,6 +2380,7 @@
 "You're offline. Practice and bots still work." = "Du er offline. Træning og botter virker stadig.";
 "You're out" = "Du er ude";
 "Your" = "Din";
+"Your Backyard did not open" = "Din baghave åbnede ikke";
 "Your Backyard still works." = "Din baghave virker stadig.";
 "Your account is deleted." = "Din konto er slettet.";
 "Your badges" = "Dine mærker";
@@ -2407,6 +2420,7 @@
 "Your profile's name." = "Navnet i din profil.";
 "Your raise" = "Rejs kubberne";
 "Your real name or a nickname. We check every name is kind." = "Dit rigtige navn eller et kaldenavn. Vi tjekker, at alle navne er pæne.";
+"Your side" = "Dit hold";
 "Your side is shown by this name. The other side is the bot. Nothing else about you is sent." = "Dit hold vises med dette navn. Det andet hold er botten. Der sendes ikke andet om dig.";
 "Your throw" = "Dit kast";
 "Your throw to go" = "Dit startkast";
@@ -2472,6 +2486,7 @@
 "has" = "har";
 "have" = "har";
 "heading.Throw" = "Kast";
+"here now" = "her nu";
 "host" = "vært";
 "in" = "i";
 "in a row" = "i træk";
@@ -2519,7 +2534,6 @@
 "nine" = "ni";
 "no" = "ingen";
 "no games yet" = "ingen spil endnu";
-"no pitch was made" = "der blev ikke lavet en bane";
 "nobody on now" = "ingen online nu";
 "nobody yet" = "ingen endnu";
 "none" = "ingen";
@@ -2675,6 +2689,7 @@
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} forlader banen og kan ikke komme tilbage. Alle andre kan stadig være med via linket.";
 "{0} left the race" = "{0} forlod løbet";
 "{0} matches today earn chips." = "{0} kampe giver chips i dag.";
+"{0} missed" = "{0} ramte ikke";
 "{0} more" = "{0} mere";
 "{0} more chip games today" = "{0} spil mere med chips i dag";
 "{0} more matches earn chips today." = "{0} kampe mere giver chips i dag.";
@@ -2722,11 +2737,10 @@
 "{0} resigned in the {1}." = "{0} gav op i {1} inning.";
 "{0} s ahead" = "{0} s foran";
 "{0} s behind" = "{0} s bagud";
-"{0} seats free" = "{0} ledige pladser";
-"{0} seats open: tap to fill" = "{0} ledige pladser: Tryk for at fylde dem";
 "{0} sent you {1}" = "{0} sendte dig {1}";
 "{0} sets these." = "{0} vælger disse.";
 "{0} spent {1}" = "{0} brugte {1}";
+"{0} spots open" = "{0} ledige pladser";
 "{0} standing" = "{0} for stående kubber";
 "{0} starts the game" = "{0} starter spillet";
 "{0} streak" = "{0} for sejrsrækken";

@@ -139,6 +139,37 @@ private struct TestID: MemberIDStore {
     #expect(!kubb.contains("innings"))
   }
 
+  /// Whoever comes to a mode's game has a place in it once, on the side with fewer; Kubb's
+  /// seats, and sitting out, are the player's own.
+  @Test func whoeverComesToAModeTakesAPlace() async throws {
+    let fake = FakePitch()
+    let host = try phone(fake, "Host_Member", "Plucky Pine", create: true)
+    defer { host.close() }
+    try await soon { host.stage == .lobby && host.isHost && !host.optionRows.isEmpty }
+    host.fillPlace()
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(host.seatedOn == nil, "Kubb's seats are taken by a tap")
+    host.fillPlace(picking: true)
+    try await host.playNext(try #require(PitchGame("baseball")))
+    host.fillPlace()
+    try await soon { host.seatedOn != nil }
+    let guest = try phone(fake, "Guest_Member", "Brave Birch")
+    defer { guest.close() }
+    try await soon { guest.stage == .lobby && guest.pitch.plays.id == "baseball" }
+    guest.fillPlace()
+    try await soon { guest.seatedOn != nil && host.members.count == 2 }
+    #expect(host.players("A").count == 1 && host.players("B").count == 1)
+    // up from the seat: theirs to say, here and in the next game
+    try await guest.team(nil)
+    try await soon { guest.seatedOn == nil && host.players("B").isEmpty }
+    guest.fillPlace()
+    try await host.playNext(try #require(PitchGame("power")))
+    try await soon { guest.pitch.plays.id == "power" }
+    guest.fillPlace()
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(guest.seatedOn == nil)
+  }
+
   @Test func anAppThatPlaysOneGameIsNamed() async throws {
     let fake = FakePitch()
     let host = try phone(fake, "Host_Member", "Plucky Pine", create: true)

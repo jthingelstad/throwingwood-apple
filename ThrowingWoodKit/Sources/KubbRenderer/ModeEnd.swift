@@ -99,8 +99,9 @@ struct ModeEnd<Content: View, Paid: View>: View {
     BaseballPage(eyebrow: eyebrow, title: title, titleID: "hand.endTitle", status: detail, size: size) {
       content
       paid.frame(maxWidth: .infinity) // in the middle, as the web's .paid-chips
-      others
-    } foot: { row }
+    } foot: {
+      VStack(spacing: 10) { others; row }
+    }
   }
 
   /// HOME, GAMES and PLAY AGAIN, the last taking the room that is left, or a row of its own.

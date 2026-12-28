@@ -78,6 +78,14 @@ import KubbEngine
     for a in acts { try again(a) }
   }
 
+  /// The pitch gives a side up itself: nobody has been there for a week.
+  func giveUp(_ side: String, _ now: Int) throws -> [Played] {
+    let a = JSONText(#"{"type":"resign","side":"\#(side)"}"#)
+    try again(a)
+    try moved(now)
+    return [Played(a: a)]
+  }
+
   private func moved(_ now: Int) throws {
     over = try need()["kind"]?.string == "over"
     due = try !over && bots() ? now : nil

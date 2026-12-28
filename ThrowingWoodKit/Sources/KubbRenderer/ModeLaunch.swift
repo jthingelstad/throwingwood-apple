@@ -30,6 +30,9 @@ extension Optional where Wrapped == ModeLaunch {
   public var screen = false
   /// Home's "Play a friend": the mode opens on its shared pitch.
   public var friend = false
+  /// "Play a friend" on the mode's own card: the app's Backyard, in the lobby every game has.
+  /// Nil where there is none (the reviews, the TV).
+  public var invites: (@MainActor () -> Void)?
   /// Someone else's link on a device that has never thrown: the pitch is seen first
   /// (`ModeWelcome`).
   public var welcomes = false

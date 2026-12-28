@@ -58,8 +58,7 @@
 "1 pitch. The ones you made come first." = "1 campo. Los que creaste aparecen primero.";
 "1 player" = "1 jugador";
 "1 regular" = "1 jugador habitual";
-"1 seat free" = "1 plaza libre";
-"1 seat open: tap it to fill" = "1 plaza libre. Tócala para ocuparla";
+"1 spot open" = "1 plaza libre";
 "1 stroke painted" = "1 trazo pintado";
 "1 time" = "1 vez";
 "1 turn" = "1 turno";
@@ -119,7 +118,7 @@
 "A half ends after six batons, or sooner on three misses." = "Cada media entrada termina tras seis palos o antes si hay tres fallos.";
 "A higher arc drops in steeper, a lower arc drives in harder. Under the knee it is a drive." = "Un arco más alto cae más en vertical. Uno más bajo golpea con más fuerza. Por debajo de la rodilla, el lanzamiento es raso.";
 "A higher arc drops in steeper, a lower one skids in." = "Un arco más alto cae más en vertical. Uno más bajo se desliza al caer.";
-"A house pitch always has a seat." = "En un campo de la casa siempre hay una plaza.";
+"A house pitch always has a spot." = "En un campo de la casa siempre hay una plaza.";
 "A house pitch always has one." = "En un campo de la casa siempre hay uno.";
 "A hungry chipper gulps down a baton and belches a mouthful of splinters." = "Una trituradora hambrienta se traga un palo y eructa una lluvia de astillas.";
 "A king bows low, then sneaks in a wink as its crown glints." = "Un rey hace una gran reverencia y luego guiña un ojo con disimulo mientras reluce su corona.";
@@ -150,7 +149,6 @@
 "A name we picked for you." = "Un nombre que elegimos para ti.";
 "A name we picked for you. Players see it on the pitch." = "Un nombre que elegimos para ti. Los demás lo verán en el campo.";
 "A new emote" = "Un gesto nuevo";
-"A new scene starts with the next game." = "El nuevo escenario aparecerá en la próxima partida.";
 "A new version is out" = "Hay una nueva versión";
 "A new version is out." = "Hay una nueva versión.";
 "A new version is out: reload after this match" = "Hay una nueva versión. Recarga la página al terminar esta partida";
@@ -160,6 +158,7 @@
 "A newer match against the computer, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back." = "Ahora este dispositivo guarda una partida más reciente contra la computadora, iniciada en otra pestaña. Puedes seguir jugando esta partida, pero si recargas la página no podrás recuperarla.";
 "A newer version" = "Una versión más reciente";
 "A pitch" = "Un campo";
+"A pitch of its own, for anyone who scans the code." = "Un campo propio para quien escanee el código.";
 "A pitch that is different at the end of the match from the start." = "Un campo que cambia entre el inicio y el final de la partida.";
 "A pitch with a PIN" = "Un campo con PIN";
 "A pitch with a PIN opens from its link. Ask its maker." = "Un campo con PIN se abre con su enlace. Pídeselo a quien lo creó.";
@@ -216,6 +215,7 @@
 "Accounts are for players 13 and older." = "Las cuentas son para jugadores de 13 años o más.";
 "Accounts are not open yet." = "Las cuentas aún no están disponibles.";
 "Across the modes" = "En todos los modos";
+"Add" = "Añadir";
 "Add a bot" = "Añadir un bot";
 "Add a bot to" = "Añadir un bot a";
 "Add a bot to {0}" = "Añadir un bot a {0}";
@@ -246,7 +246,7 @@
 "Already play? Go back and try the email you used before." = "¿Ya juegas? Vuelve atrás y prueba con el correo que usaste antes.";
 "Already play? Sign in by email, then link Apple in Settings to keep your games." = "¿Ya juegas? Inicia sesión con tu correo y vincula Apple en Ajustes para conservar tus partidas.";
 "Also plays " = "También juega en ";
-"Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty seats." = "Siempre abiertos y con bots de todos los niveles. Entra en uno para jugar al instante con otras personas. Los bots ocupan las plazas libres.";
+"Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty spots." = "Siempre abiertos y con bots de todos los niveles. Entra en uno para jugar al instante con otras personas. Los bots ocupan las plazas libres.";
 "An early king gives a run away" = "Derribar al rey antes de tiempo le da una carrera al rival";
 "An empty side plays as" = "Si un equipo está vacío, juega como";
 "An incoming drill bumps another kubb across the grass. The two trade looks and a sheepish smile." = "Un kubb recién lanzado empuja a otro por el césped. Los dos se miran y sonríen con timidez.";
@@ -325,6 +325,7 @@
 "Beat the Pro bot in different modes." = "Vence al bot Pro en distintos modos.";
 "Beginner" = "Principiante";
 "Beginner Bot" = "Bot principiante";
+"Beginner bots" = "Bots: principiante";
 "Beginner computers" = "Máquina: principiante";
 "Belgium Flag Bearer" = "Abanderado de Bélgica";
 "Best move: " = "Mejor jugada: ";
@@ -352,6 +353,8 @@
 "Bot throws" = "Lanza el bot";
 "Bot {0}" = "Bot {0}";
 "Bot's speed" = "Velocidad del bot";
+"Bots" = "Bots";
+"Bots take the empty places." = "Los bots ocupan las plazas libres.";
 "Bottom" = "Parte baja";
 "Bottom button" = "Botón inferior";
 "Bottom button or right trigger" = "Botón inferior o gatillo derecho";
@@ -363,6 +366,7 @@
 "By scene" = "Por escenario";
 "CANCEL" = "CANCELAR";
 "CHANGE" = "CAMBIAR";
+"CHANGE PITCH" = "CAMBIAR DE CAMPO";
 "CHANGE SCENE" = "CAMBIAR ESCENARIO";
 "CHECK" = "COMPROBAR";
 "CHECK THE REMOTE" = "COMPROBAR EL CONTROL REMOTO";
@@ -406,6 +410,7 @@
 "Change the scene, {0}" = "Cambiar escenario, {0}";
 "Change your name in Settings" = "Cambia tu nombre en Ajustes";
 "Change your name in Settings." = "Cambia tu nombre en Ajustes.";
+"Changing the game…" = "Cambiando de juego…";
 "Check that the code matches the Steam game in front of you. Only approve a request you started." = "Comprueba que el código coincida con el de la partida de Steam que tienes delante. Aprueba solo las solicitudes que hayas iniciado tú.";
 "Check the controller" = "Comprobar el control";
 "Check the player and Steam user on your game screen. Choose" = "Comprueba el jugador y el usuario de Steam en la pantalla del juego. Elige";
@@ -465,6 +470,7 @@
 "Closes it." = "Cierra la vista.";
 "Club" = "Club";
 "Club Bot" = "Bot de club";
+"Club bots" = "Bots: club";
 "Club computers" = "Máquina: club";
 "Cold Snap" = "Ola de frío";
 "Collection" = "Colección";
@@ -475,7 +481,6 @@
 "Computer level" = "Nivel de la computadora";
 "Computer's speed" = "Velocidad de la computadora";
 "Computers" = "Máquina";
-"Computers take the empty places." = "La máquina ocupa las plazas libres.";
 "Connecting" = "Conectando";
 "Connecting again…" = "Volviendo a conectar…";
 "Connecting to the pitch…" = "Conectando con el campo…";
@@ -507,7 +512,6 @@
 "Could not show the match" = "No se pudo mostrar la partida";
 "Could not shuffle. Try again." = "No se pudo mezclar. Vuelve a intentarlo.";
 "Could not start the match." = "No se pudo iniciar la partida.";
-"Couldn't change the scene. Try again." = "No se pudo cambiar el escenario. Vuelve a intentarlo.";
 "Couldn't change who can join. Try again." = "No se pudo cambiar quién puede entrar. Vuelve a intentarlo.";
 "Couldn't check where this pitch is listed. Try again." = "No se pudo comprobar dónde aparece este campo. Vuelve a intentarlo.";
 "Couldn't do that. Try again." = "No se pudo hacer eso. Vuelve a intentarlo.";
@@ -526,6 +530,7 @@
 "Countdown" = "Cuenta regresiva";
 "Counting your chips…" = "Contando tus fichas…";
 "Court" = "Cancha";
+"Crack in {0}" = "Grieta en {0}";
 "Cracked!" = "¡Una grieta!";
 "Cracks" = "Grietas";
 "Create a player" = "Crear un jugador";
@@ -618,6 +623,7 @@
 "Every surface" = "Todas las superficies";
 "Every turn is 6 batons, the first one too." = "Cada turno tiene 6 palos, incluido el primero.";
 "Everyday" = "Cotidiano";
+"Everyone gets a pitch of their own, side by side, and as many batons as they can throw." = "Cada uno tiene su propio campo, uno al lado del otro, y tantos palos como pueda lanzar.";
 "Everyone has left. Back to the screensaver in {0}." = "Todos se fueron. Se volverá al salvapantallas en {0}.";
 "Everyone here comes along." = "Todos los que están aquí van contigo.";
 "Everyone is paid for playing." = "Todos reciben fichas por jugar.";
@@ -643,7 +649,6 @@
 "Feedback cannot be sent from here." = "No se pueden enviar comentarios desde aquí.";
 "Field full: cracked" = "Campo lleno. Una grieta más";
 "Field kubbs first" = "Primero los kubbs de campo";
-"Fill this seat" = "Ocupar esta plaza";
 "Filters" = "Filtros";
 "Final" = "Final";
 "Final standings" = "Clasificación final";
@@ -655,6 +660,7 @@
 "Find by tag" = "Buscar por etiqueta";
 "Find it under Following on Pitches." = "Lo encontrarás en «Siguiendo», en «Campos».";
 "Find it under Following." = "Lo encontrarás en «Siguiendo».";
+"Find your pitch" = "Encuentra tu campo";
 "Finding pitches…" = "Buscando campos…";
 "Finish" = "Meta";
 "Finish a game in different modes in one day." = "Termina una partida en distintos modos en un mismo día.";
@@ -685,7 +691,6 @@
 "Following. Press to unfollow" = "Siguiendo. Pulsa para dejar de seguir";
 "Following. This browser can't show notifications." = "Ya sigues este campo. Este navegador no puede mostrar notificaciones.";
 "Following. You'll get a notification when a player comes." = "Ya sigues este campo. Recibirás una notificación cuando llegue un jugador.";
-"For the friends you send the link to. It ends a day after everyone leaves. Sign in to make a pitch that lasts: open to others, nearby, or with a PIN." = "Para los amigos a quienes envíes el enlace. El campo desaparece un día después de que todos se vayan. Inicia sesión para crear un campo permanente, abierto a otros, cercano o con PIN.";
 "For the next game only" = "Solo para la próxima partida";
 "For this game: {0}" = "Para esta partida: {0}";
 "Forgiving and relaxed: a weekend pitch in the corner of the park." = "Tolerante y relajado. Un campo de fin de semana en un rincón del parque.";
@@ -761,6 +766,7 @@
 "Hej! Want a game?" = "¡Hej! ¿Jugamos una partida?";
 "Here are pitches with a game on." = "En estos campos hay una partida en curso.";
 "Here we go" = "Allá vamos";
+"Hide my Backyard" = "Ocultar mi Patio";
 "Higher drops steeper. Lower drives harder." = "Más alto, cae más en vertical. Más bajo, golpea con más fuerza.";
 "Higher drops steeper. Lower skids in." = "Más alto, cae más en vertical. Más bajo, se desliza al caer.";
 "Hit" = "Acierto";
@@ -797,6 +803,7 @@
 "Invalid sign-in result" = "Resultado de inicio de sesión no válido";
 "Invite" = "Invitar";
 "Invite only" = "Solo con invitación";
+"Invite them to your Backyard" = "Invítalos a tu Patio";
 "Iron" = "Hierro";
 "It did not open. Try again in a moment." = "No se abrió. Vuelve a intentarlo en un momento.";
 "It ducks a flying baton, checks that it is safe and blows an enormous raspberry." = "Se agacha para esquivar un palo, comprueba que ya no hay peligro y saca la lengua haciendo un ruido enorme.";
@@ -863,16 +870,19 @@
 "Knock down three kubbs or more with one Bomb Baton." = "Derriba al menos tres kubbs con un solo palo bomba.";
 "Knock down two kubbs or more with one baton." = "Derriba al menos dos kubbs con un solo palo.";
 "Knockout" = "Eliminación";
+"Kubb" = "Kubb";
 "Kubb Gasp" = "Kubb sorprendido";
 "Kubb Sandwich" = "Sándwich de kubbs";
 "Kubb Shield" = "Escudo de kubb";
 "Kubb Stacking" = "Apilar kubbs";
 "Kubb in turns, with innings and runs: not baseball with a bat. Same wood, same throw." = "Kubb por turnos con entradas y carreras, sin bate de béisbol. La misma madera, el mismo lanzamiento.";
+"Kubb in {0}" = "Kubb en {0}";
 "Kubb night" = "Noche de kubb";
 "Kubb with power" = "Kubb con potencia";
 "Kubb {0}" = "Kubb {0}";
 "Kubberwheel" = "Rueda de kubbs";
 "Kubbs" = "Kubbs";
+"Kubbs are coming to you. Each kubb you hit stops one." = "Te están enviando kubbs. Cada kubb que derribas detiene uno.";
 "Kubbs are coming to you. They land as you throw." = "Te están enviando kubbs. Caen cada vez que lanzas.";
 "Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king." = "Los kubbs que recibes se colocan de pie en tu campo con el número de quien los envió. Derríbalos primero, luego tus cinco y por último al rey.";
 "Kubbs standing: {0} {1}, {2} {3}" = "Kubbs de pie: {0} {1}, {2} {3}";
@@ -897,7 +907,7 @@
 "Last game" = "Última partida";
 "Last game {0}" = "Última partida {0}";
 "Last one in" = "El último en pie";
-"Last one standing of eight" = "Ocho jugadores. Gana el último en pie.";
+"Last one standing" = "El último en pie";
 "Last one standing wins." = "Gana el último en pie.";
 "Last played" = "Última partida";
 "Laughing Kubb" = "Kubb risueño";
@@ -941,6 +951,7 @@
 "Low G’s" = "Gravedad baja";
 "Low and hard, no flip." = "Raso y fuerte, sin giro.";
 "Low and hard." = "Raso y fuerte.";
+"MAKE ONE FOR THIS {0}" = "CREAR UNO PARA {0}";
 "MAKE THE PITCH" = "CREAR EL CAMPO";
 "MAKE YOUR PROFILE" = "CREA TU PERFIL";
 "MAKING…" = "CREANDO…";
@@ -1064,7 +1075,6 @@
 "No advantage line" = "Sin línea adelantada";
 "No answer from the pitch." = "El campo no responde.";
 "No answer from the server." = "El servidor no responde.";
-"No answer." = "Sin respuesta.";
 "No app or account needed." = "Sin app ni cuenta.";
 "No badge levels:" = "Sin niveles de insignias:";
 "No badge moment:" = "Sin insignias nuevas:";
@@ -1094,8 +1104,9 @@
 "No open games right now. Start a pitch and make it open, and it shows here." = "Ahora no hay partidas abiertas. Crea un campo abierto y aparecerá aquí.";
 "No open games want players right now." = "Ahora no hay partidas abiertas que busquen jugadores.";
 "No open pitches yet." = "Aún no hay campos abiertos.";
-"No open seats right now." = "Ahora no hay plazas libres.";
+"No open spots right now." = "Ahora no hay plazas libres.";
 "No pitch called \"{0}\"." = "No hay ningún campo llamado «{0}».";
+"No pitch found. Try its code or its #tag." = "No se encontró ningún campo. Prueba con su código o su #etiqueta.";
 "No pitch with that code. Check the letters, or paste the whole link." = "No hay ningún campo con ese código. Revisa las letras o pega el enlace completo.";
 "No pitch with that code. It may have closed: a pitch closes 30 days after its last game." = "No hay ningún campo con ese código. Es posible que haya cerrado: los campos cierran 30 días después de la última partida.";
 "No pitches here" = "Aquí no hay campos";
@@ -1150,11 +1161,10 @@
 "Not enough clicks landed near the mark. Click to try again." = "Pocos clics quedaron cerca de la marca. Haz clic para intentarlo de nuevo.";
 "Not finished" = "Sin terminar";
 "Not following this pitch." = "No sigues este campo.";
-"Not on the pitch." = "No estás en el campo.";
 "Not on this pitch" = "No estás en este campo";
 "Not right now" = "Ahora no";
 "Not sent yet. It goes by itself the next time you are here online." = "Aún no se ha enviado. Se enviará automáticamente cuando vuelvas aquí con conexión.";
-"Not signed in. You can still start a Quick Pitch." = "No has iniciado sesión. Aun así, puedes crear un campo rápido.";
+"Not signed in." = "No has iniciado sesión.";
 "Not there" = "Ahí no";
 "Not ticked" = "Sin marcar";
 "Not today" = "Hoy no";
@@ -1221,7 +1231,6 @@
 "Only people with the link can join." = "Solo pueden entrar quienes tengan el enlace.";
 "Only the host can change that." = "Solo el anfitrión puede cambiar eso.";
 "Only the host changes the pitch during a match." = "Solo el anfitrión puede modificar el campo durante una partida.";
-"Only the player who made this pitch can change its scene." = "Solo quien creó este campo puede cambiar el escenario.";
 "Only the player who made this pitch can pull up stakes." = "Solo quien creó el campo puede desmontarlo.";
 "Only the player who made this pitch can set its place." = "Solo quien creó este campo puede indicar su ubicación.";
 "Only you see it." = "Solo tú puedes verlo.";
@@ -1229,9 +1238,9 @@
 "Open" = "Abierto";
 "Open games" = "Partidas abiertas";
 "Open pitch" = "Campo abierto";
-"Open seat" = "Plaza libre";
 "Open somewhere else" = "Abierto en otro lugar";
 "Open somewhere else." = "Abierto en otro lugar.";
+"Open spot" = "Plaza libre";
 "Open this game on the device you threw on. If you cannot, you can end the game. It will not count." = "Abre esta partida en el dispositivo desde el que lanzaste. Si no es posible, puedes terminarla y no contará.";
 "Open, and listed near its place. Anyone close by can find it and join." = "Abierto y visible en la zona. Cualquiera que esté cerca puede encontrarlo y entrar.";
 "Open, nearby" = "Abierto, cerca";
@@ -1321,6 +1330,7 @@
 "Pick a king to save." = "Elige un rey para guardar.";
 "Pick a name for your side." = "Elige un nombre para tu equipo.";
 "Pick a name the game makes." = "Elige un nombre generado por el juego.";
+"Pick a pitch, and this {0} shows every game played there." = "Elige un campo y este dispositivo ({0}) mostrará todas las partidas que se jueguen allí.";
 "Pick a scene" = "Elige un escenario";
 "Pick a scene." = "Elige un escenario.";
 "Pick a team on your phone. The match starts by itself." = "Elige un equipo en tu teléfono. La partida empezará automáticamente.";
@@ -1348,6 +1358,7 @@
 "Pitches you play on are followed for you, so you can find them again. Tap FOLLOWING to unfollow." = "Sigues automáticamente los campos donde juegas para volver a encontrarlos. Toca SIGUIENDO para dejar de seguirlos.";
 "Pitches you play on are followed for you. Your {0} tells you when this one is playing; tap FOLLOWING to unfollow." = "Sigues automáticamente los campos donde juegas. Tu {0} te avisa cuando hay una partida en este campo. Toca SIGUIENDO para dejar de seguirlo.";
 "Pitches you play on most" = "Campos donde más juegas";
+"Pitches: {0} to finish" = "Campos: {0} partidas por terminar";
 "Pixel Meltdown" = "Caos de píxeles";
 "Place your kubb" = "Coloca tu kubb";
 "Place {0}." = "Coloca {0}.";
@@ -1413,6 +1424,7 @@
 "Privacy policy" = "Política de privacidad";
 "Pro" = "Pro";
 "Pro Bot" = "Bot pro";
+"Pro bots" = "Bots: profesional";
 "Pro computers" = "Máquina: profesional";
 "Profile" = "Perfil";
 "Pull up stakes at {0}?" = "¿Desmontar el campo {0}?";
@@ -1502,6 +1514,7 @@
 "SAVE" = "GUARDAR";
 "SCORE SHEET" = "HOJA DE PUNTUACIÓN";
 "SCREENSAVER SOUND" = "SONIDO DEL SALVAPANTALLAS";
+"SEARCH" = "BUSCAR";
 "SEE ALL {0}" = "VER LOS {0}";
 "SEE IT IN THE LOCKER" = "VER EN EL CASILLERO";
 "SEND" = "ENVIAR";
@@ -1532,8 +1545,6 @@
 "SIGN IN TO KEEP THESE" = "INICIA SESIÓN PARA CONSERVARLAS";
 "SIGN OUT" = "CERRAR SESIÓN";
 "SIGN OUT EVERYWHERE" = "CERRAR SESIÓN EN TODOS LOS DISPOSITIVOS";
-"SIT HERE" = "OCUPAR ESTA PLAZA";
-"SIT OUT" = "NO PARTICIPAR";
 "SKIP" = "OMITIR";
 "SLOW" = "LENTO";
 "SLOW FLICK. FLICK FASTER." = "DEMASIADO LENTO. DESLIZA MÁS RÁPIDO.";
@@ -1542,7 +1553,6 @@
 "SPIN" = "GIRO";
 "STAND" = "POSICIÓN";
 "START A PITCH" = "CREAR UN CAMPO";
-"START A QUICK PITCH" = "CREAR UN CAMPO RÁPIDO";
 "START ON {0}" = "EMPEZAR EN {0}";
 "START THE GAME" = "INICIAR PARTIDA";
 "STAY" = "QUEDARSE";
@@ -1629,6 +1639,7 @@
 "Sign in again by email, then return to Settings within ten minutes." = "Vuelve a iniciar sesión por correo y regresa a Ajustes antes de que pasen diez minutos.";
 "Sign in again with Apple or an email code, then check the player before approving." = "Vuelve a iniciar sesión con Apple o con un código por correo. Luego comprueba el jugador antes de aprobar la solicitud.";
 "Sign in and games like this earn badges." = "Inicia sesión para ganar insignias en partidas como esta.";
+"Sign in and you have a Backyard to invite friends to. They can play without an account." = "Inicia sesión y tendrás un Patio al que invitar a tus amigos. Ellos pueden jugar sin cuenta.";
 "Sign in on this TV to watch this pitch." = "Inicia sesión en esta TV para ver este campo.";
 "Sign in on this phone first. Then this phone signs in the TV." = "Primero inicia sesión en este teléfono. Luego podrás usarlo para iniciar sesión en el televisor.";
 "Sign in there, then confirm the code below." = "Inicia sesión allí y luego confirma el código de abajo.";
@@ -1642,6 +1653,7 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Inicia sesión para guardar esta partida, ganar insignias y seguir el campo {0}.";
 "Sign in to keep your games." = "Inicia sesión para conservar tus partidas.";
 "Sign in to make a pitch that lasts." = "Inicia sesión para crear un campo duradero.";
+"Sign in to make a pitch. Your friends can play on it without an account." = "Inicia sesión para crear un campo. Tus amigos pueden jugar en él sin cuenta.";
 "Sign in to put this pitch in Pitches near me." = "Inicia sesión para que este campo aparezca en «Campos cerca de mí».";
 "Sign in to see where you played." = "Inicia sesión para ver dónde jugaste.";
 "Sign in to set this pitch's place." = "Inicia sesión para indicar la ubicación de este campo.";
@@ -1665,7 +1677,6 @@
 "Signing in the TV..." = "Iniciando sesión en la TV...";
 "Signing in..." = "Iniciando sesión...";
 "Simple, even, friendly. The gentlest scene." = "Sencillo, llano y acogedor. El escenario más fácil.";
-"Sit back and watch a match" = "Ponte cómodo y mira una partida";
 "Six batons" = "Seis palos";
 "Six batons thrown" = "Seis palos lanzados";
 "Six batons, three strikes" = "Seis palos, tres strikes";
@@ -1792,7 +1803,6 @@
 "Taking everyone there…" = "Llevando al grupo allí…";
 "Tap THROW. The ring drops on its own." = "Toca LANZAR. El aro baja solo.";
 "Tap a kubb" = "Toca un kubb";
-"Tap a seat to play" = "Toca una plaza para jugar";
 "Tap a spot on the pitch" = "Toca un punto del campo";
 "Tap a word to choose another." = "Toca una palabra para elegir otra.";
 "Tap again in the stripes. Lower throws farther." = "Vuelve a tocar en las franjas. Cuanto más abajo, más lejos lanzas.";
@@ -1804,8 +1814,6 @@
 "Tap the pitch to aim, or drag anywhere to move the circle. Tap THROW and the ring drops on its own; tap in the stripes for POWER, then tap as the knob crosses the solid mark to RELEASE." = "Toca el campo para apuntar o arrastra en cualquier parte para mover el círculo. Toca LANZAR y el aro bajará solo. Toca en las franjas para fijar la POTENCIA y luego cuando el indicador cruce la marca sólida para SOLTAR.";
 "Tap the pitch to move the target, or drag it. Tap ARC or TILT to change the throw. Drag two fingers to step along your line. Or just throw: the target starts on a good spot." = "Toca el campo o arrastra el objetivo para moverlo. Toca ARCO o INCLINACIÓN para ajustar el lanzamiento. Arrastra dos dedos para moverte por tu línea. O simplemente lanza: el objetivo ya está bien situado.";
 "Tap the pitch to set the boulder" = "Toca el campo para colocar la roca";
-"Tap to fill" = "Toca para ocupar";
-"Tap to sit" = "Toca para sentarte";
 "Tap where it should stand" = "Toca donde debe quedar de pie";
 "Target" = "Objetivo";
 "Tea Time" = "Hora del té";
@@ -1851,6 +1859,7 @@
 "That name is too short." = "Ese nombre es demasiado corto.";
 "That name sounds like it runs the game." = "Ese nombre da a entender que diriges el juego.";
 "That name sounds like the game itself." = "Ese nombre se parece al del propio juego.";
+"That pitch has ended. Pick another." = "Ese campo ya no existe. Elige otro.";
 "That settles it" = "Todo decidido";
 "That was too big for the pitch." = "Eso era demasiado grande para el campo.";
 "The 1 game played here stays in each player's game log." = "Aquí se jugó 1 partida. Se conserva en el historial de cada jugador.";
@@ -2033,7 +2042,7 @@
 "This pitch is a shared match, and it could not be loaded just now. Try again in a moment." = "Este campo corresponde a una partida compartida que no se pudo cargar ahora. Vuelve a intentarlo en un momento.";
 "This pitch is full" = "Este campo está lleno";
 "This pitch is full." = "Este campo está lleno.";
-"This pitch is full. Watch it: a watcher can take a seat when one opens." = "Este campo está lleno. Entra como espectador y podrás jugar cuando se libere una plaza.";
+"This pitch is full. Watch until a spot opens." = "Este campo está lleno. Entra como espectador y podrás jugar cuando se libere una plaza.";
 "This pitch is gone." = "Este campo ya no existe.";
 "This pitch is open in another tab or window of this browser." = "Este campo está abierto en otra pestaña o ventana del navegador.";
 "This pitch is playing on a newer version of Throwing Wood. {0}" = "Este campo usa una versión más reciente de Throwing Wood. {0}";
@@ -2223,6 +2232,7 @@
 "WAIT FOR THE WHITE" = "ESPERA LAS FRANJAS BLANCAS";
 "WAITING FOR THEM TO COME BACK." = "ESPERANDO A QUE VUELVAN.";
 "WATCH" = "VER";
+"WATCH A PITCH" = "VER UN CAMPO";
 "WATCH ON KUBB.THINGELSTAD.XYZ" = "VER EN KUBB.THINGELSTAD.XYZ";
 "WHO YOU PLAY" = "CONTRA QUIÉN JUEGAS";
 "WIDE VIEW" = "VISTA PANORÁMICA";
@@ -2244,6 +2254,7 @@
 "Walk-off!" = "¡Carrera de la victoria!";
 "Want a ping when {0} plays?" = "¿Quieres que te avisemos cuando juegue {0}?";
 "Watch" = "Ver";
+"Watch a match" = "Mira una partida";
 "Watch a pitch" = "Ver un campo";
 "Watch bots" = "Ver jugar a los bots";
 "Watch the bot's turn faster" = "Ver el turno del bot a mayor velocidad";
@@ -2268,15 +2279,17 @@
 "What players see" = "Lo que ven los jugadores";
 "What should have happened?" = "¿Qué debería haber pasado?";
 "What would you like to tell us?" = "¿Qué te gustaría contarnos?";
+"When it is hidden, only people with the link can come." = "Si está oculto, solo puede venir quien tenga el enlace.";
 "When thrown kubbs touch in the opposing half, stand them together as a stack where they landed, making them easier to knock down." = "Si los kubbs que lanzas quedan en contacto en la mitad rival, ponlos de pie y apílalos donde cayeron. Así será más fácil derribarlos.";
 "Where" = "Dónde";
+"Where do you play?" = "¿Dónde juegas?";
 "Where you stand" = "Tu posición";
 "Where you stand. Arrow keys move you." = "Tu posición. Muévete con las flechas del teclado.";
 "Which words are wrong, and what would you say instead?" = "¿Qué palabras están mal y qué dirías en su lugar?";
 "While you were away" = "Mientras no estabas";
 "Who" = "Quién";
 "Who can find it" = "Quién puede encontrarlo";
-"Who can find it and the PIN are set for good. The scene can change later." = "Una vez elegidos el PIN y quién puede encontrar el campo, no podrás cambiarlos. El escenario se puede cambiar más adelante.";
+"Who can find it and the PIN are set for good. You pick the game when you are there." = "Una vez elegidos el PIN y quién puede encontrar el campo, no podrás cambiarlos. El juego se elige al llegar.";
 "Who can find it and the PIN were set when you made it. A pitch fades after 90 days without a game." = "Al crear el campo elegiste el PIN y quién podía encontrarlo. Los campos caducan tras 90 días sin partidas.";
 "Who do you play?" = "¿Contra quién juegas?";
 "Wide" = "Panorámica";
@@ -2324,7 +2337,6 @@
 "YOURS" = "TUYOS";
 "Yesterday" = "Ayer";
 "You" = "Tú";
-"You and your opponent each get a pitch of your own, side by side, and as many batons as you can throw." = "Tu rival y tú tienen cada uno su campo, uno al lado del otro, y pueden lanzar todos los palos que quieran.";
 "You are both paid for playing." = "Ambos reciben fichas por jugar.";
 "You are offline" = "No tienes conexión";
 "You are signed in here too. Use this device to play here; the other one stops." = "También iniciaste sesión aquí. Si juegas en este dispositivo, la partida se detendrá en el otro.";
@@ -2368,6 +2380,7 @@
 "You're offline. Practice and bots still work." = "No tienes conexión. Puedes seguir practicando y jugando contra bots.";
 "You're out" = "Quedas fuera";
 "Your" = "Tu";
+"Your Backyard did not open" = "Tu Patio no se abrió";
 "Your Backyard still works." = "Tu Patio sigue disponible.";
 "Your account is deleted." = "Se eliminó tu cuenta.";
 "Your badges" = "Tus insignias";
@@ -2407,6 +2420,7 @@
 "Your profile's name." = "El nombre de tu perfil.";
 "Your raise" = "Te toca poner los kubbs de pie";
 "Your real name or a nickname. We check every name is kind." = "Tu nombre real o un apodo. Revisamos que todos los nombres sean respetuosos.";
+"Your side" = "Tu equipo";
 "Your side is shown by this name. The other side is the bot. Nothing else about you is sent." = "Tu equipo aparece con este nombre. El otro equipo es el bot. No se envía ningún otro dato sobre ti.";
 "Your throw" = "Tu lanzamiento";
 "Your throw to go" = "Tu lanzamiento inicial";
@@ -2472,6 +2486,7 @@
 "has" = "tiene";
 "have" = "tienen";
 "heading.Throw" = "Lanzamiento";
+"here now" = "aquí ahora";
 "host" = "anfitrión";
 "in" = "en";
 "in a row" = "seguidas";
@@ -2519,7 +2534,6 @@
 "nine" = "nueve";
 "no" = "sin";
 "no games yet" = "aún no hay partidas";
-"no pitch was made" = "no se creó ningún campo";
 "nobody on now" = "ahora no hay nadie";
 "nobody yet" = "aún nadie";
 "none" = "ninguno";
@@ -2675,6 +2689,7 @@
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} saldrá de este campo y no podrá volver a unirse. Los demás podrán seguir uniéndose con el enlace.";
 "{0} left the race" = "{0} abandonó la carrera";
 "{0} matches today earn chips." = "Hoy puedes ganar fichas en {0} partidas.";
+"{0} missed" = "{0} falló";
 "{0} more" = "{0} más";
 "{0} more chip games today" = "{0} partidas más con fichas hoy";
 "{0} more matches earn chips today." = "Hoy puedes ganar fichas en {0} partidas más.";
@@ -2722,11 +2737,10 @@
 "{0} resigned in the {1}." = "{0} se rindió en la {1} entrada.";
 "{0} s ahead" = "Ventaja de {0} s";
 "{0} s behind" = "Desventaja de {0} s";
-"{0} seats free" = "{0} plazas libres";
-"{0} seats open: tap to fill" = "{0} plazas libres: toca para ocuparlas";
 "{0} sent you {1}" = "{0} te envió {1}";
 "{0} sets these." = "{0} configura estas opciones.";
 "{0} spent {1}" = "{0} gastó {1}";
+"{0} spots open" = "{0} plazas libres";
 "{0} standing" = "{0} por los kubbs en pie";
 "{0} starts the game" = "{0} inicia la partida";
 "{0} streak" = "{0} por la racha";

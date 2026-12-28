@@ -42,9 +42,9 @@ import Testing
   @Test func joinKeepsOnlyGamesWithASeatFree() throws {
     let out = try #require(PlayingNow.read(JSONNode.parse(Self.example), fallback: 0))
     #expect(out.join?.map(\.pitch) == ["k7mpq2rstwxy", "k7mpq2rstwx2"])
-    #expect(PlayingNow.joinLine(out.join![0]) == "Club bots · 8 seats free")
+    #expect(PlayingNow.joinLine(out.join![0]) == "Club bots · 8 spots open")
     // free worked out from seats less players; an unknown level is no level
-    #expect(PlayingNow.joinLine(out.join![1]) == "No bots · 3 seats free · Sweden")
+    #expect(PlayingNow.joinLine(out.join![1]) == "No bots · 3 spots open · Sweden")
   }
 
   @Test func watchShowsTheScoreWhenItIsInShape() throws {
@@ -80,7 +80,7 @@ import Testing
 
   @Test func theWords() {
     #expect(PlayingNow.onNow(1) == "1 on now")
-    #expect(PlayingNow.seatsFree(1) == "1 seat free")
+    #expect(PlayingNow.seatsFree(1) == "1 spot open")
     #expect(PlayingNow.players(1) == "1 player")
     #expect(PlayingNow.bots(nil) == "No bots")
   }

@@ -304,8 +304,8 @@ PM Central with `scripts/testflight.sh --external` (the owner's word), and App S
 shows it valid. It has not been submitted for App Review: that is the owner's step. On a
 pitch whose match plays on 1.5 every action from another member is checked before it is applied,
 a state the pitch offers is made again from the match's start rather than taken, and the
-throw to go is thrown blind by commitment and reveal (docs/ONLINE.md "A match you do not
-have to trust"). The web repository's docs/ENGINES.md took build 306 for its TestFlight Dev
+throw to go was thrown blind by commitment and reveal (until engine 4.3, when both sides
+throw on one 3-2-1 count). The web repository's docs/ENGINES.md took build 306 for its TestFlight Dev
 row the day it was uploaded (the Internal group sees every build); change the Beta row the
 day Apple passes it for the Beta group, and the App Store row the day 1.2.0 is released.
 

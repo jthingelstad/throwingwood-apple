@@ -261,7 +261,7 @@ like the rest (docs/ANALYTICS.md).
 `play.throwingwood.com/.well-known/apple-app-site-association` names the app and `/p/*`, so
 an iPhone or iPad with the app opens the pitch in it. Without the app the same link is the web
 game on that pitch, where a guest can sit and throw at once; in Safari the page offers the app
-above the game (`apple-itunes-app` with the pitch's link, on Kubb's Quick Pitches; on a mode's
+above the game (`apple-itunes-app` with the pitch's link, on Kubb's pitches; on a mode's
 once the App Store's app plays them). Android opens its app where it is installed
 (`assetlinks.json`) and the web game elsewhere, as every other phone, tablet and computer does.
 

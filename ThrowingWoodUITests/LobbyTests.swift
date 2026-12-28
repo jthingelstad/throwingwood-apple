@@ -153,7 +153,7 @@ import XCTest
     XCTAssertTrue(app.buttons["member-kick"].exists)
     save("card-guest")
     close(app, "lobby-person")
-    // your own seat: the throw, the other side, SIT OUT
+    // your own seat: the throw, the other side, JUST WATCH
     app.buttons["lobby-you"].tap()
     XCTAssertTrue(any(app, "lobby-opt-throw").waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["sit-out"].exists)
@@ -218,9 +218,8 @@ import XCTest
     if eventually(5, { app.buttons["lobby-you"].exists }) { return }
     let open = app.buttons["seat-open-\(side)"].firstMatch
     XCTAssertTrue(open.waitForExistence(timeout: 10), "a seat to tap")
-    open.tap()
-    XCTAssertTrue(app.buttons["join-\(side)"].waitForExistence(timeout: 5))
-    app.buttons["join-\(side)"].tap()
+    open.tap() // a guest joins at once; the host's card has JOIN
+    if app.buttons["join-\(side)"].waitForExistence(timeout: 3) { app.buttons["join-\(side)"].tap() }
     let seated = eventually(10) { app.buttons["lobby-you"].exists }
     if !seated { save("lobby-sit-failed") }
     XCTAssertTrue(seated, "seated")
@@ -248,7 +247,7 @@ import XCTest
           && app.buttons.matching(identifier: "seat-open-B").count == 2
       }, "two seats a side")
     XCTAssertFalse(play.isEnabled, "an open seat beside the host keeps PLAY off")
-    XCTAssertEqual(any(app, "lobby-hint").label, "1 seat open: tap it to fill")
+    XCTAssertEqual(any(app, "lobby-hint").label, "1 spot open")
     save("lobby-sides")
     app.swipeUp()
     XCTAssertTrue(any(app, "lobby-game-line").waitForExistence(timeout: 5))

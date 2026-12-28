@@ -49,7 +49,7 @@ struct ModeLobbyState: Equatable {
     if shut { return nil }
     if reconnecting { return gameText("Connecting again…") }
     if many {
-      return host || mine ? gameText("Computers take the empty places.")
+      return host || mine ? gameText("Bots take the empty places.")
         : full ? gameText("You watch this one.") : gameText("The game shows here when it starts.")
     }
     if waitingFor != nil { return gameText("The race starts when you are both here.") }

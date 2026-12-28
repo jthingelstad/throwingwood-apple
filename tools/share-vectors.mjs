@@ -137,4 +137,5 @@ console.log(
   `share vectors: ${trail.actions.length} actions, ${played.end.throws} throws, ` +
     `${messages.map((m) => m.bytes).join(" and ")} bytes -> ${file}`,
 );
-engine.lua.global.close();
+// (an engine in WebAssembly alone has no Lua state to close)
+engine.lua?.global?.close();

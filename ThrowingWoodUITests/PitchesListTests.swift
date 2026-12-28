@@ -184,13 +184,12 @@ import XCTest
     XCTAssertTrue(eventually { !field.exists })
   }
 
-  /// A guest's Quick Pitch: the scene alone, and the button says what it starts.
-  func testAGuestStartsAQuickPitch() {
+  /// Hosting takes an account: a guest is asked to sign in, and cannot make one.
+  func testAGuestIsAskedToSignInToMakeAPitch() {
     let app = launch(["ONLINE_REVIEW": "make", "SOCIAL": "accounts,pitches"])
-    let go = app.buttons["make-pitch-go"]
-    XCTAssertTrue(go.appears(within: 20))
-    XCTAssertEqual(go.label, "START A QUICK PITCH")
-    XCTAssertFalse(app.buttons["Invite"].exists || app.buttons["On"].exists, "a Quick Pitch has no who-can-find-it or PIN")
+    XCTAssertTrue(app.buttons["make-pitch-sign-in"].appears(within: 20))
+    XCTAssertFalse(app.buttons["make-pitch-go"].exists)
+    XCTAssertFalse(app.buttons["Invite"].exists || app.buttons["On"].exists, "no who-can-find-it or PIN")
     save("22-make-pitch-guest")
   }
 }

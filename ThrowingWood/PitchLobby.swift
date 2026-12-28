@@ -6,7 +6,7 @@ import SwiftUI
 /// Lobby boards): over the pitch, a round BACK and the pitch menu at the top; the pitch's
 /// name and one pill of facts ("Park · Invite only · PIN · #PK7MPQ2R"); a box of seats
 /// under Us and Them (your side first), each seat a card with a face, a name and one line,
-/// an open seat "Tap to fill"; the box's foot, "This game: …" and, while someone watches,
+/// an open spot "Join" or, for the host, "Add"; the box's foot, "This game: …" and, while someone watches,
 /// "Watching: …"; the one line over the button, then the host's PLAY or everyone else's
 /// READY (shown on their seat; nothing waits on it). Every seat, the menu, the options and
 /// who is watching open a centred card (OverCard), never a sheet. Each side shows as many
@@ -365,7 +365,11 @@ struct LobbyCard: View {
 
   private func openSeat(_ side: String) -> some View {
     let fill = mySide != nil ? LobbyWords.fill : LobbyWords.sit
-    return Button { shown = .open(side) } label: {
+    // somebody with no place joins at once; the host's opens the card, for its bots and link
+    let joins = mySide == nil && !online.isHost && !online.observing && room(side)
+    return Button {
+      if joins { join(side) } else { shown = .open(side) }
+    } label: {
       VStack(spacing: 4) {
         Text("+").font(displayFont(30, relativeTo: .title)).foregroundStyle(Color.onLightInk)
           .frame(width: 44, height: 44)
@@ -582,7 +586,12 @@ struct LobbyCard: View {
     }
   }
 
-  /// LSeatOpen: SIT HERE, INVITE BY LINK and the tag, the host's three bots.
+  private func join(_ side: String) {
+    model.perform { try online.profile(name: model.name) }
+    model.runOnline { try await online.team(side) }
+  }
+
+  /// LSeatOpen: JOIN, INVITE BY LINK and the tag, the host's three bots.
   private func openCard(_ side: String, close: @escaping () -> Void) -> some View {
     let sit = !online.observing && room(side) && (online.isRace ? mySide == nil : mySide != side)
     let bots = online.isHost && room(side) && !online.isRace
@@ -591,8 +600,7 @@ struct LobbyCard: View {
         if sit {
           Button {
             close()
-            model.perform { try online.profile(name: model.name) }
-            model.runOnline { try await online.team(side) }
+            join(side)
           } label: { Text(LobbyWords.sitHere).frame(maxWidth: .infinity) }
             .buttonStyle(WoodButton(accent: true))
             .accessibilityIdentifier("join-\(side)")
@@ -676,7 +684,7 @@ struct LobbyCard: View {
   }
 
   /// Your own seat: your name (a guest's SETTINGS, where it changes), your throw, the
-  /// other side, SIT OUT.
+  /// other side, JUST WATCH.
   private func youCard(_ m: PitchMember, close: @escaping () -> Void) -> some View {
     let side = m.side
     let to = side.map(other)

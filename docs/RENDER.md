@@ -51,8 +51,8 @@ mode, a throw made before 4.0, or games on their account (the web's docs/MODES.m
 open one"). A throw or a lesson with 4.0's hand opens nothing; a link or an invitation does. The local API can pause modes
 with KUBB_DEV_DISABLED_MODES=power. The TV watches shared modes and
 plays local games. A player may invite a friend or resume from Games
-on iPhone, iPad or Mac, with an account or as a guest: a guest makes a Quick Pitch
-(`POST pitches { quick, variant }`), its seat is this device's member id and key
+on iPhone, iPad or Mac, with an account: a guest joins by link and is asked to sign in to host (Jamie,
+2026-12-27). A seat is this device's member id and key
 (`BaseballPlayer`, a guest's kept apart from an account's), and Games lists what this device
 played (`GuestModeGames`). An observer never advances a turn. For a test run:
 
@@ -268,7 +268,7 @@ Review hooks for them (simulator only): `MATCH_REVIEW=home|scenes|settings`,
 `ONLINE_REVIEW=share` (the lobby), `ONLINE_REVIEW=games` (YOUR ONLINE GAMES), and
 `REVIEW_ACCOUNT=<an invented name>` with `SOCIAL=accounts` for a signed-in account (Snow
 king, an invented city; no api asked). `ONLINE_REVIEW=make` is the making card (3.0;
-a guest's Quick Pitch, or with `REVIEW_ACCOUNT` and `SOCIAL=accounts,pitches` a lasting
+a guest's asks to sign in; with `REVIEW_ACCOUNT` and `SOCIAL=accounts,pitches` a lasting
 pitch's), and `ONLINE_REVIEW=makenearby` the same with Open, nearby and a PIN typed.
 
 ## Scenes

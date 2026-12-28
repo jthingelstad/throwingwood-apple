@@ -71,7 +71,7 @@ import Testing
       #""why":"busy","scene":"beach","players":4,"watchers":2,"free":2,"state":"playing","score":{"A":3,"B":1},"friends":[{"name":"Birch Bandit"},{"name":"Maple Moth"}],"games":41"#
     )
     #expect(live.badge == .init(live: true, words: "Live", score: "3\u{2013}1"))
-    #expect(live.facts == ["Birch Bandit, Maple Moth playing", "2 seats free", "41 games"])
+    #expect(live.facts == ["Birch Bandit, Maple Moth playing", "2 spots open", "41 games"])
     // someone waiting: no score, WAITING
     #expect(
       try card(#""players":1,"free":3,"state":"waiting","score":{"A":1,"B":0}"#).badge
@@ -176,8 +176,8 @@ import Testing
   }
 
   @Test func emptyListsAndCounts() {
-    #expect(PickEmpty.of(.need) == PickEmpty(title: "No open seats right now.", text: "A house pitch always has one."))
-    #expect(PickEmpty.of(.playing).text == "A house pitch always has a seat.")
+    #expect(PickEmpty.of(.need) == PickEmpty(title: "No open spots right now.", text: "A house pitch always has one."))
+    #expect(PickEmpty.of(.playing).text == "A house pitch always has a spot.")
     #expect(PickEmpty.of(.yours).make)
     #expect(PickEmpty.of(.all, q: "zzq").title == "No pitch called \"zzq\".")
     // a friend's code typed in whole offers its pitch; a name that could be one does not

@@ -152,8 +152,11 @@ import XCTest
     let row = #"{"variant":"power","n":1,"at":1798100000000,"side":"A","pitch":{"code":"n7mpq2rstwxy","faded":false},"vs":[{"name":"Tall Pine"}],"over":true,"turn":null,"won":true}"#
     try launch(listener, ["HOME_MODE": "power", "MODE_SAVES_REVIEW": UUID().uuidString, "MODE_GAMES_REVIEW": #"{"power":{"games":[\#(row)],"pitches":[]}}"#])
     HomeAccountChipTests.pastTheOpening(app)
-    XCTAssertTrue(control("tab-games").waitForExistence(timeout: 16))
-    control("tab-games").tap()
+    XCTAssertTrue(control("tab-pitches").waitForExistence(timeout: 16))
+    control("tab-pitches").tap()
+    XCTAssertTrue(control("home-games").waitForExistence(timeout: 12))
+    for _ in 0..<8 where !control("home-games").isHittable { app.swipeUp(velocity: .slow) }
+    control("home-games").tap()
     let game = control("mode-game")
     XCTAssertTrue(game.waitForExistence(timeout: 12))
     XCTAssertTrue(game.label.contains("REPLAY"), game.label)

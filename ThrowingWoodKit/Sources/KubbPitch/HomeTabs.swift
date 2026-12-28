@@ -108,6 +108,6 @@ public enum PlayWords {
   public static var practice: String { gameText("Practice") }
   public static var practiceLine: String { gameText("Throw at the King alone") }
   public static var watch: String { gameText("Watch bots") }
-  public static var watchLine: String { gameText("Sit back and watch a match") }
+  public static var watchLine: String { gameText("Watch a match") }
   public static var more: String { gameText("More ways to play") }
 }
