@@ -17,13 +17,13 @@ import Testing
        "baseball":null,"speed":{"games":[],"next":null}}}
     """#
 
-  private func made(_ fake: FakeAccountAPI) -> AccountAPI {
+  private func made(_ fake: FakeAccountAPI, fetch: AccountAPI.Fetch? = nil) -> AccountAPI {
     let session = MemoryAccountSession()
     session.save(name: "tw_session", value: "kept")
     // a clock that stands still: a busy machine once took minutes over one of these
     let clock = Date(timeIntervalSince1970: 1_800_000_000)
     return AccountAPI(base: base, appVersion: "4.0.1", session: session, kept: KeptAnswers(now: { clock }),
-                      fetch: fake.fetch)
+                      fetch: fetch ?? fake.fetch)
   }
 
   @Test func oneCallAnswersEverythingHomeReads() async throws {
@@ -89,5 +89,24 @@ import Testing
     api.kept.afterWrite(call: "account/card", method: "PUT", answer: nil)
     #expect(try await api.backyard()?.code == "g7dxyju4dx63")
     #expect(fake.requests.map { $0.url!.lastPathComponent } == ["home", "home"])
+  }
+
+  /// A purchase answered while Home was on its way: Home's older balance is not kept over it.
+  @Test func aHomeAnswerAWriteOvertookIsAskedAgain() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["GET /api/account/home"] = .init(body: Self.answer)
+    final class Purchase { var api: AccountAPI? }
+    let purchase = Purchase()
+    let api = made(fake) { @MainActor request in
+      let answer = try await fake.fetch(request)
+      purchase.api?.kept.afterWrite(call: "account/emotes", method: "POST", answer: nil)
+      purchase.api = nil
+      fake.answers["GET /api/account/home"] = .init(body: Self.answer.replacingOccurrences(of: "941", with: "691"))
+      return answer
+    }
+    purchase.api = api
+    _ = try await api.home()
+    #expect(api.kept.peek(ChipsCalls.every)?["balance"]?.int == 691)
+    #expect(fake.requests.count == 2)
   }
 }

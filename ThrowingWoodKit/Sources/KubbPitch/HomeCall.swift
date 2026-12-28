@@ -29,9 +29,13 @@ extension AccountAPI {
   }
 
   /// `GET account/home`: the account, or nil signed out, with every part kept. An api with
-  /// no such call is asked for the account alone.
-  public func home() async throws -> Account? {
+  /// no such call is asked for the account alone. An answer a write overtook (a purchase, a
+  /// sign out) may be from before it: Home is asked once more, and one overtaken again is
+  /// not kept.
+  public func home() async throws -> Account? { try await home(again: true) }
+  private func home(again: Bool) async throws -> Account? {
     guard holdsSession else { return try await me() }
+    let stamp = kept.stamp
     let answer: JSONNode
     do {
       answer = try await send("account/home", notFound: "no-home")
@@ -41,6 +45,9 @@ extension AccountAPI {
       return nil
     }
     if let modes = answer["modes"], modes.kind == .object { homeModes?(modes) }
+    guard kept.stamp == stamp else {
+      return again ? try await home(again: false) : answer["account"].flatMap(Account.read)
+    }
     guard let node = answer["account"], node.kind == .object else {
       // the session has ended
       kept.clear()
