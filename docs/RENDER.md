@@ -885,6 +885,27 @@ What the numbers say about a phone, and do not:
   scheme's build configuration to Release with `DEBUG` defined. Play each for ten minutes from
   the same charge, and read the energy log in Instruments.
 
+### On an iPhone
+
+Whole-phone battery use on an iPhone 16 Pro (iOS 27.3), 2026-12-28: Instruments' Power
+Profiler over Wi-Fi with the phone unplugged, so the screen, the GPU and the radio are in it.
+Each number is two recordings of 68 seconds, taken old and Metal in turn, less their first 8
+seconds. Both sides are one Release build with C physics, the old one with `TW_CG=1`.
+
+| Played | Old, % an hour | Metal, % an hour | Old, each | Metal, each |
+| --- | --- | --- | --- | --- |
+| Still pitch | 8.9 | 7.8 | 8.7, 9.1 | 7.4, 8.2 |
+| Aim moving | 13.5 | 8.4 | 14.0, 13.0 | 8.3, 8.5 |
+| Whole game vs a bot | 16.5 | 8.4 | 16.5, 16.6 | 9.1, 7.7 |
+| Kubb 99, eight lanes | 42.5 | 16.5 | 48.7, 36.3 | 16.1, 16.9 |
+
+- Kubb 99's two old recordings are far apart, so read its saving as 2 to 3 times.
+- The games play themselves without a pause: a person's hour, with its waits, uses less.
+- These are short recordings at one charge. They say nothing about a long evening's heat.
+- Plugged in, the app's own CPU power was 0.13 W with Metal against 1.76 W in a whole game,
+  and 0.23 W against 1.97 W in Kubb 99. The GPU's share is only in the battery numbers.
+- Memory in Kubb 99 is higher with Metal: 305 MB against 162 to 187.
+
 ## The board on a large screen
 
 (This is the old renderer's. Metal draws a large window at the screen's own scale, and
