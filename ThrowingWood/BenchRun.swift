@@ -28,6 +28,8 @@ import UIKit
     guard let pitch = model.pitch else { exit(1) }
     do {
       model.selections = pitch.options.choosing(scene: look, model.selections)
+      // no throw to go: its count keeps the board awake, so a pitch in it is never still
+      model.selections["togo"] = "off"
       try pitch.startSolo(name: "Brave Birch", selections: model.selections, throw: "easy", save: nil, seed: 7)
       model.screen = .match
       model.refresh()
