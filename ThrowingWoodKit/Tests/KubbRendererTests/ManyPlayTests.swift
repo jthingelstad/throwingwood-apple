@@ -43,7 +43,7 @@ import Testing
 
   @Test func theColoursAreTheWebs() throws {
     let paint: ManyPaint = try Places.read("kubb99"), race = try Self.race()
-    #expect(paint.rivals.count == 7 && Set(paint.rivals.map(\.rgb)).count == 7)
+    #expect(paint.rivals.count == 11 && Set(paint.rivals.map(\.rgb)).count == 11)
     #expect(race.tone("A", me: "A") == paint.mine.rgb && race.tone("C", me: "A") == paint.rivals[1].rgb)
   }
 

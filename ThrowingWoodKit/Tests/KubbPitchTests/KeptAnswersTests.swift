@@ -228,8 +228,8 @@ import Testing
   }
 
   @Test func onlyAFiltersFirstPageIsKept() {
-    #expect(KeptAnswers.listKey(PitchListQuery()) == "pitches/list?")
-    #expect(KeptAnswers.listKey(PitchListQuery(filter: .yours)) == "pitches/list?filter=yours")
+    #expect(KeptAnswers.listKey(PitchListQuery()) == "pitches/list?variant=any")
+    #expect(KeptAnswers.listKey(PitchListQuery(filter: .yours)) == "pitches/list?variant=any&filter=yours")
     #expect(KeptAnswers.listKey(PitchListQuery(q: "maple")) == nil)
     #expect(KeptAnswers.listKey(PitchListQuery(cursor: "x")) == nil)
     #expect(KeptAnswers.listKey(PitchListQuery(filter: .near, point: PitchPoint(lat: 44.9, lon: -93.1)!)) == nil)
@@ -304,10 +304,10 @@ import Testing
     let page = try JSONNode.parse(#"{"pitches":[],"next":null}"#)
     let stamp = kept.stamp
     kept.afterWrite(call: "pitch/abcdefgh/follow", method: "PUT", answer: nil)
-    kept.put("pitches/list?", page, since: stamp)
-    #expect(kept.peek("pitches/list?") == nil, "asked before the write: not kept")
-    kept.put("pitches/list?", page, since: kept.stamp)
-    #expect(kept.peek("pitches/list?") != nil)
+    kept.put("pitches/list?variant=any", page, since: stamp)
+    #expect(kept.peek("pitches/list?variant=any") == nil, "asked before the write: not kept")
+    kept.put("pitches/list?variant=any", page, since: kept.stamp)
+    #expect(kept.peek("pitches/list?variant=any") != nil)
   }
 
   @Test func signingOutForgetsTheKeptAnswersEvenWhenTheApiNeverAnswers() async throws {

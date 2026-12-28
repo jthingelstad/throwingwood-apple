@@ -80,8 +80,10 @@ import simd
   /// throw has landed, and its clock stops at a release: nothing is held back by `known` there.
   func look(_ race: RaceScore, ms: Int, now: TimeInterval, playing: Bool = false, replaying: Bool = false) {
     self.now = now
-    guard race.many != nil else { return }
+    guard race.led else { return }
     turn(race, ms: ms, now: now, replaying: replaying)
+    // King Race with a crowd has only the lane to choose
+    guard race.many != nil else { return }
     let me = side, own = race.lane ?? (replaying ? "A" : nil)
     guard let mine = race.lanes[me] else { return }
     // BACK in a replay: what it goes back to is simply there, and tells itself again as it plays on
@@ -205,6 +207,13 @@ import simd
   /// The rivals' boards: who plays beside you, and their cracks.
   func sides(_ race: RaceScore) -> [Int: SpeedBoard.Side] {
     let me = race.lane ?? (watch == nil ? "A" : nil)
+    if race.crowd {
+      return Dictionary(uniqueKeysWithValues: SpeedwayHall.lanes.compactMap { n in
+        guard let id = n == 0 ? (watch == nil ? nil : side) : race.neighbour(n, of: side), let lane = race.lanes[id] else { return nil }
+        let name = race.manyName(id, me: me)
+        return (n, .init(name: lane.out != nil ? gameText("\(name) out") : name, out: lane.out != nil, cracks: 0, colour: race.tone(id, me: me)))
+      })
+    }
     // (the lane somebody watches has its name over it too)
     return [-1: pair.first ?? nil, 0: watch == nil ? nil : side, 1: pair.last ?? nil].compactMapValues { id in
       guard let id, let lane = race.lanes[id] else { return nil }
@@ -219,7 +228,7 @@ import simd
 extension RaceScore {
   /// The rivals' colours in lane order; each always stands with the rival's number.
   static let tones = ManyPaint.web?.rivals.map(\.rgb) ?? Array(SpeedwayColors.lanes.dropFirst())
-  /// `me` nil: somebody watching has no lane, and the eighth takes yours.
+  /// `me` nil: somebody watching has no lane, and the last one takes yours.
   func tone(_ id: String, me: String?) -> Int {
     if id == me { return ManyPaint.web?.mine.rgb ?? SpeedwayColors.lanes[0] }
     let others = lanes.keys.filter { $0 != me }.sorted()

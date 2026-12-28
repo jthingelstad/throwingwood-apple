@@ -156,7 +156,7 @@ private func quick() -> PitchClient.Timing {
   @Test func aQuickPitchIsKeptQuick() throws {
     let record = try #require(
       PitchRecord.read(try JSONNode.parse(##"{"code":"k7m2q4rstwx3","scene":"snow","quick":true,"tag":"#K7QM3RXT"}"##)))
-    #expect(PitchMade(record: record, making: PitchMaking(name: nil, scene: "snow", quick: true)).quick)
+    #expect(PitchMade(record: record, making: PitchMaking(name: nil)).quick)
     #expect(!PitchMade(scene: "beach", open: true, name: nil).quick)
   }
 

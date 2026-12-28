@@ -12,7 +12,7 @@ struct LobbyOptions: View {
   let words: [String: String]
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      sides
+      if !online.isRace { sides }
       ForEach(rows) { option in
         if option.id == "computer" {
           if let form = online.computerRow {
@@ -37,7 +37,7 @@ struct LobbyOptions: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("lobby-opt-\(row.id)")
       }
-      ForEach(["A", "B"].filter { online.players($0).count > 1 }, id: \.self) { side in
+      ForEach(["A", "B"].filter { !online.isRace && online.players($0).count > 1 }, id: \.self) { side in
         VStack(alignment: .leading, spacing: 4) {
           Text(LobbyWords.teamName(words[side] ?? side)).labelStyle().foregroundStyle(Color.woodInk)
           if online.isHost, let row = online.teamRow(side) {

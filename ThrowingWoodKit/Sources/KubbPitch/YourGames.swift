@@ -200,8 +200,9 @@ public enum GamesWords {
 
 extension AccountAPI {
   /// `GET account/games`: one page of the signed-in player's games, newest first.
+  /// The first is the Home call's while that is new.
   public func games(cursor: String? = nil) async throws -> PlayedGamesPage {
-    PlayedGamesPage.read(
-      try await send("account/games", query: cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? []))
+    guard let cursor else { return PlayedGamesPage.read(try await keptRead(Self.gamesKey("kubb"), young: true)) }
+    return PlayedGamesPage.read(try await send("account/games", query: [URLQueryItem(name: "cursor", value: cursor)]))
   }
 }

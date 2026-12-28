@@ -131,6 +131,20 @@ struct PlayerPage: View {
       if model.emotesShown {
         MostUsedSection(list: card.emotes, id: "tag-page-emotes")
       }
+      // their Backyard, unless they hide it: the way to go and play them
+      if let link = card.backyard.flatMap({ PitchLink($0) }) {
+        Rule()
+        VStack(alignment: .leading, spacing: 8) {
+          SectionHead(PickWords.backyard)
+          Button { model.homePath = []; model.join(link) } label: {
+            Text(card.backyardHere ? "\(PickWords.join) · \(PickWords.here)" : PickWords.join)
+              .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(WoodButton(accent: true))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tag-page-backyard")
+      }
       Rule()
       VStack(alignment: .leading, spacing: 4) {
         SectionHead(YouWords.playsOn, right: card.pitchesTotal > 0 ? YouWords.pitchCount(card.pitchesTotal) : nil)

@@ -44,6 +44,33 @@ extension GameModel {
     join(watch ? link.observing(true) : link)
   }
 
+  /// The player's own Backyard, kept with Home's answer.
+  func loadBackyard() async {
+    let player = account.signedIn && socialOn(.accounts) ? account.player?.id : nil
+    if backyardPlayer != player { (ownBackyard, backyardPlayer) = (nil, player) }
+    guard player != nil else { return }
+    let found = try? await account.api.backyard()
+    // a Backyard once known stays through a call that failed
+    if account.player?.id == player, let found { ownBackyard = found }
+  }
+
+  /// Settings' Hide my Backyard: off everybody's list, only its link brings people.
+  func hideBackyard(_ hidden: Bool) async throws {
+    let player = account.player?.id
+    let now = try await account.api.hideBackyard(hidden)
+    if account.player?.id == player, let now { ownBackyard = now }
+  }
+
+  /// INVITE and Play a friend: onto the player's own Backyard, to play the mode picked, with
+  /// its link ready to send. An account with none makes a pitch; a guest is asked to sign in there.
+  func inviteToBackyard() {
+    guard let code = ownBackyard?.code, let link = PitchLink(code) else { return startPitch(friend: true) }
+    homePath = []
+    making = nil
+    join(link)
+    coming = Coming(games: pickedGames, invite: true)
+  }
+
   /// The Backyard row: its lobby (you and the bots, the scene at the top).
   func openBackyard() {
     leaveOnline()  // a dead link's row: off the pitch first

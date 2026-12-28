@@ -74,7 +74,9 @@ import Foundation
   /// The calls a tab opens on, kept by their path (the web's `cached: true` callers):
   /// the account, chips, badges, the account's pitches and its emotes. Pick a pitch's
   /// first pages are kept by `listKey`.
-  public nonisolated static let kept: Set<String> = [account, "account/chips", ChipsCalls.every, "account/badges", "account/pitches", "account/emotes"]
+  public nonisolated static let kept: Set<String> = [account, "account/chips", ChipsCalls.every, "account/badges", "account/emotes"]
+  /// Calls sent by POST that change nothing kept here.
+  nonisolated static let asks: Set<String> = ["account/card-token", "account/games/match", "account/chips/match"]
   public nonisolated static func keeps(_ path: String) -> Bool { kept.contains(path) }
 
   /// What is kept on the device: whose answers they are, and each answer with when it was
@@ -168,6 +170,12 @@ import Foundation
   /// The kept answer, or nil.
   public func peek(_ key: String) -> JSONNode? {
     entry(key).value.flatMap { try? JSONNode.parse($0) }
+  }
+
+  /// Whether there is a kept answer heard in this launch and not yet stale.
+  public func young(_ key: String) -> Bool {
+    let e = entry(key)
+    return e.value != nil && e.seen && clock - e.at < freshFor
   }
 
   /// Keep an answer.
@@ -304,6 +312,8 @@ import Foundation
       clear()
       return
     }
+    // a call that writes nothing the account shows (the pitch's card, a question asked by POST)
+    if Self.asks.contains(call) { return }
     let acct = answer?["account"]
     let id = acct?["id"]?.string
     if let id { setScope(id) }

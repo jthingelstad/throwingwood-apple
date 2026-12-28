@@ -1,0 +1,75 @@
+import Foundation
+import Testing
+
+@testable import KubbPitch
+
+/// Home's one call (HomeCall.swift): what it answers is asked for by nothing else.
+@MainActor @Suite struct HomeCallTests {
+  let base = URL(string: "http://127.0.0.1:8798/api/")!
+  static let answer = #"""
+    {"account":{"id":"AAAAAAAAAAAAAAAA","email":"player@example.com","newsletter":false,
+      "card":{"name":"Mighty Maple","king":"snow","city":null},"created":1},"here":true,
+     "modes":{"engine":"4.1","public":["baseball","power","speed"],"disabled":["speed"],"beta":[]},
+     "backyard":{"code":"g7dxyju4dx63","tag":"#QK6WAMEG","hidden":false,"backyard":true},
+     "chips":{"balance":941,"today":{"paid":0,"of":5,"until":null},"streak":2,"recent":[],"news":[]},
+     "badges":{"badges":[],"levels":0},"modeBadges":{"badges":[]},"pitches":[],
+     "games":{"kubb":{"games":[],"next":null},"power":{"games":[],"next":null},
+       "baseball":null,"speed":{"games":[],"next":null}}}
+    """#
+
+  private func made(_ fake: FakeAccountAPI) -> AccountAPI {
+    let session = MemoryAccountSession()
+    session.save(name: "tw_session", value: "kept")
+    return AccountAPI(base: base, appVersion: "4.0.1", session: session, fetch: fake.fetch)
+  }
+
+  @Test func oneCallAnswersEverythingHomeReads() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["GET /api/account/home"] = .init(body: Self.answer)
+    fake.answers["GET /api/account/games"] = .init(body: #"{"games":[],"next":null}"#)
+    let api = made(fake)
+    var modes: JSONNode?
+    api.homeModes = { modes = $0 }
+    #expect(try await api.home()?.card?.name == "Mighty Maple")
+    #expect(modes?["disabled"]?.items.first?.string == "speed")
+    #expect(try await ChipsCalls(send: api.keptSend()).mine(every: true)?.balance == 941)
+    #expect(try await BadgeCalls(send: api.keptSend()).mine() != nil)
+    _ = try await api.modeBadges()
+    #expect(try await api.accountPitches().isEmpty)
+    #expect(try await api.games().games.isEmpty)
+    #expect(try await api.backyard() == OwnBackyard(code: "g7dxyju4dx63", tag: "#QK6WAMEG", hidden: false))
+    _ = try await api.keptRead(AccountAPI.gamesKey("power"), young: true)
+    #expect(api.takeNews()?.gifts.isEmpty == true && api.takeNews() == nil, "the gifts are taken once")
+    #expect(fake.requests.count == 1, "nothing but the Home call")
+    // a part the api could not read is asked for by itself
+    _ = try await api.keptRead(AccountAPI.gamesKey("baseball"), young: true)
+    #expect(fake.requests.count == 2 && fake.requests[1].url?.query == "variant=baseball")
+  }
+
+  @Test func thePitchsCardLeavesTheAnswersKept() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["GET /api/account/home"] = .init(body: Self.answer)
+    fake.answers["POST /api/account/card-token"] = .init(body: #"{"card":"tw1.x","expires":4102444800000}"#)
+    let api = made(fake)
+    _ = try await api.home()
+    _ = try await api.cardToken()
+    _ = try await ChipsCalls(send: api.keptSend()).mine(every: true)
+    #expect(fake.requests.count == 2)
+  }
+
+  @Test func anApiWithNoHomeCallIsAskedForTheAccount() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["GET /api/account"] = .init(body: accountJSON)
+    #expect(try await made(fake).home()?.id == "AAAAAAAAAAAAAAAA")
+    #expect(fake.requests.map { $0.url!.lastPathComponent } == ["home", "account"])
+  }
+
+  @Test func hidingTheBackyardIsKept() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["PUT /api/account/backyard"] = .init(body: ##"{"backyard":{"code":"g7dxyju4dx63","tag":"#QK6WAMEG","hidden":true}}"##)
+    let api = made(fake)
+    #expect(try await api.hideBackyard(true)?.hidden == true)
+    #expect(try await api.backyard()?.hidden == true)
+    #expect(fake.requests.count == 1)
+  }
+}

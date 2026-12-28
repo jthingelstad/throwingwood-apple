@@ -76,8 +76,7 @@ struct LobbyCard: View {
     .fullScreenCover(isPresented: $pitchCard) {
       PitchCardSheet(model: model, code: online.link.code) {
         pitchCard = false
-        // the owner may have changed the scene there: the lobby reads it again
-        Task { await loadRecord(ask: true) }
+        Task { await loadRecord() }
       }
     }
     .fullScreenCover(isPresented: Binding(get: { model.gamesOpen }, set: { model.gamesOpen = $0 })) {
@@ -101,6 +100,21 @@ struct LobbyCard: View {
     }
     .task(id: model.account.signedIn) { await loadRecord() }
     .onAppear(perform: review)
+    .onChange(of: model.inviting, initial: true) {
+      guard model.inviting else { return }
+      model.inviting = false
+      shown = .share
+    }
+    .confirmationDialog(
+      gameText("Pick a game"),
+      isPresented: Binding(get: { !model.gamesToPick.isEmpty }, set: { if !$0 { model.gamesToPick = [] } }),
+      titleVisibility: .visible
+    ) {
+      ForEach(model.gamesToPick, id: \.self) { id in
+        Button(HomeMode(id: id).name) { Task { _ = await model.takeGroup(id) } }
+          .accessibilityIdentifier("game-\(id)")
+      }
+    }
   }
 
   // MARK: what the screen works from (the web's lobby.js `update`)
@@ -122,20 +136,15 @@ struct LobbyCard: View {
   private var plan: LobbyPlan.Plan {
     LobbyPlan.seats(
       ["A": online.players("A").map(\.id), "B": online.players("B").map(\.id)],
-      sides: online.sides, unseated: mySide == nil)
+      sides: online.isRace ? 1 : online.sides, unseated: mySide == nil, most: online.seatMax)
   }
   private var people: Int {
     (online.players("A") + online.players("B")).filter { $0.member != nil }.count
   }
-  private func room(_ side: String) -> Bool { online.players(side).count < online.teamMax }
+  private func room(_ side: String) -> Bool { online.players(side).count < online.seatMax }
   private func other(_ side: String) -> String { side == "A" ? "B" : "A" }
   /// The pitch's card opens from the menu while it has a lasting record.
   private var hasCard: Bool { namesOpen && record != nil && !quick && record?.faded == nil }
-  /// This account made the pitch: its Change scene, between games.
-  private var owner: Bool {
-    guard let r = record, model.account.signedIn || reviewing else { return false }
-    return r.mine && !r.quick && r.faded == nil && r.made != nil && r.scene != nil && sceneRow != nil
-  }
   private var sceneRow: MatchOption? {
     online.optionRows.first { $0.id == "scene" }
       ?? model.pitch?.options.cardRows([:]).first { $0.id == "scene" }
@@ -143,6 +152,12 @@ struct LobbyCard: View {
   private var mode: PitchVisibility? { house != nil ? nil : (record?.mode ?? (online.isOpen ? .open : .invite)) }
   private var pinShown: Bool { house == nil && !quick && (record?.pin == true || online.pinOn) }
   private var gameLine: String {
+    if online.lobbyGame != nil {
+      let size = online.isRace ? nil : LobbyWords.gameLine([:], wind: nil, sides: online.sides,
+        seated: (mySide == "B" ? ["B", "A"] : ["A", "B"]).map { online.players($0).count })
+      return [HomeMode(id: online.pitch.plays.id).name, size, online.modeLine].compactMap { $0 }
+        .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
     let wind = online.optionRows.first { $0.id == "wind" }?.choices.first { $0.first == online.options["wind"] }?.last
     return LobbyWords.gameLine(online.options, wind: wind, sides: online.sides,
       seated: (mySide == "B" ? ["B", "A"] : ["A", "B"]).map { online.players($0).count })
@@ -240,9 +255,13 @@ struct LobbyCard: View {
     let order = mySide == "B" ? ["B", "A"] : ["A", "B"]
     let shape = RoundedRectangle(cornerRadius: 14)
     return VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .top, spacing: 10) {
-        ForEach(Array(order.enumerated()), id: \.element) { i, side in
-          sideColumn(side, us: i == 0)
+      if online.isRace {
+        raceList
+      } else {
+        HStack(alignment: .top, spacing: 10) {
+          ForEach(Array(order.enumerated()), id: \.element) { i, side in
+            sideColumn(side, us: i == 0)
+          }
         }
       }
       boxFoot
@@ -254,6 +273,54 @@ struct LobbyCard: View {
     .frame(maxWidth: tablet ? 760 : .infinity)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("lobby-seats")
+  }
+
+  private enum Lane: Identifiable {
+    case person(PitchMember), open(String), bot(LobbyFiller)
+    var id: String {
+      switch self {
+      case .person(let m): m.id
+      case .open: "open"
+      case .bot(let b): "bot-\(b.id)"
+      }
+    }
+  }
+  /// A race has one list and no sides: the people as they take their lanes, a place for
+  /// whoever has none yet, then the bots that race in the rest.
+  private var raceList: some View {
+    let side = online.players("B").count < online.players("A").count ? "B" : "A"
+    let list = online.racers.map(Lane.person) + (room(side) ? [.open(side)] : []) + online.fillers.map(Lane.bot)
+    let across = tablet ? 4 : 2
+    return Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+      ForEach(Array(stride(from: 0, to: list.count, by: across)), id: \.self) { first in
+        GridRow {
+          ForEach(first..<(first + across), id: \.self) { i in
+            if i >= list.count {
+              Color.clear.gridCellUnsizedAxes(.vertical)
+            } else {
+              switch list[i] {
+              case .person(let m): takenSeat(m.id, side: m.side ?? side)
+              case .open(let side): openSeat(side)
+              case .bot(let b): fillerSeat(b)
+              }
+            }
+          }
+        }
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("lobby-racers")
+  }
+  /// A bot the race takes along: nobody's to change here (its level is the game's).
+  private func fillerSeat(_ b: LobbyFiller) -> some View {
+    VStack(spacing: 4) {
+      FacePicture(face: .bot(level: b.level), size: 56)
+      seatWords(name: SeatWords.seatLabel(b.name), line: LobbyWords.bot)
+    }
+    .modifier(SeatFace(dashed: false))
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("seat-fill")
   }
 
   private func sideColumn(_ side: String, us: Bool) -> some View {
@@ -310,7 +377,7 @@ struct LobbyCard: View {
       .modifier(SeatFace(dashed: true))
     }
     .buttonStyle(.gamePlain)
-    .accessibilityLabel("\(words[side] ?? side): \(fill)")
+    .accessibilityLabel(online.isRace ? fill : "\(words[side] ?? side): \(fill)")
     .accessibilityIdentifier("seat-open-\(side)")
   }
 
@@ -393,8 +460,9 @@ struct LobbyCard: View {
   private var hint: String? {
     LobbyPlan.hint(
       host: online.isHost, mySide: mySide, hostName: online.members.first(where: \.host)?.name, players: people,
-      plan: plan, words: words, emptyBot: LobbyWords.botName(online.options["computer"] ?? "club"),
-      ready: (online.players("A") + online.players("B")).filter { $0.member?.ready == true }.count)
+      plan: plan, words: words, emptyBot: online.lobbyGame != nil ? SeatWords.shown("Computer", level: nil) : LobbyWords.botName(online.options["computer"] ?? "club"),
+      ready: (online.players("A") + online.players("B")).filter { $0.member?.ready == true }.count,
+      race: online.isRace, fillers: !online.fillers.isEmpty)
   }
 
   private var foot: some View {
@@ -421,7 +489,7 @@ struct LobbyCard: View {
         }
         .buttonStyle(PlayStyle())
         // the open seats on a side someone sits on keep PLAY off (the web's `canPlay`)
-        .disabled(!online.canStart || plan.open > 0)
+        .disabled(!online.canStart || (online.isRace ? people == 0 : plan.open > 0))
         .accessibilityIdentifier("lobby-start")
       } else {
         // everyone else's READY: marigold until pressed, then paper with its tick
@@ -452,9 +520,9 @@ struct LobbyCard: View {
         sub: [quick ? LobbyWords.quickLine : mode.map(LobbyWords.modeWord), record?.maker.map { LobbyWords.madeBy($0.name) }, tellTag]
           .compactMap { $0 }.joined(separator: " · "),
         tag: tellTag, gameLine: gameLine, host: online.isHost,
-        scene: owner ? online.lobbySceneName : nil,
+        scene: online.picksScene && (sceneRow?.choices.count ?? 0) > 1 ? online.lobbySceneName : nil,
         pin: pinShown ? (online.isHost ? online.shownPinDigits ?? LobbyWords.pinOn : LobbyWords.pinOn) : nil,
-        canDeal: online.isHost && people >= 2 && !online.players("A").isEmpty && !online.players("B").isEmpty,
+        canDeal: !online.isRace && online.isHost && people >= 2 && !online.players("A").isEmpty && !online.players("B").isEmpty,
         last: online.games.isEmpty ? nil : (online.tonight() ?? LobbyWords.replayLine),
         hasCard: hasCard,
         act: { act in
@@ -516,9 +584,9 @@ struct LobbyCard: View {
 
   /// LSeatOpen: SIT HERE, INVITE BY LINK and the tag, the host's three bots.
   private func openCard(_ side: String, close: @escaping () -> Void) -> some View {
-    let sit = !online.observing && room(side) && mySide != side
-    let bots = online.isHost && room(side)
-    return OverCard(title: LobbyWords.fillTitle, sub: words[side], id: "lobby-seat-open", width: 440, close: close) {
+    let sit = !online.observing && room(side) && (online.isRace ? mySide == nil : mySide != side)
+    let bots = online.isHost && room(side) && !online.isRace
+    return OverCard(title: LobbyWords.fillTitle, sub: online.isRace ? nil : words[side], id: "lobby-seat-open", width: 440, close: close) {
       VStack(spacing: 12) {
         if sit {
           Button {
@@ -573,8 +641,8 @@ struct LobbyCard: View {
     let line = [
       about?.isEmpty == false ? about : nil, m.card?.tag,
       g ? LobbyWords.guest : (you?.throwLevel != nil ? LobbyWords.throwLine(m.throwLevel ?? ThrowChoice.standard) : nil),
-      m.side.map { LobbyWords.withSide(words[$0] ?? $0) } ?? LobbyWords.watching,
-    ].compactMap { $0 }.joined(separator: " · ")
+      m.side.map { online.isRace ? "" : LobbyWords.withSide(words[$0] ?? $0) } ?? LobbyWords.watching,
+    ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     let host = online.isHost && house == nil
     return OverCard(id: "lobby-person", width: 440, close: close) {
       WhoHead(face: face(m), name: m.name, line: line, ring: ring(m.side))
@@ -587,7 +655,7 @@ struct LobbyCard: View {
           .buttonStyle(WoodButton())
           .accessibilityIdentifier("lobby-view-profile")
       }
-      if host, let side = m.side {
+      if host, !online.isRace, let side = m.side {
         let to = other(side)
         Button {
           close()
@@ -613,8 +681,8 @@ struct LobbyCard: View {
     let side = m.side
     let to = side.map(other)
     let g = namesOpen && model.profileName == nil
-    let line = [g ? LobbyWords.guest : nil, side.map { LobbyWords.withSide(words[$0] ?? $0) } ?? LobbyWords.watching]
-      .compactMap { $0 }.joined(separator: " · ")
+    let line = [g ? LobbyWords.guest : nil, side.map { online.isRace ? "" : LobbyWords.withSide(words[$0] ?? $0) } ?? LobbyWords.watching]
+      .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     return OverCard(id: "lobby-you-card", width: 440, close: close) {
       WhoHead(face: face(m), name: m.name.isEmpty ? model.playedName : m.name, line: line, ring: ring(side), nameID: "lobby-you-name")
       // a guest's name changes only in Settings (YouName's rule)
@@ -641,7 +709,7 @@ struct LobbyCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lobby-opt-throw")
       }
-      if let to, room(to) {
+      if let to, !online.isRace, room(to) {
         Button {
           close()
           model.runOnline { try await online.team(to) }
@@ -697,32 +765,23 @@ struct LobbyCard: View {
   // MARK: the record and the scene
 
   /// The pitch's record for the head (asked while accounts and pitches are on; never for a
-  /// house pitch or as an observer). `ask`: the pitch is asked to read it again too, when
-  /// its scene is not the lobby's (the owner changed it on the card).
-  private func loadRecord(ask: Bool = false) async {
+  /// house pitch or as an observer).
+  private func loadRecord() async {
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if reviewing { return }
     #endif
     guard namesOpen, online.houseLevel == nil, !online.observing else { return }
     let got = (try? await model.account.api.pitchRecord(code: online.link.code)) ?? nil
     record = got
-    if ask, let scene = got?.scene, got?.mine == true, scene != online.lobbyScene { online.askRecord() }
   }
 
-  /// The owner's Change scene: the api keeps it, then the pitch is asked to read its
-  /// record again; the new scene comes as the pitch's document.
+  /// The host's Change scene for the game played here; it comes as the pitch's document.
   private func setScene(_ v: String, row: MatchOption) async {
     let name = row.choices.first { $0.first == v }?.last ?? v
     do {
-      let got = try await model.account.api.setScene(code: online.link.code, scene: v)
-      record = (got.map { $0.code.isEmpty ? record : $0 } ?? record)?.withScene(v)
-      online.askRecord()
+      try await online.playScene(v)
       online.note = PitchCardWords.sceneChanged(name)
-    } catch {
-      let notOwner = (error as? PitchError)?.code == "not-owner"
-      online.note = notOwner ? PitchCardWords.sceneNotOwner : PitchCardWords.sceneFailed
-      if notOwner || (error as? PitchError)?.code == "faded" { record = nil }
-    }
+    } catch { online.note = PitchCardWords.sceneFailed }
   }
 
   // MARK: the review pictures (simulator only)

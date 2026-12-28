@@ -317,7 +317,7 @@ import Testing
     #expect(card.emotes == [EmoteCount(id: "ready", count: 12), EmoteCount(id: "heartwood", count: 2)])
     let pitch = try #require(PitchRecord.read(try JSONNode.parse(#"{"code":"abcdefghjk","emotes":\#(list)}"#)))
     #expect(pitch.emotes.count == 2)
-    #expect(pitch.fadedNow().emotes == pitch.emotes && pitch.withScene("night").emotes == pitch.emotes)
+    #expect(pitch.fadedNow().emotes == pitch.emotes && pitch.openedAgain().emotes == pitch.emotes)
   }
 
   @Test func thePreviewIsRememberedAndForgottenOnSigningOut() {

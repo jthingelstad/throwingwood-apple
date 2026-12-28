@@ -117,7 +117,8 @@ import Observation
       }
       let before = account?.card
       let revision = language.revision
-      let refreshed = try await api.me()
+      // (the TV's own session is not the device in use: its Home shows none of the parts)
+      let refreshed = api.inUse ? try await api.home() : try await api.me()
       guard generation == current else { return }
       set(refreshed.map { language.refreshed($0, since: revision) })
       unreachable = false
@@ -316,6 +317,8 @@ import Observation
     if next?.id != account?.id || next?.linked.contains("steam") == true { reservedSteam = nil }
     let before = account?.card
     account = next
+    // another player's kept answers go at once, whichever way this one signed in
+    api.kept.setScope(next?.id)
     expected = nil
     KeptPlayer.save(next, defaults)
     if next == nil {

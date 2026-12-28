@@ -48,8 +48,14 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
   /// `GET pitch/<code>` only: it has a PIN and has not let this player in, so the api names
   /// nobody who plays there and refuses a follow.
   public var playersHidden = false
+  /// The modes played there and the games of each, the most first, as the api gave them.
+  public var modes: [Played] = []
   public var id: String { code }
 
+  public struct Played: Equatable, Sendable {
+    public let mode: String
+    public let games: Int
+  }
   public struct Maker: Equatable, Sendable {
     public let name: String
     public let king: String?
@@ -69,19 +75,17 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
 
   /// The same record, faded now (pulled up from its card: the api answers no record).
   public func fadedNow(_ at: Date = Date()) -> PitchRecord {
-    copy(scene: scene, faded: Int(at.timeIntervalSince1970 * 1000))
+    copy(faded: Int(at.timeIntervalSince1970 * 1000))
   }
   /// The same record, open again (OPEN AGAIN when the api answers no record).
-  public func openedAgain() -> PitchRecord { copy(scene: scene, faded: nil) }
-  /// The same record with another scene (CHANGE SCENE when the api answers no record).
-  public func withScene(_ id: String) -> PitchRecord { copy(scene: id, faded: faded) }
+  public func openedAgain() -> PitchRecord { copy(faded: nil) }
 
-  private func copy(scene: String?, faded: Int?) -> PitchRecord {
+  private func copy(faded: Int?) -> PitchRecord {
     PitchRecord(
       code: code, name: name, scene: scene, mode: mode, open: open, quick: quick, listed: listed, pin: pin, mine: mine,
       pinCode: pinCode, point: point, made: made, last: last, faded: faded,
       games: games, regulars: regulars, played: played, followed: followed, plays: plays, players: players,
-      tag: tag, maker: maker, yourGames: yourGames, on: on, fadesAt: fadesAt, emotes: emotes, playersHidden: playersHidden)
+      tag: tag, maker: maker, yourGames: yourGames, on: on, fadesAt: fadesAt, emotes: emotes, playersHidden: playersHidden, modes: modes)
   }
 
   /// `needsCode` false: a card that may carry no code (a tag's answer for an Invite only
@@ -112,7 +116,10 @@ public struct PitchRecord: Equatable, Sendable, Identifiable {
       yourGames: node["you"]?["games"]?.int.map { max(0, $0) },
       on: (node["on"]?.int ?? node["on"]?["players"]?.int.map { $0 + (node["on"]?["watchers"]?.int ?? 0) }).map { max(0, $0) },
       fadesAt: ms("fadesAt").flatMap { $0 > 0 ? $0 : nil }, emotes: EmoteCount.list(node["emotes"]),
-      playersHidden: flag("playersHidden"))
+      playersHidden: flag("playersHidden"),
+      modes: (node["modes"].map { m in m.kind == .object ? Array(zip(m.keys, m.children)) : [] } ?? []).compactMap { id, n in
+        n.int.flatMap { $0 > 0 ? Played(mode: id, games: $0) : nil }
+      })
   }
 }
 
@@ -133,57 +140,56 @@ public struct PitchMade: Equatable, Sendable {
   /// From the record, the maker's choices standing in for what it lacks.
   public init(record: PitchRecord, making: PitchMaking) {
     self.init(
-      scene: record.scene ?? making.scene, open: record.open ?? (making.mode != .invite),
+      scene: record.scene ?? "day", open: record.open ?? (making.mode != .invite),
       // only the record's: a pitch goes by its tag or a name given to it, never a spun one
       // (Jamie, 2026-12-10: "Never the name generator")
-      name: record.name, tag: record.tag, quick: record.quick || making.quick)
+      name: record.name, tag: record.tag, quick: record.quick)
   }
 }
 
-/// What MAKE THE PITCH sends (`POST pitches`, the web's `pitchBody`): a Quick Pitch is its
-/// name and scene alone; a lasting one its mode, a point only when nearby, a PIN only when
-/// given. A game mode's names the mode, and stands in the mode's own scene.
+/// What MAKE THE PITCH sends (`POST pitches`, the web's `pitchBody`): its name or none, who
+/// can find it, a point only when nearby and a PIN only when given. `any`: every game is
+/// played there, so it names none of its own.
 public struct PitchMaking: Equatable, Sendable {
   public var name: String?
-  public var scene: String
   public var mode: PitchVisibility
   public var pin: String?
   public var point: PitchPoint?
-  public var quick: Bool
-  public var plays = PitchGame.kubb
-  /// A pitch to play a friend on, Invite only, asked for with nothing picked: a mode's
-  /// PLAY A FRIEND, and where PLAY SOMETHING ELSE takes everyone. `quick` for a guest.
-  public static func friend(_ plays: PitchGame, quick: Bool) -> PitchMaking {
-    var making = PitchMaking(name: nil, scene: plays.scene, quick: quick)
-    making.plays = plays
-    return making
-  }
-  public init(
-    name: String?, scene: String, mode: PitchVisibility = .invite, pin: String? = nil, point: PitchPoint? = nil,
-    quick: Bool = false
-  ) {
-    (self.name, self.scene, self.mode, self.pin, self.point, self.quick) = (name, scene, mode, pin, point, quick)
+  public init(name: String?, mode: PitchVisibility = .invite, pin: String? = nil, point: PitchPoint? = nil) {
+    (self.name, self.mode, self.pin, self.point) = (name, mode, pin, point)
   }
   public var body: JS {
-    var fields: [(String, JS)] = [("name", name.map(JS.string) ?? .null), ("scene", .string(scene))] + plays.fields
-    if quick { return .object(fields + [("quick", .bool(true))]) }
-    fields.append(("mode", .string(mode.rawValue)))
+    var fields: [(String, JS)] = [
+      ("any", .bool(true)), ("name", name.map(JS.string) ?? .null), ("mode", .string(mode.rawValue)),
+    ]
     if mode == .nearby, let point { fields.append(("point", point.json)) }
     if let pin, PinWords.isPin(pin) { fields.append(("pin", .string(pin))) }
     return .object(fields)
   }
+  /// A pitch of one game alone, Invite only: where an app that plays one game a pitch takes
+  /// everyone for another. `quick` for a guest.
+  static func one(_ plays: PitchGame, quick: Bool) -> JS {
+    .object([("name", .null), ("scene", .string(plays.scene))] + plays.fields
+      + [quick ? ("quick", .bool(true)) : ("mode", .string(PitchVisibility.invite.rawValue))])
+  }
 }
 
 extension AccountAPI {
-  /// `PitchMaking.friend`: the api's record as it came, with its `variant` and `game`.
+  /// `PitchMaking.one`: the api's record as it came, with its `variant` and `game`.
   public func makeFriendPitch(_ plays: PitchGame, quick: Bool) async throws -> JSONNode? {
-    try await send("pitches", method: "POST", body: PitchMaking.friend(plays, quick: quick).body)["pitch"]
+    try await send("pitches", method: "POST", body: PitchMaking.one(plays, quick: quick))["pitch"]
   }
   /// `POST pitches`: the new pitch's record, its `code` the api's.
-  public func makePitch(_ making: PitchMaking) async throws -> PitchRecord {
+  public func makePitch(_ making: PitchMaking) async throws -> PitchRecord { try await make(making.body) }
+  /// A big screen's own pitch, with no account to keep it: any game is played on it, it is
+  /// on no list, and it goes a day after everybody left (the screen then makes another).
+  public func makeScreenPitch() async throws -> PitchRecord {
+    try await make(.object([("any", .bool(true)), ("name", .null), ("quick", .bool(true))]))
+  }
+  private func make(_ body: JS) async throws -> PitchRecord {
     let reply: JSONNode
     do {
-      reply = try await send("pitches", method: "POST", body: making.body)
+      reply = try await send("pitches", method: "POST", body: body)
     } catch let refusal as NameRefusal {
       // a typed name refused (3.0): the card says it under the field
       throw refusal
@@ -215,11 +221,11 @@ extension AccountAPI {
       return houses.pitches.contains { PitchList.sameHouse($0.code, code) }
     } catch { return true }
   }
-  /// `GET account/pitches`: the pitches the player made, plays on and follows, the most
+  /// `GET account/pitches?variant=any`: the pitches the player made, plays on and follows, the most
   /// recent game first.
   /// Kept (KeptAnswers): the kept answer at once, asked again behind it when stale.
   public func accountPitches(wait: Bool = false, onFresh: (@MainActor () -> Void)? = nil) async throws -> [PitchRecord] {
-    (try await keptRead("account/pitches", wait: wait, onFresh: onFresh)["pitches"]?.items ?? []).compactMap {
+    (try await keptRead(Self.pitchesKey, wait: wait, onFresh: onFresh)["pitches"]?.items ?? []).compactMap {
       PitchRecord.read($0)
     }
   }
@@ -235,13 +241,6 @@ extension AccountAPI {
   public func openAgain(code: String) async throws -> PitchRecord? {
     guard OpenGames.isCode(code) else { throw PitchError("bad-pitch") }
     return PitchRecord.read(try await send("pitch/\(code)/open-again", method: "POST", body: .object([]))["pitch"])
-  }
-  /// `PUT pitch/<code>/scene { scene }` (web 1.89.0): the owner changes the scene; the
-  /// next game uses it. The record as it is now.
-  public func setScene(code: String, scene: String) async throws -> PitchRecord? {
-    guard OpenGames.isCode(code) else { throw PitchError("bad-pitch") }
-    return PitchRecord.read(
-      try await send("pitch/\(code)/scene", method: "PUT", body: .object([("scene", .string(scene))]))["pitch"])
   }
   /// `DELETE pitch/<code>`: the owner pulls up stakes; the pitch fades at once and its
   /// games stay.
@@ -289,11 +288,23 @@ public struct PitchPlayersPage: Equatable, Sendable {
   }
 }
 
+/// PLAY A FRIEND by a guest (the web's `FRIEND_WORDS`): it is played in your own Backyard.
+public enum FriendWords {
+  public static var title: String { gameText("Play a friend") }
+  public static var text: String {
+    gameText("Sign in and you have a Backyard to invite friends to. They can play without an account.")
+  }
+}
+
 /// The making card's words (the web's src/ui/make-pitch.js `MAKE_WORDS`), word for word.
 public enum MakeWords {
+  /// A guest: making a pitch needs an account, playing on one does not.
+  public static var guest: String {
+    gameText("Sign in to make a pitch. Your friends can play on it without an account.")
+  }
   public static var kicker: String { gameText("NEW PITCH") }
   public static var title: String { gameText("Make your pitch") }
-  public static var lead: String { gameText("Who can find it and the PIN are set for good. The scene can change later.") }
+  public static var lead: String { gameText("Who can find it and the PIN are set for good. You pick the game when you are there.") }
   public static var scene: String { gameText("Scene") }
   public static var name: String { gameText("Name") }
   /// Beside "Name", muted: the name is not asked for.
@@ -338,14 +349,8 @@ public enum MakeWords {
   public static var making: String { gameText("MAKING…") }
   public static var cancel: String { gameText("CANCEL") }
   public static var failed: String { gameText("Could not reach the server. Check the connection and try again.") }
-  public static var quick: String { gameText("Quick Pitch") }
-  /// A guest's go button: the pitch starts at once, with no sign-in.
-  public static var quickGo: String { gameText("START A QUICK PITCH") }
-  public static var quickNote: String {
-    gameText("For the friends you send the link to. It ends a day after everyone leaves. Sign in to make a pitch that lasts: open to others, nearby, or with a PIN.")
-  }
   public static var signIn: String { gameText("SIGN IN") }
-  public static var notSignedIn: String { gameText("Not signed in. You can still start a Quick Pitch.") }
+  public static var notSignedIn: String { gameText("Not signed in.") }
   /// The api's answers to MAKE THE PITCH the card says itself.
   public static var errors: [String: String] {
     [

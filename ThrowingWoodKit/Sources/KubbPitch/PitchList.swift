@@ -67,6 +67,10 @@ public enum PickWords {
   public static var offlineMore: String { gameText("The other pitches come back when you are online.") }
   public static var tryAgain: String { gameText("Try again") }
   public static var aPitch: String { gameText("A pitch") }
+  /// A Backyard whose player is in the game now, with nobody on it yet.
+  public static var here: String { gameText("here now") }
+  /// The way to the player's own Backyard with friends.
+  public static var invite: String { gameText("Invite") }
   public static var quick: String { gameText("Quick Pitch") }
   public static func youVs(_ bot: String) -> String { gameText("you vs \(bot)") }
   public static func sidesWithBots(_ a: Int, _ b: Int) -> String { gameText("\(a) v \(b) with bots") }
@@ -96,7 +100,7 @@ public enum PickWords {
 
 /// One row of the list as the screen reads it (the web's `readRow`).
 public struct PitchRow: Equatable, Sendable, Identifiable {
-  public enum Why: String, Sendable { case friends, yours, following, need, house, busy, played, new, open }
+  public enum Why: String, Sendable { case friends, yours, following, need, house, busy, played, new, open, here }
   public struct Friend: Equatable, Sendable {
     public let name: String
     public let tag: String?
@@ -105,6 +109,12 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
   public var tag: String?
   public var name: String?
   public var scene: String
+  /// The mode played there now, and which of its games; nil where Kubb is.
+  public var variant: String?
+  public var game: String?
+  /// A player's own pitch, and whether they are in the game now.
+  public var backyard = false
+  public var here = false
   public var mode: PitchVisibility?
   /// A house's level ("beginner", "club", "pro"); nil for any other pitch.
   public var house: String?
@@ -148,6 +158,8 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
   public static func read(_ r: JSONNode?) -> PitchRow? {
     guard let r, r.kind == .object, let code = r["code"]?.string, OpenGames.isCode(code) else { return nil }
     let str = { (k: String) -> String? in r[k]?.string.flatMap { $0.isEmpty ? nil : $0 } }
+    // a mode this app does not carry
+    if let v = str("variant"), PitchClient.modeScenes[v] == nil { return nil }
     let num = { (k: String) -> Double? in r[k]?.double.flatMap { $0.isFinite ? $0 : nil } }
     let int = { (k: String) -> Int? in num(k).map { Int($0) } }
     let ms = { (k: String) -> Int? in
@@ -160,6 +172,10 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
       return d.map { Int($0.timeIntervalSince1970 * 1000) }
     }
     var row = PitchRow(code: code, scene: str("scene") ?? "day")
+    row.variant = str("variant")
+    row.game = row.variant == nil ? nil : str("game")
+    row.backyard = r["backyard"]?.bool == true
+    row.here = row.backyard && r["here"]?.bool == true
     row.tag = Tags.read(str("tag"))
     row.name = str("name")
     row.mode = str("mode").flatMap(PitchVisibility.init(rawValue:))
@@ -217,13 +233,16 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
   }
 
   /// The line under a row's name (the web's `rowLine`, the Pitches and Filters boards):
-  /// the scene's name, the lock and PIN, House and its level, then why the row is here.
+  /// what is played there (a mode's game, or Kubb's scene), the lock and PIN, House and its
+  /// level, then why the row is here. A Backyard goes by its player's name, so its line says
+  /// what it is.
   /// Near me adds the distance.
   public func line(
     sceneName: (String) -> String, now: Date = Date(), calendar: Calendar = .current, filter: PickFilter? = nil
   ) -> [Part] {
     typealias W = PickWords
-    var parts: [Part] = [.words(sceneName(scene))]
+    let place = PitchGame.name(variant: variant, game: game) ?? (backyard ? nil : sceneName(scene))
+    var parts: [Part] = [backyard ? W.backyard : nil, place].compactMap { $0.map(Part.words) }
     if pin { parts.append(.pin) }
     if let house { parts += [.words(W.house), .words(Backyard.levelWord(house))] }
     let playing = players > 0
@@ -232,7 +251,10 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
       playing ? [W.playingCount(players)] : lastWhen.map { [W.lastGame($0)] } ?? [W.noGames]
     }
     var why: [String]
-    switch self.why {
+    // nobody on a Backyard, and its player about: that is the reason to go
+    switch here && !playing ? .here : self.why {
+    case .here:
+      why = [playing ? W.playingCount(players) : W.here]
     case .friends:
       why = !friends.isEmpty ? [W.playing(friends.map(\.name).joined(separator: ", "))] : playing ? [W.playingCount(players)] : []
     case .need:
@@ -333,8 +355,8 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
   /// seats are full and a game is on, else a chevron (the row opens the pitch's card).
   public enum Action: String, Sendable { case join, watch, open }
   public var action: Action {
-    let live = house != nil || players > 0
-    if live && (free == nil ? house != nil : (free ?? 0) > 0) { return .join }
+    let live = house != nil || players > 0 || here
+    if live && (free.map { $0 > 0 } ?? (house != nil || here)) { return .join }
     if free == 0 && (state == "playing" || state == "match") { return .watch }
     return .open
   }
@@ -390,7 +412,8 @@ public struct PitchListQuery: Equatable, Sendable {
   public static let sceneOrder = ["day", "beach", "night", "tournament", "court", "snow", "neon", "mars", "bw"]
 
   public var items: [URLQueryItem] {
-    var out: [URLQueryItem] = []
+    // a pitch is listed whatever is played on it
+    var out = [URLQueryItem(name: "variant", value: "any")]
     let f = filter == .scene ? PickFilter.all : filter
     if f != .all { out.append(URLQueryItem(name: "filter", value: f.rawValue)) }
     let text = q.trimmingCharacters(in: .whitespacesAndNewlines)

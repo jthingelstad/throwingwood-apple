@@ -192,9 +192,9 @@ extension RaceClock {
     }
     // Kubb 99 draws the two who stand beside you
     let time = raced(race, replaying: !flying)
-    if race.many != nil { many.look(race, ms: time, now: now, playing: flying && board.playing, replaying: !flying) }
+    if race.led { many.look(race, ms: time, now: now, playing: flying && board.playing, replaying: !flying) }
     // the lane on the screen's own pitch; one that is somebody else's is flown as theirs are
-    let me = race.many == nil ? race.lane ?? "A" : many.side, watching = flying && me != race.lane
+    let me = race.led ? many.side : race.lane ?? "A", watching = flying && me != race.lane
     let pair = many.pair.compactMap { $0 }
     let drawn = race.lanes.filter { $0.key == me ? watching : race.many == nil || pair.contains($0.key) }
     // (the engine's own pitch: your lane's, or for somebody with none the first)
@@ -218,7 +218,9 @@ extension RaceClock {
         beside[n] = race.painted(items, on: id, me: race.lane ?? (watching ? nil : me), turned: frame == "B", ms: time, reduced: rivals.reduced)
       }
     } else {
-      beside = rivals.pieces(race.other(me), clock: ms, now: now).map { [1: $0] } ?? [:]
+      beside = Dictionary(uniqueKeysWithValues: SpeedwayHall.lanes.compactMap { n in
+        race.neighbour(n, of: me).flatMap { rivals.pieces($0, clock: ms, now: now) }.map { (n, $0) }
+      })
     }
   }
 
@@ -226,8 +228,9 @@ extension RaceClock {
   func told(_ race: RaceScore) -> RaceScore {
     guard race.many == nil, race.phase != "over" else { return race }
     var shown = race
-    let id = race.other(race.lane ?? "A")
-    if let lane = rivals.told(id, clock: ms) { shown.lanes[id] = lane }
+    for id in race.lanes.keys where id != (race.lane ?? "A") {
+      if let lane = rivals.told(id, clock: ms) { shown.lanes[id] = lane }
+    }
     return shown
   }
 }
@@ -235,7 +238,7 @@ extension RaceClock {
 extension RaceClock {
   func board(_ race: RaceScore, replaying: Bool) -> SpeedBoard {
     var board = SpeedBoard(told(race), at: raced(race, replaying: replaying))
-    if race.many != nil { board.sides = many.sides(race) }
+    if race.led { board.sides = many.sides(race) }
     return board
   }
 

@@ -20,6 +20,8 @@ public enum LobbyWords {
   }
   public static var tapSeat: String { gameText("Tap a seat to play") }
   public static func emptySide(_ side: String, _ bot: String) -> String { gameText("\(side): \(bot) plays") }
+  /// A race with places nobody took.
+  public static var fills: String { gameText("Bots take the empty places.") }
   public static func starts(_ host: String) -> String { gameText("\(host) starts the game") }
   public static var hostStarts: String { gameText("The host starts the game") }
   /// The host's line once every seat is filled: how many have pressed READY.
@@ -303,19 +305,25 @@ public enum LobbyPlan {
   /// Sides. The open seats on a side someone sits on keep PLAY off (`open`); a side with
   /// nobody is played by a bot, so its seats wait for nobody. A viewer with no seat
   /// (`unseated`) gets a seat to tap on any side with room, which never keeps PLAY off.
-  public static func seats(_ ids: [String: [String]], sides: Int = 1, unseated: Bool) -> Plan {
+  public static func seats(_ ids: [String: [String]], sides: Int = 1, unseated: Bool, most: Int = teamMax) -> Plan {
     var plan = Plan()
     for side in ["A", "B"] {
       let list = ids[side] ?? []
       var row: [String?] = list
-      var free = max(0, min(teamMax, sides) - list.count)
+      var free = max(0, min(most, sides) - list.count)
       if !list.isEmpty { plan.open += free }
       if list.isEmpty { plan.empty.append(side) }
-      if unseated, free == 0, list.count < teamMax { free = 1 }
+      if unseated, free == 0, list.count < most { free = 1 }
       row += Array(repeating: nil, count: free)
       if side == "A" { plan.A = row } else { plan.B = row }
     }
     return plan
+  }
+
+  /// The people of a race in the order they take their lanes (the engine's lineup): A1, B1,
+  /// A2, B2.
+  public static func lanes<T>(_ a: [T], _ b: [T]) -> [T] {
+    (0..<max(a.count, b.count)).flatMap { i in [a, b].compactMap { i < $0.count ? $0[i] : nil } }
   }
 
   /// A person's line under their name: "you · host", "ready", "away", "Hard throw",
@@ -347,13 +355,14 @@ public enum LobbyPlan {
   /// off, then the empty side's bot, then how many seats are ready.
   public static func hint(
     host: Bool, mySide: String?, hostName: String?, players: Int, plan: Plan, words: [String: String],
-    emptyBot: String, ready: Int = 0
+    emptyBot: String, ready: Int = 0, race: Bool = false, fillers: Bool = false
   ) -> String? {
     if !host {
       if mySide == nil { return LobbyWords.tapSeat }
       return hostName.map(LobbyWords.starts) ?? LobbyWords.hostStarts
     }
     if players == 0 { return LobbyWords.tapSeat }
+    if race { return fillers ? LobbyWords.fills : ready > 0 ? LobbyWords.readyCount(ready) : nil }
     if plan.open > 0 { return LobbyWords.openSeats(plan.open) }
     if let side = plan.empty.first { return LobbyWords.emptySide(words[side] ?? side, emptyBot) }
     return ready > 0 ? LobbyWords.readyCount(ready) : nil

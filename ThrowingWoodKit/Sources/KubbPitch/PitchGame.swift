@@ -38,6 +38,18 @@ public struct PitchGame: Hashable, Sendable {
     if id == Self.many { self.init(variant: "speed", game: id) } else { self.init(variant: id, game: nil) }
   }
 
+  /// What is played on a pitch, from a row or a record of it: the game's name, its mode's where
+  /// the mode is one game, nil where Kubb is (the web's `playedName`).
+  public static func name(variant: String?, game: String?) -> String? {
+    switch (variant, game) {
+    case ("baseball", _): "Baseball Kubb"
+    case ("power", _): "Power Kubb"
+    case ("speed", first): "King Race"
+    case ("speed", many): "Kubb 99"
+    case ("speed", _): "Speed Kubb"
+    default: nil
+    }
+  }
   /// "kubb", the mode's name, or "many" for Kubb 99.
   public var id: String { game ?? variant ?? "kubb" }
   public var scene: String { variant.flatMap { PitchClient.modeScenes[$0] } ?? "day" }

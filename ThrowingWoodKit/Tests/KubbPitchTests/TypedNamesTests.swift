@@ -39,7 +39,7 @@ import KubbEngine
       #expect(r.words == "That name is not family friendly.")
     }
     do {
-      _ = try await api.makePitch(PitchMaking(name: "Kelp Cove Club", scene: "beach"))
+      _ = try await api.makePitch(PitchMaking(name: "Kelp Cove Club"))
       Issue.record("made")
     } catch let r as NameRefusal {
       #expect(r.picker && r.suggestions.isEmpty && r.words == "Pick a name the game makes.")

@@ -35,6 +35,13 @@ extension Optional where Wrapped == ModeLaunch {
   public var welcomes = false
   /// GAMES on a shared pitch: Home's Games tab. Nil where there is none (a TV).
   public var games: (@MainActor () -> Void)?
+  /// The app's own pitch, a match of this mode on it: the lobby before and after is the
+  /// app's, and so is the connection. This screen opens for the match and closes with it.
+  public var adopted: OnlinePitch? {
+    didSet { room.online = adopted; room.code = adopted?.link.code; plays = adopted?.pitch.plays }
+  }
+  /// What the adopted pitch played as this opened.
+  public private(set) var plays: PitchGame?
   /// RESUME in Games: straight into this kept game (a `HandGame.Mode`).
   public var resume: String?
   var kept: HandGame.Mode? { resume.flatMap(HandGame.Mode.init) }

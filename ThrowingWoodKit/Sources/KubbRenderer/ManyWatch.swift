@@ -1,6 +1,6 @@
 import Foundation
 
-/// Which lane somebody watching Kubb 99 sees large: a watcher, a room's display, or a player
+/// Which lane somebody watching Kubb 99, or a King Race of more than two, sees large: a watcher, a room's display, or a player
 /// who is out (the web's src/modes/speed/many-watch.js). It goes to where something happens:
 /// a crack about to come, one that just came, a clear. While a person is still in, it is a
 /// person's lane, never a computer's.
@@ -35,7 +35,7 @@ struct ManyWatch {
     for (id, b) in race.lanes {
       guard let a = was.lanes[id] else { continue }
       let worth = b.out != nil && a.out == nil ? 5
-        : (b.cracks ?? 0) > (a.cracks ?? 0) ? 4 : (b.clears ?? 0) > (a.clears ?? 0) ? 3 : 0
+        : (b.cracks ?? 0) > (a.cracks ?? 0) ? 4 : (b.clears ?? 0) > (a.clears ?? 0) ? 3 : race.many == nil && b.left < a.left ? 2 : 0
       if worth > 0 { hot[id] = (now, worth) }
     }
   }

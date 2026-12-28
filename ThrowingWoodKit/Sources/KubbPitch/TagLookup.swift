@@ -28,6 +28,8 @@ public enum TagAnswer: Equatable, Sendable {
       card.pitchesTotal = max(card.pitchList.count, p["pitchesTotal"]?.int ?? 0)
       card.withYou = max(0, p["withYou"]?.int ?? 0)
       card.emotes = EmoteCount.list(p["emotes"])
+      card.backyard = p["backyard"]?["code"]?.string.flatMap { OpenGames.isCode($0) ? $0 : nil }
+      card.backyardHere = p["backyard"]?["here"]?.bool == true
       return .player(card)
     case "pitch":
       guard var card = PitchRecord.read(a["pitch"], needsCode: false) else { return nil }

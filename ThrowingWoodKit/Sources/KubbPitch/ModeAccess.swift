@@ -77,7 +77,13 @@ import Observation
     revision += 1
     let request = revision
     guard let raw = try? await api.send("modes"), !Task.isCancelled, request == revision else { return }
-    update(Data(raw.raw.text.utf8))
+    heard(raw)
+  }
+
+  /// The modes as `GET modes` or a Home call answered them.
+  public func heard(_ answer: JSONNode) {
+    revision += 1
+    update(Data(answer.raw.text.utf8))
   }
 
   func update(_ data: Data) {

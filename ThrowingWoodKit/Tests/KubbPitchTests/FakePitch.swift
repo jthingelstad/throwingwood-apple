@@ -105,6 +105,8 @@ import KubbEngine
     var card: JS? = nil
     /// The card token it was taken from (for the emotes it owns).
     var cardToken: String? = nil
+    /// Its app plays every game (`variant: "any"` on the join, PROTOCOL.md 4f).
+    var any = false
   }
   struct Act {
     let id: String
@@ -271,6 +273,7 @@ import KubbEngine
     ]
     // the fake sends a card to every link; a real pitch sends none to a revision 2 one
     if let card = m.card { f.append(("card", card)) }
+    if m.any { f.append(("any", .bool(true))) }
     return .object(f)
   }
   var membersJS: JS {
@@ -624,6 +627,7 @@ import KubbEngine
         cardAnswer = .object([("taken", .bool(true))])
       }
     }
+    members[id]!.any = rev == 3 && msg["variant"]?.string == "any"
     link.rev = rev
     link.emotes = rev == 3 && msg["emotes"]?.int == 1
     link.moves = rev == 3 && msg["moves"]?.int == 1

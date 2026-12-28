@@ -30,7 +30,7 @@ public struct ModeGameRow: Identifiable, Equatable, Sendable {
 
 public enum ModeGamesWords {
   public static var title: String { gameText("Games") }
-  public static func label(_ n: Int) -> String { n > 0 ? gameText("Games: \(n) to finish") : title }
+  public static func label(_ n: Int) -> String { n > 0 ? gameText("Pitches: \(n) to finish") : BarWords.tab(.pitches) }
   /// On the tab's mark.
   public static func count(_ n: Int) -> String { n > 9 ? "9+" : String(n) }
   public static var open: String { gameText("To finish") }
@@ -169,13 +169,17 @@ struct OnlineModeGames {
   /// Both lists: the games decide, a pitch list that fails is left out. The newest five
   /// pages, since a game that waits for this player may have begun long before the last.
   @MainActor static func load(_ variant: String, api: AccountAPI) async throws -> OnlineModeGames {
-    async let pitches = try? api.send("account/pitches", query: [.init(name: "variant", value: variant)])
+    // (every mode's pitches are one answer, kept: only this mode's show here)
+    async let pitches = try? api.keptRead(AccountAPI.pitchesKey)
     var games: [JSONNode] = [], next: String?
     for page in 0..<5 {
       var query = [URLQueryItem(name: "variant", value: variant)]
       if let next { query.append(.init(name: "cursor", value: next)) }
       let answer: JSONNode
-      do { answer = try await api.send("account/games", query: query) } catch {
+      do {
+        answer = page == 0 ? try await api.keptRead(AccountAPI.gamesKey(variant), young: true)
+          : try await api.send("account/games", query: query)
+      } catch {
         if page == 0 { throw error }
         break
       }
@@ -183,7 +187,7 @@ struct OnlineModeGames {
       guard let more = answer["next"]?.string, more != next else { break }
       next = more
     }
-    return OnlineModeGames(games: games, pitches: await pitches?["pitches"]?.items ?? [])
+    return OnlineModeGames(games: games, pitches: (await pitches?["pitches"]?.items ?? []).filter { $0["variant"]?.string == variant })
   }
 
   /// The rows, newest first. A finished one is played again (as on Android). Of the others

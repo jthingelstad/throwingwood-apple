@@ -83,7 +83,7 @@ import Testing
     app.language.select(.sv)
     #expect(store().language.selection == .sv && fake.requests.isEmpty)
     signIn()
-    fake.answers["GET /api/account"] = reply(#","language":"en","deviceLanguage":"de""#)
+    fake.answers["GET /api/account/home"] = reply(#","language":"en","deviceLanguage":"de""#)
     await app.refresh()
     #expect(app.language.selection == .en && app.language.effective == .en)
     app.language.systemChanged(["sv-FI"])
@@ -107,7 +107,7 @@ import Testing
     #expect(store().language.selection == .es)
 
     signIn()
-    fake.answers["GET /api/account"] = reply(#","language":"en""#)
+    fake.answers["GET /api/account/home"] = reply(#","language":"en""#)
     await app.refresh()
     #expect(app.language.effective == .en)
     fake.answers[path] = reply(#","language":"es","deviceLanguage":"de""#)
@@ -134,7 +134,7 @@ import Testing
   @Test func deviceReportsOmitTheChoiceAndExplicitAutomaticSendsNull() async throws {
     let app = store()
     signIn()
-    fake.answers["GET /api/account"] = reply()
+    fake.answers["GET /api/account/home"] = reply()
     fake.answers[path] = reply(#","deviceLanguage":"de""#)
     await app.refresh()
     await app.language.settled()
@@ -142,7 +142,7 @@ import Testing
     let device = try fake.body(1)
     #expect(device["language"] == nil)
     #expect(device["account"]?.string == player && device["deviceLanguage"]?.string == "de")
-    fake.answers["GET /api/account"] = reply(#","deviceLanguage":"de""#)
+    fake.answers["GET /api/account/home"] = reply(#","deviceLanguage":"de""#)
     await app.refresh()
     app.language.systemChanged(["de-DE"])
     await app.language.settled()
@@ -173,7 +173,7 @@ import Testing
   @Test func anOlderServerAndAFailedSaveDoNotBlockSignInOrChangeTheChoice() async throws {
     let app = store()
     signIn()
-    fake.answers["GET /api/account"] = reply()
+    fake.answers["GET /api/account/home"] = reply()
     await app.refresh()
     await app.language.settled() // a 3.x server has no language endpoint
     #expect(app.signedIn && !app.language.failed && !app.unreachable)
@@ -204,13 +204,13 @@ import Testing
     let gate = Gate("/api/account/language")
     let app = store(gate: gate)
     signIn()
-    fake.answers["GET /api/account"] = reply()
+    fake.answers["GET /api/account/home"] = reply()
     fake.answers[path] = reply(#","deviceLanguage":"de""#)
     await app.refresh()
     let waiting = Task { await app.language.settled() }
     try await eventually { gate.release != nil }
     #expect(app.signedIn && !app.language.saving)
-    fake.answers["GET /api/account"] = reply(#","language":"sv""#)
+    fake.answers["GET /api/account/home"] = reply(#","language":"sv""#)
     await app.refresh()
     gate.release?.resume()
     await waiting.value
@@ -220,7 +220,7 @@ import Testing
   @Test func aNewCookieBeforeDispatchCannotReceiveTheOldPlayersChoice() async throws {
     let app = store()
     signIn()
-    fake.answers["GET /api/account"] = reply(#","language":"en""#)
+    fake.answers["GET /api/account/home"] = reply(#","language":"en""#)
     await app.refresh()
     app.language.select(.sv)
     session.save(name: "tw_session", value: "BBBBBBBBBBBBBBBB.second")
@@ -267,10 +267,10 @@ import Testing
   }
 
   @Test func refreshStartedBeforeTheSaveCannotRevertIt() async throws {
-    let gate = Gate("/api/account")
+    let gate = Gate("/api/account/home")
     let app = store(gate: gate)
     signIn()
-    fake.answers["GET /api/account"] = reply(#","language":"en","newsletter":true"#)
+    fake.answers["GET /api/account/home"] = reply(#","language":"en","newsletter":true"#)
     fake.answers[path] = reply(#","language":"sv","deviceLanguage":"de""#)
     app.signedIn(try current(#","language":"en""#))
     let pending = Task { await app.refresh() }

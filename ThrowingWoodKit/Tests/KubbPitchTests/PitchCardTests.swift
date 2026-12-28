@@ -20,9 +20,13 @@ import Testing
     #expect(PitchCardWords.stakesStays(27) == "The 27 games played here stay in each player's game log.")
     #expect(PitchCardWords.playedFacts(players: 1, games: 27) == "1 player · 27 games")
     let nearby = try Self.record(#""mode":"nearby""#)
-    #expect(PitchCardWords.line(nearby, sceneName: "Beach") == "Beach · Nearby")
-    #expect(PitchCardWords.line(try Self.record(#""quick":true"#), sceneName: nil) == "Quick Pitch")
-    #expect(PitchCardWords.line(try Self.record(#""mode":"x""#), sceneName: nil) == "")
+    #expect(PitchCardWords.line(nearby) == "Nearby")
+    let modes = { (m: String) in PitchCardWords.modes(try Self.record("\"modes\":\(m)")) }
+    #expect(try modes(#"{"kubb":12,"speed":5,"power":0,"golf":2}"#) == "Kubb 12 · Speed Kubb 5")
+    #expect(try modes(#"{"kubb":12}"#) == nil && modes("{}") == nil)
+    #expect(try modes(#"{"baseball":3}"#) == "Baseball Kubb 3")
+    #expect(PitchCardWords.line(try Self.record(#""quick":true"#)) == "Quick Pitch")
+    #expect(PitchCardWords.line(try Self.record(#""mode":"x""#)) == "")
   }
 
   static var chicago: Calendar {
@@ -131,15 +135,13 @@ import Testing
     #expect(gone.faded == 2000 && gone.name == "Kelp Cove" && gone.mine && gone.games == 3)
     let again = gone.openedAgain()
     #expect(again.faded == nil && again.name == "Kelp Cove" && again.mine)
-    let beach = p.withScene("beach")
-    #expect(beach.scene == "beach" && beach.name == "Kelp Cove" && beach.faded == nil)
   }
 
   /// A pitch with a PIN that has not let this player in (web #881): both answers say so, and
   /// a refused follow says why.
   @Test func aHiddenPitchSaysWhy() throws {
     #expect(try Self.record(#""playersHidden":true"#).playersHidden)
-    #expect(try Self.record(#""playersHidden":true"#).withScene("snow").playersHidden)
+    #expect(try Self.record(#""playersHidden":true"#).openedAgain().playersHidden)
     #expect(try !Self.record(#""pin":true"#).playersHidden)
     #expect(PitchPlayersPage.read(try JSONNode.parse(#"{"players":[],"total":0,"next":null,"hidden":true}"#)).hidden)
     #expect(LobbyFollow.refused("pin") == "This pitch has a PIN. Play here first, then follow it.")

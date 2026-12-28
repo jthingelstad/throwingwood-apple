@@ -26,7 +26,9 @@ import Testing
     try row(json).lineText(sceneName: Self.sceneName, now: now, filter: filter)
   }
   func q(_ query: PitchListQuery) -> [String: String] {
-    Dictionary(uniqueKeysWithValues: query.items.map { ($0.name, $0.value ?? "") })
+    var out = Dictionary(uniqueKeysWithValues: query.items.map { ($0.name, $0.value ?? "") })
+    #expect(out.removeValue(forKey: "variant") == "any", "a pitch is listed whatever is played on it")
+    return out
   }
 
   @Test func theQueryIsOnlyWhatIsSet() throws {
@@ -105,6 +107,25 @@ import Testing
     #expect(try row(#""house":"club""#).title(houseNames: house) == ("Clubhouse Green", false))
     #expect(try row(##""tag":"#Q8RT2MXA""##).title(houseNames: house) == ("#Q8RT2MXA", true))
     #expect(try row("").title(houseNames: house).text == "A pitch")
+  }
+
+  @Test func aPitchSaysWhichGameIsPlayedThere() throws {
+    #expect(try line(#""variant":"baseball","scene":"ballpark""#) == "Baseball Kubb \u{00B7} no games yet")
+    #expect(try line(#""variant":"speed","game":"many","players":3"#).hasPrefix("Kubb 99 \u{00B7} "))
+    #expect(try line(#""variant":"speed","game":"kingrace""#).hasPrefix("King Race \u{00B7} "))
+    // a mode this app does not carry is not a row
+    #expect(PitchRow.read(try JSONNode.parse(#"{"code":"abcdefgh2345","variant":"croquet"}"#)) == nil)
+  }
+
+  @Test func aBackyardSaysWhoseItIsAndWhetherTheyAreHere() throws {
+    let here = try row(#""name":"Birch Bandit","backyard":true,"here":true,"why":"here""#)
+    #expect(here.lineText(sceneName: Self.sceneName, now: now) == "Backyard \u{00B7} here now")
+    #expect(here.action == .join)
+    #expect(try row(#""backyard":true,"here":true,"free":0,"state":"playing","players":4"#).action == .watch)
+    #expect(try row(#""backyard":true"#).action == .open)
+    #expect(try row(#""here":true"#).here == false, "only a Backyard has somebody at home")
+    let playing = try line(#""backyard":true,"here":true,"why":"here","players":2,"variant":"power""#)
+    #expect(playing == "Backyard \u{00B7} Power Kubb \u{00B7} \(PickWords.playingCount(2))")
   }
 
   @Test func theLineUnderANameIsTheBoards() throws {

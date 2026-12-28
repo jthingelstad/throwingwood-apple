@@ -706,6 +706,16 @@ struct SettingsOver: View {
         onOff(SettingsTabWords.newsletter, id: "account-newsletter", account.newsletter) { on in
           run { try await model.account.setNewsletter(on) }
         })
+      // (once the api has said whether it is hidden)
+      if let backyard = model.ownBackyard {
+        row(Pick(
+          label: SettingsTabWords.hideBackyard, id: "account-backyard",
+          choices: [("on", SettingsTabWords.on), ("off", SettingsTabWords.off)],
+          value: backyard.hidden ? "on" : "off", note: SettingsTabWords.hideBackyardNote
+        ) { choice in
+          run { try await model.hideBackyard(choice == "on") }
+        })
+      }
       if let on = account.turnNotices {
         row(Pick(
           label: gameText("Turn reminders"), id: "account-turn-notices",

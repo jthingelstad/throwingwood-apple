@@ -45,7 +45,7 @@ extension GameModel {
   /// mode.
   var homeTabs: [HomeTab] {
     let locker = shownChips.map { socialOn(.emotes) || $0.preview } ?? false
-    return HomeTabs.tabs(homeWho, badges: badgesShown, locker: locker, games: gamesMode != nil)
+    return HomeTabs.tabs(homeWho, badges: badgesShown, locker: locker)
   }
 
   /// The tab on the screen: the one asked for while it is there, else PLAY.
@@ -92,13 +92,14 @@ extension GameModel {
     prefetchTabs(id)
   }
 
-  /// Home is back from a game mode: the chips asked for afresh, and again for the game that
-  /// ended just now, which the api checks some seconds after (nothing tells the app).
-  func modeClosed(waits: [Double] = [0, 8, 25]) async {
+  /// Home is back from a game mode: everything it shows asked for afresh in one call, and
+  /// once more for the game that ended just now, which the api checks some seconds after
+  /// (nothing tells the app).
+  func modeClosed(waits: [Double] = [0, 15]) async {
     for wait in waits {
       try? await Task.sleep(for: .seconds(wait))
       guard !Task.isCancelled, modeLaunch == nil, account.signedIn else { return }
-      account.api.forgetKept()
+      await account.refresh()
       await loadHomeChips()
     }
   }
@@ -182,7 +183,7 @@ struct HomeShell: View {
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         // under the keyboard, as in a browser, never lifted on top of it
-        if !wide, !side, !typing { GameBar(model: model, tab: tab, paperBehind: (tab != .play && tab != .games) || model.settingsOver)
+        if !wide, !side, !typing { GameBar(model: model, tab: tab, paperBehind: tab != .play || model.settingsOver)
             .overlay { if cardUp { Color.woodInk.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {} } }
             .accessibilityHidden(cardUp)
         }
@@ -220,6 +221,7 @@ struct HomeShell: View {
     }
     .accessibilityElement(children: .contain)
     .task(id: ChipsKey(model)) {
+      await model.loadBackyard()
       await model.loadHomeChips()
       // the gifts once the chips have answered, so the Locker's tab is known (the web's
       // bootHome)
@@ -300,8 +302,6 @@ struct HomeShell: View {
       } content: {
         PickAPitch(model: model, wide: wide)
       }
-    case .games:
-      ModeGamesTab(model: model, mode: model.homeMode.shown(in: modes))
     case .locker:
       LockerTab(model: model, locker: locker, wide: wide)
     case .badges:
@@ -620,7 +620,7 @@ private struct TopBar: View {
 
 @MainActor private func tabLabel(_ tab: HomeTab, _ model: GameModel) -> String {
   let words = tabWords(tab, model)
-  if tab == .games { return ModeGamesWords.label(model.gamesToFinish) }
+  if tab == .pitches { return ModeGamesWords.label(model.gamesToFinish) }
   return tab == .you && model.homeWho == .signedIn ? BarWords.youLabel(words) : words
 }
 
@@ -636,8 +636,6 @@ private struct TabArt: View {
       AvatarPicture(king: "day-king", size: px).clipShape(Circle())
     case .pitches:
       PitchArt(height: px)
-    case .games:
-      GamesArt(height: px)
     case .locker:
       ChipArt(size: px)
     case .badges:
@@ -718,7 +716,7 @@ private struct GameBar: View {
         }
       }
       .overlay(alignment: .top) {
-        if t == .games { GamesCount(n: model.gamesToFinish).frame(width: 0, alignment: .leading).offset(x: 6, y: -8) }
+        if t == .pitches { GamesCount(n: model.gamesToFinish).frame(width: 0, alignment: .leading).offset(x: 6, y: -8) }
       }
       .padding(.bottom, on ? 4 : 0)
     }
@@ -781,7 +779,7 @@ private struct SidePill: View {
       .background {
         if on { Capsule().fill(HomeLook.wood).overlay(Capsule().strokeBorder(Color.woodPaper, lineWidth: 3)) }
       }
-      .overlay(alignment: .topTrailing) { if t == .games { GamesCount(n: model.gamesToFinish).offset(x: 2, y: -4) } }
+      .overlay(alignment: .topTrailing) { if t == .pitches { GamesCount(n: model.gamesToFinish).offset(x: 2, y: -4) } }
     }
   }
 }
@@ -825,7 +823,7 @@ private struct WideBar: View {
             TabArt(tab: t, model: model, px: t == .play ? 44 : 36)
             Text(tabWords(t, model)).font(displayFont(19, relativeTo: .headline)).lineLimit(1)
               .frame(maxWidth: 160)
-            if t == .games { GamesCount(n: model.gamesToFinish) }
+            if t == .pitches { GamesCount(n: model.gamesToFinish) }
           }
           .foregroundStyle(on ? Color.woodInk : Color.woodPaper)
           .padding(.leading, t == .play ? 4 : 8).padding(.trailing, t == .play ? 18 : 16)
@@ -1036,12 +1034,13 @@ struct PlayTab: View {
     }
   }
 
-  /// Play a friend (a pitch of your own: signed in it is made, signed out a Quick Pitch,
-  /// as NEW PITCH; a mode's is its own), Practice and Watch bots; a mode's second is its rules.
+  /// Play a friend (your own Backyard, with its link to send), Practice and Watch bots; a
+  /// mode's second is its rules.
   @ViewBuilder private func tiles(_ mode: HomeMode, wide: Bool) -> some View {
     if mode.isKubb {
       let friend = PlayTile(
-        icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide, action: model.startPitch)
+        icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine(backyard: model.ownBackyard != nil), wide: wide,
+        action: model.inviteToBackyard)
         .accessibilityIdentifier("look-friend")
       let practice = PlayTile(
         icon: "practice", word: PlayWords.practice, line: PlayWords.practiceLine, wide: wide, action: model.openPractice)
@@ -1054,7 +1053,9 @@ struct PlayTab: View {
         HStack(spacing: 10) { friend; practice; watch }.fixedSize(horizontal: false, vertical: true)
       }
     } else if !mode.locked && !mode.resumeOnly {
-      let friend = PlayTile(icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine, wide: wide) { model.showMode(mode.id, friend: true) }
+      let friend = PlayTile(
+        icon: "friend", word: PlayWords.friend, line: PlayWords.friendLine(backyard: model.ownBackyard != nil), wide: wide,
+        action: model.inviteToBackyard)
         .accessibilityIdentifier("mode-friend")
       let how = PlayTile(icon: "how", word: HomeModeWords.how, line: HomeModeWords.howLine, wide: wide) { over = .rules(mode.id) }
         .accessibilityIdentifier("mode-how")

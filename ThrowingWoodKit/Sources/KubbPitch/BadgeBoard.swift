@@ -450,7 +450,7 @@ extension BoardBadge {
 
 extension AccountAPI {
   public func modeBadges() async throws -> [ModeBadgeGroup] {
-    let reply = try await send("account/badges", query: [URLQueryItem(name: "variant", value: "any")])
+    let reply = try await keptRead(Self.modeBadgesKey)
     return ModeBadgeGroup.read(reply)
   }
 }
