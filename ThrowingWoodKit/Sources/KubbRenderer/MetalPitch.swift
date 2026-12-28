@@ -215,6 +215,8 @@ public final class MetalPitch {
   private let painter: MetalPainter
   /// Told how long a frame took to paint and send, and how many pixels it was.
   public var drew: ((Double, Double) -> Void)?
+  /// Told of a frame that was painted and not sent; true: the screen had no room for it.
+  public var skipped: ((Bool) -> Void)?
 
   public init?(_ layer: CAMetalLayer, opaque: Bool = true) {
     guard Self.wanted, let gpu = MetalGPU.shared else { return nil }
@@ -237,10 +239,14 @@ public final class MetalPitch {
     let resized = layer.drawableSize != pixels
     if resized { layer.drawableSize = pixels }
     if layer.contentsScale != scale { layer.contentsScale = scale }
-    guard painter.record(size: size, scale: scale, paint) || resized || !shown else { return }
+    guard painter.record(size: size, scale: scale, paint) || resized || !shown else {
+      skipped?(false)
+      return
+    }
     guard let drawable = layer.nextDrawable() else {
       // the screen had no room for it: ask again, or a pitch where nothing moves stays as it was
       shown = false
+      skipped?(true)
       DispatchQueue.main.async { [layer] in layer.setNeedsDisplay() }
       return
     }
@@ -284,6 +290,7 @@ public final class MetalPitch {
         layer, selector: #selector(back), name: UIApplication.didBecomeActiveNotification, object: nil)
       #if DEBUG
         layer.pitch?.drew = { BoardBench.drew($0, pixels: $1) }
+        layer.pitch?.skipped = { BoardBench.skipped(refused: $0) }
       #endif
     }
     /// The next frame is sent even if it is the same picture.

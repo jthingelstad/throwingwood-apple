@@ -13,7 +13,7 @@ import os
   /// `TW_BENCH_PHONE=1`: drawn the way a phone draws, on the main thread, in a phone's window.
   public static let phone = wanted != nil && ProcessInfo.processInfo.environment["TW_BENCH_PHONE"] == "1"
 
-  private static var wakes = 0, draws = 0
+  private static var wakes = 0, draws = 0, same = 0, refused = 0
   private static var drawing = 0.0, pixels = 0.0
   /// A display link's callback on a board.
   public static func woke() { wakes += 1 }
@@ -24,6 +24,9 @@ import os
     self.pixels = pixels
   }
 
+  /// A picture painted and not sent: it was the one on the screen, or the screen had no room.
+  public static func skipped(refused no: Bool) { if no { refused += 1 } else { same += 1 } }
+
   /// Seconds the GPU spent on the pitch: Metal says so of each picture as it finishes, from a
   /// thread of its own (the kernel's count for a process stays at nothing here).
   nonisolated private static let shading = OSAllocatedUnfairLock(initialState: 0.0)
@@ -33,16 +36,18 @@ import os
   struct Reading {
     var at = CACurrentMediaTime()
     var process = 0.0, main = 0.0, gpu = 0.0, energy = 0.0
-    var wakes = 0, draws = 0
+    var wakes = 0, draws = 0, same = 0, refused = 0
     var drawing = 0.0
     static func - (a: Reading, b: Reading) -> Reading {
       Reading(at: a.at - b.at, process: a.process - b.process, main: a.main - b.main, gpu: a.gpu - b.gpu,
               energy: a.energy - b.energy, wakes: a.wakes - b.wakes, draws: a.draws - b.draws,
+              same: a.same - b.same, refused: a.refused - b.refused,
               drawing: a.drawing - b.drawing)
     }
     static func + (a: Reading, b: Reading) -> Reading {
       Reading(at: a.at + b.at, process: a.process + b.process, main: a.main + b.main, gpu: a.gpu + b.gpu,
               energy: a.energy + b.energy, wakes: a.wakes + b.wakes, draws: a.draws + b.draws,
+              same: a.same + b.same, refused: a.refused + b.refused,
               drawing: a.drawing + b.drawing)
     }
     static let zero = Reading(at: 0)
@@ -58,7 +63,7 @@ import os
 
   static func read() -> Reading {
     var r = Reading()
-    (r.wakes, r.draws, r.drawing) = (wakes, draws, drawing)
+    (r.wakes, r.draws, r.same, r.refused, r.drawing) = (wakes, draws, same, refused, drawing)
     r.gpu = shading.withLock { $0 }
     var use = rusage()
     getrusage(RUSAGE_SELF, &use)
@@ -103,6 +108,7 @@ import os
     let out: [String: Any] = [
       "name": name, "seconds": total.at,
       "draws": Double(total.draws) / s, "wakes": Double(total.wakes) / s,
+      "same": Double(total.same) / s, "refused": Double(total.refused) / s,
       "cpu": total.process / s * 1000, "main": total.main / s * 1000,
       "cpuFrame": total.process / n * 1000, "mainFrame": total.main / n * 1000,
       "drawFrame": total.drawing / n * 1000, "gpu": total.gpu / s * 1000,
