@@ -61,7 +61,7 @@ import XCTest
     XCTAssertTrue(any("your-pitches").appears(within: 5), "the row opens Your pitches")
     XCTAssertTrue(any("your-pitches-group-made").exists, "Made by you")
     XCTAssertTrue(app.descendants(matching: .any)
-      .matching(NSPredicate(format: "label CONTAINS 'Fades in 9 days'")).count > 0, "a made pitch near fading says so")
+      .matching(NSPredicate(format: "label CONTAINS 'Closes in 9 days'")).count > 0, "a made pitch near closing says so")
     XCTAssertTrue(any("your-pitches-more-made").exists, "ten made, then SHOW n MORE")
     any("your-pitches-more-made").tap()
     XCTAssertFalse(any("your-pitches-more-made").exists, "SHOW MORE shows the rest")

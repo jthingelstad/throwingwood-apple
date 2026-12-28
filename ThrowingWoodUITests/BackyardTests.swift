@@ -22,6 +22,20 @@ import XCTest
     return app
   }
 
+  /// Practice from Home, with a baton to throw.
+  private func practice() -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchEnvironment["TW_TEST_THROW"] = "best"
+    app.launchEnvironment["SOCIAL"] = "accounts"
+    for port in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[port] = "1" }
+    app.launchArguments = ["-home.mode", "kubb", "-pitch.handTaught", "YES", "-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"]
+    app.launch()
+    XCTAssertTrue(app.buttons["look-practice"].appears(within: 15))
+    app.buttons["look-practice"].tap()
+    XCTAssertTrue(app.buttons["throw-button"].appears(within: 15))
+    return app
+  }
+
   private func save(_ name: String) {
     guard let dir = ProcessInfo.processInfo.environment["TW_SHOTS_DIR"], !dir.isEmpty else { return }
     let device = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "device"
@@ -89,27 +103,17 @@ import XCTest
   /// frame starts the throw.
   func testTheThrowButtonIsReadWhereItIsDrawn() {
     for x in [0.08, 0.92] {
-      let app = launch()
-      app.buttons["start"].tap()
-      let button = app.buttons["throw-button"]
-      XCTAssertTrue(button.appears(within: 10))
+      // Practice: a game opens with the throw to go, whose count starts the swing itself
+      let button = practice().buttons["throw-button"]
       button.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
-      let power = app.buttons.matching(NSPredicate(format: "identifier == 'throw-button' AND label == 'Power'")).firstMatch
+      let power = XCUIApplication().buttons.matching(NSPredicate(format: "identifier == 'throw-button' AND label == 'Power'")).firstMatch
       XCTAssertTrue(power.appears(within: 3), "the ring runs from a touch at \(x)")
     }
   }
 
   /// Kubb's own throw: THROW, POWER and RELEASE send a baton, and the pitch takes it.
   func testAThrowSendsABaton() {
-    let app = XCUIApplication()
-    app.launchEnvironment["TW_TEST_THROW"] = "best"
-    app.launchEnvironment["SOCIAL"] = "accounts"
-    for port in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[port] = "1" }
-    app.launchArguments = ["-home.mode", "kubb", "-pitch.handTaught", "YES", "-pitch.finishedGame", "YES", "-AppleLanguages", "(en)"]
-    app.launch()
-    XCTAssertTrue(app.buttons["look-practice"].appears(within: 15))
-    app.buttons["look-practice"].tap()
-    XCTAssertTrue(app.buttons["throw-button"].appears(within: 15))
+    let app = practice()
     for baton in 1...2 { XCTAssertTrue(app.throwBaton(within: 40), "baton \(baton) left the hand") }
     save("backyard-thrown")
   }

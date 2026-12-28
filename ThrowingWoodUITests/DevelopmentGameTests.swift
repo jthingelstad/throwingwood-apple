@@ -171,7 +171,8 @@ import XCTest
     let friend = app.buttons["look-friend"]
     XCTAssertTrue(friend.waitForExistence(timeout: 16))
     friend.tap()
-    XCTAssertTrue(app.buttons["make-pitch-go"].waitForExistence(timeout: 10))
+    // hosting needs an account, so a guest is asked to sign in, and is not taught to throw
+    XCTAssertTrue(app.buttons["make-pitch-sign-in"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.buttons["hand.skipLesson"].exists)
   }
 

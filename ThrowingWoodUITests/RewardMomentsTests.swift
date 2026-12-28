@@ -44,9 +44,11 @@ import XCTest
       }
       let now = Int(Date().timeIntervalSince1970 * 1000)
       if line.hasPrefix("POST /api/game ") { return #"{"ok":true,"id":"g1"}"# }
-      if line.hasPrefix("GET /api/account/games?variant=power"), played {
-        return #"{"games":[{"id":"g1","variant":"power","over":true,"at":\#(now),"won":false,"checked":true,"chips":20,"badges":[{"id":"firstSwing","level":"beginner"},{"id":"combo","level":"club"}]}]}"#
-      }
+      let lost =
+        #"{"id":"g1","variant":"power","over":true,"at":\#(now),"won":false,"checked":true,"chips":20,"badges":[{"id":"firstSwing","level":"beginner"},{"id":"combo","level":"club"}]}"#
+      if line.hasPrefix("GET /api/account/games?variant=power"), played { return #"{"games":[\#(lost)]}"# }
+      // the one game an end card waits for
+      if line.hasPrefix("POST /api/account/games/match "), played { return #"{"game":\#(lost)}"# }
       if line.hasPrefix("GET /api/account/badges?variant=any") {
         return """
           {"groups":[{"id":"power","name":"Power Kubb"}],"badges":[
@@ -188,9 +190,8 @@ import XCTest
     let asked = app.textFields["signin-email"]
     XCTAssertFalse(asked.waitForExistence(timeout: 6), "signed in already")
     save("alert-cold")
-    // the setup card writes the mode's name in capitals
-    XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Baseball Kubb'")).firstMatch.exists, "the mode's own screen")
-    XCTAssertTrue(any(app, "hand.exit").exists, "the mode's own screen")
+    // every pitch is one connection, whatever is played there; nothing answers it here
+    XCTAssertTrue(app.staticTexts["Joining the pitch…"].exists || app.staticTexts["Can't reach the server"].exists, "the pitch")
     XCTAssertFalse(any(app, "hand.makeProfile").exists)
     // the setup card is modal, and so counts as an alert itself
     XCTAssertFalse(app.alerts["Error"].exists || app.buttons["OK"].exists, "no error over it")

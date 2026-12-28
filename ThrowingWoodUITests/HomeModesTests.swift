@@ -19,7 +19,10 @@ import XCTest
     if let text { app.launchArguments += ["-UIPreferredContentSizeCategoryName", text] }
     app.launchEnvironment["SOCIAL"] = "accounts"
     app.launchEnvironment["HOME_MODE"] = mode
-    app.launchEnvironment["MODE_SAVES_REVIEW"] = new ? UUID().uuidString : nil
+    // no game an earlier test left, of a mode or of Kubb, here or on a pitch
+    app.launchArguments += ["-pitch.onlineGames", ""]
+    app.launchEnvironment["MODE_SAVES_REVIEW"] = UUID().uuidString
+    app.launchEnvironment["KEPT_MATCH_REVIEW"] = UUID().uuidString
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()
     HomeAccountChipTests.pastTheOpening(app)
