@@ -24,6 +24,7 @@ import "core/match"
 import "core/cards"
 import "core/save"
 import "core/autothrow"
+import "core/carrycache"
 import "core/wind"
 import "core/raising"
 import "core/frame"
@@ -121,6 +122,7 @@ function session.useTune(name)
 	local t = tw.tune and tw.tune[name]
 	assert(t, "no tune " .. name)
 	t.apply()
+	tw.flight.speedForCarry = tw.carrycache.session(tw.flight)
 	tw.web.tune = t
 	session.tuneName = name
 	return name
@@ -297,7 +299,10 @@ local function throwProblem(a)
 end
 session.throwProblem = throwProblem
 
-session.fnv = tw.web.fnv
+do
+	local native = rawget(_G, "kubbPhysics")
+	session.fnv = (native and native.fnv) or tw.web.fnv
+end
 
 local function viewPose(side, p)
 	if not p then return nil end
@@ -375,7 +380,7 @@ local function modeOptions(o)
 	local first = def.scenes[1]
 	if first then checkScene(o.scene, def.id) end
 	c.scene, c.surface, c.set = scenes.resolve(first and (o.scene or first.id) or scenes.DEFAULT, surfaceOf(o.surface), o.set)
-	if def.togo then c.togo = true else c.togo, c.togoBlind = nil, nil end
+	if def.togo then c.togo = true else c.togo, c.togoBlind, c.togoTogether = nil, nil, nil end
 	-- (4.1.4: a race of lanes lists its players itself; `seats` is its pitch's)
 	local seats = def.pitch and 1 or def.seats
 	for _, side in ipairs { "A", "B" } do
@@ -557,6 +562,8 @@ local function matchOptions(o)
 	-- commits to its baton, then reveals it. Kept only with the throw to go on and asked
 	-- for (a shared pitch's host asks), so every other match has the start it always had
 	if out.togo and o.togoBlind == true then out.togoBlind = true end
+	-- (4.3.0) both sides swing at once, after a count (docs/SESSION.md "The throw to go together")
+	if out.togo and o.togoTogether == true then out.togoTogether, out.togoBlind = true, nil end
 	return out
 end
 -- (session/namecheck reads a replay's setup through it, on a copy: matchOptions fills in
@@ -1820,7 +1827,13 @@ function Session:frame(inp)
 		if at then action.at = at end
 		-- the actor runs the action exactly as every other browser will: through JSON
 		action = json.decode(json.encode(action))
-		if togoPhase and self.opts.togoBlind then
+		if togoPhase and self.opts.togoTogether then
+			-- (4.3.0) the action is the client's to send, or with nobody to send it to, to apply: it
+			-- counts once it comes back, so no side sees the other's early
+			self.togoHeld = action
+			out.action = action
+			self:togoPrepare()
+		elseif togoPhase and self.opts.togoBlind then
 			-- (1.5.0) a blind throw to go: the baton is held, not sent; togoSeal { salt }
 			-- makes its commitment (the action to send) and its reveal
 			self.togoHeld = action
@@ -1964,6 +1977,7 @@ end
 
 function Session:applyOther(a, t)
 	if t == "togo" then return self:applyTogo(a) end
+	if t == "togoMiss" then return self:applyTogoMiss(a) end
 	if t == "togoCommit" then return self:applyTogoCommit(a) end
 	if t == "togoReveal" then return self:applyTogoReveal(a) end
 	if t == "togoRetract" then return self:applyTogoRetract(a) end
@@ -2103,15 +2117,15 @@ end
 -- Session:frame would have made (cpuAction) applied as any action is (applyThrow), so the
 -- match ends exactly as a watched one does, throw for throw and hash for hash. Only
 -- where this client throws for the computer (control.cpu). o = { at? } (a host's stamp
--- for every action it makes). Returns { steps = [{ a, h, seq, side, text, short, ruling,
--- recording? }], need, view }: each step's action and the hash after it (a log's entry,
+-- for every action it makes; most: at most this many steps, 4.2.0). Returns { steps = [{ a, h, seq, side, text, short, ruling,
+-- seconds, recording? }], need, view }: each step's action and the hash after it (a log's entry,
 -- docs/SESSION.md "Replay"), what it did, and, with o.recordings, its recording; then the
 -- need and the view as they stand (a person's throw, a raise by hand, or the end).
 function Session:cpuPlay(o)
 	o = o or {}
 	local steps = {}
 	local acts = 0 -- a mode's actions since the last throw
-	while self.control.cpu and cpuNext(self) do
+	while self.control.cpu and cpuNext(self) and not (o.most and #steps >= o.most) do
 		tw.web.slice.point() -- (1.7.0) a sliced cpuPlay may stop between throws
 		local side = self.setup and self.setup.side or modeWait(self)
 		local a = self:cpuAction(o.at)
@@ -2126,7 +2140,8 @@ function Session:cpuPlay(o)
 		acts = 0
 		local rec = self:applyThrow(a)
 		local st = { a = a, h = self:hash(), seq = a.seq, side = side, text = self.m.text,
-			short = self.m.text and session.short(self.m.text) or nil, ruling = rec.result.ruling }
+			short = self.m.text and session.short(self.m.text) or nil, ruling = rec.result.ruling,
+			seconds = rec.duration }
 		if o.recordings then st.recording = rec end
 		steps[#steps + 1] = st
 		::continue::

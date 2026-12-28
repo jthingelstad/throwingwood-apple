@@ -1,5 +1,7 @@
 {
   "ADVANTAGE LINE {0} M": {"sv": "FRAMFLYTTAD LINJE {0} M", "de": "VORDERLINIE {0} M", "es": "LÍNEA ADELANTADA {0} M", "da": "FREMRYKNINGSLINJE {0} M", "fr": "LIGNE AVANCÉE {0} M", "nl": "VOORSTE WERPLIJN {0} M"},
+  "Crack in {0}": {"sv": "Spricka om {0}", "de": "Riss in {0}", "es": "Grieta en {0}", "da": "Revne om {0}", "fr": "Fissure dans {0}", "nl": "Barst over {0}"},
+  "Kubb in {0}": {"sv": "Kubb om {0}", "de": "Kubb in {0}", "es": "Kubb en {0}", "da": "Kubb om {0}", "fr": "Kubb dans {0}", "nl": "Kubb over {0}"},
   "LANDING {0}": {"sv": "LANDAR {0}", "de": "LANDUNG {0}", "es": "CAÍDA {0}", "da": "LANDER {0}", "fr": "CHUTE À {0}", "nl": "LANDING {0}"},
   "Place {0}.": {"sv": "Placera {0}.", "de": "Platziere {0}.", "es": "Coloca {0}.", "da": "Placer {0}.", "fr": "Place {0}.", "nl": "Plaats {0}."},
   "Waiting for {0} to start": {"sv": "Väntar på att {0} ska starta", "de": "Warte, bis {0} startet", "es": "Esperando a que empiece {0}", "da": "Venter på, at {0} starter", "fr": "On attend que {0} commence", "nl": "Wachten tot {0} start"},

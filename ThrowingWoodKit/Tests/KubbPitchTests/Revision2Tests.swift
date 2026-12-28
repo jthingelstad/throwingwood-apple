@@ -253,7 +253,7 @@ import Testing
     b = try await player(fake, "Someone_New", identities: keptB)
     defer { b.close() }
     try await eventually { b.state == .match && b.sequence == made }
-    #expect(b.pitch.you == "Member_B1" && b.pitch.lastLog?.acts.count == made)
+    #expect(b.pitch.you == "Member_B1" && b.pitch.lastLog == nil, "the pitch's match is the match: no log of it")
     #expect(!b.partWay && b.outOfStep == nil && b.adoptions == 1)
     #expect(try hash(b) == hash(a))
     // and plays on
@@ -268,8 +268,8 @@ import Testing
     #expect(made == 6 && b.state == .match)
   }
 
-  /// A watcher arriving mid-match gets the log too: it watches a match it has checked.
-  @Test func aWatcherArrivingMidMatchChecksItFromTheLog() async throws {
+  /// A watcher arriving mid-match has the pitch's match as it is, bots' throws and all.
+  @Test func aWatcherArrivingMidMatchHasThePitchsMatch() async throws {
     let fake = FakePitch()
     let a = try await player(fake, "Member_A1")
     defer { a.close() }
@@ -277,13 +277,15 @@ import Testing
     _ = try await a.reduce("setOptions", fields: [("options", .object([("raising", .string("auto"))]))])
     #expect(try await a.start(seed: 1001, at: startAt))
     for _ in 0..<2 {
+      try await eventually { a.mayAct }
       let action = try #require(try honestThrow(a))
-      #expect(try await a.take(action, computer: try JSONNode.parse(a.need)["cpu"]?.bool == true))
+      #expect(try await a.take(action))
       try await eventually { a.outstanding.isEmpty }
     }
+    #expect(fake.match!.acts.contains { $0.srv } && fake.links.allSatisfy { $0.sent("act").count == 2 }, "the pitch threw for the bot")
     let o = try await player(fake, "Watcher_01", observing: true)
     defer { o.close() }
-    try await eventually { o.state == .match && o.sequence == 2 }
+    try await eventually { o.state == .match && o.sequence == a.sequence && a.mayAct }
     #expect(try !o.partWay && o.outOfStep == nil && hash(o) == hash(a))
   }
 
@@ -291,6 +293,7 @@ import Testing
   /// again shortly, and the log that comes then is used.
   @Test func aLogNotSentNowIsAskedForAgain() async throws {
     let fake = FakePitch()
+    fake.plays = false  // the apps play it between them, and hold it against its log
     let a = try await player(fake, "Member_A1")
     defer { a.close() }
     try await a.joinTeam("A")
@@ -309,6 +312,7 @@ import Testing
   /// A log that does not make the head: the head is not taken.
   @Test func aHeadTheLogDoesNotMakeIsNotTaken() async throws {
     let fake = FakePitch()
+    fake.plays = false  // the apps play it between them, and hold it against its log
     let a = try await player(fake, "Member_A1")
     defer { a.close() }
     try await a.joinTeam("A")

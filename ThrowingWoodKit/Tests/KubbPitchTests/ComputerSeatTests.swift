@@ -136,6 +136,7 @@ import Testing
   /// controllers in step, hash for hash, every action stamped on the start's clock.
   @Test func twoVersusTwoWithAComputerPartnerEachSidePlaysInStep() async throws {
     let fake = FakePitch()
+    fake.botsThrow = false
     let host = try await player(fake, "Member_H1")
     let guest = try await player(fake, "Member_G1")
     defer {
@@ -167,8 +168,8 @@ import Testing
     let players = try #require(host.match?["players"])
     #expect(players["A"]?.items.map { $0["id"]?.string } == ["Member_H1", partnerA])
     #expect(players["B"]?.items.last?["cpu"]?.bool == true && players["B"]?.items.last?["level"]?.string == "pro")
-    // the host runs the computers; the guest never does
-    #expect(try JSONNode.parse(host.control)["cpu"]?.bool == true)
+    // the pitch runs the bots, no phone does
+    #expect(try JSONNode.parse(host.control)["cpu"]?.bool == false)
     #expect(try JSONNode.parse(guest.control)["cpu"]?.bool == false)
 
     let clock = MatchClock.Start(try JSONNode.parse(Self.stampedStart.text))
@@ -182,19 +183,11 @@ import Testing
       if n["kind"]?.string == "over" { break }
       if (try JSONNode.parse(host.need)["turn"]?.int ?? 0) > 4 { break }
       if n["cpu"]?.bool == true {
-        // a computer player's throw: the host's engine makes it in its frames
+        // a bot's throw: the pitch makes it
         #expect(!host.mayAct && !guest.mayAct)
         throwers.insert(n["setup"]?["thrower"]?["key"]?.string ?? "")
         #expect(n["setup"]?["thrower"]?["cpu"]?.bool == true)
-        var released = false
-        for _ in 0..<2000 {
-          let input = MatchClock.adding(at, to: #"{"dt":0.05}"#)
-          if let out = try await host.frame(JSONText(input)), try JSONNode.parse(out)["action"] != nil {
-            released = true
-            break
-          }
-        }
-        try #require(released)
+        fake.botThrows()
         cpuThrows += 1
       } else {
         let actor = host.mayAct ? host : guest.mayAct ? guest : nil
@@ -224,10 +217,10 @@ import Testing
     #expect(made >= 20 && cpuThrows >= 4 && personThrows >= 4)
     // all four throw: both people and both partners
     #expect(throwers.isSuperset(of: ["Member_H1", "Member_G1", partnerA, partnerB]))
-    // every computer throw went from the host, every action carries the stamp
+    // the pitch made every bot's throw; every person's carries the stamp
     let acts = try #require(fake.match?.acts)
-    #expect(acts.count == made)
-    for a in acts {
+    #expect(acts.count == made && acts.filter(\.srv).count == cpuThrows)
+    for a in acts where !a.srv {
       let node = try JSONNode.parse(a.a)
       #expect(node["at"]?["min"]?.int == 9, "\(node["type"]?.string ?? "")")
     }

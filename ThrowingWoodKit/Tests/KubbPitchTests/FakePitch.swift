@@ -1,4 +1,5 @@
 import Foundation
+import KubbEngine
 
 @testable import KubbPitch
 
@@ -117,6 +118,21 @@ import Foundation
     let c: String?
     /// A race's: which one of its lane's it is.
     var k: Int? = nil
+    /// A match the pitch plays: the lane it is in and what everyone is told of that, and
+    /// whether the pitch did it by itself. A race's has a hash only when it is the last.
+    var lane: String? = nil
+    var told: [(String, JS)] = []
+    var srv = false
+    var hashed = true
+  }
+  /// The throw to go both sides swing at once (PROTOCOL.md section 5c).
+  struct Togo {
+    var round: Int
+    var sides: [String]
+    var count: Int
+    var ready: Int
+    var at: Int? = nil
+    var held: [(id: String, m: String, a: JSONText, side: String, h: String, srv: Bool)] = []
   }
   struct Match {
     var n: Int
@@ -132,6 +148,12 @@ import Foundation
     var start: String? = nil
     /// Every member who has been host during the match, in order.
     var hosts: [String] = []
+    /// The pitch's own engine with the match in it, when the pitch plays it.
+    var game: ServerGame? = nil
+    /// Who throws for each side, or has each lane.
+    var seats: [String: [String]] = [:]
+    var lanes: JSONText? = nil
+    var togo: Togo? = nil
   }
 
   let code: String
@@ -151,6 +173,16 @@ import Foundation
   /// The api made it as a Quick Pitch.
   var quick = false
   var now = 1_795_280_000_000
+  /// The pitch plays the matches of an engine that can be (4.2 on), as the live one does.
+  /// False: the apps play them between them, as a pitch before server 77 has it.
+  var plays = true
+  /// The bots throw as soon as it is their turn. False: each waits for `botThrows()`, for a
+  /// test that looks at a bot's turn, which the live pitch gives a second or two.
+  var botsThrow = true
+  /// Somebody away this long is out of a race, and waited for no longer.
+  var awayMs = 30_000
+  private var wall: TimeInterval?
+  private var playing: Task<Void, Never>?
   var resumeMax = 64
   /// The next `act` is refused with this reason whatever it is.
   var refuseNext: String?
@@ -224,6 +256,7 @@ import Foundation
   func dropAll() { for l in live { l.drop() } }
 
   private func tick() -> Int {
+    run()
     now += 5
     return now
   }
@@ -263,23 +296,29 @@ import Foundation
       ("t", .string("act")), ("m", .string(r.m)), ("s", .int(r.s)), ("ts", .int(r.ts)),
       ("id", .string(r.id)), ("n", .int(n)), ("seq", .int(r.seq)), ("a", .raw(r.a)), ("h", .string(r.h)),
     ]
+    if !r.hashed { f.removeAll { $0.0 == "h" } }
     if r.over { f.append(("over", .bool(true))) }
     if let k = r.k { f.append(("k", .int(k))) }
-    return .object(f)
+    if let lane = r.lane { f.append(("lane", .string(lane))) }
+    if r.srv { f.append(("srv", .bool(true))) }
+    return .object(f + r.told)
   }
   func matchView(n: Int?, seq: Int?, full force: Bool = false) -> JS {
     guard let M = match else { return .null }
     var f: [(String, JS)] = [("n", .int(M.n)), ("seq", .int(M.seq)), ("h", .string(M.h)), ("over", .bool(M.over))]
-    if !force, n == M.n, let seq, seq >= 0, seq <= M.seq, M.seq - seq <= resumeMax {
+    if M.game != nil { f.append(("served", .bool(true))) }
+    if let togo = M.togo { f.append(("togo", .object(view(togo)))) }
+    if let lanes = M.lanes { f.append(("lanes", .raw(lanes))) }
+    if !force, M.lanes == nil, n == M.n, let seq, seq >= 0, seq <= M.seq, M.seq - seq <= resumeMax {
       f += [("full", .bool(false)), ("acts", .array(M.acts.filter { $0.seq > seq }.map { relay(M.n, $0) }))]
-      if !withholdsLog { f.append(("hosts", .array(M.hosts.map(JS.string)))) }
+      if !withholdsLog, M.game == nil { f.append(("hosts", .array(M.hosts.map(JS.string)))) }
     } else {
       f += [
         ("full", .bool(true)), ("at", .int(M.at)), ("h0", .string(M.h0)), ("meta", .raw(M.meta)),
         ("snap", .string(M.snap)),
       ]
       if let claimAt { f.append(("claim", .int(claimAt))) }
-      if !withholdsLog {
+      if !withholdsLog, M.game == nil {
         if logBusy > 0 {
           logBusy -= 1
           f.append(("log", .null))
@@ -371,14 +410,25 @@ import Foundation
       let h = msg["h"]!.string!
       let snap = msg["snap"]!.string!
       match = Match(n: n, meta: msg["meta"]?.raw ?? JSONText("{}"), h0: h, at: now, h: h, snap: snap, start: snap, hosts: [id])
+      wall = nil
+      if plays, Engine.playsServed(msg["meta"]?["engine"]?.string) {
+        // (the match is counted from the stamp its `start` goes out with)
+        match!.at = now + 5
+        guard begin(msg) else {
+          match = nil
+          return error(link, "bad-message", re: "start", id: msg["id"])
+        }
+      }
+      var more: [(String, JS)] = match?.game == nil ? [] : [("served", .bool(true))]
+      if let lanes = match?.lanes { more.append(("lanes", .raw(lanes))) }
       let (s, ts) = stamp()
       broadcast(
         .object([
           ("t", .string("start")), ("m", .string(id)), ("v", .int(v)), ("by", .string(id)), ("doc", .raw(doc)),
           ("n", .int(n)), ("h", .string(h)), ("snap", .string(snap)), ("meta", .raw(match!.meta)),
           ("s", .int(s)), ("ts", .int(ts)),
-        ]), except: link)
-      link.push(.object([("t", .string("ok")), ("re", .string("start")), ("id", .raw(msg["id"]!.raw)), ("v", .int(v)), ("n", .int(n)), ("s", .int(s)), ("ts", .int(ts))]))
+        ] + more), except: link)
+      link.push(.object([("t", .string("ok")), ("re", .string("start")), ("id", .raw(msg["id"]!.raw)), ("v", .int(v)), ("n", .int(n)), ("s", .int(s)), ("ts", .int(ts))] + more))
     case "act": act(link, id, msg)
     case "end": laneEnd(link, id, msg)
     case "cast":
@@ -677,6 +727,7 @@ import Foundation
   }
 
   private func act(_ link: Link, _ who: String, _ msg: JSONNode) {
+    if match?.game != nil, msg["n"]?.int == match?.n { return servedAct(link, who, msg) }
     if msg["lane"] != nil { return laneAct(link, who, msg) }
     guard let id = msg["id"]?.string, let n = msg["n"]?.int, let seq = msg["seq"]?.int, let a = msg["a"],
       let h = msg["h"]?.string, let snap = msg["snap"]?.string
@@ -745,5 +796,208 @@ import Foundation
     members[id]!.since = now
     let (s, ts) = stamp()
     broadcast(.object([("t", .string("member")), ("member", view(id, members[id]!)), ("host", host.map(JS.string) ?? .null), ("s", .int(s)), ("ts", .int(ts))]))
+  }
+
+  // MARK: A match the pitch plays (the web's core.ts, section 5c)
+
+  /// Real time passes on a pitch that plays a match: races and counts are by its clock.
+  private func run() {
+    guard match?.game != nil, match?.over == false else { return wall = nil }
+    let at = ProcessInfo.processInfo.systemUptime
+    if let wall { now += Int(((at - wall) * 1000).rounded()) }
+    wall = at
+  }
+
+  private func begin(_ msg: JSONNode) -> Bool {
+    guard let M = match, let game = try? ServerGame(snap: M.snap, at: M.at, now: now, first: true) else { return false }
+    match!.game = game
+    for (side, list) in msg["meta"]?["players"]?.members ?? [] {
+      match!.seats[side] = list.items.filter { $0["cpu"]?.bool != true }.compactMap { $0["id"]?.string }
+    }
+    if game.race { match!.lanes = msg["lanes"]?.raw ?? JSONText("{}") }
+    match!.togo = togo(game, ready: now)
+    playing?.cancel()
+    playing = Task { [weak self] in
+      while !Task.isCancelled, let self, self.match?.game === game, !game.over {
+        self.serveDue()
+        try? await Task.sleep(for: .milliseconds(4))
+      }
+    }
+    return true
+  }
+
+  private func togo(_ game: ServerGame, ready: Int) -> Togo? {
+    guard let t = try? game.togo() else { return nil }
+    return Togo(round: t.round, sides: t.owe, count: t.count, ready: ready)
+  }
+  private func view(_ togo: Togo) -> [(String, JS)] {
+    [("round", .int(togo.round)), ("at", togo.at.map(JS.int) ?? .null), ("held", .array(togo.held.map { .string($0.side) }))]
+  }
+  private func tellTogo() {
+    guard let M = match, let togo = M.togo else { return }
+    let (s, ts) = stamp()
+    broadcast(.object([("t", .string("togo")), ("n", .int(M.n))] + view(togo) + [("s", .int(s)), ("ts", .int(ts))]))
+  }
+  /// When the last of these went, or nil while one of them is here.
+  private func away(_ ids: [String]) -> Int? {
+    guard !ids.contains(where: { members[$0]?.link != nil }) else { return nil }
+    return ids.compactMap { members[$0]?.since }.max() ?? match?.at
+  }
+
+  /// All that is due by itself.
+  func serveDue() {
+    run()
+    guard let M = match, let game = M.game, !M.over else { return }
+    if let togo = M.togo { return count(M, game, togo) }
+    if game.race {
+      for (lane, ids) in M.seats where !ids.isEmpty {
+        guard let since = away(ids), now >= max(M.at, since) + awayMs else { continue }
+        match!.seats[lane] = []
+        if let out = try? game.gone(lane, now: now) { commit(game, out) }
+      }
+    }
+    if !botsThrow, !game.race { return }
+    if let out = try? game.serve(now) { commit(game, out) }
+  }
+
+  /// The bot whose turn it is throws.
+  func botThrows() {
+    guard let game = match?.game else { return }
+    now += 10_000
+    if let out = try? game.serve(now) { commit(game, out) }
+  }
+
+  /// The count of a throw to go: once every side is here, and not for longer than
+  /// `awayMs` for one that is not. Whoever sends nothing misses.
+  private func count(_ M: Match, _ game: ServerGame, _ togo: Togo) {
+    func has(_ side: String) -> Bool { match?.togo?.held.contains { $0.side == side } == true }
+    let last = togo.sides.filter { !has($0) }.compactMap { away(M.seats[$0] ?? []) }.max()
+    let waits = last.map { now < $0 + awayMs } == true
+    if let at = togo.at {
+      if now < at, waits {
+        match!.togo!.at = nil
+        tellTogo()
+      } else if now >= at + 8000 {
+        for side in togo.sides where !has(side) {
+          let m = M.hosts.last!
+          let a = JS.object([("type", .string("togoMiss")), ("side", .string(side)), ("round", .int(togo.round))])
+          guard let node = try? JSONNode.parse(a.ascii),
+            (try? game.act(node, from: m, host: m, players: nil, now: now))?.ok == true else { continue }
+          hold(game, id: "srv-\(M.n)-togo-\(togo.round)-\(side)", m: m, a: node.raw, side: side, srv: true)
+        }
+      }
+    } else if !waits {
+      match!.togo!.at = max(now, togo.ready) + togo.count
+      tellTogo()
+    }
+  }
+
+  private func hold(_ game: ServerGame, id: String, m: String, a: JSONText, side: String, srv: Bool = false) {
+    match!.togo!.held.append((id, m, a, side, (try? game.engine.hash()) ?? "", srv))
+    if match!.togo!.held.count < match!.togo!.sides.count { tellTogo() } else { commit(game, []) }
+  }
+
+  /// What was just played, into the log and out to everyone, held batons first.
+  @discardableResult private func commit(
+    _ game: ServerGame, _ more: [ServerGame.Played], by: (id: String, m: String, link: Link)? = nil,
+    c: String? = nil
+  ) -> Act? {
+    guard let M = match else { return nil }
+    let on = M.togo != nil && (try? game.togo())?.round == M.togo?.round
+    let held = on ? [] : M.togo?.held ?? []
+    let played = held.map { ServerGame.Played(a: $0.a) } + more
+    guard !played.isEmpty else { return nil }
+    if on, !M.togo!.held.isEmpty { try? game.rewind(M.snap, more.map(\.a)) }
+    guard let head = try? game.engine.snapshotWithHash() else { return nil }
+    var last: Act?
+    for (i, p) in played.enumerated() {
+      let end = i == played.count - 1
+      let kept = i < held.count ? held[i] : nil
+      let mine = kept == nil && end ? by : nil
+      let seq = match!.seq + 1
+      let (s, ts) = stamp()
+      var r = Act(
+        id: kept?.id ?? mine?.id ?? "srv-\(M.n)-\(seq)", m: kept?.m ?? mine?.m ?? M.hosts.last!, seq: seq, a: p.a,
+        h: kept?.h ?? head.hash, s: s, ts: ts, over: end && game.over, c: mine == nil ? nil : c)
+      if let lane = p.lane {
+        r.lane = lane
+        r.k = match!.acts.filter { $0.lane == lane }.count + 1
+        r.told = p.told
+        r.hashed = r.over
+      }
+      r.srv = kept?.srv ?? (mine == nil)
+      match!.acts.append(r)
+      match!.seq = seq
+      broadcast(relay(M.n, r), except: game.race ? nil : mine?.link)
+      last = r
+    }
+    match!.h = head.hash
+    match!.snap = head.snap
+    match!.over = game.over
+    if on {
+      for i in match!.togo!.held.indices {
+        try? game.again(match!.togo!.held[i].a)
+        match!.togo!.held[i].h = (try? game.engine.hash()) ?? ""
+      }
+    } else {
+      match!.togo = game.over ? nil : togo(game, ready: now)
+    }
+    return last
+  }
+
+  private func servedAct(_ link: Link, _ who: String, _ msg: JSONNode) {
+    run()
+    guard let M = match, let game = M.game, let id = msg["id"]?.string, let a = msg["a"], !id.hasPrefix("srv-")
+    else { return error(link, "bad-message", re: "act", id: msg["id"]) }
+    func done(_ r: Act, _ more: [(String, JS)]) {
+      var f: [(String, JS)] = [
+        ("t", .string("ok")), ("re", .string("act")), ("id", .string(id)), ("n", .int(M.n)), ("seq", .int(r.seq)),
+      ]
+      if r.hashed { f.append(("h", .string(r.h))) }
+      if let lane = r.lane, let k = r.k { f += [("lane", .string(lane)), ("k", .int(k))] }
+      link.push(.object(f + more))
+    }
+    let holds: [(String, JS)] = [
+      ("t", .string("ok")), ("re", .string("act")), ("id", .string(id)), ("n", .int(M.n)), ("held", .bool(true)),
+    ]
+    if let r = M.acts.first(where: { $0.id == id }) {
+      return done(r, [("s", .int(r.s)), ("ts", .int(r.ts)), ("dup", .bool(true))])
+    }
+    if M.togo?.held.contains(where: { $0.id == id }) == true {
+      return link.push(.object(holds + [("dup", .bool(true))]))
+    }
+    func refuse(_ why: String, _ more: [(String, JS)] = []) {
+      var f: [(String, JS)] = [("t", .string("refused")), ("id", .string(id)), ("n", .int(M.n))]
+      if let seq = msg["seq"]?.int { f.append(("seq", .int(seq))) }
+      let head = JS.object([("n", .int(M.n)), ("seq", .int(M.seq)), ("h", .string(M.h)), ("over", .bool(M.over))])
+      link.push(.object(f + [("why", .string(why)), ("head", head)] + more))
+    }
+    let type = a["type"]?.string ?? ""
+    let toGo = type.hasPrefix("togo")
+    let anywhere = game.race || toGo || type == "resign"
+    let plays = M.seats.values.contains { $0.contains(who) }
+    let why = refuseNext ?? (M.over ? "over" : !plays && who != host ? "sender"
+      : !anywhere && msg["seq"]?.int != M.seq + 1 ? "seq" : nil)
+    refuseNext = nil
+    if let why { return refuse(why) }
+    var from = who
+    if msg["claim"]?.bool == true, let gone = M.seats.first(where: { !$0.value.contains(who) })?.value.first { from = gone }
+    let side = toGo ? a["side"]?.string : (try? game.need())?["side"]?.string
+    let stands = who == host && side.map { away(M.seats[$0] ?? []) != nil } == true
+    let players = (try? JSONNode.parse(doc))?["match"]?["players"]
+    guard let answer = try? game.act(a, from: from, host: stands ? who : nil, players: players, now: now)
+    else { return refuse("engine") }
+    if answer.ok, toGo, M.togo != nil {
+      hold(game, id: id, m: from, a: a.raw, side: side ?? "")
+      if let r = match!.acts.first(where: { $0.id == id }) { return done(r, [("s", .int(r.s)), ("ts", .int(r.ts))]) }
+      return link.push(.object(holds))
+    }
+    let r = commit(game, answer.acts, by: answer.ok ? (id, from, link) : nil, c: msg["c"]?.string)
+    guard answer.ok, let r else {
+      var more: [(String, JS)] = answer.why.map { [("because", .string($0))] } ?? []
+      if let lane = answer.lane, let state = answer.state { more += [("lane", .string(lane)), ("state", .raw(state))] }
+      return refuse(answer.refused ?? "engine", more)
+    }
+    done(r, game.race ? [] : [("s", .int(r.s)), ("ts", .int(r.ts))])
   }
 }

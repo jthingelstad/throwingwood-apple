@@ -16,17 +16,6 @@ import Testing
     try body(defaults, dir)
   }
 
-  /// The three presses of a throw. The clock's time after it.
-  private func stroke(_ game: HandGame, _ now: Double) throws -> Double {
-    let dial = try #require(game.board.dial.timing)
-    let p = now + dial.back / dial.descent, end = p + (dial.back + dial.stop) / dial.sweep
-    for t in [now, p, end] {
-      try game.down(.space, at: t)
-      game.up(.space)
-    }
-    return end
-  }
-
   /// A game with throws of both sides, given up by the player if it is not over by then.
   private func played(_ game: HandGame, _ mode: HandGame.Mode, throwing: Bool, throwsMade: Int) throws -> FinishedSoloMatch {
     try game.begin(.init(mode: mode, seed: 7))
@@ -37,7 +26,7 @@ import Testing
       if made >= throwsMade || mode.racing && now > (throwing ? 20 : 30) { break }
       if !mode.racing, game.board.playing { try game.board.skipPlayback() }
       if game.choosing { try game.bat(first: true) }
-      if throwing, game.canThrow, !game.swinging, !game.board.playing { now = try stroke(game, now); own += 1 }
+      if throwing, game.canThrow, !game.swinging, !game.board.playing { now = try game.stroke(from: now); own += 1 }
       now += 0.05
       try game.tick(dt: 0.05, at: now)
     }

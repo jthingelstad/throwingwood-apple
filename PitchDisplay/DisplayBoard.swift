@@ -17,7 +17,7 @@ struct DisplayBoard: UIViewRepresentable {
   /// Toppling the king (KingMoment, web 3.1.29): the picture shakes, KING! over it (the
   /// pitch's live throws, not the instant replay).
   private var king = KingMoment.Clock()
-  private let kingWord = KingWordView()
+  private let kingWord = KingWordView(), togoCount = TogoCountView()
   /// The ink-and-paper scenes draw sharp at 1x on a TV, which scales the 1080p picture up;
   /// an iPad draws at its screen's scale, at most 2, as the iPhone app's board does.
   static func scale(_ window: UIWindow?) -> CGFloat {
@@ -33,6 +33,7 @@ struct DisplayBoard: UIViewRepresentable {
     contentScaleFactor = Self.scale(nil)
     isUserInteractionEnabled = false
     addSubview(kingWord)
+    addSubview(togoCount)
     PitchLayer.host(self) { [weak self] in self?.paint($0) }
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -56,11 +57,17 @@ struct DisplayBoard: UIViewRepresentable {
     let now = CACurrentMediaTime()
     guard let board = model.online?.board else {
       kingWord.show(nil, in: bounds.size, skin: .day)
+      togoCount.show(nil, in: bounds.size, calm: true, skin: .day)
       return false
     }
     // the count moves on under the instant replay too, but nothing plays there
     king.sync(count: board.kingMoments, now: now, visible: window != nil && model.replay == nil)
     let shown = model.replay == nil
+    // a watcher sees the count too
+    _ = try? board.togoStep(now: now, swinging: false, letDown: nil) { _ in false }
+    togoCount.show(
+      shown ? board.togo.shown : nil, in: bounds.size, scale: max(1, bounds.height / 720),
+      calm: UIAccessibility.isReduceMotionEnabled, skin: SceneSkin.of(board.scene.look))
     kingWord.show(
       shown ? king.word(now: now, reduced: UIAccessibility.isReduceMotionEnabled) : nil, in: bounds.size,
       skin: SceneSkin.of(board.scene.look))

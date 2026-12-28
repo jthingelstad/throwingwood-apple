@@ -71,35 +71,25 @@ import Testing
     #expect(throws: PitchError.self) { try b.resign(at: nil) }
   }
 
-  /// The other player never makes their throw for first: after a week the one who waits may end it.
-  @Test func aWeekWithoutTheThrowForFirst() async throws {
-    let (a, b, fake) = try await match("baseball")
+  /// The other player never makes their throw: after a week the one who waits may end it.
+  @Test func aWeekWithoutAThrow() async throws {
+    let (a, b, fake) = try await match("power")
     defer { a.close(); b.close(); withExtendedLifetime(fake) {} }
-    #expect(try need(a)["kind"]?.string == "togo")
-    // A throws, sealed until B has thrown too
-    let e = try EngineShelf(appVersion: "0.0-test", catalog: .bundled).engine(a.engine.minor)
-    _ = try e.call("restore", json: a.engine.call("snapshot"))
-    _ = try e.call("setControl", json: a.control.text)
-    _ = try swing(e, whole: true)
-    let sealed = try JSONNode.parse(e.call("togoSeal", json: JS.object([("salt", .string(TogoSalt.fresh()))]).ascii))
-    let (commit, reveal) = (try #require(sealed["action"]).raw, try #require(sealed["reveal"]).raw)
-    #expect(try await a.take(commit, reveal: reveal))
-    try await soon { a.tick(); b.tick(); return a.sequence == 1 && b.sequence == 1 && a.outstanding.isEmpty }
-    #expect(a.recovery == nil)
+    try #require(a.mayAct && !b.mayAct)
+    #expect(b.recovery == nil)
     fake.claimAt = fake.now - 1
-    a.pitch.resync()
-    try await soon { a.tick(); return a.recovery != nil }
-    let prompt = try #require(a.recovery)
-    #expect(prompt == .overdue(n: 1, seq: 1, side: "B"))
-    #expect(b.recovery == nil, "the pitch told only the side that waits")
-    try a.recover(prompt, at: nil)
-    try await soon { a.tick(); b.tick(); return a.sequence == 2 && b.sequence == 2 && a.outstanding.isEmpty }
+    b.pitch.resync()
+    try await soon { b.tick(); return b.recovery != nil }
+    let prompt = try #require(b.recovery)
+    #expect(prompt == .overdue(n: 1, seq: 0, side: "A"))
+    #expect(a.recovery == nil, "the pitch told only the side that waits")
+    try b.recover(prompt, at: nil)
+    try await soon { a.tick(); b.tick(); return a.sequence == 1 && b.sequence == 1 && b.outstanding.isEmpty }
     let sent = try #require(fake.links.flatMap { $0.sent("act") }.last)
-    #expect(sent["claim"]?.bool == true)
-    #expect(sent["a"]?["side"]?.string == "B" && sent["a"]?["now"]?.bool == true)
+    #expect(sent["claim"]?.bool == true && sent["a"]?["side"]?.string == "A")
     for c in [a, b] {
       #expect(try need(c)["kind"]?.string == "over")
-      #expect(try need(c)["winner"]?["winner"]?.string == "A")
+      #expect(try need(c)["winner"]?["winner"]?.string == "B")
     }
   }
 

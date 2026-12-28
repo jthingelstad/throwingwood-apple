@@ -72,12 +72,24 @@ json.float = float
 
 local ESC = { ['"'] = '\\"', ["\\"] = "\\\\", ["\b"] = "\\b", ["\f"] = "\\f", ["\n"] = "\\n",
 	["\r"] = "\\r", ["\t"] = "\\t" }
+local function escape(c) return ESC[c] or fmt("\\u%04x", c:byte()) end
 local function str(s)
-	return '"' .. s:gsub('[%c"\\]', function(c) return ESC[c] or fmt("\\u%04x", c:byte()) end) .. '"'
+	return '"' .. s:gsub('[%c"\\]', escape) .. '"'
+end
+
+-- Only cache fixed, frequent snapshot keys. Arbitrary input cannot grow this table.
+local member = {}
+for key in ([[
+	x y id kind standing pose angle thrown where half established name z qz qy qx qw B A cpu players game
+	batons start level turn ey ex side ids set year v teams surface opts opening month min hour first day
+	variant rules lane taken splits sent open most landed landAt known hits got field down cracks clock
+	clears cancelled base seatAnchor king wind throws seed raising phase match engine scene
+]]):gmatch("%S+") do
+	member[key] = str(key) .. ":"
 end
 
 local encodeTo
-encodeTo = function(v, out, n, path)
+encodeTo = function(v, out, n, path, scratch, depth)
 	local t = type(v)
 	if v == nil or rawequal(v, NULL) then n = n + 1; out[n] = "null"
 	elseif t == "boolean" then n = n + 1; out[n] = v and "true" or "false"
@@ -89,13 +101,18 @@ encodeTo = function(v, out, n, path)
 		local mt = getmetatable(v)
 		if mt == RAW then n = n + 1; out[n] = v[1]; return n end
 		local len = #v
-		local keys = {}
-		for k in pairs(v) do keys[#keys + 1] = k end
+		-- Siblings can share a key list. A child still needs its own while
+		-- the parent iterates, and a shorter sibling must drop the old tail.
+		local keys = scratch[depth]
+		if not keys then keys = {}; scratch[depth] = keys end
+		local count = 0
+		for k in pairs(v) do count = count + 1; keys[count] = k end
+		for j = #keys, count + 1, -1 do keys[j] = nil end
 		if mt ~= OBJECT and (len > 0 and #keys == len or #keys == 0) then
 			n = n + 1; out[n] = "["
 			for i = 1, len do
 				if i > 1 then n = n + 1; out[n] = "," end
-				n = encodeTo(v[i], out, n, path)
+				n = encodeTo(v[i], out, n, path, scratch, depth + 1)
 			end
 			n = n + 1; out[n] = "]"
 		else
@@ -106,8 +123,8 @@ encodeTo = function(v, out, n, path)
 			n = n + 1; out[n] = "{"
 			for i, k in ipairs(keys) do
 				if i > 1 then n = n + 1; out[n] = "," end
-				n = n + 1; out[n] = str(k) .. ":"
-				n = encodeTo(v[k], out, n, path .. "." .. k)
+				n = n + 1; out[n] = member[k] or str(k) .. ":"
+				n = encodeTo(v[k], out, n, path .. "." .. k, scratch, depth + 1)
 			end
 			n = n + 1; out[n] = "}"
 		end
@@ -117,10 +134,20 @@ encodeTo = function(v, out, n, path)
 	return n
 end
 
+-- Lend one output buffer to the next call. Take it out of circulation
+-- first so a nested encode (e.g. from __pairs) or an error cannot reuse
+-- partial output. Keep only empty slots, and let oversized buffers go.
+local buffer
 function json.encode(v)
-	local out = {}
-	encodeTo(v, out, 0, "")
-	return concat(out)
+	local out = buffer or {}
+	buffer = nil
+	local n = encodeTo(v, out, 0, "", {}, 1)
+	local text = concat(out, "", 1, n)
+	if n <= 8192 then
+		for i = 1, n do out[i] = nil end
+		buffer = out
+	end
+	return text
 end
 
 -- ---------- decoding ----------
@@ -138,8 +165,11 @@ local value
 
 local function decodeString(s, i)
 	-- i is just after the opening quote
+	-- A plain key or value needs only one scan and no parts table.
+	local j = find(s, '["\\]', i)
+	if not j then fail(s, #s + 1, "unterminated string") end
+	if byte(s, j) == 34 then return sub(s, i, j - 1), j + 1 end
 	local parts, n = {}, 0
-	local j = i
 	while true do
 		local c = byte(s, j)
 		if not c then fail(s, j, "unterminated string") end

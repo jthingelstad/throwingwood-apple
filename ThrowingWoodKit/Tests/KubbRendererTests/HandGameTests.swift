@@ -12,7 +12,7 @@ import Testing
 
   // The production bundle never takes the web's private 4.0 preview. The
   // second run is enabled on a host with an exported tag, for parity work.
-  @Test func taggedBaseball() throws { try reference(catalog: .bundled, suffix: "-4.1") }
+  @Test func taggedBaseball() throws { try reference(catalog: .bundled, suffix: "-4.3") }
 
   @Test(.enabled(if: ProcessInfo.processInfo.environment["TW_BASEBALL_40_DIR"] != nil, "needs an engine exported by hand (TW_BASEBALL_40_DIR)"))
   func webPreviewBaseball() throws {
@@ -30,7 +30,7 @@ import Testing
     let hashes = pins["hashes"]?.items.compactMap(\.string) ?? log.compactMap { $0["h"]?.string }
     let shelf = try EngineShelf(appVersion: "test", catalog: catalog)
     let e = shelf.newest
-    #expect(e.engineVersion == pins["engine"]?.string)
+    #expect(Engine.majorMinor(e.engineVersion) == Engine.majorMinor(pins["engine"]?.string))
     func press(_ stroke: JSONNode) throws -> JSONNode? {
       let view = try JSONNode.parse(e.call("view"))
       let dial = try #require(view["dial"])
@@ -128,6 +128,19 @@ import Testing
     }
   }
 
+  /// The throw to go is counted in, and its swing starts by itself: then the presses, each
+  /// so long after that start. Returns when it was.
+  @discardableResult private func strokeToGo(_ game: HandGame, at time: Double, _ after: [Double] = []) throws -> Double {
+    var now = time
+    for _ in 0..<600 where !game.swinging {
+      try game.tick(dt: 1 / 60, at: now)
+      if !game.swinging { now += 1 / 60 }
+    }
+    try #require(game.swinging, "the count started nothing")
+    try stroke(game, after.map { now + $0 })
+    return now
+  }
+
   /// The lesson's own throw that misses says what to change, not the line before it again.
   @Test func aLessonMissSaysWhatToChange() throws {
     func says(_ power: Double, _ release: Double, side: Double = 0, down: Int = 0, hit: String = "null") throws -> String? {
@@ -167,11 +180,25 @@ import Testing
       let words = HandWords(languages: ["en"])
       try #require(g.canThrow)
       #expect(g.cue(at: 1, words: words) == nil)
-      try stroke(g, [2])
-      #expect(g.cue(at: 2.2, words: words) == words.message("timedHand.white"))
-      try g.tick(dt: 1 / 60, at: 20)
-      #expect(g.cue(at: 20.5, words: words) == words.message("timedHand.missedPower"))
-      #expect(g.cue(at: 24, words: words) == nil)
+      let start = try strokeToGo(g, at: 2)
+      #expect(g.cue(at: start + 0.2, words: words) == words.message("timedHand.white"))
+      var now = start
+      while g.swinging, now < start + 20 {
+        now += 1 / 60
+        try g.tick(dt: 1 / 60, at: now)
+      }
+      // let by: a throw to go that is a miss, which the pitch says and the hand does not
+      #expect(!g.swinging && now < start + 20)
+      #expect(g.cue(at: now + 0.1, words: words) == nil)
+      try g.close()
+
+      // Practice says it for a moment, and then no more
+      try g.begin(.init(mode: .practice))
+      try g.finishLesson()
+      try stroke(g, [102])
+      try g.tick(dt: 1 / 60, at: 120)
+      #expect(g.cue(at: 120.5, words: words) == words.message("timedHand.missedPower"))
+      #expect(g.cue(at: 124, words: words) == nil)
       try g.close()
     }
   }
@@ -219,19 +246,24 @@ import Testing
       #expect(g.lesson == nil && defaults.bool(forKey: HandGame.learned))
       #expect(g.board.togoToThrow)
       let before = try g.board.engine.hash()
-      #expect(before == "0aed6eeb")
-      try stroke(g, [20, 21.485, 22.069])
+      // (this game played on the web's own engine, kubb.wasm of 4.3.4, makes these hashes)
+      #expect(before == "311cfd2c")
+      try strokeToGo(g, at: 20, [1.485, 2.069])
       try g.board.skipPlayback()
-      #expect(g.choosing)
+      try #require(g.choosing)
       try g.bat(first: false)
       g.board.cpuSpeed = 4
-      for _ in 0..<200 where !g.board.playing { try g.tick(dt: 1 / 60, at: 23) }
+      for _ in 0..<200 where !g.board.playing { try g.tick(dt: 1 / 60, at: 28) }
       #expect(g.board.playing)
       try g.close()
       let hash = try g.board.engine.hash()
-      #expect(hash == "80c41a40")
+      #expect(hash == "e62952e3")
       let trail = try #require(g.save(.baseball).readTrail()?.trail)
-      #expect(trail.entries.count == 3)
+      try #require(trail.entries.count == 3)
+      if let to = ProcessInfo.processInfo.environment["HAND_TRAIL"] {  // for the web's engine to play
+        let e = trail.entries.map { #"{"a":\#($0.action.text),"h":"\#($0.hash)"}"# }.joined(separator: ",")
+        try #"{"start":\#(trail.start),"h0":"\#(trail.startHash)","log":[\#(e)]}"#.write(toFile: to, atomically: true, encoding: .utf8)
+      }
       #expect(trail.lastHash == hash)
       let action = try JSONNode.parse(trail.entries[2].action)
       #expect(action["swing"] != nil)
@@ -272,16 +304,15 @@ import Testing
       try g.begin(.init(mode: .kubb, level: "easy", seed: 7))
       #expect(g.lesson == nil && g.board.togoToThrow)
       let raw = try g.board.engine.hash()
-      try stroke(g, [10])
-      try g.tick(dt: 1 / 60, at: 14)
+      // a press starts nothing while it is counted in, and the aim can be set meanwhile
+      try g.tick(dt: 1 / 60, at: 10)
+      try stroke(g, [10.1])
       #expect(!g.swinging && !g.board.playing)
       #expect(try g.board.engine.hash() == raw)
       try g.step(1, size: CGSize(width: 400, height: 800))
-      try stroke(g, [14.1])
-      #expect(!g.swinging)
       let plan = try #require(g.board.dial.timing)
-      let power = 17 + plan.back / plan.descent
-      try stroke(g, [17, power, power + (plan.back + plan.stop) / plan.sweep])
+      let power = plan.back / plan.descent
+      try strokeToGo(g, at: 10.2, [power, power + (plan.back + plan.stop) / plan.sweep])
       try g.board.skipPlayback()
       let first = try g.board.engine.hash()
       #expect(first != raw)

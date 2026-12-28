@@ -61,6 +61,7 @@ import Testing
       a.close()
       w.close()
     }
+    fake.botsThrow = false
     try await a.joinTeam("A")
     #expect(a.awayLine == "")
     #expect(try await a.start(seed: 3, at: startAt))

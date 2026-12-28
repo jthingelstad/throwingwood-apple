@@ -379,15 +379,17 @@ import Testing
     #expect(ModeLaunch.directory(player: player).lastPathComponent == "seat-612f2e2e2f2e2e2f")
   }
 
-  @Test func onlyANewHandPitchOffersTheLesson() throws {
-    try temporary { defaults, _ in
+  @Test(arguments: ["pitch.handFinished", "pitch.handStarted", "pitch.finishedGame", "pitch.throwsMade", "pitch.handTaught"])
+  func onlyANewPlayerIsTaught(_ before: String) throws {
+    try temporary { defaults, dir in
       defaults.removeObject(forKey: HandGame.learned)
       let counts = HandMilestones(defaults: defaults) { _ in }
-      #expect(!counts.shouldGuidePitch(creating: false, minor: "4.1"))
-      #expect(!counts.shouldGuidePitch(creating: true, minor: "3.3"))
-      #expect(counts.shouldGuidePitch(creating: true, minor: "4.1"))
-      counts.lesson(skipped: true)
-      #expect(!counts.shouldGuidePitch(creating: true, minor: "4.1"))
+      #expect(counts.newPlayer)
+      if before == "pitch.throwsMade" { defaults.set(3, forKey: before) } else { defaults.set(true, forKey: before) }
+      #expect(!counts.newPlayer)
+      let game = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
+      try game.begin(.init(mode: .power, seed: 7))
+      #expect(game.lesson == nil)
     }
   }
 
@@ -454,7 +456,7 @@ import Testing
       g = try HandGame(appVersion: "4.0.0", defaults: defaults, directory: dir)
       let snap = try #require(try g.save(mode).read())
       let node = try JSONNode.parse(snap)
-      #expect(PitchSession.engineOf(snap) == "4.1")
+      #expect(PitchSession.engineOf(snap) == "4.3")
       #expect(node["opts"]?["variant"]?.string == "speed")
       #expect(node["race"]?["game"]?.string == mode.rawValue)
       try g.resume(mode)

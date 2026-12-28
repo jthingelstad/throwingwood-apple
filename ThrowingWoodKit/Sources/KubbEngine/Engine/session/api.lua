@@ -73,10 +73,12 @@ local IN_FLIGHT_OK = {
 	aim = true, aimState = true, engineVersion = true, scenes = true, setWide = true, setView = true,
 	setImpacts = true, setClient = true, modes = true, modeFacts = true, recording = true, sheet = true, reasons = true, replayInfo = true,
 	checkStart = true, renameStart = true, snapshotExpand = true,
+	take = true, -- (a served race keeps what comes until the throw is done)
 	new = true, restore = true, restorePractice = true, replayLoad = true,
 }
 -- Refused as an action is ({ ok = false, why, inFlight }), not as an error.
-local IN_FLIGHT_REFUSED = { apply = true, applyFrom = true, cpuPlay = true, togoSeal = true }
+local IN_FLIGHT_REFUSED = { apply = true, applyFrom = true, cpuPlay = true, togoSeal = true,
+	serve = true, serveAct = true, serveGone = true }
 
 local function inFlightWhy()
 	return "a " .. J.method .. " is in flight: advance or finish it first"
@@ -206,7 +208,7 @@ end
 -- major.minor its matches are pinned to (what a snapshot names), the snapshot's version and
 -- what this engine offers a shared match (docs/SESSION.md "A shared match you do not have
 -- to trust"): a client feature-detects by them, never by comparing versions.
-M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "togoRetract", "togoForfeit", "resignNow", "reasons", "snapshotEngine", "slices", "ground", "snapshotTransfer", "servedNames", "servedLook", "nameReels", "pitchNames", "botNames", "snapshotWithHash", "verifiedFacts", "banter", "modes" }
+M.FEATURES = { "applyFrom", "rebuild", "togoBlind", "togoTogether", "togoRetract", "togoForfeit", "resignNow", "reasons", "snapshotEngine", "slices", "ground", "snapshotTransfer", "servedNames", "servedLook", "nameReels", "pitchNames", "botNames", "snapshotWithHash", "verifiedFacts", "banter", "modes" }
 function M.engineVersion()
 	local features = { table.unpack(M.FEATURES) }
 	if tw.body.tune.rounded > 0 then features[#features+1] = "pieceGeometry" end
@@ -314,14 +316,15 @@ function M.apply(a)
 	return s:apply(a)
 end
 -- ---------- a shared match you do not have to trust (session/trust.lua, 1.5.0) ----------
--- applyFrom { a, from, ctx, check? }: the checked apply: refused (ok = false, refused, why),
+-- applyFrom { a, from, ctx, check?, recording? }: the checked apply: refused (ok = false, refused, why),
 -- before anything changes, when member `from` may not send `a` now, and with check = true
 -- when a person's throw is not one the dial could make or the computer's throw is not its
--- own. ctx = { host (an id or a list), players? }.
+-- own. ctx = { host (an id or a list), players? }. recording = false (4.2.0): `seconds`, how
+-- long the throw lasts, in place of its recording.
 function M.applyFrom(a)
 	assert(type(a) == "table", "applyFrom: { a, from, ctx, check }")
 	local s = act()
-	local o = { from = a.from, ctx = a.ctx, check = a.check == true }
+	local o = { from = a.from, ctx = a.ctx, check = a.check == true, recording = a.recording }
 	if a.slice ~= nil then
 		-- (1.7.0) the check and the throw as a sliced job
 		return startJob("applyFrom", function() return tw.web.trust.apply(s, a.a, o) end, a.slice)
@@ -467,7 +470,7 @@ function M.checkThrow(a)
 	if s.checkThrow then return s:checkThrow(a) end
 	return check.throw(s, a)
 end
--- cpuPlay { at?, recordings? } (1.4.0, docs/SESSION.md "The computer's turn, fast"): every
+-- cpuPlay { at?, recordings?, most? } (1.4.0, docs/SESSION.md "The computer's turn, fast"): every
 -- computer throw until a person is needed, no frames: { steps, need, view }
 function M.cpuPlay(a)
 	local s = act()
@@ -475,6 +478,18 @@ function M.cpuPlay(a)
 	if a.slice ~= nil then return startJob("cpuPlay", function() return s:cpuPlay(a) end, a.slice) end
 	return s:cpuPlay(a)
 end
+-- ---------- a race on a server (4.2.0, modes/speed/served.lua; docs/SESSION.md "A race on a server") ----------
+-- The server's: serve { now, most? }, serveAct { a, from, ctx, now }, serveGone { lane, now }.
+-- An app's: take { a?, lane, state, last?, landing?, nextAt?, events?, reset? }.
+local function onServer(method)
+	return function(a)
+		local s = act()
+		assert(type(a) == "table", method .. ": an object")
+		assert(s[method], method .. ": this match is not a race")
+		return s[method](s, a)
+	end
+end
+M.serve, M.serveAct, M.serveGone, M.take = onServer("serve"), onServer("serveAct"), onServer("serveGone"), onServer("take")
 -- ---------- the bots' emotes (session/banter.lua, 3.2.1; docs/SESSION.md "Banter") ----------
 -- banter {} after an action has been applied (any time: nothing new, nothing back), or
 -- banter { emote = "<id>", side?, now = <ms> } when the person sends one: { emote = {

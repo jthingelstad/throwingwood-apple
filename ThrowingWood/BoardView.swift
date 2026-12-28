@@ -37,7 +37,7 @@ import UIKit
   /// Toppling the king (KingMoment, web 3.1.29): the picture shakes and KING! stands over
   /// it for a second; the controls drawn over the pitch stay still.
   private var king = KingMoment.Clock()
-  private let kingWord = KingWordView()
+  private let kingWord = KingWordView(), togoCount = TogoCountView()
   #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
     /// The ring frozen at this time for the POWER and RELEASE stills.
     private var reviewNow: TimeInterval?
@@ -88,6 +88,7 @@ import UIKit
     backgroundColor = .systemBackground
     contentMode = .redraw
     addSubview(kingWord)
+    addSubview(togoCount)
     PitchLayer.host(self) { [weak self] in self?.paint($0) }
   }
   required init?(coder: NSCoder) { nil }
@@ -413,6 +414,13 @@ import UIKit
         if pitch.dial.timing != nil { model.count(.handLetDown) }
         letGo(c)
       }
+      // the throw to go's count starts the swing itself (TogoCount.swift)
+      if model.replay == nil {
+        try pitch.togoStep(now: CACurrentMediaTime(), swinging: input.running, letDown: input.last.flatMap { $0.stop == nil ? $0.at : nil }) {
+          startThrow(at: $0)
+          return input.running
+        }
+      }
       teacher.look(pitch, level: model.timedThrowLevel)
       publishStep()
       let kingLive = stepKing()
@@ -450,6 +458,9 @@ import UIKit
     let shown = model.screen == .match || model.screen == .practice
     king.sync(count: pitch.kingMoments, now: now, visible: shown && active)
     let reduced = UIAccessibility.isReduceMotionEnabled
+    togoCount.show(
+      shown && model.replay == nil ? pitch.togo.shown : nil, in: bounds.size, safeTop: CGFloat(insets.top), calm: reduced,
+      skin: SceneSkin.of(model.shownScene))
     kingWord.show(
       shown ? king.word(now: now, reduced: reduced) : nil, in: bounds.size, skin: SceneSkin.of(model.shownScene))
     return shown && king.live(now: now)
@@ -1203,6 +1214,24 @@ import UIKit
       publishStep()
       return
     }
+    // the count starts the swing of a throw to go, not a press
+    guard !pitch.togoCounts else { return }
+    startThrow(at: time)
+  }
+  /// A finger still setting the aim or the stance when the count ends: what it set stays,
+  /// and the swing starts.
+  private func settleForGo() {
+    guard gesture == .aim || gesture == .stance || gesture == .two else { return }
+    if gesture == .aim { run { try pitch.settleAim() } }
+    tracking = nil
+    freeTouches = []
+    twoAt = [:]
+    gesture = nil
+    lens = nil
+  }
+  private func startThrow(at time: TimeInterval) {
+    // (GO takes the finger off whatever it was setting)
+    if pitch.togoCounts, pitch.canAim { settleForGo() }
     guard pitch.acceptsInput, pitch.canAim, !pitch.playing, pitch.held == nil, tracking == nil, gesture == nil,
       input.mayStart(now: CACurrentMediaTime())
     else { return }

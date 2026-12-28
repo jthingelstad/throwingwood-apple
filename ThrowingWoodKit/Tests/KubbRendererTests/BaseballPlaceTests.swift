@@ -5,14 +5,14 @@ import Testing
 @testable import KubbRenderer
 
 /// Baseball's kubb left standing, put down by hand, and the red kubb that must fall first. The
-/// positions are the web's (tests/fixtures/baseball-place-4.1.json): side A with three kubbs to
+/// positions are the web's (its tests/fixtures/baseball-place-4.1.json, read as 4.3): side A with three kubbs to
 /// place, and side A at bat with a field kubb on the line.
 @Suite(.tags(.everyChange)) @MainActor struct BaseballPlaceTests {
   private struct Snaps: Decodable { let place, first: String }
   private let size = CGSize(width: 390, height: 844)
 
   private func opened(_ pick: KeyPath<Snaps, String>, _ body: @MainActor (HandGame) throws -> Void) throws {
-    let url = try #require(Bundle.module.url(forResource: "baseball-place-4.1", withExtension: "json", subdirectory: "Fixtures"))
+    let url = try #require(Bundle.module.url(forResource: "baseball-place-4.3", withExtension: "json", subdirectory: "Fixtures"))
     let snaps = try JSONDecoder().decode(Snaps.self, from: Data(contentsOf: url))
     let id = UUID().uuidString
     let dir = FileManager.default.temporaryDirectory.appending(path: id)

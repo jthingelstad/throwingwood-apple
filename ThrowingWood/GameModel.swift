@@ -1,12 +1,10 @@
 import Foundation
 import AuthenticationServices
+import KubbEngine
 import KubbPitch
 import KubbRenderer
 import Observation
 import UIKit
-#if DEBUG && targetEnvironment(simulator) && KUBB_FIELD_PREVIEW
-  import KubbEngine
-#endif
 
 @MainActor @Observable final class GameModel {
   // The simulator candidate is a separate app. It can play full Backyard
@@ -371,7 +369,7 @@ import UIKit
   }
 
   private func guideIfNeeded(then next: @escaping @MainActor () -> Void) -> Bool {
-    guard offline?.engine.minor == "4.1", !HandMilestones.shared.taught else { return false }
+    guard Engine.playsModes(offline?.engine.minor), !modes.returning, HandMilestones.shared.newPlayer else { return false }
     showMode("lesson", after: next)
     return true
   }
@@ -516,7 +514,7 @@ import UIKit
         throwLevel = oldValue
         return
       }
-      if pitch?.engine.minor == "4.1" { count(.handLevelChanged) }
+      if Engine.playsModes(pitch?.engine.minor) { count(.handLevelChanged) }
       ThrowChoice.keep(throwLevel, in: .standard)
       if let online { online.profile(throw: throwLevel) }
       if screen == .practiceMenu || screen == .practice {
@@ -1022,7 +1020,7 @@ import UIKit
       let pitch = try OnlinePitch(
         url: PitchConfiguration.server(from: settings), link: link, create: create,
         name: name, throw: throwLevel, appVersion: Self.version, api: PitchConfiguration.client,
-        identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared,
+        identities: KeychainPitchIdentities.shared,
         cards: pitchCards, made: made, madePin: madePin, linkPin: linkPin)
       pitch.board.handCounts = .shared
       if online != nil { leaveOnline() }

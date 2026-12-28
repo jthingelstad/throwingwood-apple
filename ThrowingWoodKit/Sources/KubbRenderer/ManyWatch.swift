@@ -42,7 +42,7 @@ struct ManyWatch {
 
   private func worth(_ race: RaceScore, _ id: String, _ ms: Int, _ now: TimeInterval) -> Int {
     let just = hot[id].map { now - $0.at < Self.fresh ? $0.worth : 0 } ?? 0
-    return max(just, race.danger(id, at: ms) * 2)
+    return max(just, race.danger(id) * 2)
   }
 
   /// The lane to show large now. `ms`: since GO. `now`: seconds of any steady clock.

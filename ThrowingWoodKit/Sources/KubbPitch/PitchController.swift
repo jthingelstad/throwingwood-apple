@@ -34,8 +34,26 @@ import KubbEngine
   public private(set) var lastError: String?
   /// The match on the pitch, its number, and the action number this member holds:
   /// the confirmed head plus its own outstanding actions.
-  package var lanes: LanePitch?
+  /// The race on the pitch, while it plays one, and the engine that draws it.
+  package private(set) var lanes: LanePitch?
+  package var raceEngine: Engine? { didSet { followGame() } }
   public var matchNumber: Int? { head?.n }
+  /// The pitch plays this match itself (PROTOCOL.md section 5c): what this app plays ahead
+  /// is held to the pitch's answer, and wherever the two differ the pitch's is taken.
+  public var served: Bool { head != nil && pitch.served?.n == head?.n }
+  /// This member's batons to go the pitch has not answered: shown once it has.
+  private var togoSent: [(id: String, a: JSONText)] = []
+  /// The count both sides throw to, on this device's clock: `at` is nil while somebody is
+  /// awaited. Nil when no throw to go is on.
+  public var togoCount: (round: Int, at: Int?, now: Int, held: [String])? {
+    guard served, let togo = pitch.served?.togo else { return nil }
+    return (togo.round, togo.at, pitch.serverMS, togo.held)
+  }
+  /// This member's baton to go is in, and waits for the other side's.
+  public var togoIn: Bool {
+    guard served, let side = playingSide else { return false }
+    return !togoSent.isEmpty || pitch.served?.togo?.held.contains(side) == true
+  }
   public var sequence: Int { (head?.seq ?? 0) + outstanding.count }
   /// The confirmed head: the last action the pitch stored that this member has.
   public private(set) var head: (n: Int, seq: Int, h: String, over: Bool)?
@@ -96,25 +114,6 @@ import KubbEngine
   /// Every member who has been host during this match (`ctx.host` for a rebuild, and
   /// for actions replayed on a resume, whose host at the time this member did not hear).
   private var hosts: [String] = []
-  /// The blind throw to go's reveals this member holds, by side, for match `revealsMatch`
-  /// (in memory only: an online match is never kept on the device).
-  private var reveals: [String: JSONText] = [:]
-  private var revealsMatch: Int?
-  /// Every reveal this member made for match `revealsMatch` whose baton is not in yet, sent
-  /// or not, kept in `revealStore` from before its commitment is sent, so an app closed
-  /// between the commitment and the reveal still reveals when it comes back.
-  private var heldReveals: [String: JSONText] = [:]
-  /// Where the held reveals are kept on the device (the app's: the Keychain); nil keeps them
-  /// in memory only.
-  public var revealStore: (any PitchRevealStore)?
-  private func keepReveals() {
-    guard let store = revealStore else { return }
-    if let n = revealsMatch, !heldReveals.isEmpty {
-      store.save(pitch: pitch.code, n: n, reveals: heldReveals)
-    } else {
-      store.forget(pitch: pitch.code)
-    }
-  }
   /// Actions arriving with a resume (`joined`'s missed actions): the host each was sent
   /// under is any host of the match.
   private var replaying = false
@@ -1045,14 +1044,13 @@ import KubbEngine
           [("doc", .raw(doc)), ("lineup", .raw(lineup.raw)), ("seed", .int(seed)), ("start", .raw(at))]),
         lineup: lineup, doc: doc, classic: !themed
       ).ascii)
-    // engine 1.5.0: with the throw to go on, a pitch's match throws it blind, by commitment
-    // and reveal (`togoBlind`, in the start, so every member's engine plays the same form)
     if let variant = pitch.variant {
-      guard opts["variant"]?.string == variant, mm == "4.1" else { return nil }
+      guard opts["variant"]?.string == variant, Engine.playsModes(mm) else { return nil }
     }
     if pitch.variant == "speed" { opts = try JSONNode.parse(Self.with(opts, [("scene", .string("speedway"))]).json) }
-    if pitch.variant != nil || opts["togo"]?.string == "on" || opts["togo"]?.bool == true {
-      opts = try JSONNode.parse(Self.with(opts, [("togoBlind", .bool(true))]).json)
+    // engine 4.2: both sides throw it at once, on one count (`togoTogether`)
+    if Engine.playsServed(mm), pitch.variant != nil || opts["togo"]?.string == "on" || opts["togo"]?.bool == true {
+      opts = try JSONNode.parse(Self.with(opts, [("togoTogether", .bool(true))]).json)
     }
     let args = JS.object(opts.members.map { ($0.key, JS.raw($0.value.raw)) } + [("mode", .string("match"))])
     _ = try call("new", args)
@@ -1457,8 +1455,9 @@ import KubbEngine
   private func context() -> JS {
     var connected = pitch.members.filter { $0["connected"]?.bool == true }.compactMap { $0["id"]?.string }
     // The web mode pitch keeps both seats occupied in the engine while a
-    // player is away. Presence still tells the UI who disconnected.
-    if pitch.variant != nil {
+    // player is away. Presence still tells the UI who disconnected. The pitch that plays
+    // the match itself gives the turn to whoever is here, so there presence counts.
+    if pitch.variant != nil, !served {
       for side in Self.lanes(match) {
         for player in match?["players"]?[side]?.items ?? [] {
           if let id = player["id"]?.string, !connected.contains(id) { connected.append(id) }
@@ -1605,8 +1604,7 @@ import KubbEngine
       return
     }
     if let lanes, lanes.n != nil {
-      try lanes.control()
-      mayAct = lanes.side != nil && !lanes.ended
+      mayAct = lanes.mayThrow
       return
     }
     guard state == .match else {
@@ -1618,10 +1616,12 @@ import KubbEngine
     // `togo` need (engine 1.4.0) the control names the batons this member throws, so a
     // host who may stand in for both sets up only its own (docs/PITCH.md "The throw to go")
     let now = try engine.call("need").asJSON
-    let next =
+    var next =
       observing || partWay
       ? try JSONNode.parse(Self.noSeat)
       : try pitchCall("controlFor", [("ctx", ctx), ("me", .string(pitch.you)), ("need", .raw(now))])
+    // the pitch throws for the computers, and no app does
+    if served { next = try JSONNode.parse(Self.with(next, [("cpu", .bool(false)), ("served", .bool(true)), ("me", .string(pitch.you))]).json) }
     let same = try pitchCall("sameControl", [("a", .raw(control)), ("b", .raw(next.raw))])
     if same.bool != true {
       let gainedCPU =
@@ -1636,7 +1636,17 @@ import KubbEngine
     mayAct =
       try !observing && !partWay
       && pitchCall("mayAct", [("need", .raw(need)), ("ctx", ctx), ("me", .string(pitch.you))]).bool
-        == true
+        == true && !(served && (try? JSONNode.parse(need))?["kind"]?.string == "togo" && togoIn)
+  }
+
+  /// A race has lanes, and any other game has turns: whichever the pitch plays now.
+  private func followGame() {
+    if pitch.variant == "speed", let raceEngine {
+      if lanes == nil { lanes = LanePitch(pitch: pitch, engine: raceEngine) }
+    } else if let race = lanes {
+      race.reset()
+      lanes = nil
+    }
   }
 
   private func receive(_ event: PitchClient.Event) {
@@ -1647,15 +1657,15 @@ import KubbEngine
     }
     defer { didReceive?(event) }
     do {
+      followGame()
       if let lanes {
         switch event {
         case .document(_, let doc, _) where try !Self.started(doc): lanes.reset()
         case .state where try Self.started(pitch.document):
-          guard let log = pitch.lastLog, let snap = log.start, let h = log.h0, let meta = log.meta else {
-            throw PitchError("no-log")
-          }
-          try begin(n: log.n, seq: log.acts.count, h: h, over: false, meta: meta, h0: h, snap: snap,
-                    show: true, log: log)
+          guard let now = pitch.lastJoin?["match"], let n = now["n"]?.int, let seq = now["seq"]?.int,
+            let h = Self.hashOf(now["h"]), let snap = now["snap"]?.string, let meta = now["meta"]
+          else { throw PitchError("race-state") }
+          try begin(n: n, seq: seq, h: h, over: now["over"]?.bool == true, meta: meta, h0: nil, snap: snap, show: true)
           try announce()
           return
         case .state: lanes.reset()
@@ -1699,7 +1709,8 @@ import KubbEngine
         switch msg["t"]?.string {
         case "start": try started(msg)
         case "act": try remote(msg)
-        case "ok": if msg["re"]?.string == "act", let id = msg["id"]?.string { try acknowledged(id) }
+        case "ok": if msg["re"]?.string == "act", let id = msg["id"]?.string { try acknowledged(id, msg) }
+        case "togo": try refreshSeat()
         case "refused": if let id = msg["id"]?.string { try refused(id, why: msg["why"]?.string) }
         case "error":
           // an action the pitch would not take (too big): put this member back to the head
@@ -1745,7 +1756,6 @@ import KubbEngine
     mismatch = nil
     awaitingState = false
     resetTrust()
-    keepReveals()  // a match gone: its reveals with it
   }
 
   private func resetTrust() {
@@ -1755,9 +1765,6 @@ import KubbEngine
     startSnap = nil
     startSetup = nil
     hosts = []
-    reveals = [:]
-    heldReveals = [:]
-    revealsMatch = nil
   }
   private func noteHost(_ id: String?) {
     guard let id, !id.isEmpty, !hosts.contains(id) else { return }
@@ -1773,20 +1780,12 @@ import KubbEngine
     if let lanes {
       lastN = max(lastN, n)
       meta = m
-      h0 = h
-      head = (n, seq, h, false)
-      try lanes.open(
-        n: n, snap: snap, h: h, meta: m, log: matchLog,
-        rebuild: { [weak self] args, then in try self?.sliced("rebuild", args, on: lanes.engine, then: then) }
-      ) { [weak self] in
-        guard let self else { return }
-        self.head = (n, seq, h, lanes.ended)
-        self.state = .match
-        self.match = self.composite(snap: snap, seq: seq, hash: h, over: lanes.ended)
-        try self.refreshSeat()
-      }
-      // a race under way is a match from now on, though it takes some frames to make again
-      if job != nil, match?["n"]?.int != n { match = composite(snap: snap, seq: seq, hash: h, over: false) }
+      h0 = first
+      head = (n, seq, h, over)
+      try lanes.open(n: n, seq: seq, snap: snap, over: over, meta: m)
+      state = .match
+      match = composite(snap: snap, seq: seq, hash: h, over: over)
+      try refreshSeat()
       return
     }
     lastN = max(lastN, n)
@@ -1795,24 +1794,13 @@ import KubbEngine
     head = (n, seq, h, over)
     headSnap = snap
     outstanding.removeAll()
-    pitch.dropActs()
+    // what a pitch that plays the match has not answered goes again by itself
+    if !served { pitch.dropActs() }
+    togoSent = []
     awaitingState = false
     control = .null
     lastAim = nil
-    // the blind throw to go's reveals this member holds for this very match: the pitch's
-    // log holds only their commitments, so a rebuild of the same match keeps them to send
-    // (Codex on PR #73)
-    var keptReveals = revealsMatch == n ? heldReveals : [:]
-    if keptReveals.isEmpty, let stored = revealStore?.load(pitch: pitch.code), stored.n == n {
-      keptReveals = stored.reveals  // the app closed between a commitment and its reveal
-    }
     resetTrust()
-    if !keptReveals.isEmpty {
-      // each is sent again; one already in is refused "thrown" and let go
-      reveals = keptReveals
-      heldReveals = keptReveals
-      revealsMatch = n
-    }
     noteHost((try? JSONNode.parse(pitch.document))?["match"]?["host"]?.string)
     noteHost(pitch.host)
     // A match plays only on its own engine (kubb-engine docs/PITCH.md "Engines in one
@@ -1856,7 +1844,16 @@ import KubbEngine
     engine = on
     mismatch = nil
     match = probe
-    if seq == 0 || matchLog != nil {
+    if served {
+      // the pitch's own match, wherever it stands: taken as it comes
+      do {
+        _ = try on.call("restore", json: Names.checkedRestore(snap, strict: true))
+      } catch EngineError.call {
+        return refuse()
+      }
+      startSnap = seq == 0 ? snap : nil
+      state = .match
+    } else if seq == 0 || matchLog != nil {
       // the start, and (revision 2) the pitch's log of the match: made again from the
       // start and every action in order under the same checks, and the head taken only
       // when it is the rebuilt one
@@ -1949,9 +1946,6 @@ import KubbEngine
     pitch.dropActs()
     droppedTogo = []
     togoSenderRefused = nil
-    reveals = [:]
-    heldReveals = [:]
-    keepReveals()
     if head != nil { match = composite(snap: try? engine.call("snapshot"), seq: head!.seq, hash: head!.h, over: head!.over) }
   }
 
@@ -1984,8 +1978,10 @@ import KubbEngine
       return
     }
     let over = f["over"]?.bool == true
+    if let i = togoSent.firstIndex(where: { $0.id == f["id"]?.string }) { togoSent.remove(at: i) }
     if let first = outstanding.first {
       if first.id == f["id"]?.string {
+        guard !served || first.h == h else { return resync() }
         try confirm()
         return
       }
@@ -2007,9 +2003,18 @@ import KubbEngine
     // resync but the match out of step, and so is a hash that differs after it. Engine
     // 1.7.0: computed a slice a frame, the rest once it is complete (a resume's actions
     // too, one after another)
-    let args = checkedApply(a.raw, from: from)
+    // (a pitch that plays the match has checked it, and says itself who may do what)
+    let judge = served && from.isEmpty ? "pitch" : from
+    let args =
+      served
+      ? JS.object([("a", .raw(a.raw)), ("from", .string(judge)), ("ctx", .object([("host", .string(judge))])), ("check", .bool(false))])
+      : checkedApply(a.raw, from: from)
     let checked: (JSONNode) throws -> Void = { [weak self] out in
       guard let self else { return }
+      if self.served, try out["ok"]?.bool == false || self.engine.hash() != h {
+        // the pitch's match is the match: asked for whole
+        return self.resync()
+      }
       guard out["ok"]?.bool != false else {
         return try self.goOutOfStep(
           OutOfStep(kind: .refused, from: from, why: out["why"]?.string, refused: out["refused"]?.string, seq: seq))
@@ -2036,7 +2041,6 @@ import KubbEngine
     try refreshSeat()
     if let match { try present?(.apply(action: a, match: match)) }
     try retakeTogo()
-    try sendReveals()
   }
 
   /// `applyFrom`'s argument for action `a` from member `from`: the host as of the action
@@ -2057,77 +2061,10 @@ import KubbEngine
     try JSONNode.parse(engine.call("applyFrom", json: checkedApply(a, from: pitch.you, check: false).ascii))
   }
 
-  /// A baton to go, open or (engine 1.5.0) a blind one's commitment: it has no place in
-  /// the order, so a rollback keeps it to take again. A reveal is kept apart (`reveals`).
+  /// A baton to go, or its miss: it has no place in the order, so a rollback keeps it to
+  /// take again.
   public static func isTogo(_ a: JSONText) -> Bool {
-    ["togo", "togoCommit"].contains((try? JSONNode.parse(a))?["type"]?.string ?? "")
-  }
-  static func isReveal(_ a: JSONText) -> Bool { (try? JSONNode.parse(a))?["type"]?.string == "togoReveal" }
-
-  /// The blind throw to go's reveals this member holds (engine 1.5.0, kubb-engine
-  /// docs/SESSION.md "The blind throw to go"), each sent once every person's side has
-  /// committed (or thrown, or is the computer's): applied here first (`togoSeal` applied
-  /// only the commitment), then sent. Both sides may reveal at once; a reveal the pitch
-  /// refused for its place is put back by the rollback and sent again on the new head.
-  private func sendReveals() throws {
-    guard state == .match, !partWay, !awaitingState, !observing, let n = head?.n, revealsMatch == n,
-      !reveals.isEmpty || !heldReveals.isEmpty
-    else { return }
-    let need = try call("need")
-    // the engine is at the confirmed head only when nothing of this member's is on its way:
-    // a kept reveal is let go only then, never on a state that holds an unanswered action of
-    // its own (Codex on PR #73)
-    let confirmed = outstanding.isEmpty
-    guard need["kind"]?.string == "togo", let blind = need["blind"], blind.kind == .object else {
-      reveals = [:]
-      if confirmed {
-        heldReveals = [:]
-        keepReveals()
-      }
-      return
-    }
-    // a kept reveal whose baton is in, or whose round is gone, is let go
-    if confirmed {
-      let round = need["round"]?.int
-      for (side, r) in heldReveals {
-        let theirs = (try? JSONNode.parse(r))?["round"]?.int
-        if need["thrown"]?[side]?.bool == true || theirs != round {
-          heldReveals[side] = nil
-          reveals[side] = nil
-        }
-      }
-      keepReveals()
-    }
-    let all = ["A", "B"].allSatisfy { s in
-      need["thrown"]?[s]?.bool == true || blind["committed"]?[s]?.bool == true || need["computer"]?[s]?.bool == true
-    }
-    for side in ["A", "B"] {
-      guard let reveal = reveals[side] else { continue }
-      if need["thrown"]?[side]?.bool == true {
-        reveals[side] = nil
-        if confirmed {
-          heldReveals[side] = nil
-          keepReveals()
-        }
-        continue
-      }
-      guard all, !outstanding.contains(where: { $0.a == reveal }) else { continue }
-      let out = try applyOwn(reveal)
-      guard out["ok"]?.bool != false else {
-        // in already, or a round gone (a tie throws again): nothing to send
-        if ["thrown", "not this round", "no throw to go"].contains(out["why"]?.string ?? "") {
-          reveals[side] = nil
-          if confirmed {
-            heldReveals[side] = nil
-            keepReveals()
-          }
-        }
-        continue
-      }
-      reveals[side] = nil
-      try commit(reveal)
-      if let match { try present?(.apply(action: reveal, match: match)) }
-    }
+    ["togo", "togoMiss"].contains((try? JSONNode.parse(a))?["type"]?.string ?? "")
   }
 
   /// The batons to go a rollback dropped, taken again while the match still waits for
@@ -2174,16 +2111,55 @@ import KubbEngine
     headSnap = p.snap
     log.append((p.a, p.forMember ?? pitch.you, p.h))
   }
-  private func acknowledged(_ id: String) throws {
+  private func acknowledged(_ id: String, _ msg: JSONNode) throws {
+    if served { return try answered(id, msg) }
     guard outstanding.first?.id == id else { return }
     try confirm()
-    // a reveal in: the kept ones let go once their batons are in
-    if !heldReveals.isEmpty { try sendReveals() }
+  }
+  /// The pitch's answer in a match it plays: where it stands after the action, by its own
+  /// play. Anything but what this app made of it is no quarrel: the pitch's is taken.
+  private func answered(_ id: String, _ msg: JSONNode) throws {
+    guard msg["held"]?.bool != true else { return try refreshSeat() }
+    let seq = msg["seq"]?.int, h = Self.hashOf(msg["h"])
+    if let i = togoSent.firstIndex(where: { $0.id == id }) {
+      let a = togoSent[i].a
+      guard msg["dup"]?.bool != true, let seq, let h, let n = head?.n else {
+        togoSent.remove(at: i)
+        return resync()
+      }
+      // the last baton in: everybody else's came just before it
+      return try remote(
+        JSONNode.parse(
+          JS.object([
+            ("t", .string("act")), ("id", .string(id)), ("n", .int(n)), ("seq", .int(seq)), ("a", .raw(a)),
+            ("h", .string(h)), ("m", .string(pitch.you)), ("ts", msg["ts"].map { .raw($0.raw) } ?? .null),
+            ("over", .bool(msg["over"]?.bool == true)),
+          ]).ascii))
+    }
+    if let first = outstanding.first, first.id == id, seq == nil || (seq == first.seq && h == first.h) {
+      return try confirm()
+    }
+    if let seq, seq > (head?.seq ?? 0) { resync() }
+  }
+  /// One baton to go in a match the pitch plays: sent, and played here when it comes back
+  /// with the other side's.
+  private func sendTogo(_ action: JSONText) throws {
+    guard let n = matchNumber, togoSent.isEmpty else { return }
+    let seq = sequence + 1
+    let id = PitchClient.randomID(12) + "-" + String(seq)
+    togoSent.append((id, action))
+    pitch.servedAct(id: id, n: n, seq: seq, a: action, unplayed: true)
+    lastAim = nil
+    try refreshSeat()
   }
   /// A refusal of one of this member's actions it has not already given up: back to
   /// the head, and the whole pitch asked for (the head it was refused with may be
   /// newer than any action this member has seen).
   private func refused(_ id: String, why: String?) throws {
+    if let i = togoSent.firstIndex(where: { $0.id == id }) {
+      togoSent.remove(at: i)
+      return resync()
+    }
     guard outstanding.contains(where: { $0.id == id }) else { return }
     if why == "sender" { togoSenderRefused = (connectedNow(), head?.n) }
     try rollback()
@@ -2191,13 +2167,7 @@ import KubbEngine
   }
   /// Back to the confirmed head: outstanding actions dropped, the board told.
   private func rollback() throws {
-    // a reveal dropped is sent again once the head is back (`sendReveals`)
-    for a in outstanding.map(\.a) where Self.isReveal(a) {
-      if let side = (try? JSONNode.parse(a))?["side"]?.string {
-        reveals[side] = a
-        revealsMatch = head?.n
-      }
-    }
+    let given = Set(outstanding.map(\.id))
     let dropped = outstanding.map(\.a).filter(Self.isTogo)
     if !dropped.isEmpty {
       if droppedTogoMatch != head?.n { droppedTogo = [] }
@@ -2205,7 +2175,7 @@ import KubbEngine
       droppedTogoMatch = head?.n
     }
     outstanding.removeAll()
-    pitch.dropActs()
+    if served { pitch.dropTurns(given) } else { pitch.dropActs() }
     guard let headSnap, state == .match else { return }
     _ = try engine.call("restore", json: headSnap)
     control = .null
@@ -2262,10 +2232,9 @@ import KubbEngine
       if current.seq == seq && current.h == h {
         head?.over = over
         try retakeTogo()
-        try sendReveals()
         return
       }
-      if !partWay {
+      if !partWay, !served {
         // engine 1.5.0: a head this member did not make is never taken as it comes. Made
         // again from the start and the actions this member holds, it is taken only when
         // its hash (and snapshot) are the rebuilt ones; one past the actions held (missed
@@ -2278,7 +2247,6 @@ import KubbEngine
             guard let self else { return }
             if self.state == .match { self.adoptions += 1 }
             try self.retakeTogo()
-            try self.sendReveals()
           }
           return
         }
@@ -2304,7 +2272,6 @@ import KubbEngine
           try self.refreshSeat()
           if let match = self.match { try self.present?(.restore(match)) }
           try self.retakeTogo()
-          try self.sendReveals()
         }
         return
       }
@@ -2315,7 +2282,6 @@ import KubbEngine
       if self.state != .outOfStep { self.adoptions += 1 }
       // a full resync (`state`) as well as a resume takes back a baton a refusal dropped
       try self.retakeTogo()
-      try self.sendReveals()
     }
   }
 
@@ -2328,7 +2294,6 @@ import KubbEngine
         return try goOutOfStep(OutOfStep(kind: .differs, seq: seq))
       }
       try retakeTogo()
-      try sendReveals()
       return
     }
     // the host as of the action is any host of the match: read when the call is made
@@ -2371,13 +2336,9 @@ import KubbEngine
 
   /// Take a user action only in this member's seat. The engine validates the action.
   /// True once it is applied and sent; the pitch's answer is never waited for.
-  /// `reveal` (engine 1.5.0): the blind throw to go's reveal of the commitment `action`
-  /// (both from `togoSeal`), kept here and sent once every side has committed.
-  @discardableResult public func take(_ action: JSONText, computer: Bool = false, reveal: JSONText? = nil)
-    async throws -> Bool
-  {
+  @discardableResult public func take(_ action: JSONText, computer: Bool = false) async throws -> Bool {
     try await withCheckedThrowingContinuation { (c: CheckedContinuation<Bool, Error>) in
-      submit(action, computer: computer, reveal: reveal) { c.resume(with: $0) }
+      submit(action, computer: computer) { c.resume(with: $0) }
     }
   }
 
@@ -2386,7 +2347,7 @@ import KubbEngine
   /// applied and sent before any `finishFlight` returns, so a pitch closed right after it
   /// (the app going to the background) still has it in its outbox, sent on the reconnect.
   public func submit(
-    _ action: JSONText, computer: Bool = false, reveal: JSONText? = nil,
+    _ action: JSONText, computer: Bool = false,
     done: @escaping (Result<Bool, Error>) -> Void
   ) {
     // (engine 1.7.0) after any job in flight and the events it held: the match this action
@@ -2394,16 +2355,16 @@ import KubbEngine
     guard job == nil, ownWaiting.isEmpty, heldEvents.isEmpty else {
       ownWaiting.append { [weak self] in
         guard let self else { return done(.success(false)) }
-        self.submitNow(action, computer: computer, reveal: reveal, done: done)
+        self.submitNow(action, computer: computer, done: done)
       }
       return
     }
-    submitNow(action, computer: computer, reveal: reveal, done: done)
+    submitNow(action, computer: computer, done: done)
   }
 
   /// `submit` with nothing ahead of it.
   private func submitNow(
-    _ action: JSONText, computer: Bool, reveal: JSONText?, done: @escaping (Result<Bool, Error>) -> Void
+    _ action: JSONText, computer: Bool, done: @escaping (Result<Bool, Error>) -> Void
   ) {
     do {
       guard !observing, state == .match, !partWay, pitch.status == .open, !starting, !awaitingState else {
@@ -2415,11 +2376,15 @@ import KubbEngine
         && (JSONNode.parse(control))["cpu"]?.bool == true
         && (JSONNode.parse(action))["type"]?.string == "throw"
       guard mayAct || cpuThrow else { return done(.success(false)) }
+      if served, Self.isTogo(action) {
+        try sendTogo(action)
+        return done(.success(true))
+      }
       // this member's own throw computed again here, a slice a frame (engine 1.7.0); taken
       // and sent the moment it is complete, inside `pump` or `finishFlight`
       let took: (JSONNode) throws -> Void = { [weak self] out in
         guard let self else { return done(.success(false)) }
-        do { done(.success(try self.took(action, out, reveal: reveal))) } catch { done(.failure(error)) }
+        do { done(.success(try self.took(action, out))) } catch { done(.failure(error)) }
       }
       // an engine error in a later slice is the caller's, as from the whole call
       try sliced(
@@ -2430,7 +2395,7 @@ import KubbEngine
   }
 
   /// This member's own action, applied (`out`): kept, sent and shown.
-  private func took(_ action: JSONText, _ out: JSONNode, reveal: JSONText?) throws -> Bool {
+  private func took(_ action: JSONText, _ out: JSONNode) throws -> Bool {
     guard state == .match else { return false }
     if out["ok"]?.bool == false { return false }
     // the connection may have dropped while the throw was computed: it waits in the pitch
@@ -2445,20 +2410,11 @@ import KubbEngine
       }
       return false
     }
-    // the reveal is kept on the device before its commitment goes
-    if let reveal, let side = (try? JSONNode.parse(reveal))?["side"]?.string {
-      if revealsMatch != matchNumber { heldReveals = [:] }
-      reveals[side] = reveal
-      heldReveals[side] = reveal
-      revealsMatch = matchNumber
-      keepReveals()
-    }
     try commit(action)
     // a baton to go is shown on the board only once it is in the controller's order
     // (OnlinePitch.submit put the board back to the head), so the board plays the two
     // batons in the order every member does and its hashes agree
     if Self.isTogo(action), let match { try present?(.apply(action: action, match: match)) }
-    try sendReveals()
     return true
   }
 
@@ -2477,6 +2433,10 @@ import KubbEngine
     if let action = out["action"] {
       // the throw's last aim reaches every watcher, past the thinning
       if mayAct { try castAim(aim, final: true) }
+      if served, Self.isTogo(action.raw) {
+        try sendTogo(action.raw)
+        return out.raw
+      }
       try commit(action.raw)
     }
     return out.raw
@@ -2493,10 +2453,8 @@ import KubbEngine
   }
 
   /// PROTOCOL §4e. A server deadline belongs to just one match and sequence.
-  /// A blind commitment also belongs to just one round. Never guess either.
   package enum Recovery: Equatable {
     case overdue(n: Int, seq: Int, side: String)
-    case lost(n: Int, round: Int, side: String)
 
     static func due(_ grant: JSONNode?, n: Int, seq: Int, now: Int, own: String?,
                         watching: Bool, kind: String?, turn: String?, attacker: String?) -> Recovery? {
@@ -2507,16 +2465,6 @@ import KubbEngine
     }
   }
 
-  package var stuckOpening: Bool {
-    guard pitch.variant == nil || pitch.variant == "power" || pitch.variant == "baseball", !observing, !pending,
-      state == .match, !awaitingState, pitch.status == .open, job == nil,
-      let n = try? JSONNode.parse(need), n["kind"]?.string == "togo",
-      n["resignPending"]?.string != nil, let committed = n["blind"]?["committed"] else { return false }
-    let people = ["A", "B"].filter { n["throwers"]?[$0]?["cpu"]?.bool != true }
-    return people.allSatisfy { n["thrown"]?[$0]?.bool == true || committed[$0]?.bool == true }
-      && people.contains { n["thrown"]?[$0]?.bool != true }
-  }
-
   package var recovery: Recovery? {
     guard pitch.variant == "baseball" || pitch.variant == "power", !observing, !pending, !partWay,
       !awaitingState, state == .match, pitch.status == .open, job == nil, heldEvents.isEmpty,
@@ -2524,13 +2472,6 @@ import KubbEngine
     let kind = current["kind"]?.string
     if kind == "togo" {
       guard let side = playingSide, current["resignPending"]?.string == nil else { return nil }
-      if let round = current["round"]?.int,
-        current["blind"]?["committed"]?[side]?.bool == true, current["thrown"]?[side]?.bool != true,
-        ["A", "B"].allSatisfy({ current["thrown"]?[$0]?.bool == true ||
-          current["blind"]?["committed"]?[$0]?.bool == true || current["throwers"]?[$0]?["cpu"]?.bool == true }),
-        revealsMatch != n || (heldReveals[side] == nil && reveals[side] == nil) {
-        return .lost(n: n, round: round, side: side)
-      }
       // the throw for first is waited for like any other: the pitch gives a time only to the
       // side that waits, and the one waited for has not thrown (the web's `longSide`)
       let other = side == "A" ? "B" : "A"
@@ -2549,9 +2490,8 @@ import KubbEngine
   /// Apply on that same seat and keep it tentative until the normal act ack.
   package func recover(_ prompt: Recovery, at: JS?) throws {
     guard recovery == prompt else { throw PitchError("not-acting") }
-    let side: String, other: String?
+    let side: String, other: String
     switch prompt {
-    case .lost(_, _, let s): side = s; other = nil
     case .overdue(_, _, let s):
       guard let id = match?["players"]?[s]?.items.first?["id"]?.string, id != pitch.you else {
         throw PitchError("not-acting")
@@ -2561,11 +2501,11 @@ import KubbEngine
     }
     var fields: [(String, JS)] = [("type", .string("resign")), ("side", .string(side))]
     // before the throw for first is decided only `now` ends the match at once (PROTOCOL §4e)
-    if other != nil, try call("need")["kind"]?.string == "togo" { fields.append(("now", .bool(true))) }
+    if try call("need")["kind"]?.string == "togo" { fields.append(("now", .bool(true))) }
     if let at { fields.append(("at", at)) }
     let action = JS.object(fields).json
-    let result = try call("applyFrom", checkedApply(action, from: other ?? pitch.you, check: false))
-    guard result["ok"]?.bool == true, try other == nil || call("need")["kind"]?.string == "over" else {
+    let result = try call("applyFrom", checkedApply(action, from: other, check: false))
+    guard result["ok"]?.bool == true, try call("need")["kind"]?.string == "over" else {
       try rollback()
       throw PitchError("not-acting")
     }
@@ -2605,7 +2545,7 @@ import KubbEngine
     let over = try call("need")["kind"]?.string == "over"
     let id = PitchClient.randomID(12) + "-" + String(seq)
     outstanding.append(Outstanding(id: id, n: n, seq: seq, a: action, h: hash, snap: snap, over: over, forMember: forMember))
-    let wireSnap = Self.transferHead(snap, on: engine, limit: pitch.limits?["snapBytes"]?.int ?? 65_536)
+    let wireSnap = served ? "" : Self.transferHead(snap, on: engine, limit: pitch.limits?["snapBytes"]?.int ?? 65_536)
     pitch.act(id: id, n: n, seq: seq, a: action, h: hash, snap: wireSnap, over: over, claim: forMember != nil)
     lastAim = nil
     try remake()

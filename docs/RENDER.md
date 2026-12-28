@@ -136,7 +136,7 @@ writes to `Localization`. This also supports SwiftPM versions that copy a
 raw catalog into the bundle without compiling it.
 
 ```sh
-cp "$WEB_SOURCE/tests/fixtures/baseball-hand-4.1.json" ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/
+cp "$WEB_SOURCE/tests/fixtures/baseball-hand-4.3.json" ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/
 cp "$WEB_SOURCE/tests/fixtures/baseball-hand.json" ThrowingWoodKit/Tests/KubbRendererTests/Fixtures/
 python3 scripts/hand-catalog.py "$WEB_SOURCE"
 python3 scripts/hand-catalog.py "$WEB_SOURCE" --check

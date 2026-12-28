@@ -319,6 +319,7 @@ public enum TogoWords {
     func one(_ side: String) -> String {
       let n = name(r, side)
       guard let b = baton(r, side) else { return n }
+      if b.missed == true { return gameText("\(n) missed") }  // never swung (engine 4.3)
       if b.toppled == true { return gameText("\(n) hit the king") }
       guard let g = b.gap ?? b.mm.map({ Double($0) / 1000 }) else { return n }
       let metres = ScreenWords.shared.decimal(String(format: "%.2f", g))

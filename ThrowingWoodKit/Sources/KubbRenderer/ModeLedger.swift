@@ -153,22 +153,18 @@ struct ModeEntry: Identifiable {
     return match
   }
 
-  /// The game's row once it is checked. The list is by when each began, so one begun long
-  /// ago can be some pages down.
-  private func row(_ mine: (ModeEntry) -> Bool) async -> ModeEntry? {
-    var next: String?
-    for _ in 0..<4 {
-      guard let (list, more) = try? await page(next) else { return nil }
-      if let found = list.first(where: mine) { return found }
-      guard let more else { return nil }
-      next = more
-    }
-    return nil
+  /// This match's row, once the server has kept it: asked for alone, never by pages of
+  /// every game (API.md "What one match paid").
+  private func row(_ match: [(String, JS)]) async -> ModeEntry? {
+    let body = JS.object([("variant", .string(launch.variant))] + match)
+    guard signed, let api = launch.client,
+      let raw = try? await api.send("account/games/match", method: "POST", body: body), signed else { return nil }
+    return raw["game"].flatMap { ModeEntry($0, variant: launch.variant) }
   }
 
   func receipt(
     solo: SoloRecordings.Game?, code: String?, n: Int?, showing: () -> Bool,
-    found: (ModeEntry) -> Void = { _ in }, waits: [Double] = [4, 10, 20, 40, 75, 120], badgesAfter: Double = 2
+    found: (ModeEntry) -> Void = { _ in }, waits: [Double] = [3, 6, 10, 15, 22, 35, 60, 120], badgesAfter: Double = 2
   ) async -> ModePaid? {
     guard signed, let api = launch.client else { return nil }
     var id: String?
@@ -185,8 +181,14 @@ struct ModeEntry: Identifiable {
         return ModePaid(words: gameText("Not sent yet. It goes by itself the next time you are here online."))
       }
     }
-    guard id != nil || (n != nil && code != nil) else { return nil }
-    let mine: (ModeEntry) -> Bool = { id != nil ? $0.id == id : $0.code == code && $0.n == n }
+    let mine: [(String, JS)]
+    if let id {
+      mine = [("id", .string(id))]
+    } else if let code, let n {
+      mine = [("pitch", .string(code)), ("n", .int(n))]
+    } else {
+      return nil
+    }
     var elapsed = 0.0
     for wait in waits {
       guard signed && showing() else { return nil }

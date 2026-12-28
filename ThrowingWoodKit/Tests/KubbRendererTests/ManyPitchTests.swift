@@ -27,7 +27,7 @@ import Testing
     return try await BaseballPitch.open(
       socket: URL(string: "ws://127.0.0.1:1")!, api: api, version: "0.0-test", player: .guest(name: name), role: role,
       link: role == .host ? nil : PitchLink(fake.code), innings: 6, variant: role == .host && variant == "speed" && game == "many" ? "many" : variant, level: "easy", lag: 0,
-      defaults: defaults, identities: Seats(), reveals: MemoryPitchReveals(), factory: fake.factory, timing: timing, joinWait: .seconds(900))
+      defaults: defaults, identities: Seats(), factory: fake.factory, timing: timing, joinWait: .seconds(900))
   }
 
   /// Runs every device's frame until `test` holds.
@@ -40,6 +40,7 @@ import Testing
     throw PitchError("test-timeout at line \(line)")
   }
 
+  private func threw(_ act: FakePitch.Act) -> Bool { (try? JSONNode.parse(act.a))?["type"]?.string == "throw" }
   private func lane(_ act: FakePitch.Act) -> String { (try? JSONNode.parse(act.a))?["lane"]?.string ?? "" }
 
   @Test func onePersonStartsItAlone() async throws {
@@ -93,103 +94,35 @@ import Testing
     try await play([]) { rooms.allSatisfy { $0.online.stage == .lobby || $0.online.controller.matchNumber == 2 } }
   }
 
-  /// The only racer goes; whoever came late is host, throws for the computers and gives the end.
-  @Test func aWatchingHostEndsTheRace() async throws {
+  /// The only racer gives up with a watcher in the room: the pitch plays the bots' race on by
+  /// itself, whoever is host, and both devices are given its end.
+  @Test(arguments: ["many", "kingrace"]) func thePitchEndsTheRace(game: String) async throws {
     let fake = FakePitch(code: "abcdefghjk")
-    fake.doc = JSONText(#"{"variant":"speed","game":"many","settings":{"scene":"\#(PitchClient.modeScenes["speed"]!)"}}"#)
+    fake.doc = JSONText(#"{"variant":"speed","game":"\#(game)","settings":{"scene":"\#(PitchClient.modeScenes["speed"]!)"}}"#)
     fake.v = 1
-    let a = try await open(fake, "Brave Birch", .host)
-    defer { a.close() }
-    try await play([]) { a.racers.count == 1 }
-    try await a.start(seed: 7)
-    try await play([]) { a.online.stage == .match && a.hand.race?.lanes.count == 8 }
-    let late = try await open(fake, "Merry Maple")
-    defer { late.close() }
-    try await play([]) { late.online.stage == .match && late.ready }
+    let a = try await open(fake, "Brave Birch", .host, game: game)
+    var rooms = [a]
+    defer { rooms.forEach { $0.close() } }
+    if game == "kingrace" { rooms.append(try await open(fake, "Noble Oak", game: game)) }
+    try await play([]) { a.online.stage != .lobby || a.racers.count == rooms.count }
+    if a.online.stage == .lobby { try await a.start(seed: 7) }
+    try await play([]) { rooms.allSatisfy { $0.online.stage == .match && $0.hand.race != nil } }
+    #expect(fake.match?.game != nil, "the pitch plays it")
+    let late = try await open(fake, "Merry Maple", game: game)
+    rooms.append(late)
+    try await play(rooms) { late.online.stage == .match && late.ready }
     #expect(late.side == nil)
-    try a.resign()
-    try await play([a, late]) { late.hand.race?.lanes["A"]?.done == true }
-    a.close()
-    fake.passHost(to: late.online.pitch.you)
-    for _ in 0..<40 where late.online.controller.lanes?.ended != true {
+    fake.now += 5000
+    for room in rooms.dropLast() { try room.resign() }
+    try await play(rooms) { late.hand.race?.lanes["A"]?.done == true }
+    // the racers' phones go: nobody here has anything to do for the race to end
+    for _ in 0..<60 where fake.match?.over != true {
       fake.now += 20_000
-      fake.passHost(to: fake.host!)
-      for _ in 0..<60 where late.online.controller.lanes?.ended != true {
-        try late.hand.tick(dt: 1.0 / 60, at: ProcessInfo.processInfo.systemUptime)
-        try await Task.sleep(for: .milliseconds(3))
-      }
+      try await play([late]) { fake.match?.over == true || (fake.match?.game?.due ?? 0) > fake.now }
     }
-    #expect(late.hand.race?.phase == "over")
-    #expect(late.online.controller.lanes?.ended == true)
-  }
-
-  /// A King Race's host may only watch, too: with a racer gone for good, theirs is the one
-  /// device that may close it.
-  @Test func aWatchingHostClosesAKingRace() async throws {
-    let fake = FakePitch(code: "abcdefghjk")
-    fake.doc = JSONText(#"{"variant":"speed","game":"kingrace","settings":{"scene":"\#(PitchClient.modeScenes["speed"]!)"}}"#)
-    fake.v = 1
-    let a = try await open(fake, "Brave Birch", .host, game: "kingrace"), b = try await open(fake, "Noble Oak", game: "kingrace")
-    defer { a.close() }
-    if a.online.stage == .lobby {
-      try await play([]) { a.online.stage != .lobby || a.racers.count == 2 }
-      if a.online.stage == .lobby { try await a.start(seed: 7) }
-    }
-    try await play([]) { [a, b].allSatisfy { $0.online.stage == .match && $0.hand.race?.lanes.count == 2 } }
-    let late = try await open(fake, "Merry Maple", game: "kingrace")
-    defer { late.close() }
-    try await play([]) { late.online.stage == .match && late.ready }
-    #expect(late.side == nil)
-    b.close()
-    fake.passHost(to: late.online.pitch.you)
-    for _ in 0..<40 where late.online.controller.lanes?.ended != true {
-      fake.now += 20_000
-      fake.passHost(to: fake.host!)
-      for _ in 0..<60 where late.online.controller.lanes?.ended != true {
-        for room in [a, late] { try room.hand.tick(dt: 1.0 / 60, at: ProcessInfo.processInfo.systemUptime) }
-        try await Task.sleep(for: .milliseconds(3))
-      }
-    }
-    #expect(late.hand.race?.phase == "over")
-    try await play([a]) { a.hand.race?.phase == "over" }
-    #expect(late.online.controller.lanes?.ended == true)
-  }
-
-  /// Who comes in once it runs, and whose line dropped, get the race made again a slice at a
-  /// time: no frame waits for all of it.
-  @Test func aRunningRaceIsMadeAgainInSlices() async throws {
-    let fake = FakePitch(code: "abcdefghjk")
-    fake.doc = JSONText(#"{"variant":"speed","game":"many","settings":{"scene":"\#(PitchClient.modeScenes["speed"]!)"}}"#)
-    fake.v = 1
-    let a = try await open(fake, "Brave Birch", .host)
-    defer { a.close() }
-    try await play([]) { a.racers.count == 1 }
-    try await a.start(seed: 7)
-    try await play([]) { a.online.stage == .match && a.hand.race?.lanes.count == 8 }
-    while fake.match?.acts.count ?? 0 < 12 {
-      fake.now += 500
-      for _ in 0..<4 { try a.hand.tick(dt: 1.0 / 60, at: ProcessInfo.processInfo.systemUptime) }
-      try await Task.sleep(for: .milliseconds(3))
-    }
-    let late = try await open(fake, "Merry Maple", .watch)
-    defer { late.close() }
-    var slices = 0
-    func made(_ one: BaseballPitch) async throws {
-      for _ in 0..<4000 where !one.ready || slices == 0 {
-        // (the board's frames run in a match alone: never the lobby's card meanwhile)
-        if one.online.stage != .match { try await Task.sleep(for: .milliseconds(1)); continue }
-        if one.online.controller.inFlight { slices += 1 }
-        try one.hand.tick(dt: 1.0 / 60, at: ProcessInfo.processInfo.systemUptime)
-        try await Task.sleep(for: .milliseconds(1))
-      }
-      #expect(one.ready && slices > 1, "\(slices)")
-      #expect(try one.online.board.engine.hash() == a.online.board.engine.hash())
-      slices = 0
-    }
-    #expect(late.online.stage == .match && late.online.arriving)
-    try await made(late)
-    late.online.pitch.resync()
-    try await made(late)
+    try await play(rooms) { rooms.allSatisfy { $0.hand.race?.phase == "over" && $0.online.controller.lanes?.ended == true } }
+    #expect(try Set(rooms.map { try $0.online.board.engine.hash() }) == [fake.match!.h])
+    #expect(fake.links.allSatisfy { $0.sent("end").isEmpty })
   }
 
   /// Two people with one name are the same "II" in the lobby and in the race, by lane.
@@ -235,42 +168,42 @@ import Testing
     #expect(rooms.map { $0.hand.race?.lane } == ["A", "B", "C", nil])
     #expect(tv.hand.race?.lanes.filter { !$0.value.cpu }.keys.sorted() == ["A", "B", "C"])
 
-    // past the count and into the race
-    func ahead(_ ms: Int) { fake.now += ms; fake.passHost(to: fake.host!) }
-    ahead(20_000)
-    let host = a.online.pitch.you
+    // past the count and into the race: the pitch throws for the bots, and no device does
+    fake.now += 20_000
     try await play(rooms) { fake.match!.acts.count >= 12 }
-    #expect(fake.match!.acts.allSatisfy { "DEFGH".contains(lane($0)) && $0.m == host }, "the host throws for the computers")
+    #expect(fake.match!.acts.allSatisfy { $0.srv && (!threw($0) || "DEFGH".contains(lane($0))) }, "the pitch throws for the bots")
+    #expect(fake.links.allSatisfy { $0.sent("act").isEmpty && $0.sent("end").isEmpty })
     // the display shows somebody's pitch and calls nothing its own
     #expect(tv.hand.clock.many.watch != nil && ["A", "B", "C"].contains(tv.hand.clock.many.side))
     #expect(a.hand.clock.many.watch == nil && a.hand.clock.many.side == "A" && b.hand.clock.many.side == "B")
     let picture = tv.hand.picture(selected: .many, aiming: false)
     #expect(!picture.items.isEmpty && picture.speedBoard?.of == 8)
 
-    // the host goes: the next one takes the computers on, and nobody's race differs
-    let next = b.online.pitch.you, before = fake.match!.acts.count
-    fake.passHost(to: next)
-    ahead(6_000)
-    try await play(rooms) { fake.match!.acts.filter { $0.m == next }.count >= 5 }
-    #expect(fake.match!.acts.count > before)
+    // the host goes: nobody's race minds
+    fake.passHost(to: b.online.pitch.you)
+    fake.now += 6_000
+    let before = fake.match!.acts.count
+    try await play(rooms) { fake.match!.acts.count >= before + 5 }
 
-    // somebody leaves: after half a minute the host puts them out, for everybody
+    // somebody leaves: after half a minute the pitch puts them out, for everybody
     c.close()
-    try await play([a, b, tv]) { b.awayLanes == ["C"] }
-    b.putOutAway(at: 100)
-    #expect(fake.match!.acts.allSatisfy { lane($0) != "C" }, "not at once")
-    b.putOutAway(at: 100 + BaseballPitch.awaySeconds)
-    try await play([a, b, tv]) { [a, b, tv].allSatisfy { $0.hand.race?.lanes["C"]?.out == "left" } }
-    let put = try #require(fake.match!.acts.first { lane($0) == "C" })
-    #expect(put.m == next)
+    let here = [a, b, tv]
+    try await play(here) { b.awayLanes == ["C"] }
+    #expect(b.hand.race?.lanes["C"]?.out == nil, "not at once")
+    fake.now += fake.awayMs
+    try await play(here) { here.allSatisfy { $0.hand.race?.lanes["C"]?.out == "left" } }
+    #expect(fake.match!.acts.allSatisfy { $0.srv })
 
-    // and every device has the same race once it has all of it
-    func settled() throws -> Bool {
-      guard [a, b, tv].allSatisfy({ $0.online.controller.lanes?.sequence == fake.match!.seq }), a.online.controller.lanes?.settled == true,
-        b.online.controller.lanes?.settled == true else { return false }
-      return try Set([a, b, tv].map { try $0.hand.board.engine.hash() }).count == 1
+    // a dropped line comes back to the same race
+    fake.links(of: b.online.pitch.you).last!.drop()
+    try await play(here) { fake.links(of: b.online.pitch.you).last?.closed == false && b.ready }
+
+    // and every device has the race the pitch has
+    try await play(here) {
+      let seq = fake.match!.seq
+      guard here.allSatisfy({ $0.online.controller.lanes?.sequence == seq && $0.ready }) else { return false }
+      return try Set(here.map { try $0.hand.board.engine.hash() }).count == 1
     }
-    try await play([a, b, tv], until: settled)
   }
 
   /// Whoever is late, or only watches, sees the lane where something happens.

@@ -29,7 +29,7 @@ local json, autothrow = tw.web.json, tw.autothrow
 local floor, max, min, tointeger = math.floor, math.max, math.min, math.tointeger
 
 local race = {}
-race.LETTERS = { "A", "B", "C", "D", "E", "F", "G", "H" }
+race.LETTERS = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L" }
 race.MAX_LANES = #race.LETTERS
 race.PACE_PURPOSE = 7 -- mix(seed, 7, lane * 4096 + throws): the computer's time to aim and swing
 race.LANE_PURPOSE = 8 -- mix(seed, 8, lane): a lane's own seed
@@ -53,6 +53,7 @@ local function alike(a, b)
 	return true
 end
 race.alike = alike
+race.copy = copy
 local function roundMs(sec) return floor(sec * 1000 + 0.5) end
 
 local Race = {}
@@ -360,8 +361,12 @@ end
 function Race:setControl(c)
 	c = c or {}
 	local list = c.lanes or c.sides or self.race.lanes
-	self.controlList = list
-	self.control = { cpu = c.cpu ~= false, lanes = {} }
+	self.controlList = c.server and {} or list
+	-- (4.2.0) the race is on a server (modes/speed/served.lua): `served`, this is an app's session, which
+	-- plays its own lane alone; `server`, the server's
+	self.served = c.served == true
+	if c.server == true then list = {} end
+	self.control = { cpu = c.cpu ~= false and not self.served, lanes = {} }
 	self.mine = nil
 	local own = c.lane
 	if not own and c.me ~= nil then
@@ -596,6 +601,9 @@ function Race:_laneProblem(a)
 		if int(a.seq) ~= self.lanes[L].throws then return "out of step" end
 		if self.lanes[L].phase ~= "throw" then return "that lane is not throwing" end
 		if self.game.actProblem then return self.game.actProblem(self, L, a) end
+	elseif a.act == "land" then
+		if self.lanes[L].phase ~= "throw" then return "that lane is not throwing" end
+		return self.game.landProblem(self, L, a)
 	end
 	return nil
 end
@@ -707,6 +715,12 @@ function Race:_laneAct(a, replaying)
 	if a.type == "throw" then
 		res = self:_throw(L, a)
 		if not res.ok then return res end
+	elseif a.act == "land" then
+		local s = self.lanes[L]
+		local live = L == self.mine and s.ts or nil
+		res = { ok = true, events = self.game.land(self, L, a) }
+		-- the person in this lane may be aiming, or in a swing: that is theirs, and stays
+		if live and self.lanes[L] ~= s then tw.web.throw.carryAim(self.lanes[L].ts, live) end
 	elseif a.act == "mark" then
 		rs.rec[L].clock = max(rs.rec[L].clock, t)
 		res = { ok = true, events = {} }
@@ -742,7 +756,8 @@ function Race:_laneAct(a, replaying)
 end
 
 -- apply(action): a lane's throw { type = "throw", lane, t, seq, ... }, or { type =
--- "variant", act = "mark" | "leave", lane, t }, or { type = "variant", act = "close", t },
+-- "variant", act = "mark" | "leave", lane, t }, or (4.2.0, a game with landings) { type =
+-- "variant", act = "land", lane, t, got }, or { type = "variant", act = "close", t },
 -- or { type = "resign", side } (the lane leaves at its clock). Refused: ok = false and why,
 -- and nothing changed.
 function Race:apply(a)
@@ -765,7 +780,8 @@ function Race:apply(a)
 		if not t or t < rs.decided + self.game.closeWait then return no(self, "too soon") end
 		rs.closed = t
 		res = { ok = true, events = {} }
-	elseif a.type == "throw" or (a.type == "variant" and (a.act == "mark" or a.act == "leave")) then
+	elseif a.type == "throw" or (a.type == "variant" and (a.act == "mark" or a.act == "leave"
+		or (a.act == "land" and self.game.land))) then
 		if a.act == "leave" and rs.rec[a.lane] and self:laneCpu(a.lane) then return no(self, "the computer does not leave") end
 		local why = self:_laneProblem(a)
 		if why then return no(self, why) end
@@ -826,6 +842,8 @@ function Race:_cpuNext(L, free)
 	local a = s:cpuAction()
 	local elapsed = s.ts.cpuAim.clock.seconds * 1000
 	local t = rec.known + floor(think + elapsed)
+	-- (4.2.0) a kubb that landed while it aimed: never before that
+	if self.game.land then t = max(t, rec.clock) end
 	if not free and rs.decided and t > rs.decided and rec.clock < rs.decided then
 		return { type = "variant", act = "mark", lane = L, t = rs.decided }
 	end
@@ -836,6 +854,34 @@ function Race:_cpuNext(L, free)
 	if not free and rs.phase == "over" then return nil end
 	a.lane, a.t = L, t
 	return json.decode(json.encode(a))
+end
+
+-- (4.2.0) The kubb that lands next in lane L, as an action, or nil: none is known to be coming, or
+-- not before the lane's throw `a`, the decided time or the limit.
+function Race:landNext(L, a)
+	if not self.game.land then return nil end
+	local rs = self.race
+	if rs.closed or rs.phase == "over" then return nil end
+	local t = self.game.landDue(self, L)
+	if not t or t > (rs.decided or rs.limit) or (a and t > a.t) then return nil end
+	return { type = "variant", act = "land", lane = L, t = t, got = self.game.landGot(self, L, t) }
+end
+
+-- (4.2.0) A kubb due to land at `t` waits, KING_WAIT at most, while the player of this client's
+-- lane is in a swing at an open king: the landing would close the king under the swing, and the
+-- king put them out.
+race.KING_WAIT = 3000
+function Race:_landWaits(L, t, now)
+	return self.race.rec[L].open and now < t + race.KING_WAIT and tw.web.throw.swingBusy(self.lanes[L].ts)
+end
+
+-- What a computer's lane does next: a kubb lands, or its own action (as cpuNext; `kept`: that
+-- one's kept table itself, only to be read).
+function Race:laneNext(L, kept)
+	local a = self:_cpuKept(L)
+	local land = self:landNext(L, a)
+	if land then return land end
+	return kept and a or a and self:cpuNext(L)
 end
 
 -- Every computer action due by `now` (ms since GO; default: to the end), applied in order
@@ -850,7 +896,7 @@ function Race:cpuPlay(o)
 		local best
 		for _, L in ipairs(self.race.lanes) do
 			if self:laneCpu(L) then
-				local a = self:cpuNext(L)
+				local a = self:laneNext(L)
 				if a and a.t <= now and (not best or a.t < best.t) then best = a end
 			end
 		end
@@ -905,7 +951,7 @@ function Race:_cpuDue(now)
 	local best, lane
 	for _, L in ipairs(self.race.lanes) do
 		if self:laneCpu(L) then
-			local a = self:_cpuKept(L)
+			local a = self:laneNext(L, true)
 			if a and a.t <= now and (not best or a.t < best.t) then best, lane = a, L end
 		end
 	end
@@ -930,7 +976,8 @@ function Race:workAhead(b, behind, spent)
 	for _, L in ipairs(self.race.lanes) do
 		if self:laneCpu(L) then
 			local a = self:_cpuKept(L)
-			if a and a.type == "throw" and not self:_aheadDone(L, a) then list[#list + 1] = { L = L, a = a } end
+			-- (a kubb that lands first would make its world for nothing)
+			if a and a.type == "throw" and not self:_aheadDone(L, a) and not self:landNext(L, a) then list[#list + 1] = { L = L, a = a } end
 		end
 	end
 	local host = slice.hostClock()
@@ -991,26 +1038,48 @@ function Race:frame(inp)
 	local function sent(a)
 		local r = self:apply(a)
 		assert(r.ok, "frame: the race refused its own action: " .. tostring(r.why))
+		-- (4.2.0) on a server's race a landing is the server's to say: this is it, seen on time
+		if self.served then out.landed = true; return self:_ahead(a) end
 		out.actions[#out.actions + 1] = a
 		out.hashes[#out.hashes + 1] = self:hash()
 	end
+	local L = self.mine
+	-- (4.2.0) the kubb that has reached this lane, whether its player throws or not
+	local function landing()
+		if not (L and now) or self.slicing then return nil end
+		local a = self:landNext(L)
+		if a and a.t <= now and not self:_landWaits(L, a.t, now) then return a end
+	end
 	-- the computer's actions due by now, in order: `most` of them, or (nil) every one, and no
-	-- more than 16 unless `all` (4.0.14: a page back from a long pause, before this lane's own)
-	local function computers(most, all)
-		if not (now and self.control.cpu) then return end
-		for i = 1, all and math.huge or 16 do
-			local K, a = self:_cpuDue(now)
-			if not K then break end
-			if most and now - a.t < race.AHEAD.hold
-				and (i > most or (a.type == "throw" and not self:_aheadDone(K, a))) then
+	-- more than 16 unless `all` (4.0.14: a page back from a long pause, before this lane's own).
+	-- The kubbs that land in this lane come among them, by their times; `thrown`: its throw has
+	-- left, and what lands comes after it
+	local function computers(most, all, thrown)
+		if not now then return end
+		local n = 0
+		while all or n < 16 do
+			local K, a
+			if self.control.cpu then K, a = self:_cpuDue(now) end
+			local mine
+			if not thrown then mine = landing() end
+			if mine and (not K or mine.t < a.t) then
+				sent(mine)
+			elseif not K then
 				break
+			else
+				-- (a computer's throw this lane's landing waits for is not put off)
+				n = n + 1
+				if most and not mine and now - a.t < race.AHEAD.hold
+					and (n > most or (a.type == "throw" and not self:_aheadDone(K, a))) then
+					break
+				end
+				sent(self:laneNext(K))
 			end
-			sent(self:cpuNext(K))
 		end
 	end
-	local L = self.mine
-	computers(inp.slice and 1 or nil)
-	if L and now and self:markDue(L, now) then
+	-- (a game with landings: after a long pause all of it goes first, before this lane's throw can)
+	computers(inp.slice and 1 or nil, self.game.land and L ~= nil and not done(self.race.rec[L]))
+	if L and now and not self.served and self:markDue(L, now) then
 		computers(nil, true)
 		local m = self:markDue(L, now)
 		if m then sent(m) end
@@ -1030,7 +1099,7 @@ function Race:frame(inp)
 				local a = o.action
 				if o.later then
 					-- the computer's that were due go first, as they do unsliced
-					computers(nil, true)
+					computers(nil, true, true)
 					-- one of them ended the race: this throw was never made
 					if self.race.phase == "over" then a, out.event, out.later = nil, nil, nil end
 				end
@@ -1041,6 +1110,7 @@ function Race:frame(inp)
 						error("frame: a game with cross events throws through apply")
 					end
 					if self.game.stamp then self.game.stamp(self, L, a) end
+					if self.served then a.seen = rec.landed end
 					local function finish()
 						local ev = self:_record(L, a.t, before)
 						if self.game.record then
@@ -1057,6 +1127,7 @@ function Race:frame(inp)
 							local r = later()
 							self.slicing = nil
 							finish()
+							if self.served then self:_ahead(a); self:_takeHeld() end
 							r.need = self:need()
 							r.over = self.race.phase == "over"
 							r.events = self.events
@@ -1065,6 +1136,7 @@ function Race:frame(inp)
 						end
 					else
 						finish()
+						if self.served then self:_ahead(a) end
 					end
 					out.actions[#out.actions + 1] = a
 					-- (`x and false or y` is always y in Lua: an explicit branch)
@@ -1130,7 +1202,9 @@ function Race:raceView()
 			batons = rec.batons, splits = copy(rec.splits), time = rec.time, out = rec.out, clock = rec.clock,
 			known = rec.known, cpu = self:laneCpu(L), name = s.opts.teams.A.players[1].name,
 			last = self.last and self.last[L] and copy(self.last[L]) or nil }
-		if v.lanes[L].cpu then
+		if self.served then
+			v.lanes[L].nextAt = self.nextAts and self.nextAts[L]
+		elseif v.lanes[L].cpu then
 			-- when the computer's next throw is due (ms since GO), from its seeded pace
 			local nx = self:cpuNext(L)
 			v.lanes[L].nextAt = nx and nx.type == "throw" and nx.t or nil
@@ -1201,7 +1275,7 @@ function Race:snapshotTable()
 end
 
 -- (4.0.12) A computer's lane changes only by its own action, so its text is kept between them: a
--- hash after one lane's throw writes that lane, not all eight.
+-- hash after one lane's throw writes that lane, not all of them.
 function Race:snapshot()
 	local lanes = {}
 	self._text = self._text or {}
@@ -1282,7 +1356,7 @@ function Race:raceCheck(a, ending, oneDevice)
 	if type(a) ~= "table" then return { ok = false, why = "not an action" } end
 	local L = a.lane
 	-- (4.0.8) a game's own check of what a throw says it knew (modes/speed/many.lua: `got`)
-	if L and self.lanes[L] and a.type == "throw" and self.game.checkProblem and not self:_laneProblem(a) then
+	if L and self.lanes[L] and (a.type == "throw" or a.act == "land") and self.game.checkProblem and not self:_laneProblem(a) then
 		local why = self.game.checkProblem(self, L, a, ending == true, oneDevice == true)
 		if why then return { ok = false, computer = self:laneCpu(L) or nil, why = why } end
 	end

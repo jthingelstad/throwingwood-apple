@@ -142,7 +142,6 @@ public struct ModeGameView: View {
   /// Which of Speed's games a friend is asked to play.
   @State private var inviting = false
   @State private var shared = false
-  @State private var hostAfterLesson = false
   @State private var digits = ""
   @State private var invite = ""
   @State private var mode = HandGame.Mode.kubb
@@ -321,10 +320,6 @@ public struct ModeGameView: View {
       if launch?.lesson == true {
         shell.leave()
         launch?.exit(true, false)
-      } else if hostAfterLesson {
-        hostAfterLesson = false
-        shell.leave()
-        openPitch(.host, code: nil)
       }
     }
     // paused since? Asked again before a game and before the next one
@@ -797,15 +792,6 @@ public struct ModeGameView: View {
   private func enter(_ role: BaseballPitch.Role, link: PitchLink? = nil) {
     guard shell.local != nil else { return }
     let code = role == .host ? nil : link ?? JoinCode.read(invite).flatMap(PitchLink.init)
-    // Host before creation only. Never delay an invited player, a
-    // returning player, a spectator or a group moving to another pitch.
-    if launch != nil, HandMilestones.shared.shouldGuidePitch(creating: role == .host, minor: shell.solo?.board.engine.minor) {
-      shell.run {
-        try shell.solo?.begin(.init(mode: .practice, level: level), guide: true)
-        hostAfterLesson = true
-      }
-      return
-    }
     openPitch(role, code: code)
   }
 
@@ -1028,11 +1014,6 @@ public struct ModeGameView: View {
         Button(gameText("WAIT")) { waiting = prompt }.buttonStyle(HandButton())
         Button(gameText("END THE GAME")) { shell.run { try room.recover(prompt) } }
           .buttonStyle(HandButton(active: true)).accessibilityIdentifier("hand.claim")
-      case .lost:
-        Text(gameText("Opening throw lost")).font(.setupDisplay(32)).accessibilityAddTraits(.isHeader)
-        Text(gameText("Return to the lobby and start a new game. This game won’t count."))
-        Button(gameText("Back to lobby")) { shell.run { try room.recover(prompt) } }.buttonStyle(HandButton(active: true, main: true))
-        Button(gameText("Home")) { shell.leave(); launch?.exit(false, false) }.buttonStyle(HandButton())
       }
     }
   }
@@ -2638,9 +2619,9 @@ private struct HandInfo: Equatable {
         let pending = room == nil ? ledger.reserve(game) : nil
         let key = UUID(), code = room?.online.link.code, number = room?.online.controller.matchNumber
         receipt = key
-        // on a pitch nothing is said until there is something to say (the web's paidLine)
-        payment = room == nil ? ModePaid(words: gameText("Counting your chips…")) : nil
-        let shared = room != nil
+        // said at once to somebody who played, on a pitch too (the web's paidLine)
+        let counted = room?.online.carded != false
+        payment = counted ? ModePaid(words: gameText("Counting your chips…")) : nil
         if room != nil, let race = game.race, RaceVerdict.mayBeClose(race) {
           verdict = .held
           holding = Task { [weak self] in
@@ -2658,8 +2639,8 @@ private struct HandInfo: Equatable {
             self?.refresh()
           })
           guard ledger.signed, self?.receipt == key else { return }
-          if shared, line?.said != gameText("The rules changed after this game began, so it pays no chips."), (line?.chips ?? 0) <= 0, line?.badges.isEmpty != false { return }
-          self?.payment = line
+          // nothing to say of a game that went on no account
+          if counted || line?.chips != nil { self?.payment = line }
         }
       }
     }
@@ -2896,7 +2877,7 @@ extension Notification.Name {
   private var voiceCue: String?
   /// Toppling the king (KingMoment): the picture shakes, KING! over it.
   private var king = KingMoment.Clock()
-  private let kingWord = KingWordView()
+  private let kingWord = KingWordView(), togoCount = TogoCountView()
   private var growth = HandGrowth()
   private var safe: ScreenInsets {
     ScreenInsets(top: safeAreaInsets.top, left: safeAreaInsets.left, bottom: safeAreaInsets.bottom, right: safeAreaInsets.right)
@@ -2928,6 +2909,7 @@ extension Notification.Name {
     backgroundColor = .black
     isAccessibilityElement = false
     addSubview(kingWord)
+    addSubview(togoCount)
     PitchLayer.host(self) { [weak self] in self?.paint($0) }
     NotificationCenter.default.addObserver(self, selector: #selector(padsChanged), name: .GCControllerDidConnect, object: nil)
     NotificationCenter.default.addObserver(self, selector: #selector(padsChanged), name: .GCControllerDidDisconnect, object: nil)
@@ -3127,6 +3109,7 @@ extension Notification.Name {
   private func showKing() {
     let now = CACurrentMediaTime(), open = running && !shell.paused
     king.sync(count: board.kingMoments, now: now, visible: open && window != nil)
+    togoCount.show(open ? board.togo.shown : nil, in: bounds.size, safeTop: safe.top, calm: board.reduceMotion, skin: SceneSkin.of(board.scene.look))
     // (the ballpark says it itself: BaseballMoments)
     kingWord.show(open && game.score == nil ? king.word(now: now, reduced: board.reduceMotion) : nil, in: bounds.size, skin: SceneSkin.of(board.scene.look))
   }

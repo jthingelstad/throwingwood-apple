@@ -51,6 +51,7 @@ private func quick() -> PitchClient.Timing {
           store: CatchUpID("Host_Member"), timing: quick(), factory: fake.factory),
         engines: EngineShelf(appVersion: "0.0-test"))
       host.connect()
+      fake.botsThrow = false
       watcher = try OnlinePitch(
         url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)).observing(true),
         create: false,
@@ -78,10 +79,13 @@ private func quick() -> PitchClient.Timing {
 
     /// The host's next throw, taken as a player who skips and throws again at once.
     func throwOne() async throws -> Bool {
-      guard let action = try honestThrow(host) else { return false }
-      let cpu = try JSONNode.parse(host.need)["cpu"]?.bool == true
-      #expect(try await host.take(action, computer: cpu))
-      try await soon("host") { self.host.outstanding.isEmpty }
+      if try JSONNode.parse(host.need)["cpu"]?.bool == true {
+        fake.botThrows()
+      } else {
+        guard let action = try honestThrow(host) else { return false }
+        #expect(try await host.take(action))
+      }
+      try await soon("host") { self.host.outstanding.isEmpty && self.host.sequence == self.fake.match?.seq }
       // the watcher's pitch engine takes it in its own frames (`OnlinePitch.tick` pumps it)
       return true
     }

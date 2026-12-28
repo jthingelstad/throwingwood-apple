@@ -30,12 +30,7 @@ import Testing
       if found(g) { return true }
       if g.choosing { try g.bat(first: false) }
       if g.canThrow {
-        let dial = try #require(g.board.dial.timing)
-        let p = now + dial.back / dial.descent
-        for t in [now, p, p + (dial.back + dial.stop) / dial.sweep] {
-          try g.down(.space, at: t)
-          g.up(.space)
-        }
+        try g.stroke(from: now)
       } else {
         try g.proceed()
       }

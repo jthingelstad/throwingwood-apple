@@ -42,7 +42,7 @@ public struct ThrowResult: Decodable, Equatable, Sendable {
   /// side that throws first, how ("closer", "king", "again") and why again ("tie", "both
   /// king").
   public struct TogoBaton: Decodable, Equatable, Sendable {
-    public let gap: Double?, mm: Int?, toppled: Bool?, cpu: Bool?
+    public let gap: Double?, mm: Int?, toppled: Bool?, cpu: Bool?, missed: Bool?
     let verdicts: Words?
   }
   public internal(set) var togo: Bool? = nil

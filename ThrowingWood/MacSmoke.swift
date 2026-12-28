@@ -1,5 +1,6 @@
 #if DEBUG && targetEnvironment(macCatalyst)
 import GameController
+import KubbEngine
 import KubbPitch
 import KubbRenderer
 import UIKit
@@ -106,7 +107,7 @@ import UIKit
         try await Task.sleep(for: .milliseconds(900))
         model.macCommand(.practice)
         try await Task.sleep(for: .milliseconds(900))
-        guard let view = board(window), view.isFirstResponder, view.pitch.engine.minor == "4.1",
+        guard let view = board(window), view.isFirstResponder, Engine.playsModes(view.pitch.engine.minor),
           let timing = view.pitch.dial.timing else { throw Failure.board }
         let first = CACurrentMediaTime()
         guard view.desktopKey(.keyboardRightArrow, at: first),

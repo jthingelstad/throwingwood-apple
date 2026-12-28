@@ -65,21 +65,22 @@ import Testing
     }.joined(separator: ",")
     return try JSONDecoder().decode(RaceScore.self, from: Data(#"""
       {"game":"many","phase":"race","lane":"A","countdown":3000,"limit":300000,"kubbs":5,"order":["A","B","C","D","E","F","G","H"],
-       "many":{"cracksOut":3,"pressure":2,"pressureNext":60000,"fieldMax":5,"landMax":2,"graceUntil":0,
+       "many":{"cracksOut":3,"pressure":2,"pressureNext":60000,"fieldMax":5,"landGap":3000,"graceUntil":0,
                "attacks":[{"from":"A","to":"D","n":1,"at":1000},{"from":"C","to":"A","n":2,"at":52000}]},
        "lanes":{"A":{"name":"Brave Birch","left":3,"batons":9,"clock":0,"known":0,"cpu":false,"kingOpen":false,\#(mine)},\#(rivals)}}
       """#.utf8))
   }
 
-  @Test func whatTheNextBatonBrings() throws {
-    let two = try Self.many(#""cracks":1,"place":2,"field":[{"from":"C"},{"from":"D"}],"waiting":[{"from":"C","n":3,"at":1000},{"from":"E","n":1,"at":9000}]"#)
-    #expect(two.next("A", at: 5000) == .init(lands: 2, crack: false, wait: 1, air: 1))
-    #expect(two.coming("A", at: 5000) == ("Next throw: 2 land", "1 wait, 1 in air"))
-    #expect(two.danger("A", at: 5000) == 0)
-    let full = try Self.many(#""cracks":2,"field":[{"from":"C"},{"from":"C"},{"from":"C"},{"from":"C"},{"from":"D"}],"waiting":[{"from":"C","n":1,"at":1000}]"#)
-    #expect(full.coming("A", at: 5000).line == "Next throw: crack" && full.danger("A", at: 5000) == 2)
-    #expect(full.coming("A", at: 0).line == "1 in the air" && full.danger("A", at: 0) == 1)
-    #expect(try Self.many(#""field":{},"waiting":{}"#).coming("A", at: 0).line == "0 of 5")
+  @Test func whatLandsNextIsCountedDown() throws {
+    let two = try Self.many(#""cracks":1,"place":2,"incoming":3,"field":[{"from":"C"},{"from":"D"}],"next":[{"from":"C","at":6200},{"from":"C","at":9200},{"from":"E","at":12200}]"#)
+    #expect(two.next("A") == .init(lands: 3, crack: false))
+    #expect(two.coming("A", at: 5000) == ("Kubb in 2", "2 more"))
+    #expect(two.coming("A", at: 7000).line == "Kubb in 0" && two.danger("A") == 0)
+    let nearly = try Self.many(#""cracks":2,"incoming":2,"field":[{"from":"C"},{"from":"C"},{"from":"C"},{"from":"D"}],"next":[{"from":"C","at":6000},{"from":"C","at":9000,"cracks":true,"out":true}]"#)
+    #expect(nearly.next("A") == .init(lands: 1, crack: false) && nearly.danger("A") == 1)
+    let full = try Self.many(#""cracks":2,"incoming":1,"field":[{"from":"C"},{"from":"C"},{"from":"C"},{"from":"C"},{"from":"D"}],"next":[{"from":"C","at":6000,"cracks":true,"out":true}]"#)
+    #expect(full.coming("A", at: 5000) == ("Crack in 1", "") && full.danger("A") == 2)
+    #expect(try Self.many(#""field":{},"next":{}"#).coming("A", at: 0) == ("", ""))
   }
 
   @Test func theRivalsInTroubleComeFirst() throws {

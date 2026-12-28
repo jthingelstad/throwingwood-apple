@@ -53,7 +53,7 @@ import Testing
   @Test func theBadgesCountedAfterTheChipsAreNamed() async throws {
     let brought = #"[{"id":"firstSwing","level":"club"}]"#
     let api = Api([
-      "games": [#"{"games":[\#(row(1, chips: "null"))]}"#, #"{"games":[\#(row(1))]}"#, #"{"games":[\#(row(1, badges: brought))]}"#],
+      "match": [#"{"game":\#(row(1, chips: "null"))}"#, #"{"game":\#(row(1))}"#, #"{"game":\#(row(1, badges: brought))}"#],
       "badges": [#"{"groups":[{"id":"power","name":"Power"}],"badges":[{"id":"firstSwing","group":"power","name":"First swing","words":"w","levels":{"beginner":1,"club":2,"pro":3},"count":2,"level":"club"}]}"#],
     ])
     let (ledger, defaults, name) = try ledger(api)
@@ -66,14 +66,14 @@ import Testing
     #expect(line?.badges == [.init(id: "firstSwing", name: "First swing", level: "club")])
   }
 
-  /// The list is by when each game began: one begun long ago is on a later page.
-  @Test func aGameBegunLongAgoIsFound() async throws {
-    let api = Api(["games": [#"{"games":[\#(row(9))],"next":"older"}"#, #"{"games":[\#(row(1, badges: "[]"))]}"#]])
+  /// One match is asked for alone, and again until the server has it.
+  @Test func oneMatchIsAskedForAlone() async throws {
+    let api = Api(["match": [#"{"game":null}"#, #"{"game":\#(row(1, badges: "[]"))}"#]])
     let (ledger, defaults, name) = try ledger(api)
     defer { defaults.removePersistentDomain(forName: name) }
-    let line = await ledger.receipt(solo: nil, code: "k7mpq2rstwxy", n: 1, showing: { true }, waits: [0])
+    let line = await ledger.receipt(solo: nil, code: "k7mpq2rstwxy", n: 1, showing: { true }, waits: [0, 0.01])
     #expect(line?.said == "+20 chips")
-    #expect(api.calls == ["games?variant=power", "games?variant=power&cursor=older"])
+    #expect(api.calls == ["match", "match"])
   }
 
   /// HOME right after a game: the wait for its chips ends, the game still goes.

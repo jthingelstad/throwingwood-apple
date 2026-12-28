@@ -333,6 +333,12 @@ public struct MatchNeed: Decodable {
   /// The throw level of the one who throws to go.
   public var togoLevel: String? { side.flatMap { throwers?[$0]?.throw } }
   public let again: ThrowResult?
+  /// Both sides throw to go on one count (engine 4.3): its length in ms, and the side whose
+  /// baton this device has thrown and not had back.
+  public struct Together: Decodable, Equatable, Sendable {
+    public let count: Int?, held: String?
+  }
+  public let together: Together?
 
   /// A baton is aimed under this need: a throw, or a baton to go set up on this device
   /// (engine 1.4.0; while it waits for the other team's, `side` is nil and nothing aims).

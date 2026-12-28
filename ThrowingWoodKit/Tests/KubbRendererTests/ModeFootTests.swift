@@ -70,8 +70,9 @@ import Testing
     #expect((board.sideStep ?? 0) > 0)
     for _ in 0..<3 { try tick() }
     #expect(try #require(board.loft) == higher)
-    // THROW closes the open plate and starts the hand
+    // THROW, or a throw to go's count, closes the open plate and starts the hand
     try game.down(.enter, at: now)
+    for _ in 0..<200 where board.togoCounts && !game.swinging { try tick() }
     #expect(board.openPlate == nil && game.swinging)
   }
 }

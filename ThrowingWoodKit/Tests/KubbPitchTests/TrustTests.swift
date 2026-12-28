@@ -8,8 +8,8 @@ import Testing
 /// not have to trust"; kubb-engine docs/CLIENTS.md "1.5 on top"): every action another
 /// member sends is applied through `applyFrom` with its sender, the host and the live check,
 /// and a refusal is the match out of step, on the last good state, with nothing more sent;
-/// a head the pitch offers is never taken as it comes; the blind throw to go goes by
-/// commitment and reveal. The hostile cases are the engine's own (its
+/// a head the pitch offers is never taken as it comes. That is a match the apps play between
+/// them (`fake.plays = false`); one the pitch plays is in ServedPitch's own tests. The hostile cases are the engine's own (its
 /// tests/lua/session/test_trust.lua), played here through the real controller against
 /// FakePitch. On a pitch running an older engine (1.4) the sender is still checked first.
 @Suite @MainActor struct TrustTests {
@@ -19,6 +19,7 @@ import Testing
   /// Two people, A the host and B, on `minor` (nil: every engine this build carries, so
   /// the newest), raised by the engine so every action is a throw; started.
   func pair(_ fake: FakePitch, minor: String? = nil, togo: Bool = false, timing: PitchClient.Timing = fastTiming()) async throws -> (PitchController, PitchController) {
+    fake.plays = false
     let shelf = { try minor.map { try EngineShelf(engine: Engine(minor: $0, appVersion: "0.0-test")) } ?? EngineShelf(appVersion: "0.0-test") }
     let a = try await player(fake, "Member_A1", engines: shelf(), timing: timing)
     let b = try await player(fake, "Member_B1", engines: shelf(), timing: timing)
@@ -195,6 +196,7 @@ import Testing
   /// computer's own throw, from the host, is taken.
   @Test func aForgedComputerThrowIsRefused() async throws {
     let fake = FakePitch()
+    fake.plays = false
     let host = try await player(fake, "Member_A1")
     let w = try await player(fake, "Member_W1")  // on the pitch, on no team
     defer {
@@ -230,6 +232,7 @@ import Testing
   /// again from the snapshot and compared exactly.
   @Test func theComputersOwnThrowIsTaken() async throws {
     let fake = FakePitch()
+    fake.plays = false
     let host = try await player(fake, "Member_A1")
     let w = try await player(fake, "Member_W1")
     defer {
@@ -324,200 +327,5 @@ import Testing
     #expect(again.outOfStep?.kind == .partWay && !again.mayAct)
     #expect(o.partWay && !o.mayAct)
     #expect(try hash(o) == fake.match?.h)
-  }
-
-  // MARK: the blind throw to go
-
-  /// The blind throw to go (engine 1.5.0, a pitch's match with the throw to go on): each
-  /// side's baton is sealed (`togoSeal` with a fresh salt from the system's secure random
-  /// source) and its commitment sent; no reveal goes until both have committed; then both
-  /// reveal, every member applies both, and the match plays on in step.
-  @Test func theBlindThrowToGoGoesByCommitmentAndReveal() async throws {
-    let fake = FakePitch()
-    let (a, b) = try await pair(fake, togo: true)
-    defer {
-      a.close()
-      b.close()
-    }
-    #expect(try JSONNode.parse(a.need)["kind"]?.string == "togo")
-    #expect(try JSONNode.parse(a.need)["blind"]?.kind == .object, "the host started it blind")
-    var salts: [String] = []
-    func seal(_ p: PitchController) async throws -> (commit: JSONText, reveal: JSONText) {
-      let e = try reference(p.engine.call("snapshot"), minor: p.engine.minor, control: p.control.text)
-      let out = try JSONNode.parse(try #require(try swing(e, whole: true)))
-      #expect(out["held"]?.kind == .object && out["action"] == nil, "the release holds the baton")
-      let salt = try TogoSalt.fresh()
-      salts.append(salt)
-      let sealed = try JSONNode.parse(e.call("togoSeal", json: JS.object([("salt", .string(salt))]).ascii))
-      #expect(sealed["ok"]?.bool == true)
-      return (try #require(sealed["action"]).raw, try #require(sealed["reveal"]).raw)
-    }
-    let first = try await seal(a)
-    #expect(try await a.take(first.commit, reveal: first.reveal))
-    try await eventually { b.sequence == 1 && a.outstanding.isEmpty }
-    // the commitment hides the baton; nothing is revealed while B has not committed
-    #expect(try JSONNode.parse(first.commit)["type"]?.string == "togoCommit")
-    #expect(!first.commit.text.contains("launch"))
-    #expect(fake.match?.acts.map { try? JSONNode.parse($0.a)["type"]?.string } == ["togoCommit"])
-    let second = try await seal(b)
-    #expect(try await b.take(second.commit, reveal: second.reveal))
-    try await eventually {
-      a.sequence == 4 && b.sequence == 4 && a.outstanding.isEmpty && b.outstanding.isEmpty
-    }
-    let types = fake.match!.acts.compactMap { try? JSONNode.parse($0.a)["type"]?.string }
-    #expect(types.prefix(2) == ["togoCommit", "togoCommit"])
-    #expect(Set(types.suffix(2)) == ["togoReveal"])
-    #expect(try hash(a) == hash(b))
-    #expect(try JSONNode.parse(a.need)["kind"]?.string != "togo" || JSONNode.parse(a.need)["round"]?.int == 2)
-    #expect(a.outOfStep == nil && b.outOfStep == nil)
-    #expect(salts.count == 2 && salts[0] != salts[1])
-    #expect(salts.allSatisfy { $0.count == 32 && $0.allSatisfy { "0123456789abcdef".contains($0) } })
-  }
-
-  /// A reveal this member holds survives the match made again from the pitch's log (the
-  /// log holds only the commitment): away while the other side committed, it comes back
-  /// to the whole match and still reveals (Codex on PR #73).
-  @Test func aHeldRevealSurvivesARebuildOfTheSameMatch() async throws {
-    let fake = FakePitch()
-    let (a, b) = try await pair(fake, togo: true)
-    defer {
-      a.close()
-      b.close()
-    }
-    func seal(_ p: PitchController) throws -> (commit: JSONText, reveal: JSONText) {
-      let e = try reference(p.engine.call("snapshot"), minor: p.engine.minor, control: p.control.text)
-      _ = try swing(e, whole: true)
-      let sealed = try JSONNode.parse(e.call("togoSeal", json: JS.object([("salt", .string(try TogoSalt.fresh()))]).ascii))
-      return (try #require(sealed["action"]).raw, try #require(sealed["reveal"]).raw)
-    }
-    let mine = try seal(a)
-    #expect(try await a.take(mine.commit, reveal: mine.reveal))
-    try await eventually { b.sequence == 1 && a.outstanding.isEmpty }
-    // A away (its socket deaf) while B commits, then back to the whole match and its log
-    fake.links(of: "Member_A1").last!.deaf = true
-    let theirs = try seal(b)
-    #expect(try await b.take(theirs.commit, reveal: theirs.reveal))
-    // B's commitment, and (every side committed) B's reveal
-    try await eventually { fake.match?.seq == 3 && b.outstanding.isEmpty }
-    fake.resumeMax = -1
-    fake.links(of: "Member_A1").last!.drop()
-    try await eventually {
-      a.pitch.status == .open && a.sequence == 4 && b.sequence == 4 && a.outstanding.isEmpty && b.outstanding.isEmpty
-    }
-    #expect(a.state == .match && a.outOfStep == nil && a.adoptions == 1)
-    #expect(try hash(a) == hash(b))
-    let reveals = fake.match!.acts.filter { (try? JSONNode.parse($0.a))?["type"]?.string == "togoReveal" }
-    #expect(Set(reveals.map(\.m)) == ["Member_A1", "Member_B1"])
-  }
-
-  /// The app closed between its commitment and its reveal: the reveal was kept on the
-  /// device before the commitment went, and the member, opened again, still reveals.
-  @Test func aRevealSurvivesTheAppClosingBetweenCommitmentAndReveal() async throws {
-    let fake = FakePitch()
-    let kept = ObserverPitchIdentities()
-    let store = MemoryPitchReveals()
-    let shelf = { try EngineShelf(appVersion: "0.0-test") }
-    var a = try await player(fake, "Member_A1", engines: shelf(), identities: kept, reveals: store)
-    let b = try await player(fake, "Member_B1", engines: shelf(), identities: ObserverPitchIdentities())
-    defer { b.close() }
-    #expect(try await a.prepareLobby(options: [:]))
-    try await a.joinTeam("A")
-    try await b.joinTeam("B")
-    _ = try await a.reduce("setOptions", fields: [("options", .object([("raising", .string("auto"))]))])
-    try await eventually { b.pitch.version == a.pitch.version && a.pitch.version >= 4 }
-    #expect(try await a.start(seed: 7, at: startAt))
-    try await eventually { b.state == .match }
-    func seal(_ p: PitchController) throws -> (commit: JSONText, reveal: JSONText) {
-      let e = try reference(p.engine.call("snapshot"), minor: p.engine.minor, control: p.control.text)
-      _ = try swing(e, whole: true)
-      let sealed = try JSONNode.parse(e.call("togoSeal", json: JS.object([("salt", .string(try TogoSalt.fresh()))]).ascii))
-      return (try #require(sealed["action"]).raw, try #require(sealed["reveal"]).raw)
-    }
-    let mine = try seal(a)
-    #expect(try await a.take(mine.commit, reveal: mine.reveal))
-    #expect(store.load(pitch: fake.code)?.reveals["A"] == mine.reveal, "kept before the commitment went")
-    try await eventually { b.sequence == 1 && a.outstanding.isEmpty }
-    a.close()  // the app closed
-    let theirs = try seal(b)
-    #expect(try await b.take(theirs.commit, reveal: theirs.reveal))
-    try await eventually { fake.match?.seq == 3 && b.outstanding.isEmpty }
-    a = try await player(fake, "Someone_New", engines: shelf(), identities: kept, reveals: store)
-    defer { a.close() }
-    try await eventually { a.sequence == 4 && b.sequence == 4 && a.outstanding.isEmpty }
-    #expect(try hash(a) == hash(b) && a.state == .match)
-    // its baton in (or, after a tie, its round gone): let go
-    try await eventually { store.load(pitch: fake.code) == nil }
-  }
-
-  /// Committing second, this member's reveal goes at once, behind its commitment: the
-  /// kept reveal stays on the device until the pitch has both, never let go on the state
-  /// the unanswered actions make (Codex on PR #73).
-  @Test func aKeptRevealStaysUntilThePitchHasIt() async throws {
-    let fake = FakePitch()
-    let store = MemoryPitchReveals()
-    let shelf = { try EngineShelf(appVersion: "0.0-test") }
-    let a = try await player(fake, "Member_A1", engines: shelf(), identities: ObserverPitchIdentities())
-    let b = try await player(fake, "Member_B1", engines: shelf(), identities: ObserverPitchIdentities(), reveals: store)
-    defer {
-      a.close()
-      b.close()
-    }
-    #expect(try await a.prepareLobby(options: [:]))
-    try await a.joinTeam("A")
-    try await b.joinTeam("B")
-    _ = try await a.reduce("setOptions", fields: [("options", .object([("raising", .string("auto"))]))])
-    try await eventually { b.pitch.version == a.pitch.version && a.pitch.version >= 4 }
-    #expect(try await a.start(seed: 7, at: startAt))
-    try await eventually { b.state == .match }
-    func seal(_ p: PitchController) throws -> (commit: JSONText, reveal: JSONText) {
-      let e = try reference(p.engine.call("snapshot"), minor: p.engine.minor, control: p.control.text)
-      _ = try swing(e, whole: true)
-      let sealed = try JSONNode.parse(e.call("togoSeal", json: JS.object([("salt", .string(try TogoSalt.fresh()))]).ascii))
-      return (try #require(sealed["action"]).raw, try #require(sealed["reveal"]).raw)
-    }
-    let first = try seal(a)
-    #expect(try await a.take(first.commit, reveal: first.reveal))
-    try await eventually { b.sequence == 1 && a.outstanding.isEmpty }
-    // B's answers lost on the way: its commitment and its reveal stay unanswered
-    fake.links(of: "Member_B1").last!.swallow = true
-    let second = try seal(b)
-    #expect(try await b.take(second.commit, reveal: second.reveal))
-    #expect(b.outstanding.count == 2, "the commitment, and the reveal at once behind it")
-    #expect(store.load(pitch: fake.code)?.reveals["B"] == second.reveal, "kept while unanswered")
-  }
-
-  /// A baton to go the pitch refused for its sender (`why: "sender"`) is not sent again
-  /// on the resync, which would refuse it again about once a second: it waits until the
-  /// members change, and then goes only if this member may throw it.
-  @Test func aBatonRefusedForItsSenderWaitsForTheMembersToChange() async throws {
-    let fake = FakePitch()
-    let (a, b) = try await pair(fake, togo: true)
-    defer {
-      a.close()
-      b.close()
-    }
-    let e = try reference(a.engine.call("snapshot"), minor: a.engine.minor, control: a.control.text)
-    _ = try swing(e, whole: true)
-    let sealed = try JSONNode.parse(e.call("togoSeal", json: JS.object([("salt", .string(try TogoSalt.fresh()))]).ascii))
-    let commit = try #require(sealed["action"]).raw
-    fake.refuseNext = "sender"
-    #expect(try await a.take(commit, reveal: try #require(sealed["reveal"]).raw))
-    func sentActs() -> Int { fake.links(of: "Member_A1").flatMap { $0.sent("act") }.count }
-    try await eventually { a.outstanding.isEmpty && !a.awaitingState && a.state == .match }
-    try await Task.sleep(for: .milliseconds(300))
-    #expect(sentActs() == 1, "not sent again after a sender refusal")
-    #expect(fake.match?.acts.isEmpty == true)
-    // the members change (a watcher comes): A, a player of side A, throws its baton again
-    let c = try await player(fake, "Member_C1")
-    defer { c.close() }
-    try await eventually { fake.match?.acts.count == 1 && a.outstanding.isEmpty }
-    #expect(fake.match?.acts.first?.m == "Member_A1")
-    #expect(sentActs() == 2)
-  }
-
-  @Test func aSaltIsSixteenFreshBytesAsLowercaseHex() throws {
-    let made = try (0..<50).map { _ in try TogoSalt.fresh() }
-    #expect(Set(made).count == 50)
-    #expect(made.allSatisfy { $0.count == 32 && $0.allSatisfy { "0123456789abcdef".contains($0) } })
   }
 }
