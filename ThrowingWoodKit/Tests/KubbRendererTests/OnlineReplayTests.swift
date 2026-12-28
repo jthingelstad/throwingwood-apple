@@ -95,7 +95,7 @@ import Testing
   @Test func whatDoesNotPlaySaysWhy() async throws {
     let match = try SoloReplay.reviewMatch(appVersion: "test")
     #expect(await refusal(try answer(match, engine: "0.1.0")) == .old)
-    #expect(ReplayRefusal.old.title == "Cannot replay this match" && ReplayRefusal.old.text == VersionWords.oldMatch)
+    #expect(ReplayRefusal.old.title == "Can't replay this match" && ReplayRefusal.old.text == VersionWords.oldMatch)
     #expect(await refusal(try answer(match, swap: ("Brave Birch", "Rude Words Here"))) == .names)
     #expect(ReplayRefusal.names.text == NameWords.badMatch)
     #expect(await refusal(#"{"pitch":"abcdefgh23","v":0,"replay":null}"#) == .missing(2))

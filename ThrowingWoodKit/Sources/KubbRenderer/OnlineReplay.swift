@@ -7,12 +7,12 @@ import KubbPitch
 public struct ReplayRefusal: Error, Equatable {
   public let title: String, text: String
 
-  static var cannot: String { gameText("Cannot replay this match") }
+  static var cannot: String { gameText("Can't replay this match") }
   static func none(_ n: Int) -> String { gameText("No replay of game \(n)") }
 
   public static var old: ReplayRefusal { .init(title: cannot, text: VersionWords.oldMatch) }
   static var names: ReplayRefusal { .init(title: cannot, text: NameWords.badMatch) }
-  static var failed: ReplayRefusal { .init(title: cannot, text: gameText("This replay could not be played here.")) }
+  static var failed: ReplayRefusal { .init(title: cannot, text: gameText("This replay couldn't be played here.")) }
   static func missing(_ n: Int) -> ReplayRefusal {
     .init(title: none(n), text: gameText("This pitch keeps no replay of that game."))
   }

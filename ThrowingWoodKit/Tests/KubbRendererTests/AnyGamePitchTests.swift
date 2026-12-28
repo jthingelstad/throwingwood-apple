@@ -84,9 +84,52 @@ private struct TestID: MemberIDStore {
     try await host.playNext(.kubb)
     try await soon { guest.pitch.variant == nil && host.pitch.variant == nil }
     #expect(guest.members.count == 2 && guest.players("B").first?.member?.you == true)
+    // Kubb comes back in the host's own scene, never the place of the mode before it
+    #expect(host.lobbyScene == "day" && guest.lobbyScene == "day")
+    try await host.playScene("night")
+    try await host.playNext(try #require(PitchGame("power")))
+    try await host.playNext(.kubb)
+    try await soon { guest.pitch.variant == nil && guest.lobbyScene == "night" }
   }
 
   /// Every game has the one lobby: its options, its seats and, in a race, one list of lanes.
+  /// Someone watching the lobby is on its list while they are there, and off it once gone.
+  @Test func aWatcherWhoLeftIsNotListed() async throws {
+    let fake = FakePitch()
+    let host = try phone(fake, "Host_Member", "Plucky Pine", create: true)
+    defer { host.close() }
+    try await soon { host.stage == .lobby && host.isHost }
+    let guest = try phone(fake, "Guest_Member", "Brave Birch")
+    defer { guest.close() }
+    try await soon { host.lobbyWatchers.contains { $0.name == "Brave Birch" } }
+    fake.members["Guest_Member"]?.link?.drop()
+    try await soon { !host.lobbyWatchers.contains { $0.name == "Brave Birch" } }
+  }
+
+  /// A match started from here has both sides throw to go on one count, in Kubb and in a mode.
+  @Test func theThrowToGoIsCountedForBoth() async throws {
+    for game in ["kubb", "baseball"] {
+      let fake = FakePitch()
+      let host = try phone(fake, "Host_Member", "Plucky Pine", create: true)
+      defer { host.close() }
+      try await soon { host.stage == .lobby && host.isHost && !host.optionRows.isEmpty }
+      let guest = try phone(fake, "Guest_Member", "Brave Birch")
+      defer { guest.close() }
+      try await soon { guest.stage == .lobby && host.members.count == 2 }
+      try await host.team("A")
+      try await guest.team("B")
+      try await soon { host.players("B").count == 1 && guest.players("A").count == 1 }
+      if game != "kubb" {
+        try await host.playNext(try #require(PitchGame(game)))
+        try await soon { guest.pitch.plays.id == game }
+      }
+      try #require(try await host.start(seed: 7, at: at))
+      try await soon { host.stage == .match && guest.stage == .match }
+      #expect(host.board.need?.kind == "togo" && host.board.togoCounts, Comment(rawValue: game))
+      #expect(guest.board.togoCounts, Comment(rawValue: game))
+    }
+  }
+
   @Test func theLobbyShowsTheGame() async throws {
     let fake = FakePitch()
     let host = try phone(fake, "Host_Member", "Plucky Pine", create: true)

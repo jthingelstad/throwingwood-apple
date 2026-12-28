@@ -715,10 +715,12 @@ import KubbEngine
   /// The host's pick of what is played here next, between matches: everyone keeps their
   /// seat. A match that just ended is left for the lobby in the same write (the web's
   /// `playNext`, src/net/pitch.ts). False when nothing changed.
-  public func playNext(_ game: PitchGame, win: String?) async throws -> Bool {
+  /// `scene` is the host's own for Kubb: a mode's place is dropped with the mode.
+  public func playNext(_ game: PitchGame, scene: String? = nil, win: String?) async throws -> Bool {
     // within a mode the engine reads no game as the one played now: the first is named
     var pick: [(String, JS)] = [("variant", .string(game.variant ?? "kubb"))]
     if game.variant == "speed" { pick.append(("game", .string(game.game ?? PitchGame.first))) }
+    if game.variant == nil, let scene { pick.append(("scene", .string(scene))) }
     return try await next(pick, win: win)
   }
   /// The host's other scene for what is played here, between matches.
@@ -1092,7 +1094,7 @@ import KubbEngine
     }
     if pitch.variant == "speed" { opts = try JSONNode.parse(Self.with(opts, [("scene", .string("speedway"))]).json) }
     // engine 4.2: both sides throw it at once, on one count (`togoTogether`)
-    if Engine.playsServed(mm), pitch.variant != nil || opts["togo"]?.string == "on" || opts["togo"]?.bool == true {
+    if Engine.playsServed(mm) {
       opts = try JSONNode.parse(Self.with(opts, [("togoTogether", .bool(true))]).json)
     }
     let args = JS.object(opts.members.map { ($0.key, JS.raw($0.value.raw)) } + [("mode", .string("match"))])

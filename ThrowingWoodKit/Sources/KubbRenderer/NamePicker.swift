@@ -65,7 +65,6 @@ import Observation
 
   // MARK: - Words (the web's NAME_TEXT)
 
-  public static var tapWord: String { gameText("Tap a word to choose another.") }
   public static var orTake: String { gameText("Or take one of these") }
   public static var shuffleWord: String { gameText("SHUFFLE THESE") }
   public static var changeWord: String { gameText("CHANGE") }
@@ -84,12 +83,12 @@ import Observation
     default: gameText("Word \(slot + 1)")
     }
   }
-  /// The sheet's title: "Choose a tree".
+  /// The sheet's title: "Pick a word".
   public static func choose(_ list: String?, slot: Int) -> String {
     switch list {
-    case "adjectives": gameText("Choose a describing word")
-    case "woods": gameText("Choose a tree")
-    case "teams": gameText("Choose a team word")
+    case "adjectives": gameText("Pick a word")
+    case "woods": gameText("Pick a word")
+    case "teams": gameText("Pick a word")
     default: gameText("Choose word \(slot + 1)")
     }
   }
@@ -117,7 +116,7 @@ import Observation
     }
   }
 
-  /// A slot's sheet title: "Choose a tree".
+  /// A slot's sheet title: "Pick a word".
   public func sheetTitle(_ slot: Int) -> String {
     let lists = names.slotLists(kind, shape: parts.shape)
     return Self.choose(slot < lists.count ? lists[slot] : nil, slot: slot)

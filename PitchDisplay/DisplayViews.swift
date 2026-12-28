@@ -54,7 +54,7 @@ import SwiftUI
     switch game.stage {
     case .connecting: gameText("Connecting to the pitch…")
     case .reconnecting: gameText("Reconnecting…")
-    case .unreachable: gameText("Cannot reach the pitch. Reconnecting…")
+    case .unreachable: gameText("Can't reach the pitch. Reconnecting…")
     case .notFound, .noGame: gameText("No game here. Nobody is playing on this pitch now.")
     case .full: gameText("This pitch is full.")
     case .replaced: gameText("This \(DisplayDevice.word) joined this pitch from somewhere else.")
@@ -62,11 +62,11 @@ import SwiftUI
     // the pitch takes a newer protocol than this build (PROTOCOL.md section 12 item 12)
     case .update: updatePitch
     case .sealed: gameText("This link holds a recorded match.")
-    case .namesRefused: gameText("Cannot show this match.")
+    case .namesRefused: gameText("Can't show this match.")
     case .faded: GoneWords.title
     // a display's pitch joins with no card, so this never comes; the words if it did
     case .elsewhere: ActiveWords.title
-    case .sceneUnavailable(let scene): gameText("This pitch uses a scene this \(DisplayDevice.word) cannot draw (\(scene)).")
+    case .sceneUnavailable(let scene): gameText("This pitch uses a scene this \(DisplayDevice.word) can't draw (\(scene)).")
     case .outOfStep: game.outOfStepLine
     case .lobby, .match: ""
     }

@@ -82,7 +82,7 @@ public enum PickWords {
   public static func lastGame(_ when: String) -> String { gameText("last game \(when)") }
   public static var noGames: String { gameText("no games yet") }
   public static func games(_ n: Int) -> String { n == 1 ? gameText("1 game") : gameText("\(n) games") }
-  public static func fadesIn(_ n: Int) -> String { n <= 1 ? gameText("fades tomorrow") : gameText("fades in \(n) days") }
+  public static func fadesIn(_ n: Int) -> String { n <= 1 ? gameText("closes tomorrow") : gameText("closes in \(n) days") }
   public static func km(_ n: Int) -> String { gameText("\(n) km") }
   /// A wide screen's card (PitchRow.card): the badge over its picture, the seats left.
   public static var live: String { gameText("Live") }
@@ -90,7 +90,7 @@ public enum PickWords {
   public static func seatsFree(_ n: Int) -> String { n == 1 ? gameText("1 spot open") : gameText("\(n) spots open") }
   public static func noMatch(_ q: String) -> String { gameText("No pitch called \"\(q)\".") }
   public static var noMatchMore: String { gameText("A pitch with a PIN opens from its link. Ask its maker.") }
-  public static var badTag: String { gameText("That is not a tag. A tag is # and 8 letters and numbers.") }
+  public static var badTag: String { gameText("That isn't a tag. A tag is # and 8 letters and numbers.") }
   public static var nearAsk: String { gameText("Share your location to see pitches near you.") }
   public static var nearAskMore: String { gameText("Allow it for this app, or add a city to your profile, then try again.") }
   public static func pitchCount(_ n: Int) -> String { n == 1 ? gameText("1 pitch.") : gameText("\(n) pitches.") }
@@ -343,7 +343,7 @@ public struct PitchRow: Equatable, Sendable, Identifiable {
     }
   }
 
-  /// A pitch you made shows "fades in N days" once it is this close to fading.
+  /// A pitch you made shows "closes in N days" once it is this close to fading.
   public static let fadeWarnDays = 14
   func fadeDays(now: Date) -> Int? {
     guard mine, let fadesAt else { return nil }

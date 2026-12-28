@@ -364,8 +364,7 @@ private struct ModePicker: View {
         VStack(spacing: 10) {
           Text(HomeModeWords.title).font(displayFont(wide ? 52 : 36, relativeTo: .largeTitle)).foregroundStyle(Color.woodInk)
             .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader).accessibilityIdentifier("modes-title")
-          Text(HomeModeWords.sub).font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
-            .multilineTextAlignment(.center).padding(.bottom, 14)
+            .padding(.bottom, 14)
           grid(g.size.width)
           Button(action: close) {
             Text(HomeModeWords.close).font(displayFont(20, relativeTo: .headline)).underline().foregroundStyle(Color.woodInk)

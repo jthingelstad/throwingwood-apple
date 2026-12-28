@@ -14,7 +14,7 @@ extension GameModel {
         if let e = error as? PitchError, e.code == "not-host", e.re == "set" {
           self.error = TrustWords.hostOnlyDuringMatch
         } else {
-          self.error = gameText("The pitch did not take that. Try again.")
+          self.error = gameText("That didn't work. Try again.")
         }
       }
     }
@@ -186,7 +186,7 @@ struct OnlineCards: View {
           .buttonStyle(WoodButton(accent: true))
       }
     case .unreachable:
-      Text(gameText("Cannot reach the server")).cardTitle()
+      Text(gameText("Can't reach the server")).cardTitle()
       Text(gameText("Check your connection. The pitch will rejoin when it can."))
     case .replaced:
       Text(gameText("Open somewhere else")).cardTitle()
@@ -223,7 +223,7 @@ struct OnlineCards: View {
           .buttonStyle(WoodButton(accent: true))
       }
     case .sceneUnavailable(let message):
-      Text(gameText("Cannot show this match")).cardTitle()
+      Text(gameText("Can't show this match")).cardTitle()
       Text(message).fixedSize(horizontal: false, vertical: true)
       if let online = model.online, online.isHost && !online.observing {
         Button(TrustWords.newMatch) { model.runOnline { try await online.rematch() } }

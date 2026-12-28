@@ -9,7 +9,7 @@ public enum RefusalWords {
     switch error.code {
     // the web says to reload; an app is updated
     case "options":
-      gameText("Update the app to get the newest version, then start: this game has an option yours does not know.")
+      gameText("Update the app to get the newest version, then start: this game has an option yours doesn't know.")
     // paused while its pitch waits
     case "variant": paused
     default: nil

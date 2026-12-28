@@ -56,14 +56,14 @@ import Testing
     #expect(
       LobbyFollow.said(on: true, alerts: .denied, device: "iPad")
         == "Following. Notifications are off for Throwing Wood in the iPad's Settings.")
-    #expect(LobbyFollow.said(on: true, alerts: .quiet, device: "iPhone") == "Following. Find it under Following on Pitches.")
+    #expect(LobbyFollow.said(on: true, alerts: .quiet, device: "iPhone") == "Following")
     #expect(LobbyFollow.refused("too-many") == "You follow 50 pitches, the most there can be. Unfollow one first.")
-    #expect(LobbyFollow.refused("closed") == "Couldn't do that. Try again.")
+    #expect(LobbyFollow.refused("closed") == "That didn't work. Try again.")
   }
 
   @Test func watchCallsAreTheApis() async throws {
     let door = Door()
-    door.answers["account/watch"] = .success(
+    door.answers["account/watch?variant=any"] = .success(
       #"{"watching":[{"code":"23456789ab","name":"Driftwood Cove","scene":"beach","at":5,"auto":true},{"code":"BAD"},{"code":"3456789abc","name":null,"scene":null,"at":6}]}"#
     )
     let calls = WatchCalls(send: door.send)
@@ -78,7 +78,7 @@ import Testing
     try await calls.register(token: "ab01", sandbox: false)
     try await calls.forget(token: "ab01")
     #expect(door.sent.map(\.path) == [
-      "account/watch", "account/watch/23456789ab", "account/watch/23456789ab", "account/device",
+      "account/watch?variant=any", "account/watch/23456789ab?variant=any", "account/watch/23456789ab", "account/device",
       "account/device", "account/device",
     ])
     #expect(door.sent.map(\.method) == ["GET", "PUT", "DELETE", "PUT", "PUT", "DELETE"])

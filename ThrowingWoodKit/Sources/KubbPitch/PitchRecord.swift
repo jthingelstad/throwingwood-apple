@@ -199,12 +199,16 @@ extension AccountAPI {
     guard let record = PitchRecord.read(reply["pitch"]) else { throw PitchError("make-failed") }
     return record
   }
+  /// A pitch plays any mode, and its record names the one played now: a call about a pitch
+  /// says it knows them all (API.md "Modes"), or that pitch answers as one that is not there.
+  static let anyMode = URLQueryItem(name: "variant", value: "any")
   /// `GET pitch/<code>`: the record, or nil when the code has none (a pitch from before
   /// 3.0; a 404 is read by its status alone).
   public func pitchRecord(code: String) async throws -> PitchRecord? {
     guard OpenGames.isCode(code) else { return nil }
     do {
-      return PitchRecord.read(try await send("pitch/\(code)", notFound: "no-pitch")["pitch"])
+      return PitchRecord.read(
+        try await send("pitch/\(code)", query: [Self.anyMode], notFound: "no-pitch")["pitch"])
     } catch let error as PitchError where error.code == "no-pitch" {
       return nil
     }
@@ -214,7 +218,7 @@ extension AccountAPI {
   /// not. An api that does not answer says yes, and the pitch itself has the last word.
   public func knows(code: String) async -> Bool {
     do {
-      _ = try await send("pitch/\(code)", query: [URLQueryItem(name: "variant", value: "any")], notFound: "no-pitch")
+      _ = try await send("pitch/\(code)", query: [Self.anyMode], notFound: "no-pitch")
       return true
     } catch let error as PitchError where error.code == "no-pitch" {
       guard let houses = try? await pitchList(PitchListQuery(filter: .house)) else { return true }
@@ -233,14 +237,15 @@ extension AccountAPI {
   /// sort; `sort` "games" or "last".
   public func pitchPlayers(code: String, sort: String = "games", cursor: String? = nil) async throws -> PitchPlayersPage {
     guard OpenGames.isCode(code) else { throw PitchError("bad-pitch") }
-    var query = [URLQueryItem(name: "sort", value: sort == "last" ? "last" : "games")]
+    var query = [Self.anyMode, URLQueryItem(name: "sort", value: sort == "last" ? "last" : "games")]
     if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
     return PitchPlayersPage.read(try await send("pitch/\(code)/players", query: query, notFound: "no-pitch"))
   }
   /// `POST pitch/<code>/open-again`: the maker opens a faded pitch again; its record.
   public func openAgain(code: String) async throws -> PitchRecord? {
     guard OpenGames.isCode(code) else { throw PitchError("bad-pitch") }
-    return PitchRecord.read(try await send("pitch/\(code)/open-again", method: "POST", body: .object([]))["pitch"])
+    return PitchRecord.read(
+      try await send("pitch/\(code)/open-again", method: "POST", query: [Self.anyMode], body: .object([]))["pitch"])
   }
   /// `DELETE pitch/<code>`: the owner pulls up stakes; the pitch fades at once and its
   /// games stay.
@@ -292,7 +297,7 @@ public struct PitchPlayersPage: Equatable, Sendable {
 public enum FriendWords {
   public static var title: String { gameText("Play a friend") }
   public static var text: String {
-    gameText("Sign in and you have a Backyard to invite friends to. They can play without an account.")
+    gameText("Sign in to invite friends. They don't need an account.")
   }
 }
 
@@ -303,18 +308,18 @@ public enum MakeWords {
     gameText("Sign in to make a pitch. Your friends can play on it without an account.")
   }
   public static var kicker: String { gameText("NEW PITCH") }
-  public static var title: String { gameText("Make your pitch") }
-  public static var lead: String { gameText("Who can find it and the PIN are set for good. You pick the game when you are there.") }
+  public static var title: String { gameText("New pitch") }
+  public static var lead: String { gameText("You can't change who can join or the PIN later.") }
   public static var scene: String { gameText("Scene") }
   public static var name: String { gameText("Name") }
   /// Beside "Name", muted: the name is not asked for.
-  public static var skip: String { gameText("(you can skip it)") }
+  public static var skip: String { gameText("(optional)") }
   /// The empty name field's example.
   public static var namePlaceholder: String { gameText("Like Lakeside Lawn") }
   public static var mode: String { gameText("Who can find it") }
   public static var pin: String { gameText("PIN to get in") }
   /// Under the typed name (3.0, web #408): an empty one is none.
-  public static var nameNote: String { gameText("Leave it empty and the pitch goes by its tag. We check every name is kind.") }
+  public static var nameNote: String { gameText("No name? It goes by its tag.") }
   /// Who can find it, one size each in the card's bar (the web's `modes`), and the note
   /// under the bar for the one picked (`modeNote`).
   public static func modeWords(_ mode: PitchVisibility) -> String {
@@ -335,7 +340,7 @@ public enum MakeWords {
   public static var pinOff: String { gameText("Off") }
   public static var pinOn: String { gameText("On") }
   public static var pinNote: String {
-    gameText("Anyone new needs the link and the PIN to play or watch, like a lock on the gate.")
+    gameText("Needed to play or watch.")
   }
   public static var badPin: String { gameText("A PIN is four numbers. Or turn it off.") }
   /// What MAKE THE PITCH does with the PIN (the web's `make()`): off sends none; on
@@ -345,10 +350,10 @@ public enum MakeWords {
     guard on else { return .none }
     return PinWords.isPin(typed) ? .pin(typed) : .bad
   }
-  public static var make: String { gameText("MAKE THE PITCH") }
+  public static var make: String { gameText("MAKE") }
   public static var making: String { gameText("MAKING…") }
   public static var cancel: String { gameText("CANCEL") }
-  public static var failed: String { gameText("Could not reach the server. Check the connection and try again.") }
+  public static var failed: String { gameText("Couldn't reach the server. Check the connection and try again.") }
   public static var signIn: String { gameText("SIGN IN") }
   public static var notSignedIn: String { gameText("Not signed in.") }
   /// The api's answers to MAKE THE PITCH the card says itself.
@@ -386,9 +391,9 @@ public enum GoneWords {
   public static var title: String { gameText("This pitch is gone.") }
   public static func why(_ why: Why) -> String {
     switch why {
-    case .closed: gameText("Nobody played on it for 30 days, so its stakes came up.")
-    case .faded: gameText("No games here for 90 days, so its stakes came up.")
-    case .quick: gameText("A Quick Pitch lasts a day, so its stakes came up.")
+    case .closed: gameText("Closed after 30 days with no games.")
+    case .faded: gameText("Closed after 90 days with no games.")
+    case .quick: gameText("A Quick Pitch lasts one day.")
     }
   }
   public static var more: String { gameText("Here are pitches with a game on.") }
@@ -396,5 +401,5 @@ public enum GoneWords {
   public static func line(_ why: Why, mine: Bool) -> String { mine ? Self.why(why) : "\(Self.why(why)) \(more)" }
   public static var pick: String { gameText("PICK A PITCH") }
   public static var openAgain: String { gameText("OPEN AGAIN") }
-  public static var failed: String { gameText("It did not open. Try again in a moment.") }
+  public static var failed: String { gameText("It didn't open. Try again in a moment.") }
 }

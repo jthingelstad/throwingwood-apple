@@ -25,7 +25,7 @@ import KubbEngine
     let fake = FakeAccountAPI()
     fake.answers["PUT /api/account/card"] = .init(
       status: 400,
-      body: #"{"error":"bad-name","message":"That name is not family friendly.","why":"judged","suggestions":["Sunny Sam","Happy Sam"],"picker":false}"#)
+      body: #"{"error":"bad-name","message":"Keep it friendly.","why":"judged","suggestions":["Sunny Sam","Happy Sam"],"picker":false}"#)
     fake.answers["POST /api/pitches"] = .init(
       status: 400, body: #"{"error":"bad-name","message":"Pick a name the game makes.","why":"off","suggestions":[],"picker":true}"#)
     let session = MemoryAccountSession()
@@ -35,8 +35,8 @@ import KubbEngine
       _ = try await api.saveCard(name: "Mean Words", king: "day-king", city: nil)
       Issue.record("saved")
     } catch let r as NameRefusal {
-      #expect(r == NameRefusal(why: "judged", message: "That name is not family friendly.", suggestions: ["Sunny Sam", "Happy Sam"]))
-      #expect(r.words == "That name is not family friendly.")
+      #expect(r == NameRefusal(why: "judged", message: "Keep it friendly.", suggestions: ["Sunny Sam", "Happy Sam"]))
+      #expect(r.words == "Keep it friendly.")
     }
     do {
       _ = try await api.makePitch(PitchMaking(name: "Kelp Cove Club"))

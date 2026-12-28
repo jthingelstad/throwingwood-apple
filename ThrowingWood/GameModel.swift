@@ -310,7 +310,7 @@ import UIKit
     } catch {
       return (error as? PitchError)?.code == "slow-down"
         ? gameText("You have made a lot of games just now. Try again in a while.")
-        : gameText("That did not work. Try again in a moment.")
+        : gameText("That didn't work. Try again.")
     }
   }
 
@@ -1227,7 +1227,7 @@ import UIKit
           guard !Task.isCancelled else { return }
           // a paused mode too: its game under way is played to its end, and the pitch
           // server starts no new one
-          guard ModeAccess.modes.contains(mode) else { notice = gameText("This one is not open yet"); return }
+          guard ModeAccess.modes.contains(mode) else { notice = gameText("This one isn't open yet"); return }
           joinKubb(link, linkPin: linkPin)
         }
       } catch {

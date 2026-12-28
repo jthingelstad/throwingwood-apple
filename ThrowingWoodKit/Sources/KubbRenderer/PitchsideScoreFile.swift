@@ -21,7 +21,7 @@ public final class PitchsideScoreFile: Identifiable, Sendable {
   public init(sheet: ScoreSheet) throws {
     guard sheet.canShareWithPitchside else {
       throw CocoaError(.fileWriteUnknown, userInfo: [
-        NSLocalizedDescriptionKey: gameText("This score sheet cannot be imported into Pitchside.")
+        NSLocalizedDescriptionKey: gameText("This score sheet can't be imported into Pitchside.")
       ])
     }
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

@@ -126,7 +126,7 @@ public enum PlayingNow {
   }
   public static var tryAgain: String { gameText("TRY AGAIN") }
   public static var nobodyOn: String { gameText("Nobody is on a pitch right now. The house pitches always have bots.") }
-  public static var startPitch: String { gameText("START A PITCH") }
+  public static var startPitch: String { gameText("NEW PITCH") }
   public static var looking: String { gameText("Loading pitches") }
   public static var aPitch: String { gameText("A pitch") }
   /// The bot mark beside a bot seat's name, and what VoiceOver says for it.

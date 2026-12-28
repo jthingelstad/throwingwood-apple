@@ -145,14 +145,14 @@ public struct BadNamesMatch: Error, Equatable {
 /// The words about names (the web's, kubb-engine docs/NAMES.md).
 public enum NameWords {
   /// The title of a match whose names the game did not make (the web's notice).
-  public static var badMatchTitle: String { gameText("Cannot show this match") }
+  public static var badMatchTitle: String { gameText("Can't show this match") }
   /// The web's NAMES_REPLAY.
-  public static var badMatch: String { gameText("This match has a name the game did not make, so it cannot be shown.") }
+  public static var badMatch: String { gameText("This match has a name the game didn't make, so it can't be shown.") }
   /// The share card's refusal of a name (the server's `why: "name"`, and a name that
   /// does not pass on the card).
   public static var pick: String { gameText("Pick a name for your side.") }
   /// What a lobby or pitch write refused as `bad-name` says (the web's plain error).
-  public static var refused: String { gameText("The pitch did not take that. Try again.") }
+  public static var refused: String { gameText("That didn't work. Try again.") }
   /// A side of several players' team name heading in the lobby.
   public static var playsAs: String { gameText("PLAYS AS") }
 }

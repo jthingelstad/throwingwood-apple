@@ -6,23 +6,23 @@ import KubbPitch
 public enum TrustWords {
   // the web's src/ui/out-of-step.js, in the app's casing (titles in sentence case, buttons
   // and the status line in capitals)
-  public static var title: String { gameText("Out of step") }
+  public static var title: String { gameText("Match stuck") }
   public static var outOfStep: String { gameText("This match is out of step.") }
   /// A player's card, and the host's.
-  public static var player: String { gameText("This match is out of step. Wait for the host, or leave the pitch.") }
-  public static var host: String { gameText("This match is out of step. You can take a player off this pitch, start a new match, or leave.") }
+  public static var player: String { gameText("Wait for the host, or leave.") }
+  public static var host: String { gameText("Take a player off, start a new match, or leave.") }
   public static var wait: String { gameText("WAIT") }
   public static var leave: String { gameText("LEAVE THE PITCH") }
   public static var newMatch: String { gameText("NEW MATCH") }
   public static func takeOff(_ name: String) -> String { gameText("TAKE OFF \(name.uppercased())") }
   /// The status line over the match while a player waits.
-  public static var status: String { gameText("THIS MATCH IS OUT OF STEP.") }
+  public static var status: String { gameText("MATCH STUCK.") }
   /// The host's lobby control on a member's row, and its question.
   public static var takeOffButton: String { gameText("TAKE OFF") }
   public static func takeOffLabel(_ name: String) -> String { gameText("Take \(name) off this pitch") }
   public static var takeOffQuestion: String { gameText("Take off this pitch?") }
   public static func takeOffDetail(_ name: String) -> String {
-    gameText("\(name) leaves this pitch and cannot join it again. Anyone else can still join with the link.")
+    gameText("\(name) leaves this pitch and can't join it again. Anyone else can still join with the link.")
   }
   public static var cancel: String { gameText("CANCEL") }
   /// The host took this member off the pitch (the pitch protocol's revision 2, `kick`).

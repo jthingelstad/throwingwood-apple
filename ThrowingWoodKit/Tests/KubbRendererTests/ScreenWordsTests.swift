@@ -228,7 +228,7 @@ import Testing
       #expect(PlayerWords.levels(2) == "2 niveles de insignias")
       #expect(ChipsWords.parts(.init(played: 10, won: 10)) == "10 por jugar + 10 por ganar")
       #expect(ChipsWords.lost("Open") == "Jugaste contra Open")
-      #expect(PitchCardWords.stakesTitle("Cove") == "¿Desmontar el campo Cove?")
+      #expect(PitchCardWords.stakesTitle("Cove") == "¿Borrar el campo Cove?")
       #expect(HandoffWords.line(batons: 1, kubbs: 0, at: "FIELD 2") == "Un palo. Dos kubbs de campo por derribar primero.")
     }
   }

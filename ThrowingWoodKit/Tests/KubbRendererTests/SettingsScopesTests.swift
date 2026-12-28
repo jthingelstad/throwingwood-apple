@@ -46,7 +46,7 @@ import Testing
       #expect(!text.contains("$model.name"), "\(name) binds the name")
       #expect(!text.contains("model.nameRow"), "\(name) makes the device's name row outside Settings.swift")
     }
-    // Settings' rows (web 3.0.8, the Settings board): a guest's "Your name for now" with
+    // Settings' rows (web 3.0.8, the Settings board): a guest's "Your name" with
     // SHUFFLE (signed in, the profile names the player), then "This device"
     let settings = try body("Settings.swift", "DeviceRows")
     for c in controls + ["GuestNameRow(model: model)", "model.profileName == nil", "ThrowRow(model: model)"] {

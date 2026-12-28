@@ -128,8 +128,8 @@ import Testing
     #expect(try RaceVerdict.mayBeClose(lanes(out, out, many: true)))
     #expect(RaceVerdict.stands.words() == nil)
     #expect(RaceVerdict.held.words()?.title == gameText("Checking the finish"))
-    #expect(RaceVerdict.close(paid: true).words()?.detail.contains(gameText("You are both paid for playing.")) == true)
-    #expect(RaceVerdict.close(paid: false).words()?.detail.contains(gameText("You are both paid for playing.")) == false)
+    #expect(RaceVerdict.close(paid: true).words()?.detail.contains(gameText("Everyone gets chips.")) == true)
+    #expect(RaceVerdict.close(paid: false).words()?.detail.contains(gameText("Everyone gets chips.")) == false)
   }
 
   /// The history has it as nobody's, never as a plain "Played".

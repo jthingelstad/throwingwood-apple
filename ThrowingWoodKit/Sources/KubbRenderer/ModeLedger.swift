@@ -68,7 +68,7 @@ struct ModeEntry: Identifiable {
   func payment(named: [String: String]) -> String? {
     if !over { return nil }
     if old { return gameText("The rules changed after this game began, so it pays no chips.") }
-    if checked == false { return gameText("This game could not be counted.") }
+    if checked == false { return gameText("This game couldn't be counted.") }
     guard let chips else { return gameText("Counting your chips…") }
     var line = chips > 0 ? ChipsWords.paid(chips) : gameText("No chips for this one.")
     let badges = badges ?? []
@@ -173,9 +173,9 @@ struct ModeEntry: Identifiable {
         let sent = sent, now = launch.player?.id
         let answer = try await Task { try await sent.attempt(solo, current: now, using: api.keptSend()) }.value
         id = answer?["id"]?.string
-        if id == nil { return ModePaid(words: gameText("This game could not be counted.")) }
+        if id == nil { return ModePaid(words: gameText("This game couldn't be counted.")) }
       } catch let error as PitchError where ["variant", "bad-message", "too-big", "bad-variant"].contains(error.code) {
-        return ModePaid(words: gameText("This game could not be counted."))
+        return ModePaid(words: gameText("This game couldn't be counted."))
       } catch {
         return ModePaid(words: gameText("Not sent yet. It goes by itself the next time you are here online."))
       }

@@ -10,7 +10,7 @@ public enum YourPitchesWords {
   public static var lead: String {
     gameText("Pitches you made, play on and follow, the latest game first. Tap a name to see who plays there.")
   }
-  public static var none: String { gameText("No pitches yet. START A PITCH, or play on one signed in, and it shows here.") }
+  public static var none: String { gameText("No pitches yet.") }
   public static var made: String { gameText("YOURS") }
   public static var open: String { gameText("OPEN") }
   public static var unfollow: String { gameText("UNFOLLOW") }
@@ -98,13 +98,11 @@ public enum PitchCardWords {
   public static func showMore(_ n: Int) -> String { gameText("SHOW \(n) MORE") }
   public static var back: String { gameText("BACK") }
   public static var following: String { gameText("Following") }
-  public static var followingNote: String { gameText("Find it under Following.") }
   public static var notFollowing: String { gameText("Follow this pitch") }
-  public static var notFollowingNote: String { gameText("Find it under Following on Pitches.") }
   public static var follow: String { gameText("FOLLOW") }
   public static var unfollow: String { gameText("UNFOLLOW") }
   public static var followTooMany: String { gameText("You follow 50 pitches, the most there can be. Unfollow one first.") }
-  public static var followFailed: String { gameText("Couldn't do that. Try again.") }
+  public static var followFailed: String { gameText("That didn't work. Try again.") }
   public static var followPin: String { gameText("This pitch has a PIN. Play here first, then follow it.") }
   public static var followOff: String { gameText("The host took you off this pitch, so you can't follow it.") }
   /// Why a follow was refused, by the api's code.
@@ -120,10 +118,10 @@ public enum PitchCardWords {
   public static func pinDigits(_ d: String) -> String { gameText("PIN \(d)") }
   public static var pinNote: String { gameText("Only you see it.") }
   public static var fixed: String {
-    gameText("Who can find it and the PIN were set when you made it. A pitch fades after 90 days without a game.")
+    gameText("You can't change who can join or the PIN. It closes after 90 days with no games.")
   }
-  public static var stakes: String { gameText("PULL UP STAKES") }
-  public static func stakesTitle(_ name: String) -> String { gameText("Pull up stakes at \(name)?") }
+  public static var stakes: String { gameText("DELETE PITCH") }
+  public static func stakesTitle(_ name: String) -> String { gameText("Delete \(name)?") }
   public static var stakesStops: String { gameText("The pitch, its link and its tag stop working. Nobody can join or watch.") }
   public static func stakesStays(_ n: Int) -> String {
     n == 1
@@ -131,15 +129,15 @@ public enum PitchCardWords {
       : n > 0 ? gameText("The \(n) games played here stay in each player's game log.") : gameText("Nothing is lost from anyone's game log.")
   }
   public static var cancel: String { gameText("CANCEL") }
-  public static var stakesFailed: String { gameText("Couldn't pull up stakes. Try again.") }
-  public static var stakesNotOwner: String { gameText("Only the player who made this pitch can pull up stakes.") }
-  public static var stakesDone: String { gameText("You pulled up stakes. Its games stay in each player's game log.") }
-  public static var fadedTitle: String { gameText("This pitch has faded.") }
-  public static var fadedText: String { gameText("Nobody played here for 90 days.") }
+  public static var stakesFailed: String { gameText("Couldn't delete the pitch. Try again.") }
+  public static var stakesNotOwner: String { gameText("Only the player who made this pitch can delete it.") }
+  public static var stakesDone: String { gameText("Pitch deleted. Its games stay in each player's game log.") }
+  public static var fadedTitle: String { gameText("This pitch is closed.") }
+  public static var fadedText: String { gameText("Closed after 90 days with no games.") }
   public static var againFailed: String { gameText("Couldn't open it again. Try again.") }
   /// The web's scene words (src/ui/scene-tiles.js `SCENE_TEXT`) for CHANGE SCENE.
   public static func sceneChanged(_ name: String) -> String { gameText("The scene is now \(name). The next game uses it.") }
-  public static var sceneFailed: String { gameText("That did not work. Try again in a moment.") }
+  public static var sceneFailed: String { gameText("That didn't work. Try again.") }
   /// How many players the card names before SEE ALL.
   public static let cardPlayers = 4
 
@@ -190,7 +188,7 @@ public enum YouWords {
   public static func badgesTheirs(_ n: Int) -> String { gameText("\(n) · newest first") }
   public static var all: String { gameText("ALL") }
   public static var noBadgesOwn: String { gameText("No badges yet. Win a game to earn your first one.") }
-  public static var noBadgesTheirs: String { gameText("No badges yet. Every game counts toward one.") }
+  public static var noBadgesTheirs: String { gameText("No badges yet.") }
   public static var pitches: String { gameText("Pitches") }
   public static var playsOn: String { gameText("Plays on") }
   public static func pitchCount(_ n: Int) -> String { n == 1 ? gameText("1 pitch") : gameText("\(n) pitches") }
@@ -229,9 +227,9 @@ public enum YouWords {
   public static func youPlayedCap(_ n: Int) -> String { gameText("You played \(n)") }
   public static func lastGameCap(_ when: String) -> String { gameText("Last game \(when)") }
   public static var noGamesCap: String { gameText("No games yet") }
-  public static func fadesIn(_ d: Int) -> String { d <= 1 ? gameText("Fades in 1 day") : gameText("Fades in \(d) days") }
+  public static func fadesIn(_ d: Int) -> String { d <= 1 ? gameText("Closes in 1 day") : gameText("Closes in \(d) days") }
   public static var withoutGame: String { gameText("without a game") }
-  public static var faded: String { gameText("Faded") }
+  public static var faded: String { gameText("Closed") }
   public static let pin = "PIN"
   public static var shared: String { gameText("LINK COPIED") }
   public static var profile: String { gameText("Profile") }
@@ -256,7 +254,7 @@ public enum YouWords {
   public enum Group: String, Sendable { case made, played, following }
 
   /// A pitch's line in Your pitches (the web's `yourLine`). `fades` is set when a made
-  /// pitch fades soon: "Fades in 9 days", drawn in ink before " without a game".
+  /// pitch fades soon: "Closes in 9 days", drawn in ink before " without a game".
   public static func yourLine(
     _ p: PitchRecord, group: Group, sceneName: String?, now: Date = Date(), calendar: Calendar = .current
   ) -> (text: String, fades: String?) {

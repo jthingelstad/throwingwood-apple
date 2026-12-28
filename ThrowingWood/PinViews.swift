@@ -74,7 +74,7 @@ struct LockedLine: View {
 /// The card someone new meets at a pitch with a PIN (the 3.0 polish's Join board, "The
 /// PIN, when the link has none"; the web's `pinGate`): BACK and the pitch, PIN over four
 /// boxes, "Ask Sam for it.", the number pad, JOIN (lit with all four in) and JUST WATCH
-/// (not for a watcher, who is asked too). A wrong PIN shakes the boxes: "That is not it."
+/// (not for a watcher, who is asked too). A wrong PIN shakes the boxes: "Wrong PIN."
 /// It stands until the pitch takes a join; a later refusal (full, gone) closes it onto
 /// that card.
 struct PinGateCard: View {

@@ -5,7 +5,7 @@ import Observation
 /// The arriving card at a pitch with a PIN (the 3.0 polish's Join board, "The PIN, when
 /// the link has none"; the web's src/ui/pin.js `pinGate`): BACK, the pitch (its scene's
 /// picture, its name, "Beach · PIN · Sam playing"), PIN over four boxes, "Ask Sam for
-/// it.", a number pad, JOIN and JUST WATCH. A wrong PIN shakes the boxes: "That is not it." It
+/// it.", a number pad, JOIN and JUST WATCH. A wrong PIN shakes the boxes: "Wrong PIN." It
 /// stands over the screen from the pitch's first `pin` refusal until a join is taken.
 /// The digits are kept here, in memory, while it stands; never stored.
 @Observable @MainActor public final class PinGate {

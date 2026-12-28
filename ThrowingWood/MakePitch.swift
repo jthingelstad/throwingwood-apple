@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Making a pitch (the web's src/ui/make-pitch.ts and src/net/pitch-making.ts): NEW PITCH
 /// opens this card before any join, whatever game is picked on Home. A pitch is where people
-/// play, never what (Jamie, 2026-12-27), so it asks for no scene: a name ("you can skip it"),
+/// play, never what (Jamie, 2026-12-27), so it asks for no scene: a name ("optional"),
 /// who can find it, and a PIN, asked once and set for good. The api makes it (`POST pitches`)
 /// and its code is joined; the game picked on Home is then the first one played there.
 /// Making one needs an account (Jamie, 2026-12-27: "hosting requiring an account is a good
@@ -160,7 +160,7 @@ struct MakePitchCard: View {
     // the name: typed, or none (while typing is on)
     if let typed = state.typed {
       Rule()
-      // "NAME (you can skip it)": the label in capitals, the aside as written
+      // "NAME (optional)": the label in capitals, the aside as written
       let label = Text(MakeWords.name.uppercased()).font(bodyFont(14, .bold, relativeTo: .subheadline)).tracking(14 * 0.06)
       let aside = Text(" " + MakeWords.skip).font(bodyFont(15, relativeTo: .subheadline))
       Text("\(label)\(aside)")

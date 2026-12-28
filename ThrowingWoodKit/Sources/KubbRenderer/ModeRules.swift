@@ -52,7 +52,7 @@ public struct ModeRules<Go: View>: View {
       ("Baseball Kubb", gameText("Kubb in turns, with innings and runs: not baseball with a bat. Same wood, same throw."),
        gameText("How Baseball Kubb plays"))
     case "power":
-      ("Power Kubb", gameText("It is Kubb, and what you do on the pitch fills your meter. Spend it on a move before you throw."),
+      ("Power Kubb", gameText("Kubb, but your throws earn power. Spend it on moves."),
        gameText("How Power Kubb plays"))
     default: ("King Race", nil, "King Race")
     }

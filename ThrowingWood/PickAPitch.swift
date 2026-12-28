@@ -726,8 +726,10 @@ struct PitchPicture: View {
     // the postcard keeps its own shape (96 by 56) and fills the frame, cut at the sides
     // where the frame is squarer (the web's `object-fit: cover`)
     let wide = max(size.width, size.height * 96 / 56)
+    // a pitch's record names a mode's place as its scene while that mode is the game there
+    let played = variant ?? PitchClient.modeScenes.first { $0.value == scene }?.key
     Group {
-      if let variant {
+      if let variant = played {
         ModePlacePicture(mode: variant, size: size)
       } else if let scenery = model.pitch?.scene.scenery, SceneWords.info[scene] != nil {
         ScenePostcard(scenery: scenery, id: scene).frame(width: wide, height: wide * 56 / 96)

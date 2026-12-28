@@ -23,7 +23,6 @@ struct JoinCodeRows: View {
       Spacer(minLength: 8)
       QuietButton(JoinWords.cancel) { model.screen = model.joinReturn }
     }
-    Text(JoinWords.lead).fixedSize(horizontal: false, vertical: true)
     TextField(JoinWords.label, text: $model.joinInput, prompt: fieldPrompt(JoinWords.label))
       .tracking(1.4).cardField(.system(size: 18, design: .monospaced))
       .textInputAutocapitalization(.never)

@@ -100,9 +100,9 @@ public enum LobbyWords {
   public static func followDenied(device: String) -> String {
     gameText("Following. Notifications are off for Throwing Wood in the \(device)'s Settings.")
   }
-  public static var followQuiet: String { gameText("Following. Find it under Following on Pitches.") }
+  public static var followQuiet: String { gameText("Following") }
   public static var followTooMany: String { gameText("You follow 50 pitches, the most there can be. Unfollow one first.") }
-  public static var followFailed: String { gameText("Couldn't do that. Try again.") }
+  public static var followFailed: String { gameText("That didn't work. Try again.") }
   public static var followPin: String { gameText("This pitch has a PIN. Play here first, then follow it.") }
   public static var followOff: String { gameText("The host took you off this pitch, so you can't follow it.") }
   public static var unfollowed: String { gameText("Not following this pitch.") }
@@ -111,7 +111,7 @@ public enum LobbyWords {
   /// The kick's question (the Confirms board).
   public static func removeQuestion(_ name: String) -> String { gameText("Remove \(name)?") }
   public static func removeDetail(_ name: String) -> String {
-    gameText("\(name) leaves this pitch and cannot join it again. Anyone else can still join with the link.")
+    gameText("\(name) leaves this pitch and can't join it again. Anyone else can still join with the link.")
   }
 
   // MARK: the pitch menu (LMenu)
@@ -130,7 +130,7 @@ public enum LobbyWords {
   public static var pinOn: String { gameText("ON") }
   public static var shuffle: String { gameText("Shuffle teams") }
   public static var shuffled: String { gameText("Teams shuffled.") }
-  public static var noShuffle: String { gameText("Could not shuffle. Try again.") }
+  public static var noShuffle: String { gameText("Couldn't shuffle. Try again.") }
   public static var shuffleGo: String { gameText("SHUFFLE") }
   public static var lastGame: String { gameText("Last game") }
   public static var replayLine: String { gameText("Watch the replay") }
@@ -171,7 +171,7 @@ public enum LobbyWords {
   /// Kubb Stacking's note (engine 3.3.0), on or off: Jamie's words for the setting
   /// (2026-12-20), the web's `LOBBY_TEXT.notes.stacking`.
   public static var stackingNote: String {
-    gameText("When thrown kubbs touch in the opposing half, stand them together as a stack where they landed, making them easier to knock down.")
+    gameText("Touching kubbs get stacked.")
   }
   public static var values: [String: [String: String]] {
     [
@@ -183,7 +183,7 @@ public enum LobbyWords {
     [
       "opening": [
         "2-4-6": gameText("The first team throws 2 batons, the next 4, then 6 each."),
-        "six": gameText("Every turn is 6 batons, the first one too."),
+        "six": gameText("6 batons every turn."),
       ],
       "togo": ["on": gameText("A throw at the king picks who goes first."), "off": gameText("Team A throws first.")],
       "stacking": ["on": stackingNote, "off": stackingNote],
@@ -239,9 +239,9 @@ public enum LobbyWords {
   /// the Add a bot rows' elsewhere.
   public static var botPlays: [String: (line: String, more: String?)] {
     [
-      "beginner": (gameText("Tosses its kubbs and misses plenty."), gameText("Good for learning.")),
-      "club": (gameText("Hits its share and drops its kubbs in loose groups."), nil),
-      "pro": (gameText("Rarely misses. Drops tight groups."), gameText("Bring your best.")),
+      "beginner": (gameText("Misses plenty."), gameText("Good for learning.")),
+      "club": (gameText("A fair fight."), nil),
+      "pro": (gameText("Rarely misses."), gameText("Bring your best.")),
     ]
   }
   public static var botLevels: [(String, String)] { [("beginner", gameText("Beginner")), ("club", gameText("Club")), ("pro", gameText("Pro"))] }

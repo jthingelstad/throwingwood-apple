@@ -546,7 +546,7 @@ import KubbEngine
     if let faded, rev >= 3 {
       return link.push(
         .object([
-          ("t", .string("error")), ("code", .string("faded")), ("message", .string("This pitch has faded.")),
+          ("t", .string("error")), ("code", .string("faded")), ("message", .string("This pitch is closed.")),
           ("re", .string("join")),
           ("pitch", .object([("name", .string(faded.name)), ("scene", .string(faded.scene))])),
         ]))

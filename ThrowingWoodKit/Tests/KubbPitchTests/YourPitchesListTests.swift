@@ -16,7 +16,7 @@ import Testing
     #expect(YouWords.yourLead(1) == "1 pitch. The ones you made come first.")
     #expect(YouWords.yourLead(33) == "33 pitches. The ones you made come first.")
     #expect(YouWords.showMore(14) == "SHOW 14 MORE")
-    #expect(YouWords.fadesIn(1) == "Fades in 1 day" && YouWords.fadesIn(9) == "Fades in 9 days")
+    #expect(YouWords.fadesIn(1) == "Closes in 1 day" && YouWords.fadesIn(9) == "Closes in 9 days")
     #expect(YouWords.madeByYou == "Made by you" && YouWords.playedOn == "Played on" && YouWords.followingGroup == "Following")
     #expect(YouWords.groupShows == 10)
   }
@@ -40,11 +40,11 @@ import Testing
     let nowMs = Int(now.timeIntervalSince1970 * 1000)
     let soon = try Self.record(#""mine":true,"mode":"open","fadesAt":\#(nowMs + 8 * 86_400_000 + 1000)"#)
     let line = YouWords.yourLine(soon, group: .made, sceneName: "Mars", now: now, calendar: cal)
-    #expect(line.text == "Mars · Fades in 9 days without a game" && line.fades == "Fades in 9 days")
+    #expect(line.text == "Mars · Closes in 9 days without a game" && line.fades == "Closes in 9 days")
     let far = try Self.record(#""mine":true,"mode":"open","fadesAt":\#(nowMs + 60 * 86_400_000)"#)
     #expect(YouWords.yourLine(far, group: .made, sceneName: "Mars", now: now, calendar: cal).fades == nil)
     let faded = try Self.record(#""mine":true,"faded":\#(ms(1))"#)
-    #expect(YouWords.yourLine(faded, group: .made, sceneName: "Park", now: now, calendar: cal).text == "Park · Faded")
+    #expect(YouWords.yourLine(faded, group: .made, sceneName: "Park", now: now, calendar: cal).text == "Park · Closed")
     let played = try Self.record(#""plays":4,"last":\#(ms(9))"#)
     #expect(YouWords.yourLine(played, group: .played, sceneName: "Snow", now: now, calendar: cal).text
       == "Snow · You played 4 · yesterday")

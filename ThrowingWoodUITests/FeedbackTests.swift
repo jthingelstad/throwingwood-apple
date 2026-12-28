@@ -27,7 +27,7 @@ import XCTest
     send.tap()
     let said = app.staticTexts["report-status"]
     XCTAssertTrue(said.appears(within: 20))
-    XCTAssertTrue(said.label.hasPrefix("Your feedback was not sent."), said.label)
+    XCTAssertTrue(said.label.hasPrefix("Your feedback wasn't sent."), said.label)
     XCTAssertTrue(said.isHittable, "seen without scrolling")
     XCTAssertLessThanOrEqual(said.frame.maxY, send.frame.minY)
     XCTAssertEqual(field.value as? String, "A long shadow")

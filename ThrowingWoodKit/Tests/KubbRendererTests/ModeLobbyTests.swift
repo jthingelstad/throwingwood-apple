@@ -190,8 +190,8 @@ import Testing
     func failed(_ code: String, why: String? = nil, making: Bool = false) -> ModeNotice {
       .failed(PitchError(code, why: why), making: making)
     }
-    #expect(failed("offline", making: true).title == "That did not work")
-    #expect(failed("offline", making: true).text == "The game could not be made. Try again in a moment.")
+    #expect(failed("offline", making: true).title == "That didn't work")
+    #expect(failed("offline", making: true).text == "The game couldn't be made. Try again in a moment.")
     #expect(failed("slow-down", making: true).text == "You have made a lot of games just now. Try again in a while.")
     #expect(failed("no-pitch", making: true).ways == [.again, .games, .home])
     #expect(failed("no-pitch") == .gone && failed("faded") == .gone && ModeNotice.gone.ways == [.games, .home])

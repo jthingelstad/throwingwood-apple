@@ -10,7 +10,7 @@ public enum SceneWords {
   public struct Info: Equatable, Sendable {
     /// A few words: "changes as you play".
     public let short: String
-    /// One line: "A pitch that is different at the end of the match from the start."
+    /// One line: "Packed snow. Kubbs slide a long way."
     public let feel: String
   }
 
@@ -26,17 +26,17 @@ public enum SceneWords {
   /// Each scene's feeling (the Scenes board's words).
   public static var info: [String: Info] {
     [
-      "day": Info(short: gameText("forgiving"), feel: gameText("Forgiving and relaxed: a weekend pitch in the corner of the park.")),
+      "day": Info(short: gameText("forgiving"), feel: gameText("Grass on a nice afternoon. Start here.")),
       "beach": Info(
         short: gameText("casual"),
-        feel: gameText("Casual. Kubbs are easy to place, and a kubb that has settled into the sand is hard to topple.")),
-      "night": Info(short: gameText("magical"), feel: gameText("Magical, and the trickiest of the everyday three.")),
-      "tournament": Info(short: gameText("fair"), feel: gameText("Fair. The pitch gives the least help and the least trouble.")),
-      "court": Info(short: gameText("hard but readable"), feel: gameText("The hardest real ground in the game, and the easiest to read.")),
-      "snow": Info(short: gameText("changes as you play"), feel: gameText("A pitch that is different at the end of the match from the start.")),
-      "bw": Info(short: gameText("the gentlest"), feel: gameText("Simple, even, friendly. The gentlest scene.")),
-      "neon": Info(short: gameText("wild"), feel: gameText("Wild and unfamiliar: nothing learned on grass carries over.")),
-      "mars": Info(short: gameText("the hardest"), feel: gameText("The strangest place to throw, and the last one to master.")),
+        feel: gameText("Loose sand. Thrown kubbs stop short.")),
+      "night": Info(short: gameText("magical"), feel: gameText("Moonlight, and a set that glows.")),
+      "tournament": Info(short: gameText("fair"), feel: gameText("Mown grass, with matches all around you.")),
+      "court": Info(short: gameText("hard but readable"), feel: gameText("Foam on a hard floor. Wood can bounce off the boards.")),
+      "snow": Info(short: gameText("changes as you play"), feel: gameText("Packed snow. Kubbs slide a long way.")),
+      "bw": Info(short: gameText("the gentlest"), feel: gameText("Black and white, like the Playdate.")),
+      "neon": Info(short: gameText("wild"), feel: gameText("A dark floor and bright lights.")),
+      "mars": Info(short: gameText("the hardest"), feel: gameText("Low gravity. The wood hangs in the air.")),
     ]
   }
 

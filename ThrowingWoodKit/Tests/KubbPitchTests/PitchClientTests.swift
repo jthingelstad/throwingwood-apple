@@ -290,7 +290,7 @@ func fastTiming() -> PitchClient.Timing {
   }
 
   /// A frame the client cannot read (here nested far past any frame's depth) is counted
-  /// and dropped; a few of them end the client for good, "Cannot reach the server", never
+  /// and dropped; a few of them end the client for good, "Can't reach the server", never
   /// a loop (security review, 2026-12-02).
   @Test func unreadableFramesAreDroppedThenEndTheClient() async throws {
     let t = MockTransport()
@@ -509,7 +509,7 @@ func fastTiming() -> PitchClient.Timing {
     #expect(RefusalWords.join(PitchError("variant", re: "join", why: "expired")) == nil)
     #expect(RefusalWords.join(PitchError("variant")) == nil && RefusalWords.join(PitchError("full", why: "account")) == nil)
     #expect(RefusalWords.start(PitchError("variant", re: "start", why: "account")) == "This mode is currently unavailable.")
-    #expect(RefusalWords.start(PitchError("options"))?.contains("an option yours does not know") == true)
+    #expect(RefusalWords.start(PitchError("options"))?.contains("an option yours doesn't know") == true)
     #expect(RefusalWords.start(PitchError("not-host")) == nil)
 
     let socket = MockTransport()

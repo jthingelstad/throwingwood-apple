@@ -35,7 +35,6 @@ struct TVModePicker: View {
     DisplayPlate {
       VStack(spacing: 20) {
         Text(HomeModeWords.title).font(bigDisplay(84)).foregroundStyle(Color.displayInk).accessibilityAddTraits(.isHeader)
-        Text(HomeModeWords.sub).font(bigText(30)).foregroundStyle(Color.displayMuted)
         HStack(alignment: .top, spacing: 24) {
           ForEach(modes) { mode in
             Button { if !mode.locked { done(mode) } } label: { Tile(mode: mode, now: mode.id == shown) }

@@ -195,9 +195,9 @@ public enum BackyardWords {
   /// The three bots as the Add a bot sheet says them (the Pickers board).
   public static var bots: [(level: String, name: String, line: String)] {
     [
-      ("beginner", gameText("Beginner Bot"), gameText("Tosses its kubbs and misses plenty. Good for learning.")),
-      ("club", gameText("Club Bot"), gameText("Hits its share and drops its kubbs in loose groups.")),
-      ("pro", gameText("Pro Bot"), gameText("Rarely misses. Drops tight groups. Bring your best.")),
+      ("beginner", gameText("Beginner Bot"), gameText("Misses plenty.")),
+      ("club", gameText("Club Bot"), gameText("A fair fight.")),
+      ("pro", gameText("Pro Bot"), gameText("Rarely misses.")),
     ]
   }
 }

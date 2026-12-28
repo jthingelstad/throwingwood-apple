@@ -21,7 +21,7 @@ import Testing
     let (p, _) = try picker()
     #expect(p.text == "Mighty Maple" && p.prefix == nil)
     #expect(p.slots.map(\.what) == ["Describing word", "Tree"] && p.slots.map(\.word) == ["Mighty", "Maple"])
-    #expect(p.sheetTitle(0) == "Choose a describing word" && p.sheetTitle(1) == "Choose a tree")
+    #expect(p.sheetTitle(0) == "Pick a word" && p.sheetTitle(1) == "Pick a word")
     #expect(NamePickerModel.chooseWord("Tree", "Maple") == "Tree: Maple. Choose another")
     #expect(p.shuffleLabel == "Shuffle the names to take for your name")
     let (team, _) = try picker("The Lumberjacks", kind: .team, label: "Team A's name")

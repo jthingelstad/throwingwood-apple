@@ -42,19 +42,19 @@ struct ReportCard: View {
   }
 
   static var throwNote: String {
-    gameText("This sends what you typed with this game as it stands (its options, names and throws), so the throw can be played again and tested. It is kept privately and not published.")
+    gameText("This sends your note and this game, names included. It stays private.")
   }
   static var feedbackNote: String {
-    gameText("This sends what you typed with this game as it stands (its options, names and throws). It is kept privately and not published.")
+    gameText("This sends your note and this game, names included. It stays private.")
   }
   static var failures: [String: String] {
     [
       "too-many": gameText("Too many sent at once. Try again in a moment."),
       "too-big": gameText("That is too long to send."),
-      "timeout": gameText("The server did not answer."),
-      "uncertain": gameText("The server did not answer."),
-      "closed": gameText("The server could not be reached."),
-      "unavailable": gameText("Feedback cannot be sent from here."),
+      "timeout": gameText("The server didn't answer."),
+      "uncertain": gameText("The server didn't answer."),
+      "closed": gameText("The server couldn't be reached."),
+      "unavailable": gameText("Feedback can't be sent from here."),
     ]
   }
 
@@ -115,8 +115,7 @@ struct ReportCard: View {
           } else {
             field(
               gameText("What would you like to tell us?"), $text, limit: PitchReport.feedbackChars,
-              lines: 4...8,
-              hint: gameText("A problem, an idea, something you liked or did not. Anything."))
+              lines: 4...8)
           }
           if !report.candidates.isEmpty {
             PaintPicture(pieces: report.candidates, paint: $paint, disabled: sending)
@@ -169,7 +168,7 @@ struct ReportCard: View {
         model.count(.feedbackSent)
       } catch {
         let why = (error as? PitchError).flatMap { Self.failures[$0.code] } ?? gameText("Try again in a moment.")
-        status = gameText("\(kind == .throw ? gameText("The report") : gameText("Your feedback")) was not sent. \(why)")
+        status = gameText("\(kind == .throw ? gameText("The report") : gameText("Your feedback")) wasn't sent. \(why)")
       }
     }
   }
@@ -234,7 +233,7 @@ struct TranslationReport: View {
         ReportField(
           label: gameText("Which words are wrong, and what would you say instead?"), value: $text,
           limit: PitchReport.feedbackChars, lines: 4...8, hint: nil, typing: $typing, sending: sending)
-        Text(gameText("This sends what you typed, your language and the game's version. It is kept privately and not published."))
+        Text(gameText("This sends your note, your language and the game's version. It stays private."))
           .font(bodyFont(14, relativeTo: .footnote)).fixedSize(horizontal: false, vertical: true)
         if !status.isEmpty {
           Text(status).font(bodyFont(15, .bold)).fixedSize(horizontal: false, vertical: true)
@@ -260,7 +259,7 @@ struct TranslationReport: View {
         model.count(.feedbackSent)
       } catch {
         let why = (error as? PitchError).flatMap { ReportCard.failures[$0.code] } ?? gameText("Try again in a moment.")
-        status = gameText("\(gameText("Your feedback")) was not sent. \(why)")
+        status = gameText("\(gameText("Your feedback")) wasn't sent. \(why)")
       }
     }
   }

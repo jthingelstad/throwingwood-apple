@@ -12,8 +12,8 @@ import Testing
 
   @Test func theWordsAreTheWebs() throws {
     #expect(YourPitchesWords.title == "Your pitches" && YourPitchesWords.made == "YOURS")
-    #expect(PitchCardWords.stakesTitle("Kelp Cove") == "Pull up stakes at Kelp Cove?")
-    #expect(PitchCardWords.cancel == "CANCEL" && PitchCardWords.stakes == "PULL UP STAKES")
+    #expect(PitchCardWords.stakesTitle("Kelp Cove") == "Delete Kelp Cove?")
+    #expect(PitchCardWords.cancel == "CANCEL" && PitchCardWords.stakes == "DELETE PITCH")
     #expect(PitchCardWords.games(1) == "1 game" && PitchCardWords.games(7) == "7 games")
     #expect(PitchCardWords.stakesStays(0) == "Nothing is lost from anyone's game log.")
     #expect(PitchCardWords.stakesStays(1) == "The 1 game played here stays in each player's game log.")
@@ -147,6 +147,6 @@ import Testing
     #expect(LobbyFollow.refused("pin") == "This pitch has a PIN. Play here first, then follow it.")
     #expect(LobbyFollow.refused("taken-off") == "The host took you off this pitch, so you can't follow it.")
     #expect(WatchWords.refusal("pin") == LobbyFollow.refused("pin"))
-    #expect(LobbyFollow.refused(nil) == "Couldn't do that. Try again.")
+    #expect(LobbyFollow.refused(nil) == "That didn't work. Try again.")
   }
 }

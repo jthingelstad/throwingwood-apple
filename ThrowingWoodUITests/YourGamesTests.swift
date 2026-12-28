@@ -79,7 +79,7 @@ import XCTest
       let status = app.staticTexts["games-status"]
       XCTAssertTrue(status.appears(within: 5))
       XCTAssertEqual(app.buttons["games-retry"].exists, mode == "offline")
-      if mode == "gone" { XCTAssertEqual(status.label, "That game is not kept any more.") }
+      if mode == "gone" { XCTAssertEqual(status.label, "That game isn't kept any more.") }
       app.terminate()
     }
   }

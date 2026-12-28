@@ -83,12 +83,12 @@ public enum PlaceWords {
   public static var nearNone: String { gameText("No pitches set near you yet. Start one and set its place.") }
   public static var nearDenied: String {
     #if targetEnvironment(macCatalyst)
-      gameText("This Mac did not share your location. Allow it in System Settings, or add a city to your profile in Settings to search from it.")
+      gameText("This Mac didn't share your location. Allow it in System Settings, or add a city to your profile in Settings to search from it.")
     #else
-      gameText("The iPhone did not share your location. Allow it in Settings, or add a city to your profile in Settings to search from it.")
+      gameText("The iPhone didn't share your location. Allow it in Settings, or add a city to your profile in Settings to search from it.")
     #endif
   }
-  public static var nearNoFix: String { gameText("Your location could not be found just now. Try again.") }
+  public static var nearNoFix: String { gameText("Your location couldn't be found just now. Try again.") }
   public static var offline: String { gameText("Couldn't load pitches.") }
   public static func nearLine(_ p: NearPitch) -> String {
     [
@@ -122,24 +122,24 @@ public enum PlaceWords {
   public static var saved: String { gameText("Saved.") }
   static var denied: String {
     #if targetEnvironment(macCatalyst)
-      gameText("This Mac did not share your location. Allow it in System Settings, or pick a town.")
+      gameText("This Mac didn't share your location. Allow it in System Settings, or pick a town.")
     #else
-      gameText("The iPhone did not share your location. Allow it in Settings, or pick a town.")
+      gameText("The iPhone didn't share your location. Allow it in Settings, or pick a town.")
     #endif
   }
   public static var byCode: [String: String] {
     [
       "not-maker": gameText("Only the player who made this pitch can set its place."),
-      "bad-name": gameText("That name cannot be used. Shuffle for another."),
+      "bad-name": gameText("That name can't be used. Shuffle for another."),
       "bad-point": gameText("Set where it is: use your location or pick a town."),
       "denied": denied,
-      "no-fix": gameText("Your location could not be found just now. Try again, or pick a town."),
+      "no-fix": gameText("Your location couldn't be found just now. Try again, or pick a town."),
       "bad-town": gameText("Pick a town from the list."),
       "signed-out": gameText("Sign in to set this pitch's place."),
       "slow-down": gameText("Too many changes. Wait a few minutes and try again."),
     ]
   }
-  public static var unreachable: String { gameText("Could not reach the server. Check the connection and try again.") }
+  public static var unreachable: String { gameText("Couldn't reach the server. Check the connection and try again.") }
   public static func of(_ error: Error) -> String {
     (error as? PitchError).flatMap { byCode[$0.code] } ?? unreachable
   }
@@ -186,7 +186,7 @@ extension AccountAPI {
   public func place(code: String) async throws -> PitchPlace? {
     guard OpenGames.isCode(code) else { return nil }
     do {
-      return PitchPlace.read(try await send(Self.placePath(code))["place"])
+      return PitchPlace.read(try await send(Self.placePath(code), query: [Self.anyMode])["place"])
     } catch let error as PitchError where error.code == "no-place" {
       return nil
     }

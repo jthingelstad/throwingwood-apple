@@ -26,7 +26,7 @@ public enum OpenGames {
   public static var intro: String { gameText("These pitches are open to anyone. Join one and pick a side, or watch a match.") }
   public static var looking: String { gameText("Looking for open games...") }
   public static var empty: String { gameText("No open games right now. Start a pitch and make it open, and it shows here.") }
-  public static var failed: String { gameText("The open games could not be loaded just now.") }
+  public static var failed: String { gameText("The open games couldn't be loaded just now.") }
   /// s between looks while the list shows (the web's EVERY).
   public static let every: Duration = .seconds(30)
   /// The answer's deadline for each look (the web's guard).
