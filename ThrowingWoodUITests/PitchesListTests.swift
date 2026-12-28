@@ -143,18 +143,16 @@ import XCTest
     XCTAssertTrue(eventually { more.label == "More, Need players" })
   }
 
-  /// Make a pitch, signed in: nine scenes flat, who can find it as one bar, the PIN Off
+  /// Make a pitch, signed in: no scene (a game picks its own), who can find it as one bar, the PIN Off
   /// until its bar says On, then four boxes over one number field.
-  func testMakeAPitchHasNineScenesAndAPinBar() {
+  func testMakeAPitchHasNoSceneAndAPinBar() {
     let app = launch(["ONLINE_REVIEW": "make", "REVIEW_ACCOUNT": "Ada Birch", "SOCIAL": "accounts,pitches"])
     let go = app.buttons["make-pitch-go"]
     XCTAssertTrue(go.appears(within: 20))
     XCTAssertEqual(go.label, "MAKE")
     XCTAssertTrue(app.staticTexts["New pitch"].exists)
     XCTAssertFalse(app.staticTexts["NEW PITCH"].exists, "the card has no kicker")
-    XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scene-tile-'")).count, 9)
-    XCTAssertEqual(app.buttons["scene-tile-beach"].value as? String, "selected, 2 of 9")
-    XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Beach · Everyday. '")).firstMatch.exists)
+    XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scene-tile-'")).count, 0, "a pitch has no scene")
     save("22-make-pitch")
     app.swipeUp()
     for word in ["Invite", "Open", "Nearby"] { XCTAssertTrue(app.buttons[word].appears(within: 5), word) }

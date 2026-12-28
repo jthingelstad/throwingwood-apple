@@ -5,7 +5,7 @@ import XCTest
   func testGuidedThrowWithRemote() {
     continueAfterFailure = false
     let app = tvApp()
-    app.launchArguments = ["-TW4", "-AppleLanguages", "(en)"]
+    app.launchArguments = tvPitched + ["-TW4", "-AppleLanguages", "(en)"]
     app.launchEnvironment["TW4_TEST_GAME"] = UUID().uuidString
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launch()

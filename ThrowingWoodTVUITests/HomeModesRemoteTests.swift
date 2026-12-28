@@ -9,7 +9,7 @@ import XCTest
 
   private func start(_ env: [String: String] = [:], mode: String = "kubb") {
     continueAfterFailure = false
-    app.launchArguments = ["-pitch.finishedGame", "YES", "-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
+    app.launchArguments = tvPitched + ["-pitch.finishedGame", "YES", "-tv.latency", "<real>0.05</real>", "-pitch.handTaught", "YES", "-AppleLanguages", "(en)"]
     for name in ["API_DEV_PORT", "PITCH_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[name] = "1" }
     app.launchEnvironment["HOME_MODE"] = mode
     app.launchEnvironment.merge(env) { $1 }

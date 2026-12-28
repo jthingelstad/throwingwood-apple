@@ -14,7 +14,7 @@ final class StartTests: XCTestCase {
 
   @MainActor func testSpanishLanguageChoiceOnTV() {
     let app = tvApp()
-    app.launchArguments = ["-AppleLanguages", "(es-ES, en-US)", "-AppleLocale", "es_ES"]
+    app.launchArguments = tvPitched + ["-AppleLanguages", "(es-ES, en-US)", "-AppleLocale", "es_ES"]
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] {
       app.launchEnvironment[service] = "1"
     }
@@ -34,7 +34,7 @@ final class StartTests: XCTestCase {
   /// About, at the foot of Settings: the name, the version and the credits, down to the last with the remote.
   @MainActor func testAboutOpensFromTheFootOfSettings() {
     let app = tvApp()
-    app.launchArguments = ["-AppleLanguages", "(en)"]
+    app.launchArguments = tvPitched + ["-AppleLanguages", "(en)"]
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[service] = "1" }
     app.launch()
     settings(app)
@@ -67,6 +67,20 @@ final class StartTests: XCTestCase {
     XCTAssertTrue(app.buttons["tv-check-remote"].waitForExistence(timeout: 10))
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(eventually(10) { focused(app.buttons["tv-play-here"], in: app) }, "Menu closes Settings")
+  }
+
+  /// A TV that has never shown a pitch asks: WATCH A PITCH has the focus, a pitch of its own and
+  /// PLAY ON THIS TV are a press away, and there is no pitch to change yet.
+  @MainActor func testANewTVAsksWhichPitch() {
+    let app = started(home: tvNew)
+    let watch = app.buttons["tv-watch-pitch"]
+    XCTAssertTrue(eventually(30) { focused(watch, in: app) }, "WATCH A PITCH has the focus: \(focusName(app))")
+    XCTAssertFalse(app.buttons["display-pitch"].exists, "nothing to change yet")
+    for id in ["tv-make-pitch", "tv-play-here", "display-settings"] {
+      XCTAssertTrue(focus(app, on: app.buttons[id], tries: 6), id)
+    }
+    select(watch, in: app)
+    XCTAssertTrue(app.descendants(matching: .any)["tv-find-field"].firstMatch.waitForExistence(timeout: 10))
   }
 
   /// The site's announcement stands on the start screen until its CLOSE, and is gone for good.
@@ -113,9 +127,9 @@ final class StartTests: XCTestCase {
   }
 
   /// Every service out of reach, on the Park.
-  @MainActor private func started(_ env: [String: String] = [:]) -> XCUIApplication {
+  @MainActor private func started(_ env: [String: String] = [:], home: [String] = tvPitched) -> XCUIApplication {
     let app = tvApp()
-    app.launchArguments = ["-tv.scene", "day", "-AppleLanguages", "(en)"]
+    app.launchArguments = home + ["-tv.scene", "day", "-AppleLanguages", "(en)"]
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[service] = "1" }
     app.launchEnvironment["TV_PITCH_PROBE"] = "1"
     app.launchEnvironment.merge(env) { $1 }

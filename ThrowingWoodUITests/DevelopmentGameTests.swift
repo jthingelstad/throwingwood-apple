@@ -157,7 +157,9 @@ import XCTest
     XCTAssertTrue(element("board").waitForExistence(timeout: 12))
   }
 
-  func testNewPitchOffersTheLessonBeforeCreation() {
+  /// The lesson is a brand-new player's first game against a bot (Jamie, 2026-12-27): a new
+  /// pitch never opens it, even on a phone that has not seen it.
+  func testNewPitchNeverOpensTheLesson() {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-pitch.handTaught", "NO", "-AppleLanguages", "(en)"]
@@ -169,10 +171,8 @@ import XCTest
     let friend = app.buttons["look-friend"]
     XCTAssertTrue(friend.waitForExistence(timeout: 16))
     friend.tap()
-    let skip = app.buttons["hand.skipLesson"]
-    XCTAssertTrue(skip.waitForExistence(timeout: 10))
-    skip.tap()
     XCTAssertTrue(app.buttons["make-pitch-go"].waitForExistence(timeout: 10))
+    XCTAssertFalse(app.buttons["hand.skipLesson"].exists)
   }
 
   /// A signed-in player's real picker over a mode. The optional site
