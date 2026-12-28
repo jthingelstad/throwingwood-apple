@@ -1,4 +1,5 @@
 import Foundation
+import KubbEngine
 
 /// One pitch on the pitch server (the web's backend/pitch-server/PROTOCOL.md): the
 /// socket, the join and resume, the lobby's compare-and-set writes, START, the action
@@ -44,7 +45,15 @@ import Foundation
   public var speaksCards = false
   /// Revision 3, PROTOCOL.md §4e. The server returns a seat to its
   /// account on a different device and can assign a different member ID.
-  public let variant: String?
+  /// Nil for Kubb. On a pitch that plays anything (`playsAny`) it is what the document says
+  /// is played now, and moves with it.
+  public private(set) var variant: String?
+  /// This app follows the pitch to any game its host picks (PROTOCOL.md section 4f): it
+  /// joins as `variant: "any"`, and nobody goes to another pitch for another game.
+  public let playsAny: Bool
+  /// The match in hand is played by the pitch itself (PROTOCOL.md section 5c), nil for one
+  /// its apps play between them.
+  public private(set) var served: ServedMatch?
   /// What this pitch plays: Kubb 99 only once its document says so.
   public var plays: PitchGame {
     (try? JSONNode.parse(document)).flatMap { PitchGame(of: $0) }.flatMap { $0.variant == variant ? $0 : nil }
@@ -120,6 +129,8 @@ import Foundation
     /// So long after a change of host, or after joining, the host before may still have
     /// acted as host (the web's hostLateMs).
     public var hostLate: Duration = .seconds(10)
+    /// Told "too many messages": what is out unanswered goes again.
+    public var rateRetry: Duration = .seconds(1)
     public init() {}
   }
   public typealias Reducer = @MainActor (JSONText) throws -> JSONText?
@@ -233,6 +244,8 @@ import Foundation
     let doc: JSONText
     let answer: CheckedContinuation<Bool, Error>
     let timer: Task<Void, Never>
+    /// A start's match.
+    var n: Int?
     var lost = false
   }
   private var sets: [String: Wait] = [:]
@@ -242,7 +255,8 @@ import Foundation
   private var staying: [String: [String]] = [:]
   /// Actions sent and not yet answered, in order, by id. Each is sent again, as it was,
   /// after a reconnect: the pitch answers one it already has `ok` with `dup: true`.
-  public private(set) var outbox: [(id: String, frame: JS)] = []
+  public private(set) var outbox: [PendingAct] = []
+  private var rateTimer: Task<Void, Never>?
   /// The device this member plays from, its `c` on the join and every action (web
   /// f6aaa1c7, PROTOCOL.md: kept for the pitch's counts, never in a frame).
   public let device: AppleDevice
@@ -250,7 +264,7 @@ import Foundation
   public init(
     url: URL, pitch: String, appVersion: String, me: [(String, JS)] = [],
     store: any MemberIDStore = DeviceMemberIDStore(), observing: Bool = false,
-    create: Bool = false, baseball: Bool = false, variant: String? = nil, timing: Timing = Timing(), identities: (any PitchIdentityStore)? = nil,
+    create: Bool = false, baseball: Bool = false, variant: String? = nil, playsAny: Bool = false, timing: Timing = Timing(), identities: (any PitchIdentityStore)? = nil,
     device: AppleDevice = .current, clock: any KitClock = SystemClock(),
     factory: @escaping Factory = { WebSocketTransport(request: $0) }
   ) throws {
@@ -267,6 +281,7 @@ import Foundation
     self.observing = observing
     self.create = create
     self.variant = variant ?? (baseball ? "baseball" : nil)
+    self.playsAny = playsAny
     self.me = me
     self.identities = identities
     if let kept = identities?.load(pitch: pitch, observing: observing), Self.validMember(kept.member) {
@@ -437,7 +452,9 @@ import Foundation
     if version > 0 { fields.append(("v", .int(version))) }
     if variant != "speed", let at = cursor?() { fields += [("n", .int(at.n)), ("seq", .int(at.seq))] }
     if create { fields.append(("create", .bool(true))) }
-    if let variant {
+    if playsAny {
+      fields += [("variant", .string("any")), ("lanes", .int(1))]
+    } else if let variant {
       fields.append(("variant", .string(variant)))
       if variant == "speed" { fields.append(("lanes", .int(1))) }
     }
@@ -566,11 +583,27 @@ import Foundation
   /// A catch-up or an incremental change is as authoritative as the first
   /// join. A reset to an ordinary lobby must never turn into a game here.
   private func acceptsDocument(_ text: JSONText) -> Bool {
+    if playsAny { return follows(text) }
     guard let variant else { return true }
     guard let doc = try? JSONNode.parse(text), PitchGame(of: doc)?.variant == variant, let scene = Self.modeScenes[variant],
       doc["settings"]?["scene"]?.string == scene,
-      doc["started"]?.bool != true || doc["match"]?["engine"]?.string == "4.1"
+      doc["started"]?.bool != true || Engine.playsModes(doc["match"]?["engine"]?.string)
     else { close(as: .closed, error: PitchError("variant")); return false }
+    return true
+  }
+
+  /// On a pitch that plays anything the document says what: this app plays along with every
+  /// game it knows, and is told to update for one it does not.
+  private func follows(_ text: JSONText) -> Bool {
+    guard let doc = try? JSONNode.parse(text), doc.kind == .object else { return true }
+    guard let game = PitchGame(of: doc),
+      game.variant == nil || doc["started"]?.bool != true || Engine.playsModes(doc["match"]?["engine"]?.string)
+    else {
+      needsUpdate = true
+      close(as: .closed, error: PitchError("update"))
+      return false
+    }
+    variant = game.variant
     return true
   }
 
@@ -590,7 +623,7 @@ import Foundation
     return clock.ms
   }
   private(set) var raceStart: Int?
-  private static let stamped: Set<String> = ["member", "left", "host", "doc", "start", "act", "end"]
+  private static let stamped: Set<String> = ["member", "left", "host", "doc", "start", "act", "end", "togo"]
 
   /// Internal so injected transports and ordering tests exercise the same reader.
   func receive(_ frame: String) {
@@ -605,7 +638,7 @@ import Foundation
       return
     }
     guard let t = msg["t"]?.string else { return }
-    if variant != nil, let ts = msg["ts"]?.int {
+    if variant != nil || playsAny || served != nil || msg["served"]?.bool == true, let ts = msg["ts"]?.int {
       serverOffset = max(serverOffset ?? -.infinity, Double(ts) - ProcessInfo.processInfo.systemUptime * 1000)
       if t == "start" || (t == "ok" && msg["re"]?.string == "start") { raceStart = ts }
     }
@@ -624,6 +657,12 @@ import Foundation
     if t == "ok", msg["re"]?.string == "move", let id = msg["id"]?.string, moving[id] != nil {
       staying[id] = msg["who"]?.items.compactMap(\.string)
       finish(&moving, id, .success(true))
+      return
+    }
+    if t == "ok", msg["re"]?.string == "act", msg["dup"]?.bool != true, msg["s"] == nil, served != nil {
+      // a baton held for the other side's, or a race's own action: neither moves `s`
+      if let id = msg["id"]?.string { settleOK(id, msg) }
+      emit(.message(msg))
       return
     }
     if Self.stamped.contains(t) || (t == "ok" && msg["dup"]?.bool != true) {
@@ -653,7 +692,7 @@ import Foundation
           close(as: .closed, error: PitchError("bad-message", gameText("The pitch sent no member key.")))
           return
         }
-        if variant != nil {
+        if variant != nil || playsAny {
           guard msg["rev"]?.int == Self.revisionCards, let member = msg["you"]?.string, Self.validMember(member)
           else { close(as: .closed, error: PitchError("variant")); return }
           you = member
@@ -703,11 +742,13 @@ import Foundation
       // revision 2: a full match's log follows in `log` pages, before any other frame;
       // the state is told once they are in (or at once when none come)
       let waitLog = expectLog(msg["match"])
+      takeServed(msg["match"])
       if !waitLog { emit(.state) }
       emit(.members)
       if t == "joined" {
         if let c = cardStatus { onCard?(c.taken, c.why) }
-        for entry in outbox { enqueue(entry.frame) }
+        for i in outbox.indices { (outbox[i].sent, outbox[i].held) = (false, false) }
+        flushActs()
         let waits = afterJoin
         afterJoin.removeAll()
         for wait in waits { wait.resume() }
@@ -735,9 +776,16 @@ import Foundation
       pinOn = msg["pin"]?.bool == true
       emit(.pin(on: pinOn, by: msg["by"]?.string))
       return
+    case "act":
+      // its own comes back too in a race, and when the throw to go is let go together
+      if let id = msg["id"]?.string, served != nil { settled(id) }
+    case "togo":
+      guard served?.n == msg["n"]?.int else { return }
+      served?.togo = ServedMatch.Togo(msg)
     case "doc":
       adopt(msg["v"]?.int ?? 0, msg["doc"]?.raw ?? .null, msg["by"]?.string)
     case "start":
+      startsServed(msg, n: msg["n"]?.int)
       adopt(msg["v"]?.int ?? 0, msg["doc"]?.raw ?? .null, msg["by"]?.string)
     case "ok":
       if let id = msg["id"]?.string { settleOK(id, msg) }
@@ -753,7 +801,8 @@ import Foundation
     case "refused":
       // this one and every later one of this member's: each follows the refused one
       if let id = msg["id"]?.string, let i = outbox.firstIndex(where: { $0.id == id }) {
-        outbox.removeSubrange(i...)
+        if outbox[i].race { outbox.remove(at: i) } else { outbox.removeSubrange(i...) }
+        flushActs()
       }
     case "error":
       let error = PitchError(
@@ -815,6 +864,10 @@ import Foundation
         // refused for now (busy, too many): try again after the backoff
         disconnected(generation)
       } else if let id {
+        if error.code == "rate", outbox.contains(where: { $0.id == id && $0.served }) {
+          sendAgainSoon()
+          return
+        }
         finish(&sets, id, .failure(error))
         finish(&starts, id, .failure(error))
         finish(&moving, id, .failure(error))
@@ -834,10 +887,17 @@ import Foundation
       }
     case "start":
       if let w = starts[id] {
+        startsServed(msg, n: w.n)
         adopt(msg["v"]?.int ?? 0, w.doc, you, mine: true)
         finish(&starts, id, .success(true))
       }
-    case "act": outbox.removeAll { $0.id == id }
+    case "act":
+      if msg["held"]?.bool == true, let i = outbox.firstIndex(where: { $0.id == id }) {
+        outbox[i].held = true
+        flushActs()
+      } else {
+        settled(id)
+      }
     default: break
     }
   }
@@ -942,9 +1002,9 @@ import Foundation
     return staying[id] ?? []
   }
 
-  /// A race's racers by their lanes, in order: two in a King Race, up to eight in Kubb 99.
+  /// A race's racers by their lanes, in order: up to twelve.
   package static func lanes(of players: JSONNode?) -> [(lane: String, racer: JSONNode)] {
-    ["A", "B", "C", "D", "E", "F", "G", "H"].compactMap { lane in
+    ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"].compactMap { lane in
       players?[lane]?.items.first.map { (lane, $0) }
     }
   }
@@ -960,9 +1020,9 @@ import Foundation
     try await ready()
     let id = nextID("go")
     return try await withCheckedThrowingContinuation { answer in
-      starts[id] = Wait(base: base, doc: doc, answer: answer, timer: deadline(id))
+      starts[id] = Wait(base: base, doc: doc, answer: answer, timer: deadline(id), n: n)
       var extra: [(String, JS)] = []
-      if variant == "speed", let players = (try? JSONNode.parse(meta))?["players"] {
+      if (try? JSONNode.parse(doc))?["variant"]?.string == "speed", let players = (try? JSONNode.parse(meta))?["players"] {
         // a computer's lane is nobody's: the host throws in it
         extra = [("lanes", .object(Self.lanes(of: players).map { lane, racer in
           (lane, .raw(racer["cpu"]?.bool == true ? .null : racer["id"]?.raw ?? .null))
@@ -980,6 +1040,10 @@ import Foundation
   /// never waited on. Every outbox action goes again, unchanged, after a reconnect.
   public func act(id: String, n: Int, seq: Int, a: JSONText, h: String, snap: String, over: Bool, claim: Bool = false) {
     guard !observing else { return }
+    if let served, served.n == n {
+      servedAct(id: id, n: n, seq: seq, a: a, h: h, over: over, claim: claim && over)
+      return
+    }
     var fields: [(String, JS)] = [
       ("t", .string("act")), ("id", .string(id)), ("n", .int(n)), ("seq", .int(seq)),
       ("a", .raw(a)), ("h", .string(h)), ("snap", .string(snap)),
@@ -989,8 +1053,8 @@ import Foundation
     // the device (web f6aaa1c7, PROTOCOL.md `c`)
     fields.append(("c", .string(device.wire)))
     let frame = JS.object(fields)
-    outbox.append((id, frame))
-    if joined { enqueue(frame) }
+    outbox.append(PendingAct(id: id, frame: frame))
+    flushActs()
   }
   func laneAct(n: Int, lane: String, k: Int, action: JSONText) -> String {
     let id = nextID("a")
@@ -998,14 +1062,85 @@ import Foundation
       ("t", .string("act")), ("id", .string(id)), ("n", .int(n)), ("lane", .string(lane)),
       ("k", .int(k)), ("a", .raw(action)), ("c", .string(device.wire)),
     ])
-    outbox.append((id, frame))
-    if joined { enqueue(frame) }
+    outbox.append(PendingAct(id: id, frame: frame))
+    flushActs()
     return id
+  }
+
+  /// One action of a match the pitch plays: what was thrown and nothing of what came of it,
+  /// which the pitch works out for itself. `unplayed` is one this app shows only once the
+  /// pitch has taken it (a miss in the throw to go).
+  func servedAct(
+    id: String, n: Int, seq: Int, a: JSONText, h: String = "", over: Bool = false, claim: Bool = false, unplayed: Bool = false
+  ) {
+    guard !observing, let served, served.n == n else { return }
+    var fields: [(String, JS)] = [("t", .string("act")), ("id", .string(id)), ("n", .int(n))]
+    if !served.race { fields.append(("seq", .int(seq))) }
+    fields.append(("a", .raw(a)))
+    if claim { fields.append(("claim", .bool(true))) }
+    fields.append(("c", .string(device.wire)))
+    outbox.append(
+      PendingAct(
+        id: id, frame: .object(fields), n: n, seq: seq, h: h, over: over, served: true, race: served.race,
+        anywhere: served.race || ServedMatch.takenAnywhere(a), unplayed: unplayed))
+    flushActs()
+  }
+  func servedRaceAct(n: Int, action: JSONText) -> String {
+    let id = nextID("a")
+    servedAct(id: id, n: n, seq: 0, a: action)
+    return id
+  }
+
+  /// Send what is waiting: all of it where the apps play the match between them, and one at
+  /// a time where the pitch does, which answers each before the next can follow it.
+  private func flushActs() {
+    guard joined else { return }
+    for i in outbox.indices where !outbox[i].sent {
+      if outbox[i].served, !outbox[i].race,
+        outbox.contains(where: { $0.served && !$0.race && $0.sent && !$0.held }) { break }
+      outbox[i].sent = true
+      enqueue(outbox[i].frame)
+    }
+  }
+  private func settled(_ id: String) {
+    outbox.removeAll { $0.id == id }
+    flushActs()
+  }
+  private func sendAgainSoon() {
+    guard rateTimer == nil else { return }
+    let gen = generation
+    rateTimer = Task { [weak self, timing, clock] in
+      try? await clock.sleep(for: timing.rateRetry)
+      guard let self else { return }
+      self.rateTimer = nil
+      guard self.generation == gen else { return }
+      for i in self.outbox.indices where self.outbox[i].served && !self.outbox[i].held { self.outbox[i].sent = false }
+      self.flushActs()
+    }
+  }
+  /// A match begins, by this member's own start or the host's.
+  private func startsServed(_ msg: JSONNode, n: Int?) {
+    served = msg["served"]?.bool == true ? n.map { ServedMatch(n: $0, race: raceStarts(msg), togo: nil) } : nil
+    outbox.removeAll { $0.served }
+  }
+  private func raceStarts(_ msg: JSONNode) -> Bool { msg["lanes"]?.kind == .object }
+  /// The match a `joined` or `state` tells of. What of ours is still unanswered goes again.
+  private func takeServed(_ match: JSONNode?) {
+    served = ServedMatch(match: match)
+    if served != nil { raceStart = match?["at"]?.int ?? raceStart }
+    outbox.removeAll { $0.served && $0.n != served?.n }
   }
 
   /// Forget outbox actions the controller has given up (a conflict it lost).
   public func dropActs(_ ids: Set<String>? = nil) {
     if let ids { outbox.removeAll { ids.contains($0.id) } } else { outbox.removeAll() }
+  }
+
+  /// Of a match the pitch plays, forget turns that lost to another's. One taken wherever
+  /// the match stands is still on its way.
+  func dropTurns(_ ids: Set<String>) {
+    outbox.removeAll { ids.contains($0.id) && !$0.anywhere }
+    flushActs()
   }
 
   // MARK: - The log (revision 2, PROTOCOL.md section 7a)
@@ -1139,6 +1274,7 @@ import Foundation
     pinger?.cancel()
     joinTimer?.cancel()
     logTimer?.cancel()
+    rateTimer?.cancel()
     socket?.close()
     socket = nil
     for id in Array(sets.keys) { finish(&sets, id, .failure(error)) }

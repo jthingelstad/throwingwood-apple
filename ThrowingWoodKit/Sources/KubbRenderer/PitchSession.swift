@@ -384,10 +384,11 @@ public final class PitchSession {
   public internal(set) var practiceThrow: String?
   var cursor: GroundMark?
   var onlineAction: ((JSONText) throws -> Void)?
-  /// A blind throw to go's baton sealed (engine 1.5.0, a pitch match started `togoBlind`):
-  /// its commitment, already applied here, to send, and its reveal, to keep until every
-  /// side has committed (kubb-engine docs/SESSION.md "The blind throw to go").
-  var onlineSealed: ((_ commit: JSONText, _ reveal: JSONText) throws -> Void)?
+  /// The throw to go's count (TogoCount.swift): a pitch gives its own clock, and `togoClock`
+  /// is what it said last.
+  public internal(set) var togo = TogoCount()
+  var togoShared: ((TimeInterval) -> TogoCount.Clock?)?
+  var togoClock: TogoCount.Clock?
   public internal(set) var acceptsInput = true {
     didSet {
       if !acceptsInput { invalidateMeterContact() }
@@ -413,14 +414,14 @@ public final class PitchSession {
   }
   /// A baton to go this device throws now (engine 1.4.0): the need names the side whose
   /// baton is set up here; nil while this device's is in and the other team's is not.
-  public var togoToThrow: Bool { need?.kind == "togo" && need?.side != nil && need?.cpu != true }
+  public var togoToThrow: Bool { need?.kind == "togo" && need?.side != nil && need?.cpu != true && !togoIn }
   /// Waiting for the other team's baton to go: this device's is in (nothing of it shows).
-  public var togoWaiting: Bool { need?.kind == "togo" && need?.side == nil }
+  public var togoWaiting: Bool { need?.kind == "togo" && (need?.side == nil || togoIn) }
   /// The names of the teams the throw to go waits for ("Waiting for Bold Birch"): every
   /// team that owes its baton, as the web's togoWaiting.
   public var togoWaitingFor: [String]? {
     guard togoWaiting, let n = need else { return nil }
-    let owe = n.owe ?? [n.thrown?["A"] == true ? "B" : "A"]
+    let owe = (n.owe ?? [n.thrown?["A"] == true ? "B" : "A"]).filter { !togoHeld.contains($0) }
     guard !owe.isEmpty else { return nil }
     let names = shownTogo(n.teams ?? [:])
     return owe.map { names[$0] ?? gameText("Team \($0)") }
@@ -1176,7 +1177,7 @@ public final class PitchSession {
     defer { meterContact = nil }
     let json = #"{"dt":0.016666666666666666,"hand":{"back":\#(hand.back),"stop":\#(hand.stop)}}"#
     // The next aim may already be on screen when frame returns.
-    let live = !lesson && engine.minor == "4.1" && !watching && !swingsReplay &&
+    let live = !lesson && Engine.playsModes(engine.minor) && !watching && !swingsReplay &&
       projectile == "baton" && need?.kid != true && need?.kind != "togo" &&
       need?.cpu != true && need?.variant?.race == nil
     let released = try applyAimFrame(json, inputFrame: true) == "release"
@@ -1516,26 +1517,15 @@ public final class PitchSession {
     if let recording = a.recording {
       try beginPlayback(recording, local: own, drive: own && wasDrive)
       if let action = try JSONNode.parse(text)["action"] { try committed(action.raw) }
+    } else if togoTogether != nil, let action = try JSONNode.parse(text)["action"] {
+      // both sides throw at once (engine 4.3): nothing of it shows before every baton is in
+      try togoMade(action.raw)
     } else if need?.kind == "togo", let action = try JSONNode.parse(text)["action"]
     {
       // a baton to go with the other team's still to come (engine 1.4.0): sent at once,
       // and nothing of it shows; the recording comes with the second baton
       resetContact()
       try committed(action.raw)
-      try adopt(read("view"))
-    } else if need?.kind == "togo", let sealed = onlineSealed,
-      let held = try JSONNode.parse(text)["held"], held.kind == .object
-    {
-      // a blind baton to go (engine 1.5.0): the release holds it; sealed with a fresh salt
-      // from the system's secure random source, its commitment goes now and its reveal
-      // once every side has committed. Nothing of it shows, as before.
-      resetContact()
-      let out = try JSONNode.parse(
-        engine.call("togoSeal", json: JS.object([("salt", .string(try TogoSalt.fresh()))]).ascii))
-      guard out["ok"]?.bool == true, let commit = out["action"], let reveal = out["reveal"] else {
-        throw PitchError("seal", out["why"]?.string ?? "")
-      }
-      try sealed(commit.raw, reveal.raw)
       try adopt(read("view"))
     }
     return a.event

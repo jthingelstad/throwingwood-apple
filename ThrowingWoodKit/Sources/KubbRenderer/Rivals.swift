@@ -54,7 +54,7 @@ import simd
     guard let was = lanes[id] else { return true }
     let a = was.lane, b = lane
     return was.frame != frame || a.last != b.last || a.batons != b.batons || a.left != b.left || a.out != b.out
-      || a.time != b.time || a.standing != b.standing || a.clears != b.clears || a.cracks != b.cracks
+      || a.time != b.time || a.standing != b.standing || a.clears != b.clears || a.cracks != b.cracks || a.landing != b.landing
   }
 
   /// A lane and its pieces as they stand after its last throw, given from `frame`'s end.
@@ -243,7 +243,7 @@ extension RaceClock {
   func dress(_ scene: inout PitchScene, _ race: RaceScore, reduced: Bool, replaying: Bool) {
     if watched == nil {
       scene.items = many.dress(scene.items, race, turned: scene.neighboursTurned, reduced: reduced,
-                               ms: raced(race, replaying: replaying))
+                               ms: raced(race, replaying: replaying), landed: replaying ? nil : latest)
     }
     scene.speedField = many.field(race, reduced: reduced)
   }

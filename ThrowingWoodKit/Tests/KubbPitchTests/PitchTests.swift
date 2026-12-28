@@ -7,12 +7,11 @@ import Testing
 /// A member of a fake pitch with a real engine: the controller as the app runs it.
 @MainActor func player(
   _ fake: FakePitch, _ id: String, engines: EngineShelf? = nil, observing: Bool = false,
-  identities: (any PitchIdentityStore)? = nil, reveals: (any PitchRevealStore)? = nil,
+  identities: (any PitchIdentityStore)? = nil,
   timing: PitchClient.Timing = fastTiming()
 ) async throws -> PitchController {
   let pitch = try makeClient(fake.factory, store: MemoryID(id), observing: observing, timing: timing, identities: identities)
   let p = try PitchController(pitch: pitch, engines: engines ?? EngineShelf(appVersion: "0.0-test"))
-  p.revealStore = reveals
   p.connect()
   try await pitch.ready()
   return p
@@ -113,8 +112,8 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
     #expect(fake.match?.seq == made)
   }
 
-  /// The next action never waits for the last one's `ok`; then every socket drops with
-  /// both answers lost, and the reconnect resumes by sequence: each action once, none lost.
+  /// The next throw is made without waiting for the last one's `ok`; then every socket drops
+  /// with the answer lost, and the reconnect resumes by sequence: each action once, none lost.
   @Test func actionsInFlightSurviveEverySocketDropping() async throws {
     let fake = FakePitch()
     let p = try await player(fake, "Native_Member")
@@ -132,24 +131,27 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
     let second = try #require(try honestThrow(p))
     #expect(try await p.take(second))
     #expect(p.outstanding.count == 2 && p.sequence == 2)
-    try await eventually { fake.match?.seq == 2 && watcher.sequence == 2 }
-    let ids = fake.match!.acts.map(\.id)
-    #expect(ids == p.outstanding.map(\.id))
-
+    // one at a time to a pitch that plays the match: it has the first, the second waits here
+    try await eventually { fake.match!.seq == 1 && watcher.sequence == 1 }
+    let ids = p.outstanding.map(\.id)
+    #expect(fake.match!.acts.map(\.id) == [ids[0]])
     fake.dropAll()
     try await eventually { p.pitch.status == .open && p.outstanding.isEmpty && p.pitch.outbox.isEmpty }
     let rejoin = try #require(fake.links(of: "Native_Member").last?.sent.first)
     #expect(rejoin["n"]?.int == 1 && rejoin["seq"]?.int == 0)
     #expect(fake.links(of: "Native_Member").last!.got("joined")[0]["match"]?["full"]?.bool == false)
-    #expect(fake.match?.acts.map(\.id) == ids)  // stored once each
-    #expect(try p.sequence == 2 && p.head?.h == fake.match?.h && (hash(p)) == fake.match?.h)
+    #expect(fake.match!.acts.filter { !$0.srv }.map(\.id) == ids)  // stored once each
+    let made = fake.match!.seq
+    try await eventually { p.sequence == made }
+    #expect(try p.head?.h == fake.match?.h && (hash(p)) == fake.match?.h)
     try await eventually { watcher.pitch.status == .open }
-    #expect(try watcher.sequence == 2 && (hash(watcher)) == fake.match?.h)
+    #expect(try watcher.sequence == made && (hash(watcher)) == fake.match?.h)
     #expect(p.adoptions == 0 && watcher.adoptions == 0)
   }
 
   @Test func aMemberThatWasAwayResumesFromWhereItWasOrTakesTheWholeMatch() async throws {
     let fake = FakePitch()
+    fake.plays = false  // the apps play it between them, and hold it against its log
     fake.withholdsLog = true  // no log with the whole match: the fallback
     let p = try await player(fake, "Native_Member")
     let w = try await player(fake, "Member_W1")
@@ -184,6 +186,30 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
     try await eventually { w.pitch.status == .open && w.state == .outOfStep }
     #expect(w.outOfStep?.kind == .unverified && w.adoptions == 0 && w.sequence == 2)
     #expect(!w.mayAct && fake.links(of: "Member_W1").last!.sent("act").isEmpty)
+  }
+
+  /// The same where the pitch plays the match: however far behind, the pitch's match is the
+  /// match, and the member that was away has it.
+  @Test(arguments: [40, 0]) func aMemberThatWasAwayHasThePitchsMatch(resumes: Int) async throws {
+    let fake = FakePitch()
+    fake.resumeMax = resumes
+    let p = try await player(fake, "Native_Member")
+    let w = try await player(fake, "Member_W1")
+    defer {
+      p.close()
+      w.close()
+    }
+    try await p.joinTeam("A")
+    #expect(try await p.start(seed: 1001, at: startAt))
+    try await eventually { w.state == .match }
+    fake.links(of: "Member_W1").last!.deaf = true
+    let action = try #require(try honestThrow(p))
+    #expect(try await p.take(action))
+    try await eventually { p.outstanding.isEmpty }
+    fake.links(of: "Member_W1").last!.drop()
+    try await eventually { w.pitch.status == .open && w.sequence == fake.match?.seq }
+    #expect(try w.outOfStep == nil && w.state == .match && hash(w) == fake.match?.h)
+    #expect((w.adoptions == 0) == (resumes > 0))
   }
 
   /// Two actions for one place: the peer's reached the pitch first. This member's is

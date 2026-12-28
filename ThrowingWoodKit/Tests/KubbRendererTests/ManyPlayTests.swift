@@ -17,15 +17,15 @@ import Testing
     }.joined(separator: ",")
     return try JSONDecoder().decode(RaceScore.self, from: Data(#"""
       {"game":"many","phase":"race","lane":"A","countdown":3000,"limit":300000,"kubbs":5,"lanes":{\#(all)},
-       "many":{"cracksOut":3,"pressure":1,"fieldMax":5,"landMax":2,"graceUntil":0,"attacks":[\#(attacks)]}}
+       "many":{"cracksOut":3,"pressure":1,"fieldMax":5,"landGap":3000,"graceUntil":0,"attacks":[\#(attacks)]}}
       """#.utf8))
   }
   private func said(_ was: RaceScore, _ now: RaceScore) -> [String] { now.callouts(since: was, me: "A").map(\.text) }
 
   @Test func whatHappenedIsSaidInAFewWords() throws {
     let was = try Self.race()
-    #expect(said(was, try Self.race(["B": #""cracks":1,"last":{"t":900,"by":"A"}"#])) == ["You cracked Bot 1"])
-    #expect(said(was, try Self.race(["B": #""cracks":1,"last":{"t":900,"by":"C"}"#])).isEmpty)
+    #expect(said(was, try Self.race(["B": #""cracks":1,"landing":{"t":900,"from":"A","cracked":true}"#])) == ["You cracked Bot 1"])
+    #expect(said(was, try Self.race(["B": #""cracks":1,"landing":{"t":900,"from":"C","cracked":true}"#])).isEmpty)
     #expect(said(was, try Self.race(["B": #""cracks":3,"out":"cracked","by":"A""#])) == ["You put Bot 1 out"])
     #expect(said(was, try Self.race(["B": #""cracks":3,"out":"cracked","by":"C""#])) == ["Bot 1 is out"])
     #expect(said(was, try Self.race(attacks: #"{"from":"A","to":"C","at":5000,"n":1},{"from":"B","to":"A","at":5000,"n":2}"#))
@@ -34,9 +34,9 @@ import Testing
     #expect(said(was, try Self.race(["A": #""batons":1,"last":{"t":900,"early":["b1"]}"#])) == ["Field kubbs first"])
     #expect(said(was, try Self.race(["A": #""batons":1,"out":"early""#])).isEmpty)
     #expect(said(was, try Self.race(["A": #""batons":1,"out":"cracked""#])).isEmpty)
-    let cracked = try Self.race(["A": #""cracks":1,"batons":1,"last":{"t":900,"cracked":1}"#])
+    let cracked = try Self.race(["A": #""cracks":1,"landing":{"t":900,"from":"B","cracked":true}"#])
     #expect(said(was, cracked) == ["Field full: cracked · 2 left"])
-    #expect(said(cracked, try Self.race(["A": #""clears":1,"batons":2,"last":{"t":1900}"#])) == ["Cleared, crack healed"])
+    #expect(said(cracked, try Self.race(["A": #""clears":1,"batons":1,"last":{"t":1900}"#])) == ["Cleared, crack healed"])
     let two = try Self.race(["B": #""out":"cracked""#, "C": #""out":"cracked""#])
     #expect(said(try Self.race(["B": #""out":"cracked""#]), two) == ["Only Bot 3 left", "Bot 2 is out"])
   }
@@ -66,7 +66,7 @@ import Testing
     func run(_ tips: inout ManyTips, _ from: Double, _ to: Double) -> [String] {
       var seen: [String] = []
       for t in stride(from: from, to: to, by: 0.05) {
-        if let tip = tips.shown(race, me: "A", due: 2000, now: t, free: true), seen.last != tip { seen.append(tip) }
+        if let tip = tips.shown(race, me: "A", now: t, free: true), seen.last != tip { seen.append(tip) }
       }
       return seen
     }
@@ -74,7 +74,7 @@ import Testing
     #expect(run(&tips, 0, 1) == ["Last one standing wins."])
     // not read yet: it comes again
     tips = ManyTips(defaults: defaults)
-    #expect(run(&tips, 0, 8) == ["Last one standing wins."] && tips.shown(race, me: "A", due: 0, now: 9, free: true) == nil)
+    #expect(run(&tips, 0, 8) == ["Last one standing wins."] && tips.shown(race, me: "A", now: 9, free: true) == nil)
     tips = ManyTips(defaults: defaults)
     #expect(run(&tips, 0, 8).isEmpty)
   }
@@ -110,7 +110,7 @@ import Testing
     let suite = UUID().uuidString, defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
     let was = try Self.race()
-    let landed = try Self.race(["A": #""batons":1,"clock":9000,"known":9800,"cracks":1,"last":{"t":9000,"cracked":1,"full":[{"id":"f1","from":"B","at":5000,"x":1,"y":6}]}"#])
+    let landed = try Self.race(["A": #""batons":1,"clock":9000,"known":9800,"cracks":1,"last":{"t":9000},"landing":{"t":9000,"from":"B","cracked":true,"full":[{"id":"f1","from":"B","at":5000,"x":1,"y":6}]}"#])
     func told(replaying: Bool) -> ManyPlay {
       let clock = RaceClock(defaults: defaults)
       clock.many.look(was, ms: 0, now: 1, replaying: replaying)
@@ -127,7 +127,7 @@ import Testing
     let suite = UUID().uuidString, defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
     let was = try Self.race()
-    let first = try Self.race(["A": #""batons":1,"clock":9000,"known":9800,"cracks":1,"last":{"t":9000,"cracked":1,"full":[{"id":"f1","from":"B","at":5000,"x":1,"y":6}]}"#])
+    let first = try Self.race(["A": #""batons":1,"clock":9000,"known":9800,"cracks":1,"last":{"t":9000},"landing":{"t":9000,"from":"B","cracked":true,"full":[{"id":"f1","from":"B","at":5000,"x":1,"y":6}]}"#])
     let second = try Self.race(["A": #""batons":2,"clock":12000,"known":12800,"cracks":1,"last":{"t":12000,"took":2},"field":[{"id":"f2","from":"B","at":11000,"x":1,"y":6}]"#])
     let many = RaceClock(defaults: defaults).many
     many.look(was, ms: 0, now: 1, replaying: true)

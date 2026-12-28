@@ -263,7 +263,7 @@ import SwiftUI
 
     private func startPlay(_ kind: TVPlay.Kind?) {
       if let kind, checkedFirst({ $0.startPlay(kind) }) { return }
-      if let kind, !HandMilestones.shared.taught {
+      if let kind, !modes.returning, HandMilestones.shared.newPlayer {
         mode("lesson", after: kind)
         return
       }
@@ -482,7 +482,7 @@ import SwiftUI
     let game = try OnlinePitch(
       url: server, link: link.observing(true), create: made != nil, name: try deviceName(),
       appVersion: Self.version, api: PitchAPI(base: PitchEndpoints.api, appVersion: Self.version),
-      identities: KeychainPitchIdentities.shared, reveals: KeychainPitchReveals.shared, cards: cards,
+      identities: KeychainPitchIdentities.shared, cards: cards,
       made: made)
     game.onMove = { [weak self, weak game] target in game.map { self?.groupMoved(target, from: $0) } }
     if made == nil {

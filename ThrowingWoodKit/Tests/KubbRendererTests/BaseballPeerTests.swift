@@ -71,7 +71,7 @@ import Testing
           room = try await BaseballPitch.open(
             server: server, cookie: cookie, version: "4.0.0-dev", role: move.link.observe ? .watch : .join,
             link: move.link, variant: move.variant ?? "kubb", defaults: defaults, identities: ObserverPitchIdentities(),
-            reveals: MemoryPitchReveals(), configure: configure)
+            configure: configure)
           return
         } catch let error as PitchError where move.link.observe && attempt < 12 && ["empty", "no-pitch", "join"].contains(error.code) {
           try await Task.sleep(for: .seconds(3))
@@ -106,7 +106,7 @@ import Testing
           server: server, cookie: cookie, version: "4.0.0-dev",
           role: op == "host" ? .host : op == "join" ? .join : .watch,
           link: c["code"]?.string.flatMap(PitchLink.init), innings: c["innings"]?.int ?? 6, variant: c["variant"]?.string ?? "baseball",
-          defaults: defaults, identities: ObserverPitchIdentities(), reveals: MemoryPitchReveals(), configure: configure)
+          defaults: defaults, identities: ObserverPitchIdentities(), configure: configure)
         self.room = room
         frames = Task { [weak self] in
           while !Task.isCancelled {

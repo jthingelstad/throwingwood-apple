@@ -55,8 +55,9 @@ import Testing
     var rejoined = ""
   }
 
-  func play(sliced: Bool) async throws -> (Played, remoteInFlight: Bool, ownInFlight: Bool, rebuildInFlight: Bool) {
+  func play(sliced: Bool, plays: Bool) async throws -> (Played, remoteInFlight: Bool, ownInFlight: Bool, rebuildInFlight: Bool) {
     let fake = FakePitch()
+    fake.plays = plays
     let keptB = ObserverPitchIdentities()
     let (a, first) = try await pair(fake, sliced: sliced, keptB: keptB)
     var b = first
@@ -107,16 +108,18 @@ import Testing
     return (out, seen.remote, seen.own, seen.rebuilt)
   }
 
-  @Test func aSlicedPitchMatchIsTheWholeOne() async throws {
-    let whole = try await play(sliced: false)
+  /// `plays`: the pitch plays the match, and one who comes back takes it as it stands;
+  /// else they make it again from its log.
+  @Test(arguments: [true, false]) func aSlicedPitchMatchIsTheWholeOne(plays: Bool) async throws {
+    let whole = try await play(sliced: false, plays: plays)
     #expect(!whole.remoteInFlight && !whole.ownInFlight && !whole.rebuildInFlight)
-    let sliced = try await play(sliced: true)
+    let sliced = try await play(sliced: true, plays: plays)
     #expect(sliced.0 == whole.0)
     // each kind of call was in flight at least once: another member's throw checked, this
     // member's own taken, and the rebuild from the log
     #expect(sliced.remoteInFlight)
     #expect(sliced.ownInFlight)
-    #expect(sliced.rebuildInFlight)
+    #expect(sliced.rebuildInFlight == !plays)
   }
 
   /// While a job is in flight nothing of the pitch is handled: events wait, in order, and
@@ -188,6 +191,7 @@ import Testing
     var seen: [OutOfStep?] = []
     for sliced in [false, true] {
       let fake = FakePitch()
+      fake.plays = false  // the match made again from its log
       let keptB = ObserverPitchIdentities()
       var (a, b) = try await pair(fake, sliced: false, keptB: keptB)
       defer { a.close() }
@@ -338,11 +342,11 @@ import Testing
     #expect(sawInFlight, "the missed throws were computed a slice at a time")
     #expect(a.state == .match && a.outOfStep == nil, "\(a.lastError ?? "")")
     #expect(try hash(a) == hash(b))
-    // the seat as the pitch has it now: the host's control (the computer's and both sides)
-    // only when A is host again
+    // the seat as the pitch has it now: both sides only when A is host again (the bots are
+    // the pitch's)
     let control = try JSONNode.parse(a.control.text)
     let host = handedBack
-    #expect(control["cpu"]?.bool == host)
+    #expect(control["cpu"]?.bool == false)
     #expect(control["sides"]?.items.compactMap(\.string) == (host ? ["A", "B"] : ["A"]))
     if handedBack, !handed { Issue.record("never in flight to hand back during") }
   }

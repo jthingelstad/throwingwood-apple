@@ -122,7 +122,7 @@ function trust.sender(s, a, from, ctx)
 		if mine[need.side] or hosts[from] then return nil end
 		return "a " .. (t == "raise" and "raise" or "punishment kubb") .. " for the other side"
 	end
-	if t == "togo" or t == "togoCommit" or t == "togoReveal" then
+	if t == "togo" or t == "togoMiss" or t == "togoCommit" or t == "togoReveal" then
 		if need.kind ~= "togo" then return "no throw to go now" end
 		local side = a.side
 		if side ~= "A" and side ~= "B" or s:togoCpu(side) then return nil end -- the engine refuses these
@@ -200,6 +200,8 @@ function trust.apply(s, a, o)
 	local ok, r = pcall(s.apply, s, a)
 	if not ok then return refuse(s, "engine", tostring(r)) end
 	if type(r) == "table" and r.ok == false then r.refused = "engine" end
+	-- (4.2.0) a server draws nothing: how long the throw lasts, in place of its recording
+	if o.recording == false and r.recording then r.seconds, r.recording = r.recording.duration, nil end
 	return r
 end
 

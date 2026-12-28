@@ -136,8 +136,6 @@ import Observation
       role: role, link: link, welcomes: welcomes, late: late, innings: innings, variant: plays ?? variant, level: level, lag: lag, defaults: defaults,
       identities: role == .watch ? ObserverPitchIdentities.shared
         : SeatIdentities(KeychainPitchIdentities(service: key), guest: before.map { KeychainPitchIdentities(service: $0) }),
-      reveals: role == .watch ? MemoryPitchReveals()
-        : SeatReveals(KeychainPitchReveals(service: key + ".reveal"), guest: before.map { KeychainPitchReveals(service: $0 + ".reveal") }),
       configure: configure)
     guard room.accountID == player?.id, !Task.isCancelled else { room.close(); throw PitchError("account-changed") }
     if role != .watch {
@@ -172,15 +170,3 @@ import Observation
   }
 }
 
-/// The same for the blind opening throw a player still has to show.
-@MainActor final class SeatReveals: PitchRevealStore {
-  private let own: any PitchRevealStore, guest: (any PitchRevealStore)?
-  init(_ own: any PitchRevealStore, guest: (any PitchRevealStore)?) { (self.own, self.guest) = (own, guest) }
-
-  func load(pitch: String) -> (n: Int, reveals: [String: JSONText])? { own.load(pitch: pitch) ?? guest?.load(pitch: pitch) }
-  func save(pitch: String, n: Int, reveals: [String: JSONText]) { own.save(pitch: pitch, n: n, reveals: reveals) }
-  func forget(pitch: String) {
-    own.forget(pitch: pitch)
-    guest?.forget(pitch: pitch)
-  }
-}

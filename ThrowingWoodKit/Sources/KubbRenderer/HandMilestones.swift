@@ -1,4 +1,5 @@
 import Foundation
+import KubbEngine
 import KubbPitch
 import Observation
 
@@ -20,8 +21,14 @@ import Observation
   }
 
   public var taught: Bool { defaults.bool(forKey: HandGame.learned) }
-  public func shouldGuidePitch(creating: Bool, minor: String?) -> Bool {
-    creating && minor == "4.1" && !taught
+  /// The lesson opens by itself only before a new player's first game on their own or first
+  /// practice (the web's `newPlayer`; Jamie, 2026-12-27): never for a device that has thrown
+  /// or finished a game or an account with games (`ModeAccess.finished`), and never on the
+  /// way to a pitch. HOW TO THROW opens it for anybody.
+  public var newPlayer: Bool { Self.newPlayer(defaults) }
+  static func newPlayer(_ defaults: UserDefaults) -> Bool {
+    !["pitch.handFinished", "pitch.handStarted", "pitch.finishedGame", HandGame.learned].contains { defaults.bool(forKey: $0) }
+      && defaults.integer(forKey: "pitch.throwsMade") == 0
   }
 
   /// Nobody has thrown on this device (the web's `firstVisit`). A lesson alone leaves it so.

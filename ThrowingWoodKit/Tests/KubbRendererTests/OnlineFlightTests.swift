@@ -202,7 +202,7 @@ private func quick() -> PitchClient.Timing {
     let start = JSONText(#"{"year":2026,"month":12,"day":23,"hour":12,"min":0,"utcOffset":-360}"#)
     #expect(try await host.start(seed: 4242, at: start))
     try await soon { host.stage == .match && guest.state == .match && guest.mayAct }
-    #expect(host.controller.engine.minor == "4.1" && !host.controller.mayAct)
+    #expect(host.controller.engine.minor == "4.3" && !host.controller.mayAct)
 
     // the guest winds up, and the host sees it
     try guest.castAim(final: true)
@@ -312,9 +312,8 @@ private func quick() -> PitchClient.Timing {
     #expect(try host.engine.hash() == online.controller.engine.hash())
   }
 
-  /// The same for a baton to go released the moment before the app leaves the screen: its
-  /// commitment (a 1.7 pitch throws it blind) is handed to the controller and is in the
-  /// outbox before the pitch closes, never left to a task that runs after it.
+  /// The same for a baton to go released the moment before the app leaves the screen: it is
+  /// handed to the controller and is in the outbox before the pitch closes, never left to a task that runs after it.
   @Test func backgroundingJustAfterABatonToGoStillSendsIt() async throws {
     let fake = FakePitch()
     let host = try PitchController(
@@ -339,24 +338,32 @@ private func quick() -> PitchClient.Timing {
     let start = JSONText(#"{"year":2026,"month":11,"day":22,"hour":12,"min":0,"utcOffset":-360}"#)
     #expect(try await host.start(seed: 4242, at: start))
     try await soon { online.stage == .match && online.controller.state == .match }
-    for _ in 0..<600 where !online.board.togoToThrow || !online.board.canAim {
+    // counted in once both are here, by the pitch's clock; the swing is this phone's own
+    func frame() async throws {
       online.board.dismissHandoff()
       try online.tick(1.0 / 60)
-      await Task.yield()
+      try await Task.sleep(for: .milliseconds(1))
     }
-    try #require(online.board.togoToThrow && online.board.canAim, "the phone's baton to go")
-    // the swing, released: the baton is sealed and its commitment waits for the next turn
-    // of the main queue; the app goes to the background before that turn comes
+    for _ in 0..<2000 where !online.board.togoToThrow || !online.board.canAim || online.controller.togoCount?.at == nil { try await frame() }
+    try #require(online.board.togoToThrow && online.board.canAim && online.controller.togoCount?.at != nil, "the phone's baton to go")
+    fake.now += 3000
+    // the swing, released: the baton waits for the next turn of the main queue; the app goes
+    // to the background before that turn comes
     let released = try releaseMeter(on: online)
     try #require(released && online.board.togoWaiting, "the baton was not released")
     #expect(!online.board.playing, "the other side still owes its baton")
     #expect(online.controller.outstanding.isEmpty, "not handed over yet")
     online.background()
-    let commit = online.pitch.outbox.filter { $0.frame.ascii.contains("togoCommit") }
-    #expect(commit.count == 1, "the commitment is in the outbox")
+    #expect(online.pitch.outbox.filter { $0.frame.ascii.contains(#""togo""#) }.count == 1, "the baton is in the outbox")
     #expect(online.pitch.status == .closed)
     online.connect()
-    try await soon { fake.match?.acts.contains { $0.a.text.contains("togoCommit") } == true }
-    #expect(online.controller.outstanding.isEmpty || online.controller.state == .match)
+    // the pitch has it and keeps it until the other side's is in
+    try await soon { fake.match?.togo?.held.map(\.side) == ["A"] }
+    #expect(fake.match?.acts.isEmpty == true)
+    // which never comes: that side missed, and everybody has both
+    fake.now += 12_000
+    try await soon { online.controller.sequence == 2 && host.sequence == 2 && online.controller.outstanding.isEmpty }
+    #expect(fake.match?.acts.map(\.srv) == [false, true])
+    #expect(try host.engine.hash() == online.controller.engine.hash())
   }
 }

@@ -35,8 +35,17 @@ struct RaceScore: Decodable, Equatable {
     /// In a field over full: one of those that cracked it.
     var new: Bool?
   }
-  /// Kubbs on their way to a lane, landing at `at` ms since GO.
-  struct Coming: Decodable, Equatable { let from: String, n, at: Int }
+  /// The next kubbs to land on a lane if it knocks none down, each at `at` ms since GO.
+  struct Coming: Decodable, Equatable {
+    let at: Int, from: String?
+    /// The field is full by then: this one cracks it. `out`: and that puts the lane out.
+    var cracks, out: Bool?
+  }
+  /// A lane's last kubb to land: where it stands (`id`), or the full field it cracked.
+  struct Landing: Decodable, Equatable {
+    let t: Int, from: String?
+    var id: String?, cracked: Bool?, swept: Int?, full: List<Sent>?
+  }
   struct Attack: Decodable, Equatable {
     let from, to: String, at: Int
     var n: Int?
@@ -45,11 +54,9 @@ struct RaceScore: Decodable, Equatable {
   /// A lane's last throw: when it was released, ms since GO, and in Kubb 99 what it did.
   struct Thrown: Decodable, Equatable {
     let t: Int
-    var took, blocked, landed, cracked, swept: Int?
+    var took, blocked: Int?
     /// The base kubbs stood up again, struck with the field still up.
     var early: List<String>?
-    /// The field over full, as it stood before the crack swept it, and who cracked it.
-    var full: List<Sent>?, by: String?
   }
   struct Lane: Decodable, Equatable {
     var name: String
@@ -64,15 +71,19 @@ struct RaceScore: Decodable, Equatable {
     /// When each baseline kubb fell, ms since GO.
     var splits: List<Int>?
     var field: List<Sent>?
-    var waiting: List<Coming>?
+    var next: List<Coming>?
+    var landing: Landing?
     var last: Thrown?
+    /// Who cracked it, or put it out.
+    var cracker: String? { by ?? landing?.from }
     var done: Bool { time != nil || out != nil }
     /// The name a screen shows.
     var shownName: String { cpu ? SeatWords.seatLabel(name) : name }
   }
   struct Many: Decodable, Equatable {
     let cracksOut, pressure: Int
-    var pressureNext, fieldMax, landMax, graceUntil: Int?
+    /// `landGap`: ms from one kubb landing on a lane to its next.
+    var pressureNext, fieldMax, landGap, graceUntil: Int?
     var attacks: List<Attack>?
   }
   let game, phase: String
@@ -138,6 +149,8 @@ extension RaceScore {
   private var anchor: TimeInterval?
   private var saved: Int?
   private var previous: Int?
+  /// `LanePitch.changes` as last drawn.
+  private var seenChanges = 0
   private(set) var ms = 0
   /// The count's last step heard, and whether any of it was: someone who comes in later
   /// hears no GO (the web's src/modes/speed/countdown.js).
@@ -221,6 +234,8 @@ extension RaceScore {
     let need: MatchNeed
     let recording: Recording?
     let hashes: [String]
+    /// A kubb came to stand in this lane.
+    let landed: Bool?
   }
 
   func advance(game: HandGame, dt: Double, now: TimeInterval, hand: HandThrow.Hand? = nil) throws {
@@ -245,7 +260,10 @@ extension RaceScore {
     if board.playing { _ = try board.tick(dt) } else { try board.tickRace(dt) }
     guard hand != nil || previous == nil || abs(ms - (previous ?? ms)) >= 16 || score.phase == "over" else { return }
     if score.phase == "over" {
-      try lanes?.finishIfSettled()
+      if let lanes, lanes.changes != seenChanges {
+        seenChanges = lanes.changes
+        try board.adopt(board.read("view"), keep: true)
+      }
       return
     }
     previous = ms
@@ -268,15 +286,17 @@ extension RaceScore {
     if let recording = frame.recording {
       try board.beginPlayback(recording, local: true)
     } else if !board.playing {
-      // An observer receives the other lanes' commits outside the local
+      // The pitch's word on the other lanes, and on this one, comes outside the local
       // frame. Redraw the field even when no action was emitted here.
-      let changed = lanes != nil && frame.need.variant?.race?.lanes.contains { id, lane in
-        score.lanes[id]?.batons != lane.batons || score.lanes[id]?.left != lane.left
+      let told = lanes.map { $0.changes != seenChanges } == true
+      if let lanes { seenChanges = lanes.changes }
+      let changed = told || frame.landed == true || lanes != nil && frame.need.variant?.race?.lanes.contains { id, lane in
+        let was = score.lanes[id]
+        return was?.batons != lane.batons || was?.left != lane.left || was?.landing != lane.landing
       } == true
       if changed || frame.need.kind != board.need?.kind || frame.need.variant?.race?.lane != score.lane || !frame.hashes.isEmpty {
         try board.adopt(board.read("view"), keep: true)
       } else { board.need = frame.need }
     }
-    if frame.need.kind == "over" { try lanes?.finishIfSettled() }
   }
 }

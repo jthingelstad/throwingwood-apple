@@ -66,7 +66,7 @@ import Observation
   static func open(
     server: Server, cookie: String, version: String, role: Role, link: PitchLink? = nil,
     innings: Int = 6, variant id: String = "baseball", level: String = "easy", lag: TimeInterval = 0,
-    defaults: UserDefaults, identities: any PitchIdentityStore, reveals: any PitchRevealStore,
+    defaults: UserDefaults, identities: any PitchIdentityStore,
     configure: (@MainActor (OnlinePitch) -> Void)? = nil
   ) async throws -> BaseballPitch {
     guard (6...9).contains(innings), link != nil || role == .host else { throw PitchError("bad-pitch") }
@@ -74,13 +74,13 @@ import Observation
     account.inUse = role != .watch
     return try await open(socket: server.socket, api: account, version: version, player: .account(nil, name: ""), role: role,
                           link: link, innings: innings, variant: id, level: level, lag: lag, defaults: defaults,
-                          identities: identities, reveals: reveals, configure: configure)
+                          identities: identities, configure: configure)
   }
 
   /// `api` nil: a display with no way to ask about the pitch, which its link opens.
   static func open(
     socket: URL, api: AccountAPI?, version: String, player: Player, role: Role, link: PitchLink?, welcomes: Bool = false, late: Bool = false, innings: Int, variant id: String,
-    level: String, lag: TimeInterval, defaults: UserDefaults, identities: any PitchIdentityStore, reveals: any PitchRevealStore,
+    level: String, lag: TimeInterval, defaults: UserDefaults, identities: any PitchIdentityStore,
     factory: PitchClient.Factory? = nil, timing: PitchClient.Timing = .init(), joinWait: Duration = .seconds(12), configure: (@MainActor (OnlinePitch) -> Void)? = nil
   ) async throws -> BaseballPitch {
     guard (6...9).contains(innings), link != nil || role == .host else { throw PitchError("bad-pitch") }
@@ -125,11 +125,11 @@ import Observation
     }
     let source = EngineCatalog.bundled
     let catalog = variant == nil ? source : EngineCatalog(newest: source.newestDirectory)
-    guard catalog.newest == "4.1" else { throw PitchError("version") }
+    guard Engine.playsModes(catalog.newest) else { throw PitchError("version") }
     let game = try OnlinePitch(
       url: socket, link: code.observing(watch), create: !watch,
       name: name, throw: variant == "speed" ? ThrowChoice.standard : level, appVersion: version, store: ObserverMemberIDStore(),
-      observerStore: ObserverMemberIDStore(), timing: timing, defaults: defaults, identities: identities, reveals: reveals,
+      observerStore: ObserverMemberIDStore(), timing: timing, defaults: defaults, identities: identities,
       factory: factory, catalog: catalog, variant: variant, cards: cards)
     game.facesOn = true
     let room = try BaseballPitch(online: game, accountID: accountID, lag: lag, defaults: defaults)
@@ -194,7 +194,7 @@ import Observation
   }
   var ready: Bool {
     !closed && online.stage == .match && online.pitch.status == .open &&
-      online.controller.state == .match && !online.controller.inFlight && !online.controller.pending && online.controller.lanes?.settled != false && !online.board.playing && !online.board.raiseShowing &&
+      online.controller.state == .match && !online.controller.inFlight && !online.controller.pending && !online.board.playing && !online.board.raiseShowing &&
       (online.controller.lanes != nil || online.displayedSeq == online.controller.sequence) && online.board.need?.variant?.id == online.pitch.variant
   }
   var mayAct: Bool {
@@ -327,7 +327,7 @@ import Observation
     var landed = false
     do {
       landed = try online.stage == .lobby && seated
-        && (online.controller.roomEngine()["engine"]?.string == "4.1" || online.pitch.variant == nil)
+        && (Engine.playsModes(online.controller.roomEngine()["engine"]?.string) || online.pitch.variant == nil)
       if landed { landed = try await online.start(seed: seed, at: MatchClock.start().json) }
     } catch {
       refused = true
@@ -341,7 +341,6 @@ import Observation
   }
 
   private var refreshAfter = ProcessInfo.processInfo.systemUptime + 86_400
-  private var stuckSince: TimeInterval?
   var recovery: PitchController.Recovery? { ready ? online.controller.recovery : nil }
 
   /// Said over the pitch while the player whose turn it is has gone. Theirs to take for a
@@ -352,47 +351,17 @@ import Observation
     return gameText("\(name) is away. It is their turn: it keeps for a week.")
   }
 
-  /// When each racer who is away was first seen gone, seconds of the system's uptime.
-  private var gone: [String: TimeInterval] = [:]
   /// The lanes of people who are away now.
   var awayLanes: Set<String> {
     many && online.stage == .match ? online.awayLanes : []
   }
-  /// Kubb 99's host puts out whoever has been away half a minute (the web's `putOutAway`);
-  /// the pitch checks how long that is, and is asked again only 5 s later.
-  func putOutAway(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
-    if online.controller.inFlight { return }
-    guard many, online.isHost, !online.observing, online.stage == .match, online.pitch.status == .open,
-      online.board.need?.kind != "over", let lanes = online.controller.lanes else { gone = [:]; return }
-    let away = awayLanes
-    for (lane, id) in online.racing where id != online.pitch.you {
-      guard away.contains(lane) else { gone[id] = nil; continue }
-      let since = gone[id] ?? now
-      gone[id] = since
-      guard now - since >= Self.awaySeconds else { continue }
-      gone[id] = now - Self.awaySeconds + 5
-      _ = try? lanes.putOut(lane)
-    }
-  }
-  nonisolated static let awaySeconds: TimeInterval = 31
-
   func checkWaiting() {
     let now = ProcessInfo.processInfo.systemUptime
-    putOutAway(at: now)
     guard !online.observing, online.pitch.variant == "power" || online.pitch.variant == "baseball",
-      ready, online.board.need?.kind != "over" else { stuckSince = nil; return }
+      ready, online.board.need?.kind != "over" else { return }
     if now >= refreshAfter {
       refreshAfter = now + 86_400
       online.pitch.resync()
-    }
-    guard online.isHost, online.board.need?.kind == "togo", online.controller.stuckOpening,
-      let n = online.controller.matchNumber else { stuckSince = nil; return }
-    guard let start = stuckSince else { stuckSince = now; return }
-    if now - start < 10 { return }
-    stuckSince = now
-    Task { [weak self] in
-      guard let self, ready, online.isHost, online.controller.matchNumber == n, online.controller.stuckOpening else { return }
-      try? await online.rematch()
     }
   }
 

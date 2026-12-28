@@ -69,7 +69,7 @@ import Testing
     return try await BaseballPitch.open(
       socket: URL(string: "ws://127.0.0.1:1")!, api: api, version: "0.0-test", player: player, role: role,
       link: role == .host ? nil : PitchLink(fake.code), welcomes: welcomes, late: late, innings: 6, variant: variant, level: "easy", lag: 0, defaults: defaults,
-      identities: seats, reveals: MemoryPitchReveals(), factory: fake.factory, timing: timing, joinWait: .seconds(900), configure: configure)
+      identities: seats, factory: fake.factory, timing: timing, joinWait: .seconds(900), configure: configure)
   }
 
   @Test(arguments: ["baseball", "power", "speed"]) func aGuestMakesJoinsAndWatches(_ mode: String) async throws {

@@ -1,3 +1,4 @@
+import KubbEngine
 import KubbPitch
 import KubbRenderer
 
@@ -70,7 +71,7 @@ extension GameModel {
     }
     if kidMatchShown || online?.kidPitch == true { return }
     modes.finished()
-    if pitch?.engine.minor == "4.1" { HandMilestones.shared.finished() }
+    if Engine.playsModes(pitch?.engine.minor) { HandMilestones.shared.finished() }
     count(online == nil ? .matchFinishedSolo : .matchFinishedOnline)
   }
 }

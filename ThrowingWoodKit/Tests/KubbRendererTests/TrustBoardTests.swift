@@ -33,36 +33,6 @@ import Testing
     return angles.map { a in CGPoint(x: sin(a * .pi / 180), y: cos(a * .pi / 180)) }
   }
 
-  /// A pitch match thrown blind (`togoBlind`): the release holds the baton, the board seals
-  /// it with a fresh salt and hands on the commitment (already applied here) and the reveal;
-  /// nothing of the baton is in the commitment, and nothing is drawn of it.
-  @Test func theBoardSealsABlindBatonToGo() throws {
-    let app = try PitchSession(appVersion: "test")
-    let options = #"{"mode":"match","seed":11,"first":"A","togo":"on","togoBlind":true,"teams":{"A":{"name":"Mighty Maple","players":[{"name":"Mighty Maple","key":"M_A"}]},"B":{"name":"Bold Birch","players":[{"name":"Bold Birch","key":"M_B"}]}}}"#
-    try app.openMatch("new", json: options, save: nil)
-    var sealed: [(JSONText, JSONText)] = []
-    var sent: [JSONText] = []
-    app.onlineAction = { sent.append($0) }
-    app.onlineSealed = { sealed.append(($0, $1)) }
-    #expect(app.need?.kind == "togo" && app.togoToThrow)
-    app.dismissHandoff()
-    for p in try armPoints(app.dial) {
-      app.sample(p)
-      try app.tick(1.0 / 60)
-    }
-    app.sample(nil)
-    for _ in 0..<4 { try app.tick(1.0 / 60) }
-    #expect(sent.isEmpty && sealed.count == 1, "the release holds the baton; its seal goes")
-    let (commit, reveal) = try #require(sealed.first)
-    let c = try JSONNode.parse(commit)
-    let r = try JSONNode.parse(reveal)
-    #expect(c["type"]?.string == "togoCommit" && c["side"]?.string == "A" && c["commit"]?.string?.count == 64)
-    #expect(!commit.text.contains("launch"))
-    #expect(r["type"]?.string == "togoReveal" && r["salt"]?.string?.count == 32)
-    #expect(try JSONNode.parse(app.engine.call("need"))["blind"]?["committed"]?["A"]?.bool == true)
-    #expect(!app.playing)
-  }
-
   /// The web's words (its src/ui/out-of-step.js), in the app's casing; what was refused is
   /// kept for the diagnostics only.
   @Test func theOutOfStepWordsAreTheWebs() {

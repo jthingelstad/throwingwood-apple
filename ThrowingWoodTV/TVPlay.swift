@@ -1,4 +1,5 @@
 import GameController
+import KubbEngine
 import KubbPitch
 import KubbRenderer
 import Observation
@@ -221,7 +222,7 @@ enum TVPressSource { case controller, window, command }
     guard countedOpen, s.need?.kind == "over" else { return }
     countedOpen = false
     finished?()
-    if s.engine.minor == "4.1" { HandMilestones.shared.finished() }
+    if Engine.playsModes(s.engine.minor) { HandMilestones.shared.finished() }
     AppCounter.shared.count(.action(.matchFinishedSolo))
     bump()
   }
@@ -450,6 +451,11 @@ enum TVPressSource { case controller, window, command }
   /// THROW: the ring starts down on its own at the click's time (the web's beginDescent),
   /// at Standard's speed (the TV's match takes no throw choice).
   private func throwClick(at t: TimeInterval) {
+    // the count starts the swing of a throw to go, not a click
+    guard session?.togoCounts != true else { return }
+    startThrow(at: t)
+  }
+  private func startThrow(at t: TimeInterval) {
     guard canThrow, timed == nil else { return }
     // a let-down's half second (the web's timedRearmed)
     let downAt = timedLast.flatMap { $0.stop == nil ? $0.at : nil }
@@ -595,6 +601,12 @@ enum TVPressSource { case controller, window, command }
       } while left > 0.0001
     } catch { failed(error) }
     stepTimed(now)
+    do {
+      try s.togoStep(now: now, swinging: hand != nil || timed != nil, letDown: timedLast.flatMap { $0.stop == nil ? $0.at : nil }) {
+        startThrow(at: $0)
+        return hand != nil || timed != nil
+      }
+    } catch { failed(error) }
     finishIfOver(s)
     // the session is not observable: the overlay is told when what it shows has moved on
     // (the computer's throws, the score, the turn), not every frame

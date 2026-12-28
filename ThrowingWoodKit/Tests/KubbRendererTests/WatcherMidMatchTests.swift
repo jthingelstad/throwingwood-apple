@@ -54,13 +54,16 @@ private func quick() -> PitchClient.Timing {
       watcher.stage == .match && watcher.controller.state == .match && watcher.board.need != nil
     }
 
-    init() async throws {
+    /// `plays`: the pitch plays the match; else the watcher makes it again from its log.
+    init(plays: Bool = true) async throws {
+      fake.plays = plays
       host = try PitchController(
         pitch: PitchClient(
           url: URL(string: "ws://127.0.0.1:1")!, pitch: fake.code, appVersion: "0.0-test",
           store: WatcherID("Host_Member"), timing: quick(), factory: fake.factory),
         engines: EngineShelf(appVersion: "0.0-test"))
       host.connect()
+      fake.botsThrow = false
       watcher = try OnlinePitch(
         url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)).observing(true),
         create: false,
@@ -76,10 +79,14 @@ private func quick() -> PitchClient.Timing {
       #expect(try await host.start(seed: 1001, at: start))
       try await soon { self.host.state == .match }
       for _ in 0..<40 where made < 6 {
-        guard let action = try honestThrow(host) else { break }
         let cpu = try JSONNode.parse(host.need)["cpu"]?.bool == true
-        #expect(try await host.take(action, computer: cpu))
-        try await soon { self.host.outstanding.isEmpty }
+        if cpu, plays {
+          fake.botThrows()
+        } else {
+          guard let action = try honestThrow(host) else { break }
+          #expect(try await host.take(action, computer: cpu))
+        }
+        try await soon { self.host.outstanding.isEmpty && self.host.sequence == self.fake.match?.seq }
         made = host.sequence
       }
       try #require(made >= 6)
@@ -133,7 +140,7 @@ private func quick() -> PitchClient.Timing {
   /// what the release gate's loaded run did (2026-12-02). The frame after it saw no job end
   /// and the screen was never told; the end of the job tells it, whoever ran the slice.
   @Test func aRebuildTheClockFinishesStillTellsTheScreen() async throws {
-    let m = try await MidMatch()
+    let m = try await MidMatch(plays: false)
     defer { m.close() }
     let watcher = m.watcher
     watcher.controller.sliceBudgetMs = 1

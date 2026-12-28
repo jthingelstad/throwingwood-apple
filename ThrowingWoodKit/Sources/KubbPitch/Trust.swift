@@ -1,12 +1,11 @@
 import Foundation
-import Security
 
 // A shared match you do not have to trust (engine 1.5.0; kubb-engine docs/SESSION.md and
 // docs/PITCH.md "... you do not have to trust", its docs/CLIENTS.md "1.5 on top";
 // docs/ONLINE.md "A match you do not have to trust"). The controller applies every action
 // another member sends through the engine's `applyFrom`, makes a match it is offered again
-// with `rebuild` instead of taking the snapshot, and throws the blind throw to go by
-// commitment and reveal. These are the pieces it keeps.
+// with `rebuild` instead of taking the snapshot. In a match the pitch plays (engine 4.2 on)
+// the pitch has done that checking, and its match is the match.
 
 /// Why a match on the pitch cannot go on here (`PitchController.outOfStep`). The match
 /// stays on the last good state, nothing more is sent for it, and the screen says so
@@ -52,20 +51,5 @@ public struct OutOfStep: Equatable, Sendable {
   public var diagnostic: String {
     "out of step: \(kind.rawValue)" + (refused.map { " refused=\($0)" } ?? "")
       + (why.map { " why=\($0)" } ?? "") + (seq.map { " seq=\($0)" } ?? "")
-  }
-}
-
-/// The blind throw to go's salt (engine 1.5.0, `togoSeal { salt }`): 16 bytes from the
-/// system's secure random source as 32 lowercase hex characters, a fresh one every time.
-/// The engine makes none (it has no randomness an opponent could not work out), and the
-/// hiding of the baton until both sides have committed comes from it.
-public enum TogoSalt {
-  public static let bytes = 16
-
-  public static func fresh() throws -> String {
-    var raw = [UInt8](repeating: 0, count: bytes)
-    let status = SecRandomCopyBytes(kSecRandomDefault, raw.count, &raw)
-    guard status == errSecSuccess else { throw PitchError("random") }
-    return raw.map { String(format: "%02x", $0) }.joined()
   }
 }

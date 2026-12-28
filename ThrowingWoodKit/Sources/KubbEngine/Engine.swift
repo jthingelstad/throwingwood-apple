@@ -93,6 +93,22 @@ public final class Engine {
     return "\(a).\(b)"
   }
 
+  /// Whether an engine (a version, or its major.minor) is one of the 4.x line that plays
+  /// the game modes and takes a measured hand: 4.1 or later.
+  public static func playsModes(_ version: String?) -> Bool {
+    guard let own = majorMinor(version)?.split(separator: ".").compactMap({ Int($0) }), own.count == 2
+    else { return false }
+    return (own[0], own[1]) >= (4, 1)
+  }
+
+  /// Whether an engine throws to go on one count, both sides together: 4.2 or later, whose
+  /// matches the pitch plays itself (the web's docs/MULTIPLAYER.md).
+  public static func playsServed(_ version: String?) -> Bool {
+    guard let own = majorMinor(version)?.split(separator: ".").compactMap({ Int($0) }), own.count == 2
+    else { return false }
+    return (own[0], own[1]) >= (4, 2)
+  }
+
   /// The engines this build carries by major.minor, newest first (kubb-engine
   /// docs/VERSIONING.md "Carrying several engines"): this release's engine in the bundle's
   /// `Engine/`, and the previous release's, once `OLDER` in scripts/vendor-engine.sh names

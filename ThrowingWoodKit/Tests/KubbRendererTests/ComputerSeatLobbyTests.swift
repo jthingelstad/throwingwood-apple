@@ -258,6 +258,7 @@ private func quick() -> PitchClient.Timing {
   /// boards agree hash for hash; back in the lobby the seats are still there.
   @Test func aSidelessHostRunsComputersOnBothSides() async throws {
     let fake = FakePitch()
+    fake.botsThrow = false
     let host = try await controller(fake, "Tv_Host_Member")
     defer { host.close() }
     let mate = try #require(try await host.addComputer(side: "A", level: "beginner"))
@@ -281,14 +282,7 @@ private func quick() -> PitchClient.Timing {
       let n = try JSONNode.parse(host.need)
       if n["cpu"]?.bool == true {
         if n["kind"]?.string == "throw", let side = n["side"]?.string { computerSides.insert(side) }
-        var released = false
-        for _ in 0..<4000 {
-          if let out = try await host.frame(JSONText(#"{"dt":0.05}"#)), try JSONNode.parse(out)["action"] != nil {
-            released = true
-            break
-          }
-        }
-        try #require(released)
+        fake.botThrows()
       } else if online.controller.mayAct, n["kind"]?.string == "throw" {
         #expect(try await online.controller.take(try #require(try honestThrow(online.controller))))
         phoneThrows += 1
@@ -297,7 +291,7 @@ private func quick() -> PitchClient.Timing {
       }
       try await soon {
         host.outstanding.isEmpty && online.controller.outstanding.isEmpty
-          && online.controller.sequence == host.sequence
+          && host.sequence == fake.match?.seq && online.controller.sequence == host.sequence
       }
       #expect(try online.controller.engine.hash() == host.engine.hash())
       if computerSides == ["A", "B"] && phoneThrows >= 2 { break }
@@ -317,6 +311,7 @@ private func quick() -> PitchClient.Timing {
   /// throw it is.
   @Test func anIPhoneJoiningAPitchWithComputerSeatsShowsAndPlaysIt() async throws {
     let fake = FakePitch()
+    fake.botsThrow = false
     let host = try await controller(fake, "Host_Member")
     defer { host.close() }
     try await host.joinTeam("A")
@@ -366,21 +361,14 @@ private func quick() -> PitchClient.Timing {
         let line = HeaderWords.line(turn: 1, n: 1, of: 6, projectile: "baton", thrower: need.setup?.thrower)
         #expect(line == "Turn 1 · baton 1 of 6")
         sawComputer = true
-        var released = false
-        for _ in 0..<2000 {
-          if let out = try await host.frame(JSONText(#"{"dt":0.05}"#)), try JSONNode.parse(out)["action"] != nil {
-            released = true
-            break
-          }
-        }
-        try #require(released)
+        fake.botThrows()
       } else if host.mayAct, n["kind"]?.string == "throw" {
         // a person's throw as the dial makes it: the other member checks it (engine 1.5.0)
         #expect(try await host.take(try #require(try honestThrow(host))))
       } else {
         break
       }
-      try await soon { framed(online) && host.outstanding.isEmpty && online.controller.sequence == host.sequence }
+      try await soon { framed(online) && host.outstanding.isEmpty && host.sequence == fake.match?.seq && online.controller.sequence == host.sequence }
       #expect(try online.controller.engine.hash() == host.engine.hash())
     }
     #expect(sawComputer)
@@ -390,6 +378,7 @@ private func quick() -> PitchClient.Timing {
   /// `winnerFaces`): a guest's grey mark, a seat's level, kept from START; none while off.
   @Test func facesFollowTheMembersAndSeatsLevels() async throws {
     let fake = FakePitch()
+    fake.botsThrow = false
     let host = try await controller(fake, "Tv_Host_Member")
     defer { host.close() }
     let mate = try #require(try await host.addComputer(side: "A", level: "beginner"))

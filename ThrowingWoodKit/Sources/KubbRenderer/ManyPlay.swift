@@ -43,7 +43,7 @@ import simd
   private var pairOut: TimeInterval?
   private var calls = ManyCalls()
   private var tips: ManyTips
-  private var crack: (at: TimeInterval, batons: Int, before: Int, kubbs: [RaceScore.Sent])?
+  private var crack: (at: TimeInterval, before: Int, kubbs: [RaceScore.Sent])?
   private var crackedAt = -TimeInterval.infinity
   private var landed: [String: TimeInterval] = [:]
   private var senders: [String: String] = [:]
@@ -94,15 +94,15 @@ import simd
     let held = watch == nil && old != nil && race.phase != "over" && mine.out == nil && mine.batons > old!.batons && (playing || !replaying && mine.known > ms)
     if !held, race != seen {
       if let was = seen {
-        if watch == nil, let last = mine.last, last.t != old?.last?.t, last.cracked ?? 0 > 0, mine.out == nil, let full = last.full?.items {
-          crack = (now, mine.batons, old?.cracks ?? 0, full)
+        if watch == nil, let landing = mine.landing, landing.t != old?.landing?.t, landing.cracked == true, mine.out == nil {
+          crack = (now, old?.cracks ?? 0, landing.full?.items ?? [])
           crackedAt = now + Tune.cracks
         }
         calls.push(race.callouts(since: was, me: own), at: now, crackAfter: crack == nil ? 0 : Tune.cracks)
       }
       seen = race
     }
-    if let c = crack, now - c.at >= Tune.swept || mine.batons != c.batons { crack = nil }
+    if let c = crack, now - c.at >= Tune.swept { crack = nil }
     #if os(iOS) || os(tvOS)
     let before = call
     #endif
@@ -113,16 +113,8 @@ import simd
     // never over the count, GO, a callout or a held race; a watcher needs none
     let free = ms > 1200 && ms != lastMs && call == nil
     lastMs = ms
-    tip = race.lane == nil || watch != nil ? nil : seen.flatMap { tips.shown($0, me: me, due: due(race, ms: ms), now: now, free: free) }
+    tip = race.lane == nil || watch != nil ? nil : seen.flatMap { tips.shown($0, me: me, now: now, free: free) }
     stand(race, me: me, now: now)
-  }
-
-  /// The time what lands next on your pitch is judged at: now, or while your baton is in the
-  /// air its release (a kubb due since then lands after the next one).
-  func due(_ race: RaceScore, ms: Int) -> Int {
-    let id = side
-    guard watch == nil, let mine = race.lanes[id], mine.batons != seen?.lanes[id]?.batons, let t = mine.last?.t else { return ms }
-    return min(ms, t)
   }
 
   func cracking(at now: TimeInterval) -> Cracking? {
@@ -145,13 +137,19 @@ import simd
 
   /// Your pieces as this game shows them: a sent kubb in its sender's colour under their
   /// number, falling in as it lands, and a field over full standing until it is swept.
-  func dress(_ items: [Piece], _ race: RaceScore, turned: Bool, reduced: Bool, ms: Int) -> [Piece] {
-    let me = race.lane ?? (watch == nil ? "A" : nil), field = race.lanes[side]?.field?.items ?? [], show = cracking(at: now)
+  /// `landed`: the race now, where your own throw still holds the picture back: what has
+  /// landed since stands in it all the same.
+  func dress(_ items: [Piece], _ race: RaceScore, turned: Bool, reduced: Bool, ms: Int, landed latest: RaceScore? = nil) -> [Piece] {
+    let me = race.lane ?? (watch == nil ? "A" : nil), show = cracking(at: now)
+    let there = Set(items.map(\.id)), told = race.lanes[side]?.field?.items ?? []
+    let since = (latest?.lanes[side]?.field?.items ?? []).filter { k in !told.contains(k) && k.id.map { !there.contains($0) } == true }
+    let field = told + since
     func at(_ k: RaceScore.Sent) -> V2? {
       guard let x = k.x, let y = k.y else { return nil }
       return turned ? V2(-x, 8 - y) : V2(x, y)
     }
-    var out: [Piece] = items.compactMap { item in
+    let new = since.compactMap { k in at(k).map { Piece(id: k.id ?? "", kind: "kubb", team: "A", x: $0.x, y: $0.y, z: 0.075, qw: 1, qx: 0, qy: 0, qz: 0) } }
+    var out: [Piece] = (items + new).compactMap { item in
       guard item.kind == "kubb", let from = senders[item.id] else { return item }
       if item.toppled != true, show?.kubbs.contains(where: { $0.id == item.id }) == true { return nil }
       var piece = item
@@ -283,14 +281,14 @@ extension RaceScore {
         // (the end says it; your own early king is called over the pitch)
         if b.out != nil, a.out == nil { continue }
         // one line for all your baton did, in the order it happened
-        let clear = (b.clears ?? 0) > (a.clears ?? 0), full = cracked || (fresh && last?.cracked ?? 0 > 0)
+        let clear = (b.clears ?? 0) > (a.clears ?? 0)
         var did: [String] = []
         if clear { did.append(gameText("Cleared")) }
         if clear, (a.cracks ?? 0) > (b.cracks ?? 0) { did.append(gameText("crack healed")) }
         if took >= 2, !clear, !cracked { did.append(multi(took)) }
         if blocked > 0 { did.append(gameText("blocked \(blocked)")) }
         let said = upper(did.joined(separator: ", "))
-        if full {
+        if cracked {
           let what = did.isEmpty ? gameText("Field full: cracked") : gameText("\(said), then cracked")
           add(4, .bad, gameText("\(what) · \(many.cracksOut - (b.cracks ?? 0)) left"), crack: true)
         } else if blocked > 0 {
@@ -301,11 +299,11 @@ extension RaceScore {
         // a base kubb struck with the field still up was stood up again: say why
         early = fresh && !(last?.early?.items.isEmpty ?? true)
       } else if b.out != nil, a.out == nil {
-        if b.out == "cracked", me != nil, (b.by ?? b.last?.by) == me { add(3, .good, gameText("You put \(who(id)) out")) }
+        if b.out == "cracked", me != nil, b.cracker == me { add(3, .good, gameText("You put \(who(id)) out")) }
         else { add(2, .out, gameText("\(who(id)) is out")) }
-      } else if cracked, me != nil, b.last?.by == me {
+      } else if cracked, me != nil, b.cracker == me {
         add(2, .good, gameText("You cracked \(who(id))"))
-      } else if cracked, let by = b.last?.by, mine?.done != false {
+      } else if cracked, let by = b.cracker, mine?.done != false {
         // (for somebody watching: a player hears of their own alone)
         add(2, .out, gameText("\(who(by)) cracked \(who(id))"))
       }
@@ -371,12 +369,12 @@ struct ManyTips {
   enum Tip: String, CaseIterable {
     case crack, coming, send, aim
 
-    func matters(_ race: RaceScore, me: String, due: Int) -> Bool {
+    func matters(_ race: RaceScore, me: String) -> Bool {
       guard let lane = race.lanes[me] else { return false }
       switch self {
       case .crack:
         // while there is a throw to stop the first one with
-        return (lane.cracks ?? 0) > 0 || (lane.field?.items.count ?? 0) >= (race.many?.fieldMax ?? 5) - 1 || race.next(me, at: due).crack
+        return (lane.cracks ?? 0) > 0 || (lane.field?.items.count ?? 0) >= (race.many?.fieldMax ?? 5) - 1 || race.next(me).crack
       case .coming: return (lane.incoming ?? 0) > 0
       case .send: return race.many?.attacks?.items.contains { $0.from == me } == true
       case .aim: return true
@@ -385,7 +383,7 @@ struct ManyTips {
     func words(_ race: RaceScore) -> String {
       switch self {
       case .crack: gameText("One kubb too many cracks your pitch. \(race.many?.cracksOut ?? 3) cracks and you are out.")
-      case .coming: gameText("Kubbs are coming to you. They land as you throw.")
+      case .coming: gameText("Kubbs are coming to you. Each kubb you hit stops one.")
       case .send: gameText("Each kubb you knock down goes to a rival.")
       case .aim: gameText("Last one standing wins.")
       }
@@ -404,7 +402,7 @@ struct ManyTips {
 
   /// The words to show now. `free`: nothing else stands there and the race runs; a tip's
   /// time runs only then.
-  mutating func shown(_ race: RaceScore, me: String, due: Int, now: TimeInterval, free: Bool) -> String? {
+  mutating func shown(_ race: RaceScore, me: String, now: TimeInterval, free: Bool) -> String? {
     let dt = last.map { min(0.1, max(0, now - $0)) } ?? 0
     last = now
     guard free, race.lanes[me]?.done == false else { return nil }
@@ -415,7 +413,7 @@ struct ManyTips {
     if tip != nil, shownFor >= Self.up { tip = nil }
     // one that matters more takes the place of one that has been read
     if tip == nil || known.contains(tip!.rawValue),
-      let next = Tip.allCases.first(where: { !known.contains($0.rawValue) && $0.matters(race, me: me, due: due) }) {
+      let next = Tip.allCases.first(where: { !known.contains($0.rawValue) && $0.matters(race, me: me) }) {
       (tip, shownFor) = (next, 0)
     }
     return tip?.words(race)

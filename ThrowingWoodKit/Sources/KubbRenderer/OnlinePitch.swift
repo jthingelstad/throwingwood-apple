@@ -655,7 +655,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     appVersion: String, store: any MemberIDStore = DeviceMemberIDStore(),
     observerStore: any MemberIDStore = ObserverMemberIDStore.shared,
     timing: PitchClient.Timing = .init(), defaults: UserDefaults = .standard,
-    api: PitchAPI? = nil, identities: (any PitchIdentityStore)? = nil, reveals: (any PitchRevealStore)? = nil,
+    api: PitchAPI? = nil, identities: (any PitchIdentityStore)? = nil, 
     factory: PitchClient.Factory? = nil, catalog: EngineCatalog = .bundled, baseball: Bool = false, variant: String? = nil,
     cards: PitchCards? = nil, made: PitchMade? = nil, madePin: String? = nil, linkPin: String? = nil,
     clock: any KitClock = SystemClock()
@@ -729,9 +729,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     client.carryPin(carried)
     controller = try PitchController(pitch: client, engines: engines)
     // (engine 1.7.0) the pitch's engine computes throws a slice a frame, pumped by `tick`
-    if variant == "speed" { controller.lanes = LanePitch(pitch: client, engine: board.engine) }
+    controller.raceEngine = board.engine
     controller.slicing = true
-    controller.revealStore = reveals
     try controller.setMe(name: self.name, throw: level)
     // (3.0) a typed card name is this member's name on the pitch (PROTOCOL.md 6b)
     if let cards, !link.observe { followCardName(cards.current()) }
@@ -741,7 +740,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     board.acceptsInput = false
     board.runsComputer = false
     board.onlineAction = { [weak self] in try self?.submit($0) }
-    board.onlineSealed = { [weak self] in try self?.submitTogo($0, reveal: $1) }
+    board.togoShared = { [weak self] in self?.togoClock($0) }
     controller.present = { [weak self] in try self?.present($0) }
     controller.didReceive = { [weak self] in self?.receive($0) }
     controller.onClock = { [weak self] in self?.clock($0) }
@@ -1635,6 +1634,12 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// A side's name as the match keeps it, for Your online games (`OnlineGames`): the
   /// engine's names, never the "Club Bot" shown on screen, which history's name check
   /// would refuse.
+  /// Whether my account's card is on this pitch: a mode's game goes on an account only by it,
+  /// so without one there are no chips to wait for (the web's `playedHere`).
+  var carded: Bool {
+    MemberCard.of(pitch.members.first { $0["id"]?.string == pitch.you }) != nil
+  }
+
   public func sideName(_ side: String) -> String { matchSideName(side, shown: false) }
   /// A side's name as the match's screen shows it: "Club Bot" for the bot.
   public func shownName(_ side: String) -> String { matchSideName(side) }
@@ -1720,7 +1725,6 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// Asked for here while others' actions still play: in after them (the web's `resignNext`).
   private var resignNext: (n: Int, side: String)?
   /// How long a resigned throw to go has stood unfinished, on this device's clock.
-  private var stuck: (n: Int, since: TimeInterval)?
 
   /// RESIGN is for a player in the match, never for one watching or sitting out.
   public var offersResign: Bool {
@@ -1749,42 +1753,13 @@ public enum LobbyEntry: Identifiable, Equatable {
     try controller.resign(at: board.stamp())
   }
 
-  private var resignLine: String {
-    guard controller.stuckOpening else { return controller.resignLine(asked: resignNext?.side) }
-    // nothing in its first moment: a baton shown late is no loss
-    guard let stuck, ProcessInfo.processInfo.systemUptime - stuck.since >= 2 else { return "" }
-    return AwayWords.lostOpening
-  }
-
-  /// A throw to go both have thrown that is never shown once a side has resigned: said to
-  /// everyone after a moment, and the host's device goes back to the lobby (the web's
-  /// `watchTogoLost` and `endTogo`). A mode's own is `BaseballPitch.checkWaiting`.
-  func watchOpening() {
-    guard pitch.variant == nil, stage == .match, controller.stuckOpening, let n = controller.matchNumber else {
-      stuck = nil
-      return
-    }
-    let now = ProcessInfo.processInfo.systemUptime
-    guard let stuck, stuck.n == n else {
-      self.stuck = (n, now)
-      return
-    }
-    if awayLine != resignLine { awayLine = resignLine }
-    guard isHost, now - stuck.since >= 10 else { return }
-    self.stuck = nil
-    Task { [weak self] in
-      guard let self, self.isHost, self.controller.matchNumber == n, self.controller.stuckOpening else { return }
-      try? await self.rematch()
-      if self.stage == .lobby { self.note = AwayWords.lostOpening }
-    }
-  }
+  private var resignLine: String { controller.resignLine(asked: resignNext?.side) }
 
   /// Each frame and each clock tick: the watchers' row kept (changed only when it
   /// changes: a view reads it).
   func watchersFrame() {
     let w = watchersNow()
     if matchWatchers != w { matchWatchers = w }
-    watchOpening()
   }
 
   /// (internal for the tests, which hand it actions as the controller would)
@@ -2023,7 +1998,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     guard board.acceptsInput || cpu, !writing, let n = displayedMatch else {
       throw PitchError("not-acting")
     }
-    if PitchController.isTogo(action) { return try submitTogo(action, reveal: nil) }
+    if PitchController.isTogo(action) { return try submitTogo(action) }
     writing = true
     released = !cpu
     track(action)
@@ -2056,16 +2031,14 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
     changed?()
   }
-  /// A baton to go (engine 1.4.0), or a blind one's commitment with its reveal (engine
-  /// 1.5.0, `PitchSession.onlineSealed`): it has no place in the order and both teams throw
-  /// at once, so the board goes back to the pitch's state and is shown the baton once the
+  /// A baton to go, or its miss: it has no place in the order and both teams throw at once, so the board goes back to the pitch's state and is shown the baton once the
   /// controller has it in order (PitchController.take), after a peer's that came first.
   ///
   /// The board is put back on the next turn of the main queue (it is mid-frame here), and
   /// the baton handed to the controller then. A baton still waiting for that turn when the
   /// app leaves the screen is handed over at once by `finishFlights`, so it is in the pitch
   /// client's outbox before the pitch closes, as a throw is.
-  private func submitTogo(_ action: JSONText, reveal: JSONText?) throws {
+  private func submitTogo(_ action: JSONText) throws {
     guard board.acceptsInput, !writing, let n = displayedMatch else { throw PitchError("not-acting") }
     writing = true
     board.acceptsInput = false
@@ -2076,11 +2049,19 @@ public enum LobbyEntry: Identifiable, Equatable {
         return
       }
       if let head = controller.match { try restore(head) }
-      controller.submit(action, reveal: reveal) { [weak self] result in
+      controller.submit(action) { [weak self] result in
         Task { @MainActor [weak self] in self?.submittedTogo(result) }
       }
     }
     Task { [weak self] in self?.sendWaitingTogo() }
+  }
+  /// The pitch's count to the throw to go on this device's clock; nil where the pitch plays no
+  /// match, and with no time in it while the pitch has given none.
+  private func togoClock(_ now: TimeInterval) -> TogoCount.Clock? {
+    guard controller.served else { return nil }
+    guard let c = controller.togoCount else { return TogoCount.Clock() }
+    let mine = controller.togoIn ? controller.playingSide.map { [$0] } ?? [] : []
+    return TogoCount.Clock(round: c.round, at: c.at.map { now + Double($0 - c.now) / 1000 }, held: c.held + mine)
   }
   /// The baton to go waiting for its turn of the main queue, handed to the controller now.
   private func sendWaitingTogo() {

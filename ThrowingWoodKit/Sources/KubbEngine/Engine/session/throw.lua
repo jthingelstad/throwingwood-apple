@@ -1137,6 +1137,46 @@ function throw.prepare(s, setup)
 	aimCamera(s)
 end
 
+-- What an aim is made of beside the pieces: the stance, the circle, the choices, the hand on the
+-- dial and the cameras.
+local AIM = { "playerX", "playerY", "stanceSet", "markerX", "markerY", "markerOnId", "markerSet", "markerKind",
+	"markerHeld", "markerMoving", "markerFixed", "arcSet", "release", "tilt", "spin", "arm", "armed", "pointerDown",
+	"touch", "crossings", "camMix", "planHeld", "shF", "shCx", "shCy", "aimCam", "fpCam", "shCam", "lastBack",
+	"lastStop", "showVerdicts", "vPower", "vRelease", "vSteady", "restText", "lastBlocker" }
+
+-- (4.2.0) Is a person's swing under way, or a hand on the control?
+function throw.swingBusy(s)
+	local ph = s.swing.phase
+	return ph == "winding" or ph == "swinging" or s.armed or s.pointerDown or s.touch ~= nil
+end
+
+-- (4.2.0) The pitch changed under a person's aim (a kubb landed between throws in Kubb 99) and s
+-- is its throw set up again: the aim they had is laid on it, with a swing under way as it is. An
+-- offer nobody has touched may move, to the piece s offers now; anything else stays put.
+function throw.carryAim(s, old)
+	if old.mode ~= "aim" or old.watching or s.mode ~= "aim" then return end
+	local busy = throw.swingBusy(old)
+	local own = busy or old.stanceSet or old.markerSet or old.arcSet or old.planHeld or old.tilt ~= 0
+	local offer = not own and { s.playerX, s.playerY, s.markerX, s.markerY, s.markerOnId, s.markerKind }
+	for _, k in ipairs(AIM) do s[k] = old[k] end
+	for k in pairs(s.swing) do if k ~= "onArm" then s.swing[k] = nil end end
+	for k, v in pairs(old.swing) do if k ~= "onArm" then s.swing[k] = v end end
+	if offer then
+		s.playerX, s.playerY, s.markerX, s.markerY, s.markerOnId, s.markerKind = table.unpack(offer, 1, 6)
+	elseif s.markerOnId and not itemById(s, s.markerOnId) then
+		s.markerOnId = nil
+	end
+	-- planned again from these pieces, as every other client checks the throw. In a swing the feet
+	-- stay: where that is no longer the stance the circle gives, it is one the player keeps
+	if busy and not s.stanceSet then
+		local x, y = throw.autoStance(s, s.markerX, s.markerY)
+		if x ~= s.playerX or y ~= s.playerY then s.stanceSet = true end
+	end
+	replan(s)
+	s.kingInLineOffered = throw.kingInLine(s) or nil
+	aimCamera(s)
+end
+
 -- Practice: drill kubbs (on) or throw batons (off).
 function throw.setDrill(s, on)
 	s.markerFixed = false
@@ -1761,7 +1801,7 @@ local function setOut(s, L, how)
 	-- another piece, folded to a line (throw.arrivalOf); read from the world, never set
 	local arrival = nil
 	local adx, ady = math.sin(L.swivel), math.cos(L.swivel)
-	w.onContact = function(time, a, other, impulse)
+	local function onContact(time, a, other, impulse)
 		if other and not arrival and not kubb and (a == b or other == b) then
 			arrival = throw.arrivalOf(b, adx, ady)
 		end
@@ -1770,6 +1810,8 @@ local function setOut(s, L, how)
 			if a == b and a.kind == "baton" then
 				if not batonLanding then
 					batonLanding = { t = time, surface = s.surface, strength = strength }
+					-- C delivers all points in this step before checking the opt-out.
+					w.skipLandingFor = onContact
 				elseif batonLanding.t == time then
 					batonLanding.strength = max(batonLanding.strength, strength)
 				end
@@ -1786,6 +1828,8 @@ local function setOut(s, L, how)
 			e.strength = max(e.strength, strength)
 		end
 	end
+	w.onContact = onContact
+	if kubb then w.skipLandingFor = onContact end
 	-- ground impacts, only when asked (throw.impacts): for a scene that rings, puffs or
 	-- sprays where something meets the ground. One per piece per strike: the touches
 	-- within impactGap of its first make one, at the strongest point. In the throw's
@@ -1848,6 +1892,7 @@ function throw.fire(s, L, how, info)
 	slice.rest(pb)
 	s.flight = nil
 	w.onContact = nil
+	w.skipLandingFor = nil
 	w.onGround = nil
 	local batonLanding, arrival = A.seen()
 	if impacts then
@@ -2139,16 +2184,18 @@ function throw.reportItems(rec, source)
 		items[#items + 1] = { id = it.id, kind = it.kind, team = it.team, x = x, y = y, z = z,
 			qw = qw, qx = qx, qy = qy, qz = qz, toppled = b.toppled }
 	end
-	local own = source
+	local own, turn = source, false
 	if rec.kind == "togo" then
+		-- (4.3.0) who let the swing go by has no throw: the other's, turned
 		own = source.lasts[source.side]
+		if not own then own, turn = source.lasts[source.side == "A" and "B" or "A"], true end
 		for _, it in ipairs(rec.bodies) do
 			add(it, source.lasts[it.by], it.by ~= source.side)
 			seen[it.id] = true
 		end
 	end
 	for _, it in ipairs(rec.items) do
-		if not seen[it.id] then add(it, own, false) end
+		if not seen[it.id] then add(it, own, turn) end
 	end
 	return items
 end

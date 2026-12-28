@@ -239,7 +239,7 @@ struct TVPlayBoard: UIViewRepresentable {
   private lazy var clock = DisplayClock { [weak self] now, dt in self?.step(now, dt) }
   /// Toppling the king (KingMoment, web 3.1.29): the picture shakes, KING! over it.
   private var king = KingMoment.Clock()
-  private let kingWord = KingWordView()
+  private let kingWord = KingWordView(), togoCount = TogoCountView()
 
   init(play: TVPlay) {
     self.play = play
@@ -250,6 +250,7 @@ struct TVPlayBoard: UIViewRepresentable {
     contentScaleFactor = 1
     isUserInteractionEnabled = false
     addSubview(kingWord)
+    addSubview(togoCount)
     PitchLayer.host(self) { [weak self] in self?.paint($0) }
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -280,10 +281,14 @@ struct TVPlayBoard: UIViewRepresentable {
   private func stepKing() -> Bool {
     guard let board = play.session else {
       kingWord.show(nil, in: bounds.size, skin: .day)
+      togoCount.show(nil, in: bounds.size, calm: true, skin: .day)
       return false
     }
     let now = CACurrentMediaTime()
     king.sync(count: board.kingMoments, now: now, visible: window != nil)
+    togoCount.show(
+      board.togo.shown, in: bounds.size, scale: max(1, bounds.height / 720), calm: UIAccessibility.isReduceMotionEnabled,
+      skin: SceneSkin.of(board.scene.look))
     kingWord.show(
       king.word(now: now, reduced: UIAccessibility.isReduceMotionEnabled), in: bounds.size,
       skin: SceneSkin.of(board.scene.look))

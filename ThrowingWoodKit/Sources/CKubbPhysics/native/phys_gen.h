@@ -4,16 +4,16 @@
 #define CAP_bodies 64
 #endif
 #ifndef CAP_contacts
-#define CAP_contacts 1024
+#define CAP_contacts 256
 #endif
 #ifndef CAP_slots
-#define CAP_slots 40
+#define CAP_slots 28
 #endif
 #ifndef CAP_lines
 #define CAP_lines 512
 #endif
 #ifndef CAP_warm
-#define CAP_warm 64
+#define CAP_warm 24
 #endif
 #ifndef CAP_cand
 #define CAP_cand 1024
@@ -1483,7 +1483,7 @@ static struct R_piece_nearest piece_nearest(Ctx *restrict X, Body *b_, double x_
 	}
 }
 
-// core/body.lua:208 body.updateDerived
+// core/body.lua:226 body.updateDerived
 static void body_updateDerived(Ctx *restrict X, Body *b_) {
 	struct R_quat_toMatrix t1 = quat_toMatrix(X, b_->qw, b_->qx, b_->qy, b_->qz);
 	double r11_ = t1.v1;
@@ -1526,7 +1526,7 @@ static void body_updateDerived(Ctx *restrict X, Body *b_) {
 	b_->i33 = ((((r31_ * r31_) * a_) + ((r32_ * r32_) * c_)) + ((r33_ * r33_) * e_));
 }
 
-// core/body.lua:236 body.freeTurn
+// core/body.lua:254 body.freeTurn
 static void body_freeTurn(Ctx *restrict X, Body *b_, double wx_, double wy_, double wz_, double dt_) {
 	double ax_ = b_->r13;
 	double ay_ = b_->r23;
@@ -1578,14 +1578,14 @@ static void body_freeTurn(Ctx *restrict X, Body *b_, double wx_, double wy_, dou
 	}
 }
 
-// core/body.lua:253 body.invInertiaMul
+// core/body.lua:271 body.invInertiaMul
 static struct R_body_invInertiaMul body_invInertiaMul(Ctx *restrict X, Body *b_, double x_, double y_, double z_) {
 	{
 		return (struct R_body_invInertiaMul){ (((b_->i11 * x_) + (b_->i12 * y_)) + (b_->i13 * z_)), (((b_->i12 * x_) + (b_->i22 * y_)) + (b_->i23 * z_)), (((b_->i13 * x_) + (b_->i23 * y_)) + (b_->i33 * z_)) };
 	}
 }
 
-// core/body.lua:284 body.lowestZ
+// core/body.lua:302 body.lowestZ
 static double body_lowestZ(Ctx *restrict X, Body *b_) {
 	if (!isnil(b_->sideRadius)) {
 		{
@@ -1618,7 +1618,7 @@ static double body_lowestZ(Ctx *restrict X, Body *b_) {
 	}
 }
 
-// core/body.lua:313 body.wouldFall
+// core/body.lua:331 body.wouldFall
 static int body_wouldFall(Ctx *restrict X, Body *b_, double r31_, double r32_, double r33_) {
 	if (!(!isnil(r31_))) {
 		{

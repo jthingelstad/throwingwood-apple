@@ -133,7 +133,7 @@ import Testing
     #expect(features.contains("botNames") && features.contains("resignNow"))
     #expect(["baseball", "power", "speed"].allSatisfy { mode in features.contains { $0.hasPrefix("variant:\(mode):") } })
     #expect(me["engines"]?.items.compactMap(\.string) == Engine.carried)
-    #expect(Engine.carried == ["4.1"])  // app 4.0: 4.1 alone (docs/ENGINES.md)
+    #expect(Engine.carried == ["4.3"])  // 4.3 alone (docs/ENGINES.md)
     #expect(me["level"] == nil)  // a person has no level to send (engine 0.13)
     #expect(Engine.majorMinor(me["engine"]?.string) == Engine.newest)
   }
@@ -148,7 +148,7 @@ import Testing
     let link = try #require(fake.links(of: "Native_Member").last)
     try await eventually { !link.sent("act").isEmpty }
     let act = try #require(link.sent("act").last)
-    #expect(act.members.map(\.key) == ["t", "id", "n", "seq", "a", "h", "snap", "over", "c"])
+    #expect(act.members.map(\.key) == ["t", "id", "n", "seq", "a", "c"])
     #expect(act["c"]?.string == "ios")
     let start = try #require(link.sent("start").last)
     #expect(try JSONNode.parse(start["meta"]!.raw)["client"] == nil)

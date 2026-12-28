@@ -343,7 +343,7 @@ struct BaseballScore: Decodable, Equatable {
     else { throw Failure.refused }
     if !replacing, kept(setup.mode) == .resumable { throw Failure.refused }
     try board.useEngine(minor: nil)
-    if guide || !defaults.bool(forKey: Self.learned) {
+    if guide || HandMilestones.newPlayer(defaults) {
       try field(.guided)
     } else {
       try launch(setup)
@@ -411,6 +411,8 @@ struct BaseballScore: Decodable, Equatable {
         clock.reset()
       }
       if setup.mode == .power { options.append(("scene", .string("forge"))) }
+      // (a mode that opens with a throw to go: both throw at once, on a count)
+      if !setup.mode.racing { options.append(("togoTogether", .bool(true))) }
       if setup.mode == .baseball && setup.innings != 6 { options.append(("variantOptions", .object([("innings", .int(setup.innings))]))) }
       try board.openMatch("new", json: JS.object(options).ascii, save: save(setup.mode))
       try board.checkpoint()
@@ -514,10 +516,12 @@ struct BaseballScore: Decodable, Equatable {
     if let online {
       if let contact, !board.isMeterContact(contact) || !canThrow { try interrupt() }
       if let event = hand?.expire(through: now) { try handle(event, at: now) }
+      try countToGo(now)
       try online.tick(dt)
       return
     }
     if let event = hand?.expire(through: now) { try handle(event, at: now) }
+    try countToGo(now)
     if !board.playing, !board.saying, board.need?.kind == "variant", board.need?.cpu == true {
       let result = try JSONNode.parse(board.engine.call("frame", json: board.stamped("{}")))
       guard let action = result["action"], action["type"]?.string == "variant" else { throw Failure.refused }
@@ -533,6 +537,17 @@ struct BaseballScore: Decodable, Equatable {
         fumbles += 1
         correction = board.result.flatMap(Self.correction)
       }
+    }
+  }
+
+  /// The throw to go's count, which starts the swing itself (TogoCount.swift).
+  private func countToGo(_ now: TimeInterval) throws {
+    try board.togoStep(now: now, swinging: swinging, letDown: miss?.at) { at in
+      guard canThrow, held.isEmpty else { return false }
+      hand = nil
+      try press(.primaryClick, at: at, onButton: true)
+      up(.primaryClick)
+      return swinging
     }
   }
 
@@ -554,6 +569,11 @@ struct BaseballScore: Decodable, Equatable {
   }
 
   func down(_ button: HandThrow.Button, at time: TimeInterval, onButton: Bool = false) throws {
+    // the count starts the swing of a throw to go, not a press
+    guard !board.togoCounts || swinging else { return }
+    try press(button, at: time, onButton: onButton)
+  }
+  private func press(_ button: HandThrow.Button, at time: TimeInterval, onButton: Bool) throws {
     guard canThrow, held.insert(button).inserted, held.count == 1 else { return }
     // A new aim gets a new dial, but does not skip the let-down pause.
     if let miss, time < miss.at + TimedThrow.tune.rearm { return }

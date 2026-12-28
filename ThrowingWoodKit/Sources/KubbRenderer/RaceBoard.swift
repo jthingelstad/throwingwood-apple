@@ -139,33 +139,27 @@ extension RaceScore {
     }
   }
 
-  struct Next: Equatable { var lands = 0, crack = false, wait = 0, air = 0 }
-  /// What a lane's next baton brings, at `t` ms since GO, if it blocks none of them.
-  func next(_ id: String, at t: Int) -> Next {
+  struct Next: Equatable { var lands = 0, crack = false }
+  /// What lands on a lane next if it knocks none down: those that will stand before one
+  /// cracks the field, and whether the very next does.
+  func next(_ id: String) -> Next {
     guard let lane = lanes[id], !lane.done, let many else { return Next() }
-    var due = 0, air = 0
-    for sent in lane.waiting?.items ?? [] { if sent.at > t { air += sent.n } else { due += sent.n } }
-    let n = min(due, many.landMax ?? 2)
+    let next = lane.next?.items ?? [], over = next.firstIndex { $0.cracks == true }
     let room = max(0, (many.fieldMax ?? 5) - (lane.field?.items.count ?? 0))
-    let crack = n > room && t >= (many.graceUntil ?? 0)
-    return Next(lands: crack ? n : min(n, room), crack: crack, wait: due - n, air: air)
+    return Next(lands: min(over ?? next.count, room), crack: over == 0)
   }
-  /// That in words, beside the field: the line, and a small one for the rest.
+  /// That in words, beside the field, at `t` ms since GO: the line, and a small one for the rest.
   func coming(_ id: String, at t: Int) -> (line: String, more: String) {
     guard let lane = lanes[id] else { return ("", "") }
     if lane.out != nil { return (gameText("Out"), "") }
-    let next = next(id, at: t), n = lane.field?.items.count ?? 0, most = many?.fieldMax ?? 5
-    let more = [next.wait > 0 ? gameText("\(next.wait) wait") : nil, next.air > 0 ? gameText("\(next.air) in air") : nil]
-      .compactMap { $0 }.joined(separator: ", ")
-    if next.crack { return (gameText("Next throw: crack"), more) }
-    if next.lands > 0 { return (next.lands == 1 ? gameText("Next throw: \(next.lands) lands") : gameText("Next throw: \(next.lands) land"), more) }
-    if next.air > 0 { return (gameText("\(next.air) in the air"), "") }
-    return (n >= most ? gameText("Full!") : gameText("\(n) of \(most)"), "")
+    guard !lane.done, let k = lane.next?.items.first else { return ("", "") }
+    let s = max(0, Int((Double(k.at - t) / 1000).rounded(.up))), rest = (lane.incoming ?? 1) - 1
+    return (k.cracks == true ? gameText("Crack in \(s)") : gameText("Kubb in \(s)"), rest > 0 ? gameText("\(rest) more") : "")
   }
   /// 2 when what lands next would put the lane out, 1 with one crack left, else 0.
-  func danger(_ id: String, at t: Int) -> Int {
+  func danger(_ id: String) -> Int {
     guard let lane = lanes[id], !lane.done, let many, many.cracksOut - (lane.cracks ?? 0) <= 1 else { return 0 }
-    return next(id, at: t).crack ? 2 : 1
+    return next(id).crack ? 2 : 1
   }
 
   /// (a race of eight is over when one is left, or its time is up)
@@ -252,7 +246,9 @@ private func hex(_ n: Int) -> Color {
   Color(red: Double(n >> 16 & 255) / 255, green: Double(n >> 8 & 255) / 255, blue: Double(n & 255) / 255)
 }
 private let raceInk = hex(0x16130f), racePaper = hex(0xfbf6ea), raceMe = hex(0xffd23f), raceThem = hex(0x3b82f6)
-private let raceAhead = hex(0x4fe08f), raceBehind = hex(0xff6f61), raceSlate = hex(0x232a35)
+/// A count's numbers and its GO, before a race and before a throw to go (TogoCountView).
+let countNumbers = hex(0xf25c54), countGo = hex(0x4fe08f)
+private let raceAhead = countGo, raceBehind = hex(0xff6f61), raceSlate = hex(0x232a35)
 /// A race's colours, for its end page (ModeEnd.swift).
 enum RaceLook { static let ink = raceInk, paper = racePaper, me = raceMe }
 
@@ -555,7 +551,7 @@ struct RaceHeader: View {
 
     @ViewBuilder private func many(_ now: Int) -> some View {
       if let mine = race.lanes[side], let rules = race.many {
-        let danger = race.danger(side, at: now)
+        let danger = race.danger(side)
         HStack(spacing: 8) {
           HStack(alignment: .lastTextBaseline, spacing: 2) {
             // (a player who is out has their own place there, whoever they watch)
@@ -653,10 +649,10 @@ struct RaceHeader: View {
     }
 
     private func plate(_ mine: RaceScore.Lane, _ rules: RaceScore.Many, _ now: Int) -> some View {
-      let next = race.next(side, at: now), said = race.coming(side, at: now)
+      let next = race.next(side), said = race.coming(side, at: now)
       let field = mine.field?.items.map(\.from) ?? []
-      let landing = (mine.waiting?.items ?? []).flatMap { Array(repeating: $0.from, count: $0.n) }.prefix(next.lands)
-      let slots = field.map { ($0, true) } + landing.map { (Optional($0), false) }
+      let landing = (mine.next?.items ?? []).map(\.from).prefix(next.lands)
+      let slots = field.map { ($0, true) } + landing.map { ($0, false) }
       let most = rules.fieldMax ?? 5
       let warn = next.crack || field.count >= most
       return VStack(alignment: .leading, spacing: s.rows) {
@@ -723,7 +719,7 @@ struct RaceCount: View {
         // the clock has not begun: 0 is not GO yet
         InkWord(text: gameText("On your marks"), size: 30, edge: 3)
       } else if race.phase != "over", race.phase != "photo", let word = Self.word(ms, countdown: race.countdown) {
-        InkWord(text: word, size: low ? 84 : 120, color: ms >= 0 ? raceAhead : hex(0xf25c54), edge: 6)
+        InkWord(text: word, size: low ? 84 : 120, color: ms >= 0 ? countGo : countNumbers, edge: 6)
       }
     }
     .accessibilityHidden(true).allowsHitTesting(false)

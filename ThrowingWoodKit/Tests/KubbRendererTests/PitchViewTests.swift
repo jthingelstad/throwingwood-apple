@@ -174,11 +174,7 @@ import Testing
         g.board.wholePitch(size: p.size, safe: p.safe, rail: true)
         for i in 1...200 where !g.board.playing {
           try g.tick(dt: 0.05, at: Double(i) * 4 + 3)
-          if g.canThrow {
-            let dial = try #require(g.board.dial.timing), now = Double(i) * 4 + 3.1
-            let q = now + dial.back / dial.descent
-            for t in [now, q, q + (dial.back + dial.stop) / dial.sweep] { try g.down(.space, at: t); g.up(.space) }
-          }
+          if g.canThrow { try g.stroke(from: Double(i) * 4 + 3.1) }
         }
         #expect(g.board.playing, "\(p.name)")
         if WholePitch.shows(on: p.size) {

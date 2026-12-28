@@ -152,6 +152,7 @@ import Testing
   @Test func aResyncToAForgedMatchIsRefused() async throws {
     for minor in [Engine.newest] {  // the newest engine only (docs/ENGINES.md)
       let fake = FakePitch()
+      fake.plays = false
       let shelf = { try EngineShelf(engine: Engine(minor: minor, appVersion: "0.0-test")) }
       let p = try await player(fake, "Native_Member", engines: shelf())
       let w = try await player(fake, "Member_W1", engines: shelf())
