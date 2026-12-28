@@ -2,10 +2,10 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
-// The Games tab, in Pitches' place while a game mode is picked on Home (the web's
-// src/ui/look/modes.jsx GamesScreen and bars.jsx GamesArt, src/styles/game/modes.css
+// A game mode's own games, a page behind YOUR GAMES on the Pitches tab while that mode is
+// picked on Home (the web's src/ui/look/modes.jsx GamesScreen, src/styles/game/modes.css
 // "lk-games"): the mode's games to finish and the last ones finished, and the "your turn"
-// notices under them. It stands on the sky with no paper, as the web's.
+// notices under them.
 
 extension GameModel {
   /// This device's games of the open modes again, then the account's (the web's askOnline).
@@ -16,7 +16,7 @@ extension GameModel {
     for id in open where !Task.isCancelled { await modeGames.load(id, api: account.api, player: player) }
   }
 
-  /// The count on the Games tab.
+  /// The count on the Pitches tab.
   var gamesToFinish: Int { gamesMode.map(modeGames.toFinish) ?? 0 }
 
   func openGame(_ place: ModeGameRow.Place, of mode: String) {
@@ -29,7 +29,7 @@ extension GameModel {
   }
 }
 
-struct ModeGamesTab: View {
+struct ModeGamesPage: View {
   let model: GameModel
   let mode: HomeMode
   @State private var failed = false
@@ -154,26 +154,6 @@ struct ModeGamesTab: View {
       if on, await !PushAlerts.shared.ask() { return }
       do { try await model.account.setTurnNotices(on, player: player) } catch { failed = true }
     }
-  }
-}
-
-/// The Games tab's picture: a score board, its lines and one gold square.
-struct GamesArt: View {
-  let height: CGFloat
-  var body: some View {
-    Canvas { ctx, size in
-      let k = size.height / 36
-      let board = Path(roundedRect: CGRect(x: 2 * k, y: 4 * k, width: 26 * k, height: 28 * k), cornerRadius: 3 * k)
-      ctx.fill(board, with: .color(.woodInk))
-      ctx.stroke(board, with: .color(.woodPaper), lineWidth: 2 * k)
-      var lines = Path()
-      for y in [14.0, 23] { lines.move(to: CGPoint(x: 2 * k, y: y * k)); lines.addLine(to: CGPoint(x: 28 * k, y: y * k)) }
-      for x in [12.0, 20] { lines.move(to: CGPoint(x: x * k, y: 4 * k)); lines.addLine(to: CGPoint(x: x * k, y: 32 * k)) }
-      ctx.stroke(lines, with: .color(.woodPaper), lineWidth: 1.5 * k)
-      ctx.fill(Path(CGRect(x: 20.5 * k, y: 14.5 * k, width: 7 * k, height: 8 * k)), with: .color(.woodGold))
-    }
-    .frame(width: height * 30 / 36, height: height)
-    .accessibilityHidden(true)
   }
 }
 

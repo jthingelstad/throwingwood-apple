@@ -74,8 +74,8 @@ import Testing
   }
 
   @Test func theTabsWords() {
-    #expect(ModeGamesWords.label(0) == "Games")
-    #expect(ModeGamesWords.label(3) == "Games: 3 to finish")
+    #expect(ModeGamesWords.label(0) == "Pitches")
+    #expect(ModeGamesWords.label(3) == "Pitches: 3 to finish")
     #expect(ModeGamesWords.count(9) == "9" && ModeGamesWords.count(10) == "9+")
     #expect(ModeGamesWords.bots(level: "beginner", rivals: 7) == "You vs 7 Beginner Bots")
     #expect(ModeGamesWords.bots(level: "pro", rivals: nil) == "You vs Pro Bot")
@@ -200,7 +200,7 @@ import Testing
     await games.load("power", api: account, player: anna)
     #expect(games.rows("power").map(\.id) == [code + ":1"])
     #expect(games.toFinish("power") == 1)
-    #expect(api.asked.contains("games?variant=power&cursor=c1") && api.asked.contains("pitches?variant=power"))
+    #expect(api.asked.contains("games?variant=power&cursor=c1") && api.asked.contains("pitches?variant=any"))
     // one mode's tab read again leaves the other modes' games
     let kept = ModeLaunch.directory(player: anna)
     defer { try? FileManager.default.removeItem(at: kept) }

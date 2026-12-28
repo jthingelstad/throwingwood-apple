@@ -24,6 +24,8 @@ enum HomePage: Hashable {
   case profile
   case settings
   case games
+  /// A game mode's own games, by the mode.
+  case modeGames(String)
   /// One game of Your games.
   case game(PlayedGame)
   /// Every pitch of yours (your profile's SEE ALL).
@@ -68,6 +70,7 @@ struct HomePageView: View {
       case .settings: SettingsOver(model: model)
       case .profile: YouPushed(model: model)
       case .games: YourGamesPage(model: model)
+      case .modeGames(let id): ModeGamesPage(model: model, mode: HomeMode(id: id))
       case .game(let g): OneGamePage(model: model, game: g)
       case .yourPitches: YourPitchesPage(model: model)
       case .pitch(let code): PitchCardSheet(model: model, code: code, page: true) { model.popPage() }
@@ -349,7 +352,7 @@ struct PickAPitch: View {
   /// states above it, SHOW 20 MORE and the count under it.
   private var cards: some View {
     let ready = list.state == .ready && !(list.filter == .scene && list.scene == nil)
-    let rows = ready ? (list.rows.isEmpty ? list.fallback : list.rows) : []
+    let rows = ready ? listed(list.rows.isEmpty ? list.fallback : list.rows) : []
     return VStack(alignment: .leading, spacing: 14) {
       if list.state != .ready {
         states
@@ -389,6 +392,12 @@ struct PickAPitch: View {
         }
       }
     }
+  }
+
+  /// Your own Backyard is the first row already.
+  private func listed(_ rows: [PitchRow]) -> [PitchRow] {
+    guard list.showsBackyard, let own = model.ownBackyard?.code else { return rows }
+    return rows.filter { $0.code != own }
   }
 
   /// A phone's list: each row a white card of its own, 10 pt apart (the web's
@@ -453,11 +462,11 @@ struct PickAPitch: View {
             .accessibilityIdentifier("pick-code-join")
         }
       }
-      ForEach(list.fallback) { r in
+      ForEach(listed(list.fallback)) { r in
         PitchListRow(model: model, row: r, filter: list.filter, sceneName: sceneName)
       }
     } else {
-      ForEach(list.rows) { r in
+      ForEach(listed(list.rows)) { r in
         PitchListRow(model: model, row: r, filter: list.filter, sceneName: sceneName)
       }
       if list.next != nil {
@@ -496,7 +505,7 @@ struct PickAPitch: View {
   }
 
   @ViewBuilder private var footButtons: some View {
-    QuietButton(PickWords.yourGames.uppercased()) { model.push(.games) }
+    QuietButton(PickWords.yourGames.uppercased()) { model.push(model.gamesMode.map(HomePage.modeGames) ?? .games) }
       .padding(.leading, -8)  // its words stand at the list's edge
       .accessibilityIdentifier("home-games")
     // Practice is Home's tile, as on the web: the list's foot has YOUR GAMES and the
@@ -616,6 +625,57 @@ struct MoreFiltersCard: View {
   }
 }
 
+/// The Backyard as its row and its card show it: Kubb against the bots as last chosen, or
+/// the game mode picked on Home (the web's src/main.ts `backyardRow`).
+@MainActor private struct HomeBackyard {
+  let mode: String?
+  let scene: String
+  let line: String
+  let open: () -> Void
+  let play: () -> Void
+  init(_ model: GameModel, mode: String?) {
+    self.mode = mode
+    scene = SceneID.shown(model.selections["scene"])
+    if let mode {
+      let home = HomeMode(id: mode)
+      line = "\(home.place) \u{00B7} \(home.versus(HomeModes.level(mode)))"
+      open = { model.showMode(mode) }
+      play = open
+    } else {
+      line = model.lineup.line(sceneName: SceneWords.info[scene] != nil ? SceneID.entry(scene).name : scene)
+      open = model.openBackyard
+      play = model.playBackyard
+    }
+  }
+}
+
+/// INVITE: onto the player's own Backyard, where friends come by its link.
+private struct BackyardInvite: View {
+  let model: GameModel
+  var body: some View {
+    if model.ownBackyard != nil {
+      PickAct(words: PickWords.invite, label: "\(PickWords.invite), \(PickWords.backyard)", wood: true, action: model.inviteToBackyard)
+        .accessibilityIdentifier("pick-backyard-invite")
+    }
+  }
+}
+
+/// A game mode's place, filling `size`.
+private struct ModePlacePicture: View {
+  let mode: String
+  let size: CGSize
+  @Environment(\.displayScale) private var scale
+  var body: some View {
+    // drawn wide, so a square frame shows the middle of the place and not a tall page's top
+    let wide = max(size.width, size.height * 1.5)
+    if size.height > 0, let art = HomeArt.scenery(mode, size: CGSize(width: wide * scale, height: size.height * scale)) {
+      Image(decorative: art, scale: scale).frame(width: size.width, height: size.height).clipped()
+    } else {
+      Color.woodMuted.opacity(0.2)
+    }
+  }
+}
+
 /// Your Backyard (the device's own pitch, no signal needed): the scene's picture,
 /// "Backyard", "<Scene> · you vs Club Bot", PLAY starting at once with the last lineup;
 /// the rest of the row opens the Backyard. Pick a pitch's first row, and a dead link's.
@@ -626,16 +686,16 @@ struct BackyardPickRow: View {
   var plate = false
   @Environment(\.dynamicTypeSize) private var type
   var body: some View {
-    let scene = SceneID.shown(model.selections["scene"])
-    let yard = model.lineup
+    // elsewhere than the list it is Kubb's
+    let yard = HomeBackyard(model, mode: plate ? model.gamesMode : nil)
     return HStack(spacing: 12) {
-      Button(action: model.openBackyard) {
+      Button(action: yard.open) {
         PickRowLayout.of(type).callAsFunction {
-          PitchPicture(model: model, scene: scene, size: plate ? PickLayout.square : PickLayout.picture)
+          PitchPicture(model: model, scene: yard.scene, variant: yard.mode, size: plate ? PickLayout.square : PickLayout.picture)
           VStack(alignment: .leading, spacing: 2) {
             Text(PickWords.backyard).font(displayFont(plate ? 20 : 22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
               .lineLimit(1).minimumScaleFactor(0.5)
-            Text(yard.line(sceneName: SceneWords.info[scene] != nil ? SceneID.entry(scene).name : scene)).font(bodyFont(14, relativeTo: .subheadline))
+            Text(yard.line).font(bodyFont(14, relativeTo: .subheadline))
               .foregroundStyle(plate ? Color.woodMuted : Color.woodInk).fixedSize(horizontal: false, vertical: true)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -644,8 +704,11 @@ struct BackyardPickRow: View {
       }
       .buttonStyle(.gamePlain)
       .accessibilityIdentifier("pick-backyard-open")
-      PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", wood: plate, action: model.playBackyard)
-        .accessibilityIdentifier("pick-backyard-play")
+      VStack(spacing: 0) {
+        PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", wood: plate, action: yard.play)
+          .accessibilityIdentifier("pick-backyard-play")
+        if plate { BackyardInvite(model: model) }
+      }
     }
     .modifier(PickRowPlate(on: plate))
     .accessibilityIdentifier("pick-backyard")
@@ -656,13 +719,17 @@ struct BackyardPickRow: View {
 struct PitchPicture: View {
   let model: GameModel
   let scene: String
+  /// The game mode played there: its place's picture, not a scene's.
+  var variant: String?
   var size = PickLayout.picture
   var body: some View {
     // the postcard keeps its own shape (96 by 56) and fills the frame, cut at the sides
     // where the frame is squarer (the web's `object-fit: cover`)
     let wide = max(size.width, size.height * 96 / 56)
     Group {
-      if let scenery = model.pitch?.scene.scenery, SceneWords.info[scene] != nil {
+      if let variant {
+        ModePlacePicture(mode: variant, size: size)
+      } else if let scenery = model.pitch?.scene.scenery, SceneWords.info[scene] != nil {
         ScenePostcard(scenery: scenery, id: scene).frame(width: wide, height: wide * 56 / 96)
       } else {
         Color.woodMuted.opacity(0.2)
@@ -752,7 +819,7 @@ struct PitchListRow: View {
         if row.house != nil { model.joinRow(row, watch: false) } else { model.push(.pitch(row.code)) }
       } label: {
         PickRowLayout.of(type).callAsFunction {
-          PitchPicture(model: model, scene: row.scene, size: PickLayout.square)
+          PitchPicture(model: model, scene: row.scene, variant: row.variant, size: PickLayout.square)
           VStack(alignment: .leading, spacing: 2) {
             if t.isTag {
               TagChip(tag: t.text)
@@ -825,11 +892,14 @@ struct TagChip: View {
 struct CardPicture: View {
   let model: GameModel
   let scene: String
+  var variant: String?
   var body: some View {
     Color.woodMuted.opacity(0.2)
       .aspectRatio(2, contentMode: .fit)
       .overlay {
-        if let scenery = model.pitch?.scene.scenery, SceneWords.info[scene] != nil {
+        if let variant {
+          GeometryReader { g in ModePlacePicture(mode: variant, size: g.size) }
+        } else if let scenery = model.pitch?.scene.scenery, SceneWords.info[scene] != nil {
           ScenePostcard(scenery: scenery, id: scene)
         }
       }
@@ -856,15 +926,15 @@ struct CardPlate: ViewModifier {
 struct BackyardGridCard: View {
   let model: GameModel
   var body: some View {
-    let scene = SceneID.shown(model.selections["scene"])
+    let yard = HomeBackyard(model, mode: model.gamesMode)
     VStack(alignment: .leading, spacing: 4) {
-      Button(action: model.openBackyard) {
+      Button(action: yard.open) {
         VStack(alignment: .leading, spacing: 10) {
-          CardPicture(model: model, scene: scene)
+          CardPicture(model: model, scene: yard.scene, variant: yard.mode)
           VStack(alignment: .leading, spacing: 4) {
             Text(PickWords.backyard).font(displayFont(22, relativeTo: .title3)).foregroundStyle(Color.woodInk)
               .lineLimit(1).minimumScaleFactor(0.5)
-            Text(model.lineup.line(sceneName: SceneWords.info[scene] != nil ? SceneID.entry(scene).name : scene))
+            Text(yard.line)
               .font(bodyFont(14, relativeTo: .subheadline)).foregroundStyle(Color.woodInk)
               .fixedSize(horizontal: false, vertical: true)
           }
@@ -878,7 +948,8 @@ struct BackyardGridCard: View {
       Spacer(minLength: 0)
       HStack {
         Spacer()
-        PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", wood: true, action: model.playBackyard)
+        BackyardInvite(model: model)
+        PickAct(words: PickWords.play, label: "\(PickWords.play), \(PickWords.backyard)", wood: true, action: yard.play)
           .accessibilityIdentifier("pick-backyard-play")
       }
     }
@@ -905,7 +976,7 @@ struct PitchGridCard: View {
         if row.house != nil { model.joinRow(row, watch: false) } else { model.push(.pitch(row.code)) }
       } label: {
         VStack(alignment: .leading, spacing: 10) {
-          CardPicture(model: model, scene: row.scene)
+          CardPicture(model: model, scene: row.scene, variant: row.variant)
             .overlay(alignment: .topLeading) {
               if let badge = card.badge { CardBadge(badge: badge).padding(8) }
             }

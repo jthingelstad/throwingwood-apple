@@ -30,7 +30,7 @@ extension GameModel {
       // the making card (3.0): a guest's Quick Pitch, or a lasting pitch's (with
       // REVIEW_ACCOUNT), the second with Open, nearby and a PIN typed
       case "make", "makenearby":
-        making = MakingState(scene: "beach")
+        making = MakingState()
         if mode == "makenearby" {
           making?.mode = .nearby
           making?.pinOn = true

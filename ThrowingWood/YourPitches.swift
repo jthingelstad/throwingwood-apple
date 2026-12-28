@@ -39,11 +39,9 @@ struct PitchCardSheet: View {
   /// Whether the player follows it: nil for a guest (or not known).
   @State private var follows: Bool?
   @State private var said = ""
-  @State private var sceneSaid = ""
   @State private var followSaid = ""
   @State private var busy = false
   @State private var asking = false
-  @State private var picking = false
 
   var body: some View {
     ScrollView {
@@ -96,26 +94,9 @@ struct PitchCardSheet: View {
         }
       }
     }
-    .fullScreenCover(isPresented: $picking) {
-      if let p, let row = sceneRow, let scenery = model.pitch?.scene.scenery {
-        PickAScene(scenery: scenery, row: row, value: p.scene ?? "day", go: { _ in SceneWords.done }) { picked in
-          picking = false
-          if let picked, picked != p.scene { Task { await setScene(picked) } }
-        }
-      }
-    }
-  }
-
-  private var sceneRow: MatchOption? {
-    GameModel.newestOptions?.cardRows([:]).first { $0.id == "scene" }
   }
 
   private func name(_ p: PitchRecord) -> String { p.title ?? YourPitchesWords.aPitch }
-
-  private func sceneName(_ id: String?) -> String? {
-    guard let id, SceneWords.info[id] != nil else { return nil }
-    return SceneID.entry(id).name
-  }
 
   // MARK: the card
 
@@ -162,6 +143,7 @@ struct PitchCardSheet: View {
       Text("\(Text(facts.games).bold())\(facts.rest.map { " · " + $0 }.joined())")
         .font(bodyFont(16)).foregroundStyle(Color.woodInk)
         .accessibilityIdentifier("pitch-card-games")
+      if let modes = PitchCardWords.modes(p) { Text(modes).helperText().accessibilityIdentifier("pitch-card-modes") }
       if isFaded {
         VStack(alignment: .leading, spacing: 4) {
           Text(PitchCardWords.fadedTitle).font(displayFont(20)).foregroundStyle(Color.woodInk)
@@ -197,9 +179,9 @@ struct PitchCardSheet: View {
     if p.mine, !isFaded { ownerBand(p) }
   }
 
-  /// "Beach · Nearby · 🔒 PIN"
+  /// "Nearby · 🔒 PIN"
   private func lineText(_ p: PitchRecord) -> Text {
-    var t = Text(PitchCardWords.line(p, sceneName: sceneName(p.scene)))
+    var t = Text(PitchCardWords.line(p))
     if p.pin {
       t = Text("\(t) · \(Image(systemName: "lock.fill")) \(PitchCardWords.pin)")
     }
@@ -286,27 +268,11 @@ struct PitchCardSheet: View {
     .accessibilityIdentifier(on ? "pitch-card-following" : "pitch-card-not-following")
   }
 
-  // The owner's wood band: the scene with CHANGE SCENE, the PIN, what is fixed, PULL UP
+  // The owner's wood band: the PIN, what is fixed, PULL UP
   // STAKES
   private func ownerBand(_ p: PitchRecord) -> some View {
     VStack(alignment: .leading, spacing: 10) {
       Text(PitchCardWords.yours).font(bodyFont(16, .bold)).foregroundStyle(Color.woodInk)
-      if !p.quick, p.made != nil, let scene = sceneName(p.scene), sceneRow != nil {
-        HStack(alignment: .top, spacing: 12) {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(PitchCardWords.scene(scene)).font(bodyFont(16, .bold))
-            Text(PitchCardWords.sceneNote).font(bodyFont(14)).foregroundStyle(Color.woodMuted).fixedSize(horizontal: false, vertical: true)
-            if !sceneSaid.isEmpty {
-              Text(sceneSaid).font(bodyFont(14, .semibold)).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("pitch-card-scene-said")
-            }
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          Button { picking = true } label: { Text(PitchCardWords.changeScene) }
-            .buttonStyle(WoodButton(side: 10))
-            .accessibilityIdentifier("pitch-card-scene")
-        }
-      }
       if let digits = p.pinCode {
         VStack(alignment: .leading, spacing: 2) {
           Text(PitchCardWords.pinDigits(digits)).font(bodyFont(16, .bold))
@@ -427,19 +393,6 @@ struct PitchCardSheet: View {
       follows = on
     } catch {
       followSaid = PitchCardWords.followRefused((error as? PitchError)?.code)
-    }
-  }
-
-  private func setScene(_ scene: String) async {
-    guard let p else { return }
-    sceneSaid = ""
-    do {
-      let got = try await model.account.api.setScene(code: p.code, scene: scene)
-      self.p = got.map { r in r.code.isEmpty ? p : r } ?? p.withScene(scene)
-      if self.p?.scene != scene { self.p = self.p?.withScene(scene) }
-      sceneSaid = PitchCardWords.sceneChanged(sceneName(scene) ?? scene)
-    } catch {
-      sceneSaid = (error as? PitchError)?.code == "not-owner" ? PitchCardWords.sceneNotOwner : PitchCardWords.sceneFailed
     }
   }
 

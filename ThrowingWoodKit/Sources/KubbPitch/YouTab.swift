@@ -137,6 +137,8 @@ public enum SettingsTabWords {
   public static var `throw`: String { gameText("Throw", sense: "heading") }
   public static var signedInAs: String { gameText("Signed in as") }
   public static var newsletter: String { gameText("Newsletter") }
+  public static var hideBackyard: String { gameText("Hide my Backyard") }
+  public static var hideBackyardNote: String { gameText("When it is hidden, only people with the link can come.") }
   public static var download: String { gameText("Download my data") }
   public static var signOut: String { gameText("SIGN OUT") }
   public static var everywhere: String { gameText("EVERYWHERE") }

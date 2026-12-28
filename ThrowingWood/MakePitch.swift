@@ -3,27 +3,49 @@ import KubbPitch
 import KubbRenderer
 import SwiftUI
 
-/// Making a pitch (3.0, the pitch record; the web's src/ui/make-pitch.js and pitch.js
-/// `showRecordCard`; the card is the web's, part for part: the nine scenes flat, the name
-/// "(you can skip it)", who can find it as one bar, the PIN Off or On with four boxes):
-/// START A PITCH, while accounts and `social.pitches` are on and the
-/// newest engine fixes a pitch's own fields, opens this card before any join. Its scene,
-/// name, who can find it and PIN are asked once and stay with the pitch; the api makes it
-/// (`POST pitches`) and its code is joined. A guest makes a Quick Pitch (Invite only, no
-/// place, no PIN, ending a day after everyone leaves), or signs in here for a lasting one.
-/// Nothing is spun (web #408; Jamie, 2026-12-10: "the pitches should either be known by
-/// their tag, or a name given to them. Never the name generator."): a lasting pitch's
-/// maker may type a name while `social.typedNames` is on, or leave it empty, and the pitch
-/// goes by its tag. A Quick Pitch has no name.
+/// Making a pitch (the web's src/ui/make-pitch.ts and src/net/pitch-making.ts): NEW PITCH
+/// opens this card before any join, whatever game is picked on Home. A pitch is where people
+/// play, never what (Jamie, 2026-12-27), so it asks for no scene: a name ("you can skip it"),
+/// who can find it, and a PIN, asked once and set for good. The api makes it (`POST pitches`)
+/// and its code is joined; the game picked on Home is then the first one played there.
+/// Making one needs an account (Jamie, 2026-12-27: "hosting requiring an account is a good
+/// thing"): a guest is asked to sign in here, and friends still join without one.
+/// Nothing is spun (web #408): a pitch goes by the name its maker typed while
+/// `social.typedNames` is on, or else by its tag.
 extension GameModel {
   /// START A PITCH: the making card where the record makes pitches, else a pitch as before.
-  func startPitch() {
+  func startPitch(friend: Bool = false) {
     if recordMaking {
-      making = MakingState(scene: lastPitchScene)
+      making = MakingState(friend: friend)
       makingReturn = screen
       screen = .makePitch
     } else {
       enter(.fresh(), create: true)
+    }
+  }
+
+  /// The games of the mode picked on Home, by id: what somebody who just came as host plays.
+  var pickedGames: [String] {
+    let picked = homeMode.shown(in: HomeModes.list(access: modes, player: account.player)).id
+    return ([HomeMode.kubb] + modes.games()).filter { (PitchGame($0)?.variant ?? HomeMode.kubb) == picked }
+  }
+  /// The new pitch's or the Backyard's host is in its lobby: it plays the mode they came for,
+  /// whatever was played there last, and the link is at hand to send. Once, and only while
+  /// nobody plays there; anybody else follows the pitch (the web's `pickOnComing`).
+  func arrive(_ pitch: OnlinePitch) {
+    guard let coming, pitch.pitch.isJoined else { return }
+    if pitch.stage == .match || (!pitch.isHost && pitch.members.contains { !$0.you && $0.connected }) {
+      self.coming = nil
+      return
+    }
+    guard pitch.stage == .lobby, pitch.mayMove else { return }
+    self.coming = nil
+    if coming.invite, !pitch.members.contains(where: { !$0.you && $0.connected }) { inviting = true }
+    guard let first = coming.games.first else { return }
+    if coming.games.count > 1 {
+      gamesToPick = coming.games
+    } else if first != pitch.pitch.plays.id {
+      Task { await takeGroup(first) }
     }
   }
 
@@ -40,11 +62,6 @@ extension GameModel {
   static let newestOptions: SoloOptions? = newestEngine.flatMap { try? SoloOptions(engine: $0) }
   private static let newestFixesPitch: Bool = newestEngine.map { PitchController.fixesPitch($0) } ?? false
 
-  /// The scene this maker picked last (the lobby's kept options'), Park when none.
-  var lastPitchScene: String {
-    SceneID.shown(OnlinePitch.lastScene())
-  }
-
   /// CANCEL: back where START A PITCH was pressed.
   func cancelMaking() {
     making = nil
@@ -60,19 +77,19 @@ extension GameModel {
     // (the pitch stays the maker's, in their pitches)
     guard let open, self.making === open, screen == .makePitch else { return }
     guard let link = PitchLink(record.code) else { throw PitchError("make-failed") }
-    // the scene this maker picks first next time
-    OnlinePitch.keepScene(making.scene)
     self.making = nil
     enter(
       link, create: true, made: PitchMade(record: record, making: making),
-      madePin: making.quick ? nil : making.pin)
+      madePin: making.pin)
+    coming = Coming(games: pickedGames)
   }
 }
 
 /// The card's choices while it is open (kept on the model, so a sign-in in the middle
 /// comes back to them).
 @Observable @MainActor final class MakingState {
-  var scene: String
+  /// PLAY A FRIEND by somebody with no Backyard: a guest hears what signing in gives them.
+  let friend: Bool
   var mode: PitchVisibility = .invite
   /// The PIN's bar: Off, or On and four boxes (the web's `pinOn`).
   var pinOn = false
@@ -80,7 +97,7 @@ extension GameModel {
   var point: PitchPoint?
   /// (3.0, `social.typedNames`) a lasting pitch's typed name: empty is none.
   var typed: TypedNameModel?
-  init(scene: String) { self.scene = scene }
+  init(friend: Bool = false) { self.friend = friend }
 }
 
 struct MakePitchCard: View {
@@ -96,22 +113,21 @@ struct MakePitchCard: View {
   @FocusState private var typingPin: Bool
 
   private var signedIn: Bool { model.account.signedIn }
-  private var quick: Bool { !signedIn }
   // the newest engine's, never the solo session's (a kept 1.13 match runs on the older)
   private var engine: Engine? { GameModel.newestEngine }
-  private var sceneRow: MatchOption? {
-    GameModel.newestOptions?.cardRows([:]).first { $0.id == "scene" }
-  }
-
   var body: some View {
     CardScreen(width: 520) {
       VStack(alignment: .leading, spacing: 12) {
-        Text(MakeWords.title).cardTitle()
-        Text(MakeWords.lead).helperText()
-        Rule()
-        sceneStep
-        Rule()
-        if quick { quickStep } else { lastingSteps }
+        if signedIn {
+          Text(MakeWords.title).cardTitle()
+          Text(MakeWords.lead).helperText()
+          nameStep
+          Rule()
+          lastingSteps
+        } else {
+          Text(state.friend ? FriendWords.title : MakeWords.title).cardTitle()
+          Text(state.friend ? FriendWords.text : MakeWords.guest).helperText()
+        }
         if !said.isEmpty {
           Text(said).font(bodyFont(15, .bold)).fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("make-pitch-said")
@@ -122,39 +138,22 @@ struct MakePitchCard: View {
         QuietButton(MakeWords.cancel) { model.cancelMaking() }
           .accessibilityIdentifier("make-pitch-cancel")
       } trailing: {
-        Button(action: make) {
-          Text(busy ? MakeWords.making : quick ? MakeWords.quickGo : MakeWords.make).frame(minWidth: 160)
+        Button { if signedIn { make() } else { signIn() } } label: {
+          Text(!signedIn ? MakeWords.signIn : busy ? MakeWords.making : MakeWords.make).frame(minWidth: 160)
         }
         .buttonStyle(WoodButton(accent: true))
-        .disabled(busy || (state.mode == .nearby && quick))
-        .accessibilityIdentifier("make-pitch-go")
+        .disabled(busy)
+        .accessibilityIdentifier(signedIn ? "make-pitch-go" : "make-pitch-sign-in")
       }
     }
     .onAppear { readyTyped() }
   }
 
-  // MARK: - The scene and its name
+  // MARK: - Its name
 
-  @ViewBuilder private var sceneStep: some View {
-    Text(MakeWords.scene).labelStyle().accessibilityAddTraits(.isHeader)
-    if let row = sceneRow, let scenery = model.offline?.scene.scenery {
-      let value = Binding(
-        get: { state.scene },
-        set: { v in
-          guard v != state.scene else { return }
-          state.scene = v
-        })
-      // the nine flat, three by three, and the picked scene's line with its group in it
-      SceneTiles(scenery: scenery, row: row, value: value)
-        .accessibilityIdentifier("make-pitch-scene")
-      let name = row.choices.first { $0.first == state.scene }?.last ?? state.scene
-      Text(SceneWords.lineFlat(state.scene, name))
-        .font(bodyFont(15, relativeTo: .body)).foregroundStyle(Color.woodInk)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityIdentifier("make-pitch-scene-line")
-    }
-    // the name: typed, or none (a lasting pitch only, while typing is on)
-    if !quick, let typed = state.typed {
+  @ViewBuilder private var nameStep: some View {
+    // the name: typed, or none (while typing is on)
+    if let typed = state.typed {
       Rule()
       // "NAME (you can skip it)": the label in capitals, the aside as written
       let label = Text(MakeWords.name.uppercased()).font(bodyFont(14, .bold, relativeTo: .subheadline)).tracking(14 * 0.06)
@@ -174,23 +173,26 @@ struct MakePitchCard: View {
     state.typed = TypedNameModel(names: names, kind: .pitch, hint: MakeWords.nameNote)
   }
 
-  // MARK: - A guest's Quick Pitch
+  // MARK: - A guest signs in
 
-  @ViewBuilder private var quickStep: some View {
-    Text(MakeWords.quick).labelStyle().accessibilityAddTraits(.isHeader)
-    Text(MakeWords.quickNote).helperText()
-    Button(MakeWords.signIn) {
-      said = ""
-      Task { @MainActor in
-        if await !model.signIn() { said = MakeWords.notSignedIn }
+  private func signIn() {
+    guard !busy else { return }
+    said = ""
+    busy = true
+    Task { @MainActor in
+      defer { busy = false }
+      guard await model.signIn() else {
+        said = MakeWords.notSignedIn
+        return
       }
+      // they came to play a friend: their Backyard, once they have one, else this card
+      guard state.friend, model.making === state else { return }
+      await model.loadBackyard()
+      if model.ownBackyard != nil, model.making === state { model.inviteToBackyard() }
     }
-    .buttonStyle(WoodButton())
-    .disabled(busy)
-    .accessibilityIdentifier("make-pitch-sign-in")
   }
 
-  // MARK: - A lasting pitch: who can find it, where, its PIN
+  // MARK: - Who can find it, where, its PIN
 
   @ViewBuilder private var lastingSteps: some View {
     Text(MakeWords.mode).labelStyle().foregroundStyle(Color.woodInk).accessibilityAddTraits(.isHeader)
@@ -311,15 +313,11 @@ struct MakePitchCard: View {
     typingPin = false
     // Off sends none; On needs all four numbers
     let pin: String
-    switch MakeWords.pin(on: !quick && state.pinOn, typed: state.pin) {
+    switch MakeWords.pin(on: state.pinOn, typed: state.pin) {
     case .none: pin = ""
     case .pin(let four): pin = four
     case .bad:
       said = MakeWords.badPin
-      return
-    }
-    if state.mode == .nearby && quick {
-      said = PlaceWords.visSignIn
       return
     }
     if state.mode == .nearby && state.point == nil {
@@ -327,11 +325,11 @@ struct MakePitchCard: View {
       return
     }
     // an empty name is none: the pitch goes by its tag
-    let typing = !quick && !(state.typed?.text.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+    let typing = !(state.typed?.text.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
     if typing, let typed = state.typed, !typed.check() { return }
     let making = PitchMaking(
-      name: typing ? state.typed?.clean : nil, scene: state.scene, mode: quick ? .invite : state.mode,
-      pin: pin.isEmpty ? nil : pin, point: state.mode == .nearby ? state.point : nil, quick: quick)
+      name: typing ? state.typed?.clean : nil, mode: state.mode, pin: pin.isEmpty ? nil : pin,
+      point: state.mode == .nearby ? state.point : nil)
     busy = true
     Task { @MainActor in
       defer { busy = false }

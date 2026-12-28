@@ -117,9 +117,6 @@ public enum PitchCardWords {
     }
   }
   public static var yours: String { gameText("You made this pitch") }
-  public static func scene(_ name: String) -> String { gameText("Scene: \(name)") }
-  public static var sceneNote: String { gameText("A new scene starts with the next game.") }
-  public static var changeScene: String { gameText("CHANGE SCENE") }
   public static func pinDigits(_ d: String) -> String { gameText("PIN \(d)") }
   public static var pinNote: String { gameText("Only you see it.") }
   public static var fixed: String {
@@ -142,15 +139,20 @@ public enum PitchCardWords {
   public static var againFailed: String { gameText("Couldn't open it again. Try again.") }
   /// The web's scene words (src/ui/scene-tiles.js `SCENE_TEXT`) for CHANGE SCENE.
   public static func sceneChanged(_ name: String) -> String { gameText("The scene is now \(name). The next game uses it.") }
-  public static var sceneFailed: String { gameText("Couldn't change the scene. Try again.") }
-  public static var sceneNotOwner: String { gameText("Only the player who made this pitch can change its scene.") }
+  public static var sceneFailed: String { gameText("That did not work. Try again in a moment.") }
   /// How many players the card names before SEE ALL.
   public static let cardPlayers = 4
 
   /// "Beach · Nearby" (the web's `pitchLine`): the scene's name and the mode (Quick Pitch
   /// for one), either left out when unknown; the lock and PIN follow it on the card.
-  public static func line(_ p: PitchRecord, sceneName: String?) -> String {
-    [sceneName, p.quick ? quick : p.mode.map(mode)].compactMap { $0 }.joined(separator: " · ")
+  public static func line(_ p: PitchRecord) -> String { p.quick ? quick : p.mode.map(mode) ?? "" }
+  /// "Kubb 12 · Speed Kubb 5", or nil while only Kubb has been, whose count is the
+  /// pitch's own (the web's `pitchModes`).
+  public static func modes(_ p: PitchRecord) -> String? {
+    let played = p.modes.compactMap { m in
+      (m.mode == "kubb" ? gameText("Kubb") : ChipsWords.modeName(m.mode)).map { "\($0) \(m.games)" }
+    }
+    return played.count > 1 || played.count == 1 && !p.modes.contains { $0.mode == "kubb" } ? played.joined(separator: " · ") : nil
   }
   /// "27 games · last one today · 2 on now" (the web's `pitchFacts`): the games, then
   /// "you played 4" in place of the last game when you played there and did not make it,

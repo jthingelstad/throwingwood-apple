@@ -14,7 +14,7 @@ import Testing
   /// (web #408) A pitch goes by its typed name or its tag, never a spun one: the maker
   /// writes only the record's name, and its tag; a Quick Pitch goes by its tag.
   @Test func aMadePitchTakesOnlyTheRecordsNameAndItsTag() throws {
-    let making = PitchMaking(name: "Kelp Cove", scene: "beach", mode: .open)
+    let making = PitchMaking(name: "Kelp Cove", mode: .open)
     let none = try #require(
       PitchRecord.read(try JSONNode.parse(##"{"code":"abcdefghjkmnpq","name":null,"tag":"#K7QM3RXT","quick":true}"##)))
     let made = PitchMade(record: none, making: making)
@@ -41,25 +41,22 @@ import Testing
     #expect(thin.pinCode == nil && thin.mode == nil && thin.open == nil && thin.name == nil)
   }
 
-  /// The web's `pitchBody`: a Quick Pitch is its name and scene; a lasting one its mode, a
-  /// point only when nearby, a PIN only when given.
+  /// The web's `pitchBody`: any game, its name and who can find it; a point only when
+  /// nearby, a PIN only when given.
   @Test func theBodyIsTheWebs() throws {
     let point = try #require(PitchPoint(lat: 44.99, lon: -93.27))
     #expect(
-      PitchMaking(name: "Kelp Cove", scene: "beach", mode: .nearby, pin: "4071", point: point, quick: true).body.json.text
-        == #"{"name":"Kelp Cove","scene":"beach","quick":true}"#)
+      PitchMaking(name: "Kelp Cove", mode: .open, pin: nil, point: point).body.json.text
+        == #"{"any":true,"name":"Kelp Cove","mode":"open"}"#)
     #expect(
-      PitchMaking(name: "Kelp Cove", scene: "beach", mode: .open, pin: nil, point: point).body.json.text
-        == #"{"name":"Kelp Cove","scene":"beach","mode":"open"}"#)
-    #expect(
-      PitchMaking(name: nil, scene: "night", mode: .nearby, pin: "4071", point: point).body.json.text
-        == #"{"name":null,"scene":"night","mode":"nearby","point":{"lat":44.99,"lon":-93.27},"pin":"4071"}"#)
+      PitchMaking(name: nil, mode: .nearby, pin: "4071", point: point).body.json.text
+        == #"{"any":true,"name":null,"mode":"nearby","point":{"lat":44.99,"lon":-93.27},"pin":"4071"}"#)
   }
 
   /// The card's words are the web's `MAKE_WORDS` (src/ui/make-pitch.js).
   @Test func theCardsWordsAreTheWebs() {
     #expect(MakeWords.title == "Make your pitch")
-    #expect(MakeWords.lead == "Who can find it and the PIN are set for good. The scene can change later.")
+    #expect(MakeWords.lead == "Who can find it and the PIN are set for good. You pick the game when you are there.")
     #expect(MakeWords.skip == "(you can skip it)" && MakeWords.namePlaceholder == "Like Lakeside Lawn")
     #expect(MakeWords.nameNote == "Leave it empty and the pitch goes by its tag. We check every name is kind.")
     #expect(PitchVisibility.allCases.map(MakeWords.modeWords) == ["Invite", "Open", "Nearby"])
@@ -70,7 +67,7 @@ import Testing
     #expect(MakeWords.pinNote == "Anyone new needs the link and the PIN to play or watch, like a lock on the gate.")
     #expect(MakeWords.badPin == "A PIN is four numbers. Or turn it off.")
     #expect(MakeWords.said(PitchError("bad-pin")) == MakeWords.badPin)
-    #expect(MakeWords.make == "MAKE THE PITCH" && MakeWords.quickGo == "START A QUICK PITCH")
+    #expect(MakeWords.make == "MAKE THE PITCH")
   }
 
   /// The PIN's bar: Off sends none whatever was typed; On needs all four numbers.
@@ -112,7 +109,7 @@ import Testing
       body: #"{"pitches":[{"code":"abcdefghjkmnpq","name":"Kelp Cove","played":true,"followed":false,"mine":true,"plays":4},{"code":"BAD"}]}"#)
     fake.answers["DELETE /api/pitch/abcdefghjkmnpq"] = .init(status: 204, body: "")
     let api = AccountAPI(base: base, appVersion: "3.0.0", session: MemoryAccountSession(), fetch: fake.fetch)
-    let made = try await api.makePitch(PitchMaking(name: "Kelp Cove", scene: "beach", mode: .open))
+    let made = try await api.makePitch(PitchMaking(name: "Kelp Cove", mode: .open))
     #expect(made.code == "abcdefghjkmnpq" && fake.requests[0].httpMethod == "POST")
     #expect(try fake.body(0)["mode"]?.string == "open")
     #expect(try await api.pitchRecord(code: "abcdefghjkmnpq")?.name == "Kelp Cove")

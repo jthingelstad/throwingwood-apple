@@ -126,6 +126,24 @@ import Testing
     "GET /account/games": { e in
       decoded(try await e.api.games(cursor: nil).games.count == count(e.answer, "games"))
     },
+    "GET /account/home": { e in
+      var modes = false
+      e.api.homeModes = { modes = ModeAccess.PublicList.validated(Data($0.raw.text.utf8)) != nil }
+      let account = try await e.api.home()
+      guard modes else { return "no modes" }
+      guard account != nil else { return "nil" }
+      let backyard = try await e.api.backyard()
+      let chips = try await ChipsCalls(send: e.api.keptSend()).mine(every: true)
+      let games = try await e.api.games().games
+      return decoded(
+        backyard?.code == e.answer["backyard"]?["code"]?.string
+          && chips?.balance == e.answer["chips"]?["balance"]?.int
+          && games.count == count(e.answer["games"]?["kubb"], "games"))
+    },
+    "POST /account/games/match": { e in
+      try await e.api.matchGame("baseball", [("pitch", .string("aaaaaaaa")), ("n", .int(1))]) == nil ? "nil" : "decoded"
+    },
+    "PUT /account/backyard": { e in decoded(try await e.api.hideBackyard(true)?.hidden == true) },
     "GET /account/news": { e in
       guard let news = try await NewsCalls(send: e.send).mine() else { return "nil" }
       return decoded(news.gifts.count == count(e.answer, "news"))
@@ -226,7 +244,7 @@ import Testing
     "POST /game": { e in try await e.pitch.recordGame(JSONText(#"{"mode":"solo"}"#), engine: "3.3.0"); return "decoded" },
     "POST /pitch/{code}/open-again": { e in try await e.api.openAgain(code: e.code) == nil ? "nil" : "decoded" },
     "POST /pitches": { e in
-      decoded(try await e.api.makePitch(PitchMaking(name: nil, scene: "day")).code.isEmpty == false)
+      decoded(try await e.api.makePitch(PitchMaking(name: nil)).code.isEmpty == false)
     },
     "POST /report": { e in try await e.pitch.report(JSONText(#"{"kind":"feedback"}"#)); return "decoded" },
     "POST /share": { e in
@@ -246,7 +264,6 @@ import Testing
         code: e.code, name: "Lake", scene: "beach", point: PitchPoint(lat: 45, lon: -93.3)!, listed: true, proof: "proof")
       return place == nil ? "nil" : "decoded"
     },
-    "PUT /pitch/{code}/scene": { e in try await e.api.setScene(code: e.code, scene: "beach") == nil ? "nil" : "decoded" },
   ]
 
   /// Routes the app calls whose flow keeps state the recorded world cannot give (an Apple
@@ -280,6 +297,7 @@ import Testing
     "POST /account/steam/pair/start": "the Steam desktop's",
     "POST /account/tv": "no display signs in since 4.0; the Apple TV apps before it do",
     "POST /account/tv/poll": "the same",
+    "PUT /pitch/{code}/scene": "a scene goes with the game its host picks, on the pitch; the apps before 4.0.1 call it",
     "POST /account/tv/confirm": "a phone confirms a TV's code on the web's /tv page; the app has no confirm screen",
     "POST /push": "the pitch server's call to the api",
     "POST /reel": "retired: the apps make no reels since 3.0",
@@ -289,7 +307,9 @@ import Testing
   /// the answer's `error` otherwise, each with why.
   static let expected: [String: String] = [
     // me() reads signed out as no account
-    "account-signed-out": "nil", "account-signed-out-after": "nil",
+    "account-signed-out": "nil", "account-signed-out-after": "nil", "account-home-signed-out": "nil",
+    // a match the api has not kept yet
+    "account-games-match-none": "nil",
     // the make card says a refusal in its own words (MakeWords.error)
     "pitches-make-signed-out": "make-signed-out", "pitches-make-bad-scene": "make-failed",
     // a code that is not one asks nothing, and a pitch with no record is none

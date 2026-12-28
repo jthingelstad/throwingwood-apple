@@ -1,6 +1,6 @@
 {
-  "commit": "64334e67558e16fbd4423de8d7059b740f334f96",
-  "sha256": "53036bead35a7dcdb583d7689c52e80af3f09ea0a342696658cb7ac12a5ba3e1",
+  "commit": "a045ba037a4f234ea20c5e19d8a2651980adf41e",
+  "sha256": "5e779d43e40cf881753e43ea469abe2fafb1d09c7196bd91bb10b42a08616b24",
   "places": {
     "ballpark": {
       "sky": {
@@ -86,7 +86,11 @@
         "#12a5a0",
         "#e64f9c",
         "#8a5a3c",
-        "#64748b"
+        "#64748b",
+        "#7dd3fc",
+        "#d8b4fe",
+        "#fda4af",
+        "#1e3a8a"
       ],
       "full": "#d8321f",
       "nearly": "#f2a51a"

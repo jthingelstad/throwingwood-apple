@@ -156,10 +156,9 @@ struct ModeEntry: Identifiable {
   /// This match's row, once the server has kept it: asked for alone, never by pages of
   /// every game (API.md "What one match paid").
   private func row(_ match: [(String, JS)]) async -> ModeEntry? {
-    let body = JS.object([("variant", .string(launch.variant))] + match)
     guard signed, let api = launch.client,
-      let raw = try? await api.send("account/games/match", method: "POST", body: body), signed else { return nil }
-    return raw["game"].flatMap { ModeEntry($0, variant: launch.variant) }
+      let game = try? await api.matchGame(launch.variant, match), signed else { return nil }
+    return ModeEntry(game, variant: launch.variant)
   }
 
   func receipt(

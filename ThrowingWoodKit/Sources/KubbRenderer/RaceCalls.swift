@@ -18,6 +18,8 @@ struct RaceCalls: Equatable {
   private struct Seen: Equatable { var open, done: Bool }
   private var seen: [String: Seen] = [:]
   private var count = 0
+  /// Of a crowd, only the first king open is news.
+  private var opened = false
 
   /// The calls new in `race` at `ms` since GO. What was already so when a race is first
   /// seen is not news, and a lane's wood does its work before it is told (`known`).
@@ -42,7 +44,8 @@ struct RaceCalls: Equatable {
       } else if !was.done, lane.out == "early" {
         call(.early, [mine ? gameText("Early king") : gameText("\(who) toppled the king early")], mine ? 1600 : 2000)
       } else if !was.open, lane.kingOpen, !lane.done {
-        call(.open, [mine ? gameText("King's open") : gameText("\(who)'s king is open")], mine ? 1000 : 1800)
+        if mine || !race.crowd || !opened { call(.open, [mine ? gameText("King's open") : gameText("\(who)'s king is open")], mine ? 1000 : 1800) }
+        opened = true
       }
       was.open = lane.kingOpen
       was.done = lane.done

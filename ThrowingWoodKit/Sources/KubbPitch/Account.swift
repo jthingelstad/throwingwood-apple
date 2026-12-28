@@ -333,6 +333,21 @@ public enum AccountCookie {
   /// iPad and Vision Pro do; the Apple TV's session is apart (DisplayAccount turns it off).
   public var inUse = true
   public static let inUseHeader = "x-throwing-wood-active"
+  /// Told the game modes a Home call answered (`home()`).
+  public var homeModes: (@MainActor (JSONNode) -> Void)?
+  /// The gifts the last Home call named, until they are taken (`takeNews`).
+  var news: GiftNews?
+
+  /// Never URLSession's own cookie jar: the session is the Keychain's alone. One for all
+  /// the calls, so they share a connection.
+  private nonisolated static let calls: URLSession = {
+    let config = URLSessionConfiguration.ephemeral
+    config.httpCookieStorage = nil
+    config.httpShouldSetCookies = false
+    config.httpCookieAcceptPolicy = .never
+    config.urlCache = nil
+    return URLSession(configuration: config)
+  }()
 
   public init(
     base: URL, appVersion: String, session: any AccountSessionStore, kept: KeptAnswers? = nil, fetch: Fetch? = nil
@@ -341,16 +356,7 @@ public enum AccountCookie {
     self.appVersion = appVersion
     self.session = session
     self.kept = kept ?? KeptAnswers()
-    self.fetch =
-      fetch ?? { request in
-        // never URLSession's own cookie jar: the session is the Keychain's alone
-        let config = URLSessionConfiguration.ephemeral
-        config.httpCookieStorage = nil
-        config.httpShouldSetCookies = false
-        config.httpCookieAcceptPolicy = .never
-        config.urlCache = nil
-        return try await URLSession(configuration: config).data(for: request)
-      }
+    self.fetch = fetch ?? { try await Self.calls.data(for: $0) }
   }
 
   /// The device holds a session (it may have ended on the server: `me()` says).
@@ -491,11 +497,14 @@ public enum AccountCookie {
 
   /// A read a tab opens on, through the kept answers (KeptAnswers): the kept answer at
   /// once when there is one, asked again behind it when stale; `onFresh` hears that a
-  /// newer one is kept (read again to have it). `wait`: always the api's answer.
+  /// newer one is kept (read again to have it). `wait`: always the api's answer. `young`:
+  /// only a kept answer that is not stale, else the api's.
   public func keptRead(
-    _ path: String, query: [URLQueryItem] = [], wait: Bool = false, onFresh: (@MainActor () -> Void)? = nil
+    _ path: String, query: [URLQueryItem] = [], wait: Bool = false, young: Bool = false,
+    onFresh: (@MainActor () -> Void)? = nil
   ) async throws -> JSONNode {
-    try await kept.read(path, wait: wait, onFresh: onFresh) { [self] in try await self.send(path, query: query) }
+    let wait = wait || (young && !kept.young(path))
+    return try await kept.read(path, wait: wait, onFresh: onFresh) { [self] in try await self.send(path, query: query) }
   }
 
   /// The account's door as Watch, Badges, Chips and Emotes take it, with the reads a tab
@@ -810,6 +819,10 @@ public struct MemberCard: Equatable, Sendable {
   public var withYou: Int = 0
   /// From `tag/<TAG>` only (3.0): their most used emotes, as the api gave them.
   public var emotes: [EmoteCount] = []
+  /// From `tag/<TAG>` only: their Backyard's code, unless they hide it, and whether they
+  /// are in the game now.
+  public var backyard: String? = nil
+  public var backyardHere = false
   /// "Bemidji, MN": the city as a profile line says it (the web's `cityWords`).
   public var cityLine: String? {
     guard let city else { return nil }

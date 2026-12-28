@@ -59,6 +59,7 @@ extension GameModel {
     #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)
       if let review = GiftReview.news() { return review }
     #endif
+    if let told = account.api.takeNews() { return told }
     return (try? await NewsCalls(send: account.api.sendCall).mine()) ?? nil
   }
 

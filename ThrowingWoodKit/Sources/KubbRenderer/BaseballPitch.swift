@@ -53,11 +53,16 @@ import Observation
     }
   }
 
+  /// The pitch is the app's own, with one lobby for every game: this only plays the match
+  /// on it. It never leaves, closes or listens for the app, and never starts a match.
+  let adopted: Bool
+
   init(
-    online: OnlinePitch, accountID: String?, lag: TimeInterval, defaults: UserDefaults
+    online: OnlinePitch, accountID: String?, lag: TimeInterval, defaults: UserDefaults, adopted: Bool = false
   ) throws {
     self.online = online
     self.accountID = accountID
+    self.adopted = adopted
     guest = online.emotes.cards?.current() == nil
     hand = try HandGame(appVersion: online.appVersion, defaults: defaults,
                         directory: .temporaryDirectory, lag: lag, online: online)
@@ -231,8 +236,8 @@ import Observation
     }
   }
 
-  /// Kubb 99: up to eight people, a lane each, and computers in the rest.
-  nonisolated static let places = 8
+  /// Kubb 99: up to twelve people, a lane each, and computers in the rest.
+  nonisolated static let places = 12
   var many: Bool { online.pitch.plays.isMany }
   /// Its people in the order of their lanes: A1, B1, A2, B2, as the engine's line-up has them.
   var racers: [PitchMember] {
@@ -316,13 +321,6 @@ import Observation
     defer { starting = false }
     refused = false
     refusal = nil
-    if many {
-      // a place somebody left goes to a computer: only the people here race
-      for _ in 0..<3 where online.stage == .lobby && racers.contains(where: { !$0.connected }) {
-        let here = online.members.filter(\.connected).map { JS.string($0.id) }
-        _ = try await online.controller.reduce("pruneTeams", fields: [("present", .array(here))])
-      }
-    }
     // an error the pitch gives no words for is still said: START never does nothing
     var landed = false
     do {
@@ -390,22 +388,26 @@ import Observation
     guard ready, !online.observing, online.board.need?.kind == "over" else { throw PitchError("not-over") }
     // a race of eight goes back to its lobby, where others may come in: its host starts it
     guard !many || online.isHost else { throw PitchError("not-host") }
-    try await online.playAgain(again && !many)
+    // straight into the next one, unless somebody here has no place in the race: the lobby
+    // is where they take one
+    let waiting = online.isRace && online.members.contains { $0.connected && !$0.observing && $0.side == nil }
+    try await online.playAgain(again && !many && !waiting)
   }
 
   func background() {
     try? hand.interrupt()
+    if adopted { return }
     online.background()
   }
   /// As Kubb's: the socket first, and it goes on trying by itself. A card gone old
   /// meanwhile is renewed when the pitch asks for one (`PitchClient.renewCard`).
   func foreground() {
-    guard !closed else { return }
+    guard !closed, !adopted else { return }
     online.foreground()
   }
   func close() {
     closed = true
     try? hand.interrupt()
-    online.close()
+    if !adopted { online.close() }
   }
 }

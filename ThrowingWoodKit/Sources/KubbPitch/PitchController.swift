@@ -710,6 +710,34 @@ import KubbEngine
       return value.isNull ? nil : value.raw
     } != nil
   }
+  /// The host's pick of what is played here next, between matches: everyone keeps their
+  /// seat. A match that just ended is left for the lobby in the same write (the web's
+  /// `playNext`, src/net/pitch.ts). False when nothing changed.
+  public func playNext(_ game: PitchGame, win: String?) async throws -> Bool {
+    // within a mode the engine reads no game as the one played now: the first is named
+    var pick: [(String, JS)] = [("variant", .string(game.variant ?? "kubb"))]
+    if game.variant == "speed" { pick.append(("game", .string(game.game ?? PitchGame.first))) }
+    return try await next(pick, win: win)
+  }
+  /// The host's other scene for what is played here, between matches.
+  public func playScene(_ id: String) async throws -> Bool { try await next([("scene", .string(id))], win: nil) }
+  private func next(_ pick: [(String, JS)], win: String?) async throws -> Bool {
+    guard !observing, pitch.isHost else { throw PitchError("not-host") }
+    return try await pitch.update { [self] doc in
+      guard pitch.isHost else { return nil }
+      var lobby = doc
+      if try Self.started(doc) {
+        guard let n = try JSONNode.parse(doc)["n"]?.int else { return nil }
+        var args: [(String, JS)] = [("doc", .raw(doc)), ("n", .int(n))]
+        if let win { args.append(("win", .string(win))) }
+        let left = try Self.pitchCall(engines.newest, "backToLobby", args)
+        guard !left.isNull else { return nil }
+        lobby = left.raw
+      }
+      let next = try Self.pitchCall(engines.newest, "setGame", [("doc", .raw(lobby)), ("game", .object(pick))])
+      return next.isNull ? nil : next.raw
+    } != nil
+  }
   /// The host takes a member off the pitch (the pitch protocol's revision 2, `kick`): it
   /// is closed and refused for the pitch's life. Never itself, never as an observer.
   @discardableResult public func kick(_ member: String) -> Bool {
@@ -731,12 +759,6 @@ import KubbEngine
         engine, "joinTeam", [("doc", .raw(doc)), ("id", .string(id)), ("side", .string(side))])
       return value.isNull ? nil : value.raw
     } != nil
-  }
-  /// Ask the pitch to read its record again now (PROTOCOL.md section 5, `record`, server
-  /// 32): the owner's client, after changing the scene, so the lobby takes it at once.
-  @discardableResult public func askRecord() -> Bool {
-    guard !observing else { return false }
-    return pitch.send("record")
   }
 
   // MARK: - Computer seats (engine 0.17, docs/PITCH.md "Computer seats"; the web's pitch.js)

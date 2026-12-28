@@ -365,11 +365,10 @@ import SwiftUI
 
   /// The pitch this display opens on, made by the api (`POST pitches` with `quick: true`,
   /// no sign-in): no name (web #408), so it goes by its tag.
-  private func makeQuick(scene: String) async throws -> (PitchLink, PitchMade) {
-    let making = PitchMaking(name: nil, scene: scene, quick: true)
-    let record = try await api.makePitch(making)
+  private func makeOwn(scene: String) async throws -> (PitchLink, PitchMade) {
+    let record = try await api.makeScreenPitch()
     guard let link = PitchLink(record.code) else { throw PitchError("make-failed") }
-    return (link, PitchMade(record: record, making: making))
+    return (link, PitchMade(scene: record.scene ?? scene, open: false, name: record.name, tag: record.tag, quick: true))
   }
 
   private(set) var groupWatcher: PitchMove.Watcher?
@@ -854,7 +853,7 @@ import SwiftUI
     kioskScene = scene
     kioskMaking = Task { [weak self] in
       do {
-        guard let (link, made) = try await self?.makeQuick(scene: scene) else { return }
+        guard let (link, made) = try await self?.makeOwn(scene: scene) else { return }
         guard let self, !Task.isCancelled else { return }
         self.kioskMaking = nil
         let game = try self.watch(link, made: made)

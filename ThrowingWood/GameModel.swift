@@ -255,12 +255,23 @@ import UIKit
   /// when it is an open one: Games stands in Pitches' place then (HomeShell keeps it).
   let modeGames = ModeGames()
   var gamesMode: String?
+  /// The player's own Backyard, their registered pitch; nil signed out or without a card.
+  var ownBackyard: OwnBackyard?
+  /// What the host of a pitch just opened came to play there, and whether to invite somebody.
+  struct Coming { let games: [String]; var invite = false }
+  var coming: Coming?
+  /// The lobby opens the link to send, once.
+  var inviting = false
+  /// The games to choose from where the mode picked has several (Speed); empty when none waits.
+  var gamesToPick: [String] = []
+  @ObservationIgnored var backyardPlayer: String?
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
     before: { HandMilestones.shared.played })
   var linkTask: Task<Void, Never>?
   var otherGameOpen = false
   private(set) var takingGroup = false
+  private var modeCloses: Task<Void, Never>?
   private(set) var waitingForGroup = false
 
   /// Everyone who was on the pitch may follow an invitation. Only its
@@ -268,17 +279,23 @@ import UIKit
   var groupGames: [String] {
     _ = onlineRevision
     guard let pitch = online, pitch.mayMove, !update.blocksOnline else { return [] }
-    return modes.games()
+    return modes.games(from: pitch.pitch.plays.id)
   }
 
   /// Takes everyone there; what went wrong, or nil.
   func takeGroup(_ id: String) async -> String? {
+    gamesToPick = []
     guard let source = online, !takingGroup, groupGames.contains(id) else { return nil }
     let owner = account.account?.id
     takingGroup = true
     linkTask?.cancel()
     defer { if online === source { takingGroup = false } }
     do {
+      if source.pitch.playsAny, let plays = PitchGame(id) {
+        try await source.playNext(plays)
+        if online === source { otherGameOpen = false }
+        return nil
+      }
       let destination = try await source.move(to: id, api: account.api)
       guard online === source, account.account?.id == owner else { return nil }
       receiveMove(destination)
@@ -316,16 +333,8 @@ import UIKit
     guard !update.blocksOnline else { return }
     linkTask?.cancel()
     if online != nil { leaveOnline() }
-    if let variant = target.variant {
-      screen = .home
-      showMode(variant, link: target.link)
-      modeLaunch?.followingHost = true
-      modeLaunch?.late = target.late
-      modeLaunch?.welcomes = false
-    } else {
-      modeLaunch = nil
-      enter(target.link, create: false, groupTries: target.link.observe ? 11 : 0)
-    }
+    modeLaunch = nil
+    enter(target.link, create: false, groupTries: target.link.observe ? 11 : 0)
     // brought along by the host: no visitor (the web's `broughtHere`)
     welcomeCode = nil
   }
@@ -341,8 +350,16 @@ import UIKit
       link: link, lag: lag) { [weak self] learned, wantsAccount in
         guard let self else { return }
         let back = self.modeLaunch?.signedInTo
+        // a match on this app's own pitch: HOME leaves the pitch, as from Kubb's end card
+        if let pitch = self.modeLaunch?.adopted {
+          let link = pitch.link
+          self.leaveAdopted(pitch)
+          self.homeTab = .play
+          if wantsAccount { Task { if await self.signIn() { self.enter(link, create: false) } } }
+          return
+        }
         self.modeLaunch = nil
-        // HOME is Home, whichever tab the game was opened from; a game looked at again goes back to Games
+        // HOME is Home, whichever tab the game was opened from; a game looked at again goes back to its list
         if replay == nil, again == nil, !learned { self.homeTab = .play }
         if learned { after?() }
         // from a guest's end card, and back to the pitch it was on
@@ -353,13 +370,28 @@ import UIKit
     launch.friend = friend
     launch.welcomes = link?.observe == false && Self.firstVisit
     launch.games = { [weak self] in
-      self?.modeLaunch = nil
-      self?.showTab(.games)
+      guard let self else { return }
+      if let pitch = self.modeLaunch?.adopted { self.leaveAdopted(pitch) }
+      self.modeLaunch = nil
+      self.showTab(.pitches)
+      self.homePath = [.modeGames(id)]
     }
     launch.resume = resume
     launch.replay = replay
     launch.again = again
     modeLaunch = launch
+  }
+
+  /// The mode's own screen, for a match on the pitch this app is on.
+  private func openMatch(_ id: String, on pitch: OnlinePitch) {
+    showMode(id)
+    modeLaunch?.adopted = pitch
+  }
+  private func leaveAdopted(_ pitch: OnlinePitch) {
+    modeLaunch = nil
+    guard online === pitch else { return }
+    leaveOnline()
+    screen = .home
   }
 
   /// How to throw, from the menu of a mode's game: over that game, which waits behind it.
@@ -572,8 +604,7 @@ import UIKit
   }
   private func scene(on screen: Screen) -> String {
     switch screen {
-    case .home, .onlineEntry, .join, .invalidLink, .settings: return "day"
-    case .makePitch: return SceneID.shown(making?.scene)
+    case .home, .onlineEntry, .join, .invalidLink, .settings, .makePitch: return "day"
     case .options:
       return pitch?.options.takesScene == true ? SceneID.shown(selections["scene"]) : "day"
     case .pitch:
@@ -677,6 +708,8 @@ import UIKit
     // and the served badge list (BadgeCheck, BadgeDefs)
     BadgeDefs.check.giveKept()
     defer {
+      // (a Home call answers the modes too)
+      account.api.homeModes = { [weak self] in self?.modes.heard($0) }
       ErrorReporter.shared.isOn = { [weak self] in self?.isOn(.errorReports) ?? true }
       // version 2: a report carries the match's moment and the match, names as placeholders
       ErrorReporter.shared.detail = { [weak self] in self?.errorDetail() ?? ErrorDetail() }
@@ -1021,7 +1054,8 @@ import UIKit
         url: PitchConfiguration.server(from: settings), link: link, create: create,
         name: name, throw: throwLevel, appVersion: Self.version, api: PitchConfiguration.client,
         identities: KeychainPitchIdentities.shared,
-        cards: pitchCards, made: made, madePin: madePin, linkPin: linkPin)
+        // one connection and one lobby for every game played here
+        playsAny: true, cards: pitchCards, made: made, madePin: madePin, linkPin: linkPin)
       pitch.board.handCounts = .shared
       if online != nil { leaveOnline() }
       // the cards are asked for this pitch, as a player or a watcher: a player's keeps
@@ -1070,6 +1104,8 @@ import UIKit
         // a replay plays on, and hears of it when it closes (`closeReplay`)
         if replay != nil { return }
         if !pitch.mayMove { otherGameOpen = false }
+        arrive(pitch)
+        followGame(pitch)
         // As on web, a spectator can arrive before the players. Only a
         // moved watcher waits. Normal empty links keep the No game card.
         if groupTries > 0, pitch.observing, pitch.stage == .noGame, !waitingForGroup {
@@ -1097,8 +1133,11 @@ import UIKit
           // the card stays through a reconnect (the foreground's among them) and a
           // rematch's lobby; a match starting, or the pitch gone, closes it
           if !linkCard.staysOpen(on: pitch.stage, finished: pitch.controller.finishedReplay) {
-            screen = pitch.stage == .match ? .match : .pitch
+            screen = pitch.stage == .match && pitch.pitch.variant == nil ? .match : .pitch
           }
+        } else if pitch.stage == .match, pitch.pitch.variant != nil {
+          // its mode's own screen is over the pitch (followGame)
+          if screen == .match { screen = .pitch }
         } else if pitch.stage == .match {
           countMatchStarted()
           if screen == .pitch { screen = .match }
@@ -1168,11 +1207,8 @@ import UIKit
             await account.settle()
           }
           guard !Task.isCancelled else { return }
-          if online != nil { leaveOnline() }
-          // what was open here is left as by HOME, so the mode's own HOME comes out on Home
-          // and not in the Kubb match behind it; Home offers that match again
-          if screen != .home { home() }
-          showMode(mode, link: link)
+          guard modes.offers(mode) else { notice = gameText("This one is not open yet"); return }
+          joinKubb(link, linkPin: linkPin)
         }
       } catch {
         guard !Task.isCancelled else { return }
@@ -1195,7 +1231,8 @@ import UIKit
     if let online, online.link == link, !(linkPin != nil && online.pinGate != nil) {
       switch online.stage {
       case .connecting, .reconnecting, .lobby, .match:
-        screen = online.stage == .match ? .match : .pitch
+        screen = online.stage == .match && online.pitch.variant == nil ? .match : .pitch
+        followGame(online)
         return
       default: break
       }
@@ -1269,9 +1306,48 @@ import UIKit
     }
     var reviewGone: ReviewGone?
   #endif
+  /// A match of a game mode is played on the mode's own screen, over this pitch; the lobby
+  /// is this one for all of them. Between a match and the next the screen waits a moment,
+  /// so PLAY AGAIN goes straight on.
+  private func followGame(_ pitch: OnlinePitch) {
+    if pitch.stage == .match, let variant = pitch.pitch.variant {
+      modeCloses?.cancel()
+      modeCloses = nil
+      guard modeLaunch?.adopted !== pitch || modeLaunch?.plays != pitch.pitch.plays else { return }
+      openMatch(variant, on: pitch)
+      return
+    }
+    guard modeLaunch?.adopted === pitch else { return }
+    switch pitch.stage {
+    case .connecting, .reconnecting: return
+    case .lobby where pitch.pitch.variant != nil:
+      guard modeCloses == nil else { return }
+      modeCloses = Task { [weak self, weak pitch] in
+        try? await Task.sleep(for: .milliseconds(1200))
+        guard !Task.isCancelled, let self, let pitch, online === pitch else { return }
+        modeCloses = nil
+        if pitch.stage != .match { closeMatch(pitch) }
+      }
+    default:
+      modeCloses?.cancel()
+      modeCloses = nil
+      closeMatch(pitch)
+    }
+  }
+  private func closeMatch(_ pitch: OnlinePitch) {
+    guard modeLaunch?.adopted === pitch else { return }
+    modeLaunch = nil
+    feedback.attach(pitch.board)
+    onlineRevision += 1
+    refresh()
+  }
   func leaveOnline() {
     guard let online else { return }
+    modeCloses?.cancel()
+    modeCloses = nil
+    if modeLaunch?.adopted === online { modeLaunch = nil }
     otherGameOpen = false
+    (coming, inviting, gamesToPick) = (nil, false, [])
     takingGroup = false
     waitingForGroup = false
     online.onMove = nil

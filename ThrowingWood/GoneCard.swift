@@ -155,7 +155,7 @@ private struct GoneRow: View {
     HStack(spacing: 12) {
       Button(action: go) {
         PickRowLayout.of(type).callAsFunction {
-          PitchPicture(model: model, scene: row.scene)
+          PitchPicture(model: model, scene: row.scene, variant: row.variant)
           VStack(alignment: .leading, spacing: 3) {
             if t.isTag {
               TagChip(tag: t.text)

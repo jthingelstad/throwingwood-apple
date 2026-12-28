@@ -107,8 +107,9 @@ enum RaceVerdict: Equatable {
     let lanes = Array(race.lanes.values)
     guard lanes.filter({ !$0.cpu }).count > 1 else { return false }
     if race.many != nil || race.how == "out" { return lanes.allSatisfy { $0.out != nil } }
-    if race.how == "time" { return lanes.allSatisfy { $0.out == nil } }
-    return lanes.allSatisfy { $0.time != nil }
+    // of more than two, those who left or are out decide nothing
+    if race.how == "time" { return lanes.filter { !$0.cpu && $0.out == nil }.count > 1 }
+    return lanes.filter { !$0.cpu && $0.time != nil }.count > 1
   }
 
   /// The card's words in place of the winner; nil where the engine's result stands.
@@ -119,7 +120,7 @@ enum RaceVerdict: Equatable {
     case .held: return (gameText("Checking the finish"), gameText("It was close."))
     case .close(let paid):
       let why = gameText("Closer than the connection can tell apart, so nobody wins.")
-      guard let race, race.many != nil else {
+      guard let race, race.led else {
         return (gameText("Too close to call"), paid ? why + " " + gameText("You are both paid for playing.") : why)
       }
       let place = me.flatMap(race.place).flatMap { $0 > 2 ? $0 : nil }

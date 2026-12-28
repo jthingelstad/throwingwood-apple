@@ -91,7 +91,7 @@ import Testing
     "pitchCard": Table(
       plain: [
         "againFailed": PitchCardWords.againFailed, "back": PitchCardWords.back,
-        "changeScene": PitchCardWords.changeScene, "done": PitchCardWords.done,
+        "done": PitchCardWords.done,
         "fadedText": PitchCardWords.fadedText, "fadedTitle": PitchCardWords.fadedTitle,
         "failed": PitchCardWords.failed, "fixed": PitchCardWords.fixed, "follow": PitchCardWords.follow,
         "followFailed": PitchCardWords.followFailed, "followOff": PitchCardWords.followOff,
@@ -103,7 +103,7 @@ import Testing
         "open": PitchCardWords.open, "openAgain": PitchCardWords.openAgain, "pin": PitchCardWords.pin,
         "pinNote": PitchCardWords.pinNote, "playedHere": PitchCardWords.playedHere,
         "playedNone": PitchCardWords.playedNone, "quick": PitchCardWords.quick,
-        "sceneNote": PitchCardWords.sceneNote, "share": PitchCardWords.share, "shared": YouWords.shared,
+        "share": PitchCardWords.share, "shared": YouWords.shared,
         "sortGames": PitchCardWords.sortGames, "sortLast": PitchCardWords.sortLast,
         "stakes": PitchCardWords.stakes, "stakesDone": PitchCardWords.stakesDone,
         "stakesFailed": PitchCardWords.stakesFailed, "stakesNotOwner": PitchCardWords.stakesNotOwner,
@@ -119,7 +119,6 @@ import Testing
         "playedFacts": { PitchCardWords.playedFacts(players: $0[0].int, games: $0[1].int) },
         "playedTitle": { PitchCardWords.playedTitle($0[0].string) },
         "players": { PitchCardWords.players($0[0].int) },
-        "scene": { PitchCardWords.scene($0[0].string) },
         "seeAll": { PitchCardWords.seeAll($0[0].int) },
         "showMore": { PitchCardWords.showMore($0[0].int) },
         "stakesStays": { PitchCardWords.stakesStays($0[0].int) },
@@ -185,8 +184,8 @@ import Testing
       made: ["takeOff": { TrustWords.takeOff($0[0].string) }]),
     "scene": Table(
       plain: [
-        "cancel": SceneWords.cancel, "change": SceneWords.change, "changeFailed": PitchCardWords.sceneFailed,
-        "changeNotOwner": PitchCardWords.sceneNotOwner, "done": SceneWords.done, "pick": SceneWords.pick,
+        "cancel": SceneWords.cancel, "change": SceneWords.change,
+        "done": SceneWords.done, "pick": SceneWords.pick,
       ],
       made: [
         "changeScene": { SceneWords.changeScene($0[0].string) },

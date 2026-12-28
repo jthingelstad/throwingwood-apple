@@ -224,7 +224,8 @@ public struct ModeGameView: View {
           else if let replay = game.replay { playback(replay) }
           else if other, let room = shell.room, shell.info.canMove { changeGame(room) }
           else if let room = shell.room, room.online.stage != .match {
-            lobby(room)
+            // the app's own lobby opens in this screen's place, or the next match begins
+            if room.adopted { MatchLoading() } else { lobby(room) }
           } else if shell.room?.online.arriving == true {
             MatchLoading()
           } else if let room = shell.room, let prompt = shell.info.prompt, waiting != prompt {
@@ -279,7 +280,14 @@ public struct ModeGameView: View {
       entered = true
       // of Speed's two games, the one that is waiting
       if mode == .kingrace, let game = shell.game, game.kept(.kingrace) == .none, game.kept(.many) != .none { mode = .many }
-      if launch.lesson {
+      if let pitch = launch.adopted {
+        shell.run {
+          let room = try BaseballPitch(online: pitch, accountID: launch.player?.id, lag: shell.lag, defaults: .standard, adopted: true)
+          room.hand.followPitch()
+          if let plays = room.hand.current?.mode { mode = plays }
+          shell.room = room
+        }
+      } else if launch.lesson {
         shell.run { try shell.solo?.begin(.init(mode: .practice, level: level), guide: true) }
       } else if let link = launch.link {
         #if os(tvOS)
@@ -895,6 +903,11 @@ public struct ModeGameView: View {
       await room.online.stayers(to: id == HomeMode.kubb ? nil : id)
     }, move: { id in
       do {
+        if room.adopted {
+          guard destinations.contains(id), let plays = PitchGame(id) else { throw PitchError("variant") }
+          try await room.online.playNext(plays)
+          return nil
+        }
         guard destinations.contains(id), let launch, let api = launch.client,
               let move, still(room) else { throw PitchError("variant") }
         let target = try await room.online.move(to: id == HomeMode.kubb ? nil : id, api: api)
@@ -2311,6 +2324,8 @@ private struct HandInfo: Equatable {
   private func call(_ race: RaceScore, lane: String?, on game: HandGame) {
     let still = game.board.reduceMotion // nothing moves, so the words stay longer
     for call in hears.hear(race, me: lane, at: game.clock.ms) {
+      // (one line of theirs at a time, of more than two)
+      if race.crowd, !call.mine { calls.removeAll { !$0.mine } }
       calls.append(call)
       HandSpeech.post(.init(text: call.words.joined(separator: " "), now: false))
       if call.mine, call.kind == .open { game.board.onFeedback?(PitchFeedback(haptic: .kingOpen)) }
