@@ -15,6 +15,8 @@ import XCTest
     app.launchEnvironment["HOME_MODE"] = mode
     app.launchEnvironment["MODE_SAVES_REVIEW"] = UUID().uuidString
     app.launchEnvironment["MODE_SAVES_BROKEN"] = broken
+    // a session another test left on the device would look for that player's games
+    app.launchEnvironment["REVIEW_SESSION"] = "none"
     app.launchEnvironment["MODE_GAMES_REVIEW"] = games
     if account {
       app.launchEnvironment["REVIEW_ACCOUNT"] = "Pine Otter"
