@@ -47,7 +47,7 @@ extension GameModel {
     } else if first != pitch.pitch.plays.id {
       arriving = true
       Task {
-        await takeGroup(first)
+        if let wrong = await takeGroup(first) { notice = wrong }
         arriving = false
         if online === pitch { fillPlace(pitch) }
       }
