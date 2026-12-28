@@ -42,6 +42,9 @@ enum WholePitch {
     #if os(tvOS)
     return false
     #else
+    #if DEBUG
+    if BoardBench.phone { return false } // the benchmark's phone window: a phone's close camera
+    #endif
     if let chosen { return chosen }
     #if targetEnvironment(macCatalyst)
     return true

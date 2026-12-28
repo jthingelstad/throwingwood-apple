@@ -14,6 +14,10 @@ import UIKit
     let seconds = env["TW_BENCH_SECONDS"].flatMap(Double.init) ?? 20
     let look = env["TW_BENCH_SCENE"] ?? "day"
     if BoardBench.phone { await phoneWindow() }
+    if let folder = env["TW_BENCH_PICTURES"] {
+      // what is on the screen while it plays, for a look at it (never while it is measured)
+      Task { await pictures(to: folder, "\(wanted)-\(look)") }
+    }
     try? await Task.sleep(for: .seconds(2))
     if wanted == "many" {
       model.showMode("speed")
@@ -53,6 +57,19 @@ import UIKit
     default: await BoardBench.measure("game", seconds: seconds)
     }
     exit(0)
+  }
+
+  private static func pictures(to folder: String, _ name: String) async {
+    for n in 0..<40 {
+      try? await Task.sleep(for: .seconds(1))
+      guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { continue }
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 2
+      let data = UIGraphicsImageRenderer(bounds: window.bounds, format: format).pngData { _ in
+        window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+      }
+      try? data.write(to: URL(filePath: folder).appending(path: String(format: "%@-%02d.png", name, n)))
+    }
   }
 
   /// A window the size of an iPhone's screen, upright.
