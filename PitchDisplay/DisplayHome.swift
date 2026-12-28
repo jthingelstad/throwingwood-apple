@@ -99,7 +99,7 @@ struct DisplayStart: View {
         }
         HStack(spacing: 26) {
           #if os(tvOS)
-            DisplayButton(title: KioskWords.playHere, small: true) { model.playing = true }
+            DisplayButton(title: KioskWords.playHere, small: true) { (model.notice, model.playing) = ("", true) }
               .focused($focus, equals: .play)
               .accessibilityIdentifier("tv-play-here")
           #else
