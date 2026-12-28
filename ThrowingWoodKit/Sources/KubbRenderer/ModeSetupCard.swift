@@ -32,7 +32,7 @@ struct ModeSetupCard: View {
   static func games(_ variant: String) -> [Game] {
     variant != "speed" ? [] : [
       Game(mode: .kingrace, id: "kingrace", name: "King Race", line: gameText("First to clear five and the king"), levelKey: "speed"),
-      Game(mode: .many, id: "many", name: "Kubb 99", line: gameText("Last one standing of eight"), levelKey: "speed.many"),
+      Game(mode: .many, id: "many", name: "Kubb 99", line: gameText("Last one standing"), levelKey: "speed.many"),
     ]
   }
 

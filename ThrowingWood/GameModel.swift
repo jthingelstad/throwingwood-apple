@@ -260,10 +260,17 @@ import UIKit
   /// What the host of a pitch just opened came to play there, and whether to invite somebody.
   struct Coming { let games: [String]; var invite = false }
   var coming: Coming?
+  /// The game they came for is being picked (`arrive`).
+  @ObservationIgnored var arriving = false
   /// The lobby opens the link to send, once.
   var inviting = false
   /// The games to choose from where the mode picked has several (Speed); empty when none waits.
-  var gamesToPick: [String] = []
+  var gamesToPick: [String] = [] {
+    didSet {
+      // closed with nothing picked: a place in what is played here
+      if gamesToPick.isEmpty, !oldValue.isEmpty { Task { if let online { fillPlace(online) } } }
+    }
+  }
   @ObservationIgnored var backyardPlayer: String?
   @ObservationIgnored lazy var modes = ModeAccess(api: account.api, returning:
     save.finishedMatch() != nil || OnlineGames.list().contains { $0.end != nil },
@@ -355,16 +362,20 @@ import UIKit
           let link = pitch.link
           self.leaveAdopted(pitch)
           self.homeTab = .play
+          self.homePath = []
           if wantsAccount { Task { if await self.signIn() { self.enter(link, create: false) } } }
           return
         }
         self.modeLaunch = nil
         // HOME is Home, whichever tab the game was opened from; a game looked at again goes back to its list
-        if replay == nil, again == nil, !learned { self.homeTab = .play }
+        if replay == nil, again == nil, !learned { self.homeTab = .play; self.homePath = [] }
         if learned { after?() }
         // from a guest's end card, and back to the pitch it was on
         if wantsAccount {
-          Task { if await self.signIn() || back != nil { self.showMode(id, link: back) } }
+          Task {
+            guard await self.signIn() || back != nil else { return }
+            if let back { self.enter(back, create: false) } else { self.showMode(id) }
+          }
         }
       }
     launch.friend = friend
@@ -375,6 +386,12 @@ import UIKit
       self.modeLaunch = nil
       self.showTab(.pitches)
       self.homePath = [.modeGames(id)]
+    }
+    if !update.blocksOnline {
+      launch.invites = { [weak self] in
+        self?.modeLaunch = nil
+        self?.inviteToBackyard()
+      }
     }
     launch.resume = resume
     launch.replay = replay
@@ -1105,6 +1122,7 @@ import UIKit
         if replay != nil { return }
         if !pitch.mayMove { otherGameOpen = false }
         arrive(pitch)
+        fillPlace(pitch)
         followGame(pitch)
         // As on web, a spectator can arrive before the players. Only a
         // moved watcher waits. Normal empty links keep the No game card.
@@ -1309,6 +1327,11 @@ import UIKit
   /// A match of a game mode is played on the mode's own screen, over this pitch; the lobby
   /// is this one for all of them. Between a match and the next the screen waits a moment,
   /// so PLAY AGAIN goes straight on.
+  func fillPlace(_ pitch: OnlinePitch) {
+    // to play or only to watch is theirs to say first, on the welcome
+    guard welcomeCode == nil else { return }
+    pitch.fillPlace(picking: coming != nil || arriving || takingGroup || !gamesToPick.isEmpty)
+  }
   private func followGame(_ pitch: OnlinePitch) {
     if pitch.stage == .match, let variant = pitch.pitch.variant {
       modeCloses?.cancel()

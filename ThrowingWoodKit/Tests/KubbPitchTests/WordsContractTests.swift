@@ -37,7 +37,7 @@ import Testing
   /// Plain words: the web's key and the app's text.
   static let plain: [String: String] = [
     "back": LobbyWords.back, "menu": LobbyWords.menu, "play": LobbyWords.play,
-    "tapSeat": LobbyWords.tapSeat, "fills": LobbyWords.fills, "hostStarts": LobbyWords.hostStarts,
+    "fills": LobbyWords.fills, "hostStarts": LobbyWords.hostStarts,
     "quick": LobbyWords.quick, "quickLine": LobbyWords.quickLine, "quickNote": LobbyWords.quickNote,
     "house": LobbyWords.house, "pin": LobbyWords.pin,
     "fill": LobbyWords.fill, "sit": LobbyWords.sit, "you": LobbyWords.you, "host": LobbyWords.host,

@@ -119,7 +119,7 @@ Playing with friends? Everyone needs the new version, or a browser.
 ### Notes for App Review
 
 4,000 · 2,883 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
-**Check:** Walk through every step on the build that is submitted, signed out and signed in.
+**Check:** Walk through every step on the build that is submitted, signed out and signed in. From 4.3 there is no Quick Pitch and hosting needs an account: "Online play without an account" must say to join a pitch by its link, or give the review account.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. Version 4.0 adds three more games and a new way to throw.
 
@@ -210,7 +210,7 @@ Play the bots or your friends, with or without an account. Sign in to use the sa
 ### Notes for App Review
 
 4,000 · 3,116 now · **Approved by Jamie** 2026-12-26 ("go ahead with the pictures and text as you have it").
-**Check:** Walk through every step on the build that is submitted, signed out and signed in.
+**Check:** Walk through every step on the build that is submitted, signed out and signed in. From 4.3 there is no Quick Pitch and hosting needs an account: "Online play without an account" must say to join a pitch by its link, or give the review account.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. This is its first version for the Mac. It is a Mac Catalyst app with the same account and online pitches as the iPhone and iPad app.
 

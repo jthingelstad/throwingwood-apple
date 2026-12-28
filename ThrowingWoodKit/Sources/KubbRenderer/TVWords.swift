@@ -19,7 +19,7 @@ public enum TVHomeWords {
 /// The TV lobby's words (the Devices board's "Apple TV · the lobby"; its seats and pill
 /// are the web's 3.1 lobby, `LobbyWords`).
 public enum TVLobbyBoardWords {
-  public static var openSeat: String { gameText("Open seat") }
+  public static var openSeat: String { gameText("Open spot") }
   /// Under the bot that plays a side nobody has taken.
   public static var playsUnlessJoined: String { gameText("plays if nobody joins") }
   public static var scan: String { gameText("Scan to join with your phone") }

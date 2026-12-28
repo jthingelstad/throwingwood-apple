@@ -91,6 +91,8 @@ import KubbEngine
   public private(set) var conflicts = 0
   public private(set) var mayAct = false
   public private(set) var control = JSONText.null
+  /// `control` was set for a match the pitch plays (`sameControl` does not compare that).
+  private var controlServed = false
   public private(set) var need = JSONText.null
   public private(set) var lastCast: JSONText?
 
@@ -746,6 +748,25 @@ import KubbEngine
   }
   public func joinTeam(_ side: String?) async throws {
     _ = try await reduce("joinTeam", fields: [("side", side.map(JS.string) ?? .null)])
+  }
+  /// The games begun on this pitch, by its document.
+  public var gamesBegun: Int { (try? JSONNode.parse(pitch.document))?["n"]?.int ?? 0 }
+  /// A place for this player on the side with fewer, `most` a side; false when they have one,
+  /// both are full or a match runs. The side is read from the document each try is written on
+  /// (two may come at once; the web's `freeSide`).
+  @discardableResult public func takePlace(most: Int) async throws -> Bool {
+    guard !observing else { return false }
+    return try await pitch.update { [self] doc in
+      let node = try JSONNode.parse(doc)
+      func people(_ side: String) -> [String] { (node["teams"]?[side]?.items ?? []).compactMap(\.string) }
+      let a = people("A"), b = people("B")
+      guard node["started"]?.bool != true, !(a + b).contains(pitch.you) else { return nil }
+      let side = b.count < a.count ? "B" : "A"
+      guard min(a.count, b.count) < most else { return nil }
+      let value = try Self.pitchCall(
+        engine, "joinTeam", [("doc", .raw(doc)), ("id", .string(pitch.you)), ("side", .string(side))])
+      return value.isNull ? nil : value.raw
+    } != nil
   }
   /// The host's MOVE TO TEAM on a player's sheet (the 3.0 polish's LobbySheets board; the
   /// web's pitch.js `moveMember`): that member to `side`, as their own JOIN would, through
@@ -1645,7 +1666,8 @@ import KubbEngine
     // the pitch throws for the computers, and no app does
     if served { next = try JSONNode.parse(Self.with(next, [("cpu", .bool(false)), ("served", .bool(true)), ("me", .string(pitch.you))]).json) }
     let same = try pitchCall("sameControl", [("a", .raw(control)), ("b", .raw(next.raw))])
-    if same.bool != true {
+    if same.bool != true || controlServed != served {
+      controlServed = served
       let gainedCPU =
         next["cpu"]?.bool == true && (try? JSONNode.parse(control)["cpu"]?.bool) != true
       control = next.raw
@@ -2025,12 +2047,16 @@ import KubbEngine
     // resync but the match out of step, and so is a hash that differs after it. Engine
     // 1.7.0: computed a slice a frame, the rest once it is complete (a resume's actions
     // too, one after another)
-    // (a pitch that plays the match has checked it, and says itself who may do what)
-    let judge = served && from.isEmpty ? "pitch" : from
-    let args =
-      served
-      ? JS.object([("a", .raw(a.raw)), ("from", .string(judge)), ("ctx", .object([("host", .string(judge))])), ("check", .bool(false))])
-      : checkedApply(a.raw, from: from)
+    // A pitch that plays the match has checked a member's action, and says who may throw for
+    // whom. One it made itself (`srv`: a bot's throw, a baton missed, a side given up) is
+    // from no member, so it is taken as it is. Both are held to the pitch's hash.
+    let own = served && (f["srv"]?.bool == true || from.isEmpty)
+    let args: JS =
+      own
+      ? (slicing ? .object([("a", .raw(a.raw))]) : .raw(a.raw))
+      : served
+        ? .object([("a", .raw(a.raw)), ("from", .string(from)), ("ctx", .object([("host", .string(from))])), ("check", .bool(false))])
+        : checkedApply(a.raw, from: from)
     let checked: (JSONNode) throws -> Void = { [weak self] out in
       guard let self else { return }
       if self.served, try out["ok"]?.bool == false || self.engine.hash() != h {
@@ -2048,7 +2074,7 @@ import KubbEngine
       self.log.append((a.raw, from, h))
       try self.played(a.raw, n: n, seq: seq, h: h, over: over)
     }
-    return try sliced("applyFrom", args, then: checked)
+    return try sliced(own ? "apply" : "applyFrom", args, then: checked)
   }
 
   /// A peer's action played here and in step with the pitch: the head moves to it and the

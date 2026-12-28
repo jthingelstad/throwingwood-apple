@@ -642,9 +642,10 @@ import UIKit
     let shownCamera = pitch.shownCamera
     // nobody throws while a pitch's lobby stands over the ground (the web's `covered`)
     // nor under a match's menu, which clears the aim too
-    let shownScene = model.underCard || model.screen == .pitch && model.online?.stage == .lobby
-      ? pitch.scene.scenery
-      : pitch.aimed(pitch.scene, device: model.timedThrowLevel, swinging: input.running)
+    let lobby = model.screen == .pitch && model.online?.stage == .lobby ? model.online : nil
+    let shownScene = lobby.map { pitch.scene.lobby($0.pitch.variant, look: look) }
+      ?? (model.underCard ? pitch.scene.scenery : nil)
+      ?? pitch.aimed(pitch.scene, device: model.timedThrowLevel, swinging: input.running)
     let now = CACurrentMediaTime()
     king.shaken(ctx, size: bounds.size, now: now, reduced: reduced || backdrop) {
       PitchRenderer.draw(

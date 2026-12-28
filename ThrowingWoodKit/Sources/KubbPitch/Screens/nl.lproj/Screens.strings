@@ -58,8 +58,7 @@
 "1 pitch. The ones you made come first." = "1 veld. De velden die je zelf maakte, staan eerst.";
 "1 player" = "1 speler";
 "1 regular" = "1 vaste speler";
-"1 seat free" = "1 plaats vrij";
-"1 seat open: tap it to fill" = "1 plaats vrij: tik om te vullen";
+"1 spot open" = "1 plaats vrij";
 "1 stroke painted" = "1 streep getekend";
 "1 time" = "1 keer";
 "1 turn" = "1 beurt";
@@ -119,7 +118,7 @@
 "A half ends after six batons, or sooner on three misses." = "Een halve inning eindigt na zes werpstokken, of eerder na drie missers.";
 "A higher arc drops in steeper, a lower arc drives in harder. Under the knee it is a drive." = "Een hogere boog valt steiler, een lagere komt harder aan. Onder de knie is het een strakke worp.";
 "A higher arc drops in steeper, a lower one skids in." = "Een hogere boog valt steiler, een lagere glijdt door.";
-"A house pitch always has a seat." = "Op een veld van het huis is altijd plaats.";
+"A house pitch always has a spot." = "Op een veld van het huis is altijd plaats.";
 "A house pitch always has one." = "Op een veld van het huis is er altijd een.";
 "A hungry chipper gulps down a baton and belches a mouthful of splinters." = "Een hongerige versnipperaar schrokt een werpstok op en boert een mondvol splinters uit.";
 "A king bows low, then sneaks in a wink as its crown glints." = "Een koning buigt diep en geeft stiekem een knipoog terwijl zijn kroon fonkelt.";
@@ -150,7 +149,6 @@
 "A name we picked for you." = "Een naam die we voor je hebben gekozen.";
 "A name we picked for you. Players see it on the pitch." = "Een naam die we voor je hebben gekozen. Spelers zien hem op het veld.";
 "A new emote" = "Een nieuwe emote";
-"A new scene starts with the next game." = "Een nieuw decor begint bij de volgende partij.";
 "A new version is out" = "Er is een nieuwe versie";
 "A new version is out." = "Er is een nieuwe versie.";
 "A new version is out: reload after this match" = "Er is een nieuwe versie: laad opnieuw na deze partij";
@@ -160,6 +158,7 @@
 "A newer match against the computer, in another tab, is the one kept on this device now. This match plays on, but a reload will not bring it back." = "Een nieuwere partij tegen de computer, in een ander tabblad, is nu op dit apparaat bewaard. Deze partij gaat door, maar na opnieuw laden is die weg.";
 "A newer version" = "Een nieuwere versie";
 "A pitch" = "Een veld";
+"A pitch of its own, for anyone who scans the code." = "Een eigen veld voor iedereen die de code scant.";
 "A pitch that is different at the end of the match from the start." = "Een veld dat er aan het eind van de partij anders bij ligt dan aan het begin.";
 "A pitch with a PIN" = "Een veld met een pincode";
 "A pitch with a PIN opens from its link. Ask its maker." = "Een veld met een pincode open je via de link. Vraag die aan de maker.";
@@ -216,6 +215,7 @@
 "Accounts are for players 13 and older." = "Accounts zijn voor spelers van 13 jaar en ouder.";
 "Accounts are not open yet." = "Accounts zijn nog niet open.";
 "Across the modes" = "Alle spelvormen";
+"Add" = "Toevoegen";
 "Add a bot" = "Bot toevoegen";
 "Add a bot to" = "Bot toevoegen aan";
 "Add a bot to {0}" = "Bot toevoegen aan {0}";
@@ -246,7 +246,7 @@
 "Already play? Go back and try the email you used before." = "Speel je al? Ga terug en probeer het e-mailadres dat je eerder gebruikte.";
 "Already play? Sign in by email, then link Apple in Settings to keep your games." = "Speel je al? Log in via e-mail en koppel Apple daarna bij Instellingen om je partijen te houden.";
 "Also plays " = "Speelt ook ";
-"Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty seats." = "Altijd open, met bots op elk niveau. Open er een en speel meteen: mensen spelen samen en bots vullen de lege plaatsen.";
+"Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty spots." = "Altijd open, met bots op elk niveau. Open er een en speel meteen: mensen spelen samen en bots vullen de lege plaatsen.";
 "An early king gives a run away" = "Een te vroege koning geeft een punt weg";
 "An empty side plays as" = "Een leeg team speelt als";
 "An incoming drill bumps another kubb across the grass. The two trade looks and a sheepish smile." = "Een binnenkomende kubb duwt een andere over het gras. De twee kijken elkaar aan en lachen schaapachtig.";
@@ -325,6 +325,7 @@
 "Beat the Pro bot in different modes." = "Versla de Probot in verschillende spelvormen.";
 "Beginner" = "Beginner";
 "Beginner Bot" = "Beginnerbot";
+"Beginner bots" = "Bots: beginner";
 "Beginner computers" = "Computers: beginner";
 "Belgium Flag Bearer" = "Vlaggendrager België";
 "Best move: " = "Beste actie: ";
@@ -352,6 +353,8 @@
 "Bot throws" = "Bot gooit";
 "Bot {0}" = "Bot {0}";
 "Bot's speed" = "Tempo van de bot";
+"Bots" = "Bots";
+"Bots take the empty places." = "Bots nemen de lege plaatsen in.";
 "Bottom" = "Tweede helft";
 "Bottom button" = "Onderste knop";
 "Bottom button or right trigger" = "Onderste knop of rechtertrigger";
@@ -363,6 +366,7 @@
 "By scene" = "Op decor";
 "CANCEL" = "ANNULEREN";
 "CHANGE" = "WIJZIGEN";
+"CHANGE PITCH" = "ANDER VELD";
 "CHANGE SCENE" = "ANDER DECOR";
 "CHECK" = "CONTROLEREN";
 "CHECK THE REMOTE" = "CONTROLEER DE AFSTANDSBEDIENING";
@@ -406,6 +410,7 @@
 "Change the scene, {0}" = "Ander decor, {0}";
 "Change your name in Settings" = "Wijzig je naam bij Instellingen";
 "Change your name in Settings." = "Wijzig je naam bij Instellingen.";
+"Changing the game…" = "Ander spel kiezen…";
 "Check that the code matches the Steam game in front of you. Only approve a request you started." = "Controleer of de code overeenkomt met het Steam-spel dat je voor je hebt. Keur alleen een verzoek goed dat je zelf bent begonnen.";
 "Check the controller" = "Controller testen";
 "Check the player and Steam user on your game screen. Choose" = "Controleer de speler en de Steam-gebruiker op je spelscherm. Kies daar";
@@ -465,6 +470,7 @@
 "Closes it." = "Sluit de weergave.";
 "Club" = "Club";
 "Club Bot" = "Clubbot";
+"Club bots" = "Bots: club";
 "Club computers" = "Computers: club";
 "Cold Snap" = "Koudegolf";
 "Collection" = "Verzameling";
@@ -475,7 +481,6 @@
 "Computer level" = "Computerniveau";
 "Computer's speed" = "Tempo van de computer";
 "Computers" = "Computers";
-"Computers take the empty places." = "Computers nemen de lege plaatsen in.";
 "Connecting" = "Verbinden";
 "Connecting again…" = "Opnieuw verbinden…";
 "Connecting to the pitch…" = "Verbinden met het veld…";
@@ -507,7 +512,6 @@
 "Could not show the match" = "De partij kon niet worden getoond";
 "Could not shuffle. Try again." = "Schudden lukte niet. Probeer het opnieuw.";
 "Could not start the match." = "De partij kon niet beginnen.";
-"Couldn't change the scene. Try again." = "Het decor kon niet worden gewijzigd. Probeer het opnieuw.";
 "Couldn't change who can join. Try again." = "Wie er mee kan doen, kon niet worden gewijzigd. Probeer het opnieuw.";
 "Couldn't check where this pitch is listed. Try again." = "We konden niet nagaan waar dit veld zichtbaar is. Probeer het opnieuw.";
 "Couldn't do that. Try again." = "Dat lukte niet. Probeer het opnieuw.";
@@ -526,6 +530,7 @@
 "Countdown" = "Aftellen";
 "Counting your chips…" = "Je chips worden geteld…";
 "Court" = "Sporthal";
+"Crack in {0}" = "Barst over {0}";
 "Cracked!" = "Een barst!";
 "Cracks" = "Barsten";
 "Create a player" = "Speler aanmaken";
@@ -618,6 +623,7 @@
 "Every surface" = "Elke ondergrond";
 "Every turn is 6 batons, the first one too." = "Elke beurt is 6 werpstokken, ook de eerste.";
 "Everyday" = "Alledaags";
+"Everyone gets a pitch of their own, side by side, and as many batons as they can throw." = "Iedereen krijgt een eigen veld, naast elkaar, en zoveel werpstokken als je kunt gooien.";
 "Everyone has left. Back to the screensaver in {0}." = "Iedereen is weg. Terug naar de schermbeveiliging over {0}.";
 "Everyone here comes along." = "Iedereen hier gaat mee.";
 "Everyone is paid for playing." = "Iedereen krijgt chips voor het spelen.";
@@ -643,7 +649,6 @@
 "Feedback cannot be sent from here." = "Je kunt hier geen feedback versturen.";
 "Field full: cracked" = "Veld vol: barst";
 "Field kubbs first" = "Eerst de veldkubbs";
-"Fill this seat" = "Vul deze plaats";
 "Filters" = "Filters";
 "Final" = "Eindstand";
 "Final standings" = "Eindstand";
@@ -655,6 +660,7 @@
 "Find by tag" = "Zoeken op tag";
 "Find it under Following on Pitches." = "Je vindt het onder Gevolgd bij Velden.";
 "Find it under Following." = "Je vindt het onder Gevolgd.";
+"Find your pitch" = "Vind je veld";
 "Finding pitches…" = "Velden zoeken…";
 "Finish" = "Finish";
 "Finish a game in different modes in one day." = "Speel op één dag partijen uit in verschillende spelvormen.";
@@ -685,7 +691,6 @@
 "Following. Press to unfollow" = "Gevolgd. Druk om te ontvolgen";
 "Following. This browser can't show notifications." = "Je volgt dit veld. Deze browser kan geen meldingen tonen.";
 "Following. You'll get a notification when a player comes." = "Je volgt dit veld. Je krijgt een melding als er een speler komt.";
-"For the friends you send the link to. It ends a day after everyone leaves. Sign in to make a pitch that lasts: open to others, nearby, or with a PIN." = "Voor de vrienden naar wie je de link stuurt. Het stopt een dag nadat iedereen weg is. Log in om een veld te maken dat blijft: open voor anderen, in de buurt of met een pincode.";
 "For the next game only" = "Alleen voor de volgende partij";
 "For this game: {0}" = "Voor deze partij: {0}";
 "Forgiving and relaxed: a weekend pitch in the corner of the park." = "Vergevingsgezind en ontspannen: een weekendveldje in een hoek van het park.";
@@ -761,6 +766,7 @@
 "Hej! Want a game?" = "Hej! Zin in een potje?";
 "Here are pitches with a game on." = "Op deze velden is een partij bezig.";
 "Here we go" = "Daar gaan we";
+"Hide my Backyard" = "Mijn Achtertuin verbergen";
 "Higher drops steeper. Lower drives harder." = "Hoger valt steiler. Lager komt harder aan.";
 "Higher drops steeper. Lower skids in." = "Hoger valt steiler. Lager glijdt door.";
 "Hit" = "Raak";
@@ -797,6 +803,7 @@
 "Invalid sign-in result" = "Ongeldig inlogresultaat";
 "Invite" = "Uitnodigen";
 "Invite only" = "Alleen op uitnodiging";
+"Invite them to your Backyard" = "Nodig ze uit in je Achtertuin";
 "Iron" = "IJzer";
 "It did not open. Try again in a moment." = "Openen lukte niet. Probeer het zo nog eens.";
 "It ducks a flying baton, checks that it is safe and blows an enormous raspberry." = "Hij duikt weg voor een vliegende werpstok, kijkt of het veilig is en steekt proestend zijn tong uit.";
@@ -863,16 +870,19 @@
 "Knock down three kubbs or more with one Bomb Baton." = "Gooi drie kubbs of meer om met één Bomstok.";
 "Knock down two kubbs or more with one baton." = "Gooi twee kubbs of meer om met één werpstok.";
 "Knockout" = "Knock-out";
+"Kubb" = "Kubb";
 "Kubb Gasp" = "Geschokte kubb";
 "Kubb Sandwich" = "Kubbsandwich";
 "Kubb Shield" = "Kubbschild";
 "Kubb Stacking" = "Kubbs stapelen";
 "Kubb in turns, with innings and runs: not baseball with a bat. Same wood, same throw." = "Kubb in beurten, met innings en punten: geen honkbal met een knuppel. Hetzelfde hout, dezelfde worp.";
+"Kubb in {0}" = "Kubb over {0}";
 "Kubb night" = "Kubbavond";
 "Kubb with power" = "Kubb met kracht";
 "Kubb {0}" = "Kubb {0}";
 "Kubberwheel" = "Radslag";
 "Kubbs" = "Kubbs";
+"Kubbs are coming to you. Each kubb you hit stops one." = "Er komen kubbs naar je toe. Elke kubb die je raakt, houdt er een tegen.";
 "Kubbs are coming to you. They land as you throw." = "Er komen kubbs naar je toe. Ze landen als je gooit.";
 "Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king." = "Kubbs die je krijgt, staan in je veld met het nummer van de afzender. Gooi die eerst om, dan je vijf, dan de koning.";
 "Kubbs standing: {0} {1}, {2} {3}" = "Staande kubbs: {0} {1}, {2} {3}";
@@ -897,7 +907,7 @@
 "Last game" = "Vorige partij";
 "Last game {0}" = "Laatste partij {0}";
 "Last one in" = "Als laatste over";
-"Last one standing of eight" = "Acht spelers, één blijft over";
+"Last one standing" = "Wie blijft over?";
 "Last one standing wins." = "Wie als laatste overblijft, wint.";
 "Last played" = "Laatst gespeeld";
 "Laughing Kubb" = "Lachende kubb";
@@ -941,6 +951,7 @@
 "Low G’s" = "Zweefstok";
 "Low and hard, no flip." = "Laag en hard, zonder te draaien.";
 "Low and hard." = "Laag en hard.";
+"MAKE ONE FOR THIS {0}" = "EEN VELD VOOR {0} MAKEN";
 "MAKE THE PITCH" = "MAAK HET VELD";
 "MAKE YOUR PROFILE" = "MAAK JE PROFIEL";
 "MAKING…" = "MAKEN…";
@@ -1064,7 +1075,6 @@
 "No advantage line" = "Geen voorste werplijn";
 "No answer from the pitch." = "Geen antwoord van het veld.";
 "No answer from the server." = "Geen antwoord van de server.";
-"No answer." = "Geen antwoord.";
 "No app or account needed." = "Geen app of account nodig.";
 "No badge levels:" = "Geen badgeniveaus:";
 "No badge moment:" = "Geen nieuwe badges:";
@@ -1094,8 +1104,9 @@
 "No open games right now. Start a pitch and make it open, and it shows here." = "Nu geen open partijen. Maak een veld en zet het open, dan verschijnt het hier.";
 "No open games want players right now." = "Er zijn nu geen open partijen die spelers zoeken.";
 "No open pitches yet." = "Nog geen open velden.";
-"No open seats right now." = "Nu geen vrije plaatsen.";
+"No open spots right now." = "Nu geen vrije plaatsen.";
 "No pitch called \"{0}\"." = "Geen veld met de naam “{0}”.";
+"No pitch found. Try its code or its #tag." = "Geen veld gevonden. Probeer de code of de #tag.";
 "No pitch with that code. Check the letters, or paste the whole link." = "Geen veld met die code. Controleer de letters of plak de hele link.";
 "No pitch with that code. It may have closed: a pitch closes 30 days after its last game." = "Geen veld met die code. Misschien is het gesloten: een veld sluit 30 dagen na de laatste partij.";
 "No pitches here" = "Hier zijn geen velden";
@@ -1150,11 +1161,10 @@
 "Not enough clicks landed near the mark. Click to try again." = "Te weinig klikken bij het merkteken. Klik om het opnieuw te proberen.";
 "Not finished" = "Niet afgemaakt";
 "Not following this pitch." = "Je volgt dit veld niet.";
-"Not on the pitch." = "Niet op het veld.";
 "Not on this pitch" = "Niet op dit veld";
 "Not right now" = "Nu niet";
 "Not sent yet. It goes by itself the next time you are here online." = "Nog niet verstuurd. Dat gaat vanzelf als je hier weer online bent.";
-"Not signed in. You can still start a Quick Pitch." = "Niet ingelogd. Je kunt wel een tijdelijk veld starten.";
+"Not signed in." = "Niet ingelogd.";
 "Not there" = "Niet daar";
 "Not ticked" = "Niet aangevinkt";
 "Not today" = "Vandaag niet";
@@ -1221,7 +1231,6 @@
 "Only people with the link can join." = "Alleen wie de link heeft, kan meedoen.";
 "Only the host can change that." = "Alleen de host kan dat wijzigen.";
 "Only the host changes the pitch during a match." = "Tijdens een partij kan alleen de host het veld wijzigen.";
-"Only the player who made this pitch can change its scene." = "Alleen de maker van dit veld kan het decor wijzigen.";
 "Only the player who made this pitch can pull up stakes." = "Alleen de maker van dit veld kan het opruimen.";
 "Only the player who made this pitch can set its place." = "Alleen de maker van dit veld kan de plek instellen.";
 "Only you see it." = "Alleen jij ziet dit.";
@@ -1229,9 +1238,9 @@
 "Open" = "Open";
 "Open games" = "Open partijen";
 "Open pitch" = "Open veld";
-"Open seat" = "Plaats vrij";
 "Open somewhere else" = "Ergens anders geopend";
 "Open somewhere else." = "Ergens anders geopend.";
+"Open spot" = "Plaats vrij";
 "Open this game on the device you threw on. If you cannot, you can end the game. It will not count." = "Open deze partij op het apparaat waarop je hebt gegooid. Lukt dat niet, dan kun je de partij beëindigen. Die telt dan niet mee.";
 "Open, and listed near its place. Anyone close by can find it and join." = "Open en zichtbaar rond de plek van het veld. Iedereen in de buurt kan het vinden en meedoen.";
 "Open, nearby" = "Open, in de buurt";
@@ -1321,6 +1330,7 @@
 "Pick a king to save." = "Kies eerst een koning, dan kun je opslaan.";
 "Pick a name for your side." = "Kies een naam voor je team.";
 "Pick a name the game makes." = "Kies een naam die het spel maakt.";
+"Pick a pitch, and this {0} shows every game played there." = "Kies een veld, en dit apparaat ({0}) toont elk spel dat daar wordt gespeeld.";
 "Pick a scene" = "Kies een decor";
 "Pick a scene." = "Kies een decor.";
 "Pick a team on your phone. The match starts by itself." = "Kies een team op je telefoon. De partij begint vanzelf.";
@@ -1348,6 +1358,7 @@
 "Pitches you play on are followed for you, so you can find them again. Tap FOLLOWING to unfollow." = "Velden waarop je speelt, volg je vanzelf, zodat je ze terugvindt. Tik op GEVOLGD om te ontvolgen.";
 "Pitches you play on are followed for you. Your {0} tells you when this one is playing; tap FOLLOWING to unfollow." = "Velden waarop je speelt, volg je vanzelf. Je {0} laat je weten wanneer hier wordt gespeeld. Tik op GEVOLGD om te ontvolgen.";
 "Pitches you play on most" = "Velden waarop je het meest speelt";
+"Pitches: {0} to finish" = "Velden: nog {0} partijen bezig";
 "Pixel Meltdown" = "Pixelcrash";
 "Place your kubb" = "Plaats je kubb";
 "Place {0}." = "Plaats {0}.";
@@ -1413,6 +1424,7 @@
 "Privacy policy" = "Privacybeleid";
 "Pro" = "Pro";
 "Pro Bot" = "Probot";
+"Pro bots" = "Bots: pro";
 "Pro computers" = "Computers: pro";
 "Profile" = "Profiel";
 "Pull up stakes at {0}?" = "Veld {0} opruimen?";
@@ -1502,6 +1514,7 @@
 "SAVE" = "OPSLAAN";
 "SCORE SHEET" = "SCOREBLAD";
 "SCREENSAVER SOUND" = "GELUID BIJ SCHERMBEVEILIGING";
+"SEARCH" = "ZOEKEN";
 "SEE ALL {0}" = "TOON ALLE {0}";
 "SEE IT IN THE LOCKER" = "NAAR JE KLUISJE";
 "SEND" = "VERSTUREN";
@@ -1532,8 +1545,6 @@
 "SIGN IN TO KEEP THESE" = "LOG IN OM DEZE TE HOUDEN";
 "SIGN OUT" = "UITLOGGEN";
 "SIGN OUT EVERYWHERE" = "OVERAL UITLOGGEN";
-"SIT HERE" = "HIER ZITTEN";
-"SIT OUT" = "NIET MEEDOEN";
 "SKIP" = "OVERSLAAN";
 "SLOW" = "TRAAG";
 "SLOW FLICK. FLICK FASTER." = "TE TRAAG. VEEG SNELLER.";
@@ -1542,7 +1553,6 @@
 "SPIN" = "DRAAI";
 "STAND" = "PLEK";
 "START A PITCH" = "VELD MAKEN";
-"START A QUICK PITCH" = "START EEN TIJDELIJK VELD";
 "START ON {0}" = "BEGINNEN OP {0}";
 "START THE GAME" = "START DE PARTIJ";
 "STAY" = "BLIJVEN";
@@ -1629,6 +1639,7 @@
 "Sign in again by email, then return to Settings within ten minutes." = "Log opnieuw in via e-mail en ga binnen tien minuten terug naar Instellingen.";
 "Sign in again with Apple or an email code, then check the player before approving." = "Log opnieuw in met Apple of een code per e-mail en controleer de speler voordat je goedkeurt.";
 "Sign in and games like this earn badges." = "Log in en verdien badges met partijen zoals deze.";
+"Sign in and you have a Backyard to invite friends to. They can play without an account." = "Log in en je hebt een Achtertuin om vrienden in uit te nodigen. Zij kunnen zonder account spelen.";
 "Sign in on this TV to watch this pitch." = "Log in op deze tv om op dit veld mee te kijken.";
 "Sign in on this phone first. Then this phone signs in the TV." = "Log eerst in op deze telefoon. Daarna log je hiermee in op de tv.";
 "Sign in there, then confirm the code below." = "Log daar in en bevestig dan de code hieronder.";
@@ -1642,6 +1653,7 @@
 "Sign in to keep this game, earn badges and follow {0}." = "Log in om deze partij te bewaren, badges te verdienen en {0} te volgen.";
 "Sign in to keep your games." = "Log in om je partijen te bewaren.";
 "Sign in to make a pitch that lasts." = "Log in om een veld te maken dat blijft.";
+"Sign in to make a pitch. Your friends can play on it without an account." = "Log in om een veld te maken. Je vrienden kunnen er zonder account op spelen.";
 "Sign in to put this pitch in Pitches near me." = "Log in om dit veld bij Velden in de buurt te zetten.";
 "Sign in to see where you played." = "Log in om te zien waar je speelde.";
 "Sign in to set this pitch's place." = "Log in om de plek van dit veld in te stellen.";
@@ -1665,7 +1677,6 @@
 "Signing in the TV..." = "Bezig met inloggen op de tv...";
 "Signing in..." = "Bezig met inloggen...";
 "Simple, even, friendly. The gentlest scene." = "Eenvoudig, vlak, vriendelijk. Het mildste decor.";
-"Sit back and watch a match" = "Leun achterover en bekijk een partij";
 "Six batons" = "Zes werpstokken";
 "Six batons thrown" = "Zes werpstokken gegooid";
 "Six batons, three strikes" = "Zes werpstokken, drie slag";
@@ -1792,7 +1803,6 @@
 "Taking everyone there…" = "Iedereen gaat mee…";
 "Tap THROW. The ring drops on its own." = "Tik op GOOIEN. De ring zakt vanzelf.";
 "Tap a kubb" = "Tik op een kubb";
-"Tap a seat to play" = "Tik op een plaats om te spelen";
 "Tap a spot on the pitch" = "Tik op een plek op het veld";
 "Tap a word to choose another." = "Tik op een woord om een ander te kiezen.";
 "Tap again in the stripes. Lower throws farther." = "Tik opnieuw als de ring bij de strepen is. Hoe lager, hoe verder je gooit.";
@@ -1804,8 +1814,6 @@
 "Tap the pitch to aim, or drag anywhere to move the circle. Tap THROW and the ring drops on its own; tap in the stripes for POWER, then tap as the knob crosses the solid mark to RELEASE." = "Tik op het veld om te mikken of sleep waar je wilt om de cirkel te verplaatsen. Tik op GOOIEN en de ring zakt vanzelf. Tik in de strepen voor KRACHT en dan, als de stip over het volle merkteken gaat, voor LOSLATEN.";
 "Tap the pitch to move the target, or drag it. Tap ARC or TILT to change the throw. Drag two fingers to step along your line. Or just throw: the target starts on a good spot." = "Tik op het veld om het doel te verplaatsen of sleep het. Tik op BOOG of KANTEL om de worp te wijzigen. Sleep met twee vingers om langs je lijn te stappen. Of gooi gewoon: het doel begint op een goede plek.";
 "Tap the pitch to set the boulder" = "Tik op het veld om het rotsblok neer te zetten";
-"Tap to fill" = "Tik om te vullen";
-"Tap to sit" = "Tik om te gaan zitten";
 "Tap where it should stand" = "Tik waar hij moet staan";
 "Target" = "Doel";
 "Tea Time" = "Theetijd";
@@ -1851,6 +1859,7 @@
 "That name is too short." = "Die naam is te kort.";
 "That name sounds like it runs the game." = "Die naam klinkt alsof je het spel beheert.";
 "That name sounds like the game itself." = "Die naam klinkt als het spel zelf.";
+"That pitch has ended. Pick another." = "Dat veld is er niet meer. Kies een ander.";
 "That settles it" = "Dat is beslist";
 "That was too big for the pitch." = "Dat was te groot voor het veld.";
 "The 1 game played here stays in each player's game log." = "De partij die hier is gespeeld, blijft in het logboek van elke speler staan.";
@@ -2033,7 +2042,7 @@
 "This pitch is a shared match, and it could not be loaded just now. Try again in a moment." = "Dit veld is een gedeelde partij en die kon nu niet worden geladen. Probeer het zo nog eens.";
 "This pitch is full" = "Dit veld is vol";
 "This pitch is full." = "Dit veld is vol.";
-"This pitch is full. Watch it: a watcher can take a seat when one opens." = "Dit veld is vol. Kijk mee: als er een plaats vrijkomt, kun je die nemen.";
+"This pitch is full. Watch until a spot opens." = "Dit veld is vol. Kijk mee: als er een plaats vrijkomt, kun je die nemen.";
 "This pitch is gone." = "Dit veld is er niet meer.";
 "This pitch is open in another tab or window of this browser." = "Dit veld is open in een ander tabblad of venster van deze browser.";
 "This pitch is playing on a newer version of Throwing Wood. {0}" = "Dit veld speelt met een nieuwere versie van Throwing Wood. {0}";
@@ -2223,6 +2232,7 @@
 "WAIT FOR THE WHITE" = "WACHT OP WIT";
 "WAITING FOR THEM TO COME BACK." = "WACHTEN TOT DIE TERUG IS.";
 "WATCH" = "KIJKEN";
+"WATCH A PITCH" = "OP EEN VELD MEEKIJKEN";
 "WATCH ON KUBB.THINGELSTAD.XYZ" = "KIJK OP KUBB.THINGELSTAD.XYZ";
 "WHO YOU PLAY" = "TEGEN WIE JE SPEELT";
 "WIDE VIEW" = "OVERZICHT";
@@ -2244,6 +2254,7 @@
 "Walk-off!" = "Winnend punt!";
 "Want a ping when {0} plays?" = "Een melding als er op {0} wordt gespeeld?";
 "Watch" = "Kijken";
+"Watch a match" = "Bekijk een partij";
 "Watch a pitch" = "Op een veld meekijken";
 "Watch bots" = "Kijk naar bots";
 "Watch the bot's turn faster" = "Bekijk de beurt van de bot sneller";
@@ -2268,15 +2279,17 @@
 "What players see" = "Wat spelers zien";
 "What should have happened?" = "Wat had er moeten gebeuren?";
 "What would you like to tell us?" = "Wat wil je ons vertellen?";
+"When it is hidden, only people with the link can come." = "Als hij verborgen is, kunnen alleen mensen met de link komen.";
 "When thrown kubbs touch in the opposing half, stand them together as a stack where they landed, making them easier to knock down." = "Raken teruggeworpen kubbs elkaar op de andere helft, stapel ze dan op waar ze landden. Zo gooi je ze makkelijker om.";
 "Where" = "Waar";
+"Where do you play?" = "Waar speel je?";
 "Where you stand" = "Waar je staat";
 "Where you stand. Arrow keys move you." = "Waar je staat. Beweeg met de pijltjestoetsen.";
 "Which words are wrong, and what would you say instead?" = "Welke woorden kloppen niet, en wat zou jij zeggen?";
 "While you were away" = "Terwijl je weg was";
 "Who" = "Wie";
 "Who can find it" = "Wie het kan vinden";
-"Who can find it and the PIN are set for good. The scene can change later." = "Wie het kan vinden en de pincode liggen daarna vast. Het decor kun je later wijzigen.";
+"Who can find it and the PIN are set for good. You pick the game when you are there." = "Wie het kan vinden en de pincode liggen daarna vast. Het spel kies je als je er bent.";
 "Who can find it and the PIN were set when you made it. A pitch fades after 90 days without a game." = "Wie het kan vinden en de pincode zijn vastgelegd toen je het maakte. Een veld verdwijnt na 90 dagen zonder partij.";
 "Who do you play?" = "Tegen wie speel je?";
 "Wide" = "Overzicht";
@@ -2324,7 +2337,6 @@
 "YOURS" = "VAN JOU";
 "Yesterday" = "Gisteren";
 "You" = "Jij";
-"You and your opponent each get a pitch of your own, side by side, and as many batons as you can throw." = "Jij en je tegenstander krijgen elk een eigen veld, naast elkaar, en zoveel werpstokken als je kunt gooien.";
 "You are both paid for playing." = "Jullie krijgen allebei chips voor het spelen.";
 "You are offline" = "Je bent offline";
 "You are signed in here too. Use this device to play here; the other one stops." = "Je bent hier ook ingelogd. Gebruik dit apparaat om hier te spelen; het andere stopt dan.";
@@ -2368,6 +2380,7 @@
 "You're offline. Practice and bots still work." = "Je bent offline. Oefenen en bots werken nog wel.";
 "You're out" = "Je ligt eruit";
 "Your" = "Jouw";
+"Your Backyard did not open" = "Je Achtertuin ging niet open";
 "Your Backyard still works." = "Je Achtertuin werkt nog wel.";
 "Your account is deleted." = "Je account is verwijderd.";
 "Your badges" = "Je badges";
@@ -2407,6 +2420,7 @@
 "Your profile's name." = "De naam van je profiel.";
 "Your raise" = "Zet je kubbs recht";
 "Your real name or a nickname. We check every name is kind." = "Je echte naam of een bijnaam. We controleren of elke naam vriendelijk is.";
+"Your side" = "Jouw team";
 "Your side is shown by this name. The other side is the bot. Nothing else about you is sent." = "Jouw team is te zien onder deze naam. Het andere team is de bot. Verder wordt er niets over jou verstuurd.";
 "Your throw" = "Jouw worp";
 "Your throw to go" = "Jouw openingsworp";
@@ -2472,6 +2486,7 @@
 "has" = "heeft";
 "have" = "hebben";
 "heading.Throw" = "Worp";
+"here now" = "nu hier";
 "host" = "host";
 "in" = "in";
 "in a row" = "op rij";
@@ -2519,7 +2534,6 @@
 "nine" = "negen";
 "no" = "geen";
 "no games yet" = "nog geen partijen";
-"no pitch was made" = "er is geen veld gemaakt";
 "nobody on now" = "nu niemand online";
 "nobody yet" = "nog niemand";
 "none" = "geen";
@@ -2675,6 +2689,7 @@
 "{0} leaves this pitch and cannot join it again. Anyone else can still join with the link." = "{0} gaat van dit veld af en kan niet meer meedoen. Alle anderen kunnen nog meedoen via de link.";
 "{0} left the race" = "{0} verliet de race";
 "{0} matches today earn chips." = "Vandaag leveren {0} partijen chips op.";
+"{0} missed" = "{0} miste";
 "{0} more" = "nog {0}";
 "{0} more chip games today" = "Nog {0} partijen met chips vandaag";
 "{0} more matches earn chips today." = "Vandaag leveren nog {0} partijen chips op.";
@@ -2722,11 +2737,10 @@
 "{0} resigned in the {1}." = "{0} gaf op in de {1} inning.";
 "{0} s ahead" = "{0} s voor";
 "{0} s behind" = "{0} s achter";
-"{0} seats free" = "{0} plaatsen vrij";
-"{0} seats open: tap to fill" = "{0} plaatsen vrij: tik om te vullen";
 "{0} sent you {1}" = "{0} stuurde jou er {1}";
 "{0} sets these." = "{0} stelt deze in.";
 "{0} spent {1}" = "{0} gebruikte {1}";
+"{0} spots open" = "{0} plaatsen vrij";
 "{0} standing" = "{0} voor staande kubbs";
 "{0} starts the game" = "{0} start de partij";
 "{0} streak" = "{0} voor je reeks";

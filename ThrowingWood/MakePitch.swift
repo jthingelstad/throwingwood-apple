@@ -45,7 +45,12 @@ extension GameModel {
     if coming.games.count > 1 {
       gamesToPick = coming.games
     } else if first != pitch.pitch.plays.id {
-      Task { await takeGroup(first) }
+      arriving = true
+      Task {
+        await takeGroup(first)
+        arriving = false
+        if online === pitch { fillPlace(pitch) }
+      }
     }
   }
 

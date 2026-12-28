@@ -322,9 +322,11 @@ Read the doc before changing the part it covers. Keep the web's numbers and word
 ## The pitch and the online screen
 
 - Engine 1.5 and later: nothing another member sends is trusted. Every incoming action
-  goes through the engine's `applyFrom`; a head is never adopted (`rebuild`); the throw to
-  go is blind by commitment and reveal; a refusal is the match out of step, never a
-  resync. Tests make honest throws, never a scripted launch, wherever another member
+  goes through the engine's `applyFrom`; a head is never adopted (`rebuild`); a refusal is
+  the match out of step, never a resync. In a match the pitch server plays (engine 4.2 and
+  later) the server has checked every action: what it does itself (a bot's throw, a side
+  given up, a throw to go nobody made: `srv`) is applied as it is, a member's still goes
+  through `applyFrom`, and a differing hash takes the server's own state again. Tests make honest throws, never a scripted launch, wherever another member
   checks them.
 - The pitch server's revision 2: `rev: 2` on every join, the member's key kept per pitch in
   the Keychain (never logged), `update` is final ("Update to play online").
@@ -382,7 +384,7 @@ Haiku (backend/api/API.md "Typed names"). A refusal (`NameRefusal`) is said unde
 field with the api's suggestions. The device's own name stays generated. A typed card name
 goes on a pitch only from the signed card, and only while every member takes typed names
 (`PitchController.cardName`, `typedSafe`); else the engine's generated stand-in goes
-(docs/ONLINE.md "Names"). Guests, team names and Quick Pitches stay generated. Signed in with a profile, the
+(docs/ONLINE.md "Names"). Guests and team names stay generated. Signed in with a profile, the
 player is their profile's name everywhere (`GameModel.profileName`, `playedName`; the
 web's profile.js, Jamie, 2026-12-10: "we ONLY use generated names for anonymous users"):
 no picker, CHANGE or SHUFFLE anywhere, the name changes only with EDIT PROFILE. A guest's

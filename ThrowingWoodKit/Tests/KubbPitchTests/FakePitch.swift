@@ -871,6 +871,11 @@ import KubbEngine
     if let out = try? game.serve(now) { commit(game, out) }
   }
 
+  func givesUp(_ side: String) {
+    guard let game = match?.game else { return }
+    if let out = try? game.giveUp(side, now) { commit(game, out) }
+  }
+
   /// The count of a throw to go: once every side is here, and not for longer than
   /// `awayMs` for one that is not. Whoever sends nothing misses.
   private func count(_ M: Match, _ game: ServerGame, _ togo: Togo) {

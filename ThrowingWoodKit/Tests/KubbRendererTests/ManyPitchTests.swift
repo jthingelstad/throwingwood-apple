@@ -170,12 +170,15 @@ import Testing
 
     // past the count and into the race: the pitch throws for the bots, and no device does
     fake.now += 20_000
+    // the display shows somebody's pitch and calls nothing its own (asked as the race begins:
+    // whoever is out of it watches the others too)
+    try await play(rooms) {
+      tv.hand.clock.many.watch != nil && ["A", "B", "C"].contains(tv.hand.clock.many.side)
+        && a.hand.clock.many.watch == nil && a.hand.clock.many.side == "A" && b.hand.clock.many.side == "B"
+    }
     try await play(rooms) { fake.match!.acts.count >= 12 }
     #expect(fake.match!.acts.allSatisfy { $0.srv && (!threw($0) || "DEFGH".contains(lane($0))) }, "the pitch throws for the bots")
     #expect(fake.links.allSatisfy { $0.sent("act").isEmpty && $0.sent("end").isEmpty })
-    // the display shows somebody's pitch and calls nothing its own
-    #expect(tv.hand.clock.many.watch != nil && ["A", "B", "C"].contains(tv.hand.clock.many.side))
-    #expect(a.hand.clock.many.watch == nil && a.hand.clock.many.side == "A" && b.hand.clock.many.side == "B")
     let picture = tv.hand.picture(selected: .many, aiming: false)
     #expect(!picture.items.isEmpty && picture.speedBoard?.of == 8)
 

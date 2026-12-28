@@ -57,7 +57,7 @@ final class StartTests: XCTestCase {
     let app = started()
     XCTAssertTrue(startFocus(app), "the start opens on PLAY ON THIS TV")
     XCTAssertFalse(app.staticTexts["attract-code"].exists, "no pitch, no code")
-    for id in ["display-scene", "display-settings", "tv-play-here"] {
+    for id in ["display-pitch", "display-settings", "tv-play-here"] {
       XCTAssertTrue(focus(app, on: app.buttons[id], tries: 4), id)
     }
     for id in ["tv-modes-now", "tv-tab-pitches", "display-host", "tv-check-remote"] {
@@ -84,29 +84,14 @@ final class StartTests: XCTestCase {
     XCTAssertFalse(app.staticTexts[said].exists)
   }
 
-  /// CHANGE SCENE shows every scene as a picture, none over another; Menu changes nothing, and
-  /// a pick puts the pitch behind the code on that scene.
-  @MainActor func testChangeScene() {
+  /// CHANGE PITCH opens the search for another pitch to show; Menu changes nothing.
+  @MainActor func testChangePitch() {
     let app = started()
-    let shown = app.staticTexts["attract-probe"], scene = { shown.label.split(separator: " ").first.map(String.init) }
     XCTAssertTrue(startFocus(app))
-    XCTAssertEqual(scene(), "day")
-    select(app.buttons["display-scene"], in: app)
-    let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scene-' AND identifier != 'scene-go'"))
-    XCTAssertTrue(eventually { tiles.count >= 9 }, "\(tiles.count) scenes")
-    let frames = tiles.allElementsBoundByIndex.map(\.frame)
-    for i in frames.indices {
-      XCTAssertTrue(app.frame.contains(frames[i]), "scene \(i) on the screen")
-      for j in frames.indices where j > i { XCTAssertFalse(frames[i].intersects(frames[j]), "scenes \(i) and \(j) apart") }
-    }
+    select(app.buttons["display-pitch"], in: app)
+    XCTAssertTrue(app.descendants(matching: .any)["tv-find-field"].firstMatch.waitForExistence(timeout: 10))
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(startFocus(app), "Menu goes back")
-    XCTAssertEqual(scene(), "day")
-    select(app.buttons["display-scene"], in: app)
-    XCTAssertTrue(app.buttons["scene-beach"].firstMatch.waitForExistence(timeout: 10))
-    select(app.buttons["scene-beach"].firstMatch, in: app)
-    XCTAssertTrue(startFocus(app))
-    XCTAssertTrue(eventually(10) { scene() == "beach" }, shown.label)
   }
 
   /// The remote's arrows reach no recognizer, so a viewer browsing with them alone once got

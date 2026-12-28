@@ -23,7 +23,10 @@ extension GameModel {
     switch place {
     case .kept(let game): showMode(mode, resume: game)
     case .replay(let game): showMode(mode, replay: game)
-    case .pitch(let code): showMode(mode, link: PitchLink(code))
+    case .pitch(let code):
+      guard let link = PitchLink(code) else { return }
+      guard !update.blocksOnline else { screen = .onlineEntry; return }
+      enter(link, create: false)
     case .game(let code, let n): showMode(mode, again: (code, n))
     }
   }

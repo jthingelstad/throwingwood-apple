@@ -1474,6 +1474,38 @@ public enum LobbyEntry: Identifiable, Equatable {
   @ObservationIgnored private var teamRows: [String: NameRowModel] = [:]
   public func team(_ side: String?) async throws { try await controller.joinTeam(side) }
 
+  /// Where this player sits in the lobby, nil with no place.
+  public var seatedOn: String? {
+    ["A", "B"].first { players($0).contains { $0.member?.id == pitch.you } }
+  }
+  /// This player has had their place in a mode's lobby here, or sits out.
+  private var hadPlace = false
+  private var placing = false
+  /// The game last seen in this lobby, once whoever came as host has it playing theirs.
+  private var lobbyPlays: PitchGame?
+  /// Whoever comes to a mode's game takes a place on the side with fewer, once a visit: after
+  /// that where they sit, or whether they sit out, is theirs. Somebody with no place once a
+  /// game was played here sits out the next one too. Kubb's seats are taken by a tap. (The
+  /// web's `fill` and `followGame`.) `picking`: the host's own pick is on its way.
+  public func fillPlace(picking: Bool = false) {
+    guard stage == .lobby, pitch.isJoined, !observing, !picking, !moving, !placing else { return }
+    let plays = pitch.plays
+    if let was = lobbyPlays, was != plays, seatedOn == nil, controller.gamesBegun > 0 { hadPlace = true }
+    lobbyPlays = plays
+    guard pitch.variant != nil, !hadPlace else { return }
+    if seatedOn != nil {
+      hadPlace = true
+      return
+    }
+    placing = true
+    Task { [weak self] in
+      guard let self else { return }
+      let took = try? await controller.takePlace(most: seatMax)
+      placing = false
+      if took == true { hadPlace = true }
+    }
+  }
+
   // MARK: - Computer seats, the host's (the web's pitch.js addSeat, seatLevel, moveSeat, removeSeat)
 
   /// A computer player last in `side`'s throwing order, at Club.

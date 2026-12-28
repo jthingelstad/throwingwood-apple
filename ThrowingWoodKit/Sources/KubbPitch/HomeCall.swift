@@ -79,14 +79,13 @@ extension AccountAPI {
     return answer["game"].flatMap { $0.kind == .object ? $0 : nil }
   }
 
-  /// The player's Backyard, made the first time it is asked for; nil for an account with
-  /// no player card, which has none.
+  /// The player's Backyard, made the first time Home is asked for; nil for an account with
+  /// no player card, which has none. Only Home's answer names it: with none kept (a write
+  /// since forgot it) Home is asked again.
   public func backyard() async throws -> OwnBackyard? {
-    do {
-      return OwnBackyard.read(try await keptRead(Self.backyardKey))
-    } catch let error as PitchError where error.code == "no-card" {
-      return nil
-    }
+    if let node = kept.peek(Self.backyardKey) { return OwnBackyard.read(node) }
+    _ = try await home()
+    return kept.peek(Self.backyardKey).flatMap(OwnBackyard.read)
   }
 
   /// `PUT account/backyard { hidden }`: off the list of pitches, or on it again.

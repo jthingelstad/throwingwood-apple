@@ -16,7 +16,7 @@ import Testing
   @Test func theLobbySaysItsWords() {
     #expect(TVLobbyBoardWords.emptySideBot("club") == "Club Bot")
     #expect(TVLobbyBoardWords.emptySideBot(nil) == "Bot")
-    #expect(TVLobbyBoardWords.openSeat == "Open seat")
+    #expect(TVLobbyBoardWords.openSeat == "Open spot")
     #expect(TVLobbyBoardWords.scan == "Scan to join with your phone")
   }
 }

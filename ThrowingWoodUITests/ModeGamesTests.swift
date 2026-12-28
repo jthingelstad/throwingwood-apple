@@ -60,6 +60,14 @@ import XCTest
     tap("hand.resign.yes")
     XCTAssertTrue(control("hand.endTitle").waitForExistence(timeout: 30))
   }
+  /// A mode's games: the Pitches tab, and YOUR GAMES at the foot of its list.
+  private func games() {
+    tap("tab-pitches")
+    let button = control("home-games")
+    XCTAssertTrue(button.waitForExistence(timeout: 12))
+    for _ in 0..<8 where !button.isHittable { app.swipeUp(velocity: .slow) }
+    button.tap()
+  }
   private func home() {
     let button = app.buttons.matching(NSPredicate(format: "label ==[c] 'home'")).firstMatch
     XCTAssertTrue(button.waitForExistence(timeout: 12))
@@ -72,12 +80,10 @@ import XCTest
   func testWithNoGamesItSaysSoAndItsButtonPlays() {
     start("kubb")
     XCTAssertTrue(control("tab-pitches").exists)
-    XCTAssertFalse(control("tab-games").exists, "Kubb keeps Pitches")
     control("modes-next").tap()
-    XCTAssertTrue(control("tab-games").waitForExistence(timeout: 5))
-    XCTAssertFalse(control("tab-pitches").exists)
-    XCTAssertEqual(control("tab-games").label, "Games")
-    tap("tab-games")
+    XCTAssertTrue(control("tab-pitches").waitForExistence(timeout: 5), "every mode has Pitches")
+    XCTAssertEqual(control("tab-pitches").label, "Pitches")
+    games()
     XCTAssertEqual(control("games-none").label, "No games of Baseball Kubb yet.")
     XCTAssertFalse(control("mode-notices").exists, "a guest has none to turn on")
     picture("games-empty-baseball")
@@ -90,11 +96,11 @@ import XCTest
     tap("mode-play")
     tap("hand.start", wait: 20)
     close()
-    XCTAssertTrue(control("tab-games").waitForExistence(timeout: 12))
-    let one = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Games: 1 to finish'"), object: control("tab-games"))
-    XCTAssertEqual(XCTWaiter.wait(for: [one], timeout: 5), .completed, control("tab-games").label)
+    XCTAssertTrue(control("tab-pitches").waitForExistence(timeout: 12))
+    let one = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Pitches: 1 to finish'"), object: control("tab-pitches"))
+    XCTAssertEqual(XCTWaiter.wait(for: [one], timeout: 5), .completed, control("tab-pitches").label)
     picture("home-power-waiting")
-    tap("tab-games")
+    games()
     XCTAssertTrue(control("games-open").waitForExistence(timeout: 5))
     XCTAssertFalse(control("games-done").exists)
     XCTAssertTrue(rows[0].label.contains("You vs Beginner Bot") && rows[0].label.contains("RESUME"), rows[0].label)
@@ -104,12 +110,11 @@ import XCTest
     XCTAssertFalse(control("hand.resume").exists)
     resign()
     home()
-    // HOME is Home, as the web's; GAMES is its own button
+    // HOME is Home, as the web's; the games are under Pitches
     XCTAssertTrue(control("mode-play").waitForExistence(timeout: 12))
-    tap("tab-games")
+    games()
     XCTAssertTrue(control("games-done").waitForExistence(timeout: 12))
     XCTAssertFalse(control("games-open").exists)
-    XCTAssertEqual(control("tab-games").label, "Games")
     XCTAssertTrue(rows[0].label.contains("You lost") && rows[0].label.contains("REPLAY"), rows[0].label)
     picture("games-finished")
     replayAndBack()
@@ -122,7 +127,7 @@ import XCTest
     tap("hand.game.many", wait: 20)
     resign()
     home()
-    tap("tab-games")
+    games()
     XCTAssertTrue(control("games-done").waitForExistence(timeout: 12))
     XCTAssertTrue(rows[0].label.contains("You vs 7 Beginner Bots"), rows[0].label)
     picture("games-kubb99")
@@ -143,7 +148,7 @@ import XCTest
   /// A kept game that cannot go on opens on the card that says so, never on a new game.
   func testAGameThatCannotGoOnSaysWhy() {
     start("power", broken: "power")
-    tap("tab-games")
+    games()
     XCTAssertTrue(control("games-open").waitForExistence(timeout: 5))
     rows[0].tap()
     XCTAssertTrue(app.staticTexts["This game cannot go on"].waitForExistence(timeout: 20))
@@ -155,13 +160,13 @@ import XCTest
   /// The account's games with other people, its pitch nobody has come to, and the notices.
   func testTheAccountsGamesAndTheNotices() {
     start("baseball", account: true, games: Self.listed)
-    XCTAssertTrue(control("tab-games").waitForExistence(timeout: 12))
-    let two = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Games: 1 to finish'"), object: control("tab-games"))
-    XCTAssertEqual(XCTWaiter.wait(for: [two], timeout: 8), .completed, control("tab-games").label)
+    XCTAssertTrue(control("tab-pitches").waitForExistence(timeout: 12))
+    let two = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Pitches: 1 to finish'"), object: control("tab-pitches"))
+    XCTAssertEqual(XCTWaiter.wait(for: [two], timeout: 8), .completed, control("tab-pitches").label)
     // the mode's own day of chips, on its card
     XCTAssertEqual(control("look-chipline").label, "2 more chip games today")
     picture("home-baseball-waiting")
-    tap("tab-games")
+    games()
     XCTAssertTrue(control("games-open").waitForExistence(timeout: 5))
     XCTAssertEqual(rows.count, 5)
     let labels = rows.map(\.label)
@@ -176,7 +181,7 @@ import XCTest
   func testTheAccountsGamesInGerman() throws {
     try XCTSkipIf(ProcessInfo.processInfo.environment["TW_MODE_PICTURES"] == nil, "a picture, on request")
     start("baseball", account: true, games: Self.listed, language: "de")
-    tap("tab-games")
+    games()
     XCTAssertTrue(control("games-open").waitForExistence(timeout: 5))
     picture("games-with-games-de")
   }

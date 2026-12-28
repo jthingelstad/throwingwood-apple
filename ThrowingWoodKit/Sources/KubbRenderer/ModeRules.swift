@@ -253,13 +253,13 @@ private struct SpeedRules: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       list([
-        gameText("You and your opponent each get a pitch of your own, side by side, and as many batons as you can throw."),
+        gameText("Everyone gets a pitch of their own, side by side, and as many batons as they can throw."),
         gameText("At GO, knock down your five baseline kubbs. Every throw is from your baseline."),
         gameText("Then the king. First king down wins."),
         gameText("Topple the king before your five are down and you are out."),
         gameText("After five minutes, the most kubbs down wins."),
       ])
-      Text(gameText("Last one standing of eight")).font(.setupDisplay(24)).padding(.top, 4)
+      Text(gameText("Last one standing")).font(.setupDisplay(24)).padding(.top, 4)
         .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
       list([
         gameText("\(8) players, each on their own pitch, all at once. The last one in wins."),

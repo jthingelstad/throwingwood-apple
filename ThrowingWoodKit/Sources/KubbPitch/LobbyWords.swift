@@ -16,9 +16,8 @@ public enum LobbyWords {
   // MARK: the note over PLAY (the LWait board)
 
   public static func openSeats(_ n: Int) -> String {
-    n == 1 ? gameText("1 seat open: tap it to fill") : gameText("\(n) seats open: tap to fill")
+    n == 1 ? gameText("1 spot open") : gameText("\(n) spots open")
   }
-  public static var tapSeat: String { gameText("Tap a seat to play") }
   public static func emptySide(_ side: String, _ bot: String) -> String { gameText("\(side): \(bot) plays") }
   /// A race with places nobody took.
   public static var fills: String { gameText("Bots take the empty places.") }
@@ -46,8 +45,8 @@ public enum LobbyWords {
 
   // MARK: a seat (the GSeat part)
 
-  public static var fill: String { gameText("Tap to fill") }
-  public static var sit: String { gameText("Tap to sit") }
+  public static var fill: String { gameText("Add") }
+  public static var sit: String { gameText("Join") }
   public static var you: String { gameText("you") }
   public static var host: String { gameText("host") }
   public static var guest: String { gameText("guest") }
@@ -74,11 +73,11 @@ public enum LobbyWords {
 
   // MARK: the seat cards (LSeatOpen, LSeatPerson, LSeatBot)
 
-  public static var fillTitle: String { gameText("Fill this seat") }
+  public static var fillTitle: String { gameText("Open spot") }
   public static var invite: String { gameText("INVITE BY LINK") }
   public static var tellTag: String { gameText("Or tell them the tag") }
   public static var orBot: String { gameText("Or add a bot") }
-  public static var sitHere: String { gameText("SIT HERE") }
+  public static var sitHere: String { gameText("JOIN") }
   public static var profile: String { gameText("VIEW PROFILE") }
   /// "MOVE TO THEM", "MOVE TO US".
   public static func moveTo(_ side: String) -> String { gameText("MOVE TO \(side.uppercased())") }
@@ -107,7 +106,7 @@ public enum LobbyWords {
   public static var followPin: String { gameText("This pitch has a PIN. Play here first, then follow it.") }
   public static var followOff: String { gameText("The host took you off this pitch, so you can't follow it.") }
   public static var unfollowed: String { gameText("Not following this pitch.") }
-  public static var sitOut: String { gameText("SIT OUT") }
+  public static var sitOut: String { gameText("JUST WATCH") }
   public static var noProfile: String { gameText("No profile yet.") }
   /// The kick's question (the Confirms board).
   public static func removeQuestion(_ name: String) -> String { gameText("Remove \(name)?") }
@@ -358,10 +357,10 @@ public enum LobbyPlan {
     emptyBot: String, ready: Int = 0, race: Bool = false, fillers: Bool = false
   ) -> String? {
     if !host {
-      if mySide == nil { return LobbyWords.tapSeat }
+      if mySide == nil { return nil }
       return hostName.map(LobbyWords.starts) ?? LobbyWords.hostStarts
     }
-    if players == 0 { return LobbyWords.tapSeat }
+    if players == 0 { return nil }
     if race { return fillers ? LobbyWords.fills : ready > 0 ? LobbyWords.readyCount(ready) : nil }
     if plan.open > 0 { return LobbyWords.openSeats(plan.open) }
     if let side = plan.empty.first { return LobbyWords.emptySide(words[side] ?? side, emptyBot) }

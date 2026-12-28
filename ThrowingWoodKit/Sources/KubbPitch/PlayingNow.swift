@@ -109,7 +109,7 @@ public enum PlayingNow {
   public static var title: String { gameText("Playing now") }
   public static var houseTitle: String { gameText("House pitches") }
   public static var houseLead: String {
-    gameText("Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty seats.")
+    gameText("Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty spots.")
   }
   public static var joinTitle: String { gameText("Join a pitch") }
   public static var joinNone: String { gameText("No open games want players right now.") }
@@ -146,7 +146,7 @@ public enum PlayingNow {
   public static func onNow(_ n: Int) -> String {
     n == 0 ? gameText("Nobody on now") : n == 1 ? gameText("1 on now") : gameText("\(n) on now")
   }
-  public static func seatsFree(_ n: Int) -> String { n == 1 ? gameText("1 seat free") : gameText("\(n) seats free") }
+  public static func seatsFree(_ n: Int) -> String { n == 1 ? gameText("1 spot open") : gameText("\(n) spots open") }
   public static func bots(_ level: String?) -> String { level.map { gameText("\(Self.level($0)) bots") } ?? gameText("No bots") }
   public static func score(_ s: (a: Int, b: Int)?) -> String { s.map { gameText("\($0.a) to \($0.b)") } ?? gameText("Score not shown") }
   public static func players(_ n: Int) -> String { n == 1 ? gameText("1 player") : gameText("\(n) players") }

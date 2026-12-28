@@ -33,7 +33,7 @@ public enum TrustWords {
   public static var noPitchTitle: String { gameText("No such pitch") }
   public static var noPitch: String { gameText("No pitch with that code. It may have closed: a pitch closes 30 days after its last game.") }
   public static var fullTitle: String { gameText("This pitch is full") }
-  public static var full: String { gameText("This pitch is full. Watch it: a watcher can take a seat when one opens.") }
+  public static var full: String { gameText("This pitch is full. Watch until a spot opens.") }
   public static var updateTitle: String { gameText("Update needed") }
   public static var update: String { gameText("This pitch plays on a newer Throwing Wood.") }
   /// A lobby change while a match runs is the host's (revision 2's `not-host` on a `set`).

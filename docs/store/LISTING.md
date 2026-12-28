@@ -10,12 +10,12 @@ release account and services before taking screenshots or submitting a build.
 
 | Area | What to verify |
 | --- | --- |
-| Throw | Practice and new games start on engine 4.1.8. Aim, press THROW, press POWER at the white mark, then RELEASE at the gold mark. The skippable lesson has a guided throw and a live repeat. Joins, watching and resuming bypass it. See [Hand control](../RENDER.md#hand-control-for-4x). |
+| Throw | Practice and new games start on engine 4.3.4. Aim, press THROW, press POWER at the white mark, then RELEASE at the gold mark. The skippable lesson has a guided throw and a live repeat. Joins, watching and resuming bypass it. See [Hand control](../RENDER.md#hand-control-for-4x). |
 | Discovery | Kubb comes first. After a first throw, lesson or game, Home shows every game mode, signed in or not. A mode the server has paused is not shown. A shared pitch takes a guest in every mode. |
 | Modes | Baseball Kubb has six to nine innings. Speed Kubb has King Race against a bot or a friend and Kubb 99 at Home with seven bots. Races use Standard. Power Kubb carries a Preview label. Moves spend Power earned in that game. Chips cannot buy them. |
 | Devices | iPhone, iPad and Mac Catalyst can create and join shared mode games. Apple TV plays locally and watches shared modes. Verify TV kiosk play separately. The 4.0 project retires the dedicated visionOS target. The 3.2 Vision listing stays as released. |
 | Language | Automatic follows supported device languages. Players can select English, Swedish, German, Spanish, Danish, French or Dutch. A signed-in selection follows the account. Guest preferences stay local. In-game languages and App Store localizations are separate. |
-| Online | Every game plays on engine 4.1 alone: a player on a 3.x app cannot join a 4.0 player's match. Check the shared client versions and available modes on the intended service. Test the signed account, turn reminders and restore paths before review. |
+| Online | Every game plays on engine 4.3 alone, and a game with other people is run by the pitch server: a player on a 3.x or 4.0 app cannot join its match. Check the shared client versions and available modes on the intended service. Test the signed account, turn reminders and restore paths before review. |
 
 See [rendering and test steps](../RENDER.md), [engine selection](../ENGINES.md)
 and [the privacy worksheet](../DISTRIBUTION.md#app-privacy-worksheet).
@@ -70,10 +70,10 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
   again from REPLAY on its end card, which also has HOME.
 
 **Playing with people**
-- A Quick Pitch needs no account and lasts a day. Send its link: friends join from an
-  iPhone, an iPad, an Apple TV or a browser at play.throwingwood.com, and every throw lands
+- Making a pitch needs a free account, and your own Backyard is always there. Send its
+  link: friends join without an account from an iPhone, an iPad, an Apple TV or a browser at play.throwingwood.com, and every throw lands
   the same on every screen. Bots can fill either team.
-- The pitch lobby: tap an open seat to sit, invite a friend or add a bot, READY, then PLAY.
+- The pitch lobby: tap Join, invite a friend or add a bot, READY, then PLAY.
 - Online play needs 3.2 or the web (3.2.0 alone since 2026-12-17); 2.0 and 3.1 cannot join a 3.2 match.
 
 **Accounts (optional)**
@@ -134,7 +134,7 @@ holds now, and what changes on submission day, is REVIEW-NOTES.md.
 | Chips and emotes given as gifts, shown once over the home | `GiftCard.swift`, KubbPitch `Gifts.swift`; the web's backend/api/API.md "Gifts (Throwing Wood 3.2)" |
 | KING! when the king falls; REPLAY on a bot match's end card | `PitchSession.kingMoments`, `KingMomentTests` (PRs 313, 314); PR 309 |
 | Bots at Beginner, Club or Pro, no account needed; Kid mode gone | the engine's level row; CLAUDE.md "Computer players"; `PitchSession.isKidMatch` |
-| Quick Pitch, on iPhone, iPad, Apple TV and the web | docs/ONLINE.md; docs/TVOS.md (PR 243) |
+| Quick Pitch is gone from 4.3: a pitch is made from an account, and a guest joins by its link. An Apple TV can still make a pitch of its own | docs/ONLINE.md; docs/TVOS.md "Watch a pitch" |
 | Accounts by email: profile, city, king, badges; DELETE ACCOUNT | `Account.swift`; the web's backend/api/API.md "Accounts" |
 | Make a lasting pitch: scene, who can join, PIN, name | `PitchMade`, the record (PR 237); docs/ONLINE.md |
 | Your pitches, a pitch's card, regulars, games; pull up stakes | `YourPitches.swift` (PR 238) |
