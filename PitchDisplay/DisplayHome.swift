@@ -118,6 +118,8 @@ struct DisplayStart: View {
         }
         .remoteSection()
       }
+      // as tall as the page: Right from any button of the card finds the row at the bottom
+      .remoteSection()
     }
     .padding(.horizontal, DisplayDevice.isTV ? 0 : 60).padding(.vertical, DisplayDevice.isTV ? 0 : 50)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)

@@ -38,8 +38,8 @@ import XCTest
     let status = app.descendants(matching: .any)["hand.status"].firstMatch
     XCTAssertTrue(eventually(10) { status.exists && status.label.contains("Baseball Kubb") })
     XCUIRemote.shared.press(.right)
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually(3) { board.exists && board.label == "POWER" })
+    // the throw to go counts 3, 2, 1 and starts the swing itself
+    XCTAssertTrue(eventually(12) { board.exists && board.label == "POWER" })
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(app.buttons["hand.close"].waitForExistence(timeout: 10))
     XCUIRemote.shared.press(.menu)
