@@ -1225,7 +1225,9 @@ import UIKit
             await account.settle()
           }
           guard !Task.isCancelled else { return }
-          guard modes.offers(mode) else { notice = gameText("This one is not open yet"); return }
+          // a paused mode too: its game under way is played to its end, and the pitch
+          // server starts no new one
+          guard ModeAccess.modes.contains(mode) else { notice = gameText("This one is not open yet"); return }
           joinKubb(link, linkPin: linkPin)
         }
       } catch {

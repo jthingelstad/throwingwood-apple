@@ -20,7 +20,10 @@ import Testing
   private func made(_ fake: FakeAccountAPI) -> AccountAPI {
     let session = MemoryAccountSession()
     session.save(name: "tw_session", value: "kept")
-    return AccountAPI(base: base, appVersion: "4.0.1", session: session, fetch: fake.fetch)
+    // a clock that stands still: a busy machine once took minutes over one of these
+    let clock = Date(timeIntervalSince1970: 1_800_000_000)
+    return AccountAPI(base: base, appVersion: "4.0.1", session: session, kept: KeptAnswers(now: { clock }),
+                      fetch: fake.fetch)
   }
 
   @Test func oneCallAnswersEverythingHomeReads() async throws {
