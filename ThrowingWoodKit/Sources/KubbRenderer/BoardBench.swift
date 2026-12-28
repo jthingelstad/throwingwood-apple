@@ -71,7 +71,9 @@ import os
     }
     var power = task_power_info_v2()
     if ask(&power, { task_info(mach_task_self_, task_flavor_t(TASK_POWER_INFO_V2), $0, &$1) }) {
-      r.energy = Double(power.task_energy) / 1e9
+      #if arch(arm64)
+      r.energy = Double(power.task_energy) / 1e9 // only Apple's chips count it
+      #endif
     }
     return r
   }
