@@ -414,7 +414,7 @@ private struct HomeNeed: Decodable {
     s.items = pb.pieces(at: t)
     s.projectileIds = pb.recording.projectileIds
     s.spins = SpinTune.spins(from: lastShown, to: s.items)
-    lastShown = Dictionary(s.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    lastShown = SpinTune.poses(s.items)
     scene = s
     camera = a.camera.mixed(b.camera, u)
   }

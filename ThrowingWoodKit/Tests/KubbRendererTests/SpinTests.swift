@@ -52,6 +52,49 @@ import simd
     #expect(SpinTune.amount(b0, b1, kind: "baton") == 1)
   }
 
+  /// A race's lane keeps every baton thrown, each "baton1": none is ever drawn from
+  /// another's place (a row of faint batons down the pitch, 2026-12-28).
+  @Test func batonsWithOneIdAreNotMixedUp() throws {
+    var lying = Self.kubb(0, twist: false, id: "baton1"), flying = Self.kubb(90, twist: false, id: "baton1")
+    flying.y = lying.y + 5
+    var next = flying
+    next.y += 0.15
+    let before = SpinTune.poses([flying, lying])
+    #expect(before.count == 2)
+    #expect(SpinTune.spins(from: before, to: [next, lying]) == nil)
+    // one that does spin blurs alone, from its own place
+    let spun = try #require(SpinTune.spins(from: SpinTune.poses([lying, lying]), to: [lying, flying]))
+    #expect(Array(spun.keys) == ["baton1#2"] && spun["baton1#2"]?.from.y == lying.y)
+  }
+
+  /// The same in a game: your batons fly, slower than any blur, with no copies of them.
+  @Test func aRacesBatonsFlyWithoutCopies() throws {
+    let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let suite = UUID().uuidString, defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: dir) }
+    defaults.set(true, forKey: HandGame.learned)
+    let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir)
+    try game.begin(.init(mode: .many, computer: "pro", seed: 7))
+    var presses: [Double] = [], together = 0, far = 0
+    for t in stride(from: 0.0, to: 40, by: 1.0 / 60) {
+      try game.tick(dt: 1.0 / 60, at: t)
+      if let at = presses.first {
+        if t >= at { try game.down(.space, at: t); game.up(.space); presses.removeFirst() }
+      } else if game.canThrow, !game.swinging, let dial = game.board.dial.timing {
+        let p = t + 0.3 + dial.back / dial.descent
+        presses = [t + 0.3, p, p + (dial.back + dial.stop * 0.4) / dial.sweep]
+      }
+      let scene = game.board.scene
+      for (key, piece) in zip(SpinTune.keys(scene.items), scene.items) where piece.kind == "baton" {
+        if key != piece.id { together += 1 }
+        // a blur joins two places of one frame, never two batons
+        if let from = scene.spins?[key]?.from, hypot(from.x - piece.x, from.y - piece.y) > 1 { far += 1 }
+      }
+    }
+    #expect(together > 0 && far == 0)
+    try game.close()
+  }
+
   @Test func spinKeepsTheLoadedProfileAtEveryRotation() throws {
     let camera = FreeCam.lookAt(px: 0, py: 3, pz: 0.5, tx: 0, ty: 4, tz: 0.5, f: 1000, cx: 200, cy: 120)
     let size = CGSize(width: 400, height: 240)

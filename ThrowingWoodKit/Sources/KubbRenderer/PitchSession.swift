@@ -1657,7 +1657,7 @@ public final class PitchSession {
       // from its pose the frame before
       scene.projectileIds = shown.projectileIds ?? p.recording.projectileIds
       scene.spins = SpinTune.spins(from: p.lastShown, to: scene.items)
-      p.lastShown = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+      p.lastShown = SpinTune.poses(scene.items)
       effects?.observe(scene.items, t)
       blasts.observe(scene.items, t, turned: scene.neighboursTurned)
       // (a bomb gone off has spent its fuse)
@@ -1839,7 +1839,7 @@ extension PitchSession {
       scene.items = items
       scene.projectileIds = shown.projectileIds
       scene.spins = SpinTune.spins(from: f.lastShown, to: items)
-      f.lastShown = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+      f.lastShown = SpinTune.poses(items)
       if powered == nil, let move = need?.variant?.power?.armed, let ids = shown.projectileIds {
         powered = PowerFlight(move: move, ids: ids)
       }
