@@ -97,4 +97,25 @@ import Testing
     #expect(SceneLooksTests.pixels(draw(scene)) != SceneLooksTests.pixels(draw(bare)))
     try game.close()
   }
+
+  /// A TV watching a race has every player's pitch on its wall, and none beside another. A
+  /// player's own screen never does.
+  @Test func aWallHoldsEveryLane() throws {
+    let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let suite = UUID().uuidString, defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: dir) }
+    defaults.set(true, forKey: HandGame.learned)
+    let game = try HandGame(appVersion: "test", defaults: defaults, directory: dir), tv = RaceClock(defaults: defaults)
+    try game.begin(.init(mode: .kingrace, seed: 7))
+    for n in 0..<720 { try game.tick(dt: 1.0 / 60, at: Double(n) / 60) }
+    var race = try #require(game.race)
+    #expect(game.clock.wall.isEmpty && !game.clock.beside.isEmpty)
+    race.lane = nil
+    tv.everyLane = true
+    tv.look(game.board, race: race, now: 12)
+    #expect(race.lanes.count > 1 && Set(tv.wall.keys) == Set(race.lanes.keys))
+    #expect(tv.wall.values.allSatisfy { $0.contains { $0.kind == "king" } })
+    #expect(tv.beside.isEmpty && tv.watched == nil)
+    try game.close()
+  }
 }

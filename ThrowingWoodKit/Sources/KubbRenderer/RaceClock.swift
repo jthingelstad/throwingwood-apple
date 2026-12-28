@@ -87,7 +87,8 @@ struct RaceScore: Decodable, Equatable {
     var attacks: List<Attack>?
   }
   let game, phase: String
-  let lane, leader, winner, how: String?
+  var lane: String?
+  let leader, winner, how: String?
   let countdown, limit, kubbs: Int
   var lanes: [String: Lane]
   let order: [String]?

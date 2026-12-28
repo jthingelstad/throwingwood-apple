@@ -5,7 +5,7 @@ import Testing
 
 @MainActor @Suite(.serialized) struct ManyPlayTests {
   /// Kubb 99 with you in lane A and three bots, each lane's own fields over the plain ones.
-  static func race(_ lanes: [String: String] = [:], attacks: String = "") throws -> RaceScore {
+  static func race(_ lanes: [String: String] = [:], attacks: String = "", phase: String = "race") throws -> RaceScore {
     let all = try ["A", "B", "C", "D"].enumerated().map { i, id -> String in
       var fields: [String: Any] = [
         "name": i == 0 ? "Brave Birch" : "Club Bot \(i)", "left": 5, "batons": 0, "clock": 0, "known": 0, "cpu": i > 0, "kingOpen": false,
@@ -16,7 +16,7 @@ import Testing
       return "\"\(id)\":" + String(decoding: try JSONSerialization.data(withJSONObject: fields), as: UTF8.self)
     }.joined(separator: ",")
     return try JSONDecoder().decode(RaceScore.self, from: Data(#"""
-      {"game":"many","phase":"race","lane":"A","countdown":3000,"limit":300000,"kubbs":5,"lanes":{\#(all)},
+      {"game":"many","phase":"\#(phase)","lane":"A","countdown":3000,"limit":300000,"kubbs":5,"lanes":{\#(all)},
        "many":{"cracksOut":3,"pressure":1,"fieldMax":5,"landGap":3000,"graceUntil":0,"attacks":[\#(attacks)]}}
       """#.utf8))
   }
@@ -102,6 +102,17 @@ import Testing
     }
     #expect(try dressed(replaying: false).isEmpty)
     #expect(try dressed(replaying: true).first?.sent?.from == "B")
+  }
+
+  /// A pitch can end a race later than this screen's clock had come: the times shown run on
+  /// to the last one of the race, and never back.
+  @Test func aRaceThatIsOverIsShownAtItsEnd() throws {
+    let suite = UUID().uuidString, defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let clock = RaceClock(defaults: defaults)
+    let lanes = ["A": #""clock":9000"#, "B": #""clock":7000,"out":"cracked","outAt":31000"#]
+    #expect(clock.raced(try Self.race(lanes)) == clock.ms)
+    #expect(clock.raced(try Self.race(lanes, phase: "over")) == 31000)
   }
 
   /// A replay's clock stops at your throw's release, before the time what it did is known:
