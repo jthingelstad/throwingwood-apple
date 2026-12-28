@@ -52,13 +52,31 @@ enum SpinTune {
     return max(ut, us)
   }
 
+  /// Each item's key from frame to frame (the web's src/render/piece-keys.ts): its id, and
+  /// for an id met again in the same list the id with the time it is met. A race's lane
+  /// keeps every baton thrown, each "baton1" (engine 4.0): by id alone, one was drawn as a
+  /// spin from another's place, a row of faint batons down the pitch.
+  static func keys(_ items: [Piece]) -> [String] {
+    var seen: [String: Int] = [:]
+    return items.map { p in
+      let n = seen[p.id, default: 0] + 1
+      seen[p.id] = n
+      return n == 1 ? p.id : "\(p.id)#\(n)"
+    }
+  }
+
+  /// The poses the next frame's spins are measured from.
+  static func poses(_ items: [Piece]) -> [String: Piece] {
+    Dictionary(uniqueKeysWithValues: zip(keys(items), items))
+  }
+
   /// Each moving piece's spin from the poses of the frame before to these.
   static func spins(from before: [String: Piece], to now: [Piece]) -> [String: Spin]? {
     var out: [String: Spin] = [:]
-    for p in now where p.kind != "stake" {
-      guard let was = before[p.id] else { continue }
+    for (key, p) in zip(keys(now), now) where p.kind != "stake" {
+      guard let was = before[key] else { continue }
       let u = amount(was, p, kind: p.kind)
-      if u > 0 { out[p.id] = Spin(u: u, from: was) }
+      if u > 0 { out[key] = Spin(u: u, from: was) }
     }
     return out.isEmpty ? nil : out
   }

@@ -79,6 +79,8 @@ struct Solid {
   let profile: PieceGeometry?
   let outline: [V3]?
   let notch: Double?
+  /// How it is drawn when it turns faster than the frames (Spin.swift).
+  var spin: Spin?
   /// Painting and picking use the active engine's shape at the same pose.
   init(_ item: Piece, in scene: PitchScene, projection: PitchProjection) {
     var placed = item.placed(in: projection)
@@ -242,8 +244,14 @@ extension Painter {
       all += pitchStakes
     }
     // The aiming lens only needs nearby wood and stakes.
-    if let marker { all.removeAll { hypot($0.x - marker.x, $0.y - marker.y) >= 0.5 } }
-    var solids = all.map { Solid($0, in: scene, projection: projection) }
+    // (told apart before any is left out: two pieces can have one id, SpinTune.keys)
+    let spins = scene.spins.map { spins in SpinTune.keys(all).map { spins[$0] } }
+    var solids = all.indices.compactMap { i -> Solid? in
+      if let marker, hypot(all[i].x - marker.x, all[i].y - marker.y) >= 0.5 { return nil }
+      var solid = Solid(all[i], in: scene, projection: projection)
+      solid.spin = spins?[i]
+      return solid
+    }
     for box in scene.terrain?.obstacles ?? [] where marker == nil {
       let p = scene.fixtureCenter(box)
       // the two opposite views see opposite faces of the same rock
@@ -299,7 +307,7 @@ extension Painter {
       let i = remaining.first { before[$0].isEmpty } ?? fallback
       if shown[i].solid.piece.kind == "campfire", let fire {
         drawCampfire(fire)
-      } else if let spin = scene.spins?[shown[i].solid.piece.id] {
+      } else if let spin = shown[i].solid.spin {
         spinning(shown[i], spin) { wood($0, set: scene.set, paint: pp, baton: sceneBaton) }
       } else {
         wood(shown[i], set: scene.set, paint: pp, baton: sceneBaton)

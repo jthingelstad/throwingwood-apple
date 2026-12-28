@@ -89,7 +89,7 @@ import Foundation
     scene.items = playback.pieces(at: t)
     scene.projectileIds = playback.recording.projectileIds
     scene.spins = SpinTune.spins(from: lastShown, to: scene.items)
-    lastShown = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    lastShown = SpinTune.poses(scene.items)
   }
 
   /// The replay's flag: the throw's own (`headline`), but the king's fall named as the
