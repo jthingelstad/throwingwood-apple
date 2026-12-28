@@ -9,6 +9,12 @@ import XCTest
   return app
 }
 
+/// A TV that already has a pitch, one of its own: `ScreenHome` as it is kept, `{"own":true}`.
+/// Without it a test starts wherever the last one left the simulator.
+let tvPitched = ["-tv.home", "<data>eyJvd24iOnRydWV9</data>"]
+/// A TV that has never shown a pitch, whatever the simulator kept: no `ScreenHome` can be read.
+let tvNew = ["-tv.home", "none"]
+
 /// Where the focus is: the app's focus system by way of the probe, or XCTest's own query.
 /// On some launches XCTest says nothing has the focus, on every element, while the arrows
 /// and Select work and the picture shows a focused button; the focus system still knows.
