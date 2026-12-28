@@ -19,9 +19,11 @@ import json
 import os
 import platform
 import re
+import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -87,6 +89,9 @@ def play(app: Path, name: str, seconds: float, window: bool, extra: dict[str, st
                PITCH_API_URL="http://127.0.0.1:1/api/", REELS_URL="http://127.0.0.1:1", **extra)
     if throws:
         env["TW_TEST_PLAYS"] = "0.6"
+    # a game it leaves unfinished must not turn up in the real app, or in the kit's tests
+    home = tempfile.mkdtemp(prefix="board-bench-")
+    env["CFFIXED_USER_HOME"] = home
     if not window:
         env["TW_BENCH_PHONE"] = "1"
     server = int(subprocess.run(["pgrep", "-x", "WindowServer"], capture_output=True, text=True, check=True).stdout.split()[0])
@@ -102,6 +107,7 @@ def play(app: Path, name: str, seconds: float, window: bool, extra: dict[str, st
         finally:
             if run.poll() is None:
                 run.kill()
+            shutil.rmtree(home, ignore_errors=True)
     line = next((x for x in out.splitlines() if x.startswith("BENCH ")), None)
     if not line:
         raise SystemExit(f"{name}: the app measured nothing.\n{out[-800:]}")
