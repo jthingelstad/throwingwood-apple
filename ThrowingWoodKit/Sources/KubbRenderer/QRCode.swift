@@ -13,7 +13,8 @@ public struct QRCode: View {
     if let image = Self.image(text, level: small ? "L" : "M") {
       Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
         .colorMultiply(ground)
-        .padding(small ? 0 : ground == .white ? 24 : 14).background(ground)
+        // (a rectangle: a colour alone runs on to the screen's edge from the unsafe area)
+        .padding(small ? 0 : ground == .white ? 24 : 14).background { Rectangle().fill(ground) }
     }
   }
   private static func image(_ text: String, level: String) -> CGImage? {

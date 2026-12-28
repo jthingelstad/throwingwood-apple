@@ -165,12 +165,17 @@ extension RaceScore {
   var beside: [Int: [Piece]] = [:]
   /// The pieces on the screen's own pitch while it is somebody else's lane; nil on your own.
   var watched: [Piece]?
+  /// A large screen shows every lane at once (`RaceWall`): each one's pieces.
+  var everyLane = false
+  var wall: [String: [Piece]] = [:]
+  /// The camera of the wall's tiles and the tile it is for (RaceWall).
+  var wallEye: (size: CGSize, camera: Camera)?
   /// The race after the last frame, which the board takes only once your baton has landed.
   private(set) var latest: RaceScore?
 
   func reset() {
     anchor = nil; saved = nil; previous = nil; ms = 0; step = nil; counted = false
-    rivals.reset(); many.reset(); beside = [:]; watched = nil; latest = nil
+    rivals.reset(); many.reset(); beside = [:]; wall = [:]; watched = nil; latest = nil
   }
 
   /// What the count to GO gives now, once a step: 3, 2 and 1, then GO.
@@ -189,7 +194,10 @@ extension RaceScore {
   /// replay never runs this clock, so its time is that of the last throw it has played.
   func raced(_ score: RaceScore, replaying: Bool = false) -> Int {
     guard replaying || score.phase == "over" else { return ms }
-    return previous ?? max(0, score.lanes.values.map(\.clock).max() ?? 0)
+    let shown = previous ?? max(0, score.lanes.values.map(\.clock).max() ?? 0)
+    if replaying { return shown }
+    // (a pitch ends a race only bots are left in at once: later than this screen's clock had come)
+    return max(shown, score.lanes.values.compactMap { $0.outAt ?? $0.time }.max() ?? 0)
   }
 
   func canThrow(_ score: RaceScore?) -> Bool {

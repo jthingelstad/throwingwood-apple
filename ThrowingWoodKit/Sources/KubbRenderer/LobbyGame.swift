@@ -46,8 +46,8 @@ public struct LobbyGame: Equatable, Sendable {
 
   /// The value an option has in a document: its default when nothing, or nothing offered, is.
   func value(_ o: Option, in picked: JSONNode?) -> String {
-    let now = picked?[o.id].map(Self.text)
-    return o.choices.contains { $0.value == now } ? now! : o.usual
+    guard let now = picked?[o.id].map(Self.text), o.choices.contains(where: { $0.value == now }) else { return o.usual }
+    return now
   }
   func values(in picked: JSONNode?) -> [String: String] {
     Dictionary(options.map { ($0.id, value($0, in: picked)) }, uniquingKeysWith: { a, _ in a })

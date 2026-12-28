@@ -165,6 +165,13 @@ private struct PowerNews: View {
 public struct RoomCode: View {
   /// Of a page 1280 wide.
   public static let side: CGFloat = 152
+  /// The code as it is read out and typed.
+  public static func spaced(_ code: String) -> String {
+    stride(from: 0, to: code.count, by: 4).map { i in
+      let a = code.index(code.startIndex, offsetBy: i)
+      return String(code[a..<code.index(a, offsetBy: min(4, code.count - i))])
+    }.joined(separator: " ")
+  }
   private let link: PitchLink, scale: CGFloat
   public init(link: PitchLink, scale: CGFloat = 1) { (self.link, self.scale) = (link, scale) }
   public var body: some View {

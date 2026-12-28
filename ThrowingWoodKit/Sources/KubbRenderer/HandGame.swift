@@ -254,7 +254,8 @@ struct BaseballScore: Decodable, Equatable {
     self.online = online
     self.replay = replay
     board = try replay?.board ?? online?.board ?? PitchSession(appVersion: appVersion, catalog: catalog ?? .bundled)
-    guard replay != nil || board.dial.timing != nil else { throw Failure.unsupported }
+    // (a shared pitch's engine is known to have it, and its dial has none while others throw)
+    guard replay != nil || online != nil || board.dial.timing != nil else { throw Failure.unsupported }
     board.handoffCues = true
     board.cpuSpeed = CpuSpeed.load(defaults)
     clock = RaceClock(defaults: defaults)

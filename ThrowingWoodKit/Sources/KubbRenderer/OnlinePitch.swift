@@ -1689,14 +1689,14 @@ public enum LobbyEntry: Identifiable, Equatable {
   }
   private func matchSideName(_ side: String, shown: Bool = true) -> String {
     if let w = board.need?.winner, w.winner == side {
-      return shown ? SeatWords.shown(w.winnerName, level: options["computer"]) : w.winnerName
+      return shown ? SeatWords.seatLabel(SeatWords.shown(w.winnerName, level: faceBotLevel)) : w.winnerName
     }
     let m = controller.match
     let ps = m?["players"]?[side]?.items ?? []
     if ps.count == 1, let id = ps[0]["id"]?.string {
       return controller.isSeat(id) ? controller.seatName(id) : controller.nameOf(id)
     }
-    if m?["cpu"]?.string == side { return shown ? SeatWords.botName(options["computer"]) : Names.computer }
+    if m?["cpu"]?.string == side { return shown ? SeatWords.botName(faceBotLevel) : Names.computer }
     return controller.teamNameOf(side)
   }
   /// A side's name as the match keeps it, for Your online games (`OnlineGames`): the

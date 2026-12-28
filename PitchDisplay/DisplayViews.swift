@@ -22,6 +22,8 @@ import SwiftUI
   /// cannot be reached.
   static var closed: String { gameText("Playing online is closed for now. Try again later.") }
   static var noCode: String { gameText("Can't reach the pitches right now.") }
+  /// The pitch this display belonged to is over: it asks again.
+  static var pitchGone: String { gameText("That pitch has ended. Pick another.") }
   static var updatePitch: String { gameText("This pitch needs a newer Throwing Wood. Update it in the App Store on this \(DisplayDevice.full).") }
   /// The remote's Menu on a match being played (QA tvos 2): asked first, with STAY focused.
   static var leaveTitle: String { gameText("Leave this pitch?") }
@@ -47,12 +49,7 @@ import SwiftUI
   }
   static func turns(_ n: Int) -> String { gameText("Won in \(n) \(n == 1 ? gameText("turn") : gameText("turns")).") }
   /// A code in fours, so a room can read it out: "k7mp q2rs twxy".
-  static func spaced(_ code: String) -> String {
-    stride(from: 0, to: code.count, by: 4).map { i in
-      let a = code.index(code.startIndex, offsetBy: i)
-      return String(code[a..<code.index(a, offsetBy: min(4, code.count - i))])
-    }.joined(separator: " ")
-  }
+  static func spaced(_ code: String) -> String { RoomCode.spaced(code) }
   static func status(_ game: OnlinePitch) -> String {
     switch game.stage {
     case .connecting: gameText("Connecting to the pitch…")
@@ -435,7 +432,8 @@ struct DisplayLobby: View {
   let game: OnlinePitch
   private var scene: String { SceneID.shown(game.options["scene"] ?? game.lobbyScene) }
   private var sceneName: String {
-    game.optionRows.first { $0.id == "scene" }?.choices.first { $0[0] == scene }?.last ?? SceneID.entry(scene).name
+    if game.lobbyGame != nil { return game.lobbySceneName }
+    return game.optionRows.first { $0.id == "scene" }?.choices.first { $0[0] == scene }?.last ?? SceneID.entry(scene).name
   }
   var body: some View {
     ZStack {
@@ -448,16 +446,24 @@ struct DisplayLobby: View {
       DisplayPlate {
         VStack(alignment: .leading, spacing: 18) {
           // what the pitch goes by, as the phones' lobby has it: its name, else its tag
-          Text(model.quick(game) ? LobbyWords.quick : game.pitchTitle ?? DisplayWords.watching)
+          Text(model.homeTitle == nil && model.atHome ? DisplayWords.watching : game.pitchTitle ?? DisplayWords.watching)
             .font(bigDisplay(76)).foregroundStyle(Color.displayInk).lineLimit(1).minimumScaleFactor(0.6)
             .accessibilityIdentifier("pitch-name")
           // one ink pill of facts, the web's 3.1 lobby: "Snow · Invite only · #TAG"
           factsPill
-          HStack(alignment: .top, spacing: 24) {
-            team("A")
-            team("B")
+          // the game the host picked, for the room to read: "Kubb 99 · Bots Club"
+          Text(gameLine).font(bigText(32, .bold)).foregroundStyle(Color.displayInk)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .accessibilityIdentifier("lobby-game-line")
+          if game.isRace {
+            racers
+          } else {
+            HStack(alignment: .top, spacing: 24) {
+              team("A")
+              team("B")
+            }
+            .fixedSize(horizontal: false, vertical: true)
           }
-          .fixedSize(horizontal: false, vertical: true)
           // "Watching: Lea Moss, Tom Reyes" while anyone watches; nothing while nobody does
           // (the web's 3.1.21). The TV itself is a screen, never a watcher.
           if let watching = LobbyPlan.watchingLine(
@@ -479,6 +485,18 @@ struct DisplayLobby: View {
     }
     .padding(.horizontal, 20).padding(.vertical, 10)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  private var gameLine: String {
+    let sizes = ["A", "B"].map { game.players($0).count }
+    guard game.lobbyGame != nil else {
+      let wind = game.optionRows.first { $0.id == "wind" }?.choices.first { $0.first == game.options["wind"] }?.last
+      return [HomeMode(id: "kubb").name, LobbyWords.gameLine(game.options, wind: wind, sides: game.sides, seated: sizes)]
+        .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+    let size = game.isRace ? nil : LobbyWords.gameLine([:], wind: nil, sides: game.sides, seated: sizes)
+    return [game.pitch.plays.name, size, game.modeLine].compactMap { $0 }
+      .filter { !$0.isEmpty }.joined(separator: " · ")
   }
 
   /// Whom it waits for, tonight's score, and anything the pitch says.
@@ -536,7 +554,7 @@ struct DisplayLobby: View {
   private var factsPill: some View {
     let f = LobbyWords.headFacts(
       scene: sceneName, mode: game.houseLevel != nil ? nil : (game.isOpen ? .open : .invite), pin: game.pinOn,
-      quick: model.quick(game), house: game.houseLevel, tag: game.pitchName != nil ? game.pitchTag : nil)
+      quick: false, house: game.houseLevel, tag: game.pitchName != nil ? game.pitchTag : nil)
     let words = [f.words, f.pin ? "PIN" : nil, f.tag].compactMap { $0 }.joined(separator: " · ")
     return Text(words).font(bigText(28, .bold)).foregroundStyle(Color.displayPaper).lineLimit(1)
       .minimumScaleFactor(0.7)
@@ -545,13 +563,36 @@ struct DisplayLobby: View {
       .accessibilityIdentifier("lobby-facts")
   }
 
+  /// A race has a lane each and no sides: its people as they take their lanes, then the
+  /// bots it takes along. Twelve fit, four a row.
+  private var racers: some View {
+    let people = game.racers
+    let height: CGFloat = people.count + game.fillers.count > 8 ? 128 : 160
+    return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
+      ForEach(people, id: \.id) { m in
+        let line = LobbyPlan.personLine(
+          you: false, host: m.host, ready: m.ready, away: !m.connected, throwLevel: m.throwLevel, guest: false)
+        TVSeatCard(face: m.card.map { .card($0.king) } ?? .guest, name: m.name, line: line, ring: true, height: height)
+          .opacity(m.connected ? 1 : 0.55)
+          .accessibilityElement(children: .combine)
+      }
+      ForEach(game.fillers) { b in
+        TVSeatCard(face: .bot(b.level), name: SeatWords.seatLabel(b.name), line: LobbyWords.bot, ring: false, height: height)
+          .accessibilityElement(children: .combine)
+      }
+      if people.isEmpty { TVOpenSeat(words: TVLobbyBoardWords.openSeat, height: height) }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("lobby-racers")
+  }
+
   /// A side as the web's 3.1 lobby draws it: its team name on its colour (Team A
   /// marigold, Team B violet; the TV is nobody's "Us"), then each seat a card, two a row,
   /// and an open seat dashed.
   private func team(_ side: String) -> some View {
     let players = game.players(side)
     let other = game.players(side == "A" ? "B" : "A")
-    let full = players.count >= game.teamMax
+    let full = players.count >= game.seatMax
     let a = side == "A"
     let height: CGFloat = crowded ? 128 : 180
     return VStack(alignment: .leading, spacing: 10) {
