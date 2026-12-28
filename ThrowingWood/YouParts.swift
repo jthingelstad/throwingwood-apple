@@ -72,7 +72,7 @@ struct YouPitchRow: View {
   let name: String?
   let tag: String?
   let line: String
-  /// The part of the line said in ink (Your pitches' "Fades in 9 days").
+  /// The part of the line said in ink (Your pitches' "Closes in 9 days").
   var fades: String? = nil
   var note: String? = nil
   var chevron = true

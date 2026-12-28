@@ -55,7 +55,7 @@ import Testing
     let short: [Any] = [2, 0, 0, 0, 1, NSNull()]
     #expect(try finish(["line": lines(full, 2, 0, full, 1, 0)], "A") == ["You win 2 to 1", "Six full innings."])
     let home: [String: Any] = ["line": lines(short, 3, 0, full, 2, 0)]
-    #expect(try finish(home, "A")[1] == "Home led after the top of the 6th, so the bottom was not needed.")
+    #expect(try finish(home, "A")[1] == "Home led after the top of the 6th, so the bottom wasn't needed.")
     #expect(try score(home.merging(["phase": "over", "inning": 6]) { $1 }).cells("A").last?.text == "X")
     #expect(try finish(["how": "walkoff"], "A")[1] == "A walk-off in the bottom of the 6th.")
     #expect(try finish(["how": "resigned", "inning": 4], "B") == ["Club Bot wins", "You resigned in the 4th."])

@@ -19,15 +19,15 @@ import Testing
     #expect(SceneWords.plateLine("mars") == "Unreal · the hardest")
     #expect(
       SceneWords.line("snow", "Snow")
-        == "Snow, Demanding. A pitch that is different at the end of the match from the start.")
+        == "Snow, Demanding. Packed snow. Kubbs slide a long way.")
     #expect(SceneWords.line("nowhere", "Nowhere") == "Nowhere")
     // the flat grid's line names the group in it (the web's `sceneLineFlat`)
     #expect(
       SceneWords.lineFlat("day", "Park")
-        == "Park · Everyday. Forgiving and relaxed: a weekend pitch in the corner of the park.")
+        == "Park · Everyday. Grass on a nice afternoon. Start here.")
     #expect(
       SceneWords.lineFlat("snow", "Snow")
-        == "Snow · Demanding. A pitch that is different at the end of the match from the start.")
+        == "Snow · Demanding. Packed snow. Kubbs slide a long way.")
     #expect(SceneWords.lineFlat("nowhere", "Nowhere") == "Nowhere")
     #expect(SceneWords.plateLine("nowhere") == nil)
   }

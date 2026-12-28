@@ -92,7 +92,7 @@ private func quick() -> PitchClient.Timing {
     gate.join()
     #expect(!gate.canJoin(), "JOIN off while the pitch answers")
     try await soon { gate.said != nil }
-    #expect(gate.said == "That is not it." && gate.digits == "1111")
+    #expect(gate.said == "Wrong PIN." && gate.digits == "1111")
     #expect(guest.pinGate === gate, "the same card")
     // 4071: in, and the gate goes
     for _ in 0..<4 { gate.press(.delete) }
@@ -114,8 +114,8 @@ private func quick() -> PitchClient.Timing {
 
   /// The read-only row's notes (3.0, the web's pin.js `update`).
   @Test func theFixedRowsWords() {
-    #expect(PinWords.fixedRowNote(host: true, on: false, mine: nil) == "Anyone with the link gets in.")
-    #expect(PinWords.fixedRowNote(host: true, on: true, mine: "4071") == "Anyone new needs the link and this PIN.")
+    #expect(PinWords.fixedRowNote(host: true, on: false, mine: nil) == nil)
+    #expect(PinWords.fixedRowNote(host: true, on: true, mine: "4071") == "Needed to play or watch.")
     #expect(
       PinWords.fixedRowNote(host: true, on: true, mine: nil)
         == "This pitch has a PIN. Only the device that set it can show it.")
@@ -174,7 +174,7 @@ private func quick() -> PitchClient.Timing {
     try await soon { guest.pinGate != nil }
     let gate = try #require(guest.pinGate)
     #expect(gate.has == "Ask the host for it.")
-    #expect(PinWords.wrong(gate.host) == "That is not it.")
+    #expect(PinWords.wrong(gate.host) == "Wrong PIN.")
   }
 
   /// The maker's digits stay through a reconnect (the record's PIN does not change), and

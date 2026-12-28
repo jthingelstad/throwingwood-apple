@@ -31,25 +31,21 @@ public enum ShareLimits {
 public enum ShareWords {
   public static var title: String { gameText("Share this match") }
   public static var about: String {
-    gameText("Sharing sends this match to throwingwood.com, where it gets its own link. Anyone with the link can watch the replay for 28 days and see the result for a year.")
+    gameText("Anyone with the link can watch for 28 days.")
   }
   public static var label: String { gameText("Name on the replay") }
-  public static var sides: String {
-    gameText("Your side is shown by this name. The other side is the bot. Nothing else about you is sent.")
-  }
   /// Under a signed-in player's name (the web's fromProfile, #402).
   public static var fromProfile: String { gameText("From your profile.") }
   /// A typed profile name on an engine before 3.0.1, which takes no typed name: the shared
   /// match carries the engine's made name for it (the web's madeForProfile).
   public static var madeForProfile: String { gameText("Shared matches use names the game makes, so your profile name shows as this one.") }
-  public static var when: String { gameText("The score sheet shows the day and time the match was played.") }
   public static var share: String { gameText("GET THE LINK") }
   public static var notNow: String { gameText("NOT NOW") }
   public static var checking: String { gameText("CHECKING THE MATCH") }
   public static var checkingText: String { gameText("This takes a few seconds.") }
   public static var link: String { gameText("The link:") }
-  public static var failed: String { gameText("This match could not be shared.") }
-  public static var notThisTime: String { gameText("This match could not be shared. Not this time.") }
+  public static var failed: String { gameText("This match couldn't be shared.") }
+  public static var notThisTime: String { gameText("This match couldn't be shared. Not this time.") }
   public static var offline: String { gameText("No connection.") }
   public static var tryAgain: String { gameText("TRY AGAIN") }
   public static var back: String { gameText("BACK") }
@@ -63,11 +59,11 @@ public enum ShareWords {
   public static func why(_ w: ShareWhy) -> String {
     switch w {
     case .name: gameText("Pick a name for your side.")
-    case .engine: gameText("This match was played on another version of the game, so it cannot be shared.")
-    case .doesNotReplay: gameText("This match did not pass the check, so it cannot be shared.")
+    case .engine: gameText("This match was played on another version of the game, so it can't be shared.")
+    case .doesNotReplay: gameText("This match didn't pass the check, so it can't be shared.")
     case .busy: gameText("Sharing is busy right now. Try again later.")
     case .tooLong: gameText("This match is too long to share.")
-    case .unavailable: gameText("Matches cannot be shared right now.")
+    case .unavailable: gameText("Matches can't be shared right now.")
     case .tooMany: gameText("Too many matches shared at once. Try again later.")
     }
   }
@@ -220,7 +216,7 @@ public enum ShareMessage {
     // The match as it would go, judged whole by the engine (`names.check({ replay })`):
     // a start holding a name or a line the game did not make anywhere (a typed name from
     // before generated names that the rename did not reach, or a forged file) is never
-    // sent: "This match did not pass the check, so it cannot be shared."
+    // sent: "This match didn't pass the check, so it can't be shared."
     let replay = JS.object([("start", .string(start)), ("log", .array(log.map(js)))])
     let checked = try JSONNode.parse(engine.call("names.check", json: JS.object([("replay", replay)]).ascii))
     guard checked["allowed"]?.bool == true else { return .refused(.doesNotReplay) }

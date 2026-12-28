@@ -92,7 +92,6 @@ import Testing
     #expect(ShareName.profile(Self.typed, names: p.names)?.name == Self.typed)
     #expect(ShareName.profile("Mighty Maple", names: p.names)?.typed == false)
     #expect(ShareName.profile(nil, names: p.names) == nil)
-    #expect(ShareWords.sides.contains("the bot") && !ShareWords.sides.contains("Computer"))
   }
 }
 

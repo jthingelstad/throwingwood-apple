@@ -413,7 +413,7 @@ public struct ModeGameView: View {
     } message: { Text(shell.refusal?.text ?? "") }
     .alert(gameText("Error"), isPresented: $shell.failed) {
       Button("OK") { if launch?.again != nil, !shell.live { launch?.exit(false, false) } }
-    } message: { Text(shell.issue ?? gameText("The game could not be opened or saved. Try again.")) }
+    } message: { Text(shell.issue ?? gameText("The game couldn't be opened or saved. Try again.")) }
     #if os(tvOS)
     .onExitCommand { back() }
     .onPlayPauseCommand {
@@ -516,15 +516,15 @@ public struct ModeGameView: View {
     let older = stopped && kept == .changed && game.beganBeforePlacing(mode)
     let text: String = if waiting { game.brief(mode) ?? "" }
       else if older {
-        gameText("A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it cannot go on. A new one is a tap away.")
+        gameText("A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it can't go on. A new one is a tap away.")
       } else if stopped, kept == .changed {
         gameText("\(title) has changed since you started it. Start a new one to play by the rules as they are now.")
-      } else if stopped { gameText("The game you had going could not be read on this device. Start a new one.") }
+      } else if stopped { gameText("The game you had going couldn't be read on this device. Start a new one.") }
       else { "" }
     return ModeKeptCard(
       mode: HomeMode(id: launch.variant, beta: launch.beta),
       title: waiting ? gameText("Your game is waiting") : older ? gameText("New rules, new game")
-        : stopped ? gameText("This game cannot go on") : RefusalWords.paused,
+        : stopped ? gameText("This game can't go on") : RefusalWords.paused,
       text: text,
       resume: !waiting ? nil : {
         shell.run {
@@ -580,11 +580,11 @@ public struct ModeGameView: View {
         Text(gameText("Your game is waiting")).font(.setupDisplay(26)).accessibilityAddTraits(.isHeader)
         if let brief = game.brief(mode) { Text(brief).accessibilityIdentifier("hand.brief") }
       } else {
-      if mode == .kingrace { Text(gameText("Race the other player down your own pitch: five kubbs, then the king.")) }
+      if mode == .kingrace { Text(gameText("A race to the king.")) }
       if mode == .many { Text(gameText("Face seven bots. Clear kubbs to send them to rivals. Three cracks knock you out.")) }
       if mode == .power {
         Text(gameText("Moves and balance may change."))
-        Text(gameText("Every kubb you topple earns power. Spend it on a move for your next baton."))
+        Text(gameText("Earn power. Spend it on moves."))
       }
       if mode == .baseball {
         Text(gameText("Each baseline kubb scores a run. Field kubbs score no runs."))
@@ -592,9 +592,9 @@ public struct ModeGameView: View {
       }
       }
       if kept == .changed || kept == .unread {
-        Text(gameText("This game cannot go on")).font(.setup(17, .bold))
+        Text(gameText("This game can't go on")).font(.setup(17, .bold))
         Text(kept == .changed ? gameText("\(title) has changed since you started it. Start a new one to play by the rules as they are now.")
-          : gameText("The game you had going could not be read on this device. Start a new one."))
+          : gameText("The game you had going couldn't be read on this device. Start a new one."))
       }
       if !saved && launch?.canStart == false {
         Text(RefusalWords.paused)
@@ -919,7 +919,7 @@ public struct ModeGameView: View {
         return nil
       } catch let issue as PitchError where issue.code == "slow-down" {
         return gameText("You have made a lot of games just now. Try again in a while.")
-      } catch { return gameText("That did not work. Try again in a moment.") }
+      } catch { return gameText("That didn't work. Try again.") }
     }, back: { other = false })
   }
 
@@ -1023,7 +1023,7 @@ public struct ModeGameView: View {
       switch prompt {
       case .overdue(_, _, let side):
         let name = room.online.sideName(side)
-        Text(gameText("\(name) has not thrown for a week")).font(.setupDisplay(32)).accessibilityAddTraits(.isHeader)
+        Text(gameText("\(name) hasn't thrown for a week")).font(.setupDisplay(32)).accessibilityAddTraits(.isHeader)
         Text(gameText("You can keep waiting, or end the game now. It counts as a win for you, as if \(name) had resigned."))
         Button(gameText("WAIT")) { waiting = prompt }.buttonStyle(HandButton())
         Button(gameText("END THE GAME")) { shell.run { try room.recover(prompt) } }
@@ -1100,7 +1100,7 @@ public struct ModeGameView: View {
   private func resign(_ game: HandGame) -> some View {
     HandCard {
       Text(gameText("Resign this game?")).font(.setupDisplay(32)).accessibilityAddTraits(.isHeader)
-      Text(gameText("This cannot be undone."))
+      Text(gameText("This can't be undone."))
       Button(gameText("KEEP PLAYING")) { shell.resume() }
         .buttonStyle(HandButton(active: true, main: true)).accessibilityIdentifier("hand.resign.no")
       Button(gameText("RESIGN")) { giveUp(game) }.buttonStyle(HandButton()).disabled(!shell.info.resign).accessibilityIdentifier("hand.resign.yes")
@@ -2489,10 +2489,10 @@ private struct HandInfo: Equatable {
           return
         case "slow-down": issue = gameText("You have made a lot of games just now. Try again in a while.")
         case "no-pitch": issue = JoinWords.wrong
-        case "variant": issue = gameText("This one is not open yet")
+        case "variant": issue = gameText("This one isn't open yet")
         case "version": issue = gameText("This game needs a newer version of Throwing Wood.")
-        case "start-refused": issue = room?.refusal ?? gameText("Could not start the match.")
-        case "join", "options": issue = gameText("Could not open this pitch")
+        case "start-refused": issue = room?.refusal ?? gameText("Couldn't start the match.")
+        case "join", "options": issue = gameText("Couldn't open this pitch")
         default: issue = AccountWords.of(error)
         }
         failed = true

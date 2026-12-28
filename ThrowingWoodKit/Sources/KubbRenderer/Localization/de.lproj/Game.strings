@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>active.failed</key>
-	<string>Das hat nicht geklappt. Versuche es gleich noch einmal.</string>
+	<string>Das hat nicht geklappt. Versuch es noch einmal.</string>
 	<key>baseball.final</key>
 	<string>Endstand, %1$lld zu %2$lld</string>
 	<key>language.account</key>

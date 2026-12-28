@@ -13,7 +13,7 @@ import Testing
 /// is a stacking match (its snapshot says so), and that a stacked kubb is drawn at its height.
 @MainActor struct StackingTests {
   static let jamie =
-    "When thrown kubbs touch in the opposing half, stand them together as a stack where they landed, making them easier to knock down."
+    "Touching kubbs get stacked."
 
   @Test func theNewestEnginesCardHasItAfterThrowToGoOffByDefault() throws {
     let app = try PitchSession(appVersion: "test")

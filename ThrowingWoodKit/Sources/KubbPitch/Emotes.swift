@@ -472,9 +472,7 @@ public enum EmoteWords {
   public static var market: String { gameText("Shop") }
   public static var favorites: String { gameText("Favorites") }
   public static func favCount(_ n: Int) -> String { gameText("\(n) of 8") }
-  public static var favHelp: String { gameText("You send these in a match. Tap one to take it off.") }
   public static var more: String { gameText("More of yours") }
-  public static var moreHelp: String { gameText("Tap one to make it a favorite.") }
   public static var noMore: String { gameText("Get more in the Shop.") }
   public static var favFull: String { gameText("You have eight favorites. Take one off first.") }
   public static var favLast: String { gameText("Keep at least one favorite.") }
@@ -493,7 +491,7 @@ public enum EmoteWords {
   public static var allBought: String { gameText("You have every emote. Nice!") }
   public static var noChips: String { gameText("Need more chips") }
   public static var shopShut: String { gameText("Shop closed") }
-  public static var failed: String { gameText("That did not work. Try again.") }
+  public static var failed: String { gameText("That didn't work. Try again.") }
   public static var loading: String { gameText("Loading...") }
   /// The Shop's group heads.
   public static var tiers: [String: String] { ["beginner": gameText("Beginner"), "club": gameText("Club"), "pro": gameText("Pro"), "flags": gameText("Flags")] }

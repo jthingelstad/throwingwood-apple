@@ -149,8 +149,8 @@ import XCTest
     let app = launch(["ONLINE_REVIEW": "make", "REVIEW_ACCOUNT": "Ada Birch", "SOCIAL": "accounts,pitches"])
     let go = app.buttons["make-pitch-go"]
     XCTAssertTrue(go.appears(within: 20))
-    XCTAssertEqual(go.label, "MAKE THE PITCH")
-    XCTAssertTrue(app.staticTexts["Make your pitch"].exists)
+    XCTAssertEqual(go.label, "MAKE")
+    XCTAssertTrue(app.staticTexts["New pitch"].exists)
     XCTAssertFalse(app.staticTexts["NEW PITCH"].exists, "the card has no kicker")
     XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scene-tile-'")).count, 9)
     XCTAssertEqual(app.buttons["scene-tile-beach"].value as? String, "selected, 2 of 9")

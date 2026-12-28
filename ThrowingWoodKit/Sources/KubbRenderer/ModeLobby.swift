@@ -104,7 +104,7 @@ extension ModeLobbyState {
     visitor = room.welcoming
     quick = room.quick
     hostName = online.members.first { $0.host && !$0.you }?.name
-    note = online.engineLine ?? (stuck && !shut ? room.refusal ?? gameText("Could not start the match.") : nil)
+    note = online.engineLine ?? (stuck && !shut ? room.refusal ?? gameText("Couldn't start the match.") : nil)
   }
 }
 
@@ -121,12 +121,12 @@ struct ModeNotice: Equatable {
   static var opening: Self { .init(title: gameText("Connecting…"), ways: [.home]) }
   static var again: Self { .init(title: gameText("Connecting again…"), ways: [.games, .home]) }
   static var gone: Self {
-    .init(title: gameText("There is no game here"), text: gameText("This link has no game behind it, or its game has faded."),
+    .init(title: gameText("There is no game here"), text: gameText("This link is wrong or too old."),
           ways: [.games, .home])
   }
   static var paused: Self { .init(title: RefusalWords.paused, ways: [.games, .home]) }
   static var noCard: Self {
-    .init(title: gameText("We could not see who you are"), text: gameText("Check your connection, then try again."),
+    .init(title: gameText("We couldn't see who you are"), text: gameText("Check your connection, then try again."),
           ways: [.again, .games, .home])
   }
   static var version: Self {
@@ -144,11 +144,11 @@ struct ModeNotice: Equatable {
     default: break
     }
     guard making else {
-      return .init(title: gameText("Could not open this pitch"), text: AccountWords.of(error), ways: [.again, .games, .home])
+      return .init(title: gameText("Couldn't open this pitch"), text: AccountWords.of(error), ways: [.again, .games, .home])
     }
-    return .init(title: gameText("That did not work"),
+    return .init(title: gameText("That didn't work"),
                  text: issue?.code == "slow-down" ? gameText("You have made a lot of games just now. Try again in a while.")
-                   : gameText("The game could not be made. Try again in a moment."),
+                   : gameText("The game couldn't be made. Try again in a moment."),
                  ways: [.again, .games, .home])
   }
 
@@ -162,7 +162,7 @@ struct ModeNotice: Equatable {
     default: break
     }
     if error?.code == "variant" { return error?.why == "account" ? .paused : .noCard }
-    return .init(title: gameText("Could not open this pitch"),
+    return .init(title: gameText("Couldn't open this pitch"),
                  ways: (stage == .unreachable || stage == .replaced ? [.again] : []) + [.games, .home])
   }
 }
@@ -603,12 +603,12 @@ struct ModeOtherCard: View {
       if names.isEmpty { return go(id) }
       busy = false
       picked = id
-      note = gameText("Cannot come along: \(who). That takes the newest version of the game.")
+      note = gameText("Needs an update: \(who).")
     }
   }
   private func go(_ id: String) {
     busy = true
-    note = gameText("Taking everyone there…")
+    note = gameText("Changing the game…")
     Task {
       if let issue = await move(id) { note = issue }
       busy = false

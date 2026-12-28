@@ -192,7 +192,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     /// shows it from its replay.
     case sealed
     /// The match on the pitch holds a name the game did not make (a forged start): not
-    /// shown, "Cannot show this match" (NameWords).
+    /// shown, "Can't show this match" (NameWords).
     case namesRefused
     case sceneUnavailable(String)
     /// The match cannot go on here (engine 1.5.0, `PitchController.outOfStep`): an action
@@ -520,7 +520,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   private var timeout: Task<Void, Never>?
   private var shownVersionKey: String?
   /// The match (its `n`) whose snapshot the board refused through the strict door: shown
-  /// as "Cannot show this match" until another match or the lobby.
+  /// as "Can't show this match" until another match or the lobby.
   private var boardRefused: (match: Int, stage: Stage)?
   /// Actions to show, each with when it may play (this device's ms): a peer's throw waits
   /// for its aim to play out first (`AimBuffer.holdFor`).
@@ -658,7 +658,8 @@ public enum LobbyEntry: Identifiable, Equatable {
     guard mayMove, !moving, plays != pitch.plays else { throw PitchError("not-host") }
     moving = true
     defer { moving = false }
-    guard try await controller.playNext(plays, win: pitch.plays.isMany ? nil : winSide) else { throw PitchError("variant") }
+    let scene = Self.keptOptions(defaults)["scene"] ?? "day"
+    guard try await controller.playNext(plays, scene: scene, win: pitch.plays.isMany ? nil : winSide) else { throw PitchError("variant") }
     try refreshPitch()
     changed?()
   }
@@ -667,6 +668,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// The host's other scene for the game played here next.
   public func playScene(_ id: String) async throws {
     guard picksScene, try await controller.playScene(id) else { throw PitchError("not-host") }
+    if pitch.variant == nil { Self.keep("scene", id, in: defaults) }
     try refreshPitch()
   }
   /// The names of those who could not come along to `id` (`PitchGame.id`; the web's `whoStays`); nobody
@@ -918,7 +920,7 @@ public enum LobbyEntry: Identifiable, Equatable {
         }
       case .pinAsk(let ask):
         // the pitch wants its PIN before it makes this member: the gate (no timeout to
-        // "Cannot reach the server" while it stands; the socket is open)
+        // "Can't reach the server" while it stands; the socket is open)
         timeout?.cancel()
         if let gate = pinGate {
           gate.ask(ask)
@@ -999,7 +1001,7 @@ public enum LobbyEntry: Identifiable, Equatable {
               var kept = Self.keptOptions(defaults)
               kept["games"] = nil
               try await controller.prepareLobby(options: kept, made: made)
-            } catch { if !ended && !suspended { note = gameText("Could not prepare the lobby.") } }
+            } catch { if !ended && !suspended { note = gameText("Couldn't prepare the lobby.") } }
           }
         } else if pitch.version == 0 && pitch.isHost && pitch.document == .null {
           if observing {
@@ -1021,7 +1023,7 @@ public enum LobbyEntry: Identifiable, Equatable {
               kept["games"] = nil
               // no name: nothing is spun (web #408), and the pitch goes by its tag
               try await controller.prepareLobby(options: kept)
-            } catch { if !ended && !suspended { note = gameText("Could not prepare the lobby.") } }
+            } catch { if !ended && !suspended { note = gameText("Couldn't prepare the lobby.") } }
           }
         }
         firstJoin = false
@@ -1368,7 +1370,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// The out-of-step card's line (TrustWords, the web's): the host's or a player's.
   public var outOfStepLine: String { TrustWords.line(host: isHost && !observing) }
   /// WAIT on the out-of-step card: the match shown on its last good state, under
-  /// "THIS MATCH IS OUT OF STEP.", with nothing sent.
+  /// "MATCH STUCK.", with nothing sent.
   public private(set) var outOfStepWaiting = false
   public func waitOutOfStep() {
     outOfStepWaiting = true
@@ -1567,7 +1569,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     }
   }
   /// The host's Shuffle teams (3.1, the pitch menu; the web's pitch.js `shuffleTeams`):
-  /// said once when it took, "Could not shuffle. Try again." when the deal could not be
+  /// said once when it took, "Couldn't shuffle. Try again." when the deal could not be
   /// seated.
   public func shuffleTeams() async throws {
     guard isHost, !observing else { return }
@@ -1586,11 +1588,11 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// watches: no lobby lists it (`me.screen`, the web's too). Before `connect`.
   public func isScreen() { pitch.setMe([("screen", .bool(true))]) }
   /// Everyone on the pitch with no seat but you (the TV lobby's Watching).
-  public var watchers: [PitchMember] { members.filter { $0.side == nil && !$0.you } }
+  public var watchers: [PitchMember] { members.filter { $0.side == nil && !$0.you && $0.connected } }
   /// Everyone on the pitch with no seat, you first when you have none (the lobby's
   /// Watching, web 3.1.21).
   public var lobbyWatchers: [PitchMember] {
-    members.filter { $0.side == nil && $0.you } + members.filter { $0.side == nil && !$0.you }
+    members.filter { $0.side == nil && $0.you } + watchers
   }
   private func say(_ name: String, _ change: SeatWords.Change) {
     seatNews = ((seatNews?.count ?? 0) + 1, SeatWords.says(name, change))
@@ -2127,7 +2129,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     case .failure:
       if let latest = controller.match { try? restore(latest) }
       try? seat()
-      note = gameText("The pitch did not take that. Try again.")
+      note = gameText("That didn't work. Try again.")
     }
     changed?()
   }

@@ -137,7 +137,7 @@ extension AccountAPI {
   public func lookUpTag(_ tag: String) async -> TagOutcome {
     guard let code = Tags.code(tag) else { return .none }
     do {
-      let answer = try await send("tag/\(code)", notFound: "no-tag")
+      let answer = try await send("tag/\(code)", query: [Self.anyMode], notFound: "no-tag")
       return TagAnswer.read(answer).map(TagOutcome.found) ?? .failed
     } catch let e as PitchError {
       switch e.code {
@@ -157,10 +157,10 @@ public enum TagWords {
   public static var kicker: [String: String] { ["player": gameText("PLAYER"), "pitch": gameText("PITCH"), "game": gameText("GAME")] }
   public static var loading: String { gameText("Looking up the tag...") }
   public static var none: String { gameText("Nothing has that tag.") }
-  public static var bad: String { gameText("That is not a tag.") }
+  public static var bad: String { gameText("That isn't a tag.") }
   public static var slow: String { AccountWords.byCode["slow-down"] ?? "" }
   public static var failed: String { gameText("Couldn't look up the tag. Check the connection and try again.") }
-  public static var off: String { gameText("Looking up tags is not open yet.") }
+  public static var off: String { gameText("Looking up tags isn't open yet.") }
   public static var tryAgain: String { gameText("TRY AGAIN") }
   public static var aPlayer: String { gameText("A player") }
   public static var aGuest: String { gameText("Guest") }
@@ -194,5 +194,5 @@ public enum TagWords {
   public static var findLabel: String { gameText("Find by tag") }
   public static let findPlaceholder = "#K7QM3RXT"
   public static var find: String { gameText("FIND") }
-  public static var findBad: String { gameText("That is not a tag. A tag is # and 8 letters and numbers, like #K7QM3RXT.") }
+  public static var findBad: String { gameText("That isn't a tag. A tag is # and 8 letters and numbers, like #K7QM3RXT.") }
 }

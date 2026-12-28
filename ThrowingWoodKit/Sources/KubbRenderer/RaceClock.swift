@@ -119,14 +119,14 @@ enum RaceVerdict: Equatable {
     case .stands: return nil
     case .held: return (gameText("Checking the finish"), gameText("It was close."))
     case .close(let paid):
-      let why = gameText("Closer than the connection can tell apart, so nobody wins.")
+      let why = gameText("Nobody wins this one.")
       guard let race, race.led else {
-        return (gameText("Too close to call"), paid ? why + " " + gameText("You are both paid for playing.") : why)
+        return (gameText("Too close to call"), paid ? why + " " + gameText("Everyone gets chips.") : why)
       }
       let place = me.flatMap(race.place).flatMap { $0 > 2 ? $0 : nil }
       return (gameText("Too close to call"), [
         why, place.map { gameText("You came \(RaceWords.finishPlace($0)) of \(race.lanes.count)") + "." },
-        paid ? gameText("Everyone is paid for playing.") : nil,
+        paid ? gameText("Everyone gets chips.") : nil,
       ].compactMap { $0 }.joined(separator: " "))
     }
   }

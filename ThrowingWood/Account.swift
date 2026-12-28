@@ -23,7 +23,7 @@ enum AccountText {
   static var signedOut: String { gameText("Sign in to use your own name, earn badges, keep your pitches and play as you on any device.") }
   static var signIn: String { gameText("SIGN IN") }
   static var sheetTitle: String { gameText("Sign in") }
-  static var sheetLead: String { gameText("We send a six-digit code to your email. No player ever sees your email.") }
+  static var sheetLead: String { gameText("We'll email you a code. Players never see your email.") }
   static var email: String { gameText("Email") }
   static var newsletter: String { gameText("Send me the newsletter") }
   static var send: String { gameText("SEND CODE") }
@@ -59,15 +59,13 @@ enum AccountText {
   // SIGN OUT EVERYWHERE asks first, as DELETE ACCOUNT does (the web's #409)
   static var everywhereTitle: String { gameText("Sign out everywhere?") }
   static var everywhereLead: String {
-    gameText("Every phone and browser signed in as you signs out. Your games and badges stay.")
+    gameText("Your games and badges stay.")
   }
   static func everywhereFailed(_ why: String) -> String {
     gameText("Signed out here. Your other devices may still be signed in: sign in again and try SIGN OUT EVERYWHERE. \(why)")
   }
   static var cardTitle: String { gameText("Your profile") }
-  static var cardLead: String { gameText("This is what other players see.") }
   static var name: String { gameText("Your name") }
-  static var nameNote: String { gameText("Your real name or a nickname. We check every name is kind.") }
   static var unkind: String { gameText("Pick another name. That one isn't kind.") }
   static var king: String { gameText("Your king") }
   static var kingNeeded: String { gameText("Pick a king to save.") }
@@ -79,7 +77,7 @@ enum AccountText {
   static var cityPrompt: String { gameText("Search for your city") }
   static var cityNone: String { gameText("No city by that name. Try another spelling.") }
   /// The city is optional (2.1.2, the You board; the web's #353): REMOVE takes it off.
-  static var cityOptional: String { gameText("(you can skip it)") }
+  static var cityOptional: String { gameText("(optional)") }
   static var cityRemove: String { gameText("REMOVE") }
   static var save: String { gameText("SAVE") }
   static var later: String { gameText("LATER") }
@@ -617,7 +615,6 @@ struct PlayerCardEditor: View {
     CardScreen(width: 440) {
       VStack(alignment: .leading, spacing: 12) {
         Text(AccountText.cardTitle).cardTitle()
-        Text(AccountText.cardLead).helperText()
         Text(AccountText.name).labelStyle().accessibilityHidden(true)
         if let typed {
           TypedNameField(model: typed, label: AccountText.name, id: "card-name-typed", focusFirst: false)
@@ -654,7 +651,7 @@ struct PlayerCardEditor: View {
     let card = model.account.account?.card
     if model.socialOn(.typedNames) {
       typed = TypedNameModel(
-        names: names, kind: .player, text: card?.name ?? "", hint: AccountText.nameNote,
+        names: names, kind: .player, text: card?.name ?? "",
         why: ["words": AccountText.unkind, "judged": AccountText.unkind, "never": AccountText.unkind])
     } else {
       let own = card.flatMap { names.passes(.player, $0.name) ? $0.name : nil } ?? model.name

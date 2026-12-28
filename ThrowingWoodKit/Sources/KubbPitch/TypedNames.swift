@@ -48,8 +48,8 @@ public enum TypedWords {
   public static func placeholder(_ kind: TypedKind) -> String {
     kind == .player ? gameText("Type your name") : gameText("Type a name for the pitch")
   }
-  public static var hint: String { gameText("Up to 24 letters. Every name is checked to keep the game family friendly.") }
-  public static var ok: String { gameText("Looks good. It is checked when you save.") }
+  public static var hint: String { gameText("Up to 24 letters. Keep it friendly.") }
+  public static var ok: String { gameText("Looks good.") }
   public static var suggest: String { gameText("Try one of these:") }
   public static func take(_ name: String) -> String { gameText("Use \(name)") }
   public static var never: String { gameText("Pick another name.") }
@@ -57,23 +57,23 @@ public enum TypedWords {
     [
       "short": gameText("That name is too short."),
       "long": gameText("That name is too long."),
-      "handle": gameText("A name cannot be an email or a handle."),
-      "link": gameText("A name cannot be a link."),
+      "handle": gameText("No emails or handles."),
+      "link": gameText("No links."),
       "character": gameText("Use letters, numbers, spaces and ' - . & only."),
       "letter": gameText("A name needs a letter."),
-      "digits": gameText("That is a lot of numbers for a name."),
+      "digits": gameText("Too many numbers."),
       "punctuation": gameText("Put ' - . & between letters."),
       "clean": gameText("Take out the extra spaces."),
-      "text": gameText("That is not a name."),
+      "text": gameText("That isn't a name."),
       "default": gameText("That name is the game's own."),
       "bot": gameText("Only bots are bots."),
       "staff": gameText("That name sounds like it runs the game."),
       "game": gameText("That name sounds like the game itself."),
       "house": gameText("That is a house pitch's name."),
       "never": gameText("Pick another name."),
-      "words": gameText("That name is not family friendly."),
-      "judged": gameText("That name is not family friendly."),
-      "unavailable": gameText("Names cannot be checked right now. Pick one instead."),
+      "words": gameText("Keep it friendly."),
+      "judged": gameText("Keep it friendly."),
+      "unavailable": gameText("Can't check names right now. Pick one instead."),
       "off": gameText("Pick a name the game makes."),
     ]
   }

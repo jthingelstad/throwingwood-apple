@@ -231,8 +231,6 @@ struct ShareCard: View {
           YouName(text: share.name, note: YouRowWords.inSettings, size: 24, settings: model.openSettings)
         }
       }
-      Text(ShareWords.sides).fixedSize(horizontal: false, vertical: true)
-      Text(ShareWords.when).helperText()
       if let say = share.say {
         Text(say).font(.subheadline.bold()).accessibilityAddTraits(.updatesFrequently)
       }
@@ -249,9 +247,9 @@ struct SealedCard: View {
       switch pitch.phase {
       case .failed:
         Text(gameText("PITCH \(pitch.code)")).labelStyle()
-        Text(gameText("Could not show the match")).font(displayFont(38))
+        Text(gameText("Couldn't show the match")).font(displayFont(38))
         Text(
-          gameText("This pitch is a shared match, and it could not be loaded just now. Try again in a moment.")
+          gameText("This pitch is a shared match, and it couldn't be loaded just now. Try again in a moment.")
         ).fixedSize(horizontal: false, vertical: true)
         Button(ShareWords.tryAgain) { model.loadSealed(pitch) }.buttonStyle(WoodButton(accent: true))
       case .old:

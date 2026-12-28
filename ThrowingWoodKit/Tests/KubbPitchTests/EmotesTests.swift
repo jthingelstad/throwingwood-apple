@@ -225,8 +225,7 @@ import Testing
   @Test func theWordsAreTheWebs() throws {
     #expect(EmoteWords.collection == "Collection" && EmoteWords.market == "Shop")
     #expect(EmoteWords.favorites == "Favorites" && EmoteWords.favCount(5) == "5 of 8")
-    #expect(EmoteWords.favHelp == "You send these in a match. Tap one to take it off.")
-    #expect(EmoteWords.more == "More of yours" && EmoteWords.moreHelp == "Tap one to make it a favorite.")
+    #expect(EmoteWords.more == "More of yours")
     #expect(EmoteWords.noMore == "Get more in the Shop.")
     #expect(EmoteWords.favFull == "You have eight favorites. Take one off first.")
     #expect(EmoteWords.favLast == "Keep at least one favorite.")
@@ -238,7 +237,7 @@ import Testing
     #expect(EmoteRules.marketTiers.map { EmoteWords.tiers[$0] } == ["Beginner", "Club", "Pro", "Flags"])
     #expect(EmoteWords.buyRefused("chips") == "Need more chips")
     #expect(EmoteWords.buyRefused("chips-off") == "Shop closed")
-    #expect(EmoteWords.buyRefused("bad-emote") == "That did not work. Try again.")
+    #expect(EmoteWords.buyRefused("bad-emote") == "That didn't work. Try again.")
     #expect(EmoteWords.balance(1) == "1 chip" && EmoteWords.balance(2500) == "2,500 chips")
     #expect(EmoteWords.times(1) == "1 time" && EmoteWords.times(1200) == "1,200 times")
     #expect(EmoteWords.tag("Happy Hazel", place: .far) == "HAPPY HAZEL")

@@ -251,8 +251,7 @@ struct PitchCardSheet: View {
       HStack(alignment: .center, spacing: 12) {
         VStack(alignment: .leading, spacing: 2) {
           Text(on ? PitchCardWords.following : PitchCardWords.notFollowing).font(bodyFont(16, .bold))
-          Text(on ? PitchCardWords.followingNote : shut ? PitchCardWords.followPin : PitchCardWords.notFollowingNote)
-            .helperText()
+          if shut { Text(PitchCardWords.followPin).helperText() }
           if !followSaid.isEmpty { Text(followSaid).helperText().accessibilityIdentifier("pitch-card-follow-said") }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

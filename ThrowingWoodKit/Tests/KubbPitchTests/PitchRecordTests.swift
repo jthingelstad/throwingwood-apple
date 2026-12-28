@@ -55,19 +55,19 @@ import Testing
 
   /// The card's words are the web's `MAKE_WORDS` (src/ui/make-pitch.js).
   @Test func theCardsWordsAreTheWebs() {
-    #expect(MakeWords.title == "Make your pitch")
-    #expect(MakeWords.lead == "Who can find it and the PIN are set for good. You pick the game when you are there.")
-    #expect(MakeWords.skip == "(you can skip it)" && MakeWords.namePlaceholder == "Like Lakeside Lawn")
-    #expect(MakeWords.nameNote == "Leave it empty and the pitch goes by its tag. We check every name is kind.")
+    #expect(MakeWords.title == "New pitch")
+    #expect(MakeWords.lead == "You can't change who can join or the PIN later.")
+    #expect(MakeWords.skip == "(optional)" && MakeWords.namePlaceholder == "Like Lakeside Lawn")
+    #expect(MakeWords.nameNote == "No name? It goes by its tag.")
     #expect(PitchVisibility.allCases.map(MakeWords.modeWords) == ["Invite", "Open", "Nearby"])
     #expect(MakeWords.modeNote(.invite) == "Only people with the link can join.")
     #expect(MakeWords.modeNote(.open) == "Listed for everyone. Anyone can find it and join.")
     #expect(MakeWords.modeNote(.nearby) == "Open, and listed near its place. Anyone close by can find it and join.")
     #expect(MakeWords.pinOff == "Off" && MakeWords.pinOn == "On")
-    #expect(MakeWords.pinNote == "Anyone new needs the link and the PIN to play or watch, like a lock on the gate.")
+    #expect(MakeWords.pinNote == "Needed to play or watch.")
     #expect(MakeWords.badPin == "A PIN is four numbers. Or turn it off.")
     #expect(MakeWords.said(PitchError("bad-pin")) == MakeWords.badPin)
-    #expect(MakeWords.make == "MAKE THE PITCH")
+    #expect(MakeWords.make == "MAKE")
   }
 
   /// The PIN's bar: Off sends none whatever was typed; On needs all four numbers.
@@ -93,9 +93,9 @@ import Testing
     #expect(GoneWords.title == "This pitch is gone.")
     #expect(
       GoneWords.line(.closed, mine: false)
-        == "Nobody played on it for 30 days, so its stakes came up. Here are pitches with a game on.")
-    #expect(GoneWords.line(.faded, mine: true) == "No games here for 90 days, so its stakes came up.")
-    #expect(GoneWords.why(.quick) == "A Quick Pitch lasts a day, so its stakes came up.")
+        == "Closed after 30 days with no games. Here are pitches with a game on.")
+    #expect(GoneWords.line(.faded, mine: true) == "Closed after 90 days with no games.")
+    #expect(GoneWords.why(.quick) == "A Quick Pitch lasts one day.")
   }
 
   @Test func theApiMakesReadsListsAndPullsUp() async throws {
@@ -114,6 +114,12 @@ import Testing
     #expect(try fake.body(0)["mode"]?.string == "open")
     #expect(try await api.pitchRecord(code: "abcdefghjkmnpq")?.name == "Kelp Cove")
     #expect(try await api.pitchRecord(code: "zzzzzzzzzzzz") == nil)
+    // each says it knows the modes, or a pitch playing one is not there
+    _ = try? await api.pitchPlayers(code: "abcdefghjkmnpq")
+    _ = try? await api.openAgain(code: "abcdefghjkmnpq")
+    _ = await api.lookUpTag("#KAZHAMV2")
+    #expect(fake.requests.dropFirst().count == 5)
+    #expect(fake.requests.dropFirst().allSatisfy { $0.url?.query()?.contains("variant=any") == true })
     let mine = try await api.accountPitches()
     #expect(mine.map(\.code) == ["abcdefghjkmnpq"] && mine[0].played && mine[0].plays == 4)
     try await api.pullUpStakes(code: "abcdefghjkmnpq")

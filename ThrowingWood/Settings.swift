@@ -108,7 +108,6 @@ struct NamePickerView: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityLabel(NamePickerModel.yourName(picker.label, picker.text))
       words
-      Text(NamePickerModel.tapWord).helperText()
       Text(NamePickerModel.orTake).labelStyle().foregroundStyle(Color.woodInk).padding(.top, 4)
         .accessibilityHidden(true)
       suggestions
@@ -215,7 +214,7 @@ struct NamePickerView: View {
   }
 }
 
-/// A word's sheet (the web's `openWords`): "Choose a tree" and DONE, "Your name: Brave
+/// A word's sheet (the web's `openWords`): "Pick a word" and DONE, "Your name: Brave
 /// Birch", then every word that slot can take, grouped by theme with a hairline between
 /// groups, the current word ink. A pick changes the name and closes the sheet.
 struct NameWordSheet: View {
@@ -279,13 +278,11 @@ enum SettingsWords {
   static var title: String { gameText("Settings") }
   /// Your profile's page title (web 3.0.8: a page of its own, from the face).
   static var profileTitle: String { gameText("Your profile") }
-  static var kept: String { gameText("Kept on this device. Game options are in each game's lobby.") }
   /// The device's rows' heading (web 3.0.8, the Settings board).
   static var device: String { gameText("This device") }
   /// A guest's generated name (the Settings board; the web's guestNameRow).
-  static var nameForNow: String { gameText("Your name for now") }
+  static var nameForNow: String { gameText("Your name") }
   static var shuffle: String { gameText("SHUFFLE") }
-  static var nameNote: String { gameText("A name we picked for you. Players see it on the pitch.") }
   /// Under the Throw row (the web's THROW_NOTE).
   static var throwNote: String { gameText("Easy swings slower. Hard has smaller targets.") }
 }
@@ -457,7 +454,7 @@ struct AboutRows: View {
 }
 
 /// Settings' rows (web 3.0.8, the Settings board; the web's settingsCard): the muted line,
-/// a guest's "Your name for now" with SHUFFLE (signed in, the name is the profile's), then
+/// a guest's "Your name" with SHUFFLE (signed in, the name is the profile's), then
 /// "This device": Sound, Haptics, Throw and the app icon.
 struct DeviceRows: View {
   @Bindable var model: GameModel
@@ -468,7 +465,6 @@ struct DeviceRows: View {
   @State private var icons = false
   private var locked: Bool { over ? held : model.online?.throwLocked == true }
   var body: some View {
-    Text(SettingsWords.kept).helperText().accessibilityIdentifier("settings-kept")
     if model.profileName == nil {
       GuestNameRow(model: model)
       Rule().padding(.top, 4)
@@ -540,7 +536,6 @@ struct GuestNameRow: View {
           shuffle
         }
       }
-      Text(SettingsWords.nameNote).helperText()
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settings-name-row")
@@ -786,10 +781,7 @@ struct SettingsOver: View {
         .accessibilityLabel(gameText("Shuffle your name"))
         .accessibilityIdentifier("settings-name-shuffle")
       }
-      .padding(.horizontal, 14).padding(.vertical, 8)
-      Text(SettingsWords.nameNote).font(bodyFont(14, relativeTo: .footnote)).foregroundStyle(Color.woodMuted)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 14).padding(.bottom, 12)
+      .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 14)
     }
     .modifier(SetSection())
     .accessibilityElement(children: .contain)

@@ -123,7 +123,7 @@ public enum GamesWords {
   public static var lost: String { gameText("Lost") }
   public static var played: String { gameText("Played") }
   public static var watched: String { gameText("Watched") }
-  public static var empty: String { gameText("Games you play or watch show here, with who was in them and where.") }
+  public static var empty: String { gameText("No games yet.") }
   public static var play: String { gameText("PLAY") }
   public static var you: String { gameText("You") }
   public static func withYou(_ n: Int) -> String { n == 1 ? gameText("1 game with you") : gameText("\(n) games with you") }
@@ -145,9 +145,9 @@ public enum GamesWords {
     n == 1 ? gameText("Today's game comes with you.") : gameText("Today's \(number.indices.contains(n) ? ScreenWords.shared.label(number[n]) : String(n)) come with you.")
   }
   public static var signIn: String { gameText("SIGN IN") }
-  public static var failed: String { gameText("Your games did not load. Try again in a moment.") }
+  public static var failed: String { gameText("Your games didn't load. Try again in a moment.") }
   public static var tryAgain: String { gameText("TRY AGAIN") }
-  public static var gone: String { gameText("That game is not kept any more.") }
+  public static var gone: String { gameText("That game isn't kept any more.") }
   /// How a game ended: "king down on turn 11." and the rest (`how` the result's).
   public static func how(_ how: String?, turn: Int) -> String {
     switch how {

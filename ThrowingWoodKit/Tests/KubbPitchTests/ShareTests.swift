@@ -44,8 +44,6 @@ import Testing
     #expect(w["about"] as? String == ShareWords.about)
     #expect(w["label"] as? String == ShareWords.label)
     #expect(w["placeholder"] == nil)  // no text field: the name row
-    #expect(w["sides"] as? String == ShareWords.sides)
-    #expect(w["when"] as? String == ShareWords.when)
     #expect(w["share"] as? String == ShareWords.share)
     #expect(w["notNow"] as? String == ShareWords.notNow)
     #expect(w["checking"] as? String == ShareWords.checking)

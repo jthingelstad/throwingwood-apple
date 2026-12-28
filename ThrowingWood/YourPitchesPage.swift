@@ -7,7 +7,7 @@ import SwiftUI
 // first.", then three groups, Made by you, Played on and Following, each with its count
 // on a label that sticks to the top while its group scrolls. A pitch is in one group only
 // (`YouWords.group`). Each group shows 10, then SHOW n MORE. A made pitch near its 90
-// days without a game says "Fades in 9 days" in ink. Rows carry no buttons: a row opens
+// days without a game says "Closes in 9 days" in ink. Rows carry no buttons: a row opens
 // the pitch's card. Pushed from SEE ALL on your profile.
 
 struct YourPitchesPage: View {

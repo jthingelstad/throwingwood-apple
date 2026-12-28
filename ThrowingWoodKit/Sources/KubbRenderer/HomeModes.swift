@@ -44,8 +44,8 @@ public struct HomeMode: Identifiable, Equatable, Sendable {
   public var about: String {
     switch id {
     case "baseball": gameText("Six to nine innings. Every base kubb is a run.")
-    case "power": gameText("Every kubb you topple earns power. Spend it on a move for your next baton.")
-    case "speed": gameText("Race the other player down your own pitch: five kubbs, then the king.")
+    case "power": gameText("Earn power. Spend it on moves.")
+    case "speed": gameText("A race to the king.")
     default: gameText("Scenes, wind and stacking.")
     }
   }
@@ -86,7 +86,6 @@ public enum HomeModeWords {
   public static func previous(_ name: String) -> String { gameText("Previous mode: \(name)") }
   public static func next(_ name: String) -> String { gameText("Next mode: \(name)") }
   public static var title: String { gameText("Choose a mode") }
-  public static var sub: String { gameText("The same wood and the same throw, with different rules.") }
   public static var close: String { gameText("CLOSE") }
   public static var levels: String { gameText("Who do you play?") }
   public static var how: String { gameText("How it plays") }

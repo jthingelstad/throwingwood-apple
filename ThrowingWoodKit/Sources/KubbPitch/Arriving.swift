@@ -37,7 +37,6 @@ public enum WelcomeWords {
 /// Join with a code (the Arriving board's third phone; the web's `JOIN_WORDS`).
 public enum JoinWords {
   public static var title: String { gameText("Join with a code") }
-  public static var lead: String { gameText("The code at the end of the host's link, or paste the whole link.") }
   public static var label: String { gameText("Pitch code or link") }
   public static var join: String { gameText("JOIN") }
   public static var cancel: String { gameText("CANCEL") }

@@ -54,7 +54,7 @@ import Testing
     // refused for a reason the app has no words for: the lobby says it did not start
     fake.refuseStart = "bad-name"
     await #expect(throws: PitchError.self) { try await a.start(seed: 7) }
-    #expect(try #require(ModeLobbyState(a)).note == "Could not start the match.")
+    #expect(try #require(ModeLobbyState(a)).note == "Couldn't start the match.")
     fake.refuseStart = nil
     try await a.start(seed: 7)
     try await play([]) { a.online.stage == .match && a.hand.race?.lanes.count == 8 }

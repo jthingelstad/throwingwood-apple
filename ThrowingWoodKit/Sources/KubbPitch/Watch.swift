@@ -50,15 +50,16 @@ public struct WatchCalls: Sendable {
     code.range(of: "^[2-9a-hjkmnp-z]{8,24}$", options: .regularExpression) != nil
   }
 
-  /// `GET account/watch`: the pitches the account watches, in the api's order.
+  /// `GET account/watch`: the pitches the account watches, in the api's order, whatever
+  /// mode each plays now (`variant=any`).
   public func watching() async throws -> [WatchedPitch] {
-    let reply = try await send("account/watch", "GET", nil)
+    let reply = try await send("account/watch?variant=any", "GET", nil)
     return (reply["watching"]?.items ?? []).compactMap(WatchedPitch.read)
   }
   /// `PUT account/watch/<code>`: watch it (again changes nothing; `too-many` past 50).
   public func watch(_ code: String) async throws {
     guard Self.isCode(code) else { throw PitchError("bad-pitch") }
-    _ = try await send("account/watch/\(code)", "PUT", nil)
+    _ = try await send("account/watch/\(code)?variant=any", "PUT", nil)
   }
   /// `DELETE account/watch/<code>`: silenced for good (playing there again does not
   /// watch it again; `watch` does).
@@ -192,7 +193,7 @@ public enum WatchWords {
   public static func alertsOff(device: String) -> String {
     gameText("Alerts are off for Throwing Wood. Turn them on in the \(device)'s Settings to hear about this pitch.")
   }
-  public static var offline: String { gameText("Could not reach the server. Check the connection and try again.") }
+  public static var offline: String { gameText("Couldn't reach the server. Check the connection and try again.") }
   public static var refused: [String: String] {
     [
       "too-many": gameText("You follow 50 pitches already. Unfollow one first."),

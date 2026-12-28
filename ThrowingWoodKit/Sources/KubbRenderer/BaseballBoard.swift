@@ -108,7 +108,7 @@ struct BaseballWords {
     default:
       let skipped = score.line[score.home]?.runs(score.innings) == nil
       return (gameText("\(who) \(r) to \(l)"), skipped
-        ? gameText("Home led after the top of the \(last), so the bottom was not needed.")
+        ? gameText("Home led after the top of the \(last), so the bottom wasn't needed.")
         : gameText("\(Self.cap(innings)) full innings."))
     }
   }

@@ -437,13 +437,13 @@ public enum MomentWords {
   public static var newLevels: String { gameText("NEW LEVELS") }
   public static var closer: String { gameText("ALSO CLOSER") }
   public static var all: String { gameText("ALL BADGES") }
-  public static var wouldHave: String { gameText("This match would have given you") }
+  public static var wouldHave: String { gameText("You earned") }
   public static var theyWouldHave: String { gameText("A guest: this match would have given") }
   public static var allThree: String { gameText("All three levels.") }
   public static var signIn: String { gameText("SIGN IN TO KEEP THESE") }
   public static var skip: String { gameText("SKIP") }
   public static var next: String { gameText("NEXT") }
-  public static var kept: String { gameText("Kept. These are yours.") }
+  public static var kept: String { gameText("Saved!") }
   public static var keptLater: String { gameText("Kept. Your badges are counted in a moment.") }
   /// The card's kicker: BADGES for a guest, else NEW LEVEL or NEW LEVELS.
   public static func kicker(_ card: MomentCard) -> String {

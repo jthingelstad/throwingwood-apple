@@ -52,7 +52,7 @@ public enum PinWords {
     host.map { gameText("Ask \($0) for it.") } ?? gameText("Ask the host for it.")
   }
   /// A wrong PIN (the boxes shake): the same words whoever's pitch it is.
-  public static func wrong(_ host: String? = nil) -> String { gameText("That is not it.") }
+  public static func wrong(_ host: String? = nil) -> String { gameText("Wrong PIN.") }
   public static func wait(_ minutes: Int) -> String {
     minutes == 1 ? gameText("Too many tries. Try again in 1 minute.") : gameText("Too many tries. Try again in \(minutes) minutes.")
   }
@@ -100,11 +100,10 @@ public enum PinWords {
   public static var show: String { gameText("SHOW") }
   public static var hide: String { gameText("HIDE") }
   public static let hidden = "••••"
-  public static var fixedNoteNone: String { gameText("Anyone with the link gets in.") }
-  public static var fixedNoteOn: String { gameText("Anyone new needs the link and this PIN.") }
+  public static var fixedNoteOn: String { gameText("Needed to play or watch.") }
   public static var fixedHasHost: String { gameText("This pitch has a PIN. Only the device that set it can show it.") }
-  public static func fixedRowNote(host: Bool, on: Bool, mine: String?) -> String {
-    !on ? fixedNoteNone : mine != nil ? fixedNoteOn : host ? fixedHasHost : rowHas
+  public static func fixedRowNote(host: Bool, on: Bool, mine: String?) -> String? {
+    !on ? nil : mine != nil ? fixedNoteOn : host ? fixedHasHost : rowHas
   }
   public static func rowNote(host: Bool, on: Bool, mine: String?) -> String? {
     if !host { return on ? rowHas : nil }

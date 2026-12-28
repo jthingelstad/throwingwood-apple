@@ -123,7 +123,7 @@ struct SheetCard: View {
         Button {
           do { pitchsideFile = try PitchsideScoreFile(sheet: sheet) }
           catch {
-            errorTitle = gameText("Could not share score sheet")
+            errorTitle = gameText("Couldn't share score sheet")
             exportError = error.localizedDescription
           }
         } label: {
@@ -318,7 +318,7 @@ struct ResignQuestion: View {
     CardScreen(width: 400) {
       VStack(alignment: .leading, spacing: TW.rowGap) {
         Text(gameText("Resign this game?")).cardTitle()
-        Text(gameText("This cannot be undone."))
+        Text(gameText("This can't be undone."))
       }
     } buttons: {
       VStack(alignment: .leading, spacing: 8) {

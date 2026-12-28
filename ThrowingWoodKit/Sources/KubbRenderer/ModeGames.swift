@@ -41,7 +41,7 @@ public enum ModeGamesWords {
   public static var noticesOn: String { gameText("You get a note when it is your turn.") }
   /// The web's line names the browser; Settings says it this way for a device.
   public static var noticesDenied: String { gameText("Allow notifications for Throwing Wood in Settings to get reminders here.") }
-  public static var noticesFailed: String { gameText("That did not work. Try again.") }
+  public static var noticesFailed: String { gameText("That didn't work. Try again.") }
   public static var turnOn: String { gameText("TURN ON") }
   public static var turnOff: String { gameText("TURN OFF") }
 

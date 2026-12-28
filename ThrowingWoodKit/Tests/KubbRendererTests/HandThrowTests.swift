@@ -194,7 +194,7 @@ import Testing
     #expect(words.finalScore(a: 9, b: 4) == "Endstand, 9 zu 4")
     #expect(HandWords(languages: ["sv-SE"]).button(.release) == "SLÄPP")
     #expect(words.message("timedHand.set") == "Drücke KRAFT, um nach vorn zu schwingen.")
-    #expect(words.message("active.failed") == "Das hat nicht geklappt. Versuche es gleich noch einmal.")
+    #expect(words.message("active.failed") == "Das hat nicht geklappt. Versuch es noch einmal.")
     #expect(words.runs(5) == "5 Runs")
     #expect(HandWords(languages: ["sv-SE"]).message("timedHand.ready") == "Tryck på KASTA. Följ spetsen.")
     #expect(HandWords(languages: ["sv"]).finalScore(a: 0, b: 5) == "Slutresultat, 0 mot 5")
@@ -211,7 +211,7 @@ import Testing
     #expect(english.runs(0) == "0 runs")
     #expect(english.runs(1) == "1 run")
     #expect(english.runs(2) == "2 runs")
-    #expect(english.message("active.failed") == "That did not work. Try again in a moment.")
+    #expect(english.message("active.failed") == "That didn't work. Try again.")
   }
 
   @Test func missingTranslationFallsBackPerEntry() throws {

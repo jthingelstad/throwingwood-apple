@@ -633,7 +633,7 @@ import KubbEngine
       // one is counted and dropped; more end the client with a plain error, never a spin
       unreadable += 1
       if unreadable >= Self.unreadableLimit {
-        close(as: .closed, error: PitchError("unreadable", gameText("Cannot reach the server.")))
+        close(as: .closed, error: PitchError("unreadable", gameText("Can't reach the server.")))
       }
       return
     }

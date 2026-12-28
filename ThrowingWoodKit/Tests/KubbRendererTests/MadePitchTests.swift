@@ -78,7 +78,7 @@ private func quick() -> PitchClient.Timing {
     #expect(fake.links.first?.sent("join").first?["pin"]?.string == "4071", "the maker carries its PIN")
     // the PIN is the record's: shown to its maker, never changed here
     #expect(online.pinOn && online.shownPinDigits == "4071")
-    #expect(online.pinRowNote == "Anyone new needs the link and this PIN.")
+    #expect(online.pinRowNote == "Needed to play or watch.")
     #expect(!online.setPin("1234") && fake.pin == "4071")
     #expect(online.isHost && !online.canSetPin, "no screen offers a PIN it cannot set")
     // who can join and the scene stay; the game's options change

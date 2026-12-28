@@ -24,7 +24,7 @@ import SwiftUI
   var after: [String: BadgeCount]
   /// A guest: the strip in place of the row.
   var guest: Bool
-  /// What keeping the game said ("Kept. These are yours."), in the strip's place.
+  /// What keeping the game said ("Saved!"), in the strip's place.
   var said: String?
   var keeping = false
   init(key: String, changes: [BadgeChange] = [], after: [String: BadgeCount] = [:], guest: Bool) {

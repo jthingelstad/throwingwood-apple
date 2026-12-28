@@ -144,20 +144,20 @@ public struct SteamPairCode: Equatable, Sendable {
 public enum AccountWords {
   public static var byCode: [String: String] {
     [
-      "bad-email": gameText("That does not look like an email address."),
+      "bad-email": gameText("That doesn't look like an email address."),
       "not-13": gameText("Accounts are for players 13 and older."),
-      "turnstile": gameText("The check did not go through. Try again."),
+      "turnstile": gameText("The check didn't go through. Try again."),
       "slow-down": gameText("Too many tries. Wait a few minutes and try again."),
       "expired": gameText("That code or link has run out. Send a new one."),
-      "bad-code": gameText("That code is not right. Check the mail and try again."),
+      "bad-code": gameText("That code isn't right. Check the mail and try again."),
       "signed-out": gameText("You are signed out."),
-      "bad-name": gameText("That name cannot be used. Shuffle for another."),
+      "bad-name": gameText("That name can't be used. Shuffle for another."),
       "bad-king": gameText("Pick one of the kings."),
       "bad-city": gameText("Pick a city from the list."),
-      "accounts-off": gameText("Accounts are not open yet."),
+      "accounts-off": gameText("Accounts aren't open yet."),
     ]
   }
-  public static var unreachable: String { gameText("Could not reach the server. Check the connection and try again.") }
+  public static var unreachable: String { gameText("Couldn't reach the server. Check the connection and try again.") }
   /// One sign-in at a time (API.md): this device was signed out by a sign-in elsewhere.
   public static var endedElsewhere: String { gameText("You were signed out because your account signed in on another device.") }
   public static func of(_ error: Error) -> String {

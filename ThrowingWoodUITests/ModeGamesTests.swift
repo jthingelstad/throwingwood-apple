@@ -151,7 +151,7 @@ import XCTest
     games()
     XCTAssertTrue(control("games-open").waitForExistence(timeout: 5))
     rows[0].tap()
-    XCTAssertTrue(app.staticTexts["This game cannot go on"].waitForExistence(timeout: 20))
+    XCTAssertTrue(app.staticTexts["This game can't go on"].waitForExistence(timeout: 20))
     XCTAssertTrue(control("hand.fresh").exists)
     XCTAssertFalse(control("hand.menu").exists, "no game was begun")
     picture("games-cannot-go-on")
