@@ -45,7 +45,11 @@ public enum PitchEndpoints {
   /// One game of a pitch: its link with `#<n>`.
   public static func link(_ code: String, game n: Int) -> URL { URL(string: linkPrefix + "\(code)#\(n)")! }
   /// A pitch's link as a screen shows it, without its scheme: `play.throwingwood.com/p/<code>`.
-  public static func shownLink(_ code: String) -> String { "\(linkHost)/p/" + code }
+  /// To be read and typed, never opened: Inter draws the x of `5x9` as a times sign, so a
+  /// zero-width non-joiner stands before an x that follows a digit.
+  public static func shownLink(_ code: String) -> String {
+    "\(linkHost)/p/" + code.replacing(/([0-9])x/) { "\($0.output.1)\u{200C}x" }
+  }
   /// Where a phone signs in this TV (3.0; the web's /tv/ page): the code in the fragment,
   /// so no server log keeps it.
   public static func tvSignIn(_ code: String) -> URL { URL(string: "https://\(linkHost)/tv/#" + code)! }

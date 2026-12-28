@@ -289,7 +289,8 @@ private func hex(_ n: Int) -> Color {
 private let raceInk = hex(0x16130f), racePaper = hex(0xfbf6ea), raceMe = hex(0xffd23f), raceThem = hex(0x3b82f6)
 /// A count's numbers and its GO, before a race and before a throw to go (TogoCountView).
 let countNumbers = hex(0xf25c54), countGo = hex(0x4fe08f)
-private let raceAhead = countGo, raceBehind = hex(0xff6f61), raceSlate = hex(0x232a35)
+let raceBehind = hex(0xff6f61)
+private let raceAhead = countGo, raceSlate = hex(0x232a35)
 /// A race's colours, for its end page (ModeEnd.swift).
 enum RaceLook { static let ink = raceInk, paper = racePaper, me = raceMe }
 
@@ -372,7 +373,7 @@ private struct BatonPip: View {
   }
 }
 
-private struct Pips: View {
+struct Pips: View {
   let lane: RaceScore.Lane, down: Int, height: CGFloat, color: Color
   var body: some View {
     HStack(spacing: 3) {
@@ -384,7 +385,7 @@ private struct Pips: View {
   }
 }
 
-private struct Cracks: View {
+struct Cracks: View {
   let n: Int, of: Int, size: CGFloat
   var color = raceBehind
   var body: some View {
@@ -889,7 +890,7 @@ struct RaceFinal: View {
       Text(race.name(id, me: me)).font(.plate(13 * k, .bold)).lineLimit(2).minimumScaleFactor(0.7)
         .frame(width: names, alignment: .leading)
       ForEach(0..<6, id: \.self) { i in
-        let t = at(lane, i), others = rivals.compactMap { at($0, i) }, faster = t != nil && others.allSatisfy { t! < $0 }
+        let t = at(lane, i), others = rivals.compactMap { at($0, i) }, faster = t.map { t in others.allSatisfy { t < $0 } } ?? false
         // (in thousandths beside another that reads the same)
         let o = t.flatMap { t in others.first { RaceWords.finish($0) == RaceWords.finish(t) } }
         Text(RaceWords.finishes(t, o).0).font(.plate(12 * k, faster ? .bold : .medium)).monospacedDigit()

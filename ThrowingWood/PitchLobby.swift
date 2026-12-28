@@ -155,7 +155,7 @@ struct LobbyCard: View {
     if online.lobbyGame != nil {
       let size = online.isRace ? nil : LobbyWords.gameLine([:], wind: nil, sides: online.sides,
         seated: (mySide == "B" ? ["B", "A"] : ["A", "B"]).map { online.players($0).count })
-      return [HomeMode(id: online.pitch.plays.id).name, size, online.modeLine].compactMap { $0 }
+      return [online.pitch.plays.name, size, online.modeLine].compactMap { $0 }
         .filter { !$0.isEmpty }.joined(separator: " · ")
     }
     let wind = online.optionRows.first { $0.id == "wind" }?.choices.first { $0.first == online.options["wind"] }?.last

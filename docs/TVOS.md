@@ -24,18 +24,40 @@ builds: an iPad opens the same pitch display from Play online (docs/ONLINE.md "A
 the pitch display"). A change to them is a change on both; `DisplayPlatform.swift` holds
 what differs (the device's name in the words, the remote's commands, the iPad's scale).
 
+## Watch a pitch
+
+A TV shows a place, not a game (Jamie, 2026-12-27): "at our cabin I would attach our TV to the
+"Magic Pines" pitch and going forward anytime we play on that TV we are playing on that pitch."
+
+- **The first time** the TV asks "Where do you play?" (`DisplayFirstChoice`): WATCH A PITCH, or
+  MAKE ONE FOR THIS TV. The TV's own pitch needs no account, is on no list and ends a day after
+  the last person leaves; a pitch that lasts is made on a phone and the TV then watches it.
+- **Finding one** (`DisplayFindPitch`): the open pitches, narrowed by a name, or its code or
+  #tag. One with a PIN asks for it on the start (`DisplayPinPad`), and the TV keeps the PIN
+  once it was right.
+- **It remembers** (`ScreenHome`, `tv.home`): every launch goes back to that pitch, over an empty
+  one too, until CHANGE PITCH. A pitch that has gone brings the question back.
+- **One connection for every game** (`OnlinePitch.playsAny`): the TV stays through the lobby,
+  between games, and when the host picks another game.
+- **Each game says how it is best watched.** Kubb, Baseball and Power: one pitch, full screen.
+  Speed: every racer's pitch at once (`RaceWall`), two side by side, 2 rows of 4 for eight, 3
+  of 4 for twelve, with the clock, the count and the code beside them.
+- **Menu** in a pitch brings the start's buttons up and the pitch stays connected; it comes
+  back when they fade, or with BACK TO THE PITCH.
+
+`ScreenHomeTests` holds what is remembered and when the pitch comes back; `RaceWallTests` the
+wall. A Mac can use the same code later: nothing in it is the TV's alone.
+
 ## The screens
 
 - **The start** (`DisplayStart`, DisplayHome.swift). Over a match of the computer against the
   computer on the picked scene: the join card (`DisplayJoinCard`: "Scan to join", "No app or
   account needed.", the QR code and the link under it) and, bottom right, PLAY ON THIS TV,
-  CHANGE SCENE and the gear. The card shows a code only while its pitch is live; until then,
+  CHANGE PITCH and the gear. The card shows a code only while its pitch is live; until then,
   and with pitches off or a build that must update, it says why. The site's announcement
   stands above the buttons until its CLOSE. An iPad's or a Mac's pitch display has HOME where
   the TV has PLAY ON THIS TV.
-- **CHANGE SCENE.** The nine scenes as pictures in three labelled rows (Everyday, Demanding,
-  Unreal), the last one picked focused. SELECT makes the code's pitch anew there and puts the
-  match behind it on that scene; Menu changes nothing.
+- **CHANGE PITCH.** "Watch a pitch" above. A pitch has no scene: the host picks one with the game.
 - **Settings.** The kiosk's two settings ("Attract mode"), SOUND, the language, CHECK THE
   REMOTE with the lag it last measured, and About with the version and Baseball's credit.
 - **PLAY ON THIS TV** (`TVPlayPage`, TVHome.swift). The shown mode's scenery, its picture with
@@ -202,11 +224,11 @@ there that you can just come up and start playing a game as you wish."
    name move a few points every three minutes (`KioskTune.drift`). Any press brings the start
    back and only that: the screensaver's cover holds the focus, and PLAY ON THIS TV has it
    after. Reduce Motion: no fades and no replays.
-3. **The code's pitch** (`KioskPitchKeeper`). While the start shows, the TV keeps one Quick
-   Pitch the api made (`POST pitches`, `quick: true`, no sign-in) and is its watcher from the
-   first moment (an observer's `create`, PROTOCOL.md): it has no host until a phone joins. An
+3. **The code's pitch** (`KioskPitchKeeper`). While the start shows, the TV waits
+   on its pitch, the one it watches or its own (`POST pitches`, `any` and `quick`, no sign-in), as
+   its watcher (an observer's `create`, PROTOCOL.md 3a): it has no host until a phone joins. An
    api that refuses is waited out. Its code shows only while it is live, so a dead code is
-   never on the screen. When it dies (not found, refused, not back in 60 s) the TV makes
+   never on the screen. When its own dies (not found, refused, not back in 60 s) the TV makes
    another, never two within 15 s, and after each failure waits 15, 30, 60, 120, then 300 s.
    On another screen its socket is closed, and it is joined again on the way back.
 4. **Someone scans.** With the app the link opens the pitch in it; without, the web game at
@@ -216,8 +238,8 @@ there that you can just come up and start playing a game as you wish."
 5. **Everyone leaves.** With nobody connected the TV goes back to the start after 15 s in a
    lobby, five minutes on a winner card and fifteen mid-match (phones lock, and people come
    back), with the time left on the screen; and after two minutes of a lost connection. The
-   same holds on a mode's pitch (`DisplayModel.watchMode`). An empty lobby's code is kept; a
-   pitch that was played on is left, and the start has a fresh one.
+   same holds on a mode's pitch (`DisplayModel.watchMode`). The TV waits on the same
+   pitch again.
 
 Every time is in `KioskTune` (Kiosk.swift); `KioskTests` holds each clock with one of its own
 and `AttractMatchTests` plays a whole attract match and the next scene's start.

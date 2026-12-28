@@ -9,7 +9,6 @@ import UIKit
 
 @MainActor enum KioskWords {
   static var playHere: String { gameText("PLAY ON THIS TV") }
-  static var changeScene: String { gameText("CHANGE SCENE") }
   static var name: String { "Kubb: Throwing Wood" }
   static var stayOn: String { gameText("STAY ON AS A KIOSK") }
   static var stayOnLine: String { gameText("On: the \(DisplayDevice.word) never sleeps on this screen, and anyone can scan its code and play.") }
@@ -94,7 +93,7 @@ struct DisplayScreensaver: View {
         }
         Spacer()
         HStack(alignment: .bottom) {
-          if let code = model.kioskCode { DisplayJoinCard(code: code, quiet: true) }
+          if let code = model.kioskCode { DisplayJoinCard(code: code, title: model.homeTitle, quiet: true) }
           Spacer()
         }
       }

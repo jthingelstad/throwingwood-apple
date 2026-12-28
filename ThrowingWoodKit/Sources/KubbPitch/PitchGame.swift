@@ -50,6 +50,8 @@ public struct PitchGame: Hashable, Sendable {
     default: nil
     }
   }
+  /// What it is called: "King Race" and "Kubb 99" for Speed's two.
+  public var name: String { Self.name(variant: variant, game: variant == "speed" ? game ?? Self.first : game) ?? "Kubb" }
   /// "kubb", the mode's name, or "many" for Kubb 99.
   public var id: String { game ?? variant ?? "kubb" }
   public var scene: String { variant.flatMap { PitchClient.modeScenes[$0] } ?? "day" }

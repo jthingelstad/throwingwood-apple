@@ -196,7 +196,7 @@ extension RaceClock {
     // the lane on the screen's own pitch; one that is somebody else's is flown as theirs are
     let me = race.led ? many.side : race.lane ?? "A", watching = flying && me != race.lane
     let pair = many.pair.compactMap { $0 }
-    let drawn = race.lanes.filter { $0.key == me ? watching : race.many == nil || pair.contains($0.key) }
+    let drawn = race.lanes.filter { everyLane || $0.key == me ? watching : race.many == nil || pair.contains($0.key) }
     // (the engine's own pitch: your lane's, or for somebody with none the first)
     let first = race.lane ?? race.lanes.keys.sorted().first
     if drawn.contains(where: { rivals.stale($0, $1, frame: frame) }),
@@ -206,6 +206,15 @@ extension RaceClock {
         guard let items = others.lanes[id]?.items ?? (id == first ? others.items : nil) else { continue }
         rivals.take(id, lane, items, frame: others.view == "B" ? "B" : "A", clock: ms, now: now)
       }
+    }
+    if everyLane {
+      wall = Dictionary(uniqueKeysWithValues: race.lanes.keys.compactMap { id in
+        rivals.pieces(id, clock: ms, now: now).map {
+          (id, race.many == nil ? $0 : race.painted($0, on: id, me: nil, turned: frame == "B", ms: time, reduced: rivals.reduced))
+        }
+      })
+      (beside, watched) = ([:], nil)
+      return
     }
     watched = watching ? rivals.pieces(me, clock: ms, now: now) : nil
     if race.many != nil {

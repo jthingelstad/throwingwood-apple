@@ -1321,7 +1321,9 @@ public struct ModeGameView: View {
   private func broadcast(_ game: HandGame) -> some View {
     let info = shell.info, board = game.board
     return ZStack {
-      if !info.ended, let room = shell.room {
+      if let race = info.race ?? game.race, let room = shell.room {
+        RaceWall(race: race, note: info.note ?? info.away, away: room.awayLanes, link: room.online.link, clock: { game.raceMs })
+      } else if !info.ended, let room = shell.room {
         ModeBroadcast(
           strip: info.strip, power: game.power, names: info.names, still: !board.playing, throwing: board.need?.side,
           baseball: info.score.map {
@@ -1343,7 +1345,7 @@ public struct ModeGameView: View {
       if info.ended {
         final(game, info)
         // between two games is when somebody new joins
-        if let room = shell.room { ModeBroadcast(left: game.race != nil, link: room.online.link, clock: { game.clock.ms }) }
+        if let room = shell.room, game.race == nil { ModeBroadcast(left: false, link: room.online.link, clock: { game.clock.ms }) }
       }
       emoteLayer(game, info)
     }
@@ -2684,7 +2686,7 @@ private struct HandInfo: Equatable {
     state.score = game.score
     if game.score != nil || game.power != nil {
       for side in ["A", "B"] {
-        state.names[side] = room?.online.sideName(side)
+        state.names[side] = room?.online.shownName(side)
           ?? (side == "A" ? board.need?.teams?["A"] ?? gameText("You")
               // the bot in the player's language, by the match's name or the engine's own
               : SeatWords.seatLabel(SeatWords.shown(board.need?.teams?["B"] ?? "Computer", level: game.current?.computer)))
@@ -2707,7 +2709,7 @@ private struct HandInfo: Equatable {
       state.strip?.counts = [name, state.title, state.detail].compactMap { $0 }.joined(separator: ". ")
     } else if state.over {
       if let room, let winner = board.need?.winner?.winner {
-        state.title = gameText("\(room.online.sideName(winner)) wins")
+        state.title = gameText("\(room.online.shownName(winner)) wins")
       } else if watched, let winner = board.need?.winner { state.title = EndWords.wins(winner.winnerName)
       } else { state.title = board.need?.winner?.winner == "A" ? gameText("You won") : gameText("You lost") }
       if let baseball, let winner = board.need?.winner?.winner {
@@ -2748,8 +2750,8 @@ private struct HandInfo: Equatable {
       if brief {
         let a = score.line["A"]?.R ?? 0, b = score.line["B"]?.R ?? 0
         let half = score.half == "top" ? gameText("Top") : gameText("Bottom")
-        let left = room?.online.sideName("A") ?? gameText("You")
-        let right = room?.online.sideName("B") ?? gameText("Bot")
+        let left = room?.online.shownName("A") ?? gameText("You")
+        let right = room?.online.shownName("B") ?? gameText("Bot")
         state.title = "\(half) \(score.inning)/\(score.innings)  ·  \(left) \(a) – \(b) \(right)"
         let unit = gameText(score.unlimited != true && score.batonsLeft == 1 ? "baton" : "batons")
         state.detail = TurnWords.of(room: room?.online.turnLabel ?? (watched ? board.need?.setup?.thrower?.name ?? board.need?.team : nil), bot: state.bot) + " · "
@@ -3068,7 +3070,10 @@ extension Notification.Name {
     guard running && (!shell.paused || shell.room != nil) else { return }
     // the other side's throws are seen from your own end, as Kubb's are (the web's modes/solo.js
     // sets `localSide` too)
-    if screened, shell.wide {
+    if walled != nil {
+      // every lane is drawn from its own end (RaceWall), whatever the board's camera does
+      if board.wideOn, !board.playing { try? board.endWide() }
+    } else if screened, shell.wide {
       if !board.playing { _ = try? board.watchWide(size: bounds.size, safe: ScreenInsets(top: 60, left: 80, bottom: 60, right: 80)) }
     } else {
       var whole = false
@@ -3109,7 +3114,7 @@ extension Notification.Name {
     }
   }
   /// When the last picture was asked for, and what stood on the pitches in it.
-  private var drawnAt = 0.0, stood: [Piece] = [], beside: [Int: [Piece]] = [:]
+  private var drawnAt = 0.0, stood: [Piece] = [], beside: [Int: [Piece]] = [:], wall: [String: [Piece]] = [:]
   private var eye: Camera?, stirred = false
   /// Something of the players' moves: drawn at the screen's full rate. Otherwise only the
   /// scenery does, and it is drawn 30 times a second, as on a Kubb pitch (BoardView's calm).
@@ -3119,6 +3124,13 @@ extension Notification.Name {
       || aiming != nil || throwing != nil || !walking.isEmpty || !looking.isEmpty
       || steer != .zero || padAim != .zero || padStand != .zero
       || game.flown.map { now - $0.at < 1.5 } == true || growth.growing
+  }
+
+  /// The race a room's display shows, every player's pitch at once.
+  private var walled: RaceScore? {
+    let race = screened && shell.room?.online.stage == .match ? game.race : nil
+    game.clock.everyLane = race != nil
+    return race
   }
 
   private func showKing() {
@@ -3146,6 +3158,12 @@ extension Notification.Name {
     let now = CACurrentMediaTime()
     let scene = game.picture(selected: selection, aiming: running && !shell.paused)
     stirred = scene.items != stood || (scene.sidePitches ?? [:]) != beside || board.shownCamera != eye
+    if let race = walled {
+      stirred = game.clock.wall != wall
+      wall = game.clock.wall
+      PitchRenderer.draw(in: c, lanes: game.lanes(race, scene, in: bounds.size), reduced: board.reduceMotion)
+      return
+    }
     stood = scene.items
     eye = board.shownCamera
     beside = scene.sidePitches ?? [:]

@@ -33,7 +33,7 @@ public enum OpenGames {
   public static let deadline: Duration = .seconds(10)
 
   /// The pitch code pattern: a row with any other code is left out.
-  static func isCode(_ code: String) -> Bool {
+  public static func isCode(_ code: String) -> Bool {
     code.range(of: "^[2-9a-hjkmnp-z]{8,24}$", options: .regularExpression) != nil
   }
 

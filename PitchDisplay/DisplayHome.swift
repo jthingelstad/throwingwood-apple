@@ -19,17 +19,22 @@ import SwiftUI
   }
 }
 
-/// The start screen over the attract match: this display's own pitch, its QR code big enough
-/// to scan from the couch, and a few small buttons. Scan it and the phones run everything:
+/// The start screen over the attract match: the pitch this display belongs to, its QR code
+/// big enough to scan from the couch, and a few small buttons. A display that belongs
+/// nowhere yet asks which pitch to watch, or makes one of its own. Scan it and the phones run everything:
 /// who plays, bots, START, another game. A TV can also be played on its own, with the remote.
 struct DisplayStart: View {
   @Bindable var model: DisplayModel
   @FocusState private var focus: Spot?
   @State private var settingsOpen = false
+  @State private var finding = false
   @State private var landed: Task<Void, Never>?
-  private enum Spot: Hashable { case play, scene, settings, home, closeAnnouncement }
-  private var covered: Bool { model.picking != nil || settingsOpen }
-  private var landing: Spot { DisplayDevice.isTV ? .play : .scene }
+  private enum Spot: Hashable { case watch, make, pin, back, play, change, settings, home, closeAnnouncement }
+  private var covered: Bool { model.picking != nil || settingsOpen || finding }
+  private var asksPin: Bool { model.kioskPitch?.pinGate != nil }
+  private var landing: Spot {
+    !model.place.chosen ? .watch : asksPin ? .pin : model.peopleThere ? .back : DisplayDevice.isTV ? .play : .change
+  }
 
   var body: some View {
     ZStack {
@@ -40,12 +45,15 @@ struct DisplayStart: View {
       if let what = model.picking, let scenery = model.attract?.board.scene.scenery {
         DisplayScenePicker(model: model, what: what, scenery: scenery)
       }
+      if finding { DisplayFindPitch(model: model) { finding = false } }
       if settingsOpen { DisplaySettingsCard(model: model) { settingsOpen = false } }
     }
+    .onChange(of: model.place.chosen) { land() }
+    .onChange(of: asksPin) { land() }
     .onChange(of: covered) { _, now in if !now { land() } }
     .onAppear { land() }
     .onChange(of: model.menuShown) { _, shown in
-      if shown { land() } else { settingsOpen = false }
+      if shown { land() } else { (settingsOpen, finding) = (false, false) }
     }
     // the arrows reach no recognizer: a move of the focus is someone at the remote
     .onChange(of: focus) { old, new in if old != nil, new != nil { model.someoneHere() } }
@@ -73,11 +81,22 @@ struct DisplayStart: View {
 
   private var page: some View {
     HStack(alignment: .bottom, spacing: 40) {
-      DisplayJoinCard(code: model.kioskCode, why: model.noCode)
+      if !model.place.chosen {
+        DisplayFirstChoice(model: model, focus: $focus, watchSpot: .watch, makeSpot: .make) { finding = true }
+      } else if let gate = model.kioskPitch?.pinGate {
+        DisplayPinPad(model: model, gate: gate, page: $focus, first: .pin)
+      } else {
+        DisplayJoinCard(code: model.kioskCode, title: model.homeTitle, why: model.noCode)
+      }
       Spacer(minLength: 0)
       VStack(alignment: .trailing, spacing: 26) {
         notices
         Spacer(minLength: 0)
+        if model.peopleThere {
+          DisplayButton(title: ScreenPitchWords.backTo, go: true) { model.backToPitch() }
+            .focused($focus, equals: .back)
+            .accessibilityIdentifier("tv-back-to-pitch")
+        }
         HStack(spacing: 26) {
           #if os(tvOS)
             DisplayButton(title: KioskWords.playHere, small: true) { model.playing = true }
@@ -89,9 +108,11 @@ struct DisplayStart: View {
               .focused($focus, equals: .home)
               .accessibilityIdentifier("display-home")
           #endif
-          DisplayButton(title: KioskWords.changeScene, small: true) { model.pickScene(for: .pitch) }
-            .focused($focus, equals: .scene)
-            .accessibilityIdentifier("display-scene")
+          if model.place.chosen {
+            DisplayButton(title: ScreenPitchWords.change, small: true) { finding = true }
+              .focused($focus, equals: .change)
+              .accessibilityIdentifier("display-pitch")
+          }
           DisplayGear { settingsOpen = true }
             .focused($focus, equals: .settings)
         }
@@ -134,6 +155,8 @@ struct DisplayStart: View {
 /// that cannot. Until there is one, that it is on its way or why there is none.
 struct DisplayJoinCard: View {
   let code: String?
+  /// What the pitch goes by, where it has a name.
+  var title: String?
   var why: String?
   /// The screensaver's: smaller, on paper rather than white, so a TV left on is spared.
   var quiet = false
@@ -144,6 +167,10 @@ struct DisplayJoinCard: View {
         Text(DisplayWords.scan).font(bigDisplay(quiet ? 56 : 88)).foregroundStyle(Color.displayInk)
           .lineLimit(1).minimumScaleFactor(0.6)
           .accessibilityAddTraits(.isHeader)
+        if let title {
+          Text(title).font(bigText(quiet ? 28 : 38, .bold)).foregroundStyle(Color.displayInk)
+            .lineLimit(1).minimumScaleFactor(0.6).accessibilityIdentifier("home-pitch")
+        }
         if !quiet {
           Text(TVLobbyBoardWords.noAccount).font(bigText(28)).foregroundStyle(Color.displayInk)
             .lineLimit(2).minimumScaleFactor(0.8)
@@ -211,7 +238,6 @@ struct DisplayScenePicker: View {
   }
   private func go(_ name: String) -> String {
     switch what {
-    case .pitch: TVHomeWords.startOn(name)
     case .bot: SceneWords.play(name)
     case .practice: TVHomeWords.practiceOn(name)
     }

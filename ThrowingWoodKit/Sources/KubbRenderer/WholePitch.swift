@@ -127,6 +127,28 @@ enum WholePitch {
     return c
   }
 
+  /// The camera for a race's tile on a large screen (RaceWall): the half thrown at, from the
+  /// player's end, in the middle, with `head` pt at its top for the player's name.
+  static func tile(size: CGSize, head: CGFloat, scene: PitchScene) -> Camera? {
+    guard size.width > 0, size.height > 0 else { return nil }
+    var probe = FreeCam.lookAt(px: 0, py: -4, pz: 2, tx: 0, ty: 6, tz: 2, f: 100, cx: 200, cy: 120)
+    probe.kind = kind
+    let p = scene.projection(size, probe)
+    guard p.k > 0 else { return nil }
+    let field = PitchField.plain
+    // a high camera well back: the far baseline fills the width, and the wood in the field
+    // before it keeps its size
+    let back = 8.0, far = field.length + back, near = 2.5 + back, fall = 1 / near - 1 / far
+    let w = Double(size.width), room = max(1, Double(size.height - head)), deep = room * 0.7
+    let f = min(w * 0.42 * far / (field.halfWidth + 0.1), deep / (3 * fall))
+    let z = min(12, max(3, deep / (f * fall)))
+    let line = Double(head) + room * 0.2 // where the far baseline is drawn
+    var c = FreeCam.lookAt(px: 0, py: -back, pz: z, tx: 0, ty: 10 - back, tz: z, f: f / p.k,
+                           cx: (w / 2 - p.origin.x) / p.k, cy: (line - f * z / far - p.origin.y) / p.k)
+    c.kind = kind
+    return c
+  }
+
   /// The camera for a screen of `size` as `scene` fits a frame in it (beside the rail on a
   /// wide one), clear of `safe`.
   static func camera(size: CGSize, safe: ScreenInsets, scene: PitchScene) -> Camera? {
