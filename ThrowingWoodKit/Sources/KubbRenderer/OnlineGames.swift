@@ -52,7 +52,7 @@ public struct OnlineGame: Codable, Equatable, Identifiable, Sendable {
   /// or one edited by hand): the web's `clean`.
   func cleaned() -> OnlineGame? {
     guard PitchLink(code)?.code == code, (1...9999).contains(n), at >= 0 else { return nil }
-    let sides: Set<String> = ["A", "B", "C", "D", "E", "F", "G", "H"]  // a lane each in Kubb 99
+    let sides: Set<String> = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]  // a lane each in a race
     var g = self
     g.side = side.flatMap { sides.contains($0) ? $0 : nil }
     g.names = names.reduce(into: [:]) { out, kv in

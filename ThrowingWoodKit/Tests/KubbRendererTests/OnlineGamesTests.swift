@@ -59,6 +59,16 @@ import Testing
     #expect(OnlineGames.list(d).first?.shown == ["B": "Club Bot"])
   }
 
+  /// A race has twelve lanes, A to L (engine 4.3).
+  @Test func theLastLaneOfARaceIsKept() {
+    let d = store()
+    OnlineGames.started(code: "mapkubb2abcd", n: 1, side: "L", names: ["L": "Brave Birch", "M": "Nobody"], in: d)
+    OnlineGames.ended(code: "mapkubb2abcd", n: 1, winner: "L", now: 4000, in: d)
+    let kept = OnlineGames.list(d).first
+    #expect(kept?.side == "L" && kept?.winner == "L")
+    #expect(kept?.names == ["L": "Brave Birch"])
+  }
+
   @Test func aGameLinkNamesItsGame() {
     #expect(PitchLink.game(in: "https://play.throwingwood.com/p/mapkubb2abcd#2") == 2)
     #expect(PitchLink.game(in: "https://play.throwingwood.com/p/mapkubb2abcd") == nil)
