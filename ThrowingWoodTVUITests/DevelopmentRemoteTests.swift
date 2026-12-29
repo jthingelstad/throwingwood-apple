@@ -43,8 +43,8 @@ import XCTest
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(app.buttons["hand.close"].waitForExistence(timeout: 10))
     XCUIRemote.shared.press(.menu)
+    // paused mid-swing: counted in again, and the swing starts itself again
     XCTAssertTrue(eventually(5) { board.exists && board.label == "THROW" })
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually(3) { board.exists && board.label == "POWER" })
+    XCTAssertTrue(eventually(12) { board.exists && board.label == "POWER" })
   }
 }
