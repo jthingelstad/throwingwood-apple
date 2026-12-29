@@ -725,7 +725,9 @@ Store.
 the player's name, while they are in the game and for about ten minutes after, unless they
 hide it in Settings. So other players can see that somebody is here. The privacy page says
 so; whether the label should say anything more for it is the owner's call before the first
-4.3 build goes to the App Store.
+4.3 build goes to the App Store. Recommended 2026-12-29: no change to the label.
+The name is User ID and the presence is Gameplay Content, both already declared as linked and
+for App Functionality.
 
 **Contact Info — Name** stays off: a generated name is made from the game's words, and a
 typed name (3.0) is a name in the game, not a contact name; it is Other User Content
