@@ -2332,7 +2332,7 @@
 "You vs {0}" = "Du mod {0}";
 "You vs {0} {1}s" = "Du mod {0} {1}ter";
 "You watch this one." = "Denne gang ser du med.";
-"You were signed out because your account signed in on another device." = "Du blev logget ud, fordi din konto loggede ind på en anden enhed.";
+"You were signed out." = "Du blev logget ud.";
 "You were signed out. Sign in again to make this pitch." = "Du blev logget ud. Log ind igen for at lave banen.";
 "You win" = "Du vinder";
 "You win!" = "Du vinder!";

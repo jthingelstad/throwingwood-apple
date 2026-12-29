@@ -673,7 +673,7 @@ struct SettingsOver: View {
       LanguageRow(language: model.account.language) { wrong = true }
     }
     if let account = model.account.account { signedIn(account) }
-    let line = said.isEmpty ? (model.accountSaid ?? (model.account.endedElsewhere ? AccountWords.endedElsewhere : "")) : said
+    let line = said.isEmpty ? (model.accountSaid ?? (model.account.wasSignedOut ? AccountWords.sessionEnded : "")) : said
     AccountStatus(text: line)
       // "Signed out." goes with the next sign-in
       .onChange(of: model.account.account?.id) { _, now in if now != nil { said = "" } }

@@ -2332,7 +2332,7 @@
 "You vs {0}" = "Toi contre {0}";
 "You vs {0} {1}s" = "Toi contre {0} adversaires ({1})";
 "You watch this one." = "Cette fois, tu regardes.";
-"You were signed out because your account signed in on another device." = "Ta session a été fermée, car ton compte s’est connecté sur un autre appareil.";
+"You were signed out." = "Ta session a été fermée.";
 "You were signed out. Sign in again to make this pitch." = "Ta session a été fermée. Reconnecte-toi pour créer ce terrain.";
 "You win" = "Tu gagnes";
 "You win!" = "Tu gagnes !";

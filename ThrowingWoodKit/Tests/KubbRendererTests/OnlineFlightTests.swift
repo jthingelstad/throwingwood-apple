@@ -358,6 +358,22 @@ private func quick() -> PitchClient.Timing {
     try await soon { host.sequence == before + 2 }
   }
 
+  /// HOME within a second of the pitch dropping the throw for its rate: it goes again first.
+  @Test func leavingAfterARateRefusalStillSendsIt() async throws {
+    let fake = FakePitch()
+    let (host, online) = try await phonesTurn(on: fake)
+    defer { host.close() }
+    let before = host.sequence
+    fake.ratesActs = 1
+    let act = try #require(try honestThrow(online.controller))
+    online.controller.submit(act) { _ in }
+    try await soon { fake.ratesActs == 0 }
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(online.pitch.outbox.count == 1)
+    await online.leave()
+    try await soon { host.sequence == before + 1 }
+  }
+
   @Test(arguments: [false, true], [false, true])
   func backgroundingMidThrowStillSendsIt(leaving: Bool, spatial: Bool) async throws {
     let fake = FakePitch()

@@ -2332,7 +2332,7 @@
 "You vs {0}" = "Jij tegen {0}";
 "You vs {0} {1}s" = "Jij tegen {0} {1}s";
 "You watch this one." = "Deze keer kijk je mee.";
-"You were signed out because your account signed in on another device." = "Je bent uitgelogd omdat je account op een ander apparaat is ingelogd.";
+"You were signed out." = "Je bent uitgelogd.";
 "You were signed out. Sign in again to make this pitch." = "Je bent uitgelogd. Log opnieuw in om dit veld te maken.";
 "You win" = "Jij wint";
 "You win!" = "Jij wint!";

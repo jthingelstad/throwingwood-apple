@@ -2332,7 +2332,7 @@
 "You vs {0}" = "You vs {0}";
 "You vs {0} {1}s" = "You vs {0} {1}s";
 "You watch this one." = "You watch this one.";
-"You were signed out because your account signed in on another device." = "You were signed out because your account signed in on another device.";
+"You were signed out." = "You were signed out.";
 "You were signed out. Sign in again to make this pitch." = "You were signed out. Sign in again to make this pitch.";
 "You win" = "You win";
 "You win!" = "You win!";

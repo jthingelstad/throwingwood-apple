@@ -1084,7 +1084,7 @@ public enum LobbyEntry: Identifiable, Equatable {
             aims.add(aim, from: m["m"]?.string, ts: ts, k: d["k"]?.int, now: clock.ms)
           }
           return
-        case "start", "act", "ok", "refused":
+        case "start", "act", "ok", "refused", "togo":
           // the controller has taken it in (and presented what changed)
           if stage == .match || controller.match != nil { try refreshPitch() }
         default: return
