@@ -244,6 +244,28 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
     #expect(fake.match?.acts.count == 1)
   }
 
+  /// Somebody's action came first: the resignation is handed back to be asked for again. One
+  /// refused for any other reason, or another action, is not.
+  @Test func aResignationThatLostItsPlaceIsHandedBack() async throws {
+    for (why, back) in [("seq", ["1 A"]), ("over", [])] {
+      let fake = FakePitch()
+      let p = try await player(fake, "Native_Member")
+      defer { p.close() }
+      try await p.joinTeam("A")
+      #expect(try await p.start(seed: 1001, at: startAt))
+      var passed: [String] = []
+      p.resignPassed = { passed.append("\($0) \($1)") }
+      fake.refuseNext = "seq"
+      #expect(try await p.take(try #require(try honestThrow(p))))
+      try await eventually { p.outstanding.isEmpty && p.mayResign }
+      #expect(passed.isEmpty)
+      fake.refuseNext = why
+      try p.resign(at: nil)
+      try await eventually { p.outstanding.isEmpty && p.mayResign }
+      #expect(passed == back)
+    }
+  }
+
   @Test func aRefusalPutsThisMemberBackOnThePitchsHead() async throws {
     let fake = FakePitch()
     let p = try await player(fake, "Native_Member")

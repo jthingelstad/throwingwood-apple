@@ -780,6 +780,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     controller.present = { [weak self] in try self?.present($0) }
     controller.didReceive = { [weak self] in self?.receive($0) }
     controller.onClock = { [weak self] in self?.clock($0) }
+    controller.resignPassed = { [weak self] in self?.resignNext = ($0, $1) }
     controller.jobEnded = { [weak self] in self?.jobEnded() }
   }
 

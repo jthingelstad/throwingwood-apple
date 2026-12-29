@@ -320,7 +320,7 @@ public enum AccountCookie {
   public let appVersion: String
   public var timeout: TimeInterval = 15
   let session: any AccountSessionStore
-  private let fetch: Fetch
+  let fetch: Fetch
   /// Told when a call this device made with a session answers `signed-out`: the session
   /// ended on the server (one sign-in at a time, API.md: signing in on another device signs
   /// this one out; or SIGN OUT EVERYWHERE elsewhere). `AccountStore` goes back to the guest.

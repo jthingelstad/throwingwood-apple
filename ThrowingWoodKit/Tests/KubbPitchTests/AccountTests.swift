@@ -417,6 +417,45 @@ let cardedJSON =
     #expect(keeper.current() == nil)
   }
 
+  /// Opened on a pitch's link: the join asks for the card before the account's answer comes,
+  /// and that answer does not ask for the same card again.
+  @Test func theCardOfAFirstJoinIsAskedForOnce() async throws {
+    let fake = FakeAccountAPI()
+    fake.answers["GET /api/account"] = .init(body: cardedJSON)
+    fake.answers["POST /api/account/card-token"] = .init(body: #"{"card":"tw1.Mighty Maple.snow.US","expires":4102444800000}"#)
+    let session = MemoryAccountSession()
+    session.save(name: "tw_session", value: "AAAAAAAAAAAAAAAA.tokentokentoken")
+    let store = AccountStore(api: AccountAPI(base: base, appVersion: "4.3.4", session: session, fetch: fake.fetch))
+    #expect(await store.cards.ensure() != nil)
+    await store.refresh()
+    await store.refresh()
+    #expect(fake.requests.filter { $0.url?.path == "/api/account/card-token" }.count == 1)
+  }
+
+  /// The paused modes are good for five minutes when the app comes back; before a new game
+  /// they are asked for.
+  @Test func thePausedModesAreAskedForOnceInFiveMinutes() async throws {
+    let name = "mode-fresh-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    let fake = FakeAccountAPI()
+    let api = AccountAPI(base: base, appVersion: "4.3.4", session: MemoryAccountSession(), fetch: fake.fetch)
+    let clock = ManualClock()
+    let modes = ModeAccess(api: api, defaults: defaults, clock: clock)
+    func asked() -> Int { fake.requests.filter { $0.url?.path == "/api/modes" }.count }
+    await modes.opened()
+    #expect(asked() == 1, "no answer is asked again")
+    fake.answers["GET /api/modes"] = .init(body: #"{"engine":"4.1","public":["baseball","power","speed"],"disabled":["power"],"beta":[]}"#)
+    await modes.opened()
+    await modes.opened()
+    #expect(asked() == 2 && modes.paused("power"))
+    await modes.refresh()
+    #expect(asked() == 3)
+    await clock.advance(by: .seconds(5 * 60))
+    await modes.opened()
+    #expect(asked() == 4)
+  }
+
   /// A card made or changed on the web is signed again when the app asks who it is.
   @Test func aCardChangedElsewhereIsSignedAgainOnRefresh() async throws {
     let fake = FakeAccountAPI()

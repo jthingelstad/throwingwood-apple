@@ -125,7 +125,8 @@ import Observation
       // a card changed elsewhere (the web) is signed again now, and one made since the
       // api last said `no-card` is asked for (Codex on #204)
       if let card = account?.card {
-        if card != before { await cards.renew() } else { await cards.ensure() }
+        // (at launch the card asked for on the way in is this one: not asked for twice)
+        if card != before, before != nil || cards.none { await cards.renew() } else { await cards.ensure() }
       }
     } catch is CancellationError {
       return

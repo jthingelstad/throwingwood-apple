@@ -3272,6 +3272,10 @@ extension Notification.Name {
       c.words(tip, in: area.insetBy(dx: 14, dy: 8), attrs)
       #endif
     }
+    // while a race counts to GO only the aim may be set: THROW is dimmed (the web's .look-hint.wait)
+    c.saveGState()
+    defer { c.restoreGState() }
+    if picture == nil, !game.canThrow { c.setAlpha(0.45) }
     #if !os(tvOS)
     LookHint.draw(in: c, button, words: label, gold: picture != nil, wide: WideLayout.isWide(bounds.size),
                   skin: SceneSkin.of(board.scene.look), baton: picture == nil, stripes: picture?.step == .power)
