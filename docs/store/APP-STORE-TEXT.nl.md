@@ -6,9 +6,8 @@ translations are agents' work (since 2026-12-24), in the game's own words for ea
 (the web's `docs/GLOSSARY.md`). Keywords are what people there search for, not the English
 words. It is for the store's Dutch page.
 
-This is translated from the 4.0 English of 2026-12-26. When a field there changes, its
-translation here follows. The notes for App Review stay in English. The Mac has no What's New:
-Apple has no such field for a platform's first version.
+Translated from the 4.3.4 English of 2026-12-29; not yet entered in App Store Connect. When a
+field there changes, its translation here follows. The notes for App Review stay in English.
 
 The name stays `Kubb: Throwing Wood`.
 
@@ -20,17 +19,17 @@ The name stays `Kubb: Throwing Wood`.
 
 Het tuinspel in je hand
 
-## iPhone and iPad, 4.0.0
+## iPhone and iPad, 4.3.4
 
 ### Promotional text
 
-170 · 170 now · Agent's translation
+170 · 168 now · Agent's translation
 
-Nu vier spellen in zeven talen. Baseball Kubb, Speed Kubb en Power Kubb komen bij Kubb, met een nieuwe worp in drie tikken. Speel tegen een bot of vriend, zonder account.
+Nu vloeiender, sneller en zuiniger met je batterij. Vier spellen, één worp: Kubb, Baseball Kubb, Speed Kubb en Power Kubb. Speel tegen bots of stuur een vriend de link.
 
 ### Description
 
-4,000 · 3,481 now · Agent's translation
+4,000 · 3,577 now · Agent's translation
 
 Vier spellen. Eén worp. Kubb: Throwing Wood legt het tuinspel in je hand, en nu kun je het op vier manieren spelen.
 
@@ -38,7 +37,7 @@ KUBB is waar je begint: Zes werpstokken. Tien kubbs. Eén koning. Gooi de houten
 
 BASEBALL KUBB is kubb in innings. Je krijgt zes werpstokken en drie slag. Elke basiskubb is een punt, en de koning is er nog een. Speel zes tot negen innings in het Honkbalstadion.
 
-SPEED KUBB kent geen beurten. In King Race gooien jij en één tegenstander tegelijk, elk op een eigen veld, en wie als eerste de koning omgooit, wint. In Kubb 99 wordt op acht velden tegelijk gespeeld en vliegt elke kubb die je omgooit naar een tegenstander. Na drie barsten lig je eruit. Wie als laatste overblijft, wint.
+SPEED KUBB kent geen beurten. In King Race gooit iedereen tegelijk, elk op een eigen veld, en wie als eerste de koning omgooit, wint. In Kubb 99 vliegt elke kubb die je omgooit naar een tegenstander. Na drie barsten lig je eruit. Wie als laatste overblijft, wint.
 
 POWER KUBB maakt van goede worpen kracht, en van kracht acties. Gooi een werpstok die twee keer zo lang is, leg een rotsblok in de weg, bescherm een kubb met een schild of laat een Bomstok afgaan. Kracht verdien je in het spel en is nooit te koop. Dit spel is nieuw, dus de acties en prijzen kunnen nog veranderen.
 
@@ -50,9 +49,9 @@ ZEVEN TALEN. Het hele spel, de regels en de uitleg zijn er in het Engels, Zweeds
 
 Speel zo vaak je wilt tegen een bot op niveau Beginner, Club of Pro, zonder account. Speel je eerste partij uit en de andere drie spellen gaan open.
 
-Of speel met vrienden. Stuur een link en ze doen mee op een iPhone, een iPad, een Mac of in een webbrowser op play.throwingwood.com, en elke worp is op elk scherm hetzelfde. Kubb speel je met maximaal zes per team, Kubb 99 met maximaal acht spelers, en bots vullen de lege plaatsen. Klaar met een spel? Kies Iets anders spelen en iedereen gaat mee. Met een Apple TV is de tv het veld: scan de code en gooi met je telefoon.
+Of speel met vrienden. Stuur een link en ze doen mee op een iPhone, een iPad, een Mac of in een webbrowser op play.throwingwood.com, en elke worp is op elk scherm hetzelfde. Elk spel speel je met maximaal twaalf spelers, en bots vullen de lege plaatsen. Partijen met vrienden draaien op de eigen server van het spel, dus niemands telefoon doet het werk voor iedereen. Klaar met een spel? Kies Iets anders spelen en iedereen gaat mee. Met een Apple TV is de tv het veld: scan de code en gooi met je telefoon.
 
-Eén account voor elk spel. Log in, als je wilt, met je e-mailadres of met Apple, voor een profiel, badges en eigen velden. Maak een veld dat blijft: kies het decor, wie mag meedoen en eventueel een pincode, en geef het een naam. Je velden bewaren hun partijen, hun vaste spelers en een tag zoals #K7QM3RXT waarmee je ze terugvindt.
+Eén account voor elk spel. Log in, als je wilt, met je e-mailadres of met Apple, voor een profiel, badges en eigen velden. Je krijgt een Achtertuin, een veld met jouw naam erop waar vrienden kunnen komen spelen. Maak meer velden: kies wie mag meedoen en eventueel een pincode, en geef ze een naam. Je velden bewaren hun partijen, hun vaste spelers en een tag zoals #K7QM3RXT waarmee je ze terugvindt.
 
 Als je bent ingelogd, levert elk spel chips op en zijn er badges te verdienen, waarvan 26 voor de nieuwe spellen. Geef chips in de Winkel uit aan emotes, waarvan er 18 zijn gemaakt voor Baseball, Speed en Power. Kies acht favorieten in je Kluisje en stuur ze wanneer je wilt tijdens een partij, elk met een eigen geluid. Chips zijn nooit te koop.
 
@@ -66,49 +65,41 @@ Namen worden gemaakt van de woorden van het spel, of getypt door een ingelogde s
 
 `vikingspel,vikingschaak,zweeds schaken,buitenspellen,werpspel,honkbal,race,vrienden,familie,bots`
 
-### What's New in 4.0.0
+### What's New in 4.3.4
 
-4,000 · 2,177 now · Agent's translation
+4,000 · 1,605 now · Agent's translation
 
-Nu vier spellen! Kubb is nog steeds waar je begint, en er zijn er drie bij met hetzelfde hout en dezelfde worp.
+Vloeiender, sneller en zuiniger met je batterij.
 
-Baseball Kubb. Kubb in innings: zes werpstokken, drie slag, en elke basiskubb is een punt. De koning is er nog een. Speel zes tot negen innings in het Honkbalstadion.
+Een nieuwe manier van tekenen. Elk veld wordt nu met Metal getekend door de grafische chip van je apparaat. Het spel ziet er hetzelfde uit en beweegt veel vloeiender. Op een iPhone 16 Pro verbruikt een grote partij Kubb 99 nu minder dan de helft van de batterij van eerst.
 
-Speed Kubb. Niemand wacht op zijn beurt. Race in King Race tegen één tegenstander naar de koning, of blijf als laatste van de acht over in Kubb 99, waar elke kubb die je omgooit naar een tegenstander vliegt.
+Een veel snellere Kubb Engine. Dit is het deel dat berekent hoe elke werpstok en kubb vliegt, stuitert en tuimelt. We hebben het opnieuw gebouwd en het is vele malen sneller. Het hout vliegt en valt nog net als eerst.
 
-Power Kubb. Met je worpen verdien je kracht. Zet die in voor acht acties, zoals een werpstok die twee keer zo lang is, een rotsblok in de weg of een werpstok die afgaat waar hij stil komt te liggen. Het is nieuw, dus acties en prijzen kunnen nog veranderen.
+Partijen met vrienden draaien nu op onze server. Eerst draaide de partij voor iedereen op de telefoon van één speler. Nu doet de server dat. Iedereen ziet dezelfde partij, niemands telefoon doet al het werk en één trage verbinding houdt de rest niet meer op.
 
-Al eerder gespeeld? Alle vier zijn open. Nieuw hier? Speel één partij kubb uit en de andere gaan open.
+Meer vrienden. In elk spel kunnen maximaal twaalf spelers samen spelen: zes per team in Kubb, Baseball Kubb en Power Kubb, of twaalf in een race in King Race en Kubb 99. Wissel daarna samen van spel en speel door.
 
-Een heel nieuwe worp. Een hand zwaait de werpstok. Tik op GOOIEN, tik op KRACHT bij wit, tik op LOSLATEN bij goud. Het werkt in elk spel hetzelfde.
+Samen de openingsworp doen. Na 3, 2, 1 gooien beide teams tegelijk.
 
-Leer spelen. Een nieuwe uitleg leert je de worp: de zwaai wacht bij elk punt op je, daarna doe je dezelfde worp in het echt. Je vindt de uitleg bij Oefenen als je hem nog eens wilt doen.
+Je eigen Achtertuin. Log in en je hebt een veld met jouw naam erop, waar vrienden kunnen komen spelen. Andere spelers kunnen het zien zolang je in het spel bent. Wil je het voor jezelf houden, zet dan Mijn Achtertuin verbergen aan in Instellingen.
 
-Zeven talen. Het spel is er nu ook in het Zweeds, Duits, Spaans, Deens, Frans en Nederlands, naast het Engels. Het volgt de taal van je apparaat, of je kiest er een in Instellingen.
+Kubb 99 levert meer chips op, en hoe hoger je eindigt, hoe meer je krijgt.
 
-Speel elk spel met vrienden, met of zonder account. Stuur de link en ze kunnen ook in een browser meedoen. Zijn jullie klaar, kies dan Iets anders spelen en iedereen gaat samen naar het volgende spel.
-
-18 nieuwe emotes en 26 nieuwe badges. Drie slag, winnend punt, opgeladen, valse start: er is er een voor elk groot moment in de nieuwe spellen. Elk spel levert chips op om eraan uit te geven.
-
-Eén account voor alles. Log in met je e-mailadres of met Apple, en je speler, chips, emotes en badges zijn hetzelfde in elk spel en op elk apparaat.
-
-Nu op de Mac. Het hele spel, met een muis, een trackpad of het toetsenbord, en hetzelfde account.
-
-Apple TV is nu het veld voor de hele kamer. Scan de code en gooi met je telefoon.
+Voor het maken van een veld heb je nu een gratis account nodig. Vrienden kunnen nog steeds zonder account meedoen.
 
 Speel je met vrienden? Iedereen heeft de nieuwe versie nodig, of een browser.
 
-## Mac, 4.0.0
+## Mac, 4.3.4
 
 ### Promotional text
 
-170 · 168 now · Agent's translation
+170 · 162 now · Agent's translation
 
-Vier spellen op je Mac: Kubb, Baseball Kubb, Speed Kubb en Power Kubb. Mik met muis of toetsen en gooi in drie klikken. Speel tegen een bot of stuur een vriend de link.
+Nu vloeiender en sneller. Kubb, Baseball Kubb, Speed Kubb en Power Kubb op je Mac. Mik met de muis of de toetsen. Speel tegen een bot of stuur een vriend de link.
 
 ### Description
 
-4,000 · 3,768 now · Agent's translation
+4,000 · 3,852 now · Agent's translation
 
 Vier spellen. Eén worp. Kubb: Throwing Wood zet het tuinspel op je Mac, en je kunt het op vier manieren spelen.
 
@@ -116,7 +107,7 @@ KUBB is waar je begint: Zes werpstokken. Tien kubbs. Eén koning. Gooi de houten
 
 BASEBALL KUBB is kubb in innings. Je krijgt zes werpstokken en drie slag. Elke basiskubb is een punt, en de koning is er nog een. Speel zes tot negen innings in het Honkbalstadion.
 
-SPEED KUBB kent geen beurten. In King Race gooien jij en één tegenstander tegelijk, elk op een eigen veld, en wie als eerste de koning omgooit, wint. In Kubb 99 wordt op acht velden tegelijk gespeeld en vliegt elke kubb die je omgooit naar een tegenstander. Na drie barsten lig je eruit. Wie als laatste overblijft, wint.
+SPEED KUBB kent geen beurten. In King Race gooit iedereen tegelijk, elk op een eigen veld, en wie als eerste de koning omgooit, wint. In Kubb 99 vliegt elke kubb die je omgooit naar een tegenstander. Na drie barsten lig je eruit. Wie als laatste overblijft, wint.
 
 POWER KUBB maakt van goede worpen kracht, en van kracht acties. Gooi een werpstok die twee keer zo lang is, leg een rotsblok in de weg, bescherm een kubb met een schild of laat een Bomstok afgaan. Kracht verdien je in het spel en is nooit te koop. Dit spel is nieuw, dus de acties en prijzen kunnen nog veranderen.
 
@@ -130,9 +121,9 @@ Speel met een muis, een trackpad, het toetsenbord of een gamecontroller, in een 
 
 Speel zo vaak je wilt tegen een bot op niveau Beginner, Club of Pro, zonder account. Speel je eerste partij uit en de andere drie spellen gaan open.
 
-Of speel met vrienden. Stuur een link en ze doen mee op een Mac, een iPhone, een iPad of in een webbrowser op play.throwingwood.com, en elke worp is op elk scherm hetzelfde. Kubb speel je met maximaal zes per team, Kubb 99 met maximaal acht spelers, en bots vullen de lege plaatsen. Klaar met een spel? Kies Iets anders spelen en iedereen gaat mee.
+Of speel met vrienden. Stuur een link en ze doen mee op een Mac, een iPhone, een iPad of in een webbrowser op play.throwingwood.com, en elke worp is op elk scherm hetzelfde. Elk spel speel je met maximaal twaalf spelers, en bots vullen de lege plaatsen. Partijen met vrienden draaien op de eigen server van het spel, dus niemands telefoon doet het werk voor iedereen. Klaar met een spel? Kies Iets anders spelen en iedereen gaat mee.
 
-Eén account voor elk spel. Log in, als je wilt, met je e-mailadres of met Apple, voor een profiel, badges en eigen velden. Maak een veld dat blijft: kies het decor, wie mag meedoen en eventueel een pincode, en geef het een naam. Je velden bewaren hun partijen, hun vaste spelers en een tag zoals #K7QM3RXT waarmee je ze terugvindt. Hetzelfde account werkt op je iPhone en iPad.
+Eén account voor elk spel. Log in, als je wilt, met je e-mailadres of met Apple, voor een profiel, badges en eigen velden. Je krijgt een Achtertuin, een veld met jouw naam erop waar vrienden kunnen komen spelen. Maak meer velden: kies wie mag meedoen en eventueel een pincode, en geef ze een naam. Je velden bewaren hun partijen, hun vaste spelers en een tag zoals #K7QM3RXT waarmee je ze terugvindt. Hetzelfde account werkt op je iPhone en iPad.
 
 Als je bent ingelogd, levert elk spel chips op en zijn er badges te verdienen, waarvan 26 voor de nieuwe spellen. Geef chips in de Winkel uit aan emotes, waarvan er 18 zijn gemaakt voor Baseball, Speed en Power. Kies acht favorieten in je Kluisje en stuur ze wanneer je wilt tijdens een partij, elk met een eigen geluid. Chips zijn nooit te koop.
 
@@ -146,7 +137,31 @@ Namen worden gemaakt van de woorden van het spel, of getypt door een ingelogde s
 
 `vikingspel,vikingschaak,zweeds schaken,buitenspellen,werpspel,honkbal,race,vrienden,controller,bots`
 
-## Apple TV, 4.0.0
+### What's New in 4.3.4
+
+4,000 · 1,469 now · Agent's translation
+
+Vloeiender en sneller.
+
+Een nieuwe manier van tekenen. Elk veld wordt nu met Metal getekend door de grafische chip van je Mac. Het spel ziet er hetzelfde uit en beweegt veel vloeiender.
+
+Een veel snellere Kubb Engine. Dit is het deel dat berekent hoe elke werpstok en kubb vliegt, stuitert en tuimelt. We hebben het opnieuw gebouwd en het is vele malen sneller. Het hout vliegt en valt nog net als eerst.
+
+Partijen met vrienden draaien nu op onze server. Eerst draaide de partij voor iedereen op het apparaat van één speler. Nu doet de server dat. Iedereen ziet dezelfde partij, niemands apparaat doet al het werk en één trage verbinding houdt de rest niet meer op.
+
+Meer vrienden. In elk spel kunnen maximaal twaalf spelers samen spelen: zes per team in Kubb, Baseball Kubb en Power Kubb, of twaalf in een race in King Race en Kubb 99. Wissel daarna samen van spel en speel door.
+
+Samen de openingsworp doen. Na 3, 2, 1 gooien beide teams tegelijk.
+
+Je eigen Achtertuin. Log in en je hebt een veld met jouw naam erop, waar vrienden kunnen komen spelen. Andere spelers kunnen het zien zolang je in het spel bent. Wil je het voor jezelf houden, zet dan Mijn Achtertuin verbergen aan in Instellingen.
+
+Kubb 99 levert meer chips op, en hoe hoger je eindigt, hoe meer je krijgt.
+
+Voor het maken van een veld heb je nu een gratis account nodig. Vrienden kunnen nog steeds zonder account meedoen.
+
+Speel je met vrienden? Iedereen heeft de nieuwe versie nodig, of een browser.
+
+## Apple TV, 4.3.4
 
 ### Promotional text
 
@@ -156,19 +171,19 @@ Je tv is het veld. Scan de code, kies een plaats en gooi met je telefoon, zonder
 
 ### Description
 
-4,000 · 1,821 now · Agent's translation
+4,000 · 1,912 now · Agent's translation
 
 Je tv is het veld, en ieders telefoon gooit het hout.
 
-Kubb: Throwing Wood op Apple TV opent met een grote code. Scan die met een telefoon, kies een plaats en gooi. Niemand heeft de app of een account nodig: zonder de app speel je in de browser van de telefoon. De tv toont elke worp, vanaf de kant van de werper tot waar het hout landt, en een worp die twee kubbs of de koning omgooit, wordt langzamer herhaald. Een kleine code blijft in de hoek staan voor wie later komt.
+Kubb: Throwing Wood op Apple TV toont een grote code. Scan die met een telefoon, kies een plaats en gooi. Niemand heeft de app of een account nodig: zonder de app speel je in de browser van de telefoon. Kies één keer een veld en de tv gaat er elke keer naar terug. De tv toont elke worp, vanaf de kant van de werper tot waar het hout landt, en een worp die twee kubbs of de koning omgooit, wordt langzamer herhaald. Een kleine code blijft in de hoek staan voor wie later komt.
 
 Vier spellen om samen te spelen:
 
 KUBB is het tuinspel: gooi de houten kubbs van de ander om voordat je de koning omgooit. Met maximaal zes per team, en bots vullen de lege plaatsen.
 
-BASEBALL KUBB is kubb in innings, één tegen één. Zes werpstokken, drie slag, en elke basiskubb is een punt.
+BASEBALL KUBB is kubb in innings, met maximaal zes per team. Zes werpstokken, drie slag, en elke basiskubb is een punt.
 
-SPEED KUBB kent geen beurten. Race tegen één tegenstander naar de koning, of speel Kubb 99 met maximaal acht mensen, waar elke kubb die je omgooit naar een tegenstander vliegt en wie als laatste overblijft, wint.
+SPEED KUBB kent geen beurten. Race naar de koning, of speel Kubb 99 met maximaal twaalf mensen, met ieders veld tegelijk op de tv. In Kubb 99 vliegt elke kubb die je omgooit naar een tegenstander, en wie als laatste overblijft, wint.
 
 POWER KUBB maakt van goede worpen kracht, en van kracht acties zoals een Reuzenstok, een Rotsblok en een Bomstok. Het is nieuw, dus de acties en prijzen kunnen nog veranderen.
 
@@ -190,22 +205,20 @@ Geen reclame, geen tracking.
 
 `vikingspel,vikingschaak,zweeds schaken,gezelschapsspel,woonkamer,familie,vrienden,feestje,honkbal`
 
-### What's New in 4.0.0
+### What's New in 4.3.4
 
-4,000 · 848 now · Agent's translation
+4,000 · 953 now · Agent's translation
 
-Je tv is nu het veld. De app opent met een grote code: scan die met een telefoon, kies een plaats en gooi met de telefoon. Niemand heeft de app of een account nodig.
+Vloeiender en sneller.
 
-Vier spellen. Baseball Kubb, Speed Kubb en Power Kubb komen bij Kubb, en Kubb 99 speel je met maximaal acht mensen.
+Een nieuwe manier van tekenen. Elk veld wordt nu met Metal getekend door de grafische chip van de Apple TV. Het spel ziet er hetzelfde uit en beweegt veel vloeiender.
 
-Wissel samen van spel. Kies Iets anders spelen op de telefoon van de host, en de tv gaat mee.
+Een veel snellere Kubb Engine. Dit is het deel dat berekent hoe elke werpstok en kubb vliegt, stuitert en tuimelt. We hebben het opnieuw gebouwd en het is vele malen sneller.
 
-Zeven talen. Zweeds, Duits, Spaans, Deens, Frans en Nederlands komen bij het Engels.
+Partijen met vrienden draaien nu op onze server. Eerst draaide de partij voor iedereen op de telefoon van één speler. Nu doet de server dat. Iedereen ziet dezelfde partij, niemands telefoon doet al het werk en één trage verbinding houdt de rest niet meer op.
 
-Later binnen? Tijdens een partij blijft er een kleine code in de hoek staan.
+De tv onthoudt zijn veld. Kies het veld waarop je speelt, of maak er een voor de tv. De volgende keer dat je de app opent, gaat die er meteen naar terug.
 
-Speel op de tv zelf met de Siri Remote of een gamecontroller, met de nieuwe worp: GOOIEN, KRACHT bij wit, LOSLATEN bij goud.
-
-Inloggen op de tv is niet meer nodig, dus dat is weg. Je account, chips en badges staan op je telefoon.
+Maximaal twaalf spelers in elk spel. In King Race en Kubb 99 toont de tv ieders veld tegelijk.
 
 Telefoons hebben de nieuwe versie van de app nodig, of gewoon een browser.
