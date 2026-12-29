@@ -123,6 +123,11 @@ App Store Connect processing separately. Submitting for review is a separate ste
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 4.3.4 build 1102 (2026-12-29)**: iPhone and iPad, Apple TV and the Mac, all from
+  `f848ca8b` (engine 4.3.4 alone), after one full release suite (Apple TV: 34 passed, 6 skipped).
+  In the Internal group only. It adds
+  [#565](https://github.com/jthingelstad/throwingwood-apple/pull/565) to
+  [#572](https://github.com/jthingelstad/throwingwood-apple/pull/572) to 1084.
 - **TestFlight 4.3.4 build 1084 (2026-12-28)**: iPhone and iPad, Apple TV and the Mac, all from
   `5686dbca` (engine 4.3.4 alone), after one full release suite (Apple TV: 30 passed, 6 skipped, the kiosk not run).
   In the Internal group only. The first build drawn with Metal and with the engine's physics in C;
