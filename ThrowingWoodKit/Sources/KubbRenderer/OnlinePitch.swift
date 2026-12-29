@@ -780,7 +780,7 @@ public enum LobbyEntry: Identifiable, Equatable {
     controller.present = { [weak self] in try self?.present($0) }
     controller.didReceive = { [weak self] in self?.receive($0) }
     controller.onClock = { [weak self] in self?.clock($0) }
-    controller.resignPassed = { [weak self] in self?.resignNext = ($0, $1) }
+    controller.resignRefused = { [weak self] in self?.sayResignRefused() }
     controller.jobEnded = { [weak self] in self?.jobEnded() }
   }
 
@@ -1858,6 +1858,24 @@ public enum LobbyEntry: Identifiable, Equatable {
 
   private var resignLine: String { controller.resignLine(asked: resignNext?.side) }
 
+  /// A resignation the pitch did not take is said for a moment, or RESIGN looks as if it did
+  /// nothing (the web's `resignNoteUntil`).
+  private var resignNoteUntil = 0
+  static let resignNoteMs = 4000
+  private func sayResignRefused() {
+    resignNoteUntil = clock.ms + Self.resignNoteMs
+    Task { [weak self, clock] in
+      self?.seatAgain()
+      do { try await clock.sleep(for: .milliseconds(Self.resignNoteMs)) } catch { return }
+      self?.seatAgain()
+    }
+  }
+  private func seatAgain() {
+    guard !ended else { return }
+    do { try seat() } catch {}
+    changed?()
+  }
+
   /// Each frame and each clock tick: the watchers' row kept (changed only when it
   /// changes: a view reads it).
   func watchersFrame() {
@@ -1965,6 +1983,9 @@ public enum LobbyEntry: Identifiable, Equatable {
     board.watching = stage == .match && (observing || controller.playingSide == nil)
     let gone = current ? resignLine : ""
     awayLine = gone.isEmpty && current ? controller.awayLine : gone
+    if gone.isEmpty, current, clock.ms < resignNoteUntil, board.need?.kind != "over" {
+      awayLine = gameText("That didn't work. Try again.").uppercased()
+    }
     if awayLine.isEmpty, current, pitch.variant == nil { awayLine = watchLine() }
     if current {
       (turnLabel, turnMine) = (controller.actorDescription, controller.mayAct)

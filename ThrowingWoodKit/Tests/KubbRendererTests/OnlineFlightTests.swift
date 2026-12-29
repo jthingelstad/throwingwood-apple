@@ -172,6 +172,23 @@ private func quick() -> PitchClient.Timing {
     }
   }
 
+  /// A resignation the pitch refuses is said over the pitch, and may be asked for again.
+  @Test func aRefusedResignationIsSaid() async throws {
+    let fake = FakePitch()
+    let (host, online) = try await phonesTurn(on: fake)
+    defer {
+      host.close()
+      online.close()
+    }
+    fake.refuseNext = "engine"
+    try online.resign()
+    try await soon {
+      _ = try? online.tick(1.0 / 60)
+      return online.awayLine == "THAT DIDN'T WORK. TRY AGAIN."
+    }
+    #expect(online.offersResign && !online.resigning)
+  }
+
   /// The other player shows their dial and goes away: the host throws for them, on its own
   /// dial. Engine 4.1.0 kept the last dial they showed, without the hand's marks, and THROW
   /// did nothing (4.1.1; the web's stand-in-client test).

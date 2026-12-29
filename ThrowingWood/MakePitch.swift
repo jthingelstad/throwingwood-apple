@@ -133,22 +133,25 @@ struct MakePitchCard: View {
           Text(state.friend ? FriendWords.title : MakeWords.title).cardTitle()
           Text(state.friend ? FriendWords.text : MakeWords.guest).helperText()
         }
+      }
+    } buttons: {
+      // what it has to say stays in view: under the rows it was past a sideways phone's edge
+      VStack(alignment: .leading, spacing: 12) {
         if !said.isEmpty {
           Text(said).font(bodyFont(15, .bold)).fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("make-pitch-said")
         }
-      }
-    } buttons: {
-      ButtonRow {
-        QuietButton(MakeWords.cancel) { model.cancelMaking() }
-          .accessibilityIdentifier("make-pitch-cancel")
-      } trailing: {
-        Button { if signedIn { make() } else { signIn() } } label: {
-          Text(!signedIn ? MakeWords.signIn : busy ? MakeWords.making : MakeWords.make).frame(minWidth: 160)
+        ButtonRow {
+          QuietButton(MakeWords.cancel) { model.cancelMaking() }
+            .accessibilityIdentifier("make-pitch-cancel")
+        } trailing: {
+          Button { if signedIn { make() } else { signIn() } } label: {
+            Text(!signedIn ? MakeWords.signIn : busy ? MakeWords.making : MakeWords.make).frame(minWidth: 160)
+          }
+          .buttonStyle(WoodButton(accent: true))
+          .disabled(busy)
+          .accessibilityIdentifier(signedIn ? "make-pitch-go" : "make-pitch-sign-in")
         }
-        .buttonStyle(WoodButton(accent: true))
-        .disabled(busy)
-        .accessibilityIdentifier(signedIn ? "make-pitch-go" : "make-pitch-sign-in")
       }
     }
     .onAppear { readyTyped() }
