@@ -109,6 +109,9 @@ struct MakePitchCard: View {
   @Bindable var model: GameModel
   let state: MakingState
   @State private var said = ""
+  /// How many times the name was refused: each one brings the field back into view.
+  @State private var nameRefusals = 0
+  private static let nameRow = "name"
   @State private var whereSaid = ""
   @State private var busy = false
   @State private var search = ""
@@ -121,6 +124,11 @@ struct MakePitchCard: View {
   // the newest engine's, never the solo session's (a kept 1.13 match runs on the older)
   private var engine: Engine? { GameModel.newestEngine }
   var body: some View {
+    ScrollViewReader { rows in
+      card.onChange(of: nameRefusals) { withAnimation { rows.scrollTo(Self.nameRow) } }
+    }
+  }
+  private var card: some View {
     CardScreen(width: 520) {
       VStack(alignment: .leading, spacing: 12) {
         if signedIn {
@@ -173,6 +181,7 @@ struct MakePitchCard: View {
       TypedNameField(
         model: typed, label: MakeWords.name, id: "make-pitch-name-typed", focusFirst: false,
         placeholder: MakeWords.namePlaceholder)
+        .id(Self.nameRow)
     }
   }
 
@@ -334,7 +343,10 @@ struct MakePitchCard: View {
     }
     // an empty name is none: the pitch goes by its tag
     let typing = !(state.typed?.text.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
-    if typing, let typed = state.typed, !typed.check() { return }
+    if typing, let typed = state.typed, !typed.check() {
+      nameRefusals += 1
+      return
+    }
     let making = PitchMaking(
       name: typing ? state.typed?.clean : nil, mode: state.mode, pin: pin.isEmpty ? nil : pin,
       point: state.mode == .nearby ? state.point : nil)
@@ -347,6 +359,7 @@ struct MakePitchCard: View {
         // a typed name the api refused: said under the field, with its suggestions
         if typing, let typed = state.typed {
           _ = typed.refused(refusal)
+          nameRefusals += 1
         } else {
           said = refusal.words
         }
