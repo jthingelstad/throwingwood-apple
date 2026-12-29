@@ -5,6 +5,10 @@ import Testing
 
 // The kept answers (KeptAnswers; the web's tests/net/read-cache.test.mjs, case for case).
 
+/// A clock that stands still, for a test about anything but age: a busy CI Mac can take longer
+/// over one test than an answer stays fresh (20 seconds).
+let stopped = Date(timeIntervalSince1970: 1_000_000)
+
 @MainActor private final class Clock {
   var t = Date(timeIntervalSince1970: 1_000_000)
   func now() -> Date { t }
@@ -94,7 +98,7 @@ import Testing
   }
 
   @Test func waitAlwaysAsksTheApiAndKeepsItsAnswer() async throws {
-    let kept = KeptAnswers()
+    let kept = KeptAnswers(now: { stopped })
     let loads = Loads()
     loads.answers = [#"{"n":1}"#, #"{"n":2}"#]
     _ = try await kept.read("account/badges", load: loads.load)
@@ -135,7 +139,7 @@ import Testing
   }
 
   @Test func theAccountsAnswerSetsWhoseAnswersAreKept() async throws {
-    let kept = KeptAnswers()
+    let kept = KeptAnswers(now: { stopped })
     kept.put("account/chips", try JSONNode.parse(#"{"balance":5}"#))
     let account = try await kept.read(KeptAnswers.account, wait: true, scopeOf: { $0["account"]?["id"]?.string }) {
       try JSONNode.parse(accountJSON)
@@ -159,7 +163,7 @@ import Testing
   }
 
   @Test func aWriteForgetsTheKeptAnswersSignOutAndDeleteForgetTheAccountToo() throws {
-    let kept = KeptAnswers()
+    let kept = KeptAnswers(now: { stopped })
     kept.setScope("AAAAAAAAAAAAAAAA")
     kept.put(KeptAnswers.account, try JSONNode.parse(accountJSON))
     kept.put("account/chips", try JSONNode.parse(#"{"balance":5}"#))
@@ -250,7 +254,7 @@ import Testing
     fake.answers["GET /api/account/chips"] = .init(body: #"{"balance":5,"paid":0,"of":5,"streak":0,"recent":[]}"#)
     fake.answers["GET /api/account/emotes"] = .init(body: #"{"owned":[],"fav":[],"balance":5}"#)
     fake.answers["POST /api/account/emotes/buy"] = .init(status: 400, body: #"{"error":"chips","message":"no"}"#)
-    let kept = KeptAnswers()
+    let kept = KeptAnswers(now: { stopped })
     let api = signedIn(fake, kept: kept)
     let calls = ChipsCalls(send: api.keptSend())
     _ = try await calls.mine()
@@ -267,7 +271,7 @@ import Testing
     let fake = FakeAccountAPI()
     fake.answers["GET /api/account"] = .init(body: accountJSON)
     fake.answers["GET /api/account/badges"] = .init(status: 401, body: #"{"error":"signed-out","message":"no"}"#)
-    let kept = KeptAnswers()
+    let kept = KeptAnswers(now: { stopped })
     let api = signedIn(fake, kept: kept)
     #expect(try await api.me()?.id == "AAAAAAAAAAAAAAAA")
     #expect(kept.scope == "AAAAAAAAAAAAAAAA")
@@ -280,7 +284,7 @@ import Testing
   @Test func pickAPitchsFirstPageIsKept() async throws {
     let fake = FakeAccountAPI()
     fake.answers["GET /api/pitches/list"] = .init(body: #"{"pitches":[],"next":null,"total":0}"#)
-    let kept = KeptAnswers()
+    let kept = KeptAnswers(now: { stopped })
     let api = signedIn(fake, kept: kept)
     #expect(api.keptPitchList(PitchListQuery()) == nil)
     _ = try await api.pitchList(PitchListQuery())
@@ -300,7 +304,7 @@ import Testing
   }
 
   @Test func aListPageAWriteOvertookIsNotKept() throws {
-    let kept = KeptAnswers()
+    let kept = KeptAnswers(now: { stopped })
     let page = try JSONNode.parse(#"{"pitches":[],"next":null}"#)
     let stamp = kept.stamp
     kept.afterWrite(call: "pitch/abcdefgh/follow", method: "PUT", answer: nil)
@@ -311,7 +315,7 @@ import Testing
   }
 
   @Test func signingOutForgetsTheKeptAnswersEvenWhenTheApiNeverAnswers() async throws {
-    let kept = KeptAnswers()
+    let kept = KeptAnswers(now: { stopped })
     kept.setScope("AAAAAAAAAAAAAAAA")
     kept.put("account/chips", try JSONNode.parse(#"{"balance":1}"#))
     let session = MemoryAccountSession()
