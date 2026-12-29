@@ -16,12 +16,12 @@ private struct TestID: MemberIDStore {
 @Suite(.tags(.everyChange)) @MainActor struct AnyGamePitchTests {
   private let at = JSONText(#"{"year":2026,"month":12,"day":28,"hour":12,"min":0,"utcOffset":-360}"#)
 
-  private func phone(_ fake: FakePitch, _ id: String, _ name: String, create: Bool = false, any: Bool = true) throws -> OnlinePitch {
+  private func phone(_ fake: FakePitch, _ id: String, _ name: String, create: Bool = false, any: Bool = true, watching: Bool = false) throws -> OnlinePitch {
     var timing = PitchClient.Timing()
     timing.answer = .seconds(900)
     let phone = try OnlinePitch(
-      url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: create,
-      name: name, appVersion: "0.0-test", store: TestID(id: id), timing: timing,
+      url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)).observing(watching), create: create,
+      name: name, appVersion: "0.0-test", store: TestID(id: id), observerStore: TestID(id: id), timing: timing,
       defaults: UserDefaults(suiteName: "any-\(UUID().uuidString)")!, factory: fake.factory, playsAny: any,
       cards: PitchCards(current: { nil }, renew: { nil }, ready: { nil }, elsewhere: { false }))
     phone.onMove = { _ in }
@@ -127,6 +127,36 @@ private struct TestID: MemberIDStore {
       try await soon { host.stage == .match && guest.stage == .match }
       #expect(host.board.need?.kind == "togo" && host.board.togoCounts, Comment(rawValue: game))
       #expect(guest.board.togoCounts, Comment(rawValue: game))
+    }
+  }
+
+  /// A TV's board opens a mode's match while somebody else throws: it has no throw of its own,
+  /// so no dial, and was once refused for that.
+  @Test func aWatchersBoardOpensWhileAnotherThrows() async throws {
+    for id in ["baseball", "power", "speed", "many"] {
+      let fake = FakePitch(), said = Comment(rawValue: id)
+      let host = try phone(fake, "Host_Member", "Plucky Pine", create: true)
+      defer { host.close() }
+      try await soon { host.stage == .lobby && host.isHost && !host.optionRows.isEmpty }
+      let guest = try phone(fake, "Guest_Member", "Brave Birch")
+      defer { guest.close() }
+      try await soon { guest.stage == .lobby && host.members.count == 2 }
+      try await host.team("A")
+      try await guest.team("B")
+      try await soon { host.players("B").count == 1 && guest.players("A").count == 1 }
+      try await host.playNext(try #require(PitchGame(id)))
+      try await soon { guest.pitch.plays.id == id }
+      let tv = try phone(fake, "Watch_Member", "Gentle Ginkgo", watching: true)
+      defer { tv.close() }
+      try await soon { tv.stage == .lobby }
+      try #require(try await host.start(seed: 7, at: at))
+      try await soon { host.stage == .match && tv.stage == .match && tv.board.need != nil }
+      let room = try BaseballPitch(online: tv, accountID: nil, lag: 0, defaults: .standard, adopted: true)
+      room.hand.followPitch()
+      #expect(room.hand.current != nil, said)
+      #expect(!room.hand.canThrow && !room.hand.mayAim, said)
+      room.close()
+      #expect(tv.pitch.status == .open, said)
     }
   }
 

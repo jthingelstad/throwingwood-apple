@@ -86,7 +86,7 @@ struct DisplayFindPitch: View {
                 } label: { Row(pitch: pitch) }
                 .buttonStyle(BareButton())
                 .focused($focus, equals: .row(pitch.code))
-                .accessibilityLabel([pitch.title ?? PickWords.aPitch, pitch.tag].compactMap { $0 }.joined(separator: ", "))
+                .accessibilityLabel([pitch.title ?? PickWords.aPitch, pitch.name == nil ? nil : pitch.tag].compactMap { $0 }.joined(separator: ", "))
                 .accessibilityIdentifier("tv-pitch-" + pitch.code)
               }
             }

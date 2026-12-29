@@ -37,6 +37,10 @@ A TV shows a place, not a game (Jamie, 2026-12-27): "at our cabin I would attach
   once it was right.
 - **It remembers** (`ScreenHome`, `tv.home`): every launch goes back to that pitch, over an empty
   one too, until CHANGE PITCH. A pitch that has gone brings the question back.
+- **A mistaken pick has a way back**: the pitch the TV was on before stands first in CHANGE
+  PITCH's list, with its PIN and as its own if it was.
+- **A PIN is asked again** when the one it kept is refused, and the new one is kept. When its
+  own pitch cannot be made the card says so and has TRY AGAIN (`KioskPitchKeeper.tryNow`).
 - **One connection for every game** (`OnlinePitch.playsAny`): the TV stays through the lobby,
   between games, and when the host picks another game.
 - **Each game says how it is best watched.** Kubb, Baseball and Power: one pitch, full screen.
@@ -58,7 +62,7 @@ wall. A Mac can use the same code later: nothing in it is the TV's alone.
   stands above the buttons until its CLOSE. An iPad's or a Mac's pitch display has HOME where
   the TV has PLAY ON THIS TV.
 - **CHANGE PITCH.** "Watch a pitch" above. A pitch has no scene: the host picks one with the game.
-- **Settings.** The kiosk's two settings ("Attract mode"), SOUND, the language, CHECK THE
+- **Settings.** The TV's pitch with CHANGE PITCH, the kiosk's two settings ("Attract mode"), SOUND, the language, CHECK THE
   REMOTE with the lag it last measured, and About with the version and Baseball's credit.
 - **PLAY ON THIS TV** (`TVPlayPage`, TVHome.swift). The shown mode's scenery, its picture with
   an arrow either side, its card at the bottom left and the ways more to play at the bottom

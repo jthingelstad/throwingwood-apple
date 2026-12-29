@@ -3111,7 +3111,8 @@ extension Notification.Name {
     letGo()
     #endif
     // nothing is seen under the loading card: the frame is for making the match
-    if shell.room?.online.arriving != true, now - drawnAt > 1.0 / 35 || busy(now) {
+    let calm = game.still(selected: selection) ? 0.2 : 1.0 / 35
+    if shell.room?.online.arriving != true, now - drawnAt > calm || busy(now) {
       drawnAt = now
       setNeedsDisplay()
     }
