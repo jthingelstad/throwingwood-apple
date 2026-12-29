@@ -36,7 +36,7 @@ struct ModeEntry: Identifiable {
     n = record["n"]?.int
     game = record["game"]?.string
     id = record["id"]?.string ?? (record["pitch"]?["tag"]?.string ?? code ?? String(stamp)) + "-" + String(n ?? 0)
-    people = (record["vs"]?.items ?? []).prefix(8).map { row in
+    people = (record["vs"]?.items ?? []).prefix(11).map { row in
       if let bot = row["bot"]?.string, Backyard.levels.contains(bot) { return LobbyWords.levelWord(bot) }
       return row["name"]?.string ?? row["tag"]?.string ?? gameText("Guest")
     }
