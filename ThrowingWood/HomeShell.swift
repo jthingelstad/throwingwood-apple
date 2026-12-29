@@ -259,9 +259,12 @@ struct HomeShell: View {
   /// What the chips' load depends on: the account and whether badges are on.
   private struct ChipsKey: Equatable {
     let account: String?
+    /// The first profile brings the player's Backyard, which Play a friend and Settings use.
+    let profile: Bool
     let on: Bool
     @MainActor init(_ model: GameModel) {
       account = model.account.account?.id
+      profile = model.account.account?.card != nil
       on = model.chipsAsked
     }
   }

@@ -149,6 +149,11 @@ public struct KioskPitchKeeper: Equatable, Sendable {
   /// that died.
   public mutating func makeFailed(now: Double) { _ = fail(now) }
 
+  /// TRY AGAIN: the wait is over now, but for the gap every two pitches keep.
+  public mutating func tryNow(now: Double) {
+    nextAt = min(nextAt, max(now, (made.last ?? -.infinity) + KioskTune.minGap))
+  }
+
   private mutating func fail(_ now: Double) -> Action {
     troubleSince = nil
     liveSince = nil

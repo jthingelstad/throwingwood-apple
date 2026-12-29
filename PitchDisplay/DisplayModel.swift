@@ -554,7 +554,7 @@ import SwiftUI
     audio?.silence()
     if keep, let game, kioskPitch == nil {
       kioskPitch = game
-      kioskWasLive = true
+      kioskWasLive = game.pinGate == nil
       kioskSuspended = false
       syncEmotes()
       return
@@ -872,9 +872,9 @@ import SwiftUI
     }
     let live = KioskPitchKeeper.shows(Self.health(kioskPitch, wasLive: kioskWasLive))
     if live {
-      if !kioskWasLive, let pin = typedPin, let pitch = place.pitch, !place.own {
-        place.watch(ScreenPitch(code: pitch.code, name: pitch.name, tag: pitch.tag, pin: pin))
-      }
+      var here = place
+      here.reached(pin: typedPin)
+      if here != place { place = here }
       typedPin = nil
       kioskWasLive = true
       if noCode != nil { noCode = nil }
@@ -937,6 +937,13 @@ import SwiftUI
     step.back()
     (noCode, typedPin, notice) = (nil, nil, "")
   }
+  /// The start's card has no code because a try failed, and another may be made now.
+  var canTryAgain: Bool { noCode != nil && noCode != DisplayWords.updateOnline && noCode != DisplayWords.closed }
+  func tryAgain() {
+    remote()
+    noCode = nil
+    keeper.tryNow(now: Self.now())
+  }
   /// Somebody plays on the pitch behind the start's buttons.
   var peopleThere: Bool { kioskCode != nil && kioskPitch.map { Self.people($0) > 0 } == true }
   func backToPitch() {
@@ -951,6 +958,8 @@ import SwiftUI
       found.append(ScreenPitch(code: record.code, name: record.name, tag: record.tag))
     }
     let q = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+    // the way back from a mistaken pick, first
+    if q.isEmpty, let before = place.before?.pitch { found.append(before) }
     let page = try await api.pitchList(PitchListQuery(q: q))
     for row in page.pitches where row.house == nil && !found.contains(where: { $0.code == row.code }) {
       found.append(ScreenPitch(code: row.code, name: row.name, tag: row.tag))
@@ -1029,6 +1038,11 @@ import SwiftUI
   /// with the same code; a game after long enough for phones that only locked.
   private func watchOver(_ now: Double) {
     guard let game = online else { return }
+    // its own pitch asks for its PIN again: the start is where one is typed
+    if atHome, game.pinGate != nil {
+      menuShown = true
+      return off()
+    }
     followGame(game)
     // the group's next pitch, waited for (retryGroup)
     if case .noGame = game.stage, groupWatcher?.retry(game.link, stage: game.stage) != nil { return }

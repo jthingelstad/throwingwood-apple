@@ -675,6 +675,8 @@ struct SettingsOver: View {
     if let account = model.account.account { signedIn(account) }
     let line = said.isEmpty ? (model.accountSaid ?? (model.account.endedElsewhere ? AccountWords.endedElsewhere : "")) : said
     AccountStatus(text: line)
+      // "Signed out." goes with the next sign-in
+      .onChange(of: model.account.account?.id) { _, now in if now != nil { said = "" } }
     SetRow(label: AboutWords.title, value: "", id: "settings-about", rule: false) { about = true }
       .modifier(SetSection())
     // Apple asks for the policy inside the app (App Review 5.1.1); signed out too
