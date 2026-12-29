@@ -154,18 +154,18 @@ extension BaseballWords {
     let side = event.side ?? "A", bottom = side != score.away
     // the half just played: the bottom of an inning is over when the next one's top is on
     let inning = bottom && !tied ? score.inning - 1 : score.inning
-    let who = name(side), nextUp = name(score.batting), scored = event.runs ?? 0
+    let who = within(side), nextUp = name(score.batting), scored = event.runs ?? 0
     let setup = need?.setup, inkast = setup?.projectile == "kubb" ? setup?.of ?? 0 : 0
     var rows = [BaseballHalf.Row(
       mark: String(scored), tone: scored > 0 ? .run : .wood,
       text: scored > 0 ? gameText("\(Self.cap(Self.runs(scored))) for \(who) this half.") : gameText("No runs for \(who) this half."))]
     if let early {
-      let to = name(early.to ?? Self.other(early.side ?? "A"))
+      let to = within(early.to ?? Self.other(early.side ?? "A"))
       rows.append(.init(mark: "K", tone: .run,
                         text: gameText("The king fell before its time: \(to) gets a run and a king, and the pitch stands again.")))
     }
     if tied {
-      rows.append(.init(mark: "1", tone: .next, text: gameText("Runs and kings are level. One baton each at the other baseline, \(name(score.away)) first. A hit beats a miss.")))
+      rows.append(.init(mark: "1", tone: .next, text: gameText("Runs and kings are level. One baton each at the other baseline, \(within(score.away)) first. A hit beats a miss.")))
       return .init(eyebrow: gameText("Tied after \(Self.count(score.innings))"), title: gameText("Throw-off"), rows: rows,
                    go: gameText("Throw-off"), long: true)
     }
@@ -204,7 +204,7 @@ extension BaseballWords {
     let behind = (score.line[score.away]?.R ?? 0) - (score.line[score.home]?.R ?? 0)
     return behind > 0
       ? gameText("\(who) needs \(Self.count(behind)) to tie and \(Self.count(behind + 1)) to win. No limit on batons.")
-      : gameText("Tied. The next run wins it for \(who). No limit on batons.")
+      : gameText("Tied. The next run wins it for \(within(score.home)). No limit on batons.")
   }
 }
 

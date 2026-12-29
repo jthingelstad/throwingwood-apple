@@ -46,6 +46,19 @@ import Testing
     #expect(words(off).status(nil) == "Throw-off, round 2 · Brave Birch")
   }
 
+  /// Several on a side: the line says whose throw it is, and a sentence "Your side" (the web's words.ts).
+  @Test func aSideOfSeveralIsYourSide() throws {
+    let s = try score(["events": [["kind": "half", "side": "B", "runs": 0, "why": "strikes"]]])
+    let mine = BaseballWords(score: s, batter: "Birk") { $0 == "A" ? SeatWords.yourSide : SeatWords.otherSide }
+    #expect(mine.status(nil) == "Bottom 3rd · Birk at bat")
+    #expect(mine.lag(wonBy: "A") == "Your side won the lag and bats last")
+    let event = try #require(s.event("half"))
+    let half = try #require(mine.halfCard(event, need: nil))
+    #expect(half.rows.first?.text == "No runs for the other side this half.")
+    let over = BaseballWords(score: try score(["phase": "over", "how": "resigned", "inning": 4])) { $0 == "A" ? SeatWords.yourSide : SeatWords.otherSide }
+    #expect(over.finish(winner: "B", me: "A").line == "Your side resigned in the 4th.")
+  }
+
   @Test func theFinalSaysHow() throws {
     func finish(_ changes: [String: Any], _ winner: String, me: String? = "A") throws -> [String] {
       let said = words(try score(["phase": "over", "inning": 6].merging(changes) { $1 })).finish(winner: winner, me: me)

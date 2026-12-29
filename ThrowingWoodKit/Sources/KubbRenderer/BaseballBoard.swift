@@ -6,7 +6,16 @@ import SwiftUI
 /// from the engine's view, the need and the two sides' names.
 struct BaseballWords {
   let score: BaseballScore
+  /// Whose throw it is, where several play on the side at bat.
+  var batter: String?
+  /// A side as a sentence starts with it: its name, or "Your side" where several play on it.
   let name: (String) -> String
+
+  /// A side after a sentence's first word: "No runs for your side" (the web's `within`).
+  func within(_ side: String) -> String {
+    let name = name(side)
+    return [SeatWords.yourSide, SeatWords.otherSide].contains(name) ? name.prefix(1).lowercased() + name.dropFirst() : name
+  }
 
   static func other(_ side: String) -> String { side == "A" ? "B" : "A" }
 
@@ -49,11 +58,11 @@ struct BaseballWords {
     case "lag": return gameText("The lag · closest to the king wins it")
     case "choose": return gameText("\(name(score.chooser ?? "A")) won the lag")
     case "over": return gameText("Final")
-    case "throwoff": return gameText("Throw-off, round \(score.throwoff?.round ?? 1) · \(name(score.batting))")
+    case "throwoff": return gameText("Throw-off, round \(score.throwoff?.round ?? 1) · \(batter ?? name(score.batting))")
     default: break
     }
     if score.phase == "place" { return gameText("\(half) · \(name(score.place?.side ?? score.batting)) places a kubb") }
-    let up = name(score.batting)
+    let up = batter ?? name(score.batting)
     let field = name(need?.side ?? Self.other(score.batting))
     if need?.kind == "raise" { return gameText("\(half) · \(field) raises") }
     if need?.kind == "punish" { return gameText("\(half) · \(field) places a kubb") }
@@ -93,7 +102,7 @@ struct BaseballWords {
     let who = won == me ? gameText("You win") : gameText("\(name(won)) wins")
     switch score.how {
     case "resigned":
-      let loser = lost == me ? gameText("You") : name(lost)
+      let loser = lost == me && name(lost) != SeatWords.yourSide ? gameText("You") : name(lost)
       return (who, gameText("\(loser) resigned in the \(Self.inning(score.inning))."))
     case "throwoff":
       return (gameText("\(who) the throw-off"),
