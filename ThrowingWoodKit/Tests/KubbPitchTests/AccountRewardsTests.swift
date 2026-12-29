@@ -121,9 +121,9 @@ import Testing
     let chips = try #require(try await ChipsCalls(send: env.send).mine(every: true))
     #expect(env.seen.requests.first?.url?.query == "variant=any")
     #expect(env.seen.requests.first?.url?.path == "/api/account/chips")
-    #expect(chips.modes == [.init(id: "baseball", paid: 0, of: 2), .init(id: "power", paid: 0, of: 5), .init(id: "speed", paid: 0, of: 20)])
-    #expect(chips.paid == 2 && chips.left == 3 && chips.allLeft == 30)
-    #expect(LockerWords.cardLine(chips.balance, chips) == "chips · 30 more chip games today")
+    #expect(chips.modes == [.init(id: "baseball", paid: 0, of: 2), .init(id: "power", paid: 0, of: 5), .init(id: "speed", paid: 0, of: 30)])
+    #expect(chips.paid == 2 && chips.left == 3 && chips.allLeft == 40)
+    #expect(LockerWords.cardLine(chips.balance, chips) == "chips · 40 more chip games today")
     #expect(chips.newest == chips.payments)
     #expect(chips.with(balance: 7).modes == chips.modes && chips.with(balance: 7).balance == 7)
   }

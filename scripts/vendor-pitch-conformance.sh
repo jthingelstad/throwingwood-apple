@@ -15,7 +15,7 @@
 set -euo pipefail
 
 # the web commit whose backend/pitch-server/conformance/ is vendored
-REF=df50e06c4fcfe82267a88f86e416a9e3cbb1f1a8
+REF=8e17aa5856c3c7dadeb8b429191892a4512640da
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 dest=$root/ThrowingWoodKit/Tests/KubbPitchTests/Fixtures/conformance
