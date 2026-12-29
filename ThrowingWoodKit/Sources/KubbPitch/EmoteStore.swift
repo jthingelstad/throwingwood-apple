@@ -51,11 +51,9 @@ import Observation
   @ObservationIgnored private var gaveKept = false
   @ObservationIgnored private var inFlight: [String: Task<Data?, Never>] = [:]
   @ObservationIgnored private let memory = NSCache<NSString, NSData>()
-  private final class Audio {
-    let samples: [Float]
-    init(_ samples: [Float]) { self.samples = samples }
-  }
-  @ObservationIgnored private let prepared = NSCache<NSString, Audio>()
+  /// The decoded sounds, not in an NSCache: the system empties one when memory is short, and
+  /// an emote whose sound is not held plays silent.
+  @ObservationIgnored private var prepared = HeldSamples(limit: 6 << 20)
   @ObservationIgnored private var decoding: [String: Task<[Float]?, Never>] = [:]
 
   public init(
@@ -71,7 +69,6 @@ import Observation
     self.fetch = fetch
     self.now = now
     memory.totalCostLimit = 24 << 20
-    prepared.totalCostLimit = 6 << 20
   }
 
   /// Where the art is kept: Application Support, out of the backup.
@@ -185,12 +182,10 @@ import Observation
     // Convert PCM away from the frame callback. Concurrent requests share
     // one conversion and a catalog change cannot substitute a different WAV.
     let soundKey = s.url.absoluteString + "#" + s.sha256
-    if prepared.object(forKey: soundKey as NSString) == nil {
+    if prepared[soundKey] == nil {
       let job = decoding[soundKey] ?? Task.detached { EmoteWav.samples(data) }
       decoding[soundKey] = job
-      if let samples = await job.value {
-        prepared.setObject(Audio(samples), forKey: soundKey as NSString, cost: samples.count * MemoryLayout<Float>.stride)
-      }
+      if let samples = await job.value { prepared.hold(samples, for: soundKey) }
       decoding[soundKey] = nil
     }
     return data
@@ -199,7 +194,7 @@ import Observation
   public func heldSamples(_ e: Emote) -> [Float]? {
     guard let s = soundEntry(e) else { return nil }
     let soundKey = s.url.absoluteString + "#" + s.sha256
-    return prepared.object(forKey: soundKey as NSString)?.samples
+    return prepared[soundKey]
   }
 
   /// The sound in memory already, checked: what the pitch plays as the animation starts.
@@ -313,4 +308,32 @@ import Observation
   public static let plainGet: Fetch = { url, max in
     try await UpdateCheck.get(url, maxBytes: max, kept: max <= KeptFetch.maxKept ? .shared : nil)
   }
+}
+
+/// Decoded sounds up to `limit` bytes: past it the ones held longest go first, never the newest.
+struct HeldSamples {
+  let limit: Int
+  private var held: [String: [Float]] = [:]
+  private var order: [String] = []
+  private(set) var bytes = 0
+
+  init(limit: Int) { self.limit = limit }
+
+  subscript(key: String) -> [Float]? { held[key] }
+
+  mutating func hold(_ samples: [Float], for key: String) {
+    drop(key)
+    held[key] = samples
+    order.append(key)
+    bytes += Self.size(samples)
+    while bytes > limit, order.count > 1 { drop(order[0]) }
+  }
+
+  private mutating func drop(_ key: String) {
+    guard let old = held.removeValue(forKey: key) else { return }
+    order.removeAll { $0 == key }
+    bytes -= Self.size(old)
+  }
+
+  private static func size(_ samples: [Float]) -> Int { samples.count * MemoryLayout<Float>.stride }
 }
