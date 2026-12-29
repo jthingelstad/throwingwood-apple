@@ -1095,8 +1095,11 @@ import SwiftUI
   /// match is on this display's pitch's own scene; the screensaver goes round them all. True
   /// when the picture changed.
   func attractFrame(_ dt: Double) -> Bool {
-    // PLAY ON THIS TV's page covers all of it: it waits there and is painted for nobody
-    guard screen == .start, active, !(playing && menuShown), let a = ensureAttract() else { return false }
+    #if os(tvOS)
+      // PLAY ON THIS TV's page covers all of it: it waits there and is painted for nobody
+      if playing, menuShown { return false }
+    #endif
+    guard screen == .start, active, let a = ensureAttract() else { return false }
     if menuShown, a.begun > 0, a.scene != lastScene {
       attractReplay = nil
       attractRecorder.clear()
