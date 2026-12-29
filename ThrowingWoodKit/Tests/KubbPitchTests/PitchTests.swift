@@ -244,25 +244,25 @@ let startAt = JSONText(#"{"year":2026,"month":11,"day":17,"hour":12,"min":0}"#)
     #expect(fake.match?.acts.count == 1)
   }
 
-  /// Somebody's action came first: the resignation is handed back to be asked for again. One
-  /// refused for any other reason, or another action, is not.
-  @Test func aResignationThatLostItsPlaceIsHandedBack() async throws {
-    for (why, back) in [("seq", ["1 A"]), ("over", [])] {
+  /// A resignation the pitch did not take is told, unless the match ended meanwhile; another
+  /// action's refusal is not.
+  @Test func aRefusedResignationIsTold() async throws {
+    for (why, told) in [("engine", 1), ("over", 0)] {
       let fake = FakePitch()
       let p = try await player(fake, "Native_Member")
       defer { p.close() }
       try await p.joinTeam("A")
       #expect(try await p.start(seed: 1001, at: startAt))
-      var passed: [String] = []
-      p.resignPassed = { passed.append("\($0) \($1)") }
-      fake.refuseNext = "seq"
+      var count = 0
+      p.resignRefused = { count += 1 }
+      fake.refuseNext = "engine"
       #expect(try await p.take(try #require(try honestThrow(p))))
       try await eventually { p.outstanding.isEmpty && p.mayResign }
-      #expect(passed.isEmpty)
+      #expect(count == 0)
       fake.refuseNext = why
       try p.resign(at: nil)
       try await eventually { p.outstanding.isEmpty && p.mayResign }
-      #expect(passed == back)
+      #expect(count == told)
     }
   }
 

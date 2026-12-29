@@ -129,9 +129,8 @@ import KubbEngine
   public private(set) var remoteTs: Int?
   public var didReceive: ((PitchClient.Event) -> Void)?
   public var onClock: ((Int) -> Void)?
-  /// Another member's action took the place of this member's resignation: the match and the
-  /// side it was for, so the board asks again once the pitch's state is here.
-  public var resignPassed: ((Int, String) -> Void)?
+  /// This member's resignation was not taken and the match goes on (the web's `resignRefused`).
+  public var resignRefused: (() -> Void)?
   /// The match as the engine's room calls take it: the start info (`meta`) with `n`,
   /// `seq`, `snap` (this member's state now), `hash`, `h0` and `over`. Nil in the lobby.
   public private(set) var match: JSONNode?
@@ -2217,9 +2216,9 @@ import KubbEngine
     if why == "sender" { togoSenderRefused = (connectedNow(), head?.n) }
     try rollback()
     resync()
-    if why == "seq", let n = head?.n, let a = try? JSONNode.parse(sent.a), a["type"]?.string == "resign",
-      let side = a["side"]?.string {
-      resignPassed?(n, side)
+    // a match already over, or another one by now, has nothing to say
+    if !["over", "match", "no-match"].contains(why), (try? JSONNode.parse(sent.a))?["type"]?.string == "resign" {
+      resignRefused?()
     }
   }
   /// Back to the confirmed head: outstanding actions dropped, the board told.
