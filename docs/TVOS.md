@@ -227,7 +227,8 @@ there that you can just come up and start playing a game as you wish."
    left, the game's name in the top right and a quiet REPLAY while one plays. The card and the
    name move a few points every three minutes (`KioskTune.drift`). Any press brings the start
    back and only that: the screensaver's cover holds the focus, and PLAY ON THIS TV has it
-   after. Reduce Motion: no fades and no replays.
+   after. Reduce Motion: no fades and no replays. While PLAY ON THIS TV's page covers the
+   match, it waits and is not painted.
 3. **The code's pitch** (`KioskPitchKeeper`). While the start shows, the TV waits
    on its pitch, the one it watches or its own (`POST pitches`, `any` and `quick`, no sign-in), as
    its watcher (an observer's `create`, PROTOCOL.md 3a): it has no host until a phone joins. An
@@ -276,9 +277,10 @@ The TV may sit for hours. The screen never dims or sleeps while a pitch is shown
 pitch connection closes (`OnlinePitch.background`), and on return the app reconnects as the
 same watcher. The kit's client reconnects through a dropped connection with the
 web's timings. A pitch that ends or expires shows what happened ("No game here", "Taken off
-this pitch") with BACK. The remote's Menu leaves the pitch, but in a match first asks "Leave
-this pitch?" (STAY focused, so SELECT or Menu again stays; LEAVE PITCH leaves). A lobby, a
-winner card and a status card leave at once.
+this pitch") with BACK. The remote's Menu on the TV's own pitch brings
+the start's buttons up and asks nothing, since nothing is left. In a match on any other pitch
+it first asks "Leave this pitch?" (STAY focused, so SELECT or Menu again stays; LEAVE PITCH
+leaves).
 
 ## Run it
 
@@ -311,8 +313,9 @@ slower, ending on the recording's last pose, with the match untouched.
 and api, and Playwright browsers as the phones (`tools/tv-crossplay.mjs`). The TV opens on its
 code, read off a screenshot as a camera would; two guests join by it, take a side each, start
 and throw with honest swings, and after each action they commit the TV's board must show the
-very same hash, across the app going to the background for five seconds; Menu asks before
-leaving; the next pitch has a new code, and an empty lobby goes back by itself. Its second test
+very same hash, across the app going to the background for five seconds; an empty lobby goes
+back by itself to the same pitch, and Menu in a match brings the buttons up with BACK TO THE
+PITCH, the code unchanged. Its second test
 stops the pitch server: no dead code, and a live one once it is back.
 
 ```sh
