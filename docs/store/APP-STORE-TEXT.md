@@ -39,14 +39,14 @@ The 4.3.4 text. What 4.0.0 and earlier said is in git.
 
 ### Promotional text
 
-170 · 158 now · **Draft for 4.3.4**, an agent's, 2026-12-29.
+170 · 158 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change").
 Changed from Jamie's 4.0.0 text only where 4.3 differs.
 
 Now smoother, faster and easier on your battery. Four games, one throw: Kubb, Baseball Kubb, Speed Kubb and Power Kubb. Play a bot, or send a friend the link.
 
 ### Description
 
-4,000 · 3,251 now · **Draft for 4.3.4**, an agent's, 2026-12-29.
+4,000 · 3,251 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change").
 Changed from Jamie's 4.0.0 text only where 4.3 differs.
 
 Four games. One throw. Kubb: Throwing Wood puts the lawn game in your hand, and now there are four ways to play it.
@@ -85,7 +85,7 @@ Names are made from the game's own words, or typed by a signed-in player and che
 
 ### What's New in 4.3.4
 
-4,000 · 1,415 now · **Draft for 4.3.4**, an agent's, 2026-12-29, from Jamie's: Metal and the engine's speed first, then games on the server.
+4,000 · 1,415 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change"), from Jamie's: Metal and the engine's speed first, then games on the server.
 
 Smoother, faster and easier on your battery.
 
@@ -109,7 +109,7 @@ Playing with friends? Everyone needs the new version, or a browser.
 
 ### Notes for App Review
 
-4,000 · 3,194 now · **Draft for 4.3.4**, an agent's, 2026-12-29.
+4,000 · 3,194 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change").
 Changed from Jamie's 4.0.0 text only where 4.3 differs.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. Version 4.3 draws the pitch with Metal, has a faster physics engine, and runs games between players on our server instead of on one player's device.
@@ -141,14 +141,14 @@ subtitle are the app's, shared with the other platforms. What the release needed
 
 ### Promotional text
 
-170 · 155 now · **Draft for 4.3.4**, an agent's, 2026-12-29.
+170 · 155 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change").
 Changed from Jamie's 4.0.0 text only where 4.3 differs.
 
 Now smoother and faster. Kubb, Baseball Kubb, Speed Kubb and Power Kubb on your Mac. Aim with the mouse or the keys. Play a bot, or send a friend the link.
 
 ### Description
 
-4,000 · 3,476 now · **Draft for 4.3.4**, an agent's, 2026-12-29.
+4,000 · 3,476 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change").
 Changed from Jamie's 4.0.0 text only where 4.3 differs.
 
 Four games. One throw. Kubb: Throwing Wood puts the lawn game on your Mac, and there are four ways to play it.
@@ -189,7 +189,7 @@ Names are made from the game's own words, or typed by a signed-in player and che
 
 ### What's New in 4.3.4
 
-4,000 · 1,306 now · **Draft for 4.3.4**, an agent's, 2026-12-29, from Jamie's: Metal and the engine's speed first, then games on the server.
+4,000 · 1,306 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change"), from Jamie's: Metal and the engine's speed first, then games on the server.
 
 Smoother and faster.
 
@@ -213,7 +213,7 @@ Playing with friends? Everyone needs the new version, or a browser.
 
 ### Notes for App Review
 
-4,000 · 3,512 now · **Draft for 4.3.4**, an agent's, 2026-12-29.
+4,000 · 3,512 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change").
 Changed from Jamie's 4.0.0 text only where 4.3 differs.
 
 Kubb: Throwing Wood is a free hobby game made by one person. It is the lawn game kubb: throw six batons to knock down the other side's kubbs, then the king. It is a Mac Catalyst app with the same account and online pitches as the iPhone and iPad app. Version 4.3 draws the pitch with Metal, has a faster physics engine, and runs games between players on our server instead of on one player's device.
@@ -245,14 +245,14 @@ list or chips. Every sentence of the 3.2 text about signing the TV in or hosting
 
 ### Promotional text
 
-170 · 167 now · **Draft for 4.3.4**, an agent's, 2026-12-29.
+170 · 167 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change").
 Changed from Jamie's 4.0.0 text only where 4.3 differs.
 
 Your TV is the pitch. Scan the code, take a place and throw from your phone, with no app or account needed. Four games: Kubb, Baseball Kubb, Speed Kubb and Power Kubb.
 
 ### Description
 
-4,000 · 1,788 now · **Draft for 4.3.4**, an agent's, 2026-12-29.
+4,000 · 1,788 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change").
 Changed from Jamie's 4.0.0 text only where 4.3 differs.
 
 Your TV is the pitch, and everyone's phone throws the wood.
@@ -289,7 +289,7 @@ No ads, no tracking.
 
 ### What's New in 4.3.4
 
-4,000 · 854 now · **Draft for 4.3.4**, an agent's, 2026-12-29, from Jamie's: Metal and the engine's speed first, then games on the server.
+4,000 · 854 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change"), from Jamie's: Metal and the engine's speed first, then games on the server.
 
 Smoother and faster.
 
@@ -307,7 +307,7 @@ Phones need the new version of the app, or just a browser.
 
 ### Notes for App Review
 
-4,000 · 1,717 now · **Draft for 4.3.4**, an agent's, 2026-12-29.
+4,000 · 1,717 now · **Approved by Jamie** 2026-12-29 ("Approved: the 4.3.4 store text and no privacy label change").
 Changed from Jamie's 4.0.0 text only where 4.3 differs.
 
 Kubb: Throwing Wood on Apple TV is the pitch for a room. The TV shows the match, and the players throw from their own phones. There is no sign-in on the TV. Version 4.3 draws the pitch with Metal, has a faster physics engine, and runs games between players on our server instead of on one player's device.
