@@ -99,12 +99,19 @@ final class KioskTests: XCTestCase {
     let code = liveCode(app)
     shot("01-start")
 
-    // 2. two guests scan it, take a side each and start: no computer, nobody at the remote
-    _ = try await post("join", ["code": code, "side": "A", "slot": "1"])
+    // 2. one guest looks in and leaves: the lobby, then the start again by itself, same pitch
+    _ = try await post("join", ["code": code, "side": "A", "slot": "3"])
     XCTAssertTrue(lobby.waitForExistence(timeout: 60), "the TV goes to the lobby")
     XCTAssertEqual(lobby.label, code)
     XCTAssertEqual(qrOnScreen(), ["https://play.throwingwood.com/p/\(code)"], "the lobby's code scans too")
     shot("02-lobby")
+    _ = try await post("leave", ["slot": "3"])
+    XCTAssertTrue(here.waitForExistence(timeout: 60), "back from an empty lobby")
+    XCTAssertEqual(liveCode(app), code, "the TV keeps its pitch")
+
+    // then two take a side each and start: no computer, nobody at the remote
+    _ = try await post("join", ["code": code, "side": "A", "slot": "1"])
+    XCTAssertTrue(lobby.waitForExistence(timeout: 60))
     _ = try await post("join", ["code": code, "side": "B", "slot": "2"])
 
     XCTAssertTrue(app.descendants(matching: .any)["match-code"].firstMatch.waitForExistence(timeout: 60), "the match keeps a code")
@@ -127,27 +134,16 @@ final class KioskTests: XCTestCase {
     let bug = app.descendants(matching: .any)["score-bug"].firstMatch
     XCTAssertTrue(bug.exists && bug.label.hasPrefix("Kubbs standing: "), bug.exists ? bug.label : "no score")
 
-    // 4. Menu asks before leaving a match, STAY focused; LEAVE PITCH is the start, with a code
-    // of its own again
-    let question = app.descendants(matching: .any)["leave-question"].firstMatch
+    // 4. Menu brings the start's buttons up and asks nothing: the TV stays on its pitch, with
+    // the same code, and BACK TO THE PITCH is the match again
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(question.waitForExistence(timeout: 10), "Menu in a match asks before leaving")
-    XCTAssertTrue(eventually(5) { focused(app.buttons["leave-stay"].firstMatch, in: app) }, "STAY has the focus")
+    let back = app.buttons["tv-back-to-pitch"]
+    XCTAssertTrue(back.waitForExistence(timeout: 10), "Menu in a match brings the buttons up")
+    XCTAssertFalse(app.descendants(matching: .any)["leave-question"].firstMatch.exists, "its own pitch: nothing to leave")
+    XCTAssertEqual(liveCode(app), code)
+    XCTAssertTrue(focus(app, on: back))
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually(5) { !question.exists } && !here.exists, "STAY stays")
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(question.waitForExistence(timeout: 10))
-    XCTAssertTrue(focus(app, on: app.buttons["leave-confirm"].firstMatch))
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(here.waitForExistence(timeout: 20), "LEAVE PITCH: the start")
-    let next = liveCode(app)
-    XCTAssertNotEqual(next, code)
-
-    // 5. everyone leaves the next one's lobby: the start again by itself
-    _ = try await post("join", ["code": next, "side": "A", "slot": "3"])
-    XCTAssertTrue(lobby.waitForExistence(timeout: 60))
-    _ = try await post("leave", ["slot": "3"])
-    XCTAssertTrue(here.waitForExistence(timeout: 60), "back from an empty lobby")
+    XCTAssertTrue(app.descendants(matching: .any)["match-code"].firstMatch.waitForExistence(timeout: 20), "the match again")
   }
 
   /// The pitch server dies and comes back empty: the code goes (never a dead one), and a live

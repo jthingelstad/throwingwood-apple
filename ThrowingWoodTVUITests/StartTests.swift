@@ -98,6 +98,28 @@ final class StartTests: XCTestCase {
     XCTAssertFalse(app.staticTexts[said].exists)
   }
 
+  /// Settings names the TV's pitch and changes it; Menu changes nothing.
+  @MainActor func testSettingsChangesThePitch() {
+    let app = started()
+    settings(app)
+    let change = app.buttons["setting-pitch-change"]
+    XCTAssertTrue(change.waitForExistence(timeout: 10))
+    XCTAssertTrue(focus(app, on: change, tries: 14), focusName(app))
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.descendants(matching: .any)["tv-find-field"].firstMatch.waitForExistence(timeout: 10))
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(startFocus(app), "Menu goes back")
+  }
+
+  /// The TV's own pitch could not be made: the card says so and tries again.
+  @MainActor func testAFailedPitchTriesAgain() {
+    let app = started()
+    XCTAssertTrue(startFocus(app))
+    let again = app.buttons["no-code-again"]
+    XCTAssertTrue(again.waitForExistence(timeout: 30))
+    XCTAssertTrue(focus(app, on: again, tries: 8), focusName(app))
+  }
+
   /// CHANGE PITCH opens the search for another pitch to show; Menu changes nothing.
   @MainActor func testChangePitch() {
     let app = started()
@@ -120,10 +142,14 @@ final class StartTests: XCTestCase {
       RunLoop.current.run(until: Date().addingTimeInterval(5))
       XCTAssertFalse(cover.exists, "the menu faded under the arrows, \(press)")
     }
-    XCTAssertTrue(cover.waitForExistence(timeout: 75), "left alone, it fades")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually(5) { !cover.exists && focused(app.buttons["tv-play-here"], in: app) }, focusName(app))
-    XCTAssertFalse(app.buttons["tv-modes-now"].exists, "the press only woke it")
+    // Menu wakes it too, and does not leave the game
+    for press in [XCUIRemote.Button.select, .menu] {
+      XCTAssertTrue(cover.waitForExistence(timeout: 75), "left alone, it fades")
+      XCUIRemote.shared.press(press)
+      XCTAssertTrue(eventually(5) { !cover.exists && focused(app.buttons["tv-play-here"], in: app) }, focusName(app))
+      XCTAssertEqual(app.state, .runningForeground)
+      XCTAssertFalse(app.buttons["tv-modes-now"].exists, "the press only woke it")
+    }
   }
 
   /// Every service out of reach, on the Park.
