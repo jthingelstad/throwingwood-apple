@@ -42,6 +42,58 @@ struct ScreenHomeTests {
     #expect(home.pitch?.code == code)
   }
 
+  @Test func aMistakenPickLeavesAWayBack() {
+    let cabin = ScreenPitch(code: code, name: "Magic Pines", pin: "4821")
+    var home = ScreenHome()
+    home.watch(cabin)
+    #expect(home.before == nil)
+    home.reached()
+    // two wrong picks in a row, neither of them ever on the screen
+    home.watch(ScreenPitch(code: "zzzzzzzzzzzz"))
+    home.watch(ScreenPitch(code: "yyyyyyyyyyyy"))
+    #expect(home.before?.pitch == cabin)
+    // the last one is over: the screen asks, and still knows the way
+    let asked = home.ended(.gone)
+    #expect(asked && home.before?.pitch == cabin)
+    // the list's row for it has no PIN, and the kept one is not lost
+    home.watch(ScreenPitch(code: code, name: "Magic Pines"))
+    #expect(home.pitch == cabin && !home.own && home.before == nil)
+  }
+
+  @Test func theWayBackToItsOwnPitchKeepsItItsOwn() {
+    let own = ScreenPitch(code: code, tag: "#ABCDEFGH")
+    var home = ScreenHome()
+    home.makeOwn()
+    home.made(own)
+    home.reached()
+    let other = ScreenPitch(code: "zzzzzzzzzzzz", name: "Lakeside Lawn")
+    home.watch(other)
+    home.reached()
+    #expect(!home.own && home.before?.own == true)
+    home.watch(own)
+    #expect(home.own && home.pitch == own)
+    #expect(home.before?.pitch == other)
+  }
+
+  @Test func aTypedPinIsKept() {
+    var home = ScreenHome()
+    home.watch(ScreenPitch(code: code, pin: "1111"))
+    home.reached(pin: "4821")
+    #expect(home.pitch?.pin == "4821")
+    // found by its code again, without the PIN
+    home.watch(ScreenPitch(code: code))
+    home.reached()
+    #expect(home.pitch?.pin == "4821")
+  }
+
+  /// What a screen kept before it kept a way back (4.3.4).
+  @Test func anOlderScreensPitchIsAWayBack() throws {
+    let kept = Data(#"{"own":false,"pitch":{"code":"k7mpq2rstwxy","name":"Magic Pines"}}"#.utf8)
+    var home = try JSONDecoder().decode(ScreenHome.self, from: kept)
+    home.watch(ScreenPitch(code: "zzzzzzzzzzzz"))
+    #expect(home.before?.pitch.name == "Magic Pines")
+  }
+
   @Test func itIsRememberedAndForgotten() throws {
     let name = "ScreenHomeTests.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: name))

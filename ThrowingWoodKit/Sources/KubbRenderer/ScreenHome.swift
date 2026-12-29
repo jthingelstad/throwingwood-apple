@@ -23,16 +23,50 @@ public struct ScreenHome: Codable, Equatable, Sendable {
   /// The api made the pitch for this screen, and makes it another when it has ended.
   public private(set) var own = false
   public private(set) var pitch: ScreenPitch?
+  /// The last pitch the screen was on before this one: the way back from a mistaken pick.
+  public private(set) var before: Place?
+  /// `pitch` was picked and the screen has not been on it yet, so it is no way back from the
+  /// next pick. Nil on a screen that kept its pitch before this was kept.
+  private var untried: Bool?
   public init() {}
+
+  /// A pitch the screen belonged to, and whose it was.
+  public struct Place: Codable, Equatable, Sendable {
+    public let own: Bool
+    public let pitch: ScreenPitch
+  }
 
   /// Neither yet: the screen asks.
   public var chosen: Bool { own || pitch != nil }
   /// A pitch of its own is wanted, and there is none.
   public var makes: Bool { own && pitch == nil }
 
-  public mutating func watch(_ p: ScreenPitch) { (own, pitch) = (false, p) }
-  public mutating func makeOwn() { (own, pitch) = (true, nil) }
+  public mutating func watch(_ p: ScreenPitch) {
+    if p.code == before?.pitch.code, let back = before { return go(to: back) }
+    // picked again: nothing about it changes, its PIN least of all
+    if p.code == pitch?.code { return }
+    keepBefore()
+    (own, pitch) = (false, p)
+  }
+  public mutating func makeOwn() {
+    keepBefore()
+    (own, pitch) = (true, nil)
+  }
   public mutating func made(_ p: ScreenPitch) { if own { pitch = p } }
+  /// The screen is on its pitch: `pin` when somebody typed it at the door.
+  public mutating func reached(pin: String? = nil) {
+    untried = nil
+    if let pin { pitch?.pin = pin }
+  }
+  private mutating func go(to place: Place) {
+    keepBefore()
+    if before == place { before = nil }
+    (own, pitch, untried) = (place.own, place.pitch, nil)
+  }
+  private mutating func keepBefore() {
+    if let pitch, untried != true { before = Place(own: own, pitch: pitch) }
+    untried = true
+  }
   public mutating func named(_ name: String?, tag: String?, code: String) {
     guard pitch?.code == code else { return }
     if let name { pitch?.name = name }
@@ -52,7 +86,9 @@ public struct ScreenHome: Codable, Equatable, Sendable {
   public mutating func ended(_ how: End) -> Bool {
     if own { pitch = nil; return false }
     guard how == .gone else { return false }
+    let back = before
     self = ScreenHome()
+    before = back
     return true
   }
 
@@ -64,7 +100,7 @@ public struct ScreenHome: Codable, Equatable, Sendable {
     return home
   }
   public func save(_ defaults: UserDefaults) {
-    guard chosen, let data = try? JSONEncoder().encode(self) else { return defaults.removeObject(forKey: Self.key) }
+    guard chosen || before != nil, let data = try? JSONEncoder().encode(self) else { return defaults.removeObject(forKey: Self.key) }
     defaults.set(data, forKey: Self.key)
   }
 }

@@ -72,6 +72,11 @@ struct KioskTests {
     do { let ok = k.step(.none, now: 3645.9) == .none; #expect(ok) }
     do { let ok = k.step(.none, now: 3646) == .make; #expect(ok) }
     #expect(k.made == [0, 3615, 3646])
+    // TRY AGAIN: the minute's wait is over, but never sooner than the gap
+    do { let ok = k.step(.dead, now: 3650) == .drop; #expect(ok) }
+    k.tryNow(now: 3651)
+    do { let ok = k.step(.none, now: 3660.9) == .none; #expect(ok) }
+    do { let ok = k.step(.none, now: 3661) == .make; #expect(ok) }
 
     // a server that is gone: each try waits longer, up to five minutes, and in an hour of
     // ticks four times a second it is asked a handful of times, never a loop

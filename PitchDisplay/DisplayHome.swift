@@ -46,7 +46,7 @@ struct DisplayStart: View {
         DisplayScenePicker(model: model, what: what, scenery: scenery)
       }
       if finding { DisplayFindPitch(model: model) { finding = false } }
-      if settingsOpen { DisplaySettingsCard(model: model) { settingsOpen = false } }
+      if settingsOpen { DisplaySettingsCard(model: model, change: { (settingsOpen, finding) = (false, true) }) { settingsOpen = false } }
     }
     .onChange(of: model.place.chosen) { land() }
     .onChange(of: asksPin) { land() }
@@ -86,7 +86,9 @@ struct DisplayStart: View {
       } else if let gate = model.kioskPitch?.pinGate {
         DisplayPinPad(model: model, gate: gate, page: $focus, first: .pin)
       } else {
-        DisplayJoinCard(code: model.kioskCode, title: model.homeTitle, why: model.noCode)
+        DisplayJoinCard(
+          code: model.kioskCode, title: model.homeTitle, why: model.noCode,
+          again: model.canTryAgain ? { model.tryAgain() } : nil)
       }
       Spacer(minLength: 0)
       VStack(alignment: .trailing, spacing: 26) {
@@ -160,6 +162,8 @@ struct DisplayJoinCard: View {
   /// What the pitch goes by, where it has a name.
   var title: String?
   var why: String?
+  /// TRY AGAIN under `why`, where trying again can help.
+  var again: (() -> Void)?
   /// The screensaver's: smaller, on paper rather than white, so a TV left on is spared.
   var quiet = false
   private var side: CGFloat { quiet ? 340 : 500 }
@@ -187,10 +191,18 @@ struct DisplayJoinCard: View {
             .lineLimit(1).minimumScaleFactor(0.6)
             .accessibilityIdentifier("attract-code").accessibilityLabel(code)
         } else {
-          Text(why ?? gameText("Making a place to play…")).font(bigText(32, .bold)).foregroundStyle(Color.displayInk)
-            .multilineTextAlignment(.center).padding(30)
-            .frame(width: side, height: side)
-            .accessibilityIdentifier("no-code")
+          VStack(spacing: 34) {
+            Text(why ?? gameText("Making a place to play…")).font(bigText(32, .bold)).foregroundStyle(Color.displayInk)
+              .multilineTextAlignment(.center)
+              .accessibilityIdentifier("no-code")
+            if let again {
+              DisplayButton(title: gameText("TRY AGAIN"), small: true, action: again)
+                .accessibilityIdentifier("no-code-again")
+            }
+          }
+          .padding(30)
+          .frame(width: side, height: side)
+          .remoteSection()
         }
       }
       .frame(width: side)
@@ -298,6 +310,8 @@ struct DisplayLink: View {
 /// Menu or DONE closes it.
 struct DisplaySettingsCard: View {
   @Bindable var model: DisplayModel
+  /// CHANGE PITCH: the search takes the card's place.
+  let change: () -> Void
   let close: () -> Void
   @FocusState private var doneFocused: Bool
   #if os(tvOS)
@@ -323,6 +337,7 @@ struct DisplaySettingsCard: View {
       DisplayPlate {
         VStack(alignment: .leading, spacing: 22) {
           Text(TVHomeWords.settings.capitalized).font(bigDisplay(64)).foregroundStyle(Color.displayInk)
+          pitchRow
           languageRow
           setting(KioskWords.stayOn, [("on", KioskWords.on), ("off", KioskWords.off)], model.kioskOn ? "on" : "off") {
             model.kioskOn = $0 == "on"
@@ -367,6 +382,22 @@ struct DisplaySettingsCard: View {
     }
     .onAppear { doneFocused = true }
     .onRemoteExit(close)
+  }
+
+  /// The pitch this screen belongs to, and the way to another.
+  @ViewBuilder private var pitchRow: some View {
+    if model.place.chosen {
+      HStack(spacing: 16) {
+        Text(gameText("Pitch")).font(bigText(24, .bold)).foregroundStyle(Color.displayInk)
+          .frame(width: 200, alignment: .leading)
+        Text(model.place.pitch?.title ?? "").font(bigText(24)).foregroundStyle(Color.displayInk)
+          .lineLimit(1).minimumScaleFactor(0.6)
+          .accessibilityIdentifier("setting-pitch")
+        DisplayLink(title: ScreenPitchWords.change, size: 26, action: change)
+          .accessibilityIdentifier("setting-pitch-change")
+      }
+      .remoteSection()
+    }
   }
 
   private var languageRow: some View {
