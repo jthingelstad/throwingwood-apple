@@ -872,6 +872,10 @@ import KubbEngine
         finish(&starts, id, .failure(error))
         finish(&moving, id, .failure(error))
         if error.re == "act" { outbox.removeAll { $0.id == id } }
+      } else if error.code == "rate", error.re == nil, resyncing || outbox.contains(where: { $0.sent && !$0.held }) {
+        // the pitch dropped messages for their rate and says not which: what is unanswered goes
+        // again (one it holds is answered `dup`), as the web's `rateLimited` does
+        sendAgainSoon(all: true)
       }
     default: break
     }
@@ -1106,7 +1110,7 @@ import KubbEngine
     outbox.removeAll { $0.id == id }
     flushActs()
   }
-  private func sendAgainSoon() {
+  private func sendAgainSoon(all: Bool = false) {
     guard rateTimer == nil else { return }
     let gen = generation
     rateTimer = Task { [weak self, timing, clock] in
@@ -1114,8 +1118,9 @@ import KubbEngine
       guard let self else { return }
       self.rateTimer = nil
       guard self.generation == gen else { return }
-      for i in self.outbox.indices where self.outbox[i].served && !self.outbox[i].held { self.outbox[i].sent = false }
+      for i in self.outbox.indices where (all || self.outbox[i].served) && !self.outbox[i].held { self.outbox[i].sent = false }
       self.flushActs()
+      if all, self.joined, self.resyncing { self.enqueue(.object([("t", .string("resync"))])) }
     }
   }
   /// A match begins, by this member's own start or the host's.
@@ -1259,6 +1264,14 @@ import KubbEngine
 
   /// Off the pitch for good: `leave`, then the socket closed.
   public func leave() async {
+    // a throw waiting for the answer to the one before it has no later turn: they are sent
+    // now, in order, and the pitch takes them in that order before the leave
+    if joined {
+      for i in outbox.indices where !outbox[i].sent {
+        outbox[i].sent = true
+        enqueue(outbox[i].frame)
+      }
+    }
     _ = send("leave")
     await sendTail?.value
     close()

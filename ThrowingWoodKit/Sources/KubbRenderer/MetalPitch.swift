@@ -211,7 +211,9 @@ public final class MetalPitch {
     return MetalGPU.shared != nil
   }()
 
-  public let layer: CAMetalLayer
+  /// Unowned: the layer owns this (`PitchLayer.pitch`), and held back it would keep itself and
+  /// every texture of the board for as long as the app runs.
+  public unowned let layer: CAMetalLayer
   private let painter: MetalPainter
   /// Told how long a frame took to paint and send, and how many pixels it was.
   public var drew: ((Double, Double) -> Void)?
@@ -251,6 +253,11 @@ public final class MetalPitch {
       return
     }
     shown = painter.send(to: drawable.texture) { $0.present(drawable) }
+    guard shown else {
+      // no memory for it just now: again in a moment, or a still pitch stays blank
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak layer] in layer?.setNeedsDisplay() }
+      return
+    }
     drew?(CACurrentMediaTime() - start, Double(pixels.width * pixels.height))
   }
   /// The next frame is sent whatever it is (the view was away, or its screen changed).
@@ -385,10 +392,16 @@ final class MetalPainter {
     if board?.many.width != target.width || board?.many.height != target.height {
       board = sheet(target.width, target.height, picture: false)
     }
+    var ready = board != nil
+    for (i, pass) in canvas.passes.dropLast().enumerated() where ready { ready = fit(i, Int(pass.size.x), Int(pass.size.y)) }
+    guard ready else {
+      // a texture was refused: nothing of this frame is shown, and it is not taken as sent
+      commands.commit()
+      return false
+    }
     var offset = 0
     for (i, pass) in canvas.passes.enumerated() {
       let main = i == canvas.passes.count - 1
-      if !main { fit(i, Int(pass.size.x), Int(pass.size.y)) }
       guard let into = main ? board : layers.indices.contains(i) ? layers[i] : nil else { break }
       pass.vertices.withUnsafeBytes { b in
         if let from = b.baseAddress { vertices.contents().advanced(by: offset).copyMemory(from: from, byteCount: b.count) }
@@ -411,12 +424,14 @@ final class MetalPainter {
     return picture && read == nil ? nil : Sheet(many: many, stencil: stencil, picture: read)
   }
   /// Room for layer `i`, at least `w` by `h`: a turning kubb's is a small corner of the board.
-  private func fit(_ i: Int, _ w: Int, _ h: Int) {
+  /// False: there was no memory for it.
+  private func fit(_ i: Int, _ w: Int, _ h: Int) -> Bool {
     let had = layers.indices.contains(i) ? layers[i].many : nil
-    if let had, had.width >= w, had.height >= h { return }
+    if let had, had.width >= w, had.height >= h { return true }
     func up(_ n: Int) -> Int { max(64, (n + 63) / 64 * 64) }
-    guard let made = sheet(up(max(w, had?.width ?? 0)), up(max(h, had?.height ?? 0)), picture: true) else { return }
+    guard let made = sheet(up(max(w, had?.width ?? 0)), up(max(h, had?.height ?? 0)), picture: true) else { return false }
     if had == nil { layers.append(made) } else { layers[i] = made }
+    return true
   }
 
   private func encode(

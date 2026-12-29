@@ -2423,7 +2423,9 @@ import KubbEngine
     _ action: JSONText, computer: Bool, done: @escaping (Result<Bool, Error>) -> Void
   ) {
     do {
-      guard !observing, state == .match, !partWay, pitch.status == .open, !starting, !awaitingState else {
+      // a throw released before the line dropped is taken: it waits in the outbox for the join
+      let connected = pitch.status == .open || pitch.status == .reconnecting && !computer
+      guard !observing, state == .match, !partWay, connected, !starting, !awaitingState else {
         return done(.success(false))
       }
       try refreshSeat()
