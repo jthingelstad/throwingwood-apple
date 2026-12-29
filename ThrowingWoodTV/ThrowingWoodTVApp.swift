@@ -35,7 +35,7 @@ struct ThrowingWoodTVApp: App {
         .onChange(of: phase, initial: true) { _, phase in
           if phase == .active {
             model.language.systemChanged()
-            Task { await model.modes.refresh() }
+            Task { await model.modes.opened() }
           }
           model.phase(phase)
         }

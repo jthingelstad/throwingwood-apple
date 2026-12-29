@@ -31,6 +31,11 @@ import Observation
   @ObservationIgnored private let before: @MainActor () -> Bool
   @ObservationIgnored private var asked: String?
   private var revision = 0
+  /// When the api last answered (this run of the app), and how long that is good for when
+  /// the app comes back (the web's MODES_FRESH_MS).
+  @ObservationIgnored private var answered: Date?
+  static let freshFor: TimeInterval = 5 * 60
+  @ObservationIgnored private let clock: any KitClock
 
   /// Not a brand-new player, for whom Home shows the other modes locked (the web's
   /// docs/MODES.md "Who may open one"): a match of any mode finished here (`finished`), a
@@ -38,9 +43,10 @@ import Observation
   public var returning: Bool { played || before() }
 
   public init(api: AccountAPI, defaults: UserDefaults = .standard, returning: Bool = false,
-              before: @escaping @MainActor () -> Bool = { false }) {
+              before: @escaping @MainActor () -> Bool = { false }, clock: any KitClock = SystemClock()) {
     self.defaults = defaults
-    self.api = AccountAPI(base: api.base, appVersion: api.appVersion, session: MemoryAccountSession())
+    self.clock = clock
+    self.api = AccountAPI(base: api.base, appVersion: api.appVersion, session: MemoryAccountSession(), fetch: api.fetch)
     key = "pitch.publicModes.4.1." + api.base.absoluteString
     list = defaults.data(forKey: key).flatMap(PublicList.validated)
     self.before = before
@@ -73,6 +79,13 @@ import Observation
     }
   }
 
+  /// The app opened or came back: the last answer while it is fresh.
+  public func opened() async {
+    if let answered, (0..<Self.freshFor).contains(clock.date.timeIntervalSince(answered)) { return }
+    await refresh()
+  }
+
+  /// Asked now: before a new game.
   public func refresh() async {
     revision += 1
     let request = revision
@@ -89,6 +102,7 @@ import Observation
   func update(_ data: Data) {
     guard let valid = PublicList.validated(data) else { return }
     list = valid
+    answered = clock.date
     if let clean = try? JSONEncoder().encode(valid) { defaults.set(clean, forKey: key) }
   }
 
