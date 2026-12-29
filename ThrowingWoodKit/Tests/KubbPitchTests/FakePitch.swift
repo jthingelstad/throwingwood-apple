@@ -190,6 +190,8 @@ import KubbEngine
   var resumeMax = 64
   /// The next `act` is refused with this reason whatever it is.
   var refuseNext: String?
+  /// This many more actions are dropped for their rate, which the pitch says without saying which.
+  var ratesActs = 0
   /// From when the side that waits may end the match for the other (section 4e), given with a whole match.
   var claimAt: Int?
   /// This many more document writes are lost on the way (a line that drops as they go).
@@ -434,7 +436,12 @@ import KubbEngine
           ("s", .int(s)), ("ts", .int(ts)),
         ] + more), except: link)
       link.push(.object([("t", .string("ok")), ("re", .string("start")), ("id", .raw(msg["id"]!.raw)), ("v", .int(v)), ("n", .int(n)), ("s", .int(s)), ("ts", .int(ts))] + more))
-    case "act": act(link, id, msg)
+    case "act":
+      if ratesActs > 0 {
+        ratesActs -= 1
+        return error(link, "rate", re: nil, id: nil)
+      }
+      act(link, id, msg)
     case "end": laneEnd(link, id, msg)
     case "cast":
       let frame = JS.object([("t", .string("cast")), ("m", .string(id)), ("s", .int(s)), ("ts", .int(tick())), ("d", .raw(msg["d"]?.raw ?? .null))])

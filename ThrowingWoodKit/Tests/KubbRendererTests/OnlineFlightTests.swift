@@ -28,6 +28,7 @@ private func quick() -> PitchClient.Timing {
   t.retryMax = .milliseconds(5)
   t.answer = .seconds(600)
   t.ping = .seconds(600)
+  t.rateRetry = .milliseconds(5)
   return t
 }
 
@@ -59,7 +60,7 @@ private func quick() -> PitchClient.Timing {
   }
 
   /// A match on `fake` at the phone's turn to throw.
-  private func phonesTurn(on fake: FakePitch) async throws -> (host: PitchController, online: OnlinePitch) {
+  private func phonesTurn(on fake: FakePitch, timing: PitchClient.Timing = quick()) async throws -> (host: PitchController, online: OnlinePitch) {
     let host = try PitchController(
       pitch: PitchClient(
         url: URL(string: "ws://127.0.0.1:1")!, pitch: fake.code, appVersion: "0.0-test",
@@ -72,7 +73,7 @@ private func quick() -> PitchClient.Timing {
 
     let online = try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: false,
-      name: "Brave Birch", appVersion: "0.0-test", store: FlightID("Phone_Member"), timing: quick(),
+      name: "Brave Birch", appVersion: "0.0-test", store: FlightID("Phone_Member"), timing: timing,
       defaults: UserDefaults(suiteName: "flight-\(UUID().uuidString)")!, factory: fake.factory)
     // a small budget: the phone's throw is surely still being computed a frame after it
     online.board.sliceBudgetMs = 0.2
@@ -288,6 +289,73 @@ private func quick() -> PitchClient.Timing {
     #expect(online.stage == .reconnecting && shown == .reconnecting)
     try await soon { online.stage == .match }
     #expect(online.controller.sequence == host.sequence)
+  }
+
+  /// The line drops with this device's throw released and still being computed: it is kept and
+  /// sent on the next join, however soon that comes, and whether or not the app is left first
+  /// (a review of 4.3.4: left before the join, it never got to the pitch and the board stayed a
+  /// throw ahead of it).
+  @Test(arguments: [false, true], [2, 400])
+  func aDropMidThrowStillSendsIt(leaving: Bool, joinAfterMs: Int) async throws {
+    let fake = FakePitch()
+    var timing = quick()
+    timing.firstRetry = .milliseconds(joinAfterMs)
+    let (host, online) = try await phonesTurn(on: fake, timing: timing)
+    defer {
+      host.close()
+      online.close()
+    }
+    let before = host.sequence
+    try #require(try releaseMeter(on: online))
+    try #require(online.board.inFlight)
+    fake.links(of: online.pitch.you).last?.drop()
+    try await soon { online.pitch.status == .reconnecting }
+    if leaving {
+      online.background()
+      #expect(!online.board.inFlight && !online.controller.inFlight)
+      #expect(online.pitch.outbox.count == 1)
+      online.foreground()
+    }
+    for _ in 0..<3000 where host.sequence == before || !online.controller.outstanding.isEmpty {
+      try online.tick(1.0 / 60)
+      try await Task.sleep(for: .milliseconds(1))
+    }
+    #expect(host.sequence == before + 1 && online.controller.outstanding.isEmpty)
+    try await soon { online.stage == .match }
+    #expect(try host.engine.hash() == online.controller.engine.hash())
+    #expect(try host.engine.hash() == online.board.engine.hash())
+  }
+
+  /// The pitch drops messages that come too fast and does not say which: the throw goes again.
+  @Test func aThrowDroppedForItsRateGoesAgain() async throws {
+    let fake = FakePitch()
+    let (host, online) = try await phonesTurn(on: fake)
+    defer {
+      host.close()
+      online.close()
+    }
+    let before = host.sequence
+    fake.ratesActs = 1
+    let act = try #require(try honestThrow(online.controller))
+    #expect(try await online.controller.take(act))
+    try await soon { host.sequence == before + 1 && online.controller.outstanding.isEmpty }
+    #expect(fake.ratesActs == 0 && online.pitch.status == .open)
+  }
+
+  /// HOME with two throws made and the first not yet answered: both are on the pitch.
+  @Test func leavingSendsEveryThrowMade() async throws {
+    let fake = FakePitch()
+    let (host, online) = try await phonesTurn(on: fake)
+    defer { host.close() }
+    let before = host.sequence
+    fake.links(of: online.pitch.you).last?.deaf = true
+    for _ in 0..<2 {
+      let act = try #require(try honestThrow(online.controller))
+      #expect(try await online.controller.take(act))
+    }
+    #expect(online.pitch.outbox.count == 2)
+    await online.leave()
+    try await soon { host.sequence == before + 2 }
   }
 
   @Test(arguments: [false, true], [false, true])

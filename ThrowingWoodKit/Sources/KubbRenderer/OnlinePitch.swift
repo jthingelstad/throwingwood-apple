@@ -2136,9 +2136,13 @@ public enum LobbyEntry: Identifiable, Equatable {
     try applyOnBoard(action)
     try submit(action)
   }
+  /// The line dropped after this device's throw was released and before it was computed. The
+  /// board has played it, so the controller takes it and the pitch gets it on the next join
+  /// (nothing can be released while the board takes no input).
+  private var droppedMidThrow: Bool { pitch.status == .reconnecting && !suspended && !ended }
   private func submit(_ action: JSONText) throws {
     let cpu = board.need?.cpu == true && board.runsComputer
-    guard board.acceptsInput || cpu, !writing, let n = displayedMatch else {
+    guard board.acceptsInput || cpu || droppedMidThrow, !writing, let n = displayedMatch else {
       throw PitchError("not-acting")
     }
     if PitchController.isTogo(action) { return try submitTogo(action) }
@@ -2162,7 +2166,12 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// The pitch took this member's action, or did not: the board follows.
   private func submitted(_ result: Result<Bool, Error>) {
     writing = false
-    guard !ended && !suspended else { return }
+    guard !ended else { return }
+    if suspended {
+      // away already: a throw not taken still comes off the board, which has played it
+      if case .success(true) = result {} else if let latest = controller.match { try? restore(latest) }
+      return
+    }
     switch result {
     case .success(let ok):
       if !ok, let latest = controller.match { try? restore(latest) }
@@ -2182,7 +2191,7 @@ public enum LobbyEntry: Identifiable, Equatable {
   /// app leaves the screen is handed over at once by `finishFlights`, so it is in the pitch
   /// client's outbox before the pitch closes, as a throw is.
   private func submitTogo(_ action: JSONText) throws {
-    guard board.acceptsInput, !writing, let n = displayedMatch else { throw PitchError("not-acting") }
+    guard board.acceptsInput || droppedMidThrow, !writing, let n = displayedMatch else { throw PitchError("not-acting") }
     writing = true
     board.acceptsInput = false
     togoWaiting = { [weak self] in
