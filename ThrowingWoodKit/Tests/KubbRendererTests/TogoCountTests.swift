@@ -41,6 +41,26 @@ import Testing
     #expect(step(&c, 60.4) == nil)
   }
 
+  /// The menu opened on a swing the count started: counted again, never a miss (the web's).
+  @Test func aMenuOnTheSwing() {
+    var c = TogoCount()
+    var t = 10.0
+    while t < 16, step(&c, t) == nil { t += 0.1 }
+    #expect(t < 15)
+    c.started(at: t)
+    _ = step(&c, t + 0.1, busy: true)
+    #expect(step(&c, t + 1.3) == nil && c.shown == nil)
+    #expect(step(&c, t + 1.7) == nil)
+    var again: TimeInterval?
+    for i in 1...60 where again == nil {
+      if case .start = step(&c, t + 1.7 + Double(i) / 10) { again = Double(i) / 10 }
+    }
+    #expect(again.map { $0 > 4.3 && $0 < 4.8 } == true)
+    // let down before the menu opened: still the miss it was
+    c.started(at: 100)
+    #expect(step(&c, 110, letDown: 101) == .miss)
+  }
+
   @Test func onAPitch() {
     var c = TogoCount()
     #expect(step(&c, 10, clock: .init()) == nil && c.shown == nil)

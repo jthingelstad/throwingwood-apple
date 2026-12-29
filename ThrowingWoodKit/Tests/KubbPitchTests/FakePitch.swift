@@ -175,6 +175,8 @@ import KubbEngine
   /// The api made it as a Quick Pitch.
   var quick = false
   var now = 1_795_280_000_000
+  /// Time passes only as a test says (`now`), so a busy Mac never runs a count out.
+  var still = false
   /// The pitch plays the matches of an engine that can be (4.2 on), as the live one does.
   /// False: the apps play them between them, as a pitch before server 77 has it.
   var plays = true
@@ -806,7 +808,7 @@ import KubbEngine
 
   /// Real time passes on a pitch that plays a match: races and counts are by its clock.
   private func run() {
-    guard match?.game != nil, match?.over == false else { return wall = nil }
+    guard !still, match?.game != nil, match?.over == false else { return wall = nil }
     let at = ProcessInfo.processInfo.systemUptime
     if let wall { now += Int(((at - wall) * 1000).rounded()) }
     wall = at
