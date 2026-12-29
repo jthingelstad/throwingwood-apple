@@ -315,7 +315,7 @@ let cardedJSON =
     await pending.value
     #expect(session.kept?.value == "BBBBBBBBBBBBBBBB.second")
     #expect(store.account?.id == "BBBBBBBBBBBBBBBB")
-    #expect(!store.endedElsewhere && !store.unreachable)
+    #expect(!store.wasSignedOut && !store.unreachable)
   }
 
   @Test func aLateSignOutCannotClearANewSignIn() async throws {

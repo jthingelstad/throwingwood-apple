@@ -46,10 +46,10 @@ import Observation
   /// Run whenever the card changes (saved, or signed in or out): the pitch's name follows it.
   @ObservationIgnored public var cardChanged: [@MainActor (AccountCard?) -> Void] = []
 
-  /// The account's session ended elsewhere (another device signed in, or SIGN OUT
-  /// EVERYWHERE): the one plain line home and the account card show until the next
-  /// sign-in (`AccountWords.endedElsewhere`).
-  public private(set) var endedElsewhere = false
+  /// The account's session ended (left unused, or SIGN OUT EVERYWHERE from another device,
+  /// API.md): the one plain line home and the account card show until the next sign-in
+  /// (`AccountWords.sessionEnded`).
+  public private(set) var wasSignedOut = false
   // The same player can sign back in while a previous request is still running.
   @ObservationIgnored private var generation = 0
   /// Only a session established through Apple needs a device credential
@@ -75,7 +75,7 @@ import Observation
   }
 
   /// A call answered `signed-out` while this device was signed in: back to the guest,
-  /// quietly, with one plain line (Jamie, 2026-12-10: one sign-in at a time).
+  /// quietly, with one plain line.
   func sessionEnded() {
     guard account != nil else {
       if expected != nil {
@@ -84,12 +84,12 @@ import Observation
       }
       return
     }
-    endedElsewhere = true
+    wasSignedOut = true
     checked = true
     set(nil)
   }
   /// The line was read (the account card closed, or a sign-in).
-  public func forgetEnded() { endedElsewhere = false }
+  public func forgetEnded() { wasSignedOut = false }
 
   public var signedIn: Bool { account != nil }
 
@@ -148,7 +148,7 @@ import Observation
   public func signedIn(_ account: Account) {
     reservedSteam = nil
     generation += 1
-    endedElsewhere = false
+    wasSignedOut = false
     unreachable = false
     cards.allow()
     language.replaceSession(account)
@@ -284,7 +284,7 @@ import Observation
     defer {
       if generation == current {
         set(nil)
-        endedElsewhere = false
+        wasSignedOut = false
       }
     }
     try await api.signOut(everywhere: everywhere)
@@ -299,7 +299,7 @@ import Observation
     try await api.remove()
     guard generation == current else { return }
     set(nil)
-    endedElsewhere = false
+    wasSignedOut = false
   }
 
   #if targetEnvironment(simulator) || (targetEnvironment(macCatalyst) && DEBUG)

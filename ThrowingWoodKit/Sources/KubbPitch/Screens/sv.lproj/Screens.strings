@@ -2332,7 +2332,7 @@
 "You vs {0}" = "Du mot {0}";
 "You vs {0} {1}s" = "Du mot {0} {1}tar";
 "You watch this one." = "Du tittar på den här gången.";
-"You were signed out because your account signed in on another device." = "Du loggades ut eftersom ditt konto loggade in på en annan enhet.";
+"You were signed out." = "Du loggades ut.";
 "You were signed out. Sign in again to make this pitch." = "Du loggades ut. Logga in igen för att skapa planen.";
 "You win" = "Du vinner";
 "You win!" = "Du vinner!";

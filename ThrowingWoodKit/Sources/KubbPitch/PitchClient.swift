@@ -1264,6 +1264,8 @@ import KubbEngine
 
   /// Off the pitch for good: `leave`, then the socket closed.
   public func leave() async {
+    // the pitch dropped messages for their rate a moment ago: what it dropped goes again first
+    if joined, let rateTimer, outbox.contains(where: { !$0.held }) { await rateTimer.value }
     // a throw waiting for the answer to the one before it has no later turn: they are sent
     // now, in order, and the pitch takes them in that order before the leave
     if joined {

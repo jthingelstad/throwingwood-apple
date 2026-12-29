@@ -43,16 +43,23 @@ import KubbEngine
   public var served: Bool { head != nil && pitch.served?.n == head?.n }
   /// This member's batons to go the pitch has not answered: shown once it has.
   private var togoSent: [(id: String, a: JSONText)] = []
+  /// The pitch's count while it is for the throw to go this match is on now. When both miss,
+  /// the next round's comes after the actions, or only once whoever is away is back: until
+  /// then the last round's says nothing about this one (the web's `TogoCount.clock`).
+  private var togoNow: ServedMatch.Togo? {
+    pitch.served?.togo.flatMap { $0.round == togoRound ? $0 : nil }
+  }
+  private var togoRound: Int?
   /// The count both sides throw to, on this device's clock: `at` is nil while somebody is
   /// awaited. Nil when no throw to go is on.
   public var togoCount: (round: Int, at: Int?, now: Int, held: [String])? {
-    guard served, let togo = pitch.served?.togo else { return nil }
+    guard served, let togo = togoNow else { return nil }
     return (togo.round, togo.at, pitch.serverMS, togo.held)
   }
   /// This member's baton to go is in, and waits for the other side's.
   public var togoIn: Bool {
     guard served, let side = playingSide else { return false }
-    return !togoSent.isEmpty || pitch.served?.togo?.held.contains(side) == true
+    return !togoSent.isEmpty || togoNow?.held.contains(side) == true
   }
   public var sequence: Int { (head?.seq ?? 0) + outstanding.count }
   /// The confirmed head: the last action the pitch stored that this member has.
@@ -1681,10 +1688,12 @@ import KubbEngine
       _ = try engine.call("setControl", json: control.text)
     }
     need = try engine.call("need").asJSON
+    let asked = served ? try? JSONNode.parse(need) : nil
+    togoRound = asked?["kind"]?.string == "togo" ? asked?["round"]?.int ?? 1 : nil
     mayAct =
       try !observing && !partWay
       && pitchCall("mayAct", [("need", .raw(need)), ("ctx", ctx), ("me", .string(pitch.you))]).bool
-        == true && !(served && (try? JSONNode.parse(need))?["kind"]?.string == "togo" && togoIn)
+        == true && !(togoRound != nil && togoIn)
   }
 
   /// A race has lanes, and any other game has turns: whichever the pitch plays now.

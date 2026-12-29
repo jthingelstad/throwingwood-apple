@@ -130,6 +130,40 @@ private struct TestID: MemberIDStore {
     }
   }
 
+  /// Both miss the throw to go and it is thrown again. The round before says nothing about the
+  /// new one: whoever missed first may throw, and the old GO is not theirs to miss (reviews of
+  /// 4.3.4: a next swing let go by was not sent, and one was missed before its count began).
+  @Test(arguments: [false, true]) func theThrowToGoIsThrownAgain(otherAway: Bool) async throws {
+    let fake = FakePitch()
+    let host = try phone(fake, "Host_Member", "Plucky Pine", create: true)
+    defer { host.close() }
+    try await soon { host.stage == .lobby && host.isHost && !host.optionRows.isEmpty }
+    let guest = try phone(fake, "Guest_Member", "Brave Birch")
+    defer { guest.close() }
+    try await soon { guest.stage == .lobby && host.members.count == 2 }
+    try await host.team("A")
+    try await guest.team("B")
+    try await soon { host.players("B").count == 1 && guest.players("A").count == 1 }
+    try #require(try await host.start(seed: 7, at: at))
+    try await soon { host.stage == .match && guest.stage == .match }
+    try await soon { host.controller.togoCount?.at != nil && guest.controller.togoCount?.at != nil }
+    let miss = { (side: String) in JSONText(#"{"type":"togoMiss","side":"\#(side)","round":1}"#) }
+    let first = otherAway ? guest : host, then = otherAway ? host : guest
+    first.controller.submit(miss(otherAway ? "B" : "A")) { _ in }
+    try await soon { then.controller.togoCount?.held.count == 1 }
+    if otherAway { guest.close() }
+    then.controller.submit(miss(otherAway ? "A" : "B")) { _ in }
+    try await soon { host.controller.sequence == 2 && host.board.need?.round == 2 }
+    if otherAway {
+      #expect(host.controller.togoCount?.at == nil)
+      try host.board.togoStep(now: 1e9, swinging: false, letDown: nil) { _ in false }
+      #expect(host.board.need?.round == 2 && host.controller.outstanding.isEmpty)
+    } else {
+      try await soon { host.controller.togoCount?.at != nil }
+    }
+    #expect(host.controller.mayAct && !host.controller.togoIn)
+  }
+
   /// A TV's board opens a mode's match while somebody else throws: it has no throw of its own,
   /// so no dial, and was once refused for that.
   @Test func aWatchersBoardOpensWhileAnotherThrows() async throws {

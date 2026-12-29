@@ -106,7 +106,8 @@ extension PitchSession {
       if togo != TogoCount() { togo = TogoCount(); revision += 1 }
       return false
     }
-    togoClock = togoShared?(now)
+    // (a count for another round than the board's says nothing about this one)
+    togoClock = togoShared?(now).map { $0.round == n.round ?? 1 ? $0 : TogoCount.Clock() }
     let before = togo.shown
     let step = togo.step(
       key: "\(n.round ?? 1):\(n.side ?? "")", count: together.count ?? 3000, clock: togoClock,

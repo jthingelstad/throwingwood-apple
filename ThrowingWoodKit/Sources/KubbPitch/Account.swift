@@ -158,8 +158,8 @@ public enum AccountWords {
     ]
   }
   public static var unreachable: String { gameText("Couldn't reach the server. Check the connection and try again.") }
-  /// One sign-in at a time (API.md): this device was signed out by a sign-in elsewhere.
-  public static var endedElsewhere: String { gameText("You were signed out because your account signed in on another device.") }
+  /// The session ended while this device was signed in: left unused, or signed out everywhere (API.md).
+  public static var sessionEnded: String { gameText("You were signed out.") }
   public static func of(_ error: Error) -> String {
     (error as? PitchError).flatMap { byCode[$0.code] } ?? unreachable
   }
