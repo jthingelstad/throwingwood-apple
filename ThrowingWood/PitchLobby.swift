@@ -521,7 +521,9 @@ struct LobbyCard: View {
       LobbyMenu(
         model: model, online: online,
         title: title ?? LobbyWords.menu,
-        sub: [quick ? LobbyWords.quickLine : mode.map(LobbyWords.modeWord), record?.maker.map { LobbyWords.madeBy($0.name) }, tellTag]
+        sub: [quick ? LobbyWords.quickLine : mode.map(LobbyWords.modeWord), record?.maker.map { LobbyWords.madeBy($0.name) },
+          // with no name the title is the tag already
+          tellTag == title ? nil : tellTag]
           .compactMap { $0 }.joined(separator: " · "),
         tag: tellTag, gameLine: gameLine, host: online.isHost,
         scene: online.picksScene && (sceneRow?.choices.count ?? 0) > 1 ? online.lobbySceneName : nil,
