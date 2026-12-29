@@ -177,6 +177,7 @@ struct LobbyCard: View {
   private func face(_ m: PitchMember) -> PitchFace { online.faceOf(m.id) ?? .guest }
   private func ring(_ side: String?) -> Color? {
     guard let side else { return nil }
+    if online.isRace { return .woodGold } // one list: nobody is on the other side
     return side == (mySide ?? "A") ? .woodGold : Color(skin.teamB)
   }
   private func member(_ id: String) -> PitchMember? { online.members.first { $0.id == id } }

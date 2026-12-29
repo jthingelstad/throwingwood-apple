@@ -131,6 +131,8 @@ struct PowerFinal: View {
   let power: PowerScore
   let me: String?
   let names: [String: String]
+  /// The sides in a sentence: "Your side" where several play on it.
+  let said: [String: String]
   private func name(_ side: String) -> String { names[side] ?? "" }
 
   var body: some View {
@@ -140,7 +142,7 @@ struct PowerFinal: View {
       ForEach(order, id: \.self) { side in
         if let t = power.totals?[side] { line(side, earned: t.earned, spent: t.spent, most: most) }
       }
-      if let words = PowerWords.best(power.totals?.best, me: me, name: name) {
+      if let words = PowerWords.best(power.totals?.best, me: me) { [said] in said[$0] ?? "" } {
         HStack(spacing: 12) {
           if let id = power.totals?.best?.move { PowerIcon(id: id, size: 60 * HandScale.of) }
           VStack(alignment: .leading, spacing: 2) {

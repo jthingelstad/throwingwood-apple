@@ -1746,6 +1746,25 @@ public enum LobbyEntry: Identifiable, Equatable {
   public func sideName(_ side: String) -> String { matchSideName(side, shown: false) }
   /// A side's name as the match's screen shows it: "Club Bot" for the bot.
   public func shownName(_ side: String) -> String { matchSideName(side) }
+  /// "Us" or "Them" where several play on a side and this device plays: the web's sideLook. Nil
+  /// for a side of one, which goes by its player's name, and for whoever only watches.
+  func sideWord(_ side: String) -> String? {
+    several(side).map { $0 ? SeatWords.us : SeatWords.them }
+  }
+  /// The same side in a sentence: "Your side wins", never "Us wins".
+  func sideSaid(_ side: String) -> String? {
+    several(side).map { $0 ? SeatWords.yourSide : SeatWords.otherSide }
+  }
+  /// Whose throw it is, where several play on the side at bat (the web's baseball/hud.ts).
+  func batter(_ side: String, need: MatchNeed?) -> String? {
+    guard several(side) != nil, let name = need?.setup?.thrower?.name, !name.isEmpty else { return nil }
+    return SeatWords.seatLabel(name)
+  }
+  /// Whether a side of more than one player is mine; nil for any other side.
+  private func several(_ side: String) -> Bool? {
+    guard !observing, let mine = controller.playingSide, (controller.match?["players"]?[side]?.items.count ?? 0) > 1 else { return nil }
+    return side == mine
+  }
   /// The face beside a side's name: its first player's, or the bot's.
   func sideFace(_ side: String) -> PitchFace? {
     let m = controller.match

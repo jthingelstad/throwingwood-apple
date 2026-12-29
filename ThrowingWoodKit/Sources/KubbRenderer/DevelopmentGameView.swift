@@ -1200,7 +1200,7 @@ public struct ModeGameView: View {
     }
     // what a throw earned on its way to the meter, and a purchase called out (PowerMoments.swift)
     PowerCalls(
-      power: power, me: shell.room?.side ?? "A", game: game, foot: under, names: shell.info.names,
+      power: power, me: shell.room?.side ?? "A", game: game, foot: under, names: shell.info.said,
       still: !game.board.playing && !pick.aiming && !shell.info.over, pick: pick)
   }
   #endif
@@ -1290,7 +1290,7 @@ public struct ModeGameView: View {
     ) {
       if let score = info.score { BaseballFinal(score: score, names: info.names, winner: need?.winner?.winner) }
       if let power = game.power, power.totals != nil {
-        PowerFinal(power: power, me: room == nil ? "A" : room?.side, names: info.names)
+        PowerFinal(power: power, me: room == nil ? "A" : room?.side, names: info.names, said: info.said)
       }
       if let race = info.race {
         RaceFinal(race: race, me: info.lane, best: shell.best, placed: shell.placed, early: info.early, fresh: shell.freshBest,
@@ -1341,7 +1341,7 @@ public struct ModeGameView: View {
         #endif
       }
       if info.score != nil {
-        BaseballOverlay(moments: game.moments, need: board.need, names: info.names, board: board, watched: true)
+        BaseballOverlay(moments: game.moments, need: board.need, names: info.names, said: info.said, board: board, watched: true)
       }
       if info.ended {
         final(game, info)
@@ -1364,7 +1364,7 @@ public struct ModeGameView: View {
         BaseballFinal(score: score, names: info.names, winner: game.board.need?.winner?.winner)
       }
       if let power = game.power, power.totals != nil {
-        PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names)
+        PowerFinal(power: power, me: shell.room == nil ? "A" : shell.room?.side, names: info.names, said: info.said)
       }
       if let race = game.race {
         RaceFinal(race: race, me: race.lane, part: race.many == nil ? .table : .all, wide: true, card: true)
@@ -1653,7 +1653,7 @@ public struct ModeGameView: View {
       if info.choose {
         BaseballChoice { first in shell.run { try game.bat(first: first) } }
       } else if info.score != nil, !info.lesson {
-        BaseballOverlay(moments: game.moments, need: game.board.need, names: info.names, board: game.board)
+        BaseballOverlay(moments: game.moments, need: game.board.need, names: info.names, said: info.said, board: game.board)
       }
       #if os(tvOS)
       if info.ended { final(game, info) }
@@ -2184,6 +2184,8 @@ private struct HandInfo: Equatable {
   var first: String?
   var place: ModePlace?
   var names: [String: String] = [:]
+  /// The same in a sentence: "Your side wins", where the header has "Us" (the web's sideLook).
+  var said: [String: String] = [:]
   var faces: [String: PitchFace] = [:]
   /// Power's score in Kubb's own strip, and a line under it: the move bought, who is away.
   var strip: ModeStrip?
@@ -2687,17 +2689,18 @@ private struct HandInfo: Equatable {
     state.score = game.score
     if game.score != nil || game.power != nil {
       for side in ["A", "B"] {
-        state.names[side] = room?.online.shownName(side)
+        state.names[side] = room?.online.sideWord(side) ?? room?.online.shownName(side)
           ?? (side == "A" ? board.need?.teams?["A"] ?? gameText("You")
               // the bot in the player's language, by the match's name or the engine's own
               : SeatWords.seatLabel(SeatWords.shown(board.need?.teams?["B"] ?? "Computer", level: game.current?.computer)))
+        state.said[side] = room?.online.sideSaid(side) ?? state.names[side]
         state.faces[side] = room.map { $0.online.sideFace(side) ?? .guest }
           ?? (side == "A" ? launch?.player?.card.map { .card(king: $0.king) } ?? .guest
                           : .bot(level: game.current?.computer ?? "beginner"))
       }
     }
     let baseball = state.score.map { score in
-      BaseballWords(score: score) { [names = state.names] in names[$0] ?? "" }
+      BaseballWords(score: score, batter: room?.online.batter(score.batting, need: board.need)) { [said = state.said] in said[$0] ?? "" }
     }
     if state.lesson {
       state.title = words.message(game.lesson == .guided ? "timedHand.guided" : "timedHand.field")
@@ -2767,7 +2770,7 @@ private struct HandInfo: Equatable {
         state.title = baseball.status(board.need)
         state.first = baseball.firstLine(board.need)
         if score.phase == "choose", !game.choosing {
-          state.detail = gameText("\(state.names[score.chooser ?? "A"] ?? "") is choosing to bat first or last.")
+          state.detail = gameText("\(state.said[score.chooser ?? "A"] ?? "") is choosing to bat first or last.")
         }
       }
     } else if board.need == nil {
@@ -2795,13 +2798,13 @@ private struct HandInfo: Equatable {
       if state.over {
         let winner = board.need?.winner?.winner
         state.title = winner == nil ? gameText("Game over") : winner == (watched ? nil : room == nil ? "A" : room?.side)
-          ? gameText("You win") : gameText("\(state.names[winner ?? ""] ?? "") wins")
-        state.detail = PowerWords.how(board.need?.lines, said: board.need?.teams ?? [:]) { [names = state.names] in names[$0] ?? "" }
+          ? gameText("You win") : gameText("\(state.said[winner ?? ""] ?? "") wins")
+        state.detail = PowerWords.how(board.need?.lines, said: board.need?.teams ?? [:]) { [said = state.said] in said[$0] ?? "" }
           // a king hit too soon: "You hit the king too soon on turn 1."
           ?? (board.need?.how?.hasSuffix(" hit the king too soon") == true
             ? EndWords.sentence(
               winner: winner, turns: board.need?.winner?.turns, how: board.need?.how, standing: nil,
-              names: state.names, me: watched ? nil : room == nil ? "A" : room?.side)
+              names: state.said, me: watched ? nil : room == nil ? "A" : room?.side)
             : nil)
       }
       state.strip = strip(game, names: state.names)

@@ -6,6 +6,12 @@ import Foundation
 /// what VoiceOver says of them, the Computer row beside them and the match's lines for a
 /// computer player's throw.
 public enum SeatWords {
+  /// A side of several players where this device plays (the web's `sideLook`): in a list and a
+  /// table by the first pair, in a sentence by the second.
+  static var us: String { gameText("Us") }
+  static var them: String { gameText("Them") }
+  static var yourSide: String { gameText("Your side") }
+  static var otherSide: String { gameText("The other side") }
   /// A level as shown: the engine's words (its Computer row's labels).
   public static func level(_ id: String?) -> String {
     switch id {

@@ -331,6 +331,8 @@ struct BaseballOverlay: View {
   let moments: BaseballMoments
   let need: MatchNeed?
   let names: [String: String]
+  /// The sides in a sentence: "Your side" where several play on it.
+  let said: [String: String]
   let board: PitchSession
   /// A room's display: nobody there presses anything, and the card goes by itself.
   var watched = false
@@ -343,7 +345,7 @@ struct BaseballOverlay: View {
   }
 
   private func words(_ shown: BaseballMoments.Shown) -> BaseballWords {
-    BaseballWords(score: shown.score) { [names] in names[$0] ?? "" }
+    BaseballWords(score: shown.score) { [said] in said[$0] ?? "" }
   }
   var body: some View { WholeScreen { layers($0) } }
   private func layers(_ size: CGSize) -> some View {
