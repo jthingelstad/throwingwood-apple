@@ -201,6 +201,12 @@ struct BaseballScore: Decodable, Equatable {
     lesson == nil ? current?.mode ?? selected : .practice
   }
 
+  /// Nothing of this place moves on its own: the race's hall has no sky, and no race is on.
+  func still(selected: Mode) -> Bool {
+    guard venue(selected: selected).racing else { return false }
+    return race == nil || race?.phase == "over"
+  }
+
   /// Setup and invitations have no live score. Draw the selected venue,
   /// then follow the actual room or solo game through the result. Never
   /// change the engine's board or carry a previous game's decoration.

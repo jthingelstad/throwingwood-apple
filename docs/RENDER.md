@@ -811,7 +811,8 @@ one painter for it and for Core Graphics, so a scene is written once.
   camera, a scene and the rectangle it goes in, on every platform. `PitchLane.grid` lays out up
   to twelve; eight on a television are two rows of four.
 - **How often**: a ball in the air, a swing or an aim is drawn at the screen's rate; a pitch
-  where only the scenery moves 30 times a second; one where nothing moves, not at all.
+  where only the scenery moves 30 times a second; one where nothing moves, not at all. The race
+  hall has no sky, so with no race on it is drawn five times a second (`HandGame.still`).
 - **The same picture**: `MetalParityTests` draws every scene upright, on its side, wide and
   from above, throws in four of them, each game mode, the hand and a grid of eight lanes both
   ways and compares every pixel. `METAL_PARITY_OUT=<folder>` keeps each pair and their

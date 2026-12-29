@@ -36,7 +36,8 @@ private func quick() -> PitchClient.Timing {
 
 /// A 2.1 phone: revision 3 (a guest's, no card).
 @MainActor private func phone(
-  _ fake: FakePitch, _ id: String, name: String, create: Bool, observe: Bool = false, madePin: String? = nil
+  _ fake: FakePitch, _ id: String, name: String, create: Bool, observe: Bool = false, madePin: String? = nil,
+  linkPin: String? = nil
 )
   throws -> OnlinePitch
 {
@@ -45,7 +46,8 @@ private func quick() -> PitchClient.Timing {
     name: name, appVersion: "0.0-test", store: PinID(id), observerStore: PinID(id), timing: quick(),
     defaults: UserDefaults(suiteName: "pin-\(UUID().uuidString)")!, factory: fake.factory,
     cards: PitchCards(current: { nil }, renew: { nil }),
-    made: madePin.map { _ in PitchMade(scene: "day", open: false, name: "Tuesday Lawn Crew") }, madePin: madePin)
+    made: madePin.map { _ in PitchMade(scene: "day", open: false, name: "Tuesday Lawn Crew") }, madePin: madePin,
+    linkPin: linkPin)
 }
 
 /// 3.0: a pitch made through the api with a PIN (the pitch record): the pitch server holds
@@ -225,6 +227,31 @@ private func quick() -> PitchClient.Timing {
     gate.join()
     try await soon { watcher.pinGate == nil && watcher.pitch.isJoined }
     #expect(watcher.observing && watcher.pinRowNote == nil)
+  }
+
+  /// A TV brings the PIN it kept: right, nothing is asked; changed since, its card comes up.
+  @Test func aKeptPinIsTriedOnceThenAsked() async throws {
+    let fake = FakePitch(code: "k7mpq2rstwx4")
+    let host = try maker(fake, "Member_Host4", name: "Mighty Maple")
+    defer { host.close() }
+    host.connect()
+    try await soon { host.stage == .lobby && host.pinOn }
+    let tv = try phone(fake, "Watcher_Two1", name: "Gentle Ginkgo", create: false, observe: true, linkPin: "4071")
+    tv.connect()
+    try await soon { tv.stage == .lobby }
+    #expect(tv.pinGate == nil && tv.observing)
+    tv.close()
+
+    let late = try phone(fake, "Watcher_Two2", name: "Gentle Ginkgo", create: false, observe: true, linkPin: "1111")
+    defer { late.close() }
+    late.connect()
+    try await soon { late.pinGate != nil }
+    let gate = try #require(late.pinGate)
+    #expect(late.stage == .connecting)
+    type(gate, "4071")
+    gate.join()
+    try await soon { late.stage == .lobby }
+    #expect(late.pinGate == nil)
   }
 
   /// A join refused for good after the PIN (full): its card, not the gate.
