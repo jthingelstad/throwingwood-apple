@@ -550,9 +550,10 @@ public final class MetalCanvas: PitchCanvas {
     let k = max(hypot(m.a, m.b), hypot(m.c, m.d))
     guard k > 0, box.width > 0, box.height > 0 else { return }
     // made at the screen's own size, or for a word that grows at the next of a few larger ones,
-    // two to a doubling and none longer than the screen: each is a picture to draw and to keep
+    // two to a doubling and none longer than half the screen: each is a picture to draw and to
+    // keep, and a name on a kubb that flies past the camera was 27 MB at the screen's length
     let own = abs(k / scale - 1) < 0.002
-    let most = CGFloat(max(pixels.x, pixels.y)) / max(box.width, box.height)
+    let most = CGFloat(max(pixels.x, pixels.y)) / 2 / max(box.width, box.height)
     let made = own ? scale : min(most, scale * pow(2, (log2(k / scale) * 2).rounded(.up) / 2))
     guard let texture = shop.picture(key, box: box, scale: made, draw) else { return }
     let size = CGSize(width: CGFloat(texture.width) / made, height: CGFloat(texture.height) / made)

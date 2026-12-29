@@ -906,6 +906,10 @@ seconds. Both sides are one Release build with C physics, the old one with `TW_C
 - Plugged in, the app's own CPU power was 0.13 W with Metal against 1.76 W in a whole game,
   and 0.23 W against 1.97 W in Kubb 99. The GPU's share is only in the battery numbers.
 - Memory in Kubb 99 is higher with Metal: 305 MB against 162 to 187.
+  Much of that was names: "Bot 1" on a kubb flying past the camera was kept as a picture up to
+  27 MB, in every size on the way. A growing word is now drawn no longer than half the screen
+  and stretched from there: on the Mac (the bench's `many`, 2026-12-29) the peak went from 543
+  to 434 MB. Not measured on a phone since.
 
 ## The board on a large screen
 
