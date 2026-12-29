@@ -44,17 +44,21 @@ struct LobbyCard: View {
       ).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
       GeometryReader { geo in
         ScrollView {
-          VStack(spacing: 12) {
+          VStack(spacing: low ? 8 : 12) {
             top
-            head
+            if !low { head }
             box
             Spacer(minLength: 0)
-            foot
+            if !low { foot }
           }
-          .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 20)
-          .frame(minHeight: geo.size.height)
+          .padding(.horizontal, 12).padding(.top, low ? 8 : 14).padding(.bottom, low ? 8 : 20)
+          .frame(minHeight: low ? nil : geo.size.height)
         }
         .scrollBounceBehavior(.basedOnSize)
+        // with more seats than fit, PLAY stays where it is
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          if low { foot.padding(.horizontal, 12).padding(.bottom, 10).accessibilitySortPriority(-1) }
+        }
       }
       .accessibilityHidden(shown != nil)
       if let shown { card(shown).zIndex(1) }
@@ -121,6 +125,9 @@ struct LobbyCard: View {
 
   /// The window is at least 1100 by 600 (the web's LTablet): a 760 pt box, two seats a row.
   private var tablet: Bool { screen.columns }
+  /// A phone on its side (the web's `max-height: 460px`): the name stands between BACK and
+  /// the menu, the note beside PLAY and a seat's face beside its words, so all of it fits.
+  private var low: Bool { screen.wide && screen.size.height <= 460 }
   /// The pitches part is on: faces and guests, the profile, the record.
   private var namesOpen: Bool { model.account.isOn && model.socialOn(.pitches) }
   private var you: PitchMember? { online.members.first(where: \.you) }
@@ -184,7 +191,7 @@ struct LobbyCard: View {
       LobbyRound(label: LobbyWords.back, id: "lobby-home", big: tablet, action: model.back) {
         Image(systemName: "chevron.left").font(.system(size: 20, weight: .heavy))
       }
-      Spacer()
+      if low { head.frame(maxWidth: .infinity) } else { Spacer() }
       LobbyRound(label: LobbyWords.menu, id: "lobby-menu", big: tablet, action: { shown = .menu }) {
         VStack(spacing: 4) {
           ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 2).frame(width: 18, height: 3) }
@@ -197,9 +204,10 @@ struct LobbyCard: View {
     let f = LobbyWords.headFacts(
       scene: online.lobbySceneName, mode: mode, pin: pinShown, quick: quick, house: house,
       tag: !quick && online.pitchName != nil ? online.pitchTag : nil)
-    return VStack(spacing: 10) {
+    let layout = low ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 10))
+    return layout {
       if let title {
-        PopTitle(text: title, size: tablet ? 48 : 40)
+        PopTitle(text: title, size: tablet ? 48 : low ? 28 : 40)
           .accessibilityIdentifier("lobby-pitch-name")
       }
       HStack(spacing: 0) {
@@ -239,7 +247,7 @@ struct LobbyCard: View {
           .accessibilityIdentifier("lobby-quick-note")
       }
     }
-    .padding(.top, -6)
+    .padding(.top, low ? 0 : -6)
   }
   private var statusText: String? {
     switch online.stage {
@@ -290,7 +298,7 @@ struct LobbyCard: View {
   private var raceList: some View {
     let side = online.players("B").count < online.players("A").count ? "B" : "A"
     let list = online.racers.map(Lane.person) + (room(side) ? [.open(side)] : []) + online.fillers.map(Lane.bot)
-    let across = tablet ? 4 : 2
+    let across = tablet || low ? 4 : 2
     return Grid(horizontalSpacing: 10, verticalSpacing: 10) {
       ForEach(Array(stride(from: 0, to: list.count, by: across)), id: \.self) { first in
         GridRow {
@@ -314,18 +322,18 @@ struct LobbyCard: View {
   }
   /// A bot the race takes along: nobody's to change here (its level is the game's).
   private func fillerSeat(_ b: LobbyFiller) -> some View {
-    VStack(spacing: 4) {
+    seatLayout {
       FacePicture(face: .bot(level: b.level), size: 56)
       seatWords(name: SeatWords.seatLabel(b.name), line: LobbyWords.bot)
     }
-    .modifier(SeatFace(dashed: false))
+    .modifier(SeatFace(dashed: false, low: low))
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("seat-fill")
   }
 
   private func sideColumn(_ side: String, us: Bool) -> some View {
-    let across = tablet ? 2 : 1
     let seats = Array(plan[side].enumerated())
+    let across = tablet || (low && seats.count > 1 && screen.size.width >= 740) ? 2 : 1
     return VStack(spacing: 10) {
       Text(words[side] ?? side)
         .font(displayFont(19, relativeTo: .headline))
@@ -370,7 +378,7 @@ struct LobbyCard: View {
     return Button {
       if joins { join(side) } else { shown = .open(side) }
     } label: {
-      VStack(spacing: 4) {
+      seatLayout {
         Text("+").font(displayFont(30, relativeTo: .title)).foregroundStyle(Color.onLightInk)
           .frame(width: 44, height: 44)
           .background(Circle().fill(Color.white))
@@ -378,7 +386,7 @@ struct LobbyCard: View {
         Text(fill).font(displayFont(17, relativeTo: .headline)).foregroundStyle(Color.onLightInk)
           .lineLimit(1).minimumScaleFactor(0.7)
       }
-      .modifier(SeatFace(dashed: true))
+      .modifier(SeatFace(dashed: true, low: low))
     }
     .buttonStyle(.gamePlain)
     .accessibilityLabel(online.isRace ? fill : "\(words[side] ?? side): \(fill)")
@@ -388,11 +396,11 @@ struct LobbyCard: View {
   @ViewBuilder private func takenSeat(_ id: String, side: String) -> some View {
     if let s = seat(id) {
       Button { shown = .seat(id) } label: {
-        VStack(spacing: 4) {
+        seatLayout {
           FacePicture(face: .bot(level: s.shownLevel), size: 56)
           seatWords(name: SeatWords.seatLabel(s.name), line: LobbyPlan.botLine(named: SeatWords.saysBot(s.name), level: s.level, kid: s.shownLevel == "kid"))
         }
-        .modifier(SeatFace(dashed: false))
+        .modifier(SeatFace(dashed: false, low: low))
       }
       .buttonStyle(.gamePlain)
       .accessibilityLabel(s.spoken)
@@ -403,12 +411,14 @@ struct LobbyCard: View {
         throwLevel: nil, guest: guest(m))
       let tag = you?.throwLevel != nil ? (m.throwLevel ?? ThrowChoice.standard) : nil
       Button { shown = .seat(id) } label: {
-        VStack(spacing: 4) {
+        seatLayout {
           RingedFace(face: face(m), size: 56, ring: ring(side))
-          seatWords(name: m.name, line: line)
-          if let tag { SeatThrow(level: tag) }
+          VStack(alignment: low ? .leading : .center, spacing: low ? 2 : 4) {
+            seatWords(name: m.name, line: line)
+            if let tag { SeatThrow(level: tag) }
+          }
         }
-        .modifier(SeatFace(dashed: false))
+        .modifier(SeatFace(dashed: false, low: low))
         .opacity(m.connected ? 1 : 0.55)
       }
       .buttonStyle(.gamePlain)
@@ -417,8 +427,11 @@ struct LobbyCard: View {
     }
   }
 
+  private var seatLayout: AnyLayout {
+    low ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 4))
+  }
   private func seatWords(name: String, line: String) -> some View {
-    VStack(spacing: 2) {
+    VStack(alignment: low ? .leading : .center, spacing: 2) {
       Text(name).font(displayFont(18, relativeTo: .headline)).foregroundStyle(Color.onLightInk)
         .lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityIdentifier("player-name")
@@ -433,7 +446,7 @@ struct LobbyCard: View {
   private var boxFoot: some View {
     let watching = LobbyPlan.watchingLine(online.lobbyWatchers.map { ($0.name, $0.you) })
     // side by side where the box is wide, as the web's
-    let layout = tablet
+    let layout = tablet || low
       ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
     return layout {
       Button { shown = .options } label: {
@@ -450,7 +463,7 @@ struct LobbyCard: View {
           Text("\(LobbyWords.watching): \(watching)")
             .font(bodyFont(15, relativeTo: .subheadline)).foregroundStyle(Color.woodMuted)
             .lineLimit(1).minimumScaleFactor(0.8)
-            .frame(maxWidth: tablet ? nil : .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
+            .frame(maxWidth: tablet || low ? nil : .infinity, minHeight: TW.touch, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.gamePlain)
         .accessibilityIdentifier("watchers")
@@ -470,7 +483,8 @@ struct LobbyCard: View {
   }
 
   private var foot: some View {
-    VStack(spacing: 10) {
+    let layout = low ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))
+    return layout {
       if let line = online.engineLine, line != online.note {
         LobbyNote(text: line, id: "lobby-engine")
       }
@@ -491,7 +505,7 @@ struct LobbyCard: View {
         } label: {
           Text(LobbyWords.play).frame(maxWidth: .infinity)
         }
-        .buttonStyle(PlayStyle())
+        .buttonStyle(PlayStyle(low: low))
         // the open seats on a side someone sits on keep PLAY off (the web's `canPlay`)
         .disabled(!online.canStart || (online.isRace ? people == 0 : plan.open > 0))
         .accessibilityIdentifier("lobby-start")
@@ -501,7 +515,7 @@ struct LobbyCard: View {
         Button { online.ready(!on) } label: {
           Text(LobbyWords.readyButton(on: on)).frame(maxWidth: .infinity)
         }
-        .buttonStyle(PlayStyle(plain: on))
+        .buttonStyle(PlayStyle(plain: on, low: low))
         .disabled(mySide == nil || online.stage != .lobby)
         .accessibilityLabel(LobbyWords.ready)
         .accessibilityValue(on ? LobbyWords.isReady : "")
@@ -940,11 +954,12 @@ struct LobbyRowBody<Lead: View>: View {
 /// taken, dashed and see-through when open. Its words are `onLightInk`, as on any white.
 private struct SeatFace: ViewModifier {
   let dashed: Bool
+  let low: Bool
   func body(content: Content) -> some View {
     let shape = RoundedRectangle(cornerRadius: 10)
     return content
       .padding(.horizontal, 6).padding(.vertical, 8)
-      .frame(maxWidth: .infinity, minHeight: 116, maxHeight: .infinity)
+      .frame(maxWidth: .infinity, minHeight: low ? 76 : 116, maxHeight: .infinity)
       .background(shape.fill(Color.white.opacity(dashed ? 0.55 : 1)))
       .overlay(
         shape.strokeBorder(Color.woodInk, style: StrokeStyle(lineWidth: TW.line, dash: dashed ? [8, 5] : [])))
@@ -1046,21 +1061,24 @@ private struct LobbyNote: View {
 private struct PlayStyle: GameButtonStyle {
   /// Paper in place of marigold: READY once it is pressed (the web's `lk-big-plain`).
   var plain = false
+  /// 56 pt tall on a phone on its side.
+  var low = false
   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
-    Face(configuration: configuration, plain: plain)
+    Face(configuration: configuration, plain: plain, low: low)
   }
   private struct Face: View {
     let configuration: ButtonStyleConfiguration
     let plain: Bool
+    let low: Bool
     @Environment(\.isEnabled) private var enabled
     var body: some View {
       let shape = RoundedRectangle(cornerRadius: 10)
       configuration.label
-        .font(displayFont(32, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.6)
+        .font(displayFont(low ? 28 : 32, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.6)
         .foregroundStyle(
           enabled ? (plain ? Color.woodInk : Color.woodOnGold) : Color(red: 0x8A / 255, green: 0x7A / 255, blue: 0x5C / 255)
         )
-        .frame(maxWidth: .infinity, minHeight: 68)
+        .frame(maxWidth: .infinity, minHeight: low ? 56 : 68)
         .background(
           shape.fill(enabled ? (plain ? Color.woodField : Color.woodGold) : Color(red: 0xE3 / 255, green: 0xD7 / 255, blue: 0xBD / 255)))
         .overlay(shape.strokeBorder(Color.woodInk, lineWidth: TW.line))
