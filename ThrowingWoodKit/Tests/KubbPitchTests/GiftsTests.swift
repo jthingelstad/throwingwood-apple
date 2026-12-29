@@ -136,7 +136,7 @@ import Testing
     fake.answers["POST /api/account/news/seen"] = .init(body: #"{"news":[],"balance":1240}"#)
     let session = MemoryAccountSession()
     session.save(name: "tw_session", value: "AAAAAAAAAAAAAAAA.tokentokentoken")
-    let kept = KeptAnswers()
+    let kept = KeptAnswers(now: { stopped })
     let api = AccountAPI(base: base, appVersion: "3.2.0", session: session, kept: kept, fetch: fake.fetch)
     let calls = NewsCalls(send: { path, method, body in try await api.send(path, method: method, body: body) })
 
@@ -160,7 +160,7 @@ import Testing
       fake.answers["GET /api/account/news"] = .init(status: status, body: #"{"error":"\#(code)","message":"no"}"#)
       let session = MemoryAccountSession()
       session.save(name: "tw_session", value: "AAAAAAAAAAAAAAAA.tokentokentoken")
-      let api = AccountAPI(base: base, appVersion: "3.2.0", session: session, kept: KeptAnswers(), fetch: fake.fetch)
+      let api = AccountAPI(base: base, appVersion: "3.2.0", session: session, kept: KeptAnswers(now: { stopped }), fetch: fake.fetch)
       let calls = NewsCalls(send: { path, method, body in try await api.send(path, method: method, body: body) })
       #expect(try await calls.mine() == nil)
     }
@@ -169,7 +169,7 @@ import Testing
     fake.answers["GET /api/account/news"] = .init(status: 500, body: #"{"error":"failed","message":"no"}"#)
     let session = MemoryAccountSession()
     session.save(name: "tw_session", value: "AAAAAAAAAAAAAAAA.tokentokentoken")
-    let api = AccountAPI(base: base, appVersion: "3.2.0", session: session, kept: KeptAnswers(), fetch: fake.fetch)
+    let api = AccountAPI(base: base, appVersion: "3.2.0", session: session, kept: KeptAnswers(now: { stopped }), fetch: fake.fetch)
     let calls = NewsCalls(send: { path, method, body in try await api.send(path, method: method, body: body) })
     await #expect(throws: PitchError.self) { try await calls.mine() }
   }
