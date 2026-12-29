@@ -346,6 +346,7 @@ private func quick() -> PitchClient.Timing {
     }
     for _ in 0..<2000 where !online.board.togoToThrow || !online.board.canAim || online.controller.togoCount?.at == nil { try await frame() }
     try #require(online.board.togoToThrow && online.board.canAim && online.controller.togoCount?.at != nil, "the phone's baton to go")
+    fake.still = true
     fake.now += 3000
     // the swing, released: the baton waits for the next turn of the main queue; the app goes
     // to the background before that turn comes

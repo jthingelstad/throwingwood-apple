@@ -6,7 +6,7 @@ import Testing
 
 /// A mode's games for its Games tab: the web's tests/modes/online-games.test.mjs case for
 /// case, and what this device keeps of its own (src/modes/saves.js).
-@Suite(.tags(.everyChange)) @MainActor struct ModeGamesTests {
+@Suite(.tags(.everyChange), .ownSaves) @MainActor struct ModeGamesTests {
   private func game(_ code: String, _ n: Int, _ more: String = "") throws -> JSONNode {
     var text = #""variant":"power","n":\#(n),"started":\#(10 * n),"at":\#(10 * n + 1),"side":"A","won":null,"vs":[{"name":"Brave Birch"}]"#
     if !more.contains(#""over""#) { text += #","over":false"# }

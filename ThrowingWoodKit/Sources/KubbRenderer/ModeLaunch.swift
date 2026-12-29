@@ -113,7 +113,11 @@ extension Optional where Wrapped == ModeLaunch {
     }
   }
 
+  /// A test's own folder: a kit test must never read or write this Mac's own games.
+  @TaskLocal static var testRoot: URL?
+
   static var root: URL {
+    if let testRoot { return testRoot }
     #if DEBUG
       // a UI test's own folder: a game another test left would open a new player's mode
       if let own = ProcessInfo.processInfo.environment["MODE_SAVES_REVIEW"], UUID(uuidString: own) != nil {

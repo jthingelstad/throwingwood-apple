@@ -7,7 +7,7 @@ import Testing
 
 /// The modes on Home (the web's tests/modes/home.test.mjs and locked.test.mjs, where they
 /// speak of the same things).
-@Suite struct HomeModesTests {
+@Suite(.ownSaves) struct HomeModesTests {
   @MainActor private func with(_ body: (UserDefaults, ModeAccess) throws -> Void) throws {
     let suite = "home-modes-\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))

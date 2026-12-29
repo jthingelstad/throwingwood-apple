@@ -28,8 +28,8 @@ public struct TogoCount: Equatable, Sendable {
   /// s before a count made here begins, that GO stays up, and that a swing may still start
   /// after GO.
   static let lead = 1.5, go = 0.7, latest = 2.5
-  /// A frame this long after the last one: the screen was away, so a count made here is
-  /// begun again.
+  /// A frame this long after the last one: the screen was away or a menu was open, so a
+  /// count made here is begun again, with a swing cut off by it too.
   static let gap = 0.5
 
   /// The number over the pitch: 3, 2, 1, then 0 for GO; nil shows nothing.
@@ -60,7 +60,9 @@ public struct TogoCount: Equatable, Sendable {
     ticked = now
     if let clock {
       at = clock.at
-    } else if !busy, !mine || (away && begun == nil) {
+    } else if !busy, away, !wentBy(letDown) {
+      (at, begun) = (nil, nil)
+    } else if !busy, !mine {
       at = nil
     } else if mine {
       at = at ?? now + Self.lead + Double(count) / 1000
@@ -68,9 +70,14 @@ public struct TogoCount: Equatable, Sendable {
     let t = at.map { now - $0 }
     shown = Self.number(t, count: count)
     guard mine, !busy, let at, let t, t >= 0 else { return nil }
-    if t > Self.latest || (begun.map { b in letDown.map { $0 >= b } ?? false } ?? false) { return .miss }
+    if t > Self.latest || wentBy(letDown) { return .miss }
     // (from GO itself, so both swings are at the same place at the same moment)
     return .start(t < 0.2 ? at : now)
+  }
+  /// The swing started here was let down.
+  private func wentBy(_ letDown: TimeInterval?) -> Bool {
+    guard let begun, let letDown else { return false }
+    return letDown >= begun
   }
   /// The swing `step` asked for runs.
   mutating func started(at now: TimeInterval) { begun = now }

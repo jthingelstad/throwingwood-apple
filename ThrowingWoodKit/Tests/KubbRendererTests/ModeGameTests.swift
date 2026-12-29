@@ -4,7 +4,7 @@ import KubbEngine
 import Testing
 @testable import KubbRenderer
 
-@Suite(.tags(.everyChange)) @MainActor struct ModeGameTests {
+@Suite(.tags(.everyChange), .ownSaves) @MainActor struct ModeGameTests {
   private func temporary(_ body: (UserDefaults, URL) throws -> Void) throws {
     let id = UUID().uuidString
     let dir = FileManager.default.temporaryDirectory.appending(path: id)
