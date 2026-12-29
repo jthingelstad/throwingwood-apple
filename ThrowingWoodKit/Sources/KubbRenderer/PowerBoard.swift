@@ -142,7 +142,7 @@ struct PowerFinal: View {
       ForEach(order, id: \.self) { side in
         if let t = power.totals?[side] { line(side, earned: t.earned, spent: t.spent, most: most) }
       }
-      if let words = PowerWords.best(power.totals?.best, me: me) { [said] in said[$0] ?? "" } {
+      if let words = PowerWords.best(power.totals?.best, me: me, name: { [said] in said[$0] ?? "" }) {
         HStack(spacing: 12) {
           if let id = power.totals?.best?.move { PowerIcon(id: id, size: 60 * HandScale.of) }
           VStack(alignment: .leading, spacing: 2) {
