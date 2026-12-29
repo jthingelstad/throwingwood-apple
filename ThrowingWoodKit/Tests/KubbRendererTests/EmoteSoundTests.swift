@@ -73,7 +73,9 @@ import Testing
     #expect(cues.starts.isEmpty)
     let serial = e.places[.near]!.serial
     e.animated(.near, serial: serial, now: 50)
-    #expect(cues.starts.count == 1 && cues.starts[0].0 == .near && cues.starts[0].1 == 1)
+    let ready = try #require(e.store.catalog?.emote("ready"))
+    try #require(cues.starts.count == 1, "its samples held: \(e.store.heldSamples(ready) != nil)")
+    #expect(cues.starts[0].0 == .near && cues.starts[0].1 == 1)
     #expect(cues.starts[0].2 == Self.samples.count, "the whole WAV, from its first sample")
     // once: the view's task run again does not start it again
     e.animated(.near, serial: serial, now: 60)
@@ -82,6 +84,18 @@ import Testing
     play(e, .crowd, "crown-tip", now: 100)
     #expect(cues.starts.map(\.0) == [.near, .far, .crowd])
     #expect(cues.starts.map(\.1) == [1, 1, 0.5])
+  }
+
+  @Test func theOldestDecodedSoundsGoPastTheLimit() {
+    var held = HeldSamples(limit: 32)  // eight samples
+    held.hold([1, 1, 1, 1], for: "a")
+    held.hold([2, 2, 2, 2], for: "b")
+    held.hold([3, 3, 3, 3], for: "a")
+    #expect(held["a"] == [3, 3, 3, 3] && held["b"] != nil && held.bytes == 32, "held again: counted once")
+    held.hold([4], for: "c")
+    #expect(held["b"] == nil && held["a"] != nil && held["c"] == [4] && held.bytes == 20)
+    held.hold(Array(repeating: 5, count: 9), for: "d")
+    #expect(held["d"]?.count == 9 && held["a"] == nil && held["c"] == nil, "the newest stays, whatever its size")
   }
 
   @Test func underReduceMotionTheStillStartsIt() async throws {
