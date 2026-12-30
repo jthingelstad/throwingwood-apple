@@ -717,7 +717,8 @@ struct RaceHeader: View {
             .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 2).padding(.bottom, 2)
         }
       }
-      .frame(width: (named ? words.width : s.tile) * scale)
+      // twelve named tiles are wider than a small window: they share what there is
+      .frame(minWidth: named ? 0 : s.tile * scale, idealWidth: (named ? words.width : s.tile) * scale, maxWidth: (named ? words.width : s.tile) * scale)
       .background(atMe ? raceBehind : raceSlate)
       .overlay {
         if out { Rectangle().fill(.white).frame(height: 2).rotationEffect(.degrees(-40)) }
