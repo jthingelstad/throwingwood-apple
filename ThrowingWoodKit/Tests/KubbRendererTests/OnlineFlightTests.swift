@@ -342,6 +342,27 @@ private func quick() -> PitchClient.Timing {
     #expect(fake.ratesActs == 0 && online.pitch.status == .open)
   }
 
+  /// The pitch says so once for all it drops in a row: the aims before the throw took the word.
+  @Test func aThrowDroppedAfterTheWordAboutTheRateGoesAgain() async throws {
+    let fake = FakePitch()
+    // long enough for the throw to be made and dropped before it is over
+    var timing = quick()
+    timing.rateRetry = .milliseconds(1500)
+    let (host, online) = try await phonesTurn(on: fake, timing: timing)
+    defer {
+      host.close()
+      online.close()
+    }
+    let before = host.sequence
+    fake.links(of: online.pitch.you).last?.push(.object([("t", .string("error")), ("code", .string("rate"))]))
+    try await Task.sleep(for: .milliseconds(2))
+    fake.dropsActs = 1
+    let act = try #require(try honestThrow(online.controller))
+    #expect(try await online.controller.take(act))
+    try await soon { host.sequence == before + 1 && online.controller.outstanding.isEmpty }
+    #expect(fake.dropsActs == 0)
+  }
+
   /// HOME with two throws made and the first not yet answered: both are on the pitch.
   @Test func leavingSendsEveryThrowMade() async throws {
     let fake = FakePitch()
@@ -361,7 +382,10 @@ private func quick() -> PitchClient.Timing {
   /// HOME within a second of the pitch dropping the throw for its rate: it goes again first.
   @Test func leavingAfterARateRefusalStillSendsIt() async throws {
     let fake = FakePitch()
-    let (host, online) = try await phonesTurn(on: fake)
+    // long enough for the throw to be made and dropped before it is over
+    var timing = quick()
+    timing.rateRetry = .milliseconds(1500)
+    let (host, online) = try await phonesTurn(on: fake, timing: timing)
     defer { host.close() }
     let before = host.sequence
     fake.ratesActs = 1

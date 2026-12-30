@@ -192,6 +192,8 @@ import KubbEngine
   var refuseNext: String?
   /// This many more actions are dropped for their rate, which the pitch says without saying which.
   var ratesActs = 0
+  /// The next actions dropped with nothing said, as in a row the pitch has said its one word for.
+  var dropsActs = 0
   /// From when the side that waits may end the match for the other (section 4e), given with a whole match.
   var claimAt: Int?
   /// This many more document writes are lost on the way (a line that drops as they go).
@@ -440,6 +442,10 @@ import KubbEngine
       if ratesActs > 0 {
         ratesActs -= 1
         return error(link, "rate", re: nil, id: nil)
+      }
+      if dropsActs > 0 {
+        dropsActs -= 1
+        return
       }
       act(link, id, msg)
     case "end": laneEnd(link, id, msg)
