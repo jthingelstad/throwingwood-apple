@@ -53,7 +53,7 @@ set -euo pipefail
 # The engines this build carries, decided here and nowhere else (docs/ENGINES.md): the
 # release every match plays on, and the previous release's (at most one). App 4.0 carries
 # 4.1 alone (Jamie, 2026-12-26: "Drop both", of 3.3 and 3.2).
-TAG=v4.3.4
+TAG=v4.3.5
 OLDER=()
 # Development solo only. Not advertised by the normal catalog or used to
 # migrate a saved game. The resource and corpus use the same checks as OLDER.

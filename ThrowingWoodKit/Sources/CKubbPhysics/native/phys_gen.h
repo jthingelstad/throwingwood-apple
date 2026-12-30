@@ -750,6 +750,7 @@ struct R_roundcontact_arc { double v1; double v2; double v3; };
 struct R_roundcontact_localXYZ { double v1; double v2; double v3; };
 struct R_roundcontact_axis { double v1; double v2; double v3; };
 struct R_roundcontact_separation { double v1; double v2; double v3; double v4; };
+struct R_roundcontact_recover { int v1; int v2; };
 struct R_roundcontact_midpoint { double v1; double v2; double v3; };
 struct R_collide_pointBox { double v1; double v2; double v3; double v4; double v5; double v6; double v7; };
 struct R_collide_pdir { double v1; double v2; double v3; };
@@ -798,7 +799,7 @@ static struct R_roundcontact_localXYZ roundcontact_localXYZ(Ctx *restrict X, Bod
 static int roundcontact_wrongExit(Ctx *restrict X, Body *A_, Body *B_);
 static struct R_roundcontact_axis roundcontact_axis(Ctx *restrict X, Body *b_, int64_t i_);
 static struct R_roundcontact_separation roundcontact_separation(Ctx *restrict X, Body *A_, Body *B_);
-static int roundcontact_recover(Ctx *restrict X, Body *A_, Body *B_);
+static struct R_roundcontact_recover roundcontact_recover(Ctx *restrict X, Body *A_, Body *B_);
 static struct R_roundcontact_midpoint roundcontact_midpoint(Ctx *restrict X, int64_t i_);
 static void roundcontact_pair(Ctx *restrict X, Body *A_, Body *B_, double margin_, double overlap_, double nx_, double ny_, double nz_);
 static void collide_add(Ctx *restrict X, Body *a_, Body *b_, double px_, double py_, double pz_, double nx_, double ny_, double nz_, double sep_, int64_t slot_);
@@ -2170,8 +2171,8 @@ static struct R_roundcontact_separation roundcontact_separation(Ctx *restrict X,
 	}
 }
 
-// core/roundcontact.lua:296 roundcontact.recover
-static int roundcontact_recover(Ctx *restrict X, Body *A_, Body *B_) {
+// core/roundcontact.lua:298 roundcontact.recover
+static struct R_roundcontact_recover roundcontact_recover(Ctx *restrict X, Body *A_, Body *B_) {
 	int flip_ = (A_->index > B_->index);
 	if ((A_->index == B_->index)) {
 		flip_ = ((A_->x > B_->x) || ((same(A_->x, B_->x) && (((A_->y > B_->y) || ((same(A_->y, B_->y) && (A_->z > B_->z))))))));
@@ -2191,7 +2192,7 @@ static int roundcontact_recover(Ctx *restrict X, Body *A_, Body *B_) {
 	double nz_ = t3.v4;
 	if ((shift_ <= dmax(({ double t5 = A_->sideRadius; !isnil(t5) ? t5 : 0.0; }), ({ double t6 = B_->sideRadius; !isnil(t6) ? t6 : 0.0; })))) {
 		{
-			return 0;
+			return (struct R_roundcontact_recover){ 1, 0 };
 		}
 	}
 	X->roundcontact_count = 0;
@@ -2200,7 +2201,7 @@ static int roundcontact_recover(Ctx *restrict X, Body *A_, Body *B_) {
 	roundcontact_sample(X, B_, A_, shift_, 512, -(1), NIL, nx_, ny_, nz_, -(shift_));
 	if ((X->roundcontact_count == 0)) {
 		{
-			return 0;
+			return (struct R_roundcontact_recover){ 0, 0 };
 		}
 	}
 	double qx_ = (shift_ * nx_);
@@ -2226,7 +2227,7 @@ static int roundcontact_recover(Ctx *restrict X, Body *A_, Body *B_) {
 			double depth_ = sqrt((((x_ * x_) + (y_ * y_)) + (z_ * z_)));
 			if (!((((depth_ > 1e-12) && (depth_ < HUGE_VAL))))) {
 				{
-					return 0;
+					return (struct R_roundcontact_recover){ 0, 0 };
 				}
 			}
 			{
@@ -2247,11 +2248,11 @@ static int roundcontact_recover(Ctx *restrict X, Body *A_, Body *B_) {
 		}
 	}
 	{
-		return flip_;
+		return (struct R_roundcontact_recover){ 1, flip_ };
 	}
 }
 
-// core/roundcontact.lua:338 roundcontact.midpoint
+// core/roundcontact.lua:340 roundcontact.midpoint
 static struct R_roundcontact_midpoint roundcontact_midpoint(Ctx *restrict X, int64_t i_) {
 	double h_ = (0.5 * X->roundcontact_G[IDX(i_, CAP_cand)]);
 	{
@@ -2259,7 +2260,7 @@ static struct R_roundcontact_midpoint roundcontact_midpoint(Ctx *restrict X, int
 	}
 }
 
-// core/roundcontact.lua:343 roundcontact.pair
+// core/roundcontact.lua:345 roundcontact.pair
 static void roundcontact_pair(Ctx *restrict X, Body *A_, Body *B_, double margin_, double overlap_, double nx_, double ny_, double nz_) {
 	X->roundcontact_count = 0;
 	roundcontact_sample(X, A_, B_, margin_, 0, 1, overlap_, nx_, ny_, nz_, NIL);
@@ -2269,8 +2270,13 @@ static void roundcontact_pair(Ctx *restrict X, Body *A_, Body *B_, double margin
 	}
 	int flip_ = 0;
 	if (((((&X->body_tune)->recoverContact > 0.0) && (X->roundcontact_G[IDX(X->roundcontact_deepest, CAP_cand)] < -(dmax(({ double t3 = A_->endRadius; !isnil(t3) ? t3 : 0.0; }), ({ double t4 = B_->endRadius; !isnil(t4) ? t4 : 0.0; }))))) && roundcontact_wrongExit(X, A_, B_))) {
-		flip_ = roundcontact_recover(X, A_, B_);
-		if (!(flip_)) {
+		int usable_ = 0;
+		{
+			struct R_roundcontact_recover t6 = roundcontact_recover(X, A_, B_);
+			usable_ = t6.v1;
+			flip_ = t6.v2;
+		}
+		if (!(usable_)) {
 			X->roundcontact_count = 0;
 			roundcontact_sample(X, A_, B_, margin_, 0, 1, overlap_, nx_, ny_, nz_, NIL);
 			roundcontact_sample(X, B_, A_, margin_, 512, -(1), overlap_, nx_, ny_, nz_, NIL);
@@ -2285,65 +2291,65 @@ static void roundcontact_pair(Ctx *restrict X, Body *A_, Body *B_, double margin
 		double dx_ = (A_->x - B_->x);
 		double dy_ = (A_->y - B_->y);
 		double dz_ = (A_->z - B_->z);
-		for (int64_t i_ = 1, e9 = X->roundcontact_count; i_ <= e9; i_++) {
+		for (int64_t i_ = 1, e10 = X->roundcontact_count; i_ <= e10; i_++) {
 			if (((i_ != j_) && (X->roundcontact_G[IDX(i_, CAP_cand)] <= cutoff_))) {
 				double x_ = X->roundcontact_NX[IDX(i_, CAP_cand)];
 				double y_ = X->roundcontact_NY[IDX(i_, CAP_cand)];
 				double z_ = X->roundcontact_NZ[IDX(i_, CAP_cand)];
-				double plane_ = (((((dx_ * x_) + (dy_ * y_)) + (dz_ * z_)) - ({ struct R_roundcontact_localXYZ t10 = roundcontact_localXYZ(X, A_, x_, y_, z_); piece_extent(X, A_, t10.v1, t10.v2, t10.v3); })) - ({ struct R_roundcontact_localXYZ t12 = roundcontact_localXYZ(X, B_, x_, y_, z_); piece_extent(X, B_, t12.v1, t12.v2, t12.v3); }));
+				double plane_ = (((((dx_ * x_) + (dy_ * y_)) + (dz_ * z_)) - ({ struct R_roundcontact_localXYZ t11 = roundcontact_localXYZ(X, A_, x_, y_, z_); piece_extent(X, A_, t11.v1, t11.v2, t11.v3); })) - ({ struct R_roundcontact_localXYZ t13 = roundcontact_localXYZ(X, B_, x_, y_, z_); piece_extent(X, B_, t13.v1, t13.v2, t13.v3); }));
 				if (((X->roundcontact_G[IDX(i_, CAP_cand)] - plane_) > (0.00015))) {
 					X->roundcontact_G[IDX(i_, CAP_cand)] = HUGE_VAL;
 				}
 			}
 		}
 	}
-	for (int64_t pass_ = 1, e14 = 4; pass_ <= e14; pass_++) {
+	for (int64_t pass_ = 1, e15 = 4; pass_ <= e15; pass_++) {
 		int64_t k_ = (X->collide_n + 1);
 		X->collide_n = k_;
 		{
-			Body *t15 = A_;
-			Body *t16 = B_;
-			int64_t t17 = X->roundcontact_F[IDX(j_, CAP_cand)];
-			X->collide_A[IDX(k_, CAP_contacts)] = t15;
-			X->collide_B[IDX(k_, CAP_contacts)] = t16;
+			Body *t16 = A_;
+			Body *t17 = B_;
+			int64_t t18 = X->roundcontact_F[IDX(j_, CAP_cand)];
+			X->collide_A[IDX(k_, CAP_contacts)] = t16;
+			X->collide_B[IDX(k_, CAP_contacts)] = t17;
 			X->collide_slot[IDX(k_, CAP_contacts)] = 0;
-			X->collide_feat[IDX(k_, CAP_contacts)] = t17;
+			X->collide_feat[IDX(k_, CAP_contacts)] = t18;
 		}
 		{
-			double t18 = X->roundcontact_PX[IDX(j_, CAP_cand)];
-			double t19 = X->roundcontact_PY[IDX(j_, CAP_cand)];
-			double t20 = X->roundcontact_PZ[IDX(j_, CAP_cand)];
-			X->collide_px[IDX(k_, CAP_contacts)] = t18;
-			X->collide_py[IDX(k_, CAP_contacts)] = t19;
-			X->collide_pz[IDX(k_, CAP_contacts)] = t20;
+			double t19 = X->roundcontact_PX[IDX(j_, CAP_cand)];
+			double t20 = X->roundcontact_PY[IDX(j_, CAP_cand)];
+			double t21 = X->roundcontact_PZ[IDX(j_, CAP_cand)];
+			X->collide_px[IDX(k_, CAP_contacts)] = t19;
+			X->collide_py[IDX(k_, CAP_contacts)] = t20;
+			X->collide_pz[IDX(k_, CAP_contacts)] = t21;
 		}
 		{
-			double t21 = X->roundcontact_NX[IDX(j_, CAP_cand)];
-			double t22 = X->roundcontact_NY[IDX(j_, CAP_cand)];
-			double t23 = X->roundcontact_NZ[IDX(j_, CAP_cand)];
-			double t24 = X->roundcontact_G[IDX(j_, CAP_cand)];
-			X->collide_nx[IDX(k_, CAP_contacts)] = t21;
-			X->collide_ny[IDX(k_, CAP_contacts)] = t22;
-			X->collide_nz[IDX(k_, CAP_contacts)] = t23;
-			X->collide_sep[IDX(k_, CAP_contacts)] = t24;
+			double t22 = X->roundcontact_NX[IDX(j_, CAP_cand)];
+			double t23 = X->roundcontact_NY[IDX(j_, CAP_cand)];
+			double t24 = X->roundcontact_NZ[IDX(j_, CAP_cand)];
+			double t25 = X->roundcontact_G[IDX(j_, CAP_cand)];
+			X->collide_nx[IDX(k_, CAP_contacts)] = t22;
+			X->collide_ny[IDX(k_, CAP_contacts)] = t23;
+			X->collide_nz[IDX(k_, CAP_contacts)] = t24;
+			X->collide_sep[IDX(k_, CAP_contacts)] = t25;
 		}
 		if (flip_) {
 			X->collide_feat[IDX(k_, CAP_contacts)] = (X->roundcontact_F[IDX(j_, CAP_cand)] ^ 512);
 			{
-				double t25 = (X->roundcontact_PX[IDX(j_, CAP_cand)] - (X->roundcontact_G[IDX(j_, CAP_cand)] * X->roundcontact_NX[IDX(j_, CAP_cand)]));
-				double t26 = (X->roundcontact_PY[IDX(j_, CAP_cand)] - (X->roundcontact_G[IDX(j_, CAP_cand)] * X->roundcontact_NY[IDX(j_, CAP_cand)]));
-				double t27 = (X->roundcontact_PZ[IDX(j_, CAP_cand)] - (X->roundcontact_G[IDX(j_, CAP_cand)] * X->roundcontact_NZ[IDX(j_, CAP_cand)]));
-				X->collide_px[IDX(k_, CAP_contacts)] = t25;
-				X->collide_py[IDX(k_, CAP_contacts)] = t26;
-				X->collide_pz[IDX(k_, CAP_contacts)] = t27;
+				double t26 = (X->roundcontact_PX[IDX(j_, CAP_cand)] - (X->roundcontact_G[IDX(j_, CAP_cand)] * X->roundcontact_NX[IDX(j_, CAP_cand)]));
+				double t27 = (X->roundcontact_PY[IDX(j_, CAP_cand)] - (X->roundcontact_G[IDX(j_, CAP_cand)] * X->roundcontact_NY[IDX(j_, CAP_cand)]));
+				double t28 = (X->roundcontact_PZ[IDX(j_, CAP_cand)] - (X->roundcontact_G[IDX(j_, CAP_cand)] * X->roundcontact_NZ[IDX(j_, CAP_cand)]));
+				X->collide_px[IDX(k_, CAP_contacts)] = t26;
+				X->collide_py[IDX(k_, CAP_contacts)] = t27;
+				X->collide_pz[IDX(k_, CAP_contacts)] = t28;
 			}
 			{
-				double t28 = -(X->roundcontact_NX[IDX(j_, CAP_cand)]);
-				double t29 = -(X->roundcontact_NY[IDX(j_, CAP_cand)]);
-				double t30 = -(X->roundcontact_NZ[IDX(j_, CAP_cand)]);
-				X->collide_nx[IDX(k_, CAP_contacts)] = t28;
-				X->collide_ny[IDX(k_, CAP_contacts)] = t29;
-				X->collide_nz[IDX(k_, CAP_contacts)] = t30;
+				double t29 = -(X->roundcontact_NX[IDX(j_, CAP_cand)]);
+				double t30 = -(X->roundcontact_NY[IDX(j_, CAP_cand)]);
+				double t31 = -(X->roundcontact_NZ[IDX(j_, CAP_cand)]);
+				X->collide_nx[IDX(k_, CAP_contacts)] = t29;
+				X->collide_ny[IDX(k_, CAP_contacts)] = t30;
+				X->collide_nz[IDX(k_, CAP_contacts)] = t31;
 			}
 		}
 		if ((pass_ == 4)) {
@@ -2351,23 +2357,23 @@ static void roundcontact_pair(Ctx *restrict X, Body *A_, Body *B_, double margin
 		}
 		int64_t nextIndex_ = NILI;
 		double best_ = (1e-8);
-		struct R_roundcontact_midpoint t31 = roundcontact_midpoint(X, j_);
-		double ax_ = t31.v1;
-		double ay_ = t31.v2;
-		double az_ = t31.v3;
-		for (int64_t i_1 = 1, e33 = X->roundcontact_count; i_1 <= e33; i_1++) {
+		struct R_roundcontact_midpoint t32 = roundcontact_midpoint(X, j_);
+		double ax_ = t32.v1;
+		double ay_ = t32.v2;
+		double az_ = t32.v3;
+		for (int64_t i_1 = 1, e34 = X->roundcontact_count; i_1 <= e34; i_1++) {
 			if ((X->roundcontact_G[IDX(i_1, CAP_cand)] <= cutoff_)) {
-				struct R_roundcontact_midpoint t34 = roundcontact_midpoint(X, i_1);
-				double x_1 = t34.v1;
-				double y_1 = t34.v2;
-				double z_1 = t34.v3;
+				struct R_roundcontact_midpoint t35 = roundcontact_midpoint(X, i_1);
+				double x_1 = t35.v1;
+				double y_1 = t35.v2;
+				double z_1 = t35.v3;
 				{
-					double t36 = (x_1 - ax_);
-					double t37 = (y_1 - ay_);
-					double t38 = (z_1 - az_);
-					x_1 = t36;
-					y_1 = t37;
-					z_1 = t38;
+					double t37 = (x_1 - ax_);
+					double t38 = (y_1 - ay_);
+					double t39 = (z_1 - az_);
+					x_1 = t37;
+					y_1 = t38;
+					z_1 = t39;
 				}
 				double d_ = (((x_1 * x_1) + (y_1 * y_1)) + (z_1 * z_1));
 				if (((pass_ == 1) || (d_ < X->roundcontact_spread[IDX(i_1, CAP_cand)]))) {
@@ -2375,10 +2381,10 @@ static void roundcontact_pair(Ctx *restrict X, Body *A_, Body *B_, double margin
 				}
 				if ((X->roundcontact_spread[IDX(i_1, CAP_cand)] > (best_ + 1e-15))) {
 					{
-						double t39 = X->roundcontact_spread[IDX(i_1, CAP_cand)];
-						int64_t t40 = i_1;
-						best_ = t39;
-						nextIndex_ = t40;
+						double t40 = X->roundcontact_spread[IDX(i_1, CAP_cand)];
+						int64_t t41 = i_1;
+						best_ = t40;
+						nextIndex_ = t41;
 					}
 				}
 			}
@@ -2386,24 +2392,24 @@ static void roundcontact_pair(Ctx *restrict X, Body *A_, Body *B_, double margin
 		if (!((nextIndex_) != NILI)) {
 			return;
 		}
-		struct R_roundcontact_midpoint t41 = roundcontact_midpoint(X, nextIndex_);
-		double x_2 = t41.v1;
-		double y_2 = t41.v2;
-		double z_2 = t41.v3;
-		for (int64_t i_2 = 1, e43 = X->roundcontact_count; i_2 <= e43; i_2++) {
+		struct R_roundcontact_midpoint t42 = roundcontact_midpoint(X, nextIndex_);
+		double x_2 = t42.v1;
+		double y_2 = t42.v2;
+		double z_2 = t42.v3;
+		for (int64_t i_2 = 1, e44 = X->roundcontact_count; i_2 <= e44; i_2++) {
 			double delta_ = (X->roundcontact_G[IDX(i_2, CAP_cand)] - X->roundcontact_G[IDX(nextIndex_, CAP_cand)]);
 			if ((((X->roundcontact_G[IDX(i_2, CAP_cand)] <= cutoff_) && (X->roundcontact_spread[IDX(i_2, CAP_cand)] > (1e-8))) && (((delta_ < -(1e-12)) || (((i_2 < nextIndex_) && (delta_ <= 1e-12))))))) {
-				struct R_roundcontact_midpoint t44 = roundcontact_midpoint(X, i_2);
-				double u_ = t44.v1;
-				double v_ = t44.v2;
-				double w_ = t44.v3;
+				struct R_roundcontact_midpoint t45 = roundcontact_midpoint(X, i_2);
+				double u_ = t45.v1;
+				double v_ = t45.v2;
+				double w_ = t45.v3;
 				{
-					double t46 = (u_ - x_2);
-					double t47 = (v_ - y_2);
-					double t48 = (w_ - z_2);
-					u_ = t46;
-					v_ = t47;
-					w_ = t48;
+					double t47 = (u_ - x_2);
+					double t48 = (v_ - y_2);
+					double t49 = (w_ - z_2);
+					u_ = t47;
+					v_ = t48;
+					w_ = t49;
 				}
 				if (((((u_ * u_) + (v_ * v_)) + (w_ * w_)) <= (1e-8))) {
 					nextIndex_ = i_2;

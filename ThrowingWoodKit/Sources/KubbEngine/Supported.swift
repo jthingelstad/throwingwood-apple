@@ -4,6 +4,6 @@ extension Engine {
   static let supportedOlder: [String] = []
   static let developmentMinor: String? = nil
   /// The engine CKubbPhysics was made from, and that C's hash in its engine.json.
-  static let physicsVersion = "4.3.4"
-  static let physicsHash = "8d64b2a7ba23e0f781ba0bee9a4c90d74f009fbc6367e2544ea69e86027cc172"
+  static let physicsVersion = "4.3.5"
+  static let physicsHash = "eabff7475c40d24b69c62eab06e63bfd81f22c1a16f56350ec3c46a8ed887832"
 }
