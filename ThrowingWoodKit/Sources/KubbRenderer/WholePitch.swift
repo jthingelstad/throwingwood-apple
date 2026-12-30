@@ -171,6 +171,18 @@ enum WholePitch {
   }
 }
 
+extension PitchScene {
+  /// One lane's picture in its tile (RaceWall): the hall and `items`, without what belongs to
+  /// the player's own view. Its rail's room goes too: it would push the lane aside.
+  func lane(_ items: [Piece]) -> PitchScene {
+    var pitch = self
+    pitch.items = items
+    (pitch.sidePitches, pitch.speedField, pitch.speedBoard) = (nil, nil, nil)
+    (pitch.arc, pitch.marker, pitch.thrower, pitch.railRoom) = (nil, nil, nil, nil)
+    return pitch
+  }
+}
+
 extension PitchSession {
   /// The board's view as laid out, `rail` where the page has the web's rail beside the pitch
   /// but does not set `railRoom` itself. On a Mac and an iPad the thrower's own aim and throw

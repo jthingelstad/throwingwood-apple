@@ -20,7 +20,7 @@ import KubbEngine
   private var waiting = false
   package private(set) var n: Int?
   /// One more each time the race here is another one, or was taken whole again.
-  package private(set) var generation = 0
+  package private(set) var generation: Int
   /// One more each time the pitch's word changed what this device had.
   package private(set) var changes = 0
   package private(set) var sequence = 0
@@ -29,7 +29,9 @@ import KubbEngine
   package var elapsed: Int { pitch.serverMS - started }
   package var mayThrow: Bool { n != nil && side != nil && !ended && !waiting }
 
-  package init(pitch: PitchClient, engine: Engine) {
+  /// `after`: the count the last one here came to, which this one goes on from.
+  package init(pitch: PitchClient, engine: Engine, after: Int = 0) {
+    generation = after
     self.pitch = pitch
     self.engine = engine
   }

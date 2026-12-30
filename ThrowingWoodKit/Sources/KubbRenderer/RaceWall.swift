@@ -11,6 +11,8 @@ struct RaceWall: View {
   var note: String?
   var away: Set<String> = []
   let link: PitchLink
+  /// pt at the top that the menu's circle stands in: none on a TV, whose remote has the way out.
+  var menu: CGFloat = 0
   let clock: @MainActor () -> Int
 
   /// Each lane's place, in the lanes' own order: nobody's pitch moves during a race.
@@ -60,7 +62,7 @@ struct RaceWall: View {
       Text(RoomCode.spaced(link.code)).font(.system(size: 17 * s, weight: .bold, design: .monospaced))
         .foregroundStyle(Color.setupPaper).lineLimit(1).minimumScaleFactor(0.7)
     }
-    .padding(.horizontal, 8 * s).padding(.vertical, 40 * s)
+    .padding(.horizontal, 8 * s).padding(.bottom, 40 * s).padding(.top, max(40 * s, menu + 8))
   }
 }
 
@@ -134,12 +136,9 @@ extension HandGame {
     let places = RaceWall.places(race, in: size)
     let camera = places.first.flatMap { clock.wallCamera(for: $0.rect.size, at: ModeBroadcast.scale(size), scene) } ?? board.shownCamera
     return places.map { place in
-      var pitch = scene
-      pitch.items = (clock.wall[place.id] ?? SpeedwayHall.still(turned: scene.neighboursTurned)).filter { $0.kind != "stake" }
+      let items = (clock.wall[place.id] ?? SpeedwayHall.still(turned: scene.neighboursTurned)).filter { $0.kind != "stake" }
         + SpeedwayHall.stakes
-      (pitch.sidePitches, pitch.speedField, pitch.speedBoard) = (nil, nil, nil)
-      (pitch.arc, pitch.marker, pitch.thrower) = (nil, nil, nil)
-      return PitchLane(place.rect, camera: camera, scene: pitch, time: board.lookTime)
+      return PitchLane(place.rect, camera: camera, scene: scene.lane(items), time: board.lookTime)
     }
   }
 }

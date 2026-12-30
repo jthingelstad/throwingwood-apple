@@ -411,6 +411,30 @@ func fastTiming() -> PitchClient.Timing {
     #expect(await clock.run(timing.ping + timing.pong + .seconds(5), until: { fake.links.count > count && pitch.status == .open }))
   }
 
+  /// Joined and dropped at once, again and again: each wait is longer than the last. One that
+  /// held for as long as the longest wait starts them anew.
+  @Test func aConnectionThatNeverHoldsIsTriedMoreSlowly() async throws {
+    let fake = FakePitch()
+    let clock = ManualClock()
+    let timing = PitchClient.Timing()
+    let pitch = try makeClient(fake.factory, timing: timing, clock: clock)
+    defer { pitch.close() }
+    pitch.connect()
+    try await pitch.ready()
+    func back() async throws -> Int {
+      let count = fake.links.count, from = clock.ms
+      fake.links.last!.drop()
+      try await eventually { pitch.status == .reconnecting }
+      #expect(await clock.run(.seconds(20), until: { fake.links.count > count && pitch.status == .open }))
+      return clock.ms - from
+    }
+    var waits: [Int] = []
+    for _ in 0..<5 { waits.append(try await back()) }
+    #expect(waits.last! > 5000, "\(waits)")
+    #expect(!(await clock.run(timing.retryMax, until: { pitch.status != .open })))
+    #expect(try await back() < 1000)
+  }
+
   /// The same member (its id and, revision 2, its key, kept on the device) on a second
   /// connection replaces the first.
   @Test func theSameMemberSomewhereElseReplacesThisOne() async throws {

@@ -36,6 +36,17 @@ import Testing
     #expect(WholePitch.tile(size: .zero, head: 32, scene: scene) == nil)
   }
 
+  /// The rail beside the player's own pitch moves nothing in a tile.
+  @Test func aTileIsInTheMiddleBesideARailToo() throws {
+    let size = CGSize(width: 566, height: 907)
+    let plain = PitchScene(surface: .grass, set: "classic", items: [], look: "speedway")
+    var own = plain
+    own.railRoom = 0...900
+    let camera = try #require(WholePitch.tile(size: size, head: 32, scene: plain))
+    let king = try #require(own.lane([]).projection(size, camera).project(V3(0, 4, 0)))
+    #expect(abs(king.x - size.width / 2) < 1)
+  }
+
   @Test func eachGameHasItsOwnName() {
     #expect(PitchGame(variant: "speed", game: nil)?.name == "King Race")
     #expect(PitchGame(variant: "speed", game: "kingrace")?.name == "King Race")

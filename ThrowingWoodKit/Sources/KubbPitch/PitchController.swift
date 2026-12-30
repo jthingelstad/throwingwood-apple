@@ -1292,7 +1292,7 @@ import KubbEngine
     // a race of lanes tells its people apart in the lanes' order, as the race itself does
     // (RaceScore.toldApart): nobody is "II" in the one and not in the other
     var apart = order
-    if pitch.plays.isMany {
+    if pitch.variant == "speed" {
       var lanes: [String] = []
       if let match {
         for lane in Self.lanes(match).sorted() {
@@ -1696,12 +1696,15 @@ import KubbEngine
         == true && !(togoRound != nil && togoIn)
   }
 
+  /// The last race this pitch played, kept through games of turns.
+  private var races = 0
   /// A race has lanes, and any other game has turns: whichever the pitch plays now.
   private func followGame() {
     if pitch.variant == "speed", let raceEngine {
-      if lanes == nil { lanes = LanePitch(pitch: pitch, engine: raceEngine) }
+      if lanes == nil { lanes = LanePitch(pitch: pitch, engine: raceEngine, after: races) }
     } else if let race = lanes {
       race.reset()
+      races = race.generation
       lanes = nil
     }
   }

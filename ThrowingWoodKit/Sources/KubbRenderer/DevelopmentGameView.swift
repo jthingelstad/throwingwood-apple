@@ -354,7 +354,11 @@ public struct ModeGameView: View {
     }
     .alert(gameText("The others went to play something else"), isPresented: $stayed) { Button("OK") {} }
     .onChange(of: launch?.player?.id) { _, current in
-      if current != shell.ledger?.owner { shell.leave(); launch?.exit(false, false) }
+      guard current != shell.ledger?.owner else { return }
+      // a sign-in that ran out takes nobody off a pitch, as on the web: they play on as a guest
+      if current == nil, launch?.store?.wasSignedOut == true, shell.room != nil { return }
+      shell.leave()
+      launch?.exit(false, false)
     }
     .onOpenURL { url in
       guard launch == nil, shell.local != nil, !shell.live, !shell.busy,
@@ -409,10 +413,10 @@ public struct ModeGameView: View {
       }
     } message: { Text(ActiveWords.line) }
     .alert(shell.refusal?.title ?? "", isPresented: Binding(get: { shell.refusal != nil }, set: { if !$0 { shell.refusal = nil } })) {
-      Button("OK") { shell.refusal = nil; if launch?.again != nil { launch?.exit(false, false) } }
+      Button("OK") { shell.refusal = nil; if launch?.again != nil || launch?.replayed != nil { launch?.exit(false, false) } }
     } message: { Text(shell.refusal?.text ?? "") }
     .alert(gameText("Error"), isPresented: $shell.failed) {
-      Button("OK") { if launch?.again != nil, !shell.live { launch?.exit(false, false) } }
+      Button("OK") { if launch?.again != nil || launch?.replayed != nil, !shell.live { launch?.exit(false, false) } }
     } message: { Text(shell.issue ?? gameText("The game couldn't be opened or saved. Try again.")) }
     #if os(tvOS)
     .onExitCommand { back() }
@@ -1323,7 +1327,18 @@ public struct ModeGameView: View {
     let info = shell.info, board = game.board
     return ZStack {
       if let race = info.race ?? game.race, let room = shell.room {
+        #if os(tvOS)
         RaceWall(race: race, note: info.note ?? info.away, away: room.awayLanes, link: room.online.link, clock: { game.raceMs })
+        #else
+        // no remote here: the way out stands over the clock, and each lane's name in the status bar's place
+        RaceWall(race: race, note: info.note ?? info.away, away: room.awayLanes, link: room.online.link,
+                 menu: info.ended ? 0 : shell.safe.top + 14 + 52, clock: { game.raceMs })
+          .statusBarHidden()
+        if !info.ended {
+          MenuCircle { shell.pause() }.accessibilityIdentifier("hand.menu").padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        }
+        #endif
       } else if !info.ended, let room = shell.room {
         ModeBroadcast(
           strip: info.strip, power: game.power, names: info.names, still: !board.playing, throwing: board.need?.side,
@@ -2365,7 +2380,9 @@ private struct HandInfo: Equatable {
 
   func replay(_ mode: HandGame.Mode) throws {
     guard let solo, !solo.active, let match = solo.save(mode).finishedMatch() else { return }
-    let player = try SoloReplay(match: match, appVersion: version, catalog: .bundled)
+    let player: SoloReplay
+    do { player = try SoloReplay(match: match, appVersion: version, catalog: .bundled) }
+    catch is OldMatch { refusal = .old; return }
     replaying = try HandGame(appVersion: version, defaults: solo.defaults, directory: solo.directory, replay: player)
   }
 
@@ -2614,7 +2631,7 @@ private struct HandInfo: Equatable {
         recorded = key
         finished = false
         OnlineGames.started(code: room.online.link.code, n: n, side: side,
-                            names: room.many ? game.race?.lanes.filter { !$0.value.cpu }.mapValues(\.name) ?? [:]
+                            names: room.many || game.race?.crowd == true ? game.race?.lanes.filter { !$0.value.cpu }.mapValues(\.name) ?? [:]
                               : ["A": room.online.sideName("A"), "B": room.online.sideName("B")],
                             variant: launch?.variant, guest: room.guest)
       }
