@@ -65,7 +65,7 @@ Namnen sätts ihop av spelets egna ord, eller skrivs av en inloggad spelare och 
 
 ### What's New in 4.3.4
 
-4,000 · 1,446 now · Agent's translation
+4,000 · 3,150 now · Agent's translation
 
 Smidigare, snabbare och snålare med batteriet.
 
@@ -84,6 +84,28 @@ Din egen bakgård. Logga in så har du en plan med ditt namn på, dit vänner ka
 Kubb 99 ger fler marker, och ju högre du slutar, desto fler får du.
 
 Nu behövs ett gratis konto för att skapa en plan. Vänner kan fortfarande vara med utan konto.
+
+Nu fyra spel! Kubb är fortfarande där du börjar, och tre till använder samma trä och samma kast.
+
+Baseball Kubb. Kubb i omgångar: sex kastpinnar, tre strikes, och varje baskubb ger en poäng. Kungen ger en till. Spela sex till nio omgångar på Basebollarenan.
+
+Speed Kubb. Ingen väntar på sin tur. Tävla om att fälla kungen först i King Race, eller bli sist kvar i Kubb 99, där varje kubb du fäller flyger till en motståndare.
+
+Power Kubb. Dina kast ger kraft. Använd den till åtta drag, som en dubbelt så lång kastpinne, ett stenblock i vägen för motståndaren eller en kastpinne som exploderar där den stannar. Det är nytt, så drag och priser kan fortfarande ändras.
+
+Spelat förut? Alla fyra är öppna. Ny här? Spela klart en match Kubb så öppnas de andra.
+
+Ett helt nytt kast. En hand svingar kastpinnen. Tryck på KASTA, tryck på KRAFT vid det vita märket och tryck på SLÄPP vid det guldfärgade. Det fungerar likadant i alla spel.
+
+Lär dig spela. En ny introduktion lär dig kasta: svingen väntar på dig vid varje märke, och sedan gör du samma kast på riktigt. Den finns under Träna när du vill göra den igen.
+
+Sju språk. Spelet talar nu svenska, tyska, spanska, danska, franska och nederländska, förutom engelska. Språket följer din enhet, eller så väljer du i Inställningar.
+
+18 nya reaktioner och 26 nya märken. Tredje striken, avgörande poäng, superladdad, tjuvstart: det finns en för varje stort ögonblick i de nya spelen. Alla spel ger marker att använda till dem.
+
+Ett konto för allt. Logga in med din e-post eller med Apple, så är din spelare, dina marker, reaktioner och märken desamma i alla spel och på alla enheter.
+
+Apple TV är nu planen för hela rummet. Skanna koden och kasta från mobilen.
 
 Spelar du med vänner? Alla behöver den nya versionen, eller en webbläsare.
 

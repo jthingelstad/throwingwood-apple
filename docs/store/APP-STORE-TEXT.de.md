@@ -65,7 +65,7 @@ Namen entstehen aus den Wörtern des Spiels oder werden von angemeldeten Spieler
 
 ### What's New in 4.3.4
 
-4,000 · 1,652 now · Agent's translation
+4,000 · 3,627 now · Agent's translation
 
 Flüssiger, schneller und akkuschonender.
 
@@ -84,6 +84,28 @@ Dein eigener Hinterhof. Melde dich an, und du hast ein Spielfeld mit deinem Name
 Kubb 99 bringt mehr Chips, und je weiter vorn du landest, desto mehr bekommst du.
 
 Um ein Spielfeld anzulegen, brauchst du jetzt ein kostenloses Konto. Freunde können weiterhin ohne Konto mitspielen.
+
+Jetzt sind es vier Spiele! Kubb ist weiterhin der Einstieg, und drei weitere nutzen dasselbe Holz und denselben Wurf.
+
+Baseball Kubb. Kubb in Innings: sechs Wurfhölzer, drei Strikes, und jeder Kubb auf der Grundlinie ist ein Run. Der König bringt noch einen. Spiel sechs bis neun Innings im Baseballstadion.
+
+Speed Kubb. Hier wartet niemand, bis er dran ist. Spiel in King Race um die Wette zum König, oder bleib in Kubb 99 als Letzter übrig, wo jeder Kubb, den du umwirfst, zu einem Gegner fliegt.
+
+Power Kubb. Deine Würfe bringen Kraft. Setze sie für acht Kraftzüge ein, etwa ein doppelt so langes Wurfholz, einen Felsblock im Weg der anderen oder ein Wurfholz, das explodiert, wo es liegen bleibt. Das Spiel ist neu, deshalb können sich Kraftzüge und Preise noch ändern.
+
+Schon mal gespielt? Alle vier sind offen. Neu hier? Beende ein Spiel Kubb, und die anderen sind offen.
+
+Ein ganz neuer Wurf. Eine Hand schwingt das Wurfholz. Tippe auf WERFEN, tippe bei der weißen Markierung auf KRAFT und bei der goldenen auf LOSLASSEN. Das geht in jedem Spiel gleich.
+
+Spielen lernen. Eine neue Einführung bringt dir den Wurf bei: Der Schwung wartet an jeder Markierung auf dich, danach machst du denselben Wurf in echt. Du findest sie unter „Üben“, wann immer du sie noch einmal willst.
+
+Sieben Sprachen. Das Spiel gibt es jetzt neben Englisch auch auf Schwedisch, Deutsch, Spanisch, Dänisch, Französisch und Niederländisch. Es richtet sich nach deinem Gerät, oder du wählst in den Einstellungen.
+
+18 neue Emotes und 26 neue Abzeichen. Dritter Strike, Siegpunkt, Aufgeladen, Fehlstart: Für jeden großen Moment in den neuen Spielen ist etwas dabei. Jedes Spiel bringt Chips, die du dafür ausgeben kannst.
+
+Ein Konto für alles. Melde dich mit deiner E-Mail-Adresse oder mit Apple an, und dein Spieler, deine Chips, Emotes und Abzeichen sind in jedem Spiel und auf jedem Gerät dieselben.
+
+Apple TV ist jetzt das Spielfeld für den ganzen Raum. Scanne den Code und wirf mit dem Handy.
 
 Du spielst mit Freunden? Alle brauchen die neue Version oder einen Browser.
 

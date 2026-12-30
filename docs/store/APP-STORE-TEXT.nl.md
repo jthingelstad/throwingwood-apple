@@ -67,7 +67,7 @@ Namen worden gemaakt van de woorden van het spel, of getypt door een ingelogde s
 
 ### What's New in 4.3.4
 
-4,000 · 1,605 now · Agent's translation
+4,000 · 3,369 now · Agent's translation
 
 Vloeiender, sneller en zuiniger met je batterij.
 
@@ -86,6 +86,28 @@ Je eigen Achtertuin. Log in en je hebt een veld met jouw naam erop, waar vriende
 Kubb 99 levert meer chips op, en hoe hoger je eindigt, hoe meer je krijgt.
 
 Voor het maken van een veld heb je nu een gratis account nodig. Vrienden kunnen nog steeds zonder account meedoen.
+
+Nu vier spellen! Kubb is nog steeds waar je begint, en er zijn er drie bij met hetzelfde hout en dezelfde worp.
+
+Baseball Kubb. Kubb in innings: zes werpstokken, drie slag, en elke basiskubb is een punt. De koning is er nog een. Speel zes tot negen innings in het Honkbalstadion.
+
+Speed Kubb. Niemand wacht op zijn beurt. Race in King Race naar de koning, of blijf als laatste over in Kubb 99, waar elke kubb die je omgooit naar een tegenstander vliegt.
+
+Power Kubb. Met je worpen verdien je kracht. Zet die in voor acht acties, zoals een werpstok die twee keer zo lang is, een rotsblok in de weg of een werpstok die afgaat waar hij stil komt te liggen. Het is nieuw, dus acties en prijzen kunnen nog veranderen.
+
+Al eerder gespeeld? Alle vier zijn open. Nieuw hier? Speel één partij kubb uit en de andere gaan open.
+
+Een heel nieuwe worp. Een hand zwaait de werpstok. Tik op GOOIEN, tik op KRACHT bij wit, tik op LOSLATEN bij goud. Het werkt in elk spel hetzelfde.
+
+Leer spelen. Een nieuwe uitleg leert je de worp: de zwaai wacht bij elk punt op je, daarna doe je dezelfde worp in het echt. Je vindt de uitleg bij Oefenen als je hem nog eens wilt doen.
+
+Zeven talen. Het spel is er nu ook in het Zweeds, Duits, Spaans, Deens, Frans en Nederlands, naast het Engels. Het volgt de taal van je apparaat, of je kiest er een in Instellingen.
+
+18 nieuwe emotes en 26 nieuwe badges. Drie slag, winnend punt, opgeladen, valse start: er is er een voor elk groot moment in de nieuwe spellen. Elk spel levert chips op om eraan uit te geven.
+
+Eén account voor alles. Log in met je e-mailadres of met Apple, en je speler, chips, emotes en badges zijn hetzelfde in elk spel en op elk apparaat.
+
+Apple TV is nu het veld voor de hele kamer. Scan de code en gooi met je telefoon.
 
 Speel je met vrienden? Iedereen heeft de nieuwe versie nodig, of een browser.
 

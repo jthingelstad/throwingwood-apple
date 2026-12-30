@@ -66,7 +66,7 @@ Navnene er lavet af spillets egne ord eller skrevet af en spiller, der er logget
 
 ### What's New in 4.3.4
 
-4,000 · 1,429 now · Agent's translation
+4,000 · 3,189 now · Agent's translation
 
 Mere flydende, hurtigere og blidere ved batteriet.
 
@@ -85,6 +85,28 @@ Din egen baghave. Log ind, så har du en bane med dit navn på, hvor venner kan 
 Kubb 99 giver flere chips, og jo højere du slutter, jo flere får du.
 
 Det kræver nu en gratis konto at lave en bane. Venner kan stadig være med uden.
+
+Nu fire spil! Kubb er stadig der, hvor du begynder, og tre mere bruger det samme træ og det samme kast.
+
+Baseball Kubb. Kubb i innings: seks kastepinde, tre strikes, og hver kubb på baglinjen giver et point. Kongen giver et til. Spil seks til ni innings på Baseballstadion.
+
+Speed Kubb. Ingen venter på tur. Kast om kap om at vælte kongen i King Race, eller bliv den sidste, der er tilbage i Kubb 99, hvor hver kubb, du vælter, flyver over til en modstander.
+
+Power Kubb. Dine kast giver kraft. Brug den på otte træk, for eksempel en kastepind, der er dobbelt så lang, en kampesten i vejen for de andre eller en kastepind, der eksploderer, hvor den stopper. Spillet er nyt, så træk og priser kan stadig blive ændret.
+
+Har du spillet før? Alle fire er åbne. Er du ny? Gør et spil Kubb færdigt, så åbner de andre.
+
+Et helt nyt kast. En hånd svinger kastepinden. Tryk på KAST, tryk på KRAFT ved det hvide mærke, og tryk på SLIP ved det gyldne. Det virker på samme måde i alle spil.
+
+Lær at spille. En ny introduktion lærer dig kastet: Svinget venter på dig ved hvert mærke, og bagefter laver du det samme kast for alvor. Den ligger under Træn, når du vil se den igen.
+
+Syv sprog. Spillet er nu på svensk, tysk, spansk, dansk, fransk og nederlandsk ud over engelsk. Sproget følger din enhed, eller du kan vælge det i Indstillinger.
+
+18 nye reaktioner og 26 nye mærker. Tredje strike, afgørende point, superladet, tyvstart: Der er en til hvert stort øjeblik i de nye spil. Alle spil giver chips, du kan bruge på dem.
+
+Én konto til det hele. Log ind med din mail eller med Apple, så er din spiller, dine chips, dine reaktioner og dine mærker de samme i alle spil og på alle enheder.
+
+Apple TV er nu banen for hele stuen. Scan koden på det, og kast fra din telefon.
 
 Spiller du med venner? Alle skal have den nye version eller en browser.
 

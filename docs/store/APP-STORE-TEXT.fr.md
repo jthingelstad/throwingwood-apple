@@ -64,7 +64,7 @@ Les noms sont faits avec les mots du jeu, ou écrits par un joueur connecté et 
 
 ### What's New in 4.3.4
 
-4,000 · 1,737 now · Agent's translation
+4,000 · 3,666 now · Agent's translation
 
 Plus fluide, plus rapide et moins gourmand en batterie.
 
@@ -83,6 +83,28 @@ Ton propre Jardin. Connecte-toi et tu as un terrain à ton nom, où tes amis peu
 Kubb 99 rapporte plus de jetons, et mieux tu es classé à la fin, plus tu en gagnes.
 
 Pour créer un terrain, il faut maintenant un compte gratuit. Tes amis peuvent toujours te rejoindre sans compte.
+
+Désormais quatre jeux ! Kubb est toujours celui par lequel tu commences, et trois autres se jouent avec le même bois et le même lancer.
+
+Baseball Kubb. Du kubb en manches : six bâtons, trois prises, et chaque kubb de la ligne de fond vaut un point. Le roi en vaut un de plus. Joue de six à neuf manches au Stade.
+
+Speed Kubb. Personne n’attend son tour. Fais la course au roi dans King Race, ou sois le dernier en jeu dans Kubb 99, où chaque kubb que tu renverses s’envole chez un rival.
+
+Power Kubb. Tes lancers te donnent de la puissance. Dépense-la pour huit coups spéciaux, comme un bâton deux fois plus long, un rocher sur le chemin de l’adversaire ou un bâton qui explose là où il s’arrête. Ce jeu est nouveau : les coups et les prix peuvent encore changer.
+
+Tu as déjà joué ? Les quatre jeux sont ouverts. Tu débutes ? Termine une partie de Kubb et les autres s’ouvrent.
+
+Un tout nouveau lancer. Une main balance le bâton. Touche LANCER, touche PUISSANCE aux bandes blanches, touche LÂCHER à la bande dorée. C’est pareil dans tous les jeux.
+
+Apprends à jouer. Un nouveau tutoriel t’apprend le lancer : le bras t’attend à chaque repère, puis tu fais le même lancer pour de vrai. Il est dans Entraînement quand tu veux le refaire.
+
+Sept langues. Le jeu parle maintenant suédois, allemand, espagnol, danois, français et néerlandais, en plus de l’anglais. Il suit la langue de ton appareil, ou choisis dans Réglages.
+
+18 nouvelles émotes et 26 nouveaux badges. Troisième prise, point de la victoire, gonflé à bloc, faux départ : il y en a pour chaque grand moment des nouveaux jeux. Chaque jeu rapporte des jetons à dépenser pour les émotes.
+
+Un seul compte pour tout. Connecte-toi par e-mail ou avec Apple, et ton joueur, tes jetons, tes émotes et tes badges sont les mêmes dans tous les jeux et sur tous tes appareils.
+
+L’Apple TV est maintenant le terrain de toute la pièce. Scanne son code et lance depuis ton téléphone.
 
 Tu joues avec des amis ? Tout le monde a besoin de la nouvelle version, ou d’un navigateur.
 
