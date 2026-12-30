@@ -752,6 +752,11 @@ import KubbEngine
         let waits = afterJoin
         afterJoin.removeAll()
         for wait in waits { wait.resume() }
+      } else if rateTimer == nil {
+        // whatever is still unanswered goes again, as after a join: its answer may be what was
+        // lost, and the next one waits for it (told of the rate, the timer does it)
+        for i in outbox.indices where !outbox[i].held { outbox[i].sent = false }
+        flushActs()
       }
     case "member":
       if let host = msg["host"]?.string { self.host = host }
@@ -1107,6 +1112,14 @@ import KubbEngine
       enqueue(outbox[i].frame)
     }
   }
+  /// These at once, in order, not waiting for the one before: for leaving, when there is no later turn.
+  private func sendNow(_ which: (PendingAct) -> Bool) {
+    guard joined else { return }
+    for i in outbox.indices where which(outbox[i]) {
+      outbox[i].sent = true
+      enqueue(outbox[i].frame)
+    }
+  }
   private func settled(_ id: String) {
     outbox.removeAll { $0.id == id }
     flushActs()
@@ -1265,16 +1278,15 @@ import KubbEngine
 
   /// Off the pitch for good: `leave`, then the socket closed.
   public func leave() async {
-    // the pitch dropped messages for their rate a moment ago: what it dropped goes again first
-    if joined, let rateTimer, outbox.contains(where: { !$0.held }) { await rateTimer.value }
-    // a throw waiting for the answer to the one before it has no later turn: they are sent
-    // now, in order, and the pitch takes them in that order before the leave
-    if joined {
-      for i in outbox.indices where !outbox[i].sent {
-        outbox[i].sent = true
-        enqueue(outbox[i].frame)
-      }
+    // Actions nobody answered yet: the pitch may have dropped them for their rate, and its word of
+    // that may still be on its way. The line stays until each is answered, a moment at the most;
+    // what is not by then goes once more, in order.
+    // one waiting for the answer to the one before it has no later turn (told of the rate, all wait)
+    if rateTimer == nil { sendNow { !$0.sent } }
+    for _ in 0..<50 where joined && outbox.contains(where: { !$0.held }) {
+      try? await clock.sleep(for: timing.rateRetry / 50)
     }
+    sendNow { !$0.held }
     _ = send("leave")
     await sendTail?.value
     close()

@@ -481,6 +481,24 @@ func fastTiming() -> PitchClient.Timing {
     ])
   }
 
+  /// An action whose answer was lost goes again once the whole match has come, as after a join.
+  @Test func anUnansweredActionGoesAgainAfterTheWholeMatch() async throws {
+    let fake = FakePitch()
+    let pitch = try makeClient(fake.factory)
+    defer { pitch.close() }
+    pitch.connect()
+    try await pitch.ready()
+    fake.match = .init(n: 1, meta: JSONText("{}"), h0: "h0", at: 0, h: "h0", snap: "s0")
+    fake.links[0].deaf = true
+    pitch.act(id: "act-one-1", n: 1, seq: 1, a: JSONText(#"{"type":"x"}"#), h: "h1", snap: "s1", over: false)
+    try await eventually { fake.match?.acts.count == 1 }
+    fake.links[0].deaf = false
+    #expect(pitch.outbox.count == 1)
+    pitch.resync()
+    try await eventually { pitch.outbox.isEmpty }
+    #expect(fake.match?.acts.count == 1)
+  }
+
   /// A refused action takes every later pending one with it: each follows the refused one.
   @Test func aRefusalDropsThatActionAndEveryLaterOne() async throws {
     var sockets: [MockTransport] = []
