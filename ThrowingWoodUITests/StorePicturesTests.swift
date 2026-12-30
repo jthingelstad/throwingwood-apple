@@ -31,6 +31,9 @@ import XCTest
     throw XCTSkip("the app has no folder here yet")
   }
 
+  private var language = "en"
+  private static let locales = ["en": "en_US", "sv": "sv_SE", "de": "de_DE", "es": "es_ES", "da": "da_DK", "fr": "fr_FR", "nl": "nl_NL"]
+
   private func launch(_ scene: String? = nil, as file: String = "solo-match", _ extra: [String: String] = [:]) throws -> XCUIApplication {
     let app = XCUIApplication()
     app.terminate()
@@ -43,7 +46,7 @@ import XCTest
       try FileManager.default.copyItem(at: scenes.appending(path: scene + ".json"), to: place)
     }
     app.launchArguments = ["-pitch.finishedGame", "YES", "-pitch.handTaught", "YES", "-pitch.throwsMade", "9",
-                           "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+                           "-AppleLanguages", "(\(language))", "-AppleLocale", Self.locales[language] ?? "en_US"]
     app.launchEnvironment = ["SOCIAL": "accounts", "API_DEV_PORT": "1", "PITCH_DEV_PORT": "1", "REELS_DEV_PORT": "1"]
       .merging(extra) { $1 }
     app.launch()
@@ -80,6 +83,29 @@ import XCTest
     take(name + "-power", 4)
     at.tap()
     take(name + "-release", 2)
+  }
+
+  /// The same screens in every language the game speaks.
+  func testLanguages() throws {
+    try ready()
+    for code in ["en", "sv", "de", "es", "da", "fr", "nl"] {
+      language = code
+      let home = try launch()
+      HomeAccountChipTests.pastTheOpening(home)
+      XCTAssertTrue(control(home, "modes-now").waitForExistence(timeout: 20))
+      HomeModesTests.list(home, "kubb").tap()
+      Thread.sleep(forTimeInterval: 1)
+      take("\(code)-home")
+      _ = HomeModesTests.list(home, "kubb")
+      Thread.sleep(forTimeInterval: 1)
+      take("\(code)-modes")
+      handThrow(try mode("baseball", "baseball", "baseball"), "hand.board", "\(code)-baseball")
+      handThrow(try mode("many", "many", "speed"), "hand.board", "\(code)-many")
+      let power = try mode("power", "power", "power")
+      tap(power, "hand.shop")
+      Thread.sleep(forTimeInterval: 0.8)
+      take("\(code)-shop")
+    }
   }
 
   func testPark() throws {
