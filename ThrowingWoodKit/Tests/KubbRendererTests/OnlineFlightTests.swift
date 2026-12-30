@@ -347,17 +347,18 @@ private func quick() -> PitchClient.Timing {
     let fake = FakePitch()
     // long enough for the throw to be made and dropped before it is over
     var timing = quick()
-    timing.rateRetry = .milliseconds(1500)
+    timing.rateRetry = .milliseconds(3000)
     let (host, online) = try await phonesTurn(on: fake, timing: timing)
     defer {
       host.close()
       online.close()
     }
     let before = host.sequence
+    // worked out first: on a busy Mac that alone can outlast the wait
+    let act = try #require(try honestThrow(online.controller))
     fake.links(of: online.pitch.you).last?.push(.object([("t", .string("error")), ("code", .string("rate"))]))
     try await Task.sleep(for: .milliseconds(2))
     fake.dropsActs = 1
-    let act = try #require(try honestThrow(online.controller))
     #expect(try await online.controller.take(act))
     try await soon { host.sequence == before + 1 && online.controller.outstanding.isEmpty }
     #expect(fake.dropsActs == 0)

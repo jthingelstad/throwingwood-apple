@@ -16,9 +16,10 @@ import Testing
     weak var pitch: MetalPitch?
     try autoreleasepool {
       let made = Owner()
-      made.pitch = try #require(MetalPitch(made))
-      made.pitch?.draw(size: CGSize(width: 64, height: 64), scale: 1) { _ in }
-      (layer, pitch) = (made, made.pitch)
+      let drawn: MetalPitch = try #require(MetalPitch(made))
+      made.pitch = drawn
+      drawn.draw(size: CGSize(width: 64, height: 64), scale: 1) { _ in }
+      (layer, pitch) = (made, drawn)
     }
     for _ in 0..<500 where layer != nil || pitch != nil { try await Task.sleep(for: .milliseconds(2)) }
     #expect(layer == nil && pitch == nil)
