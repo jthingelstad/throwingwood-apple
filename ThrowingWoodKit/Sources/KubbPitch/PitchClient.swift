@@ -872,9 +872,10 @@ import KubbEngine
         finish(&starts, id, .failure(error))
         finish(&moving, id, .failure(error))
         if error.re == "act" { outbox.removeAll { $0.id == id } }
-      } else if error.code == "rate", error.re == nil, resyncing || outbox.contains(where: { $0.sent && !$0.held }) {
+      } else if error.code == "rate", error.re == nil {
         // the pitch dropped messages for their rate and says not which: what is unanswered goes
-        // again (one it holds is answered `dup`), as the web's `rateLimited` does
+        // again (one it holds is answered `dup`), as the web's `rateLimited` does. It says so once
+        // for all it drops in a row, so an action made after this word may be dropped unsaid.
         sendAgainSoon(all: true)
       }
     default: break
