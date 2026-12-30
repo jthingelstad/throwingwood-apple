@@ -126,10 +126,9 @@ extension RaceScore {
     guard id != me, let lane = lanes[id] else { return gameText("You") }
     return lane.cpu ? gameText("Bot \(tag(id))") : lane.name
   }
-  /// The people of a race of more than two with one name, told apart in the order of their lanes, as its lobby
+  /// The people of a race with one name, told apart in the order of their lanes, as its lobby
   /// does: "Lucky Larch" and "Lucky Larch II" (the web's many-view.js `tellApart`).
   func toldApart() -> RaceScore {
-    guard led else { return self }
     var race = self
     let people = lanes.filter { !$0.value.cpu && !$0.value.name.isEmpty }.map { (id: $0.key, name: $0.value.name) }.sorted { $0.id < $1.id }
     for (id, name) in Names.apart(people) { race.lanes[id]?.name = name }

@@ -230,6 +230,10 @@ import KubbEngine
   private var joined = false
   private var resyncing = false
   private var attempt = 0
+  /// When this connection joined.
+  private var joinedAt = 0
+  /// Off the pitch as soon as what was thrown is there (`leave`).
+  private var leaving = false
   private var sequence = 0
   private var reader: Task<Void, Never>?
   private var retry: Task<Void, Never>?
@@ -520,6 +524,9 @@ import KubbEngine
     reader?.cancel()
     joinTimer?.cancel()
     pinger?.cancel()
+    // One that joins and is dropped at once, again and again, waits longer each time: only a
+    // connection that held for as long as the longest wait starts the waits anew.
+    if joined, .milliseconds(clock.ms - joinedAt) >= timing.retryMax { attempt = 0 }
     joined = false
     resyncing = false
     for id in Array(sets.keys) {
@@ -680,7 +687,7 @@ import KubbEngine
     case "joined", "state":
       if t == "joined" {
         joinTimer?.cancel()
-        attempt = 0
+        joinedAt = clock.ms
         cardAsks = 0
         limits = msg["limits"]
         paymentMade = msg["made"]?.int.flatMap { $0 > 0 ? $0 : nil }
@@ -804,6 +811,8 @@ import KubbEngine
       takeLog(msg)
       return
     case "refused":
+      // behind one that was dropped: they go again together, in order (`leave`)
+      if leaving, msg["why"]?.string == "seq" { return }
       // this one and every later one of this member's: each follows the refused one
       if let id = msg["id"]?.string, let i = outbox.firstIndex(where: { $0.id == id }) {
         if outbox[i].race { outbox.remove(at: i) } else { outbox.removeSubrange(i...) }
@@ -1282,6 +1291,7 @@ import KubbEngine
     // that may still be on its way. The line stays until each is answered, a moment at the most;
     // what is not by then goes once more, in order.
     // one waiting for the answer to the one before it has no later turn (told of the rate, all wait)
+    leaving = true
     if rateTimer == nil { sendNow { !$0.sent } }
     for _ in 0..<50 where joined && outbox.contains(where: { !$0.held }) {
       try? await clock.sleep(for: timing.rateRetry / 50)

@@ -144,6 +144,49 @@ import Testing
     }
   }
 
+  /// A race, a game of turns and a race again on one pitch: the last is another race to the
+  /// screen, which takes it whole.
+  @Test func aRaceAfterAGameOfTurnsIsANewOne() async throws {
+    let fake = FakePitch(code: "abcdefghjk")
+    let race = JSONText(#"{"variant":"speed","game":"many","settings":{"scene":"\#(PitchClient.modeScenes["speed"]!)"}}"#)
+    fake.doc = race
+    fake.v = 1
+    var timing = PitchClient.Timing()
+    timing.answer = .seconds(900)
+    let engines = try EngineShelf(appVersion: "0.0-test")
+    let a = try PitchController(
+      pitch: try PitchClient(
+        url: URL(string: "ws://127.0.0.1:1")!, pitch: fake.code, appVersion: "0.0-test", playsAny: true, timing: timing,
+        identities: Seats(), factory: fake.factory),
+      engines: engines)
+    a.raceEngine = engines.newest
+    a.pitch.speaksCards = true
+    a.connect()
+    defer { a.close() }
+    try await a.pitch.ready()
+    func tell(_ doc: JSONText) {
+      fake.v += 1
+      fake.s += 1
+      fake.links.last?.push(.object([
+        ("t", .string("doc")), ("v", .int(fake.v)), ("by", .string("Another_Member")), ("doc", .raw(doc)), ("s", .int(fake.s)), ("ts", .int(fake.now)),
+      ]))
+    }
+    try await play([]) { a.lanes != nil }
+    var last = -1
+    for seed in [7, 8] {
+      try await a.joinTeam("A")
+      #expect(try await a.start(seed: seed, at: JSONText(#"{"year":2026,"month":12,"day":29,"hour":12,"min":0,"utcOffset":-360}"#)))
+      try await play([]) { a.lanes?.n != nil }
+      let now = try #require(a.lanes?.generation)
+      #expect(now > last)
+      last = now
+      tell(JSONText(#"{"variant":"power","settings":{"scene":"\#(PitchClient.modeScenes["power"]!)"}}"#))
+      try await play([]) { a.lanes == nil }
+      tell(race)
+      try await play([]) { a.lanes != nil }
+    }
+  }
+
   @Test func threePeopleAndADisplay() async throws {
     let fake = FakePitch(code: "abcdefghjk")
     fake.doc = JSONText(#"{"variant":"speed","game":"many","settings":{"scene":"\#(PitchClient.modeScenes["speed"]!)"}}"#)
