@@ -2,8 +2,8 @@
 
 ## 4.0: one engine alone
 
-**The app carries one engine and nothing else, 4.3.4 since app 4.3.4** (Jamie, 2026-12-26, of 3.3 and 3.2: "Drop
-both, then upload"; `./tw played` counts what they were used for): `TAG=v4.3.4`,
+**The app carries one engine and nothing else, 4.3.5 since app 4.3.5** (Jamie, 2026-12-26, of 3.3 and 3.2: "Drop
+both, then upload"; `./tw played` counts what they were used for): `TAG=v4.3.5`,
 `OLDER=()`, `DEVELOPMENT=` empty. Every solo match, practice and pitch plays on it, and
 `EngineCatalog.bundled` is the only catalog, in the app and in the tests.
 
@@ -105,6 +105,7 @@ holds), which adds best of N on a pitch (1.13.1, not yet offered by the app), th
 | --- | --- | --- |
 | 4.1.8 | 4.1.0's, 35 matches | Every match since app 4.0: Kubb, the additional games, practice and pitches. Teammates take turns throwing kubbs in (4.1.7); the physics in C (4.1.8). kubb-engine CHANGELOG and docs/CLIENTS.md 4.0.0 on. |
 | 4.3.4 | 4.3.0's | App 4.3.4: twelve players in every mode, the throw to go on one count, matches the pitch server plays, Kubb 99's kubbs landing between throws. |
+| 4.3.5 | 4.3.0's | App 4.3.5: the C recovers a crowded throw as the Lua does. |
 | 3.3.4 | 3.3.0's and one of 3.3.3's, 35 matches / 1,251 actions (two with Kubb Stacking on; 3.3.1 to 3.3.4 are hash-neutral patches, 3.3.3 adds a match that takes the baseline from one end, and 3.3.4 keeps a judged kubb where it can be raised, which stopped a match before) | Retired in app 4.0. App 3.3's new matches: solo, practice, watch and a pitch whose players all carry 3.3. Kubb Stacking, a match option, off by default (`newMatch { stacking }`, the pitch document's top-level `stacking`; the app offers no switch yet); a drill's circle is where the kubb lands (`aim.landing`), so drills throw differently and their hashes moved; batons throw as on 3.2. kubb-engine CHANGELOG and docs/CLIENTS.md 3.3.0. |
 | 3.2.2 | 3.2.0's, 32 matches / 1,150 actions (a hash-neutral patch keeps 3.2.0's corpus) | Retired in app 4.0. The older engine of app 3.3 (`OLDER`): a pitch with a 3.2-only player (the App Store's 3.2.0, Android Preview 3), and a kept solo match, replay or watched pitch made on 3.2. 3.2.2: 3.3.4's raise fix. 3.2.1: the bots' emotes (`banter`). App 3.2 carried 3.2 alone, at 3.2.0 and then 3.2.1. 3.2.0: ARC sets the launch angle; a person's release is EARLY, ON TIME or LATE; the stance steps in by half a metre when a piece blocks; rounded pieces (`pieceGeometry`); the close drive is 1 m short, level in the hand. kubb-engine CHANGELOG and docs/CLIENTS.md 3.2.0. |
 | 3.1.0 | 32 matches / 1,159 actions | Retired in app 3.2. TestFlight 3.1's new matches; the close drive used the existing timed swing. |
@@ -215,7 +216,7 @@ they add: `pitchCall`, `newestCall`, PitchNaming's `call` and the controller's `
 lists of reducers) are `pitch.*`, Names' `call` is `names.*`, the
 session's `read`, `replan`, `practiceDo` and `openMatch` are the session's) and checks each
 against every carried engine's `calls`. An engine with no `calls` (before 3.3.1) is skipped
-with a note, and at least one carried engine must list them (4.3.4 does). A name that is not a literal or a choice of two must be one of the known
+with a note, and at least one carried engine must list them (4.3.5 does). A name that is not a literal or a choice of two must be one of the known
 forwarders, so a new computed name fails until the script reads its callers.
 It runs in CI's checks job and in `scripts/local-check.sh`; its
 tests are `python3 scripts/test_engine_calls.py`.
