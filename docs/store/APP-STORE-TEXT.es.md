@@ -66,7 +66,7 @@ Los nombres se forman con las palabras del juego, o los escribe un jugador con s
 
 ### What's New in 4.3.4
 
-4,000 · 1,563 now · Agent's translation
+4,000 · 3,399 now · Agent's translation
 
 Más fluido, más rápido y con menos gasto de batería.
 
@@ -85,6 +85,28 @@ Tu propio Patio. Inicia sesión y tendrás un campo con tu nombre, donde tus ami
 Kubb 99 da más fichas, y cuanto mejor sea tu puesto final, más recibes.
 
 Ahora necesitas una cuenta gratuita para crear un campo. Tus amigos pueden seguir uniéndose sin cuenta.
+
+¡Ahora son cuatro juegos! Kubb sigue siendo donde empiezas, y otros tres usan la misma madera y el mismo lanzamiento.
+
+Baseball Kubb. Kubb por entradas: seis palos, tres strikes, y cada kubb de base es una carrera. El rey es una más. Juega de seis a nueve entradas en el Estadio.
+
+Speed Kubb. Nadie espera su turno. Compite por llegar al rey en King Race, o sé el último en pie en Kubb 99, donde cada kubb que derribas vuela hacia un rival.
+
+Power Kubb. Tus lanzamientos ganan potencia. Úsala en ocho jugadas, como un palo el doble de largo, una roca en el camino del rival o un palo que estalla donde se detiene. Es nuevo, así que las jugadas y los precios aún pueden cambiar.
+
+¿Ya habías jugado? Los cuatro están abiertos. ¿Es tu primera vez? Termina una partida de Kubb y se abren los demás.
+
+Un lanzamiento totalmente nuevo. Una mano balancea el palo. Toca LANZAR, toca POTENCIA en las franjas blancas y toca SOLTAR en la franja dorada. Funciona igual en todos los juegos.
+
+Aprende a jugar. Un nuevo tutorial te enseña a lanzar: el movimiento te espera en cada franja y luego haces el mismo lanzamiento de verdad. Está en Práctica siempre que quieras repetirlo.
+
+Siete idiomas. El juego ahora habla sueco, alemán, español, danés, francés y neerlandés, además de inglés. Sigue el idioma de tu dispositivo, o elígelo en Ajustes.
+
+18 gestos nuevos y 26 insignias nuevas. Tercer strike, carrera de la victoria, sobrecargado, salida en falso: hay uno para cada gran momento de los juegos nuevos. Todos los juegos dan fichas para conseguirlos.
+
+Una sola cuenta para todo. Inicia sesión con tu correo electrónico o con Apple, y tu jugador, tus fichas, tus gestos y tus insignias son los mismos en todos los juegos y en todos tus dispositivos.
+
+El Apple TV ahora es el campo para toda la sala. Escanea su código y lanza desde tu teléfono.
 
 ¿Juegas con amigos? Todos necesitan la nueva versión, o un navegador.
 
