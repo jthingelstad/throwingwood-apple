@@ -60,7 +60,9 @@ private func quick() -> PitchClient.Timing {
   }
 
   /// A match on `fake` at the phone's turn to throw.
-  private func phonesTurn(on fake: FakePitch, timing: PitchClient.Timing = quick()) async throws -> (host: PitchController, online: OnlinePitch) {
+  private func phonesTurn(
+    on fake: FakePitch, timing: PitchClient.Timing = quick(), clock: any KitClock = SystemClock()
+  ) async throws -> (host: PitchController, online: OnlinePitch) {
     let host = try PitchController(
       pitch: PitchClient(
         url: URL(string: "ws://127.0.0.1:1")!, pitch: fake.code, appVersion: "0.0-test",
@@ -74,7 +76,7 @@ private func quick() -> PitchClient.Timing {
     let online = try OnlinePitch(
       url: URL(string: "ws://127.0.0.1:1")!, link: try #require(PitchLink(fake.code)), create: false,
       name: "Brave Birch", appVersion: "0.0-test", store: FlightID("Phone_Member"), timing: timing,
-      defaults: UserDefaults(suiteName: "flight-\(UUID().uuidString)")!, factory: fake.factory)
+      defaults: UserDefaults(suiteName: "flight-\(UUID().uuidString)")!, factory: fake.factory, clock: clock)
     // a small budget: the phone's throw is surely still being computed a frame after it
     online.board.sliceBudgetMs = 0.2
     online.controller.sliceBudgetMs = 0.2
@@ -104,6 +106,16 @@ private func quick() -> PitchClient.Timing {
     }
     try #require(online.board.canAim && online.controller.mayAct, "the phone's turn")
     return (host, online)
+  }
+
+  /// The phone's throw, made and sent before this returns: a slice a frame it would take
+  /// half a minute at that budget, with nobody drawing.
+  private func throwNow(_ online: OnlinePitch) throws {
+    let act = try #require(try honestThrow(online.controller))
+    var taken = false
+    online.controller.submit(act) { taken = (try? $0.get()) == true }
+    online.controller.finishFlight()
+    #expect(taken)
   }
 
   /// The line drops and comes back while the phone may throw: the board is as it was, and
@@ -336,8 +348,7 @@ private func quick() -> PitchClient.Timing {
     }
     let before = host.sequence
     fake.ratesActs = 1
-    let act = try #require(try honestThrow(online.controller))
-    #expect(try await online.controller.take(act))
+    try throwNow(online)
     try await soon { host.sequence == before + 1 && online.controller.outstanding.isEmpty }
     #expect(fake.ratesActs == 0 && online.pitch.status == .open)
   }
@@ -345,23 +356,36 @@ private func quick() -> PitchClient.Timing {
   /// The pitch says so once for all it drops in a row: the aims before the throw took the word.
   @Test func aThrowDroppedAfterTheWordAboutTheRateGoesAgain() async throws {
     let fake = FakePitch()
-    // long enough for the throw to be made and dropped before it is over
-    var timing = quick()
-    timing.rateRetry = .milliseconds(3000)
-    let (host, online) = try await phonesTurn(on: fake, timing: timing)
+    // its wait ends when the test says, however long the throw takes to make
+    let clock = ManualClock()
+    let (host, online) = try await phonesTurn(on: fake, clock: clock)
     defer {
       host.close()
       online.close()
     }
     let before = host.sequence
-    // worked out first: on a busy Mac that alone can outlast the wait
-    let act = try #require(try honestThrow(online.controller))
+    let sleeping = clock.sleeping
     fake.links(of: online.pitch.you).last?.push(.object([("t", .string("error")), ("code", .string("rate"))]))
-    try await Task.sleep(for: .milliseconds(2))
+    await clock.sleepers(sleeping + 1)
     fake.dropsActs = 1
-    #expect(try await online.controller.take(act))
+    try throwNow(online)
+    try await soon { fake.dropsActs == 0 }
+    #expect(host.sequence == before)
+    await clock.advance(by: quick().rateRetry)
     try await soon { host.sequence == before + 1 && online.controller.outstanding.isEmpty }
-    #expect(fake.dropsActs == 0)
+  }
+
+  /// HOME before the word that the pitch dropped the throw: it goes again first.
+  @Test func leavingAThrowNobodyAnsweredStillSendsIt() async throws {
+    let fake = FakePitch()
+    let (host, online) = try await phonesTurn(on: fake)
+    defer { host.close() }
+    let before = host.sequence
+    fake.dropsActs = 1
+    try throwNow(online)
+    try await soon { fake.dropsActs == 0 }
+    await online.leave()
+    try await soon { host.sequence == before + 1 }
   }
 
   /// HOME with two throws made and the first not yet answered: both are on the pitch.
@@ -372,8 +396,7 @@ private func quick() -> PitchClient.Timing {
     let before = host.sequence
     fake.links(of: online.pitch.you).last?.deaf = true
     for _ in 0..<2 {
-      let act = try #require(try honestThrow(online.controller))
-      #expect(try await online.controller.take(act))
+      try throwNow(online)
     }
     #expect(online.pitch.outbox.count == 2)
     await online.leave()
@@ -390,8 +413,7 @@ private func quick() -> PitchClient.Timing {
     defer { host.close() }
     let before = host.sequence
     fake.ratesActs = 1
-    let act = try #require(try honestThrow(online.controller))
-    online.controller.submit(act) { _ in }
+    try throwNow(online)
     try await soon { fake.ratesActs == 0 }
     try await Task.sleep(for: .milliseconds(50))
     #expect(online.pitch.outbox.count == 1)
