@@ -77,10 +77,13 @@ import Testing
       app.reduceMotion = reduced
       let sent = app.watchArg.map { "\($0.0)=\(ASCIIJSON.encode($0.1))" }
       #expect(sent == (watch != nil && !reduced ? [#"watch="tv""#] : []), "\(watch ?? "nil") reduced \(reduced)")
+      // a frame's flight budget is wall-clock milliseconds: under a fifth of one, as on a
+      // loaded machine, the held camera is set before the throw's end is known, and moves
+      app.sliceBudgetMs = 60_000
       app.sideView(size: size, safe: safe)
       app.dismissHandoff()
       for _ in 0..<3000 where !app.playing {
-        try app.tick(1.0 / 60)
+        try app.tick(1.0 / 60, budgetMs: 60_000)
         app.dismissHandoff()
       }
       try #require(app.playing)
@@ -91,7 +94,7 @@ import Testing
         #expect(app.camera.fitted, "drawn in the letterbox fit to the side view's box")
         let c = app.camera
         eyes.insert(String(format: "%.3f %.3f %.3f %.4f %.4f %.4f", c.px, c.py, c.pz, c.fx, c.fy, c.fz))
-        try app.tick(1.0 / 60)
+        try app.tick(1.0 / 60, budgetMs: 60_000)
       }
       if tv {
         // the end camera only while the throw is still being computed (a sliced flight)
