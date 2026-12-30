@@ -492,8 +492,11 @@ struct RaceHeader: View {
     /// beside the rail; the menu's button leaves the header's own room off to one side.
     private var shift: CGFloat {
       guard centred, !whole, let mid else { return 0 }
-      let rail = race.many == nil || !WideLayout.isWide(page) ? 0 : page.width - MatchLook.fitRoom(size: page, safe: ScreenInsets(), side: .right).upperBound
-      return (page.width - rail) / 2 - mid
+      return over / 2 - mid
+    }
+    /// How much of the page is the pitch's: all of it, but for Kubb 99's rail on a computer's.
+    private var over: CGFloat {
+      race.many == nil || !WideLayout.isWide(page) ? page.width : MatchLook.fitRoom(size: page, safe: ScreenInsets(), side: .right).upperBound
     }
     private var s: Sizes { Sizes.of(page).with(rivals: race.many == nil ? 0 : race.lanes.count - (own == nil ? 0 : 1)) }
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
@@ -663,6 +666,8 @@ struct RaceHeader: View {
           // a watcher's stand in the lanes' order, people first: a list to find somebody in
           ForEach(own.map(race.byTrouble) ?? race.inOrder, id: \.self) { tile($0, now) }
         }
+        // twelve named tiles are wider than a small window: they share what the pitch has
+        .frame(maxWidth: watching && own == nil && centred && !whole && page.width > 0 ? over - 8 : nil)
         if watching {
           InkWord(text: race.manyName(side, me: own), size: (s.middle ? 26 : 20) * scale, edge: 2)
             .accessibilityIdentifier("many-watched")
@@ -717,7 +722,6 @@ struct RaceHeader: View {
             .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 2).padding(.bottom, 2)
         }
       }
-      // twelve named tiles are wider than a small window: they share what there is
       .frame(minWidth: named ? 0 : s.tile * scale, idealWidth: (named ? words.width : s.tile) * scale, maxWidth: (named ? words.width : s.tile) * scale)
       .background(atMe ? raceBehind : raceSlate)
       .overlay {
