@@ -123,6 +123,10 @@ App Store Connect processing separately. Submitting for review is a separate ste
 - **An App Store build needs `--external` on every platform.** Apple TV and Vision Pro 564
   were uploaded without it, came back `INTERNAL_ONLY` and could not be put on a version,
   hence 565.
+- **TestFlight 4.3.5 build 1117 (2026-12-30)**: iPhone and iPad, Apple TV and the Mac, all from
+  `c8394e6e` (engine 4.3.5 alone) with `--external`, after one full release suite. Added to the
+  Beta group and sent to Beta App Review 2026-12-30. Online play holds up better on a bad line, and
+  a closed pitch gives its memory back.
 - **TestFlight 4.3.4 build 1102 (2026-12-29)**: iPhone and iPad, Apple TV and the Mac, all from
   `f848ca8b` (engine 4.3.4 alone), after one full release suite (Apple TV: 34 passed, 6 skipped).
   In the Internal group only. It adds
