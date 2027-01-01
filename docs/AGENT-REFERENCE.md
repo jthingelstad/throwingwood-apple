@@ -93,7 +93,8 @@ review steps.
   with `ui-tests` successful on its last commit**; CI's `changes` job prints a notice when
   one is needed, and `test` does not wait for it. A new commit or a rebase needs a new
   record. The slow net is `nightly.yml`: every iPhone UI test and the TV's start screen on
-  `main`, once a night if `main` moved, blocking nothing. The release suite runs them all.
+  `main`, once a night if `main` moved, blocking nothing, on three hosted Macs at once (the
+  iPhone's in two halves). The release suite runs them all.
 - How CI chooses what to run: the planner (`scripts/ci.py`) reads its lists from the test files. A suite's
   `@Suite(.tags(...))` (each test target's `CITags.swift`): `everyChange` runs on every
   kit change, `fullMatch` plays whole matches. A

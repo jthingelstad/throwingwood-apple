@@ -207,7 +207,11 @@ for name in ("PitchRenderer", "HandGame", "BrandNew"):
 assert plan(["ThrowingWoodKit/Sources/KubbRenderer/BaseballCards.swift"])["ui"] == ["BaseballLookTests"]
 assert plan(["ThrowingWoodKit/Sources/KubbPitch/Emotes.swift"])["ui"] == []
 nightly = Path(".github/workflows/nightly.yml").read_text()
-assert 'ui-lane.sh iOS "$RUNNER_TEMP/iOS"\n' in nightly and "pull_request" not in nightly
+assert 'ui-lane.sh "$TARGET" "$RUNNER_TEMP/screens" "${tests[@]}"\n' in nightly and "pull_request" not in nightly
+# The iPhone's two halves are one list, run by one and skipped by the other: every suite once.
+modes = re.search(r"^      MODES: (.+)$", nightly, re.M)[1].split()
+assert modes and all(Path(f"ThrowingWoodUITests/{suite}.swift").is_file() for suite in modes), modes
+assert [nightly.count(f"target: iOS, how: {how}-testing}}") for how in ("only", "skip")] == [1, 1]
 
 # The record goes on the tested commit: success only when every lane passed.
 import ui_record
