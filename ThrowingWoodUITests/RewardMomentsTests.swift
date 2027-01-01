@@ -138,9 +138,11 @@ import XCTest
     XCTAssertTrue(pill.appears(within: 10))
     XCTAssertTrue(pill.label.contains("100"), pill.label)
     losePower(app)
-    let paid = any(app, "hand.paid")
-    let twenty = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '+20 chips'"), object: paid)
-    XCTAssertEqual(XCTWaiter.wait(for: [twenty], timeout: 20), .completed, "paid, on the end card")
+    // It says "Counting your chips…" first. Look for the line with its words: a predicate on the
+    // line's label that fails once can leave XCTest 20 seconds from its next look.
+    let paid = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "identifier == 'hand.paid' AND label == '+20 chips'")).firstMatch
+    XCTAssertTrue(paid.appears(within: 20), "paid, on the end card")
     // the badges' row under it, each with its level
     let badges = any(app, "hand.badges")
     XCTAssertTrue(badges.appears(within: 5), "the new badge levels")
