@@ -109,11 +109,15 @@ import XCTest
       else { Thread.sleep(forTimeInterval: 0.5) }
     }
     XCTAssertGreaterThan(thrown, 0)
-    while Date() < end, !control("hand.board").exists {
+    // The next throw, in a time of its own: three throws can take a hosted runner all 45 seconds,
+    // and until then Power's meter takes no press.
+    let next = Date().addingTimeInterval(60)
+    while Date() < next, !control("hand.board").exists {
       if control("hand.skipBot").exists { control("hand.skipBot").tap() }
       else if control("hand.batFirst").exists { control("hand.batFirst").tap() }
       Thread.sleep(forTimeInterval: 0.4)
     }
+    if mode == "power" { XCTAssertTrue(control("hand.board").exists, "the player's next throw") }
     picture("play")
     if mode == "power" {
       // The meter slides the tray of moves out beside it, over the pitch, and takes it back.

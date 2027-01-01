@@ -176,7 +176,11 @@ import XCTest
     XCTAssertTrue(app.staticTexts["A PIN is four numbers. Or turn it off."].appears(within: 5))
     // letters are dropped and four is the most
     field.tap()
-    field.typeText("7x19")
+    // In two goes: the card takes the letter out a moment after it lands, and on a slow
+    // runner what is typed in that moment is lost. The number pad has no letters.
+    field.typeText("7x")
+    XCTAssertTrue(eventually { field.value as? String == "3 numbers typed" })
+    field.typeText("19")
     XCTAssertTrue(eventually { field.value as? String == "4 numbers typed" })
     off.tap()
     XCTAssertTrue(eventually { !field.exists })
