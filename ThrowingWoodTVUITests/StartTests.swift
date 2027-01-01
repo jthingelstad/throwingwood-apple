@@ -111,9 +111,10 @@ final class StartTests: XCTestCase {
     XCTAssertTrue(startFocus(app), "Menu goes back")
   }
 
-  /// The TV's own pitch could not be made: the card says so and tries again.
+  /// The TV's own pitch could not be made: the card says so and tries again. Pitches are on
+  /// here by hand: they are off until versions.json was read, and nothing serves it to a test.
   @MainActor func testAFailedPitchTriesAgain() {
-    let app = started()
+    let app = started(["SOCIAL": "pitches"])
     XCTAssertTrue(startFocus(app))
     let again = app.buttons["no-code-again"]
     XCTAssertTrue(again.waitForExistence(timeout: 30))
@@ -155,7 +156,8 @@ final class StartTests: XCTestCase {
   /// Every service out of reach, on the Park.
   @MainActor private func started(_ env: [String: String] = [:], home: [String] = tvPitched) -> XCUIApplication {
     let app = tvApp()
-    app.launchArguments = home + ["-tv.scene", "day", "-AppleLanguages", "(en)"]
+    // no versions.json, whatever the simulator kept: on GitHub it is a new one every night
+    app.launchArguments = home + ["-update.versions", "none", "-tv.scene", "day", "-AppleLanguages", "(en)"]
     for service in ["PITCH_DEV_PORT", "API_DEV_PORT", "REELS_DEV_PORT"] { app.launchEnvironment[service] = "1" }
     app.launchEnvironment["TV_PITCH_PROBE"] = "1"
     app.launchEnvironment.merge(env) { $1 }

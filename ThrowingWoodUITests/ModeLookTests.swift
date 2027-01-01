@@ -116,14 +116,19 @@ import XCTest
     }
     picture("play")
     if mode == "power" {
-      // the meter slides the tray of moves out beside it, over the pitch, and takes it back
-      tap("hand.shop")
+      // The meter slides the tray of moves out beside it, over the pitch, and takes it back.
+      // Pressed at its middle, as a finger does: iOS 26 says it is not hittable, and it works.
+      func press() {
+        XCTAssertTrue(control("hand.shop").waitForExistence(timeout: 12))
+        control("hand.shop").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+      }
+      press()
       XCTAssertTrue(control("hand.tray").waitForExistence(timeout: 5))
       XCTAssertTrue(control("hand.buy.bomb").exists)
       XCTAssertFalse(control("hand.buy.bomb").isEnabled)
       Thread.sleep(forTimeInterval: 0.6)
       picture("tray")
-      tap("hand.shop")
+      press()
       XCTAssertTrue(control("hand.tray").waitForNonExistence(timeout: 5))
       XCTAssertTrue(control("hand.board").waitForExistence(timeout: 5))
     }

@@ -57,7 +57,8 @@ import XCTest
       picture("play-ball")
     }
     var words = 0, raised = Date.distantPast
-    XCTAssertTrue(until(turned ? 330 : 200) {
+    // a half took 240 seconds on a hosted runner (2026-12-31); this whole test takes 103 on ours
+    XCTAssertTrue(until(turned ? 600 : 420) {
       if control("hand.half").exists { return true }
       if control("hand.moment").exists { words += 1; picture("word\(words)") }
       else if control("hand.skipBot").exists { control("hand.skipBot").tap() }
