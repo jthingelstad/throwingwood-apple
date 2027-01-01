@@ -81,6 +81,13 @@ PY
 fi
 if [[ $workers == 1 ]]; then xcrun simctl bootstatus "$device" -b >/dev/null; fi
 wait 2>/dev/null || true
+# GitHub's simulator is new each run, and the first sound on one can take longer than the
+# 9 seconds after which Apple's audio code stops the app (BaseballLookTests, 2027-01-01). So
+# the player's own Sound setting is off there, for every app on it. Our Macs play with sound.
+# The TV has no such setting.
+if [[ ${CI:-} == true && $platform == iOS && $workers == 1 ]]; then
+  xcrun simctl spawn "$device" defaults write -g pitch.sound -bool NO
+fi
 
 # <name> [flags...]: one test-without-building pass, held to its result bundle. A failed
 # pass is counted, not fatal, so every pass runs; the lane fails at the end.
