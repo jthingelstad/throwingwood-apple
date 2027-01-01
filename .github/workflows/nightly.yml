@@ -2,7 +2,7 @@ name: nightly
 
 # A slow net under the screen tests a Mac of ours runs before each merge: every iPhone UI
 # test and the TV's start screen on main, once a night and only when main has moved. It
-# blocks nothing. At night, because it holds one of the account's five Macs for most of an
+# blocks nothing. At night, because it holds three of the account's five Macs for up to an
 # hour, which on every push to main the pull requests would wait for.
 on:
   schedule:
@@ -35,19 +35,46 @@ jobs:
           if [[ $GITHUB_EVENT_NAME == schedule && $last == "$GITHUB_SHA" ]]; then run=false; else run=true; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
+  # The iPhone's tests in two halves, each on its own Mac, and the TV's. All on one Mac went
+  # past its 90 minutes on four nights of six (2026-12-26 to 31).
   screens:
     needs: moved
     if: needs.moved.outputs.run == 'true'
+    name: screens (${{ matrix.part }})
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 60
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: iPhone modes, target: iOS, how: only-testing}
+          - {part: iPhone rest, target: iOS, how: skip-testing}
+          - {part: Apple TV start, target: tvOS}
+    env:
+      # About half of the time. One half runs these and the other skips them, so a new suite
+      # is in the second without being named.
+      MODES: ModeLookTests ProfileRowsTests DevelopmentGameTests ModeGamesTests BaseballLookTests
+      TARGET: ${{ matrix.target }}
+      HOW: ${{ matrix.how }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: iPhone UI tests
-        run: scripts/ui-lane.sh iOS "$RUNNER_TEMP/iOS"
-      - name: Apple TV start screen
-        if: always()
-        run: scripts/ui-lane.sh tvOS "$RUNNER_TEMP/tvOS" -only-testing:ThrowingWoodTVUITests/StartTests
+      - name: UI tests
+        run: |
+          tests=(-only-testing:ThrowingWoodTVUITests/StartTests)
+          if [[ $TARGET == iOS ]]; then
+            tests=()
+            for suite in $MODES; do tests+=("-$HOW:ThrowingWoodUITests/$suite"); done
+          fi
+          scripts/ui-lane.sh "$TARGET" "$RUNNER_TEMP/screens" "${tests[@]}"
+      # Its screenshots: a failure only these Macs show is a guess without them.
+      - name: Keep a failed run's results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/screens/*.xcresult
+          retention-days: 7
