@@ -195,7 +195,7 @@ import SwiftUI
   /// The kiosk pitch's connection is closed while another screen shows.
   @ObservationIgnored private var kioskSuspended = false
   @ObservationIgnored private var kioskLoop: Task<Void, Never>?
-  @ObservationIgnored private var asked = false
+  @ObservationIgnored private var asking: Task<Void, Never>?
   /// The first settings check has answered (or failed): until then no pitch is made, since
   /// the switches say whether there are any.
   @ObservationIgnored private var settled = false
@@ -636,6 +636,7 @@ import SwiftUI
     active = false
     kioskLoop?.cancel()
     kioskLoop = nil
+    asking?.cancel()
     modeLaunch = nil
     dropKioskPitch()
     attract = nil
@@ -775,13 +776,7 @@ import SwiftUI
 
   /// The kiosk's clock, four times a second while the app is active.
   private func startKiosk() {
-    if !asked {
-      asked = true
-      Task {
-        await updates.ask()
-        settled = true
-      }
-    }
+    askSettings()
     // the served name words on every return to the front: the check keeps its own few asks
     // a day (an Apple TV can stay running for weeks)
     Task { await NamesWordsCheck.shared.ask() }
@@ -792,6 +787,19 @@ import SwiftUI
         self?.kioskTick()
         try? await Task.sleep(for: .milliseconds(250))
       }
+    }
+  }
+
+  /// The site's settings, once a launch. With no file ever read (first opened with no
+  /// network) it goes on asking until one is, and at once on a return to the front: the
+  /// start would say that playing online is closed for as long as the app stayed open.
+  private func askSettings() {
+    if settled, updates.settings == nil { Task { await updates.ask() } }
+    guard asking == nil else { return }
+    asking = Task { [weak self, updates] in
+      await updates.ask()
+      self?.settled = true
+      await updates.askUntilRead()
     }
   }
 
@@ -839,6 +847,8 @@ import SwiftUI
       if noCode != why { noCode = why }
       return
     }
+    // open (again): the words that said it was not go before there is a code to show
+    if noCode == DisplayWords.closed || noCode == DisplayWords.updateOnline { noCode = nil }
     // nobody has said where this display belongs: the start asks
     guard place.chosen else {
       if kioskPitch != nil || kioskMaking != nil { dropKioskPitch() }

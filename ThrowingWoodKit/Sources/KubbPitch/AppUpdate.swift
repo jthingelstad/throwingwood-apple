@@ -345,6 +345,19 @@ public enum UpdateState: Equatable, Sendable {
     return true
   }
 
+  /// No file was ever read (a first launch with no network): goes on asking, ever more
+  /// slowly (`firstWait`), until one is. Returns at once when one is kept.
+  public func askUntilRead(
+    wait: (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+  ) async {
+    var failures = 0
+    while settings == nil {
+      guard (try? await wait(Self.firstWait(failures))) != nil else { return }
+      await ask()
+      failures += 1
+    }
+  }
+
   /// The site's file, fetched as plainly as a file can be: an ephemeral session (no
   /// cookies, no cache, no credentials), a GET, 10 s, 200 only, 16 KB at most.
   public static let plainGet: Fetch = { url in try await get(url, maxBytes: AppVersions.maxBytes) }

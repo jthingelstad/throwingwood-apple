@@ -187,6 +187,36 @@ import Testing
     #expect(UpdateCheck.firstWait(50) == UpdateCheck.retry)
   }
 
+  /// An app first opened with no network, and left open: it asks again by itself, more and
+  /// more slowly, and stops once it has read the file.
+  @Test func goesOnAskingUntilAFileIsRead() async {
+    let site = Site()
+    let good = site.answer
+    site.answer = .failure(URLError(.notConnectedToInternet))
+    let c = check(site: site, store: freshStore(), clock: { Date(timeIntervalSince1970: 1_800_000_000) })
+    await c.ask()
+    #expect(c.settings == nil)
+    var waits: [TimeInterval] = []
+    await c.askUntilRead { wait in
+      waits.append(wait)
+      if waits.count == 3 { site.answer = good } // the network is back
+    }
+    #expect(waits == [15, 30, 60])
+    #expect(site.asks == 4)
+    #expect(c.settings != nil)
+    // with a file kept there is nothing to wait for
+    await c.askUntilRead { _ in Issue.record("no wait with a file kept") }
+    #expect(site.asks == 4)
+  }
+
+  @Test func askingStopsWhenItsTaskIsCancelled() async {
+    let site = Site()
+    site.answer = .failure(URLError(.notConnectedToInternet))
+    let c = check(site: site, store: freshStore(), clock: { Date(timeIntervalSince1970: 1_800_000_000) })
+    await c.askUntilRead { _ in throw CancellationError() }
+    #expect(site.asks == 0)
+  }
+
   @Test func aClockSetBackAsksAgain() async {
     let site = Site()
     var t = Date(timeIntervalSince1970: 1_800_000_000)

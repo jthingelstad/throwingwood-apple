@@ -50,13 +50,8 @@ extension GameModel {
   /// one is, so the app goes on asking, ever more slowly, instead of waiting for a return.
   private func askForFirstSettings() {
     guard updates.settings == nil, firstSettings == nil else { return }
-    firstSettings = Task { [weak self] in
-      var failures = 0
-      while self?.updates.settings == nil {
-        guard (try? await Task.sleep(for: .seconds(UpdateCheck.firstWait(failures)))) != nil else { break }
-        await self?.updates.ask()
-        failures += 1
-      }
+    firstSettings = Task { [weak self, updates] in
+      await updates.askUntilRead()
       guard let self else { return }
       firstSettings = nil
       update = updates.state
