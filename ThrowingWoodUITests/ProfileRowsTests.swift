@@ -243,9 +243,18 @@ import XCTest
       app.terminate()
     }
   }
+  /// Off until the test's own game ends. A game an earlier test could not send is kept on
+  /// the simulator for its day and goes at the next launch: answered, and not counted.
+  private final class OwnGame: @unchecked Sendable {
+    private let lock = NSLock()
+    private var over = false
+    var isOver: Bool { lock.withLock { over } }
+    func ends() { lock.withLock { over = true } }
+  }
+
   private func fixture(saved: XCTestExpectation? = nil, bought: XCTestExpectation? = nil,
                        posted: XCTestExpectation? = nil, receipt: DispatchSemaphore? = nil,
-                       replied: XCTestExpectation? = nil) throws -> NWListener {
+                       replied: XCTestExpectation? = nil, own: OwnGame? = nil) throws -> NWListener {
     let parameters = NWParameters.tcp
     parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
     let listener = try NWListener(using: parameters)
@@ -255,6 +264,7 @@ import XCTest
       connection.start(queue: .global())
       connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, _ in
         let request = String(decoding: data ?? Data(), as: UTF8.self)
+        let counts = request.hasPrefix("POST /api/game ") && own?.isOver != false
         let body: String
         // every emote's picture: an orange disc
         if request.prefix(while: { $0 != "\r" }).contains(".png") {
@@ -267,8 +277,8 @@ import XCTest
           return
         }
         if request.hasPrefix("POST /api/game ") {
-          posted?.fulfill()
-          if let receipt, receipt.wait(timeout: .now() + 10) == .timedOut {
+          if counts { posted?.fulfill() }
+          if counts, let receipt, receipt.wait(timeout: .now() + 10) == .timedOut {
             connection.cancel()
             return
           }
@@ -303,7 +313,7 @@ import XCTest
         }
         let response = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
         connection.send(content: Data(response.utf8), completion: .contentProcessed { error in
-          if error == nil, request.hasPrefix("POST /api/game ") { replied?.fulfill() }
+          if error == nil, counts { replied?.fulfill() }
           connection.cancel()
         })
       }
@@ -317,7 +327,8 @@ import XCTest
     let posted = expectation(description: "Solo game posted once")
     let receipt = DispatchSemaphore(value: 0)
     let replied = expectation(description: "Receipt delivered during Replay")
-    let listener = try fixture(posted: posted, receipt: receipt, replied: replied)
+    let own = OwnGame()
+    let listener = try fixture(posted: posted, receipt: receipt, replied: replied, own: own)
     defer { listener.cancel() }
     let port = try XCTUnwrap(listener.port).rawValue
     let app = launch("accounts,badges,chips", port: String(port), backyard: true)
@@ -339,6 +350,7 @@ import XCTest
     XCTAssertTrue(menu.appears(within: 12))
     menu.tap()
     app.buttons["RESIGN"].tap()
+    own.ends()
     app.buttons["resign-yes"].tap()
     wait(for: [posted], timeout: 15)
     // Hold the response until Replay owns the visible board. DONE must
