@@ -98,8 +98,18 @@ struct FitOrScroll: ViewModifier {
 
 func displayFont(_ size: CGFloat) -> Font { .custom("LondrinaSolid-Black", size: size) }
 
+/// The one game `GameView` keeps. Not observed, so holding it draws nothing again.
+@MainActor private final class KeptGame {
+  lazy var model = GameModel()
+}
+
 struct GameView: View {
-  @State private var model = GameModel()
+  /// Made once, when the body first asks. Built with Xcode 26, a `@State` object's default is
+  /// made again each time the app's root is drawn (not with 27). Making a game reads and sets
+  /// the skin, so the root followed the skin, and a picked scene and a spare game's Park
+  /// changed it back and forth without end.
+  @State private var kept = KeptGame()
+  private var model: GameModel { kept.model }
   @Environment(\.scenePhase) private var phase
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -288,7 +298,7 @@ struct GameView: View {
     #if !KUBB_FIELD_PREVIEW
     // The cover stays up when a group changes games. Replace only
     // its board, so dismissing the old room cannot cancel the new join.
-    .fullScreenCover(isPresented: $model.modeLaunch.presentsMode) {
+    .fullScreenCover(isPresented: Bindable(model).modeLaunch.presentsMode) {
       if let route = model.modeLaunch {
         ModeGameView(launch: route, emotes: model.modeEmotes, move: { [weak model = self.model] target in
           guard model?.modeLaunch?.id == route.id else { return }
