@@ -172,10 +172,10 @@ public enum WatchWords {
   }
   public static var watchingTitle: String { gameText("Pitches you follow") }
   public static var watchingNone: String {
-    gameText("No pitches yet. Every pitch you play on signed in is followed for you, but the house pitches.")
+    gameText("No pitches yet. When you're signed in, you follow every pitch you play on, except house pitches.")
   }
   public static func watchingNote(device: String) -> String {
-    gameText("You follow every pitch you play on, but the house pitches. Your \(device) tells you when one is playing; UNFOLLOW stops it.")
+    gameText("You follow every pitch you play on, except house pitches. Your \(device) tells you when one is playing. Use UNFOLLOW to stop.")
   }
   /// The ask after a player's first online match (the MatchEnd board's third panel; the
   /// web has none until web push): the pitch's name, or "this pitch" before it has one.

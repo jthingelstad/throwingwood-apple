@@ -112,7 +112,7 @@ public enum PlayingNow {
     gameText("Always open, with bots ready at each level. Open one and play at once; people play together and bots fill the empty spots.")
   }
   public static var joinTitle: String { gameText("Join a pitch") }
-  public static var joinNone: String { gameText("No open games want players right now.") }
+  public static var joinNone: String { gameText("No open games need players right now.") }
   public static var watchTitle: String { gameText("Watch a pitch") }
   public static var watchNone: String { gameText("No open games are under way right now.") }
   public static var open: String { gameText("OPEN") }

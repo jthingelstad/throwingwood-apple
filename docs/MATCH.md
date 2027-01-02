@@ -74,7 +74,7 @@ end of a turn included), else the pitch as it stands, at their real places, stan
 and lying pale, the far baseline at the top (or at the right where the card is wide and
 short). A finger paints with a translucent brush and never scrolls the card; a drag
 outside the picture scrolls it. UNDO takes back a stroke and CLEAR all of them; at 32
-strokes or 800 points it says "That is as much paint as one report can carry." VoiceOver
+strokes or 800 points it says "That's all the paint you can use." VoiceOver
 reads the picture as one image with a description and skips the painting: the answers are
 the accessible way to say what happened. Both kinds send the game as it stood when the
 card opened, with no name or contact field. The wire is the web's: `kind: "throw"` with the

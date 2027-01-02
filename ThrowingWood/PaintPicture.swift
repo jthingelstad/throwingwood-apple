@@ -25,7 +25,7 @@ struct PaintPicture: View {
   @State private var full = false
 
   static var hint: String { gameText("If it helps, paint where it happened on the pitch.") }
-  static var fullWords: String { gameText("That is as much paint as one report can carry.") }
+  static var fullWords: String { gameText("That's all the paint you can use.") }
   static var description: String {
     gameText("The pitch from above, as it stood. Paint on it with a finger to show where it happened.")
   }

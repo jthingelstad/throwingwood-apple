@@ -346,7 +346,7 @@ import Observation
   var awayLine: String? {
     guard online.stage == .match, online.pitch.status == .open, let name = online.controller.awayPlayer else { return nil }
     if case .overdue = recovery { return gameText("\(name) hasn't thrown for a week") }
-    return gameText("\(name) is away. It is their turn: it keeps for a week.")
+    return gameText("It's \(name)'s turn, but they're away. They have a week to throw.")
   }
 
   /// The lanes of people who are away now.

@@ -99,7 +99,7 @@ import Testing
     #expect(await refusal(try answer(match, swap: ("Brave Birch", "Rude Words Here"))) == .names)
     #expect(ReplayRefusal.names.text == NameWords.badMatch)
     #expect(await refusal(#"{"pitch":"abcdefgh23","v":0,"replay":null}"#) == .missing(2))
-    #expect(ReplayRefusal.missing(2) == .init(title: "No replay of game 2", text: "This pitch keeps no replay of that game."))
+    #expect(ReplayRefusal.missing(2) == .init(title: "No replay of game 2", text: "There's no replay of that game."))
     let gone = #"{"pitch":"abcdefgh23","v":7,"expired":true,"n":2,"result":{"winner":"A","teams":{"A":"Lucky Larch"}},"replay":null}"#
     #expect(await refusal(gone) == .init(title: "Game 2: Lucky Larch won", text: "This match is no longer available for replay."))
     #expect(await refusal(#"{"pitch":"abcdefgh23","v":7,"expired":true,"n":2,"result":null}"#)?.title == "Game 2: Match over")

@@ -137,7 +137,7 @@ import XCTest
     control("games-replay").tap()
     let alert = app.alerts["No replay of game 3"]
     XCTAssertTrue(alert.waitForExistence(timeout: 12))
-    XCTAssertTrue(alert.staticTexts["This pitch keeps no replay of that game."].exists)
+    XCTAssertTrue(alert.staticTexts["There's no replay of that game."].exists)
     save("kubb-none")
     alert.buttons.firstMatch.tap()
     XCTAssertTrue(control("games-replay").isHittable, "still on the game")

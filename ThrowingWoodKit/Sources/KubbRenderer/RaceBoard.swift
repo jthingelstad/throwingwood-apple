@@ -194,7 +194,7 @@ extension RaceScore {
   }
 
   /// (a race of eight is over when one is left, or its time is up)
-  private var whyMany: String { how == "time" ? gameText("Ahead when time ran out") : gameText("The last one in") }
+  private var whyMany: String { how == "time" ? gameText("Ahead when time ran out") : gameText("The last one left") }
   /// The end card's first words: who won, and how. `me` is nil for somebody watching.
   func headline(winner: String?, me: String?) -> (title: String, detail: String?) {
     if let said = deadHeat(winner: winner) {
@@ -225,7 +225,7 @@ extension RaceScore {
       if lanes[me]?.out == "early" { return (gameText("Early king"), gameText("The king fell before your \(kubbs) kubbs")) }
       return (title, gameText("You came \(RaceWords.finishPlace((inFront.firstIndex(of: me) ?? 0) + 1)) of \(lanes.count)"))
     }
-    return (title, how == "last" || how == "out" ? gameText("The last one in") : nil)
+    return (title, how == "last" || how == "out" ? gameText("The last one left") : nil)
   }
   /// The head of the end shown as you go out, before the race is over: your place is final.
   func outHeadline(me: String) -> (title: String, detail: String?) {

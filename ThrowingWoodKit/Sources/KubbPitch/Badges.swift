@@ -444,7 +444,7 @@ public enum MomentWords {
   public static var skip: String { gameText("SKIP") }
   public static var next: String { gameText("NEXT") }
   public static var kept: String { gameText("Saved!") }
-  public static var keptLater: String { gameText("Kept. Your badges are counted in a moment.") }
+  public static var keptLater: String { gameText("Saved. Your badges will update in a moment.") }
   /// The card's kicker: BADGES for a guest, else NEW LEVEL or NEW LEVELS.
   public static func kicker(_ card: MomentCard) -> String {
     card.guest ? kicker : card.changes.count > 1 ? newLevels : newLevel

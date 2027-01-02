@@ -520,7 +520,7 @@ public struct ModeGameView: View {
     let older = stopped && kept == .changed && game.beganBeforePlacing(mode)
     let text: String = if waiting { game.brief(mode) ?? "" }
       else if older {
-        gameText("A field kubb left standing is now placed on the baseline by hand, by the side that defended. The game you had going began under the old rules, so it can't go on. A new one is a tap away.")
+        gameText("A field kubb left standing is now placed on the baseline by hand, by the side that defended. Your game started under the old rules, so you can't finish it. Start a new one.")
       } else if stopped, kept == .changed {
         gameText("\(title) has changed since you started it. Start a new one to play by the rules as they are now.")
       } else if stopped { gameText("The game you had going couldn't be read on this device. Start a new one.") }

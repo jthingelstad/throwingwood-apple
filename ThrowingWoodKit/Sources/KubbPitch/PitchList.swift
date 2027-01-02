@@ -517,7 +517,7 @@ public struct PickEmpty: Equatable, Sendable {
       return PickEmpty(title: title, text: nil, signIn: true)
     }
     switch filter {
-    case .playing: return PickEmpty(title: gameText("Nobody is playing right now."), text: gameText("A house pitch always has a spot."))
+    case .playing: return PickEmpty(title: gameText("Nobody is playing right now."), text: gameText("Try a house pitch. There are always bots to play."))
     case .need: return PickEmpty(title: gameText("No open spots right now."), text: gameText("A house pitch always has one."))
     case .yours: return PickEmpty(title: gameText("No pitches yet."), text: gameText("Pitches you make show here."), make: true)
     case .following:
