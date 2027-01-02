@@ -88,7 +88,7 @@ import Testing
     #expect(race.byTrouble("A") == ["C", "F", "B", "E", "D", "G", "H"])
     #expect(race.tag("B") == "1" && race.tag("C") == "2" && race.tag("A") == "BB")
     #expect(race.headline(winner: "C", me: "A") == ("Bot 2 wins", "You came 3rd of 8"))
-    #expect(race.headline(winner: "A", me: "A") == ("You win", "The last one in"))
+    #expect(race.headline(winner: "A", me: "A") == ("You win", "The last one left"))
   }
 
   @Test func theCountToGo() {

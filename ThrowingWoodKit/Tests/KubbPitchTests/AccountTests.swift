@@ -217,7 +217,7 @@ let cardedJSON =
       Issue.record("a wrong code signs nobody in")
     } catch {
       #expect((error as? PitchError)?.code == "bad-code")
-      #expect(AccountWords.of(error) == "That code isn't right. Check the mail and try again.")
+      #expect(AccountWords.of(error) == "That code isn't right. Check your email and try again.")
     }
     #expect(AccountWords.of(PitchError("closed")) == AccountWords.unreachable)
   }

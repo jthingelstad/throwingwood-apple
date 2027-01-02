@@ -14,7 +14,7 @@ public struct ReplayRefusal: Error, Equatable {
   static var names: ReplayRefusal { .init(title: cannot, text: NameWords.badMatch) }
   static var failed: ReplayRefusal { .init(title: cannot, text: gameText("This replay couldn't be played here.")) }
   static func missing(_ n: Int) -> ReplayRefusal {
-    .init(title: none(n), text: gameText("This pitch keeps no replay of that game."))
+    .init(title: none(n), text: gameText("There's no replay of that game."))
   }
   /// The api could not be asked, which says nothing of what the pitch keeps.
   static func unanswered(_ n: Int) -> ReplayRefusal { .init(title: none(n), text: failed.text) }

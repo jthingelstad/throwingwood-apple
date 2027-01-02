@@ -147,7 +147,7 @@ public enum GamesWords {
   public static var signIn: String { gameText("SIGN IN") }
   public static var failed: String { gameText("Your games didn't load. Try again in a moment.") }
   public static var tryAgain: String { gameText("TRY AGAIN") }
-  public static var gone: String { gameText("That game isn't kept any more.") }
+  public static var gone: String { gameText("That game isn't kept anymore.") }
   /// How a game ended: "king down on turn 11." and the rest (`how` the result's).
   public static func how(_ how: String?, turn: Int) -> String {
     switch how {

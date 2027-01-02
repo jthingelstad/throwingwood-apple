@@ -45,8 +45,8 @@ import Testing
     #expect(lost.headline(winner: "D", me: "D") == ("You win", nil))
     #expect(lost.bigTime(me: "A").time == "30.00")
     let last = try Self.race(Self.five, phase: "over", how: "last", winner: "A")
-    #expect(last.headline(winner: "A", me: "A") == ("You win", "The last one in"))
-    #expect(last.headline(winner: "A", me: nil) == ("Plucky Pine wins", "The last one in"))
+    #expect(last.headline(winner: "A", me: "A") == ("You win", "The last one left"))
+    #expect(last.headline(winner: "A", me: nil) == ("Plucky Pine wins", "The last one left"))
   }
 
   @Test func onlyTwoWithATimeCanBeTooClose() throws {

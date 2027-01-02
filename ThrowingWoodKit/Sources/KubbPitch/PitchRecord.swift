@@ -319,7 +319,7 @@ public enum MakeWords {
   public static var mode: String { gameText("Who can find it") }
   public static var pin: String { gameText("PIN to get in") }
   /// Under the typed name (3.0, web #408): an empty one is none.
-  public static var nameNote: String { gameText("No name? It goes by its tag.") }
+  public static var nameNote: String { gameText("If you leave this empty, the pitch uses its tag.") }
   /// Who can find it, one size each in the card's bar (the web's `modes`), and the note
   /// under the bar for the one picked (`modeNote`).
   public static func modeWords(_ mode: PitchVisibility) -> String {
@@ -362,7 +362,7 @@ public enum MakeWords {
       "make-signed-out": gameText("You were signed out. Sign in again to make this pitch."),
       "make-failed": gameText("Couldn't make the pitch. Try again."),
       "bad-pin": gameText("A PIN is four numbers. Or turn it off."),
-      "slow-down": gameText("Lots of new pitches from here just now. Wait a while and try again."),
+      "slow-down": gameText("Too many new pitches from here. Try again in a while."),
     ]
   }
   /// The web's `makeError`: the api's refusal as the card's own code.

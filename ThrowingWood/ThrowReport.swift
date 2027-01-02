@@ -50,7 +50,7 @@ struct ReportCard: View {
   static var failures: [String: String] {
     [
       "too-many": gameText("Too many sent at once. Try again in a moment."),
-      "too-big": gameText("That is too long to send."),
+      "too-big": gameText("That's too long to send."),
       "timeout": gameText("The server didn't answer."),
       "uncertain": gameText("The server didn't answer."),
       "closed": gameText("The server couldn't be reached."),

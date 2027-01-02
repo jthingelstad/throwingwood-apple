@@ -200,7 +200,7 @@ import Testing
     let name = here.online.sideName(try #require(away.side))
     away.background()
     try await soon { here.awayLine != nil }
-    #expect(here.awayLine == gameText("\(name) is away. It is their turn: it keeps for a week."))
+    #expect(here.awayLine == gameText("It's \(name)'s turn, but they're away. They have a week to throw."))
     away.foreground()
     try await soon { open(away) && here.awayLine == nil }
     here.background()

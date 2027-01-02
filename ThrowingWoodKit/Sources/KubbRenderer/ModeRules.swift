@@ -49,7 +49,7 @@ public struct ModeRules<Go: View>: View {
   private var words: (title: String, lead: String?, label: String) {
     switch id {
     case "baseball":
-      ("Baseball Kubb", gameText("Kubb in turns, with innings and runs: not baseball with a bat. Same wood, same throw."),
+      ("Baseball Kubb", gameText("Kubb with innings and runs. You throw the same way."),
        gameText("How Baseball Kubb plays"))
     case "power":
       ("Power Kubb", gameText("Kubb, but your throws earn power. Spend it on moves."),
@@ -262,7 +262,7 @@ private struct SpeedRules: View {
       Text(gameText("Last one standing")).font(.setupDisplay(24)).padding(.top, 4)
         .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
       list([
-        gameText("\(8) players, each on their own pitch, all at once. The last one in wins."),
+        gameText("\(8) players, each on their own pitch, all at once. The last one left wins."),
         gameText("A kubb you knock down flies to a rival, or stops one coming at you."),
         gameText("Kubbs sent to you stand in your field, with their sender's number. Take those first, then your five, then the king."),
         gameText("Your field holds \(5). One more and your pitch cracks. \(3) cracks and you are out."),

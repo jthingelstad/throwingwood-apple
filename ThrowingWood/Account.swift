@@ -50,7 +50,7 @@ enum AccountText {
   static var download: String { gameText("DOWNLOAD MY DATA") }
   static var remove: String { gameText("DELETE ACCOUNT") }
   static var removeTitle: String { gameText("Delete your account?") }
-  static var removeGoes: String { gameText("Your name, profile, badges and pitches go for good.") }
+  static var removeGoes: String { gameText("Your name, profile, badges and pitches will be deleted.") }
   static func removeStays(_ tag: String) -> String {
     gameText("Games you played stay in the other players' logs under your tag, \(tag).")
   }
@@ -66,7 +66,7 @@ enum AccountText {
   }
   static var cardTitle: String { gameText("Your profile") }
   static var name: String { gameText("Your name") }
-  static var unkind: String { gameText("Pick another name. That one isn't kind.") }
+  static var unkind: String { gameText("Pick another name. Keep it friendly.") }
   static var king: String { gameText("Your king") }
   static var kingNeeded: String { gameText("Pick a king to save.") }
   static func kingNote(_ name: String?, _ n: Int) -> String {

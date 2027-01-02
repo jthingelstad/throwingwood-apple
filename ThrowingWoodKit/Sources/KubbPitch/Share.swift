@@ -45,7 +45,7 @@ public enum ShareWords {
   public static var checkingText: String { gameText("This takes a few seconds.") }
   public static var link: String { gameText("The link:") }
   public static var failed: String { gameText("This match couldn't be shared.") }
-  public static var notThisTime: String { gameText("This match couldn't be shared. Not this time.") }
+  public static var notThisTime: String { gameText("This match couldn't be shared.") }
   public static var offline: String { gameText("No connection.") }
   public static var tryAgain: String { gameText("TRY AGAIN") }
   public static var back: String { gameText("BACK") }
