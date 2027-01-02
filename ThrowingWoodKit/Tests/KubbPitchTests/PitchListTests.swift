@@ -176,7 +176,7 @@ import Testing
   }
 
   @Test func emptyListsAndCounts() {
-    #expect(PickEmpty.of(.need) == PickEmpty(title: "No open spots right now.", text: "A house pitch always has one."))
+    #expect(PickEmpty.of(.need) == PickEmpty(title: "No open spots right now.", text: "Try a house pitch. There's always a spot."))
     #expect(PickEmpty.of(.playing).text == "Try a house pitch. There are always bots to play.")
     #expect(PickEmpty.of(.yours).make)
     #expect(PickEmpty.of(.all, q: "zzq").title == "No pitch called \"zzq\".")
